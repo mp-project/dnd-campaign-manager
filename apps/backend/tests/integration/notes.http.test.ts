@@ -537,6 +537,9 @@ describe("notes", () => {
 
       expect((await list(PLAYER, `?tagId=${ID.tag}`)).data.map((item) => item.id)).toEqual([tagged.id]);
       expect((await list(PLAYER, "?mine=true")).data.map((item) => item.id)).toEqual([own.id]);
+      // A search hit names the asset; the list finds its note, still only among what the viewer reads.
+      expect((await list(PLAYER, `?assetId=${tagged.assetId}`)).data.map((item) => item.id)).toEqual([tagged.id]);
+      expect((await list(OTHER_PLAYER, `?assetId=${own.assetId}`)).data).toEqual([]);
     });
 
     it("reports notes of other campaigns as missing", async () => {

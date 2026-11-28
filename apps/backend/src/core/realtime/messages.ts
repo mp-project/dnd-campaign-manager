@@ -12,6 +12,7 @@ export type RealtimeResource =
   | "campaign-memberships"
   | "campaign-settings"
   | "content-shares"
+  | "notes"
   | "notifications";
 
 export type InvalidateMessage = {

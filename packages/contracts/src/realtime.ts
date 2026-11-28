@@ -22,6 +22,8 @@ export type RealtimeResource =
   | "campaign-settings"
   /** The content shares of a campaign. */
   | "content-shares"
+  /** The notes of a campaign (without ids: who may read a note differs per member). */
+  | "notes"
   /** The own letters (new, read, archived, deleted); sent to the account only. */
   | "notifications";
 

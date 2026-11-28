@@ -7634,6 +7634,8 @@ export interface operations {
                         data: ({
                             /** Format: uuid */
                             id: string;
+                            /** Format: uuid */
+                            userId: string;
                             userTag: string;
                             displayName: string;
                             /** @enum {string} */
@@ -7647,6 +7649,8 @@ export interface operations {
                         } | {
                             /** Format: uuid */
                             id: string;
+                            /** Format: uuid */
+                            userId: string;
                             userTag: string;
                             displayName: string;
                             /** @enum {string} */
@@ -15392,6 +15396,7 @@ export interface operations {
                 pinned?: boolean;
                 mine?: boolean;
                 tagId?: string;
+                assetId?: string;
                 search?: string;
                 limit?: number;
                 cursor?: string;

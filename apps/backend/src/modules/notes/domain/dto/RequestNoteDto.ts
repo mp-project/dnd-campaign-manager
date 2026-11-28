@@ -21,6 +21,8 @@ export const RequestNotesQuerySchema = NoteBaseSchema.pick({ category: true, sta
     pinned: booleanQueryDto.optional(),
     mine: booleanQueryDto.optional(),
     tagId: uuidDto.optional(),
+    /** The note of this asset (a search hit names the asset). */
+    assetId: uuidDto.optional(),
     search: z.string().trim().min(1).max(200).optional(),
   })
   .extend(paginationDto.shape);

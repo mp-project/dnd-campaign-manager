@@ -3,8 +3,8 @@
  * The general search of the app, open anywhere in the signed-in areas (button in the top bars,
  * ⌘K / Ctrl+K, "/" outside text fields): pages and actions the viewer may use (navigation entries
  * and the modules' `search` entries), own campaigns by name or member, and the people of shared
- * campaigns. Arrow keys move, Enter opens, Esc closes. Content of the campaigns joins kind by kind
- * once its pages exist.
+ * campaigns. Arrow keys move, Enter opens, Esc closes. Inside a campaign also its content of the
+ * kinds the modules name (`content` in `defineFrontendModule`), as the viewer may read it.
  */
 import { toRefSegment } from "@dnd/contracts";
 import { keepPreviousData, useQuery } from "@tanstack/vue-query";
@@ -21,13 +21,14 @@ import { campaignHomePath, roleMessageKey, useCurrentCampaign, useMyCampaigns } 
 import { useAppI18n } from "@/core/i18n";
 import { type NavLink, useNavigation } from "@/core/navigation/navigation";
 import { useCan } from "@/core/permissions/useCan";
-import { useSearchEntries } from "@/core/search/entries";
+import { useSearchContentKinds, useSearchEntries } from "@/core/search/entries";
 import { foldText, useSettledTerm } from "@/core/search/settledTerm";
+import { useSearch } from "@/core/search/useSearch";
 
 import { searchEverywhere } from "../api";
 import { useSearchStore } from "../store";
 
-type Group = "pages" | "campaigns" | "people";
+type Group = "pages" | "content" | "campaigns" | "people";
 type Item = { key: string; group: Group; icon: IconName; label: string; detail?: string; to: RouteLocationRaw };
 
 const SUGGESTIONS = 8;
@@ -38,9 +39,10 @@ const route = useRoute();
 const store = useSearchStore();
 const nav = useNavigation();
 const { canGlobally, canInCampaign } = useCan();
-const { segment } = useCurrentCampaign();
+const { campaignId, segment } = useCurrentCampaign();
 const myCampaigns = useMyCampaigns();
 const entries = useSearchEntries();
+const contentKinds = useSearchContentKinds();
 
 const term = ref("");
 const active = ref(0);
@@ -148,14 +150,47 @@ const peopleItems = computed<Item[]>(() =>
     : [],
 );
 
-const items = computed(() => [...pageItems.value, ...campaignItems.value, ...peopleItems.value]);
+/** The kinds of content the view of the page finds (campaign or player view), with their route. */
+const view = computed(() => (route.meta.area === "campaign" || route.meta.area === "player" ? route.meta.area : null));
+const kinds = computed(() =>
+  view.value ? contentKinds.filter((kind) => kind.routes[view.value!] !== undefined) : [],
+);
+const content = useSearch({
+  campaignId: computed(() => (store.open && segment.value && kinds.value.length ? campaignId.value : null)),
+  term,
+  types: computed(() => kinds.value.map((kind) => kind.assetType)),
+  limit: SUGGESTIONS,
+});
+const contentItems = computed<Item[]>(() =>
+  content.hits.value.flatMap((hit) => {
+    const kind = kinds.value.find((entry) => entry.assetType === hit.assetType);
+    const name = kind?.routes[view.value!];
+    if (!kind || !name) return [];
+    return [
+      {
+        key: `content:${hit.id}`,
+        group: "content" as const,
+        icon: kind.icon,
+        label: hit.name,
+        detail: hit.summary ? `${t(kind.label)} · ${hit.summary}` : t(kind.label),
+        to: { name, params: { campaign: segment.value ?? "", asset: toRefSegment(hit.id) } },
+      },
+    ];
+  }),
+);
+
+const items = computed(() => [...pageItems.value, ...contentItems.value, ...campaignItems.value, ...peopleItems.value]);
 const groups = computed(() =>
-  (["pages", "campaigns", "people"] as const)
+  (["pages", "content", "campaigns", "people"] as const)
     .map((group) => ({ group, items: items.value.filter((item) => item.group === group) }))
     .filter((entry) => entry.items.length > 0),
 );
 const indexOf = (item: Item) => items.value.indexOf(item);
-const loading = computed(() => serverSearch.value && (settled.value !== term.value.trim() || results.isFetching.value));
+const loading = computed(
+  () =>
+    (serverSearch.value && (settled.value !== term.value.trim() || results.isFetching.value)) ||
+    (kinds.value.length > 0 && term.value.trim().length >= 2 && content.pending.value),
+);
 const empty = computed(() => term.value.trim().length > 0 && !loading.value && items.value.length === 0);
 
 watch(items, () => {

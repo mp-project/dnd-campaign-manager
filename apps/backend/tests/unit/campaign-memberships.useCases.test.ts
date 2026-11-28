@@ -121,6 +121,7 @@ describe("campaign membership use cases", () => {
       data: [
         {
           id: MEMBERSHIP_ID,
+          userId: MEMBER_ID,
           userTag: "member#000001",
           displayName: "Member",
           role: "EDITOR",
@@ -160,6 +161,7 @@ describe("campaign membership use cases", () => {
       data: [
         {
           id: MEMBERSHIP_ID,
+          userId: MEMBER_ID,
           userTag: "member#000001",
           displayName: "Member",
           role: "PLAYER",

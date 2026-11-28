@@ -7,7 +7,8 @@
   "tabs": {
     "label": "Bereiche der Einstellungen",
     "general": "Allgemein",
-    "tableRules": "Tischregeln"
+    "tableRules": "Tischregeln",
+    "playerRights": "Spielerrechte"
   },
   "general": {
     "title": "Allgemein",
@@ -90,6 +91,16 @@
   "search": {
     "tableRules": "Einstellungen: Tischregeln",
     "tableRulesKeywords": "Hausregeln Lines Veils X-Karte Sicherheit",
-    "archive": "Kampagne archivieren"
+    "archive": "Kampagne archivieren",
+    "playerRights": "Spielerrechte",
+    "playerRightsKeywords": "Rechte Spieler teilen Notizen Berechtigungen"
+  },
+  "playerRights": {
+    "title": "Rechte der Spieler",
+    "subtitle": "Was Spieler über das Lesen hinaus dürfen.",
+    "intro": "Änderungen gelten sofort für alle Spieler der Kampagne. Bereits Geteiltes bleibt geteilt.",
+    "shareNotes": "Notizen mit der Gruppe teilen",
+    "shareNotesHint": "Spieler dürfen eigene Notizen für alle Mitglieder oder ausgewählte Spieler freigeben.",
+    "saved": "Gespeichert."
   }
 }

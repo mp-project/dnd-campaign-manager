@@ -4,7 +4,7 @@ import { defineFrontendModule } from "@/core/modules";
 /**
  * Campaign settings (`/k/<campaign>/einstellungen`, game master): general (name, description, game
  * state, archiving) and the table rules. Players read the table rules in the player view
- * (`/k/<campaign>/spiel/tischregeln`). Further sections come with the modules that use them.
+ * (`/k/<campaign>/spiel/tischregeln`). Player rights (sharing notes) are a tab of their own. Further sections come with the modules that use them.
  */
 export const campaignSettingsModule = defineFrontendModule({
   name: "campaign-settings",
@@ -21,6 +21,11 @@ export const campaignSettingsModule = defineFrontendModule({
             path: "tischregeln",
             name: "campaign-settings-table-rules",
             component: () => import("./views/TableRulesTab.vue"),
+          },
+          {
+            path: "spielerrechte",
+            name: "campaign-settings-player-rights",
+            component: () => import("./views/PlayerRightsTab.vue"),
           },
         ],
       },
@@ -42,6 +47,16 @@ export const campaignSettingsModule = defineFrontendModule({
       keywords: "campaign-settings.search.tableRulesKeywords",
       icon: "orig-buch",
       route: "campaign-settings-table-rules",
+      area: "campaign",
+      permission: "campaignSettings.update",
+    },
+    {
+      id: "campaign-player-rights",
+      kind: "page",
+      label: "campaign-settings.search.playerRights",
+      keywords: "campaign-settings.search.playerRightsKeywords",
+      icon: "ui-key",
+      route: "campaign-settings-player-rights",
       area: "campaign",
       permission: "campaignSettings.update",
     },

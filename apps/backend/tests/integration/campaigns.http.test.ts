@@ -509,7 +509,8 @@ describe("campaigns HTTP routes", () => {
       ]),
     );
     expect(listResponse.json().data[0].email).toBeUndefined();
-    expect(listResponse.json().data.every((item: { userId?: string }) => item.userId === undefined)).toBe(
+    // Members are named by account (content names its authors and readers that way), never by address.
+    expect(listResponse.json().data.every((item: { userId?: string }) => typeof item.userId === "string")).toBe(
       true,
     );
 
@@ -527,6 +528,7 @@ describe("campaigns HTTP routes", () => {
       expect.arrayContaining([
         {
           id: membership?.id,
+          userId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
           userTag: expect.stringMatching(/^.+#[0-9]{6}$/),
           displayName: "Other",
           role: "PLAYER",
@@ -537,7 +539,7 @@ describe("campaigns HTTP routes", () => {
     expect(
       playerMemberRows.every(
         (item: Record<string, unknown>) =>
-          Object.keys(item).sort().join(",") === "displayName,id,isOwner,role,userTag",
+          Object.keys(item).sort().join(",") === "displayName,id,isOwner,role,userId,userTag",
       ),
     ).toBe(true);
 

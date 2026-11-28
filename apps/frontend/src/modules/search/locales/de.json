@@ -13,6 +13,7 @@
   "personIn": "{tag} · {campaigns}",
   "groups": {
     "pages": "Seiten und Aktionen",
+    "content": "Inhalte der Kampagne",
     "campaigns": "Kampagnen",
     "people": "Personen"
   }

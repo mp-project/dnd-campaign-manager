@@ -16,8 +16,15 @@ const { campaign } = useCurrentCampaign();
 const tabs = computed<TabItem[]>(() => [
   { id: "general", label: t("campaign-settings.tabs.general"), icon: "nav-kampagne", to: { name: "campaign-settings-general" } },
   { id: "table-rules", label: t("campaign-settings.tabs.tableRules"), icon: "orig-buch", to: { name: "campaign-settings-table-rules" } },
+  { id: "player-rights", label: t("campaign-settings.tabs.playerRights"), icon: "ui-key", to: { name: "campaign-settings-player-rights" } },
 ]);
-const onTableRules = computed(() => route.name === "campaign-settings-table-rules");
+const subtitle = computed(() =>
+  route.name === "campaign-settings-table-rules"
+    ? t("campaign-settings.tableRules.subtitle")
+    : route.name === "campaign-settings-player-rights"
+      ? t("campaign-settings.playerRights.subtitle")
+      : t("campaign-settings.general.subtitle"),
+);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("campaign-settings.title") },
@@ -28,7 +35,7 @@ const breadcrumb = computed(() => [
   <PageHeader
     :title="t('campaign-settings.title')"
     icon="nav-einstellungen"
-    :subtitle="onTableRules ? t('campaign-settings.tableRules.subtitle') : t('campaign-settings.general.subtitle')"
+    :subtitle="subtitle"
     :breadcrumb="breadcrumb"
   />
   <TabNav

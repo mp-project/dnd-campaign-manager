@@ -1,0 +1,118 @@
+{
+  "nav": {
+    "notes": "Notes",
+    "lore": "Lore"
+  },
+  "title": "Notes",
+  "subtitle": "Your own and shared notes of the campaign",
+  "loreTitle": "Lore",
+  "loreSubtitle": "What the world knows: gods, history, cultures",
+  "playerSubtitle": "Your own thoughts and the records shared with you.",
+  "create": "Create note",
+  "createLore": "Create lore entry",
+  "search": {
+    "placeholder": "Search notes …",
+    "label": "Search notes",
+    "create": "Create note",
+    "createKeywords": "new note write handout clue journal",
+    "lore": "Lore",
+    "loreKeywords": "world knowledge history gods cultures"
+  },
+  "filter": {
+    "label": "Filter notes",
+    "all": "All",
+    "mine": "Mine",
+    "private": "Private",
+    "gm": "GM only",
+    "archived": "Archived",
+    "category": "Category",
+    "allCategories": "All categories"
+  },
+  "categories": {
+    "NOTE": "Note",
+    "HANDOUT": "Handout",
+    "LORE": "Lore",
+    "CLUE": "Clue",
+    "JOURNAL": "Journal"
+  },
+  "count": "{count} note | {count} notes",
+  "empty": "No notes yet. Write down what you don't want to forget.",
+  "emptyFilter": "No notes for this selection.",
+  "loadMore": "Load more notes",
+  "card": {
+    "pinned": "Pinned",
+    "unknownAuthor": "Unknown",
+    "for": "For {names}",
+    "actions": "Actions for {name}"
+  },
+  "actions": {
+    "edit": "Edit",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "archive": "Archive",
+    "restore": "Restore"
+  },
+  "archive": {
+    "title": "Archive note?",
+    "text": "“{name}” leaves the lists and can be restored under “Archived”.",
+    "confirm": "Archive note"
+  },
+  "gmOnlyInfo": "Notes of the game master marked “GM only” are hidden from players.",
+  "editor": {
+    "titleNew": "New note",
+    "titleEdit": "Edit note",
+    "sections": {
+      "content": "Content",
+      "contentHint": "Title, kind and text of the note",
+      "audience": "Visibility",
+      "audienceHint": "Who may read the note",
+      "gm": "GM notes",
+      "gmHint": "Only for the game master and editors"
+    },
+    "name": "Title",
+    "namePlaceholder": "e.g. Leads from the harbour office",
+    "nameRequired": "Please give the note a title.",
+    "category": "Category",
+    "status": "Status",
+    "statusHint": "Drafts are only seen by the game master, editors and the author.",
+    "summary": "Short description",
+    "summaryHint": "Shown in lists and in the search.",
+    "content": "Text",
+    "contentHint": "Markdown: **bold**, _italic_, lists with -.",
+    "contentPlaceholder": "What do you want to keep?",
+    "visibility": "Who may read the note?",
+    "readers": "Players",
+    "readersHint": "The game master and editors always read it too.",
+    "readersRequired": "Choose at least one player.",
+    "noPlayers": "There are no other players in the campaign yet.",
+    "pinned": "Pin",
+    "pinnedHint": "Pinned notes come first in the list – for everyone who reads them.",
+    "gmNotes": "GM notes",
+    "gmNotesHint": "Only the game master and editors see them, not even the author.",
+    "sharingOff": "The game master doesn't let players share notes with other players right now.",
+    "authorDecides": "Only the author decides who reads the note.",
+    "save": "Save note",
+    "saved": "Note saved.",
+    "discard": "Discard",
+    "tooLong": "At most {max} characters."
+  },
+  "reader": {
+    "by": "By {name}",
+    "readOnly": "Read only",
+    "updated": "Changed {when}"
+  },
+  "player": {
+    "tabs": {
+      "label": "Note areas",
+      "mine": "My notes",
+      "shared": "Shared with me"
+    },
+    "newNote": "New note",
+    "pick": "Pick a note on the left or write a new one."
+  },
+  "errors": {
+    "shareNotesDisabled": "The game master doesn't let players share notes right now.",
+    "notAuthor": "Only the author decides who reads the note.",
+    "gmNotes": "Only the game master and editors write GM notes."
+  }
+}

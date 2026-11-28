@@ -3,6 +3,7 @@ import { api, type ApiData, unwrap } from "@/core/api/client";
 export type CampaignSettings = ApiData<"getCampaignSettings">;
 export type TableRules = CampaignSettings["tableRules"];
 export type SafetyTool = TableRules["safetyTools"][number];
+export type PlayerRights = CampaignSettings["playerRights"];
 
 export function getCampaignSettings(campaignId: string) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/settings", { params: { path: { campaignId } } }));
@@ -15,5 +16,12 @@ export function updateTableRules(
 ) {
   return unwrap(
     api.PATCH("/api/v1/campaigns/{campaignId}/settings/table-rules", { params: { path: { campaignId } }, body }),
+  );
+}
+
+/** Changes the sent player rights (game master); `expectedVersion` as for the table rules. */
+export function updatePlayerRights(campaignId: string, body: Partial<PlayerRights> & { expectedVersion: number }) {
+  return unwrap(
+    api.PATCH("/api/v1/campaigns/{campaignId}/settings/player-rights", { params: { path: { campaignId } }, body }),
   );
 }

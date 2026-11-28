@@ -6,6 +6,7 @@ import type { IconName } from "@/components/base/iconNames";
 import type { MessageKey } from "@/core/i18n/keys";
 import type { LetterKind } from "@/core/letters";
 import type { RealtimeHandler } from "@/core/realtime/handlers";
+import type { SearchAssetType } from "@/core/search/useSearch";
 
 /**
  * Where a route lives, which decides its shell and URL prefix:
@@ -64,6 +65,23 @@ export type FrontendModule = {
    * "Kampagne erstellen" …). Shown only where their area fits and the viewer has `permission`.
    */
   search?: SearchEntry[];
+  /**
+   * Kinds of campaign content the general search finds once their pages exist: the palette asks
+   * the campaign search for these asset types and opens a hit through the route of the view.
+   */
+  content?: SearchContentKind[];
+};
+
+/** A kind of content of the general search (`FrontendModule.content`). */
+export type SearchContentKind = {
+  assetType: SearchAssetType;
+  label: MessageKey;
+  icon: IconName;
+  /**
+   * Route names by view, each taking the campaign and the hit's asset (`asset`, a ref segment)
+   * as parameters; the view without a route doesn't find the kind.
+   */
+  routes: Partial<Record<"campaign" | "player", string>>;
 };
 
 /** A page or action of the general search (`FrontendModule.search`). */

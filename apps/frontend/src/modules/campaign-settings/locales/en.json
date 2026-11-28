@@ -7,7 +7,8 @@
   "tabs": {
     "label": "Settings sections",
     "general": "General",
-    "tableRules": "Table rules"
+    "tableRules": "Table rules",
+    "playerRights": "Player rights"
   },
   "general": {
     "title": "General",
@@ -90,6 +91,16 @@
   "search": {
     "tableRules": "Settings: table rules",
     "tableRulesKeywords": "house rules lines veils x-card safety",
-    "archive": "Archive campaign"
+    "archive": "Archive campaign",
+    "playerRights": "Player rights",
+    "playerRightsKeywords": "rights players share notes permissions"
+  },
+  "playerRights": {
+    "title": "What players may do",
+    "subtitle": "What players may do beyond reading.",
+    "intro": "Changes apply to every player of the campaign at once. What was shared stays shared.",
+    "shareNotes": "Share notes with the group",
+    "shareNotesHint": "Players may open their own notes to every member or to selected players.",
+    "saved": "Saved."
   }
 }

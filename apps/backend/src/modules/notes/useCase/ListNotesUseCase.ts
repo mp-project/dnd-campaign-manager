@@ -23,6 +23,18 @@ export class ListNotesUseCase {
     private readonly tagsService: TagsService,
   ) {}
 
+  /** Only the notes of a tag and/or of one asset; undefined when neither is asked for. */
+  private async assetFilter(query: RequestNotesQueryDto): Promise<string[] | undefined> {
+    const tagged =
+      query.tagId === undefined
+        ? undefined
+        : await this.tagsService.repository.listAssetIdsOfTag(this.tagsService.db, query.tagId);
+
+    if (query.assetId === undefined) return tagged;
+
+    return !tagged || tagged.includes(query.assetId) ? [query.assetId] : [];
+  }
+
   async execute(
     context: RequestContext,
     input: { campaignId: string; query: RequestNotesQueryDto },
@@ -40,10 +52,7 @@ export class ListNotesUseCase {
       // Players learn who else reads a note only for their own notes.
       authorId: query.mine || (query.visibility && !access.isFullView) ? access.viewer.actorId : undefined,
       search: query.search,
-      assetIds:
-        query.tagId === undefined
-          ? undefined
-          : await this.tagsService.repository.listAssetIdsOfTag(this.tagsService.db, query.tagId),
+      assetIds: await this.assetFilter(query),
     };
     const page = await repository.listPage(db, filter);
     const records = await this.notesService.loadRecords(db, page.items);

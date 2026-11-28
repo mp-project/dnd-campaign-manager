@@ -18,6 +18,7 @@ import {
   CAMPAIGN_SETTINGS_MODULE_DEPENDENCIES,
   type CampaignSettingsModuleDependencies,
 } from "#src/modules/campaign-settings/index";
+import { PublishNoteChangesHandler } from "#src/modules/notes/events/PublishNoteChangesHandler";
 import { NotesRepository } from "#src/modules/notes/domain/repository/NotesRepository";
 import { NOTE_ASSET_ACTIONS } from "#src/modules/notes/history/TrackedNote";
 import { CreateNoteController } from "#src/modules/notes/http/controller/CreateNoteController";
@@ -118,6 +119,7 @@ async function registerNotesModule(app: FastifyInstance, container: AppContainer
     },
   });
 
+  container.ports.eventBus.register(new PublishNoteChangesHandler(container.ports.realtime));
   container.dependencies.set<NotesModuleDependencies>(NOTES_MODULE_DEPENDENCIES, { service });
 
   app.register(async (notesApp) => {

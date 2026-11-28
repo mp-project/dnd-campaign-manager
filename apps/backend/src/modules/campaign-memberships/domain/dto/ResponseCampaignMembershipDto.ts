@@ -10,6 +10,7 @@ import type { CampaignMembershipRow } from "#src/modules/campaign-memberships/do
  */
 export const CampaignMemberResponseSchema = CampaignMembershipBaseSchema.pick({
   id: true,
+  userId: true,
   userTag: true,
   displayName: true,
   role: true,
@@ -26,6 +27,7 @@ export const CampaignMemberResponseSchema = CampaignMembershipBaseSchema.pick({
  */
 export const CampaignMemberLimitedResponseSchema = CampaignMembershipBaseSchema.pick({
   id: true,
+  userId: true,
   userTag: true,
   displayName: true,
   role: true,
@@ -92,8 +94,8 @@ export function toCampaignMemberListResponse(
   const data = members.map(({ membership, userTag, displayName }) => {
     const isOwner = membership.userId === ownerUserId;
     return canManage
-      ? { ...toCampaignMembershipResponse(membership), userTag, displayName, isOwner }
-      : { id: membership.id, userTag, displayName, role: membership.role, isOwner };
+      ? { ...toCampaignMembershipResponse(membership), userId: membership.userId, userTag, displayName, isOwner }
+      : { id: membership.id, userId: membership.userId, userTag, displayName, role: membership.role, isOwner };
   });
 
   return createStandardListResponse({

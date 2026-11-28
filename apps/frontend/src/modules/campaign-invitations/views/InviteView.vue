@@ -1,12 +1,13 @@
 <script setup lang="ts">
 /**
- * Inviting to the campaign (child route of the invitations list, in the editor drawer): by email
+ * Inviting to the campaign (child route of the invitations list or of the campaign overview, in
+ * the editor drawer, returning to that page): by email
  * address or by user tag (checked against the accounts first), the role and how long the link
  * stays valid. The backend emails the link; afterwards the list shows the new invitation.
  */
 import { useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref, watch } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import FormField from "@/components/base/FormField.vue";
@@ -39,7 +40,13 @@ const isOwnTag = (value: string) => value.trim().toLowerCase() === me.data.value
 const isSelfError = (error: unknown) =>
   isApiError(error) && error.status === 400 && (error.details as { reason?: unknown } | undefined)?.reason === "self";
 
-const list = computed(() => ({ name: "campaign-invitations", params: { campaign: segment.value ?? "" } }));
+// The drawer lies over the page it was opened from (its parent route: the invitations list or the
+// campaign overview) and returns there.
+const route = useRoute();
+const list = computed(() => ({
+  name: route.matched.at(-2)?.name ?? "campaign-invitations",
+  params: { campaign: segment.value ?? "" },
+}));
 const section = ref("invitation");
 const sections = computed(() => [
   {

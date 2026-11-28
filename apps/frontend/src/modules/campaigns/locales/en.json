@@ -51,6 +51,7 @@
     "state": "Campaign state",
     "gameDay": "Game day",
     "longRests": "Long rests",
-    "createdAt": "Created on {date}"
+    "createdAt": "Created on {date}",
+    "invite": "Invite players"
   }
 }

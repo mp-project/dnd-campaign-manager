@@ -51,6 +51,7 @@
     "state": "Kampagnenstand",
     "gameDay": "Spieltag",
     "longRests": "Lange Rasten",
-    "createdAt": "Angelegt am {date}"
+    "createdAt": "Angelegt am {date}",
+    "invite": "Spieler einladen"
   }
 }

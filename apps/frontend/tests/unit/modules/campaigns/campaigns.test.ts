@@ -23,7 +23,7 @@ const server = vi.hoisted(() => {
 import { toRefSegment } from "@dnd/contracts";
 import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import type { Component } from "vue";
-import { createMemoryHistory, createRouter } from "vue-router";
+import { createMemoryHistory, createRouter, viewDepthKey } from "vue-router";
 
 import { buildRoutes } from "@/app/router";
 import type { Campaign } from "@/core/campaign/campaign";
@@ -68,7 +68,12 @@ async function open(component: Component, url: string, permissions: string[] = [
   await router.push(url);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   queryClient.setQueryData(["me", "profile"], { id: "u1", displayName: "Ada", effectiveGlobalPermissions: permissions });
-  const { wrapper } = await mountWithApp(component, { router, global: { plugins: [[VueQueryPlugin, { queryClient }]] } });
+  // In the app the page sits below its shells, so its own RouterView shows its child routes.
+  const depth = router.currentRoute.value.matched.length;
+  const { wrapper } = await mountWithApp(component, {
+    router,
+    global: { plugins: [[VueQueryPlugin, { queryClient }]], provide: { [viewDepthKey as symbol]: depth } },
+  });
   await flushPromises();
   return { wrapper, router, queryClient };
 }
@@ -154,5 +159,21 @@ describe("campaign overview", () => {
     expect(wrapper.text()).toContain("Mara Lichtwacht");
     expect(wrapper.text()).not.toContain("Rovan");
     expect(wrapper.text()).toContain("12");
+    // Without the right to invite there is no button.
+    expect(wrapper.text()).not.toContain("Spieler einladen");
+  });
+
+  it("lets the game master invite right from the party card", async () => {
+    const segment = toRefSegment(ELARIA.id, ELARIA.slug);
+    server.answers[`GET /api/v1/campaigns/${ELARIA.id}`] = {
+      status: 200,
+      body: { ...ELARIA, effectivePermissions: ["campaignInvitations.create"] },
+    };
+    server.answers["GET /api/v1/ruleset"] = { status: 200, body: { data: [RULESET], limit: 20, nextCursor: null, total: 1 } };
+    server.answers[`GET /api/v1/campaigns/${ELARIA.id}/members`] = { status: 200, body: { data: [] } };
+    const { wrapper } = await open(CampaignOverviewView, `/k/${segment}`);
+
+    const invite = wrapper.findAll("a").find((link) => link.text() === "Spieler einladen");
+    expect(invite?.attributes("href")).toBe(`/k/${segment}/einladen`);
   });
 });

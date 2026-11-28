@@ -21,6 +21,15 @@ export const campaignsModule = defineFrontendModule({
         name: "campaign-overview",
         component: () => import("./views/CampaignOverviewView.vue"),
         meta: { nav: "campaign-overview" },
+        children: [
+          {
+            // Inviting right from the party card, without going to the sharing page.
+            path: "einladen",
+            name: "campaign-overview-invite",
+            component: () => import("@/modules/campaign-invitations/views/InviteView.vue"),
+            meta: { nav: "campaign-overview" },
+          },
+        ],
       },
     ],
     player: [

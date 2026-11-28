@@ -7,6 +7,7 @@
  */
 import { useQuery } from "@tanstack/vue-query";
 import { computed } from "vue";
+import { useRoute } from "vue-router";
 
 import Avatar from "@/components/base/Avatar.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
@@ -17,7 +18,9 @@ import InfoNote from "@/components/page/InfoNote.vue";
 import SectionCard from "@/components/page/SectionCard.vue";
 import StatTile from "@/components/data/StatTile.vue";
 import { errorMessageKey } from "@/core/api/errors";
+import BaseButton from "@/components/base/BaseButton.vue";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCan } from "@/core/permissions/useCan";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
@@ -28,6 +31,10 @@ import { rulesetsQuery } from "../queries";
 const { t } = useAppI18n();
 const { date, number } = useFormat();
 const { campaign } = useCurrentCampaign();
+const route = useRoute();
+const { can } = useCan();
+/** Only the game master invites, and not from the player view. */
+const canInvite = computed(() => route.meta.area === "campaign" && can("campaignInvitations.create"));
 const rulesets = useQuery(rulesetsQuery);
 const members = useQuery(
   computed(() => ({ ...membersQuery(campaign.value?.id ?? ""), enabled: !!campaign.value })),
@@ -122,6 +129,18 @@ function initials(name: string): string {
           :title="t('campaigns.overview.group')"
           icon="nav-charaktere"
         >
+          <template
+            v-if="canInvite"
+            #header-actions
+          >
+            <BaseButton
+              size="sm"
+              icon="aktion-hinzufuegen"
+              :to="{ name: 'campaign-overview-invite' }"
+            >
+              {{ t("campaigns.overview.invite") }}
+            </BaseButton>
+          </template>
           <p
             v-if="members.isPending.value"
             class="meta"
@@ -182,4 +201,6 @@ function initials(name: string): string {
       </div>
     </div>
   </template>
+  <!-- The invite drawer (child route) lies over the overview. -->
+  <RouterView :key="$route.fullPath" />
 </template>

@@ -36,6 +36,8 @@ export const tags = pgTable(
     ),
     unique("tags_id_campaign_unique").on(table.id, table.campaignId),
     index("tags_campaign_sort_idx").on(table.campaignId, table.sortOrder, table.id),
+    // Search finds content by its tags, like it finds names (see `assets_title_search_idx`).
+    index("tags_name_search_idx").using("gin", sql`lower(immutable_unaccent(${table.name})) gin_trgm_ops`),
     check("tags_sort_order_check", sql`${table.sortOrder} >= 0`),
     check("tags_normalized_name_check", sql`length(${table.normalizedName}) > 0`),
     check(

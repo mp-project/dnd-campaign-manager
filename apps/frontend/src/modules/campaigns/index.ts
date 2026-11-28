@@ -41,6 +41,19 @@ export const campaignsModule = defineFrontendModule({
       },
     ],
   },
+  search: [
+    {
+      id: "campaign-create",
+      kind: "action",
+      label: "campaigns.search.create",
+      keywords: "campaigns.search.createKeywords",
+      icon: "aktion-hinzufuegen",
+      route: "dashboard",
+      query: { neu: "1" },
+      area: "account",
+      permission: "campaigns.create",
+    },
+  ],
   nav: [
     { id: "dashboard", area: "account", label: "campaigns.nav.dashboard", icon: "nav-dashboard", route: "dashboard", order: 10 },
     {

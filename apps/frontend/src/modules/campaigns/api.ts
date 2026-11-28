@@ -1,6 +1,8 @@
 import { api, type ApiData, unwrap } from "@/core/api/client";
 
 export type Ruleset = ApiData<"listRulesets">["data"][number];
+export type CampaignListItem = ApiData<"listCampaigns">["data"][number];
+export type CampaignSearchMatch = NonNullable<CampaignListItem["searchMatch"]>;
 
 export function createCampaign(body: { name: string; rulesetId: string; description?: string }) {
   return unwrap(api.POST("/api/v1/campaigns", { body }));
@@ -33,4 +35,9 @@ export function restoreCampaign(campaignId: string) {
 /** The account's archived campaigns, to bring them back. */
 export function listArchivedCampaigns() {
   return unwrap(api.GET("/api/v1/campaigns", { params: { query: { archived: true, limit: 100 } } }));
+}
+
+/** The account's campaigns that fit `search`: by name, or a member (game master included). */
+export function searchMyCampaigns(search: string) {
+  return unwrap(api.GET("/api/v1/campaigns", { params: { query: { search, limit: 100 } } }));
 }

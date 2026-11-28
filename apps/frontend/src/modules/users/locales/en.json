@@ -70,5 +70,15 @@
     },
     "save": "Save notifications",
     "saved": "Your notifications are saved."
+  },
+  "search": {
+    "profile": "Account: profile",
+    "profileKeywords": "display name language time zone user tag",
+    "security": "Account: sign-in & security",
+    "securityKeywords": "password email address devices sessions two-factor",
+    "appearance": "Account: appearance",
+    "appearanceKeywords": "text size font sidebar",
+    "notifications": "Account: notifications",
+    "notificationsKeywords": "push email alerts"
   }
 }

@@ -70,5 +70,15 @@
     },
     "save": "Benachrichtigungen speichern",
     "saved": "Deine Benachrichtigungen sind gespeichert."
+  },
+  "search": {
+    "profile": "Konto: Profil",
+    "profileKeywords": "Anzeigename Sprache Zeitzone Benutzer-Tag",
+    "security": "Konto: Anmeldung & Sicherheit",
+    "securityKeywords": "Passwort E-Mail-Adresse Geräte Sitzungen Zwei-Faktor",
+    "appearance": "Konto: Darstellung",
+    "appearanceKeywords": "Textgröße Schrift Seitenleiste",
+    "notifications": "Konto: Benachrichtigungen",
+    "notificationsKeywords": "Push E-Mail Mitteilungen"
   }
 }

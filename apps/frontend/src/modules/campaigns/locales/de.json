@@ -19,7 +19,10 @@
     "resetSearch": "Suche zurücksetzen",
     "welcomeTitle": "Willkommen bei Questaria",
     "welcomeText": "Du bist noch in keiner Kampagne. Lege deine erste an oder warte auf eine Einladung deiner Spielleitung.",
-    "error": "Deine Kampagnen konnten nicht geladen werden."
+    "error": "Deine Kampagnen konnten nicht geladen werden.",
+    "matchedGameMaster": "Gefunden über die Spielleitung {name}",
+    "matchedMember": "Gefunden über {name}",
+    "searchLabel": "Kampagne, Spieler oder Spielleitung suchen"
   },
   "card": {
     "open": "Öffnen",
@@ -58,5 +61,9 @@
     "title": "Eine archivierte Kampagne | Eine archivierte Kampagne | {count} archivierte Kampagnen",
     "since": "Archiviert am {date}",
     "restore": "Wiederherstellen"
+  },
+  "search": {
+    "create": "Kampagne erstellen",
+    "createKeywords": "neu anlegen Runde"
   }
 }

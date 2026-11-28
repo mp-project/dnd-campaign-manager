@@ -29,10 +29,16 @@ export class ListCampaignsUseCase {
       repository.countForActor(db, targetUserId, listFilter),
     ]);
 
+    // With a search, each campaign says why it fits (its name or a member).
+    const matches = filter.search
+      ? await repository.findSearchMatches(db, items.map((item) => item.campaign.id), filter.search)
+      : undefined;
+
     return toCampaignListResponse(
       items.map((item) => this.campaignsService.attachEffectivePermissions(context, item)),
       filter.limit,
       total,
+      matches,
     );
   }
 

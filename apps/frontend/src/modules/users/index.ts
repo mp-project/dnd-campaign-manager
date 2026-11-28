@@ -22,4 +22,10 @@ export const usersModule = defineFrontendModule({
       },
     ],
   },
+  search: [
+    { id: "account-profile", kind: "page", label: "users.search.profile", keywords: "users.search.profileKeywords", icon: "nav-benutzer", route: "account-profile", area: "account" },
+    { id: "account-security", kind: "page", label: "users.search.security", keywords: "users.search.securityKeywords", icon: "ui-key", route: "account-security", area: "account" },
+    { id: "account-appearance", kind: "page", label: "users.search.appearance", keywords: "users.search.appearanceKeywords", icon: "ui-text-size", route: "account-appearance", area: "account" },
+    { id: "account-notifications", kind: "page", label: "users.search.notifications", keywords: "users.search.notificationsKeywords", icon: "aktion-benachrichtigungen", route: "account-notifications", area: "account" },
+  ],
 });

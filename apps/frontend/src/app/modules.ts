@@ -10,10 +10,11 @@ import { contactModule } from "@/modules/contact";
 import { landingModule } from "@/modules/landing";
 import { legalModule } from "@/modules/legal";
 import { notificationsModule } from "@/modules/notifications";
+import { searchModule } from "@/modules/search";
 import { usersModule } from "@/modules/users";
 
 /** Every frontend module of the app; router and navigation are built from this list. */
-export const frontendModules: readonly FrontendModule[] = [landingModule, authModule, legalModule, contactModule, campaignsModule, campaignMembershipsModule, campaignInvitationsModule, campaignSettingsModule, usersModule, notificationsModule];
+export const frontendModules: readonly FrontendModule[] = [landingModule, authModule, legalModule, contactModule, campaignsModule, campaignMembershipsModule, campaignInvitationsModule, campaignSettingsModule, usersModule, notificationsModule, searchModule];
 
 export function navItemsOf(modules: readonly FrontendModule[]): NavItem[] {
   return modules.flatMap((module) => module.nav ?? []);

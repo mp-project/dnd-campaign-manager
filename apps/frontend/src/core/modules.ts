@@ -59,6 +59,28 @@ export type FrontendModule = {
   shell?: Partial<Record<ShellSlot, Component>>;
   /** Kinds of letters (in-app notifications) the module sends; see `@/core/letters`. */
   letters?: LetterKind[];
+  /**
+   * Pages and actions the general search offers besides the navigation entries (tabs of a page,
+   * "Kampagne erstellen" …). Shown only where their area fits and the viewer has `permission`.
+   */
+  search?: SearchEntry[];
+};
+
+/** A page or action of the general search (`FrontendModule.search`). */
+export type SearchEntry = {
+  id: string;
+  kind: "page" | "action";
+  label: MessageKey;
+  /** Further words that find it (translated), e.g. "Passwort" for the sign-in tab. */
+  keywords?: MessageKey;
+  icon: IconName;
+  /** Route name; campaign and player routes get the current campaign as parameter. */
+  route: string;
+  query?: Record<string, string>;
+  /** `account` everywhere, `campaign`/`player` only with a current campaign in that view. */
+  area: "account" | "campaign" | "player";
+  /** Account entries check global permissions, campaign entries the campaign's. */
+  permission?: string;
 };
 
 export type ShellSlot = "header" | "surface";

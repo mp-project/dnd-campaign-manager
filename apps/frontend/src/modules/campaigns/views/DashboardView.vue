@@ -6,8 +6,9 @@
  * invitations show above them (`MyInvitationsCard` of `campaign-invitations`), archived campaigns
  * at the end to restore them (`ArchivedCampaignsCard`).
  */
-import { useQuery } from "@tanstack/vue-query";
-import { computed, ref } from "vue";
+import { keepPreviousData, useQuery } from "@tanstack/vue-query";
+import { computed, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import Icon from "@/components/base/Icon.vue";
@@ -16,14 +17,19 @@ import TextInput from "@/components/base/TextInput.vue";
 import type { Option } from "@/components/base/types";
 import InfoNote from "@/components/page/InfoNote.vue";
 import PageHeader from "@/components/page/PageHeader.vue";
+import { cachePolicy } from "@/core/api/cachePolicy";
 import { errorMessageKey } from "@/core/api/errors";
+import { meKey } from "@/core/api/queryClient";
 import { type Campaign, useMyCampaigns } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
+import { useMe } from "@/core/auth/session";
 import { useCan } from "@/core/permissions/useCan";
+import { useSettledTerm } from "@/core/search/settledTerm";
 import MyInvitationsCard from "@/modules/campaign-invitations/components/MyInvitationsCard.vue";
 
 import ArchivedCampaignsCard from "../components/ArchivedCampaignsCard.vue";
 import CampaignCard from "../components/CampaignCard.vue";
+import { searchMyCampaigns } from "../api";
 import CreateCampaignDialog from "../components/CreateCampaignDialog.vue";
 import { rulesetsQuery } from "../queries";
 
@@ -39,6 +45,21 @@ const filter = ref<Filter>("all");
 const createOpen = ref(false);
 const canCreate = computed(() => canGlobally("campaigns.create"));
 
+// `?neu=1` (the action "Kampagne erstellen" of the general search) opens the dialog once, decided
+// when the profile (and with it the right to create) has loaded.
+const route = useRoute();
+const router = useRouter();
+const me = useMe();
+watch(
+  [() => route.query.neu, () => me.data.value],
+  ([neu, profile]) => {
+    if (neu !== "1" || !profile) return;
+    if (canCreate.value) createOpen.value = true;
+    void router.replace({ query: { ...route.query, neu: undefined } });
+  },
+  { immediate: true },
+);
+
 const filterOptions = computed<Option<Filter>[]>(() => [
   { value: "all", label: t("campaigns.dashboard.filterAll") },
   { value: "owned", label: t("campaigns.dashboard.filterOwned") },
@@ -49,13 +70,26 @@ const rulesetNames = computed(() => new Map((rulesets.data.value?.data ?? []).ma
 const all = computed<Campaign[]>(() => campaigns.data.value?.data ?? []);
 const isOwned = (campaign: Campaign) => campaign.role === "OWNER";
 
+// With a search the server answers: names, members and the game master count, and each campaign
+// says why it fits (accents and case don't matter).
+const settled = useSettledTerm(query);
+const searched = useQuery(
+  computed(() => ({
+    queryKey: meKey("campaigns", "search", settled.value),
+    queryFn: () => searchMyCampaigns(settled.value),
+    enabled: settled.value.length > 0,
+    ...cachePolicy("list"),
+    placeholderData: keepPreviousData,
+  })),
+);
+/** The server's answer to the current search is still out (the last hits stay meanwhile). */
+const searching = computed(() => !!query.value.trim() && (settled.value !== query.value.trim() || searched.isFetching.value));
+const matchOf = computed(
+  () => new Map((searched.data.value?.data ?? []).map((campaign) => [campaign.id, campaign.searchMatch])),
+);
 const filtered = computed(() => {
-  const needle = query.value.trim().toLocaleLowerCase();
-  return all.value.filter(
-    (campaign) =>
-      (!needle || campaign.name.toLocaleLowerCase().includes(needle)) &&
-      (filter.value === "all" || (filter.value === "owned") === isOwned(campaign)),
-  );
+  const source: Campaign[] = settled.value ? (searched.data.value?.data ?? []) : all.value;
+  return source.filter((campaign) => filter.value === "all" || (filter.value === "owned") === isOwned(campaign));
 });
 const owned = computed(() => filtered.value.filter(isOwned));
 const joined = computed(() => filtered.value.filter((campaign) => !isOwned(campaign)));
@@ -164,7 +198,7 @@ function reset(): void {
           v-model="query"
           type="search"
           icon="aktion-suchen"
-          :placeholder="t('campaigns.dashboard.search')"
+          :placeholder="t('campaigns.dashboard.searchLabel')"
         />
       </div>
       <div class="w-full sm:w-52">
@@ -203,6 +237,7 @@ function reset(): void {
           <CampaignCard
             :campaign="campaign"
             :ruleset-name="rulesetNames.get(campaign.rulesetId)"
+            :match="matchOf.get(campaign.id)"
           />
         </li>
       </ul>
@@ -231,13 +266,28 @@ function reset(): void {
           <CampaignCard
             :campaign="campaign"
             :ruleset-name="rulesetNames.get(campaign.rulesetId)"
+            :match="matchOf.get(campaign.id)"
           />
         </li>
       </ul>
     </section>
 
+    <InfoNote
+      v-if="settled && searched.isError.value"
+      tone="danger"
+      announce
+    >
+      {{ t(errorMessageKey(searched.error.value)) }}
+    </InfoNote>
+    <p
+      v-else-if="searching && filtered.length === 0"
+      class="meta"
+      aria-live="polite"
+    >
+      {{ t("common.states.loading") }}
+    </p>
     <div
-      v-if="filtered.length === 0"
+      v-else-if="filtered.length === 0"
       class="card-sunk flex flex-col items-center gap-3 p-8 text-center"
     >
       <Icon

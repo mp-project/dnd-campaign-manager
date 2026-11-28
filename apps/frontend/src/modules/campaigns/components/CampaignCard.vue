@@ -6,14 +6,21 @@
  */
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
+import Icon from "@/components/base/Icon.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
 import WingSeal from "@/components/layout/WingSeal.vue";
 import { type Campaign, campaignHomePath } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 
+import type { CampaignSearchMatch } from "../api";
 import RoleBadge from "./RoleBadge.vue";
 
-defineProps<{ campaign: Campaign; rulesetName?: string }>();
+defineProps<{
+  campaign: Campaign;
+  rulesetName?: string;
+  /** Why the campaign fits the dashboard's search; shown when it was a member, not the name. */
+  match?: CampaignSearchMatch | null;
+}>();
 const { t } = useAppI18n();
 </script>
 
@@ -49,6 +56,19 @@ const { t } = useAppI18n();
           :status="campaign.status"
         />
       </div>
+      <p
+        v-if="match?.member"
+        class="meta mt-1.5 flex items-center gap-1.5"
+      >
+        <Icon
+          name="aktion-suchen"
+          :size="16"
+        />{{
+          match.member.isOwner
+            ? t("campaigns.dashboard.matchedGameMaster", { name: match.member.displayName })
+            : t("campaigns.dashboard.matchedMember", { name: match.member.displayName })
+        }}
+      </p>
       <p
         v-if="campaign.description"
         class="mt-2 hidden text-[0.9375rem] text-ink-2 md:line-clamp-2"

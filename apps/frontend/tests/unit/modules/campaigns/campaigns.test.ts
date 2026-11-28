@@ -8,10 +8,12 @@ const server = vi.hoisted(() => {
     calls: [] as Array<{ method: string; path: string; body: unknown }>,
   };
   globalThis.fetch = (async (request: Request) => {
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const path = url.pathname;
     const text = await request.text();
     state.calls.push({ method: request.method, path, body: text ? JSON.parse(text) : null });
-    const answer = state.answers[`${request.method} ${path}`] ?? { status: 404, body: { error: { code: "NOT_FOUND", message: "-" } } };
+    const answer = state.answers[`${request.method} ${path}${url.search}`] ??
+      state.answers[`${request.method} ${path}`] ?? { status: 404, body: { error: { code: "NOT_FOUND", message: "-" } } };
     return new Response(answer.body === undefined ? null : JSON.stringify(answer.body), {
       status: answer.status,
       headers: { "content-type": "application/json" },
@@ -100,8 +102,29 @@ describe("dashboard", () => {
     await wrapper.find("#dashboard-filter").setValue("joined");
     expect(wrapper.find("#dashboard-owned").exists()).toBe(false);
     await wrapper.find("#dashboard-filter").setValue("all");
+    server.answers["GET /api/v1/campaigns?search=zzz&limit=100"] = { status: 200, body: { data: [], limit: 100, nextCursor: null, total: 0 } };
     await wrapper.find("#dashboard-search").setValue("zzz");
-    expect(wrapper.text()).toContain("Keine Kampagne passt zu deiner Suche.");
+    await vi.waitFor(() => expect(wrapper.text()).toContain("Keine Kampagne passt zu deiner Suche."));
+  });
+
+  it("asks the server and finds campaigns by their game master, saying so", async () => {
+    server.answers["GET /api/v1/campaigns"] = { status: 200, body: { data: [ELARIA, NORDMARK], limit: 100, nextCursor: null, total: 2 } };
+    server.answers["GET /api/v1/campaigns?search=mira&limit=100"] = {
+      status: 200,
+      body: {
+        data: [{ ...NORDMARK, searchMatch: { field: "member", member: { displayName: "Mira", userTag: "mira#000001", isOwner: true } } }],
+        limit: 100,
+        nextCursor: null,
+        total: 1,
+      },
+    };
+    server.answers["GET /api/v1/ruleset"] = { status: 200, body: { data: [RULESET], limit: 20, nextCursor: null, total: 1 } };
+    const { wrapper } = await open(DashboardView, "/dashboard");
+
+    await wrapper.find("#dashboard-search").setValue("mira");
+    await vi.waitFor(() => expect(wrapper.text()).toContain("Gefunden über die Spielleitung Mira"));
+    expect(wrapper.find("#dashboard-owned").exists()).toBe(false);
+    expect(wrapper.find("#dashboard-joined").text()).toContain("(1)");
   });
 
   it("welcomes accounts without campaigns and offers creating only with the right", async () => {

@@ -1,0 +1,1 @@
+CREATE INDEX "assets_summary_search_idx" ON "assets" USING gin (lower(immutable_unaccent(coalesce("summary", ''))) gin_trgm_ops);

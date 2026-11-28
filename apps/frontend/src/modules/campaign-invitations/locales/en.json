@@ -84,5 +84,9 @@
     "declined": "You declined the invitation.",
     "member": "You are a member of this campaign – the invitation is settled.",
     "closed": "This invitation is no longer open: it was answered, has expired or was taken back."
+  },
+  "search": {
+    "invite": "Invite players",
+    "inviteKeywords": "invitation member add email user tag"
   }
 }

@@ -38,6 +38,18 @@ export const campaignInvitationsModule = defineFrontendModule({
       },
     ],
   },
+  search: [
+    {
+      id: "campaign-invite",
+      kind: "action",
+      label: "campaign-invitations.search.invite",
+      keywords: "campaign-invitations.search.inviteKeywords",
+      icon: "ui-mail",
+      route: "campaign-overview-invite",
+      area: "campaign",
+      permission: "campaignInvitations.create",
+    },
+  ],
   letters: [
     {
       kind: "CAMPAIGN_INVITATION",

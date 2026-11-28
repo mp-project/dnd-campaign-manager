@@ -7,6 +7,7 @@ const RequestCampaignListFilterSchema = z.strictObject({
   /** `true` lists only archived campaigns (to restore them), otherwise only those not archived. */
   archived: booleanQueryDto.default(false),
   status: CampaignBaseSchema.shape.status.optional(),
+  /** Name of the campaign, or display name / user tag of a member (the game master included). */
   search: z.string().trim().min(1).max(160).optional(),
   userId: uuidDto.optional(),
 });

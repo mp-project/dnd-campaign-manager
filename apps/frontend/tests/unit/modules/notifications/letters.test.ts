@@ -106,6 +106,8 @@ describe("letters", () => {
     server.answers["GET /api/v1/campaigns"] = page([]);
 
     const { wrapper } = await open(LetterStack);
+    // The letter shows once what it is about has loaded.
+    await vi.waitFor(() => expect(wrapper.find("button[aria-label^='Ungelesener Brief']").exists()).toBe(true));
     const letter = wrapper.find("button[aria-label^='Ungelesener Brief']");
     expect(letter.attributes("aria-label")).toBe("Ungelesener Brief: Einladung zu „Die Schatten von Elaria“");
 
@@ -114,7 +116,8 @@ describe("letters", () => {
 
     expect(dialog()?.textContent).toContain("Mira Falkenstein hat dir einen Platz am Spieltisch von „Die Schatten von Elaria“ freigehalten – als Spieler.");
     expect(called("POST", `/api/v1/me/notifications/${LETTER.id}/read`)).toBe(true);
-    expect(button("Annehmen")).toBeDefined();
+    // The invitation part is its own chunk, loaded when the dialog first needs it.
+    await vi.waitFor(() => expect(button("Annehmen")).toBeDefined());
     expect(button("Ablehnen")).toBeDefined();
     wrapper.unmount();
   });
@@ -145,11 +148,12 @@ describe("letters", () => {
 
     // The dashboard loaded the own invitations before this one was sent.
     const { wrapper } = await open(LetterStack, "/dashboard", { invitations: { data: [] } });
+    await vi.waitFor(() => expect(wrapper.find("button[aria-label^='Gelesener Brief']").exists()).toBe(true));
     await wrapper.find("button[aria-label^='Gelesener Brief']").trigger("click");
     await flushPromises();
 
+    await vi.waitFor(() => expect(button("Annehmen")).toBeDefined());
     expect(dialog()?.textContent).not.toContain("nicht mehr offen");
-    expect(button("Annehmen")).toBeDefined();
     wrapper.unmount();
   });
 
@@ -161,10 +165,11 @@ describe("letters", () => {
     server.answers[`POST /api/v1/me/notifications/${LETTER.id}/archive`] = { status: 200, body: { ...read, archivedAt: "2026-11-28T10:00:00.000Z" } };
 
     const { wrapper } = await open(LetterStack);
+    await vi.waitFor(() => expect(wrapper.find("button[aria-label^='Gelesener Brief']").exists()).toBe(true));
     await wrapper.find("button[aria-label^='Gelesener Brief']").trigger("click");
     await flushPromises();
 
-    expect(dialog()?.textContent).toContain("Diese Einladung ist nicht mehr offen");
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain("Diese Einladung ist nicht mehr offen"));
     expect(called("POST", `/api/v1/me/notifications/${LETTER.id}/read`)).toBe(false);
 
     button("Archivieren")!.click();

@@ -19,7 +19,10 @@
     "resetSearch": "Reset search",
     "welcomeTitle": "Welcome to your chronicle",
     "welcomeText": "You aren't in a campaign yet. Create your first one or wait for an invitation from your game master.",
-    "error": "Your campaigns couldn't be loaded."
+    "error": "Your campaigns couldn't be loaded.",
+    "matchedGameMaster": "Found by the game master {name}",
+    "matchedMember": "Found by {name}",
+    "searchLabel": "Search campaign, player or game master"
   },
   "card": {
     "open": "Open",
@@ -58,5 +61,9 @@
     "title": "One archived campaign | One archived campaign | {count} archived campaigns",
     "since": "Archived on {date}",
     "restore": "Restore"
+  },
+  "search": {
+    "create": "Create campaign",
+    "createKeywords": "new start group"
   }
 }

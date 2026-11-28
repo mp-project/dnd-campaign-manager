@@ -84,5 +84,9 @@
     "declined": "Du hast die Einladung abgelehnt.",
     "member": "Du bist Mitglied dieser Kampagne – die Einladung ist erledigt.",
     "closed": "Diese Einladung ist nicht mehr offen: Sie wurde beantwortet, ist abgelaufen oder wurde zurückgezogen."
+  },
+  "search": {
+    "invite": "Spieler einladen",
+    "inviteKeywords": "Einladung Mitglied hinzufügen E-Mail Benutzer-Tag"
   }
 }

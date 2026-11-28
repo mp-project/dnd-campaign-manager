@@ -34,6 +34,27 @@ export const campaignSettingsModule = defineFrontendModule({
       },
     ],
   },
+  search: [
+    {
+      id: "campaign-table-rules",
+      kind: "page",
+      label: "campaign-settings.search.tableRules",
+      keywords: "campaign-settings.search.tableRulesKeywords",
+      icon: "orig-buch",
+      route: "campaign-settings-table-rules",
+      area: "campaign",
+      permission: "campaignSettings.update",
+    },
+    {
+      id: "campaign-archive",
+      kind: "action",
+      label: "campaign-settings.search.archive",
+      icon: "orig-truhe",
+      route: "campaign-settings-general",
+      area: "campaign",
+      permission: "campaigns.archive",
+    },
+  ],
   nav: [
     {
       id: "campaign-settings",

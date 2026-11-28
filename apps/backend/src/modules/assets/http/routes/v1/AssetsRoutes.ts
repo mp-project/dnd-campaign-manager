@@ -1,5 +1,9 @@
 import type { FastifyInstance } from "fastify";
 
+import { sendHttpResponse } from "#core/http/httpResponse";
+import { LookupAssetsSchema, ResponseLookupAssetsSchema } from "#src/modules/assets/domain/dto/LookupAssetsDto";
+import type { LookupCampaignAssetsController } from "#src/modules/assets/http/controller/LookupCampaignAssetsController";
+
 import { errorResponseDto } from "#core/http/dto";
 import {
   RequestAssetParamsSchema,
@@ -31,6 +35,7 @@ import { ASSETS_PERMISSIONS } from "#src/modules/assets/permissions/AssetsPermis
 
 export type AssetsRouteControllers = {
   listCampaignAssetsController: ListCampaignAssetsController;
+  lookupCampaignAssetsController: LookupCampaignAssetsController;
   getAssetByIdController: GetAssetByIdController;
   listCampaignCatalogController: ListCampaignCatalogController;
   listCatalogController: ListCatalogController;
@@ -82,6 +87,29 @@ export function registerAssetsRoutes(
       },
     },
     controllers.listCampaignAssetsController.handle,
+  );
+
+  app.post(
+    "/campaigns/:campaignId/assets/lookup",
+    {
+      config: { permission: { key: ASSETS_PERMISSIONS.read } },
+      schema: {
+        tags: ["Assets"],
+        operationId: "lookupCampaignAssets",
+        description:
+          "Current name and type of up to 100 assets the viewer may read (mentions); others are left out.",
+        security,
+        params: RequestCampaignAssetsParamsSchema,
+        body: LookupAssetsSchema,
+        response: {
+          200: ResponseLookupAssetsSchema,
+          400: errorResponseDto,
+          ...readErrorResponses,
+        },
+      },
+    },
+    async (request, reply) =>
+      sendHttpResponse(reply, await controllers.lookupCampaignAssetsController.handle(request)),
   );
 
   app.get(

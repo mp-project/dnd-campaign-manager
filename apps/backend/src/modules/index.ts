@@ -13,6 +13,7 @@ import { campaignsModule } from "#src/modules/campaigns/index";
 import { campaignMembershipsModule } from "#src/modules/campaign-memberships/index";
 import { campaignInvitationsModule } from "#src/modules/campaign-invitations/index";
 import { campaignSettingsModule } from "#src/modules/campaign-settings/index";
+import { searchModule } from "#src/modules/search/index";
 import { assetsModule } from "#src/modules/assets/index";
 import { assetLinksModule } from "#src/modules/asset-links/index";
 import { tagsModule } from "#src/modules/tags/index";
@@ -51,6 +52,7 @@ export const defaultAppModules: readonly AppModule[] = [
   notificationsModule,
   campaignInvitationsModule,
   campaignSettingsModule,
+  searchModule,
   assetsModule,
   assetLinksModule,
   tagsModule,
@@ -84,6 +86,7 @@ export { campaignsModule } from "#src/modules/campaigns/index";
 export { campaignMembershipsModule } from "#src/modules/campaign-memberships/index";
 export { campaignInvitationsModule } from "#src/modules/campaign-invitations/index";
 export { campaignSettingsModule } from "#src/modules/campaign-settings/index";
+export { searchModule } from "#src/modules/search/index";
 export { rulesetModule } from "#src/modules/ruleset/index";
 export { mediaModule } from "#src/modules/media/index";
 export { featuresModule } from "#src/modules/features/index";

@@ -86,5 +86,10 @@
       "label": "Stars and wishes",
       "description": "After the session everyone says what they liked and what they wish for."
     }
+  },
+  "search": {
+    "tableRules": "Settings: table rules",
+    "tableRulesKeywords": "house rules lines veils x-card safety",
+    "archive": "Archive campaign"
   }
 }

@@ -3,7 +3,10 @@ import { z } from "zod";
 import { standardListResponseDto } from "#core/http/dto";
 import { createStandardListResponse } from "#core/http/listResponse";
 import { CampaignBaseSchema } from "#src/modules/campaigns/domain/dto/BaseCampaignDto";
-import type { CampaignAggregate } from "#src/modules/campaigns/domain/repository/CampaignsRepository";
+import type {
+  CampaignAggregate,
+  CampaignSearchMatch,
+} from "#src/modules/campaigns/domain/repository/CampaignsRepository";
 
 export const ResponseCampaignSchema = CampaignBaseSchema.extend({
   isOwner: z.boolean(),
@@ -13,7 +16,19 @@ export const ResponseCampaignSchema = CampaignBaseSchema.extend({
   effectivePermissions: z.array(z.string().min(1)),
 });
 
-export const ResponseCampaignListSchema = standardListResponseDto(ResponseCampaignSchema);
+/** Why a listed campaign fits the search (`search`): its name or a member; null without a search. */
+export const CampaignSearchMatchSchema = z.strictObject({
+  field: z.enum(["name", "member"]),
+  member: z
+    .strictObject({ displayName: z.string(), userTag: z.string(), isOwner: z.boolean() })
+    .nullable(),
+});
+
+export const ResponseCampaignListItemSchema = ResponseCampaignSchema.extend({
+  searchMatch: CampaignSearchMatchSchema.nullable(),
+});
+
+export const ResponseCampaignListSchema = standardListResponseDto(ResponseCampaignListItemSchema);
 
 /** `merged` lists fields that kept a newer value because somebody else changed them. */
 export const ResponseUpdateCampaignSchema = ResponseCampaignSchema.extend({
@@ -54,9 +69,13 @@ export function toCampaignListResponse(
   aggregates: CampaignAggregate[],
   limit: number,
   total: number,
+  matches: ReadonlyMap<string, CampaignSearchMatch> = new Map(),
 ): ResponseCampaignListDto {
   return createStandardListResponse({
-    data: aggregates.map(toCampaignResponse),
+    data: aggregates.map((aggregate) => ({
+      ...toCampaignResponse(aggregate),
+      searchMatch: matches.get(aggregate.campaign.id) ?? null,
+    })),
     limit,
     nextCursor: null,
     total,

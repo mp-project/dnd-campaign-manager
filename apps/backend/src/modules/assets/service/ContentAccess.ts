@@ -138,6 +138,19 @@ export class ContentAccess {
   }
 
   /**
+   * What a search in the campaign may find: what the viewer reads (`READ`) apart from archived
+   * content, and global content only where it fits the campaign ruleset (for administrators too,
+   * who otherwise read every global asset).
+   */
+  searchWhere(db: AppDatabase = this.deps.db): SQL {
+    return and(
+      this.where("READ", db),
+      ne(assets.status, "ARCHIVED"),
+      or(ne(assets.scope, "SYSTEM"), this.deps.repository.compatibleWith(db, this.viewer.rulesetId)),
+    ) as SQL;
+  }
+
+  /**
    * `where` for a list with the usual filters of the list routes: `scope` and `status` as asked.
    * Management lists of the full view leave archived content out unless it is asked for.
    */

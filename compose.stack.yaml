@@ -170,7 +170,8 @@ services:
       redis:
         condition: service_healthy
 
-  # Generates image variants; start more of them if the queue gets long.
+  # Generates image variants and runs the durable event handlers (outbox → BullMQ on Redis); start
+  # more of them if the queues get long.
   media-worker:
     build:
       context: .
@@ -195,6 +196,8 @@ services:
       STORAGE_S3_FORCE_PATH_STYLE: "true"
       STORAGE_S3_AUTO_BOOTSTRAP: "false"
       OTEL_SERVICE_NAME: questaria-media-worker
+      # The job queue of the durable event handlers.
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD in apps/backend/.env}@redis:6379/0
       SENTRY_RELEASE: ${APP_RELEASE:-}
     command: ["--enable-source-maps", "--import", "./dist/instrumentation.js", "dist/workers/mediaWorker.js"]
     healthcheck:
@@ -202,6 +205,8 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      redis:
+        condition: service_healthy
 
   # Realtime gateway (Socket.IO): holds the browsers' live connections, reachable through Caddy under
   # the API's host at /realtime. Same image as the backend, other start file.

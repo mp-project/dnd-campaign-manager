@@ -1,3 +1,5 @@
+export { eventOutbox } from "./eventOutbox.table.js";
+export type { EventOutboxRow } from "./eventOutbox.table.js";
 export {
   campaignRuntimeState,
   systemRuntimeState,

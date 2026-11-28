@@ -180,14 +180,22 @@ export class HistoryService implements HistoryPort {
     }
 
     const publicReason = authorization.kind === "public" ? authorization.reason : null;
+    const events = publicReason
+      ? scope.events.map((event) => ({ ...event, publicReason }))
+      : scope.events;
+
+    // Durable handlers get their events through the outbox, written with the change itself.
+    const occurredAt = new Date();
+    await this.eventBus.record(tx, [
+      ...events.map((event) => toHistoryChangedEvent(event, occurredAt)),
+      ...scope.domainEvents,
+    ]);
 
     return {
       result,
       values: scope.values,
       domainEvents: scope.domainEvents,
-      events: publicReason
-        ? scope.events.map((event) => ({ ...event, publicReason }))
-        : scope.events,
+      events,
     };
   }
 

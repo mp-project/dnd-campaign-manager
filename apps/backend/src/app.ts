@@ -8,6 +8,7 @@ import type { Pool } from "pg";
 
 import {
   createAppContainer,
+  type AppContainer,
   type AppPublicPorts,
 } from "#core/app/container";
 import type { AppModule } from "#core/app/moduleSystem";
@@ -56,6 +57,22 @@ type BuildAppOptions = {
   redis?: Redis | null;
 };
 
+const containers = new WeakMap<object, AppContainer>();
+
+/**
+ * The container of an app from `buildApp`, for processes that use the modules' wiring without
+ * serving requests (the worker runs the durable event handlers registered there).
+ */
+export function appContainerOf(app: FastifyInstance): AppContainer {
+  const container = containers.get(app);
+
+  if (!container) {
+    throw new Error("Not an app from buildApp");
+  }
+
+  return container;
+}
+
 export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   const env = options.env ?? getEnv();
   const logger = options.logger ?? createLogger(loggerSettingsFromEnv(env, "api"));
@@ -98,6 +115,8 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     ...(redis ? { redis } : {}),
     ...(options.publicPorts ? { publicPorts: options.publicPorts } : {}),
   });
+
+  containers.set(app, container);
 
   registerRequestLogging(app, env);
   registerSecurityPlugins(app, env, redis);

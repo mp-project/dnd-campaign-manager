@@ -17,6 +17,24 @@ import type { UpdateUserDto } from "#src/modules/users/domain/dto/UpdateUserDto"
 import type { UserRow } from "#src/modules/users/domain/repository/UsersRepository";
 import { UsersRepository } from "#src/modules/users/domain/repository/UsersRepository";
 import { trackedUser, USER_ACTIONS } from "#src/modules/users/history/TrackedUser";
+import {
+  type NotificationChannels,
+  notificationChannelsOf,
+} from "#src/modules/users/domain/NotificationChannels";
+import {
+  DEFAULT_MESSAGE_AUDIENCE,
+  type MessageAudience,
+  messageAudienceOf,
+} from "#core/email/locale";
+
+export type MessageRecipient = {
+  userId: string;
+  email: string;
+  emailVerified: boolean;
+  status: UserRow["status"];
+  audience: MessageAudience;
+  channels: NotificationChannels;
+};
 
 export class UsersService {
   constructor(
@@ -42,6 +60,44 @@ export class UsersService {
 
   listPublicSummaries(userIds: string[]) {
     return this.repository.listPublicSummaries(this.db, userIds);
+  }
+
+  /**
+   * Language and time zone of the active account with this verified address, for a mail to the
+   * address; null when there is none. Changes nothing anybody sees but the mail's language.
+   */
+  async audienceOfVerifiedAddress(email: string): Promise<MessageAudience | null> {
+    const user = await this.repository.findByEmail(this.db, normalizeEmail(email));
+
+    if (!user || user.status !== "ACTIVE" || user.emailVerifiedAt === null) {
+      return null;
+    }
+
+    return (await this.recipientOf(user.id))?.audience ?? null;
+  }
+
+  /**
+   * Who a mail or push message to an account reaches: its address, language, time zone and the
+   * channels it chose per kind of notification. Null for an unknown account; whether a locked
+   * account gets anything is the caller's rule (`status`).
+   */
+  async recipientOf(userId: string, db: AppDatabase = this.db): Promise<MessageRecipient | null> {
+    const user = await this.repository.findById(db, userId);
+
+    if (!user) {
+      return null;
+    }
+
+    const settings = await this.repository.findSettingsByUserId(db, userId);
+
+    return {
+      userId: user.id,
+      email: user.email,
+      emailVerified: user.emailVerifiedAt !== null,
+      status: user.status,
+      audience: settings ? messageAudienceOf(settings) : DEFAULT_MESSAGE_AUDIENCE,
+      channels: notificationChannelsOf(settings?.notificationChannels),
+    };
   }
 
   /**

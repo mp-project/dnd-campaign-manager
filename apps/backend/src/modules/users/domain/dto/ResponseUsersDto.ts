@@ -6,6 +6,7 @@ import {
   UserBaseSchema,
   UserSettingsBaseSchema,
 } from "#src/modules/users/domain/dto/BaseUsersDto";
+import { notificationChannelsOf } from "#src/modules/users/domain/NotificationChannels";
 import type {
   UserAggregate,
   UserRow,
@@ -81,6 +82,7 @@ function toUserSettingsResponse(settings: UserSettingsRow) {
     reducedMotion: settings.reducedMotion,
     fontScale: settings.fontScale,
     sidebarCollapsed: settings.sidebarCollapsed,
+    notificationChannels: notificationChannelsOf(settings.notificationChannels),
   };
 }
 

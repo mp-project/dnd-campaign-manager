@@ -4,6 +4,7 @@ import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { authorized } from "#core/history/authorization";
 import type { ActionScope, HistoryPort } from "#core/history/types";
 import type { EmailPort } from "#core/email/index";
+import { DEFAULT_MESSAGE_AUDIENCE, type MessageAudience } from "#core/email/locale";
 import type { EventBus } from "#core/events/EventBus";
 import {
   ConflictError,
@@ -433,16 +434,52 @@ export class CampaignInvitationsService {
     this.requireEmailPort();
   }
 
+  /**
+   * Whether the invitation goes out by mail, and in which language and time zone. By user tag the
+   * invited account decides (it may want only the letter); by email address the mail always goes,
+   * in the language of the account with that verified address if there is one (the mail's language
+   * shows nobody whether it exists), else in the inviter's.
+   */
+  async planInvitationMail(
+    target: CampaignInvitationTarget,
+    inviterId: string,
+  ): Promise<{ send: boolean; audience: MessageAudience; inviterName: string | null }> {
+    const [inviter] = await this.usersDependencies.service.listPublicSummaries([inviterId]);
+    const inviterName = inviter?.displayName ?? null;
+
+    if (target.userId) {
+      const recipient = await this.usersDependencies.service.recipientOf(target.userId);
+
+      return {
+        send: recipient?.channels.campaignInvitation.email ?? true,
+        audience: recipient?.audience ?? DEFAULT_MESSAGE_AUDIENCE,
+        inviterName,
+      };
+    }
+
+    const audience =
+      (await this.usersDependencies.service.audienceOfVerifiedAddress(target.email)) ??
+      (await this.usersDependencies.service.recipientOf(inviterId))?.audience ??
+      DEFAULT_MESSAGE_AUDIENCE;
+
+    return { send: true, audience, inviterName };
+  }
+
   async sendInvitationEmail(input: {
     to: string;
     campaignName: string;
+    inviterName: string | null;
     role: CampaignInvitationRole;
     expiresAt: Date;
     token: string;
+    audience: MessageAudience;
   }): Promise<void> {
     const emailPort = this.requireEmailPort();
     const message = renderCampaignInvitationEmail({
+      audience: input.audience,
+      siteOrigin: this.frontendOrigin,
       campaignName: input.campaignName,
+      inviterName: input.inviterName,
       role: input.role,
       expiresAt: input.expiresAt,
       acceptUrl: buildCampaignInvitationAcceptUrl({
@@ -456,6 +493,7 @@ export class CampaignInvitationsService {
       to: input.to,
       subject: message.subject,
       text: message.text,
+      html: message.html,
     });
   }
 

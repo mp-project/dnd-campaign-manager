@@ -13,6 +13,7 @@ import { handleSessionExpired, installGuards } from "./app/guards";
 import { frontendModules, navItemsOf, realtimeHandlersOf } from "./app/modules";
 import { installLocaleRoutes } from "./app/localeRoutes";
 import { applyProfileSettings } from "./app/profileSettings";
+import { watchPushDevice } from "./app/pushDevice";
 import { saveSidebarPreference } from "./app/sidebarPreference";
 import { router } from "./app/router";
 import { onSessionExpired } from "./core/api/client";
@@ -30,7 +31,6 @@ import { NAV_ITEMS } from "./core/navigation/navigation";
 import { installAnalytics } from "./core/telemetry/analytics";
 import { installFaro } from "./core/telemetry/faro";
 import { installSentry } from "./core/telemetry/sentry";
-import { startPushNotifications } from "./services/pushNotifications";
 
 const app = createApp(App);
 const queryClient = createAppQueryClient();
@@ -69,6 +69,7 @@ applyProfileSettings(queryClient, i18n, {
   after: startLocale,
   setNavCollapsed: (collapsed) => shell.setNavCollapsed(collapsed),
 });
+watchPushDevice(queryClient);
 installLocaleRoutes(router, i18n, { keepLocale: override !== null, after: startLocale });
 void startLocale.finally(() => {
   app.mount("#app");
@@ -77,4 +78,3 @@ void startLocale.finally(() => {
   startConsent(i18n.global.locale.value);
 });
 
-void startPushNotifications();

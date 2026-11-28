@@ -2,7 +2,12 @@ import type { AppDatabase } from "#core/db/pool";
 import { NotFoundError, UnauthenticatedError } from "#core/error/http/index";
 import type { RequestContext } from "#core/http/requestContext";
 import { recordChange } from "#core/log/auditLog";
+import type { MessageLocale } from "#core/email/locale";
+import { warnFallback } from "#core/log/warnFallback";
+import type { PushPort } from "#core/push/index";
 import type { RealtimeBroker } from "#core/realtime/index";
+import type { NotificationKind } from "#src/modules/notifications/domain/entities/NotificationsTable";
+import type { NotificationPreferenceKind, UsersModuleDependencies } from "#src/modules/users/index";
 import type {
   CreateNotificationInput,
   NotificationsRepository,
@@ -14,19 +19,37 @@ import type { NotificationRow } from "#src/modules/notifications/domain/entities
  * so a letter isn't lost) and hand it over with `deliver`; the recipient reads and files them
  * through the `/me/notifications` routes.
  */
+/** Which of the account's channel choices (`notificationChannels`) a kind of letter follows. */
+const PREFERENCE_OF_KIND: Record<NotificationKind, NotificationPreferenceKind> = {
+  CAMPAIGN_INVITATION: "campaignInvitation",
+};
+
+/** Where a push message leads: the letters of the account. */
+const INBOX_PATH = "/konto/postfach";
+
+export type DeliverNotificationInput = CreateNotificationInput & {
+  /** Title and text of the push message in the recipient's language; without it no push. */
+  push?: (locale: MessageLocale) => { title: string; body: string };
+};
+
 export class NotificationsService {
   constructor(
     public readonly db: AppDatabase,
     public readonly repository: NotificationsRepository,
     private readonly realtime: RealtimeBroker,
+    private readonly pushPort: PushPort,
+    private readonly usersDependencies: UsersModuleDependencies,
+    private readonly frontendOrigin: string,
   ) {}
 
   /**
-   * Writes the letter and tells the recipient's open apps. The same event twice gives one letter
-   * (`sourceEventId`), so durable handlers may run again. Returns null for a repeat.
+   * Writes the letter, tells the recipient's open apps and, if the account wants it for this kind,
+   * sends a push message to its devices. The same event twice gives one letter (`sourceEventId`)
+   * and no second push, so durable handlers may run again. Returns null for a repeat.
    */
-  async deliver(input: CreateNotificationInput): Promise<NotificationRow | null> {
-    const row = await this.repository.create(this.db, input);
+  async deliver(input: DeliverNotificationInput): Promise<NotificationRow | null> {
+    const { push, ...letter } = input;
+    const row = await this.repository.create(this.db, letter);
 
     if (!row) {
       return null;
@@ -39,7 +62,45 @@ export class NotificationsService {
       { resource: "notifications", campaignId: null, ids: [row.id] },
     );
 
+    if (push) {
+      await this.sendPush(row, push);
+    }
+
     return row;
+  }
+
+  /**
+   * Push is a hint next to the letter: a failure is logged, not thrown, because handling the event
+   * again would find the letter written and send nothing anyway.
+   */
+  private async sendPush(
+    row: NotificationRow,
+    push: NonNullable<DeliverNotificationInput["push"]>,
+  ): Promise<void> {
+    if (!this.pushPort.enabled) {
+      return;
+    }
+
+    const recipient = await this.usersDependencies.service.recipientOf(row.userId, this.db);
+
+    if (!recipient || recipient.status !== "ACTIVE" || !recipient.channels[PREFERENCE_OF_KIND[row.kind]].push) {
+      return;
+    }
+
+    try {
+      await this.pushPort.send(row.userId, {
+        ...push(recipient.audience.locale),
+        deepLink: new URL(INBOX_PATH, this.frontendOrigin).toString(),
+      });
+    } catch (error) {
+      // Push is best effort (see above); the letter is in the app already.
+      warnFallback(error, "Push message could not be sent", { notificationId: row.id });
+    }
+  }
+
+  /** A Beams token linking the signed-in account's device; 503 without push settings. */
+  pushTokenFor(context: RequestContext): string {
+    return this.pushPort.tokenFor(this.requireUserId(context));
   }
 
   requireUserId(context: RequestContext): string {

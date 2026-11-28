@@ -1,5 +1,6 @@
 import { AbstractEventHandler } from "#core/events/AbstractEventHandler";
 import { EventHandler } from "#core/events/EventHandler";
+import { campaignInvitationPush } from "#src/modules/campaign-invitations/email/CampaignInvitationEmailTemplate";
 import type { CampaignInvitationCreatedEvent } from "#src/modules/campaign-invitations/events/CampaignInvitationCreatedEvent";
 import type { CampaignInvitationsService } from "#src/modules/campaign-invitations/service/CampaignInvitationsService";
 import type { NotificationsService } from "#src/modules/notifications/service/NotificationsService";
@@ -9,7 +10,8 @@ export const CAMPAIGN_INVITATION_LETTER_KEY = "notifications.letters.campaignInv
 
 /**
  * Besides the mail, the invited account gets a letter in the app, from which it can accept or
- * decline (through the invitation routes, like the mail's link). Decided when the worker runs: an
+ * decline (through the invitation routes, like the mail's link), and a push message if it wants
+ * one for invitations. Decided when the worker runs: an
  * invitation that is no longer open, an address without an account and a member get none. Durable,
  * and the event id keeps a second run from writing a second letter.
  */
@@ -41,6 +43,13 @@ export class NotifyInvitedAccountHandler extends AbstractEventHandler<CampaignIn
       },
       subjectId: letter.invitation.id,
       sourceEventId: event.id,
+      push: (locale) =>
+        campaignInvitationPush({
+          locale,
+          campaignName: letter.campaignName,
+          inviterName: letter.invitedByName,
+          role: letter.invitation.role,
+        }),
     });
   }
 }

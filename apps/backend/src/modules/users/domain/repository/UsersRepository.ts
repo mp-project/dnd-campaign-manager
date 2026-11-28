@@ -227,6 +227,10 @@ export class UsersRepository {
       updateInput.sidebarCollapsed = params.patch.sidebarCollapsed;
     }
 
+    if (params.patch.notificationChannels !== undefined) {
+      updateInput.notificationChannels = params.patch.notificationChannels;
+    }
+
     const [updated] = await db
       .update(userSettings)
       .set({

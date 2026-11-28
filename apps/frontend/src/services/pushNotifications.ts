@@ -1,12 +1,21 @@
-// Pusher Beams web push. The SDK comes from the CDN script tag in index.html,
-// the service worker from public/service-worker.js (served at /service-worker.js).
+// Pusher Beams web push for the signed-in account ("Authenticated Users"). The SDK comes from the
+// CDN script tag in index.html, the service worker from public/service-worker.js (served at
+// /service-worker.js). The backend sends to the account's id; this browser links its device to
+// the account with a token from the API, so nobody else can subscribe to the account's messages.
 
+import { api, unwrap } from "@/core/api/client";
 import { logger } from "@/core/log/logger";
 import { reportError } from "@/core/log/reportError";
 
 interface BeamsClient {
   start(): Promise<BeamsClient>;
-  addDeviceInterest(interest: string): Promise<void>;
+  stop(): Promise<void>;
+  clearAllState(): Promise<void>;
+  getUserId(): Promise<string | null>;
+  setUserId(
+    userId: string,
+    tokenProvider: { fetchToken(userId: string): Promise<{ token: string }> },
+  ): Promise<void>;
 }
 
 declare global {
@@ -17,31 +26,87 @@ declare global {
   }
 }
 
-export async function startPushNotifications(): Promise<void> {
+/** Asks the API for a token of the signed-in account; Beams calls it while linking. */
+const tokenProvider = {
+  fetchToken: () => unwrap(api.GET("/api/v1/me/notifications/push-token")),
+};
+
+let client: BeamsClient | null = null;
+
+/** The Beams client when push can work in this browser at all; logs once why not. */
+function beamsClient(): BeamsClient | null {
+  if (client) return client;
+
   const instanceId = import.meta.env.VITE_PUSHER_BEAMS_INSTANCE_ID as string | undefined;
   const sdk = window.PusherPushNotifications;
 
   // Beams is optional: without an instance id the app runs without push notifications.
   if (!instanceId) {
-    return;
+    return null;
   }
   if (!sdk) {
     logger.warn("Pusher Beams: SDK script not loaded");
-    return;
+    return null;
   }
-  if (!("serviceWorker" in navigator) || !window.isSecureContext) {
-    logger.warn("Pusher Beams: service workers unavailable (secure context required)");
-    return;
-  }
-  if ("Notification" in window && Notification.permission === "denied") {
-    logger.info("Pusher Beams: notifications are blocked for this site in the browser settings");
-    return;
+  if (!("serviceWorker" in navigator) || !window.isSecureContext || !("Notification" in window)) {
+    logger.info("Pusher Beams: push needs service workers and notifications in a secure context");
+    return null;
   }
 
+  client = new sdk.Client({ instanceId });
+  return client;
+}
+
+/** Whether this browser can receive push at all (settings show the switch only then). */
+export function pushSupported(): boolean {
+  return beamsClient() !== null;
+}
+
+/**
+ * Links this browser's device to the account, if the browser already allows notifications for the
+ * site: never asks by itself, because browsers refuse prompts without a click (`enablePush` asks).
+ * A device linked to another account (a shared browser) is cleared first.
+ */
+export async function linkPushDevice(userId: string): Promise<void> {
+  const beams = beamsClient();
+  if (!beams || Notification.permission !== "granted") return;
+
+  await link(beams, userId);
+}
+
+/**
+ * Asks the browser for permission (call from a click) and links the device. False when the person
+ * or the browser said no.
+ */
+export async function enablePush(userId: string): Promise<boolean> {
+  const beams = beamsClient();
+  if (!beams) return false;
+
+  await link(beams, userId);
+  return Notification.permission === "granted";
+}
+
+/** Ends push on this device (signing out, or the person switched it off for this browser). */
+export async function unlinkPushDevice(): Promise<void> {
+  const beams = client;
+  if (!beams) return;
+
   try {
-    const beamsClient = new sdk.Client({ instanceId });
-    await beamsClient.start();
-    await beamsClient.addDeviceInterest("hello");
+    await beams.stop();
+  } catch (error) {
+    // The device stays registered at Beams, but the backend only sends to linked accounts, and the
+    // next sign-in clears a link to another account; worth a report, nothing to show.
+    reportError(error, { source: "push" });
+  }
+}
+
+async function link(beams: BeamsClient, userId: string): Promise<void> {
+  try {
+    await beams.start();
+    const linked = await beams.getUserId();
+    if (linked === userId) return;
+    if (linked) await beams.clearAllState();
+    await beams.setUserId(userId, tokenProvider);
   } catch (error) {
     // Push is optional; the app works without it, but a failed registration is worth a report.
     reportError(error, { source: "push" });

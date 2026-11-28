@@ -2,10 +2,13 @@ import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
 import type { AppModule } from "#core/app/moduleSystem";
+import { USERS_MODULE_DEPENDENCIES, type UsersModuleDependencies } from "#src/modules/users/index";
 import { NotificationsRepository } from "#src/modules/notifications/domain/repository/NotificationsRepository";
 import { ArchiveNotificationController } from "#src/modules/notifications/http/controller/ArchiveNotificationController";
 import { CountUnreadNotificationsController } from "#src/modules/notifications/http/controller/CountUnreadNotificationsController";
 import { DeleteNotificationController } from "#src/modules/notifications/http/controller/DeleteNotificationController";
+import { GetPushTokenController } from "#src/modules/notifications/http/controller/GetPushTokenController";
+import { GetPushTokenUseCase } from "#src/modules/notifications/useCase/GetPushTokenUseCase";
 import { ListNotificationsController } from "#src/modules/notifications/http/controller/ListNotificationsController";
 import { ReadNotificationController } from "#src/modules/notifications/http/controller/ReadNotificationController";
 import { RestoreNotificationController } from "#src/modules/notifications/http/controller/RestoreNotificationController";
@@ -39,6 +42,9 @@ async function registerNotificationsModule(
     container.db,
     new NotificationsRepository(),
     container.ports.realtime,
+    container.ports.pushPort,
+    container.dependencies.require<UsersModuleDependencies>(USERS_MODULE_DEPENDENCIES),
+    container.config.FRONTEND_ORIGIN,
   );
 
   container.dependencies.set<NotificationsModuleDependencies>(NOTIFICATIONS_MODULE_DEPENDENCIES, {
@@ -65,12 +71,13 @@ async function registerNotificationsModule(
       deleteNotificationController: new DeleteNotificationController(
         new DeleteNotificationUseCase(service),
       ),
+      getPushTokenController: new GetPushTokenController(new GetPushTokenUseCase(service)),
     });
   });
 }
 
 export const notificationsModule: AppModule = {
   name: "notifications",
-  dependencies: ["system", "auth"],
+  dependencies: ["system", "auth", "users"],
   register: registerNotificationsModule,
 };

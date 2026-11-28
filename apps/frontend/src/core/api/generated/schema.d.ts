@@ -1034,6 +1034,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/notifications/push-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Beams token that links this browser's device to the signed-in account; 503 (`pushNotConfigured`) without push settings. */
+        get: operations["getMyPushToken"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/notifications/{notificationId}/read": {
         parameters: {
             query?: never;
@@ -5008,6 +5025,12 @@ export interface operations {
                             reducedMotion: boolean;
                             fontScale: number;
                             sidebarCollapsed: boolean;
+                            notificationChannels: {
+                                campaignInvitation: {
+                                    email: boolean;
+                                    push: boolean;
+                                };
+                            };
                         };
                         effectiveGlobalPermissions: string[];
                     };
@@ -5072,6 +5095,12 @@ export interface operations {
                             reducedMotion: boolean;
                             fontScale: number;
                             sidebarCollapsed: boolean;
+                            notificationChannels: {
+                                campaignInvitation: {
+                                    email: boolean;
+                                    push: boolean;
+                                };
+                            };
                         };
                         effectiveGlobalPermissions: string[];
                     };
@@ -5142,6 +5171,12 @@ export interface operations {
                     reducedMotion?: boolean;
                     fontScale?: number;
                     sidebarCollapsed?: boolean;
+                    notificationChannels?: {
+                        campaignInvitation: {
+                            email: boolean;
+                            push: boolean;
+                        };
+                    };
                 };
             };
         };
@@ -5172,6 +5207,12 @@ export interface operations {
                             reducedMotion: boolean;
                             fontScale: number;
                             sidebarCollapsed: boolean;
+                            notificationChannels: {
+                                campaignInvitation: {
+                                    email: boolean;
+                                    push: boolean;
+                                };
+                            };
                         };
                         effectiveGlobalPermissions: string[];
                     };
@@ -7966,6 +8007,108 @@ export interface operations {
             };
             /** @description Default Response */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getMyPushToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        token: string;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

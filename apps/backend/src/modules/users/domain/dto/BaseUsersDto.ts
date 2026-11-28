@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { NotificationChannelsSchema } from "#src/modules/users/domain/NotificationChannels";
+
 import { baseEntityResponseDto, isoDateTimeDto } from "#core/http/dto";
 import { SYSTEM_ROLES } from "#core/permissions/roles";
 import {
@@ -64,6 +66,8 @@ export const UserSettingsBaseSchema = z.strictObject({
   fontScale: z.number().int().min(90).max(125).multipleOf(5),
   /** Whether the sidebar starts collapsed. */
   sidebarCollapsed: z.boolean(),
+  /** Mail and push per kind of notification; the letter in the app always comes. Sent whole. */
+  notificationChannels: NotificationChannelsSchema,
 });
 
 export type UserBaseDto = z.infer<typeof UserBaseSchema>;

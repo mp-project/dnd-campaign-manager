@@ -27,6 +27,7 @@ import { createEmailPortFromEnv, type EmailPort } from "#core/email/index";
 import { createCacheStore, type CacheStore } from "#core/cache/index";
 import type { Redis } from "#core/redis/client";
 import { InProcessEventBus, type EventBus } from "#core/events/EventBus";
+import { createPushPortFromEnv, type PushPort } from "#core/push/index";
 import { createRealtimeBroker, type RealtimeBroker } from "#core/realtime/index";
 import type { FastifyBaseLogger } from "fastify";
 
@@ -69,6 +70,8 @@ export type AppPublicPorts = {
   eventBus?: EventBus;
   /** Live updates to the realtime gateway (through Redis; without it nothing is sent). */
   realtime?: RealtimeBroker;
+  /** Push messages to accounts (Pusher Beams; without settings nothing is sent). */
+  pushPort?: PushPort;
 };
 
 export type DependencyRegistry = {
@@ -82,8 +85,13 @@ export type AppContainer = {
   pool: Pool;
   db: AppDatabase;
   transactionManager: TransactionManager;
-  /** `eventBus`, `cacheStore` and `realtime` are always set: overrides replace them, but can't leave them out. */
-  ports: AppPublicPorts & { eventBus: EventBus; cacheStore: CacheStore; realtime: RealtimeBroker };
+  /** `eventBus`, `cacheStore`, `realtime` and `pushPort` are always set: overrides replace them, but can't leave them out. */
+  ports: AppPublicPorts & {
+    eventBus: EventBus;
+    cacheStore: CacheStore;
+    realtime: RealtimeBroker;
+    pushPort: PushPort;
+  };
   dependencies: DependencyRegistry;
 };
 
@@ -145,6 +153,7 @@ export function createAppContainer(params: CreateAppContainerParams): AppContain
   const realtime =
     params.publicPorts?.realtime ??
     createRealtimeBroker(params.redis, params.logger ?? { warn: () => undefined });
+  const pushPort = params.publicPorts?.pushPort ?? createPushPortFromEnv(params.config);
 
   return {
     config: params.config,
@@ -162,6 +171,7 @@ export function createAppContainer(params: CreateAppContainerParams): AppContain
       cacheStore,
       eventBus,
       realtime,
+      pushPort,
     },
   };
 }

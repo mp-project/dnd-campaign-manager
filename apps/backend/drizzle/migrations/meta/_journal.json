@@ -302,6 +302,13 @@
       "when": 1795826379429,
       "tag": "0042_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1795853389302,
+      "tag": "0043_user_notification_channels",
+      "breakpoints": true
     }
   ]
 }

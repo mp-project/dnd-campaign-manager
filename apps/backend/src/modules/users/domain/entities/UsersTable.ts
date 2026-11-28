@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  jsonb,
   pgEnum,
   pgTable,
   smallint,
@@ -10,6 +11,8 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
+
+import type { NotificationChannels } from "../NotificationChannels.js";
 import { SYSTEM_ROLE, SYSTEM_ROLES } from "../../../../core/permissions/roles.js";
 
 import { baseColumns, uniqueActiveIndex } from "../../../../core/db/schemaHelpers.js";
@@ -66,6 +69,14 @@ export const userSettings = pgTable(
     fontScale: smallint("font_scale").notNull().default(100),
     /** Whether the sidebar starts collapsed, on every device of the account. */
     sidebarCollapsed: boolean("sidebar_collapsed").notNull().default(false),
+    /**
+     * Channels per kind of notification (`NotificationChannels`); only what the account chose, the
+     * rest is on (`notificationChannelsOf`).
+     */
+    notificationChannels: jsonb("notification_channels")
+      .$type<Partial<NotificationChannels>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
   },
   (table) => [
     uniqueActiveIndex(

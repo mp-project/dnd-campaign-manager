@@ -18,6 +18,8 @@ import type { DeleteNotificationController } from "#src/modules/notifications/ht
 import type { ListNotificationsController } from "#src/modules/notifications/http/controller/ListNotificationsController";
 import type { ReadNotificationController } from "#src/modules/notifications/http/controller/ReadNotificationController";
 import type { RestoreNotificationController } from "#src/modules/notifications/http/controller/RestoreNotificationController";
+import type { GetPushTokenController } from "#src/modules/notifications/http/controller/GetPushTokenController";
+import { ResponsePushTokenSchema } from "#src/modules/notifications/domain/dto/PushTokenDto";
 import { NOTIFICATIONS_PERMISSIONS } from "#src/modules/notifications/permissions/NotificationsPermissions";
 
 export type NotificationsRouteControllers = {
@@ -27,6 +29,7 @@ export type NotificationsRouteControllers = {
   archiveNotificationController: ArchiveNotificationController;
   restoreNotificationController: RestoreNotificationController;
   deleteNotificationController: DeleteNotificationController;
+  getPushTokenController: GetPushTokenController;
 };
 
 const security = [{ bearerAuth: [] }] as const;
@@ -72,6 +75,23 @@ export function registerNotificationsRoutes(
     },
     async (request, reply) =>
       sendHttpResponse(reply, await controllers.countUnreadNotificationsController.handle(request)),
+  );
+
+  app.get(
+    "/me/notifications/push-token",
+    {
+      config: { permission: { key: NOTIFICATIONS_PERMISSIONS.read } },
+      schema: {
+        tags,
+        operationId: "getMyPushToken",
+        description:
+          "Beams token that links this browser's device to the signed-in account; 503 (`pushNotConfigured`) without push settings.",
+        security,
+        response: { 200: ResponsePushTokenSchema, ...errorResponses, 503: errorResponseDto },
+      },
+    },
+    async (request, reply) =>
+      sendHttpResponse(reply, await controllers.getPushTokenController.handle(request)),
   );
 
   for (const [action, operationId, controller] of [

@@ -133,7 +133,7 @@ async function runWorker(): Promise<void> {
   );
 
   // Without S3 no upload completes, so there is nothing to process; the worker keeps polling.
-  warnMissingIntegrations(logger, env, ["storage"]);
+  warnMissingIntegrations(logger, env, ["storage", "push"]);
 
   const { REDIS_URL } = env;
   const events = REDIS_URL

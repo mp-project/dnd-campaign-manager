@@ -4,6 +4,7 @@ import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import { campaignMemberships, campaigns, eventOutbox, notifications, rulesets, users } from "#core/db/schema";
 import type { DomainEvent } from "#core/events/DomainEvent";
 import type { EmailMessage } from "#core/email/port";
+import type { PushMessage } from "#core/push/index";
 import { appContainerOf } from "#src/app";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
@@ -30,6 +31,7 @@ describe("letters over HTTP", () => {
   const pool = createPgPool(TEST_DB_URL);
   const db = createDrizzleDb(pool);
   const sent: EmailMessage[] = [];
+  const pushed: Array<{ userId: string } & PushMessage> = [];
   const { app, injectAs } = buildTestApp({
     publicPorts: {
       emailPort: {
@@ -37,8 +39,17 @@ describe("letters over HTTP", () => {
           sent.push(message);
         },
       },
+      pushPort: {
+        enabled: true,
+        async send(userId, message) {
+          pushed.push({ userId, ...message });
+        },
+        tokenFor: (userId) => `beams-token-for-${userId}`,
+      },
     },
   });
+  const chooseSettings = (actor: TestActor, settings: object) =>
+    injectAs(actor, { method: "PATCH", url: "/api/v1/me/settings", payload: settings });
 
   const invite = (body: object) =>
     injectAs(GM, { method: "POST", url: `/api/v1/campaigns/${ID.campaign}/invitations`, payload: body });
@@ -76,6 +87,7 @@ describe("letters over HTTP", () => {
 
   beforeEach(async () => {
     sent.length = 0;
+    pushed.length = 0;
     await db.insert(rulesets).values({
       id: ID.ruleset,
       code: "DND_5E_IT_LETTERS",
@@ -132,6 +144,51 @@ describe("letters over HTTP", () => {
     ]);
     expect(await unreadOf(PLAYER)).toBe(1);
     expect(await lettersOf(OUTSIDER)).toEqual([]);
+  });
+
+  it("pushes the letter to the account's devices in its language, once", async () => {
+    expect((await chooseSettings(PLAYER, { locale: "en" })).statusCode).toBe(200);
+    await invite({ userTag: PLAYER_TAG, role: "EDITOR" });
+    await runDurableHandlers();
+    await runDurableHandlers();
+
+    expect(pushed).toEqual([
+      {
+        userId: ID.player,
+        title: "Invitation to the campaign “North Reach”",
+        body: "Mira Falkenstein invites you as editor.",
+        deepLink: "http://app.localhost:5173/konto/postfach",
+      },
+    ]);
+    // The mail follows the same language.
+    expect(sent[0]?.subject).toBe("Mira Falkenstein has saved you a seat at the table");
+    expect(sent[0]?.html).toContain('lang="en"');
+  });
+
+  it("leaves out mail and push the account switched off, but never the letter", async () => {
+    const settings = await chooseSettings(PLAYER, {
+      notificationChannels: { campaignInvitation: { email: false, push: false } },
+    });
+    expect(settings.json().settings.notificationChannels).toEqual({
+      campaignInvitation: { email: false, push: false },
+    });
+
+    expect((await invite({ userTag: PLAYER_TAG, role: "PLAYER" })).statusCode).toBe(201);
+    // An invitation by address always goes out by mail: nobody may learn whether it has an account.
+    await invite({ email: "stranger@example.test", role: "PLAYER" });
+    await runDurableHandlers();
+
+    expect(sent.map((message) => message.to)).toEqual(["stranger@example.test"]);
+    expect(pushed).toEqual([]);
+    expect(await lettersOf(PLAYER)).toHaveLength(1);
+  });
+
+  it("hands each account a push token for its own devices only", async () => {
+    const response = await injectAs(PLAYER, { method: "GET", url: "/api/v1/me/notifications/push-token" });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.headers["cache-control"]).toBe("no-store");
+    expect(response.json()).toEqual({ token: `beams-token-for-${ID.player}` });
   });
 
   it("writes a letter to the account with the invited, verified address, and none without one", async () => {

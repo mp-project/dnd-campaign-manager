@@ -62,6 +62,17 @@ export function missingIntegrations(env: AppEnv): MissingIntegration[] {
     });
   }
 
+  if (!env.PUSHER_BEAMS_INSTANCE_ID || !env.PUSHER_BEAMS_SECRET_KEY) {
+    result.push({
+      integration: "push",
+      missing: [
+        ...(env.PUSHER_BEAMS_INSTANCE_ID ? [] : ["PUSHER_BEAMS_INSTANCE_ID"]),
+        ...(env.PUSHER_BEAMS_SECRET_KEY ? [] : ["PUSHER_BEAMS_SECRET_KEY"]),
+      ],
+      effect: "no push messages are sent",
+    });
+  }
+
   // Development and tests run without Redis on purpose.
   if (isProductionLikeNodeEnv(env.NODE_ENV) && !env.REDIS_URL) {
     result.push({

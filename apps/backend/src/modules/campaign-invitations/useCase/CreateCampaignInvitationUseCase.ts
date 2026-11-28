@@ -10,8 +10,9 @@ import { CampaignInvitationsService } from "#src/modules/campaign-invitations/se
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Creates a pending invitation and emails a one-time token link; the token itself is never returned.
- * If the email cannot be delivered, the invitation is revoked again.
+ * Creates a pending invitation and emails a one-time token link in the reader's language; the token
+ * itself is never returned. If the email cannot be delivered, the invitation is revoked again. An
+ * account invited by user tag that switched invitation mails off gets only the letter.
  */
 export class CreateCampaignInvitationUseCase {
   constructor(private readonly invitationsService: CampaignInvitationsService) {}
@@ -25,9 +26,13 @@ export class CreateCampaignInvitationUseCase {
       context,
       campaignId,
     );
-    this.invitationsService.assertEmailAvailable();
-
     const target = await this.invitationsService.resolveTarget(input);
+    const mail = await this.invitationsService.planInvitationMail(target, actorId);
+
+    if (mail.send) {
+      this.invitationsService.assertEmailAvailable();
+    }
+
     const now = new Date();
     const expiresAt = new Date(now.getTime() + input.expiresInDays * DAY_MS);
 
@@ -89,13 +94,18 @@ export class CreateCampaignInvitationUseCase {
     });
 
     try {
-      await this.invitationsService.sendInvitationEmail({
-        to: target.email,
-        campaignName,
-        role: input.role,
-        expiresAt,
-        token,
-      });
+      // An account that wants no invitation mails gets only the letter (by user tag only).
+      if (mail.send) {
+        await this.invitationsService.sendInvitationEmail({
+          to: target.email,
+          campaignName,
+          inviterName: mail.inviterName,
+          role: input.role,
+          expiresAt,
+          token,
+          audience: mail.audience,
+        });
+      }
     } catch (error) {
       // An invitation nobody received must not stay pending; the mail error is the answer.
       await this.invitationsService.transactionManager.inTransaction((tx) =>

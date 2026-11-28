@@ -169,6 +169,8 @@ export class AssetLinksService {
       db,
     );
 
+    // A private note of somebody else is no target: it is reported like a missing asset.
+    await this.assets.assertNotPrivateToOther(params.actorId, target, db);
     this.relations.assertEndpoints(input.relationType, source, target);
 
     const link = await this.withConstraintErrors(() =>

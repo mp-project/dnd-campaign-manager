@@ -7,7 +7,8 @@ export { notesPermissionDefinitions } from "#src/modules/notes/permissions/Notes
 export {
   noteContentFormatEnum,
   notes,
-  noteTypeEnum,
+  noteCategoryEnum,
+  noteVisibilityEnum,
 } from "#src/modules/notes/domain/entities/NotesTable";
 export type { NoteRow } from "#src/modules/notes/domain/repository/NotesRepository";
 export { NotesService } from "#src/modules/notes/service/NotesService";

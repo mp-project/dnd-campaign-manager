@@ -31,6 +31,7 @@ export class DeleteAssetLinkUseCase extends MutationUseCase<DeleteAssetLinkInput
     db: AppDatabase,
   ): Promise<Authorization> {
     await this.assetsService.assertCanWrite(context, "EDIT", input.campaignId, db);
+    await this.assetsService.assertNotPrivateToOther(context.actorId, input.assetId, db);
 
     return authorized();
   }

@@ -91,6 +91,7 @@ describe("campaign settings and archive over HTTP", () => {
         campaignId: ID.campaign,
         version: 0,
         tableRules: { houseRules: "", houseRulesHtml: "", lines: [], veils: [], safetyTools: [], notes: "" },
+        playerRights: { shareNotes: true },
       });
     }
     expect((await read(OUTSIDER)).statusCode).toBe(404);
@@ -125,6 +126,26 @@ describe("campaign settings and archive over HTTP", () => {
       expect((await writeRules(actor, { notes: "mine", expectedVersion: 2 })).statusCode).toBe(403);
     }
     expect((await writeRules(OUTSIDER, { notes: "mine", expectedVersion: 2 })).statusCode).toBe(404);
+  });
+
+  it("lets only the game master change the player rights, apart from the table rules", async () => {
+    const writeRights = (actor: TestActor, payload: object) =>
+      injectAs(actor, { method: "PATCH", url: `${settingsUrl}/player-rights`, payload });
+
+    const first = await writeRights(GM, { shareNotes: false, expectedVersion: 0 });
+    expect(first.statusCode).toBe(200);
+    expect(first.json().playerRights).toEqual({ shareNotes: false });
+
+    const rules = await writeRules(GM, { notes: "Be kind", expectedVersion: 1 });
+    expect(rules.json().playerRights).toEqual({ shareNotes: false });
+    // Players know their rights.
+    expect((await read(PLAYER)).json().playerRights).toEqual({ shareNotes: false });
+
+    for (const actor of [EDITOR, PLAYER]) {
+      expect((await writeRights(actor, { shareNotes: true, expectedVersion: 2 })).statusCode).toBe(403);
+    }
+    expect((await writeRights(GM, { expectedVersion: 2 })).statusCode).toBe(400);
+    expect((await writeRights(GM, { shareNotes: "yes", expectedVersion: 2 })).statusCode).toBe(400);
   });
 
   it("refuses unknown or repeated safety tools and empty changes", async () => {

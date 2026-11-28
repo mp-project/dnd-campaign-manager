@@ -82,7 +82,8 @@ export {
 export {
   noteContentFormatEnum,
   notes,
-  noteTypeEnum,
+  noteCategoryEnum,
+  noteVisibilityEnum,
 } from "../../../modules/notes/domain/entities/NotesTable.js";
 
 export {

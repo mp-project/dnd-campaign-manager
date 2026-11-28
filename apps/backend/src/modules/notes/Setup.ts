@@ -15,9 +15,9 @@ import {
   type CampaignsModuleDependencies,
 } from "#src/modules/campaigns/index";
 import {
-  ResponseNotePlayerSchema,
-  toNotePlayerResponse,
-} from "#src/modules/notes/domain/dto/ResponseNoteDto";
+  CAMPAIGN_SETTINGS_MODULE_DEPENDENCIES,
+  type CampaignSettingsModuleDependencies,
+} from "#src/modules/campaign-settings/index";
 import { NotesRepository } from "#src/modules/notes/domain/repository/NotesRepository";
 import { NOTE_ASSET_ACTIONS } from "#src/modules/notes/history/TrackedNote";
 import { CreateNoteController } from "#src/modules/notes/http/controller/CreateNoteController";
@@ -83,6 +83,9 @@ async function registerNotesModule(app: FastifyInstance, container: AppContainer
     throw new Error("History port is missing");
   }
 
+  const settings = container.dependencies.require<CampaignSettingsModuleDependencies>(
+    CAMPAIGN_SETTINGS_MODULE_DEPENDENCIES,
+  );
   const assetsService = assets.service;
   const service = new NotesService(
     container.db,
@@ -95,18 +98,23 @@ async function registerNotesModule(app: FastifyInstance, container: AppContainer
       findCampaignRole: (campaignId, actorId, db) =>
         campaigns.service.findCampaignRole(campaignId, actorId, db),
     },
+    {
+      playerRights: (campaignId, db) => settings.service.playerRights(campaignId, db),
+    },
   );
 
   history.register(service.trackedNote);
-  // Notes reach players through content shares, as their player view.
+  // Members write notes themselves, and each note says who reads it: no shares, no release.
   assetsService.registerContentType({
     assetType: "NOTE",
-    kind: "STORY",
+    kind: "AUTHORED",
     editRoutes: (input, db) => service.findEditRoutes(input, db),
     revertibleActions: NOTE_ASSET_ACTIONS,
-    playerView: {
-      schema: ResponseNotePlayerSchema,
-      load: async (input, db) => toNotePlayerResponse(await service.loadPlayerContent(input, db)),
+    privacy: {
+      readableBy: (input, db) => service.listReadableAssetIds(input, db),
+      hiddenFrom: (input, db) => service.listHiddenAssetIds(input, db),
+      privateOwner: (asset, db) => service.privateOwnerOf(asset, db),
+      historyOwner: (asset, db) => service.historyOwnerOfAsset(asset, db),
     },
   });
 
@@ -122,16 +130,16 @@ async function registerNotesModule(app: FastifyInstance, container: AppContainer
         new GetNoteUsagesUseCase(service, assetsService, assetLinks.service),
       ),
       createNoteController: new CreateNoteController(
-        new CreateNoteUseCase(history, service.writer),
+        new CreateNoteUseCase(history, service),
       ),
       updateNoteController: new UpdateNoteController(
-        new UpdateNoteUseCase(history, service.writer),
+        new UpdateNoteUseCase(history, service),
       ),
       deleteNoteController: new DeleteNoteController(
-        new DeleteNoteUseCase(history, service.writer),
+        new DeleteNoteUseCase(history, service),
       ),
       restoreNoteController: new RestoreNoteController(
-        new RestoreNoteUseCase(history, service.writer),
+        new RestoreNoteUseCase(history, service),
       ),
     });
   });
@@ -144,6 +152,7 @@ export const notesModule: AppModule = {
     "auth",
     "history",
     "campaigns",
+    "campaign-settings",
     "assets",
     "asset-links",
     "tags",

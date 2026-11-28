@@ -16,7 +16,10 @@ export const expectedAssetVersionDto = z.strictObject({
 export const UpdateNoteSchema = NoteBaseSchema.pick({
   name: true,
   summary: true,
-  noteType: true,
+  category: true,
+  visibility: true,
+  visibleTo: true,
+  pinned: true,
   contentFormat: true,
   content: true,
   gmNotes: true,

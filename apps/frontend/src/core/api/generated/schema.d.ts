@@ -1277,6 +1277,23 @@ export interface paths {
         patch: operations["updateCampaignTableRules"];
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/settings/player-rights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Changes the sent player rights (game master); rights never come back through the history. `expectedVersion` is the settings' version, 0 while nothing was stored. */
+        patch: operations["updateCampaignPlayerRights"];
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaignId}/assets": {
         parameters: {
             query?: never;
@@ -9513,6 +9530,9 @@ export interface operations {
                             notes: string;
                             houseRulesHtml: string;
                         };
+                        playerRights: {
+                            shareNotes: boolean;
+                        };
                     };
                 };
             };
@@ -9621,6 +9641,149 @@ export interface operations {
                             safetyTools: ("X_CARD" | "OPEN_DOOR" | "SCRIPT_CHANGE" | "CHECK_IN" | "STARS_AND_WISHES" | "SESSION_ZERO")[];
                             notes: string;
                             houseRulesHtml: string;
+                        };
+                        playerRights: {
+                            shareNotes: boolean;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    updateCampaignPlayerRights: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    shareNotes?: boolean;
+                    expectedVersion: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        campaignId: string;
+                        version: number;
+                        tableRules: {
+                            houseRules: string;
+                            lines: string[];
+                            veils: string[];
+                            safetyTools: ("X_CARD" | "OPEN_DOOR" | "SCRIPT_CHANGE" | "CHECK_IN" | "STARS_AND_WISHES" | "SESSION_ZERO")[];
+                            notes: string;
+                            houseRulesHtml: string;
+                        };
+                        playerRights: {
+                            shareNotes: boolean;
                         };
                     };
                 };
@@ -15223,8 +15386,11 @@ export interface operations {
     listNotes: {
         parameters: {
             query?: {
-                noteType?: "GM_NOTE" | "HANDOUT" | "LORE" | "EXPLANATION" | "PLAYER_SECRET";
+                category?: "NOTE" | "HANDOUT" | "LORE" | "CLUE" | "JOURNAL";
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                visibility?: "PRIVATE" | "GM_ONLY" | "SELECTED" | "ALL";
+                pinned?: boolean;
+                mine?: boolean;
                 tagId?: string;
                 search?: string;
                 limit?: number;
@@ -15268,7 +15434,13 @@ export interface operations {
                             /** @enum {string} */
                             status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                             /** @enum {string} */
-                            noteType: "GM_NOTE" | "HANDOUT" | "LORE" | "EXPLANATION" | "PLAYER_SECRET";
+                            category: "NOTE" | "HANDOUT" | "LORE" | "CLUE" | "JOURNAL";
+                            /** @enum {string} */
+                            visibility: "PRIVATE" | "GM_ONLY" | "SELECTED" | "ALL";
+                            visibleTo: string[];
+                            pinned: boolean;
+                            /** Format: uuid */
+                            authorId: string;
                             /** @enum {string} */
                             contentFormat: "MARKDOWN" | "PLAIN_TEXT";
                             sortOrder: number;
@@ -15284,9 +15456,14 @@ export interface operations {
                             name: string;
                             summary: string | null;
                             /** @enum {string} */
-                            noteType: "GM_NOTE" | "HANDOUT" | "LORE" | "EXPLANATION" | "PLAYER_SECRET";
+                            category: "NOTE" | "HANDOUT" | "LORE" | "CLUE" | "JOURNAL";
+                            pinned: boolean;
+                            /** Format: uuid */
+                            authorId: string;
                             /** @enum {string} */
                             contentFormat: "MARKDOWN" | "PLAIN_TEXT";
+                            /** Format: date-time */
+                            updatedAt: string;
                             /** @enum {string} */
                             view: "PLAYER";
                         })[];
@@ -15377,9 +15554,16 @@ export interface operations {
             content: {
                 "application/json": {
                     name: string;
-                    /** @enum {string} */
-                    noteType: "GM_NOTE" | "HANDOUT" | "LORE" | "EXPLANATION" | "PLAYER_SECRET";
                     content: string;
+                    /**
+                     * @default NOTE
+                     * @enum {string}
+                     */
+                    category?: "NOTE" | "HANDOUT" | "LORE" | "CLUE" | "JOURNAL";
+                    /** @enum {string} */
+                    visibility?: "PRIVATE" | "GM_ONLY" | "SELECTED" | "ALL";
+                    visibleTo?: string[];
+                    pinned?: boolean;
                     summary?: string | null;
                     /**
                      * @default ACTIVE
@@ -15438,7 +15622,13 @@ export interface operations {
                         /** @enum {string} */
                         status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                         /** @enum {string} */
-                        noteType: "GM_NOTE" | "HANDOUT" | "LORE" | "EXPLANATION" | "PLAYER_SECRET";
+                        category: "NOTE" | "HANDOUT" | "LORE" | "CLUE" | "JOURNAL";
+                        /** @enum {string} */
+                        visibility: "PRIVATE" | "GM_ONLY" | "SELECTED" | "ALL";
+                        visibleTo: string[];
+                        pinned: boolean;
+                        /** Format: uuid */
+                        authorId: string;
                         /** @enum {string} */
                         contentFormat: "MARKDOWN" | "PLAIN_TEXT";
                         content: string;
@@ -15591,7 +15781,13 @@ export interface operations {
                         /** @enum {string} */
                         status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                         /** @enum {string} */
-                        noteType: "GM_NOTE" | "HANDOUT" | "LORE" | "EXPLANATION" | "PLAYER_SECRET";
+                        category: "NOTE" | "HANDOUT" | "LORE" | "CLUE" | "JOURNAL";
+                        /** @enum {string} */
+                        visibility: "PRIVATE" | "GM_ONLY" | "SELECTED" | "ALL";
+                        visibleTo: string[];
+                        pinned: boolean;
+                        /** Format: uuid */
+                        authorId: string;
                         /** @enum {string} */
                         contentFormat: "MARKDOWN" | "PLAIN_TEXT";
                         content: string;
@@ -15610,10 +15806,15 @@ export interface operations {
                         name: string;
                         summary: string | null;
                         /** @enum {string} */
-                        noteType: "GM_NOTE" | "HANDOUT" | "LORE" | "EXPLANATION" | "PLAYER_SECRET";
+                        category: "NOTE" | "HANDOUT" | "LORE" | "CLUE" | "JOURNAL";
+                        pinned: boolean;
+                        /** Format: uuid */
+                        authorId: string;
                         /** @enum {string} */
                         contentFormat: "MARKDOWN" | "PLAIN_TEXT";
                         content: string;
+                        /** Format: date-time */
+                        updatedAt: string;
                         /** @enum {string} */
                         view: "PLAYER";
                         contentHtml: string;
@@ -15729,7 +15930,13 @@ export interface operations {
                         /** @enum {string} */
                         status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                         /** @enum {string} */
-                        noteType: "GM_NOTE" | "HANDOUT" | "LORE" | "EXPLANATION" | "PLAYER_SECRET";
+                        category: "NOTE" | "HANDOUT" | "LORE" | "CLUE" | "JOURNAL";
+                        /** @enum {string} */
+                        visibility: "PRIVATE" | "GM_ONLY" | "SELECTED" | "ALL";
+                        visibleTo: string[];
+                        pinned: boolean;
+                        /** Format: uuid */
+                        authorId: string;
                         /** @enum {string} */
                         contentFormat: "MARKDOWN" | "PLAIN_TEXT";
                         content: string;
@@ -15857,7 +16064,11 @@ export interface operations {
                     name?: string;
                     summary?: string | null;
                     /** @enum {string} */
-                    noteType?: "GM_NOTE" | "HANDOUT" | "LORE" | "EXPLANATION" | "PLAYER_SECRET";
+                    category?: "NOTE" | "HANDOUT" | "LORE" | "CLUE" | "JOURNAL";
+                    /** @enum {string} */
+                    visibility?: "PRIVATE" | "GM_ONLY" | "SELECTED" | "ALL";
+                    visibleTo?: string[];
+                    pinned?: boolean;
                     /** @enum {string} */
                     contentFormat?: "MARKDOWN" | "PLAIN_TEXT";
                     content?: string;
@@ -15901,7 +16112,13 @@ export interface operations {
                         /** @enum {string} */
                         status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                         /** @enum {string} */
-                        noteType: "GM_NOTE" | "HANDOUT" | "LORE" | "EXPLANATION" | "PLAYER_SECRET";
+                        category: "NOTE" | "HANDOUT" | "LORE" | "CLUE" | "JOURNAL";
+                        /** @enum {string} */
+                        visibility: "PRIVATE" | "GM_ONLY" | "SELECTED" | "ALL";
+                        visibleTo: string[];
+                        pinned: boolean;
+                        /** Format: uuid */
+                        authorId: string;
                         /** @enum {string} */
                         contentFormat: "MARKDOWN" | "PLAIN_TEXT";
                         content: string;
@@ -16061,7 +16278,13 @@ export interface operations {
                         /** @enum {string} */
                         status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                         /** @enum {string} */
-                        noteType: "GM_NOTE" | "HANDOUT" | "LORE" | "EXPLANATION" | "PLAYER_SECRET";
+                        category: "NOTE" | "HANDOUT" | "LORE" | "CLUE" | "JOURNAL";
+                        /** @enum {string} */
+                        visibility: "PRIVATE" | "GM_ONLY" | "SELECTED" | "ALL";
+                        visibleTo: string[];
+                        pinned: boolean;
+                        /** Format: uuid */
+                        authorId: string;
                         /** @enum {string} */
                         contentFormat: "MARKDOWN" | "PLAIN_TEXT";
                         content: string;

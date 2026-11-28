@@ -116,6 +116,11 @@ export type HistoryAccess<Row = TrackedRow> = {
     db: AppDatabase,
   ): boolean | Promise<boolean>;
   restore?(context: RequestContext, row: Row, db: AppDatabase): boolean | Promise<boolean>;
+  /**
+   * The row is private to somebody else (a private note): nobody else gets its history, system
+   * administrators included, who otherwise pass every check.
+   */
+  hiddenFrom?(context: RequestContext, row: Row, db: AppDatabase): boolean | Promise<boolean>;
 };
 
 export type TrackedEntity<T extends TrackedTable = TrackedTable> = {

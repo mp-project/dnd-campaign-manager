@@ -503,7 +503,10 @@ export class HistoryActionScope implements ActionScope {
     baseVersion: number,
   ) {
     const context = this.meta.context;
-    const admin = isSysAdminRole(context.systemRole);
+    // Administrators read every value, except of rows private to somebody else.
+    const admin =
+      isSysAdminRole(context.systemRole) &&
+      !((await entity.access.hiddenFrom?.(context, current, this.tx)) ?? false);
 
     return Promise.all(
       fields.map(async (field) => {

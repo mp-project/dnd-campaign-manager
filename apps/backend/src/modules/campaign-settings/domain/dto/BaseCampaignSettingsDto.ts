@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { uuidDto } from "#core/http/dto";
+import { PlayerRightsSchema } from "#src/modules/campaign-settings/domain/PlayerRights";
 import { TableRulesSchema } from "#src/modules/campaign-settings/domain/TableRules";
 
 /**
@@ -11,6 +12,7 @@ export const CampaignSettingsBaseSchema = z.strictObject({
   campaignId: uuidDto,
   version: z.number().int().nonnegative(),
   tableRules: TableRulesSchema,
+  playerRights: PlayerRightsSchema,
 });
 
 export type CampaignSettingsBaseDto = z.infer<typeof CampaignSettingsBaseSchema>;

@@ -337,6 +337,20 @@
       "when": 1795883787583,
       "tag": "0047_search_summary_index",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1795886115791,
+      "tag": "0048_notes_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1795886124544,
+      "tag": "0049_drop_note_type",
+      "breakpoints": true
     }
   ]
 }

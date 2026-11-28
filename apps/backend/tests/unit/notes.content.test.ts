@@ -63,7 +63,7 @@ describe("note content", () => {
   });
 
   it("accepts any text up to the limit and only what the client may set", () => {
-    const valid = { name: "Letter", noteType: "HANDOUT", content: "Hello" };
+    const valid = { name: "Letter", category: "HANDOUT", content: "Hello" };
 
     expect(CreateNoteSchema.parse(valid)).toMatchObject({
       contentFormat: "MARKDOWN",

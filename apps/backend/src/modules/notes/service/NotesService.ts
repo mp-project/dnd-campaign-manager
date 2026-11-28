@@ -1,8 +1,10 @@
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
-import { ConflictError, NotFoundError } from "#core/error/http/index";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "#core/error/http/index";
 import type { ActionScope } from "#core/history/types";
+import type { RequestContext } from "#core/http/requestContext";
+import { isSysAdminRole } from "#core/permissions/roles";
 import { type AssetLinksService, editRoutePrefix } from "#src/modules/asset-links/index";
 import {
   assetContentWriter,
@@ -12,10 +14,13 @@ import {
   slugify,
 } from "#src/modules/assets/index";
 import type { TagsService } from "#src/modules/tags/index";
+import type { NoteVisibility } from "#src/modules/notes/domain/dto/BaseNoteDto";
+import { type ResponseNoteFullDto, toNoteFullResponse } from "#src/modules/notes/domain/dto/ResponseNoteDto";
 import type { CreateNoteDto } from "#src/modules/notes/domain/dto/CreateNoteDto";
 import type { UpdateNoteDto } from "#src/modules/notes/domain/dto/UpdateNoteDto";
 import type {
   NoteRecord,
+  NoteRow,
   NotesRepository,
   NoteWithAsset,
 } from "#src/modules/notes/domain/repository/NotesRepository";
@@ -30,7 +35,14 @@ export type NoteCampaignAccessPort = {
   ): Promise<{ role: "EDITOR" | "PLAYER" | null; isOwner: boolean } | null>;
 };
 
+/** The player rights the notes follow; provided by campaign-settings. */
+export type NotePlayerRightsPort = {
+  playerRights(campaignId: string, db: AppDatabase): Promise<{ shareNotes: boolean }>;
+};
+
 type NotePath = { campaignId: string; noteId: string };
+
+type MemberRole = Awaited<ReturnType<NoteCampaignAccessPort["findCampaignRole"]>>;
 
 /** The types of notes for the shared write use cases; notes only exist in a campaign. */
 export type NoteContent = {
@@ -47,9 +59,11 @@ const pathOf = (found: NoteWithAsset): NotePath => ({ campaignId: found.note.cam
 const ASSET_FIELD_NAMES: Record<string, string> = { title: "name" };
 
 /**
- * Notes, handouts and other free texts of a campaign. Each note is an asset of type `NOTE`: the
- * asset holds name, summary, status and tags, the note row the text. Players never get a note
- * directly; they see what a content share reveals, through the player view.
+ * Notes, handouts, lore, clues and journal entries of a campaign. Each note is an asset of type
+ * `NOTE` (authored content): the asset holds name, summary, status, tags and its author
+ * (`createdBy`), the note row the text and who reads it (`visibility`, `visibleTo`). Every member
+ * writes notes; the author and, unless the note is private, game master and editors change it.
+ * Players read their own notes in full and the ones opened to them in the player view.
  */
 export class NotesService {
   public readonly trackedNote: TrackedNote;
@@ -63,11 +77,13 @@ export class NotesService {
     private readonly assets: AssetsService,
     private readonly tags: TagsService,
     private readonly links: AssetLinksService,
-    campaignAccess: NoteCampaignAccessPort,
+    private readonly campaignAccess: NoteCampaignAccessPort,
+    private readonly rights: NotePlayerRightsPort,
   ) {
     this.trackedNote = createTrackedNote({
       resolveRole: async (campaignId, actorId, tx) =>
         campaignRoleOf(await campaignAccess.findCampaignRole(campaignId, actorId, tx)),
+      historyOwner: (row, tx) => this.historyOwnerOf(row, tx),
       assertAssetChangeable: async (assetId, tx) => {
         const asset = await assets.requireAsset(tx, assetId);
 
@@ -76,12 +92,67 @@ export class NotesService {
         }
       },
     });
-    this.writer = assetContentWriter<NoteContent>(assets, {
-      requireForWrite: (db, path) => this.requireNote(db, path),
-      create: (scope, owner, command) => this.createNote(scope, owner, command),
-      update: (scope, change) => this.updateNote(scope, change),
-      reload: async (db, found) => this.loadRecord(db, await this.requireNote(db, pathOf(found))),
-    });
+    this.writer = {
+      ...assetContentWriter<NoteContent>(assets, {
+        requireForWrite: (db, path) => this.requireNote(db, path),
+        create: (scope, owner, command) => this.createNote(scope, owner, command),
+        update: (scope, change) => this.updateNote(scope, change),
+        reload: async (db, found) => this.loadRecord(db, await this.requireNote(db, pathOf(found))),
+      }),
+      // Every member writes notes; which note is checked once it is loaded.
+      assertCanWrite: (context, campaignId, db) =>
+        assets.assertCanWriteAuthored(context, "EDIT", { campaignId: campaignId as string }, db, "Note not found"),
+      assertMayChange: async (context, found, action, db) => {
+        await assets.assertCanWriteAuthored(
+          context,
+          action,
+          { campaignId: found.note.campaignId, asset: found.asset },
+          db,
+          "Note not found",
+        );
+      },
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Who reads a note (the kernel asks through the content type's `privacy`)
+  // ---------------------------------------------------------------------------
+
+  /** Notes a player reads: own ones and those shared with everybody or with them. */
+  listReadableAssetIds(input: { campaignId: string; viewerId: string }, db: AppDatabase): Promise<string[]> {
+    return this.repository.listReadableAssetIds(db, input.campaignId, input.viewerId);
+  }
+
+  /** Notes private to somebody else: nobody but their author knows them, game master included. */
+  listHiddenAssetIds(input: { campaignId: string; viewerId: string }, db: AppDatabase): Promise<string[]> {
+    return this.repository.listPrivateAssetIdsOfOthers(db, input.campaignId, input.viewerId);
+  }
+
+  /**
+   * Who reads the history of a note alone: its author while it is private, and a player author
+   * always (the game master sees what was shared, not how it came about); null for notes of game
+   * master and editors, whose history follows the usual rights.
+   */
+  async historyOwnerOf(
+    note: { campaignId: string; createdBy: string | null; visibility: NoteVisibility },
+    db: AppDatabase,
+  ): Promise<string | null> {
+    if (!note.createdBy) return null;
+    if (note.visibility === "PRIVATE") return note.createdBy;
+    const author = await this.campaignAccess.findCampaignRole(note.campaignId, note.createdBy, db);
+    return isPlayerRole(author) ? note.createdBy : null;
+  }
+
+  async historyOwnerOfAsset(asset: { id: string; createdBy: string | null }, db: AppDatabase): Promise<string | null> {
+    const found = await this.repository.findByAssetId(db, asset.id);
+
+    return found ? this.historyOwnerOf({ ...found.note, createdBy: asset.createdBy }, db) : null;
+  }
+
+  async privateOwnerOf(asset: { id: string; createdBy: string | null }, db: AppDatabase): Promise<string | null> {
+    const found = await this.repository.findByAssetId(db, asset.id);
+
+    return found?.note.visibility === "PRIVATE" ? asset.createdBy : null;
   }
 
   // ---------------------------------------------------------------------------
@@ -112,27 +183,14 @@ export class NotesService {
   }
 
   /**
-   * A note of the campaign the viewer may read: the full view gets every note, players only active
-   * notes shared with them. Everything else is reported as missing, so ids don't leak.
+   * A note of the campaign the viewer may read: the full view every note that isn't private to
+   * somebody else, players their own and the active notes opened to them. Everything else is
+   * reported as missing, so ids don't leak.
    */
   async requireReadableNote(access: ContentAccess, path: NotePath): Promise<NoteWithAsset> {
     const found = await this.requireNote(this.db, path);
 
     await access.require("MANAGE", found.asset, "Note not found");
-
-    return found;
-  }
-
-  /** Player view of a shared note; content-shares checks the share before it calls this. */
-  async loadPlayerContent(
-    input: { campaignId: string; assetId: string },
-    db: AppDatabase,
-  ): Promise<NoteWithAsset> {
-    const found = await this.repository.findByAssetId(db, input.assetId);
-
-    if (!found || found.note.campaignId !== input.campaignId) {
-      throw new NotFoundError("Note not found");
-    }
 
     return found;
   }
@@ -156,6 +214,22 @@ export class NotesService {
     );
   }
 
+  /**
+   * Whether the actor reads GM notes: administrators, game master and editors. Players get their
+   * own notes without them, also in the answers of their writes.
+   */
+  async seesGmNotes(context: RequestContext, campaignId: string, db: AppDatabase): Promise<boolean> {
+    if (isSysAdminRole(context.systemRole)) return true;
+    const member = context.actorId ? await this.campaignAccess.findCampaignRole(campaignId, context.actorId, db) : null;
+    return member !== null && member.role !== null && !isPlayerRole(member);
+  }
+
+  /** The full view of a written note for the actor (`gmNotes` only for those who read them). */
+  async toWriteResponse(record: NoteRecord, context: RequestContext, db: AppDatabase): Promise<ResponseNoteFullDto> {
+    const full = toNoteFullResponse(record);
+    return (await this.seesGmNotes(context, record.note.campaignId, db)) ? full : { ...full, gmNotes: null };
+  }
+
   // ---------------------------------------------------------------------------
   // Writing
   // ---------------------------------------------------------------------------
@@ -166,6 +240,28 @@ export class NotesService {
     params: { actorId: string; campaignId: string },
     input: CreateNoteDto,
   ): Promise<NoteRecord> {
+    const member = await this.campaignAccess.findCampaignRole(params.campaignId, params.actorId, scope.tx);
+    const isPlayer = isPlayerRole(member);
+    // Players start private, game master and editors for their own eyes.
+    const visibility: NoteVisibility = input.visibility ?? (isPlayer ? "PRIVATE" : "GM_ONLY");
+    const visibleTo = await this.checkAudience(scope.tx, {
+      campaignId: params.campaignId,
+      authorId: params.actorId,
+      isPlayer,
+      visibility,
+      visibleTo: input.visibleTo ?? [],
+    });
+
+    if (isPlayer && input.gmNotes != null) {
+      throw new ForbiddenError("Only the game master and editors write GM notes", { reason: "gmNotes" });
+    }
+
+    // Links check the target against the campaign, not against what the player reads; players link
+    // once the link picker checks that (plan 2.10, step 3).
+    if (isPlayer && input.relatedLinks?.length) {
+      throw new ForbiddenError("Players don't link notes yet", { reason: "links" });
+    }
+
     const { asset } = await this.assets.createBase(
       scope,
       { actorId: params.actorId, campaignId: params.campaignId },
@@ -183,7 +279,10 @@ export class NotesService {
       scope.create(this.trackedNote, {
         campaignId: params.campaignId,
         assetId: asset.id,
-        noteType: input.noteType,
+        category: input.category,
+        visibility,
+        visibleTo,
+        pinned: input.pinned ?? false,
         contentFormat: input.contentFormat,
         content: input.content,
         gmNotes: input.gmNotes ?? null,
@@ -235,6 +334,39 @@ export class NotesService {
       throw new ConflictError("Archived notes cannot be modified", { assetId: asset.id });
     }
 
+    const member = await this.campaignAccess.findCampaignRole(note.campaignId, params.actorId, scope.tx);
+    const isPlayer = isPlayerRole(member);
+
+    if (isPlayer && noteFields.gmNotes !== undefined) {
+      throw new ForbiddenError("Only the game master and editors write GM notes", { reason: "gmNotes" });
+    }
+
+    const sameAudience =
+      (noteFields.visibility === undefined || noteFields.visibility === note.visibility) &&
+      (noteFields.visibleTo === undefined ||
+        (noteFields.visibleTo.length === note.visibleTo.length &&
+          noteFields.visibleTo.every((id) => note.visibleTo.includes(id))));
+
+    if (sameAudience) {
+      // Forms that send the whole note change nothing here, also for game master and editors.
+      delete noteFields.visibility;
+      delete noteFields.visibleTo;
+    } else {
+      if (asset.createdBy !== params.actorId) {
+        throw new ForbiddenError("Only the author decides who reads a note", { reason: "notAuthor" });
+      }
+
+      const visibility = noteFields.visibility ?? note.visibility;
+      noteFields.visibleTo = await this.checkAudience(scope.tx, {
+        campaignId: note.campaignId,
+        authorId: params.actorId,
+        isPlayer,
+        visibility,
+        visibleTo: noteFields.visibleTo ?? (visibility === "SELECTED" ? note.visibleTo : []),
+        current: note,
+      });
+    }
+
     if (tagIds !== undefined) {
       const result = await this.tags.replaceAssignments(scope, {
         campaignId: note.campaignId,
@@ -280,6 +412,84 @@ export class NotesService {
     return { record, merged };
   }
 
+  /**
+   * Checks who a note is opened to and returns `visibleTo` as stored: players of `SELECTED` notes
+   * must be members of the campaign (not the author), and players only open notes to others while
+   * the game master allows it (`shareNotes`). A note that already was shared keeps its audience
+   * when the right is taken away; only widening it is refused.
+   */
+  private async checkAudience(
+    db: AppDatabase,
+    input: {
+      campaignId: string;
+      authorId: string;
+      isPlayer: boolean;
+      visibility: NoteVisibility;
+      visibleTo: readonly string[];
+      current?: NoteRow;
+    },
+  ): Promise<string[]> {
+    if (input.visibility !== "SELECTED") {
+      if (input.visibleTo.length > 0) {
+        throw new ValidationError("Only notes for selected players name players", { field: "visibleTo" });
+      }
+
+      await this.assertMayShare(db, input);
+
+      return [];
+    }
+
+    if (input.visibleTo.length === 0) {
+      throw new ValidationError("Name at least one player", { field: "visibleTo" });
+    }
+
+    const unknown: string[] = [];
+
+    for (const userId of input.visibleTo) {
+      const member =
+        userId === input.authorId ? null : await this.campaignAccess.findCampaignRole(input.campaignId, userId, db);
+
+      // The campaign answers for non-members too, without a role.
+      if (!member || (member.role === null && !member.isOwner)) unknown.push(userId);
+    }
+
+    if (unknown.length > 0) {
+      throw new ValidationError("Only members of the campaign can read a note", { field: "visibleTo", userIds: unknown });
+    }
+
+    await this.assertMayShare(db, input);
+
+    return [...input.visibleTo];
+  }
+
+  /** Players open notes to others only while the game master allows it. */
+  private async assertMayShare(
+    db: AppDatabase,
+    input: { campaignId: string; isPlayer: boolean; visibility: NoteVisibility; visibleTo: readonly string[]; current?: NoteRow },
+  ): Promise<void> {
+    if (!input.isPlayer || input.visibility === "PRIVATE" || input.visibility === "GM_ONLY") {
+      return;
+    }
+
+    const current = input.current;
+    const narrowing =
+      current !== undefined &&
+      (current.visibility === "ALL" ||
+        (current.visibility === "SELECTED" &&
+          input.visibility === "SELECTED" &&
+          input.visibleTo.every((id) => current.visibleTo.includes(id))));
+
+    if (narrowing) {
+      return;
+    }
+
+    const { shareNotes } = await this.rights.playerRights(input.campaignId, db);
+
+    if (!shareNotes) {
+      throw new ForbiddenError("The game master doesn't let players share notes", { reason: "shareNotesDisabled" });
+    }
+  }
+
   private async withConstraintErrors<T>(work: () => Promise<T>): Promise<T> {
     try {
       return await work();
@@ -301,4 +511,9 @@ export class NotesService {
       throw error;
     }
   }
+}
+
+/** Members with the player role (administrators without membership and editors are no players). */
+function isPlayerRole(member: MemberRole): boolean {
+  return member !== null && member.role === "PLAYER" && !member.isOwner;
 }

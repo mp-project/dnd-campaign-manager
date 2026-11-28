@@ -37,11 +37,15 @@ export class UpdateTagUseCase extends MutationUseCase<UpdateTagInput, ResponseUp
 
   protected async perform(
     scope: ActionScope,
-    _context: RequestContext,
+    context: RequestContext,
     input: UpdateTagInput,
   ): Promise<ResponseUpdateTagDto> {
     const { row, merged } = await this.tagsService.updateTag(scope, input);
-    const usageCount = await this.tagsService.getUsageCount(row.id, scope.tx);
+    const usageCount = await this.tagsService.getUsageCount(
+      row.id,
+      scope.tx,
+      await this.assetsService.listHiddenAssetIdsFor(context.actorId, input.campaignId, scope.tx),
+    );
 
     return { ...toTagFullResponse(row, usageCount), merged };
   }

@@ -1,4 +1,4 @@
-import { and, eq, inArray, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, ne, not, notInArray, or, sql, type SQL } from "drizzle-orm";
 
 import type { ContentReadPurpose } from "#core/content/access";
 import type { ContentViewer } from "#core/content/viewer";
@@ -23,13 +23,48 @@ const NEVER: SQL = sql`false`;
  * Whatever the viewer may not read is reported as missing (404), so ids of hidden content leak
  * nothing.
  */
+const NO_IDS: ReadonlySet<string> = new Set();
+
 export class ContentAccess {
   constructor(
     readonly viewer: ContentViewer,
     readonly visibleAssetIds: ReadonlySet<string>,
     readonly inUseAssetIds: ReadonlySet<string>,
     private readonly deps: ContentAccessDeps,
+    private readonly authored: {
+      /** Content private to somebody else (`ContentPrivacy.hiddenFrom`): never readable, in any view. */
+      hiddenAssetIds?: ReadonlySet<string>;
+      /** Types members write themselves (`AUTHORED`): authors read their own in every status. */
+      types?: ReadonlySet<AssetRow["assetType"]>;
+    } = {},
   ) {}
+
+  get hiddenAssetIds(): ReadonlySet<string> {
+    return this.authored.hiddenAssetIds ?? NO_IDS;
+  }
+
+  /** The viewer wrote the asset, of a type members write themselves: they may change it. */
+  isOwnAuthored(asset: Pick<AssetRow, "assetType" | "createdBy" | "campaignId">): boolean {
+    return (
+      (this.authored.types?.has(asset.assetType) ?? false) &&
+      asset.createdBy === this.viewer.actorId &&
+      asset.campaignId === this.viewer.campaignId
+    );
+  }
+
+  /** `isOwnAuthored` as a condition on `assets`. */
+  private ownAuthoredWhere(): SQL {
+    const types = this.authored.types;
+
+    return types && types.size > 0
+      ? (and(
+          eq(assets.scope, "CAMPAIGN"),
+          eq(assets.campaignId, this.viewer.campaignId),
+          eq(assets.createdBy, this.viewer.actorId),
+          inArray(assets.assetType, [...types]),
+        ) as SQL)
+      : NEVER;
+  }
 
   get isFullView(): boolean {
     return this.viewer.view === "FULL";
@@ -101,6 +136,12 @@ export class ContentAccess {
 
   /** The same decision as a condition on `assets`, for lists, counts and search. */
   where(purpose: ContentReadPurpose, db: AppDatabase = this.deps.db): SQL {
+    const hidden = this.hiddenAssetIds.size > 0 ? notInArray(assets.id, [...this.hiddenAssetIds]) : undefined;
+
+    return and(this.visibleWhere(purpose, db), hidden) as SQL;
+  }
+
+  private visibleWhere(purpose: ContentReadPurpose, db: AppDatabase): SQL {
     const own = and(eq(assets.scope, "CAMPAIGN"), eq(assets.campaignId, this.viewer.campaignId));
     const global = eq(assets.scope, "SYSTEM");
     const inUse = this.idsIn(this.inUseAssetIds);
@@ -111,13 +152,19 @@ export class ContentAccess {
       const visible = and(eq(assets.status, "ACTIVE"), this.idsIn(this.visibleAssetIds));
       const ownForPlayer = and(own, or(visible, archivedInUse)) as SQL;
 
+      const authoredByViewer = this.ownAuthoredWhere();
+
       if (purpose === "MANAGE") {
-        return ownForPlayer;
+        return or(ownForPlayer, authoredByViewer) as SQL;
       }
 
       const globalActive = and(eq(assets.status, "ACTIVE"), offered);
 
-      return or(ownForPlayer, and(global, or(globalActive, and(archivedInUse, offered)))) as SQL;
+      return or(
+        ownForPlayer,
+        authoredByViewer,
+        and(global, or(globalActive, and(archivedInUse, offered))),
+      ) as SQL;
     }
 
     if (purpose === "MANAGE") {
@@ -159,8 +206,13 @@ export class ContentAccess {
     filter: { scope?: AssetRow["scope"] | undefined; status?: AssetRow["status"] | undefined } = {},
     db: AppDatabase = this.deps.db,
   ): SQL {
+    // Players' own authored content is managed like the full view's: archived only on request.
     const defaultStatus =
-      purpose === "MANAGE" && this.isFullView ? ne(assets.status, "ARCHIVED") : undefined;
+      purpose !== "MANAGE"
+        ? undefined
+        : this.isFullView
+          ? ne(assets.status, "ARCHIVED")
+          : not(and(eq(assets.status, "ARCHIVED"), this.ownAuthoredWhere()) as SQL);
 
     return and(
       this.where(purpose, db),
@@ -174,8 +226,18 @@ export class ContentAccess {
    * fits the campaign ruleset; it is only looked up where it matters.
    */
   private decide(purpose: ContentReadPurpose, asset: AssetRow, compatible: boolean): boolean {
+    if (this.hiddenAssetIds.has(asset.id)) {
+      return false;
+    }
+
     if (asset.scope === "CAMPAIGN" && asset.campaignId !== this.viewer.campaignId) {
       return false;
+    }
+
+    // The full view decides below like for every other content; the player view reads own authored
+    // content in every status, like the SQL's `ownAuthoredWhere`.
+    if (!this.isFullView && this.isOwnAuthored(asset)) {
+      return true;
     }
 
     if (purpose === "MANAGE" && asset.scope !== "CAMPAIGN") {

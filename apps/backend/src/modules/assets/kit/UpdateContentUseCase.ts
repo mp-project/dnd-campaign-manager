@@ -1,3 +1,4 @@
+import type { AppDatabase } from "#core/db/pool";
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
 import { ContentMutation } from "#src/modules/assets/kit/ContentMutation";
@@ -14,7 +15,12 @@ export abstract class UpdateContentUseCase<T extends ContentTypes, Response> ext
   UpdateContentInput<T>,
   Response & { merged: string[] }
 > {
-  protected abstract readonly toResponse: (record: T["record"]) => Response;
+  /** The answer for this actor; gets the action's transaction to look up what the view needs. */
+  protected abstract readonly toResponse: (
+    record: T["record"],
+    context: RequestContext,
+    db: AppDatabase,
+  ) => Response | Promise<Response>;
 
   protected async perform(
     scope: ActionScope,
@@ -23,12 +29,13 @@ export abstract class UpdateContentUseCase<T extends ContentTypes, Response> ext
   ): Promise<Response & { merged: string[] }> {
     const actorId = this.writer.actorIdOf(context);
     const found = await this.writer.requireForWrite(scope.tx, input);
+    await this.writer.assertMayChange?.(context, found, "EDIT", scope.tx);
     const { record, merged } = await this.writer.update(scope, {
       found,
       actorId,
       command: input.command,
     });
 
-    return { ...this.toResponse(record), merged };
+    return { ...(await this.toResponse(record, context, scope.tx)), merged };
   }
 }

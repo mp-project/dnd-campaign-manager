@@ -52,6 +52,16 @@ export interface ContentWriter<T extends ContentTypes> {
   actorIdOf(context: RequestContext): string;
   /** The content to change, in the scope the path names (404 otherwise). */
   requireForWrite(db: AppDatabase, path: T["path"]): Promise<T["found"]>;
+  /**
+   * The rule for one piece of content, after it was loaded (authored content: its author may change
+   * it, nobody but the author touches private content). Writers without it decide by campaign only.
+   */
+  assertMayChange?(
+    context: RequestContext,
+    found: T["found"],
+    action: "EDIT" | "CHANGE_LIFECYCLE",
+    db: AppDatabase,
+  ): Promise<void>;
   create(
     scope: ActionScope,
     owner: ContentOwner<T["path"]["campaignId"]>,

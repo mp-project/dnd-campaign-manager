@@ -3,6 +3,7 @@ import { jsonb, pgTable, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { baseColumns } from "../../../../core/db/schemaHelpers.js";
 import { campaigns } from "../../../campaigns/domain/entities/CampaignsTable.js";
+import type { PlayerRights } from "../PlayerRights.js";
 import type { TableRules } from "../TableRules.js";
 
 /**
@@ -18,6 +19,7 @@ export const campaignSettings = pgTable(
       .notNull()
       .references(() => campaigns.id, { onDelete: "cascade" }),
     tableRules: jsonb("table_rules").$type<TableRules>().notNull().default(sql`'{}'::jsonb`),
+    playerRights: jsonb("player_rights").$type<Partial<PlayerRights>>().notNull().default(sql`'{}'::jsonb`),
   },
   (table) => [uniqueIndex("campaign_settings_campaign_id_unique_idx").on(table.campaignId)],
 );

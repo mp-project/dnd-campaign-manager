@@ -168,8 +168,8 @@ export class TagsService {
     });
   }
 
-  async getUsageCount(tagId: string, db: AppDatabase = this.db): Promise<number> {
-    return (await this.repository.countUsages(db, [tagId])).get(tagId) ?? 0;
+  async getUsageCount(tagId: string, db: AppDatabase = this.db, exclude: Iterable<string> = []): Promise<number> {
+    return (await this.repository.countUsages(db, [tagId], exclude)).get(tagId) ?? 0;
   }
 
   /**

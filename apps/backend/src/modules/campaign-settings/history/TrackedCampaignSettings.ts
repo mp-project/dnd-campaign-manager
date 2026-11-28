@@ -11,6 +11,7 @@ export const CAMPAIGN_SETTINGS_ENTITY_TYPE = "campaignSettings";
 
 export const CAMPAIGN_SETTINGS_ACTIONS = {
   updateTableRules: "campaignSettings.updateTableRules",
+  updatePlayerRights: "campaignSettings.updatePlayerRights",
 } as const;
 
 /**
@@ -34,6 +35,8 @@ export function createTrackedCampaignSettings(deps: {
     }),
     fields: {
       tableRules: field.value(),
+      // Rights, so never undone or restored by the history.
+      playerRights: field.value({ revertible: false }),
       // Set once when the settings are first stored.
       campaignId: field.ignore(),
     },

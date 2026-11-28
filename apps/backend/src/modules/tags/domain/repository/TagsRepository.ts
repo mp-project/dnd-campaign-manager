@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, notInArray, or, type SQL, sql } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
 import { decodeNumberCursor } from "#core/http/listResponse";
@@ -149,7 +149,14 @@ export class TagsRepository {
     return rows.map((row) => row.assetId);
   }
 
-  async countUsages(db: AppDatabase, tagIds: readonly string[]): Promise<Map<string, number>> {
+  /** Assets in `exclude` (private to somebody else than the reader) don't count. */
+  async countUsages(
+    db: AppDatabase,
+    tagIds: readonly string[],
+    exclude: Iterable<string> = [],
+  ): Promise<Map<string, number>> {
+    const excluded = [...exclude];
+
     if (tagIds.length === 0) {
       return new Map();
     }
@@ -157,7 +164,13 @@ export class TagsRepository {
     const rows = await db
       .select({ tagId: assetTags.tagId, total: sql<number>`count(*)::int` })
       .from(assetTags)
-      .where(and(inArray(assetTags.tagId, [...tagIds]), isNull(assetTags.deletedAt)))
+      .where(
+        and(
+          inArray(assetTags.tagId, [...tagIds]),
+          isNull(assetTags.deletedAt),
+          excluded.length > 0 ? notInArray(assetTags.assetId, excluded) : undefined,
+        ),
+      )
       .groupBy(assetTags.tagId);
 
     return new Map(rows.map((row) => [row.tagId, row.total]));

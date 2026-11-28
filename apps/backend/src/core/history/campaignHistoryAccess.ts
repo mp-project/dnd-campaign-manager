@@ -19,6 +19,11 @@ type CampaignHistoryAccessOptions<Row> = {
   /** Rows a player may change. Without it, players have no history of this entity. */
   ownedByPlayer?(row: Row, actorId: string): boolean;
   hiddenFromPlayers?: readonly string[];
+  /**
+   * The only account that may know the row exists (a private note: its author); null when the row
+   * isn't private. Everybody else, game master included, gets no history of it.
+   */
+  privateTo?(row: Row, db: AppDatabase): string | null | Promise<string | null>;
 };
 
 /**
@@ -44,10 +49,17 @@ export function campaignHistoryAccess<Row>(
     return decideContentWrite({ isAdmin: false, campaignRole: role }, action, target) === "ALLOWED";
   };
 
-  const roleOf = async (actorId: string | null, row: Row, db: AppDatabase) =>
-    actorId ? options.resolveRole(options.campaignId(row), actorId, db) : null;
+  const hiddenFrom = async (actorId: string | null, row: Row, db: AppDatabase) => {
+    const owner = (await options.privateTo?.(row, db)) ?? null;
+    return owner !== null && owner !== actorId;
+  };
+  const roleOf = async (actorId: string | null, row: Row, db: AppDatabase) => {
+    if (!actorId || (await hiddenFrom(actorId, row, db))) return null;
+    return options.resolveRole(options.campaignId(row), actorId, db);
+  };
 
   return {
+    ...(options.privateTo ? { hiddenFrom: (context, row, db) => hiddenFrom(context.actorId, row, db) } : {}),
     read: async (context, row, db) => {
       const role = await roleOf(context.actorId, row, db);
 

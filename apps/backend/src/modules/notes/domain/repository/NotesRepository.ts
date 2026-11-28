@@ -1,11 +1,11 @@
-import { and, asc, eq, gt, ilike, inArray, isNull, or, type SQL } from "drizzle-orm";
+import { and, asc, eq, gt, ilike, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 import { escapeLike } from "#core/db/escapeLike";
 
 import type { AppDatabase } from "#core/db/pool";
 import { decodeNumberCursor } from "#core/http/listResponse";
 import { assets, type AssetRow } from "#src/modules/assets/index";
 import { notes } from "#src/modules/notes/domain/entities/NotesTable";
-import type { NoteType } from "#src/modules/notes/domain/dto/BaseNoteDto";
+import type { NoteCategory, NoteVisibility } from "#src/modules/notes/domain/dto/BaseNoteDto";
 
 export type NoteRow = typeof notes.$inferSelect;
 
@@ -24,11 +24,24 @@ export type NoteListFilter = {
   where: SQL;
   limit: number;
   cursor?: string | undefined;
-  noteType?: NoteType | undefined;
+  category?: NoteCategory | undefined;
+  visibility?: NoteVisibility | undefined;
+  pinned?: boolean | undefined;
+  /** Only notes written by this account. */
+  authorId?: string | undefined;
   search?: string | undefined;
   /** Only notes of these assets, e.g. those carrying a tag. */
   assetIds?: readonly string[] | undefined;
 };
+
+/** Pinned notes first, then by `sortOrder` (at most 1 000 000), as one number for the cursor. */
+export const UNPINNED_OFFSET = 2_000_000;
+const LIST_POSITION = sql<number>`(case when ${notes.pinned} then ${notes.sortOrder} else ${notes.sortOrder} + ${sql.raw(String(UNPINNED_OFFSET))} end)`;
+
+/** Where a note stands in the lists; the cursor's sort value. */
+export function listPositionOf(note: Pick<NoteRow, "pinned" | "sortOrder">): number {
+  return note.pinned ? note.sortOrder : note.sortOrder + UNPINNED_OFFSET;
+}
 
 /** Note rows only change through the history; reads join the asset they belong to. */
 export class NotesRepository {
@@ -75,13 +88,16 @@ export class NotesRepository {
         and(
           isNull(notes.deletedAt),
           filter.where,
-          filter.noteType ? eq(notes.noteType, filter.noteType) : undefined,
+          filter.category ? eq(notes.category, filter.category) : undefined,
+          filter.visibility ? eq(notes.visibility, filter.visibility) : undefined,
+          filter.pinned !== undefined ? eq(notes.pinned, filter.pinned) : undefined,
+          filter.authorId ? eq(assets.createdBy, filter.authorId) : undefined,
           filter.assetIds ? inArray(notes.assetId, [...filter.assetIds]) : undefined,
           filter.search ? ilike(assets.title, `%${escapeLike(filter.search)}%`) : undefined,
           this.buildCursorWhere(filter.cursor),
         ),
       )
-      .orderBy(asc(notes.sortOrder), asc(notes.id))
+      .orderBy(asc(LIST_POSITION), asc(notes.id))
       .limit(filter.limit + 1);
 
     return { items: rows.slice(0, filter.limit), hasMore: rows.length > filter.limit };
@@ -101,6 +117,48 @@ export class NotesRepository {
 
     const { value, id } = decodeNumberCursor(cursor);
 
-    return or(gt(notes.sortOrder, value), and(eq(notes.sortOrder, value), gt(notes.id, id)));
+    return or(gt(LIST_POSITION, value), and(eq(LIST_POSITION, value), gt(notes.id, id)));
+  }
+
+  /**
+   * Note assets of the campaign a player reads besides their own: shared with everybody or with
+   * them. Status is the access session's (players read active ones).
+   */
+  async listReadableAssetIds(db: AppDatabase, campaignId: string, viewerId: string): Promise<string[]> {
+    const rows = await db
+      .select({ assetId: notes.assetId })
+      .from(notes)
+      .innerJoin(assets, eq(assets.id, notes.assetId))
+      .where(
+        and(
+          eq(notes.campaignId, campaignId),
+          isNull(notes.deletedAt),
+          or(
+            eq(assets.createdBy, viewerId),
+            eq(notes.visibility, "ALL"),
+            and(eq(notes.visibility, "SELECTED"), sql`${notes.visibleTo} ? ${viewerId}`),
+          ),
+        ),
+      );
+
+    return rows.map((row) => row.assetId);
+  }
+
+  /** Note assets of the campaign private to somebody else than the viewer. */
+  async listPrivateAssetIdsOfOthers(db: AppDatabase, campaignId: string, viewerId: string): Promise<string[]> {
+    const rows = await db
+      .select({ assetId: notes.assetId })
+      .from(notes)
+      .innerJoin(assets, eq(assets.id, notes.assetId))
+      .where(
+        and(
+          eq(notes.campaignId, campaignId),
+          isNull(notes.deletedAt),
+          eq(notes.visibility, "PRIVATE"),
+          ne(assets.createdBy, viewerId),
+        ),
+      );
+
+    return rows.map((row) => row.assetId);
   }
 }

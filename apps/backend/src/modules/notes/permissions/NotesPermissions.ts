@@ -1,8 +1,4 @@
-import {
-  ANY_CAMPAIGN_ROLE,
-  CAMPAIGN_EDITOR_ROLES,
-  type PermissionDefinition,
-} from "#core/permissions/service";
+import { ANY_CAMPAIGN_ROLE, type PermissionDefinition } from "#core/permissions/service";
 
 export const NOTES_PERMISSIONS = {
   read: "notes.read",
@@ -22,31 +18,31 @@ export const notesPermissionDefinitions: readonly PermissionDefinition[] = [
   {
     key: NOTES_PERMISSIONS.read,
     campaignRoles: ANY_CAMPAIGN_ROLE,
-    description: "Read notes; players only active notes shared with them, in the player view",
+    description: "Read notes; players their own and the active notes opened to them",
   },
   {
     key: NOTES_PERMISSIONS.create,
-    campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Create notes; checked per campaign",
+    campaignRoles: ANY_CAMPAIGN_ROLE,
+    description: "Write notes; every member, players privately unless the game master lets them share",
   },
   {
     key: NOTES_PERMISSIONS.update,
-    campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Update notes; checked per campaign",
+    campaignRoles: ANY_CAMPAIGN_ROLE,
+    description: "Change notes; the author, game master and editors (not notes private to somebody else)",
   },
   {
     key: NOTES_PERMISSIONS.delete,
-    campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Archive notes; checked per campaign",
+    campaignRoles: ANY_CAMPAIGN_ROLE,
+    description: "Archive notes; the author, game master and editors",
   },
   {
     key: NOTES_PERMISSIONS.restore,
-    campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Restore archived notes; checked per campaign",
+    campaignRoles: ANY_CAMPAIGN_ROLE,
+    description: "Restore archived notes; the author, game master and editors",
   },
   {
     key: NOTES_PERMISSIONS.readUsages,
     campaignRoles: ANY_CAMPAIGN_ROLE,
-    description: "See where a note is used; players only for notes shared with them",
+    description: "See where a note is used; players only for notes they read",
   },
 ];

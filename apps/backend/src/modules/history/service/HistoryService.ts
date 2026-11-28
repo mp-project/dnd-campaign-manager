@@ -238,7 +238,17 @@ export class HistoryService implements HistoryPort {
     row: TrackedRow,
     db: AppDatabase,
   ): Promise<boolean> {
-    return isSysAdminRole(context.systemRole) || (await entity.access.read(context, row, db));
+    return (await this.passesAsAdmin(context, entity, row, db)) || (await entity.access.read(context, row, db));
+  }
+
+  /** Administrators pass every check, except for rows private to somebody else. */
+  private async passesAsAdmin(
+    context: RequestContext,
+    entity: TrackedEntity,
+    row: TrackedRow,
+    db: AppDatabase,
+  ): Promise<boolean> {
+    return isSysAdminRole(context.systemRole) && !((await entity.access.hiddenFrom?.(context, row, db)) ?? false);
   }
 
   private async canReadField(
@@ -248,7 +258,7 @@ export class HistoryService implements HistoryPort {
     field: string,
   ): Promise<boolean> {
     return (
-      isSysAdminRole(context.systemRole) ||
+      (await this.passesAsAdmin(context, entity, row, this.db)) ||
       ((await entity.access.readField?.(context, row, field, this.db)) ?? true)
     );
   }
@@ -469,9 +479,8 @@ export class HistoryService implements HistoryPort {
     tx: AppDatabase,
   ): Promise<void> {
     const names = fields.map((item) => item.field);
-    const admin = isSysAdminRole(context.systemRole);
     const allowed =
-      admin ||
+      (await this.passesAsAdmin(context, entity, row, tx)) ||
       ((await entity.access.revert?.(
         context,
         row,
@@ -573,7 +582,7 @@ export class HistoryService implements HistoryPort {
               async (current) => {
                 const row = current as TrackedRow;
                 const allowed =
-                  isSysAdminRole(context.systemRole) ||
+                  (await this.passesAsAdmin(context, entity, row, tx)) ||
                   ((await entity.access.restore?.(context, row, tx)) ?? false);
 
                 if (!allowed) {

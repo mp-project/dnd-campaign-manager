@@ -1,3 +1,4 @@
+import type { AppDatabase } from "#core/db/pool";
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
 import { ContentMutation } from "#src/modules/assets/kit/ContentMutation";
@@ -15,7 +16,12 @@ export abstract class CreateContentUseCase<T extends ContentTypes, Response> ext
   CreateContentInput<T>,
   Response
 > {
-  protected abstract readonly toResponse: (record: T["record"]) => Response;
+  /** The answer for this actor; gets the action's transaction to look up what the view needs. */
+  protected abstract readonly toResponse: (
+    record: T["record"],
+    context: RequestContext,
+    db: AppDatabase,
+  ) => Response | Promise<Response>;
 
   protected async perform(
     scope: ActionScope,
@@ -26,6 +32,8 @@ export abstract class CreateContentUseCase<T extends ContentTypes, Response> ext
 
     return this.toResponse(
       await this.writer.create(scope, { actorId, campaignId: input.campaignId }, input.command),
+      context,
+      scope.tx,
     );
   }
 }

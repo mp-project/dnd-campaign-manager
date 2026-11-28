@@ -738,7 +738,7 @@ describe("history rights of every tracked entity", () => {
       id: ID.note,
       campaignId: ID.campaign,
       assetId: ID.noteAsset,
-      noteType: "LORE",
+      category: "LORE",
       content: "Start",
     });
     await db.insert(assets).values({

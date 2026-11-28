@@ -3,9 +3,10 @@ import { z } from "zod";
 import { renderSafeMarkdown } from "#core/text/safeMarkdown";
 import { CampaignSettingsBaseSchema } from "#src/modules/campaign-settings/domain/dto/BaseCampaignSettingsDto";
 import type { CampaignSettingsRow } from "#src/modules/campaign-settings/domain/entities/CampaignSettingsTable";
+import { playerRightsOf } from "#src/modules/campaign-settings/domain/PlayerRights";
 import { tableRulesOf, TableRulesSchema } from "#src/modules/campaign-settings/domain/TableRules";
 
-/** The settings every member reads; the house rules also as safe HTML (`SafeHtml`). */
+/** The settings every member reads (players know their rights); the house rules also as safe HTML. */
 export const ResponseCampaignSettingsSchema = CampaignSettingsBaseSchema.extend({
   tableRules: TableRulesSchema.extend({ houseRulesHtml: z.string() }),
 });
@@ -22,5 +23,6 @@ export function toCampaignSettingsResponse(
     campaignId,
     version: row?.version ?? 0,
     tableRules: { ...tableRules, houseRulesHtml: renderSafeMarkdown("MARKDOWN", tableRules.houseRules) },
+    playerRights: playerRightsOf(row?.playerRights),
   };
 }

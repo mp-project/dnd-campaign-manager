@@ -53,7 +53,7 @@ function campaign(id: string, name: string, role: Campaign["role"]): Campaign {
     status: "ACTIVE",
     currentGameDay: 12,
     longRestCount: 3,
-    settings: {},
+    archivedAt: null,
     isOwner: role === "OWNER",
     role,
     effectivePermissions: [],

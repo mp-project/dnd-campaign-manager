@@ -90,7 +90,9 @@
     "BLOCKED": "Blocked",
     "REJECTED": "Rejected",
     "FAILED": "Failed",
-    "ERROR": "Error"
+    "ERROR": "Error",
+    "PREPARING": "In preparation",
+    "PAUSED": "Paused"
   },
   "conflict": {
     "title": "Changed in the meantime",

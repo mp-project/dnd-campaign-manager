@@ -242,8 +242,8 @@ describe("campaigns history", () => {
   });
 
   describe("archiving and resetting", () => {
-    it("brings back the status and records that as an entry", async () => {
-      await db.update(campaigns).set({ status: "DRAFT" }).where(eq(campaigns.id, ID.campaign));
+    it("undoing the archiving brings the campaign back and records that as an entry", async () => {
+      await db.update(campaigns).set({ status: "PAUSED" }).where(eq(campaigns.id, ID.campaign));
 
       expect((await archive()).statusCode).toBe(204);
 
@@ -251,11 +251,11 @@ describe("campaigns history", () => {
 
       expect((await advance({ days: 1 })).statusCode).toBe(409);
       expect((await revert(archived)).statusCode).toBe(200);
-      expect(await row()).toMatchObject({ status: "DRAFT", version: 3 });
+      expect(await row()).toMatchObject({ status: "PAUSED", archivedAt: null, version: 3 });
       expect((await items())[0]).toMatchObject({
         action: "history.revert",
-        field: "status",
-        value: "DRAFT",
+        field: "archivedAt",
+        value: null,
         revertsEventId: archived,
       });
     });
@@ -278,10 +278,11 @@ describe("campaigns history", () => {
       expect(await row()).toMatchObject({
         name: "North Reach",
         status: "ACTIVE",
+        archivedAt: null,
         currentGameDay: 10,
         version: 5,
       });
-      expect((await items()).find((item) => item.field === "status")).toMatchObject({
+      expect((await items()).find((item) => item.field === "archivedAt")).toMatchObject({
         action: "history.restore",
         restoredFromVersion: 1,
       });

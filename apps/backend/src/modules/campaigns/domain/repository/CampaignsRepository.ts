@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
 import type { CampaignRole } from "#core/http/requestContext";
@@ -58,6 +58,21 @@ export class CampaignsRepository {
       .where(and(inArray(campaigns.id, [...new Set(campaignIds)]), isNull(campaigns.deletedAt)));
 
     return new Map(rows.map((row) => [row.id, row.rulesetId]));
+  }
+
+  /**
+   * The campaign, share-locked until the transaction ends: for writes of content that may only
+   * happen while it isn't archived, so an archiving that runs at the same time waits for them.
+   */
+  async findByIdForShare(db: AppDatabase, campaignId: string): Promise<CampaignRow | null> {
+    const rows = await db
+      .select()
+      .from(campaigns)
+      .where(and(eq(campaigns.id, campaignId), isNull(campaigns.deletedAt)))
+      .limit(1)
+      .for("share");
+
+    return rows[0] ?? null;
   }
 
   async findById(db: AppDatabase, campaignId: string): Promise<CampaignRow | null> {
@@ -224,9 +239,9 @@ export class CampaignsRepository {
 
     if (filter.status) {
       where.push(eq(campaigns.status, filter.status));
-    } else if (!filter.includeArchived) {
-      where.push(sql`${campaigns.status} <> 'ARCHIVED'`);
     }
+
+    where.push(filter.archived ? isNotNull(campaigns.archivedAt) : isNull(campaigns.archivedAt));
 
     if (filter.search) {
       const searchCondition = or(

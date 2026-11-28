@@ -3,7 +3,6 @@ import {
   check,
   index,
   integer,
-  jsonb,
   pgEnum,
   pgTable,
   timestamp,
@@ -19,10 +18,15 @@ import { users } from "../../../users/domain/entities/UsersTable.js";
 
 const campaignMemberRoles = ["EDITOR", "PLAYER"] as const;
 
+/**
+ * Where the game stands: prepared, played, paused or finished. Archiving is apart from it
+ * (`archivedAt`), so a campaign never has two states at once.
+ */
 export const campaignStatusEnum = pgEnum("campaign_status", [
-  "DRAFT",
+  "PREPARING",
   "ACTIVE",
-  "ARCHIVED",
+  "PAUSED",
+  "COMPLETED",
 ]);
 
 export const campaignMemberRoleEnum = pgEnum("campaign_member_role", campaignMemberRoles);
@@ -46,15 +50,16 @@ export const campaigns = pgTable(
     name: varchar("name", { length: 160 }).notNull(),
     slug: varchar("slug", { length: 180 }).notNull(),
     description: text("description"),
-    status: campaignStatusEnum("status").notNull().default("DRAFT"),
+    status: campaignStatusEnum("status").notNull().default("PREPARING"),
+    /** Set while the campaign is archived: out of the lists, read-only, can be restored. */
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
     currentGameDay: integer("current_game_day").notNull().default(0),
     longRestCount: integer("long_rest_count").notNull().default(0),
-    settings: jsonb("settings").notNull().default(sql`'{}'::jsonb`),
   },
   (table) => [
     uniqueIndex("campaigns_owner_slug_active_unique_idx")
       .on(table.ownerUserId, table.slug)
-      .where(sql`${table.deletedAt} is null and ${table.status} <> 'ARCHIVED'`),
+      .where(sql`${table.deletedAt} is null and ${table.archivedAt} is null`),
     index("campaigns_owner_user_id_idx").on(table.ownerUserId),
     index("campaigns_ruleset_id_idx").on(table.rulesetId),
     check("campaigns_current_game_day_check", sql`${table.currentGameDay} >= 0`),

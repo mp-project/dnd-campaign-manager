@@ -141,7 +141,7 @@ describe("campaign memberships history", () => {
     const created = await injectAs(GM, {
       method: "POST",
       url: "/api/v1/campaigns",
-      payload: { name: "New", slug: "new", rulesetId: ID.ruleset, settings: {} },
+      payload: { name: "New", slug: "new", rulesetId: ID.ruleset },
     });
 
     expect(created.statusCode).toBe(201);

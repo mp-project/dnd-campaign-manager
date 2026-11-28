@@ -70,10 +70,10 @@ export class CreateCampaignUseCase extends MutationUseCase<CreateCampaignDto, Re
         name: campaignInput.name,
         slug,
         description: campaignInput.description,
-        status: "DRAFT",
+        status: "PREPARING",
+        archivedAt: null,
         currentGameDay: 0,
         longRestCount: 0,
-        settings: campaignInput.settings,
       }),
     );
 

@@ -53,5 +53,10 @@
     "longRests": "Long rests",
     "createdAt": "Created on {date}",
     "invite": "Invite players"
+  },
+  "archived": {
+    "title": "One archived campaign | One archived campaign | {count} archived campaigns",
+    "since": "Archived on {date}",
+    "restore": "Restore"
   }
 }

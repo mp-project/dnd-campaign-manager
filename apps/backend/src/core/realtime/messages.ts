@@ -10,6 +10,7 @@ export type RealtimeResource =
   | "account"
   | "campaign"
   | "campaign-memberships"
+  | "campaign-settings"
   | "content-shares"
   | "notifications";
 

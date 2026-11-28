@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { baseEntityResponseDto, uuidDto } from "#core/http/dto";
+import { baseEntityResponseDto, isoDateTimeDto, uuidDto } from "#core/http/dto";
 import { campaignStatusEnum } from "#src/modules/campaigns/domain/entities/CampaignsTable";
 
 /**
@@ -19,9 +19,10 @@ export const CampaignBaseSchema = baseEntityResponseDto.extend({
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   description: z.string().trim().min(1).max(4000).nullable(),
   status: z.enum(campaignStatusEnum.enumValues),
+  /** Set while archived (out of the lists, read-only until restored). */
+  archivedAt: isoDateTimeDto.nullable(),
   currentGameDay: z.number().int().nonnegative(),
   longRestCount: z.number().int().nonnegative(),
-  settings: z.record(z.string(), z.unknown()),
 });
 
 /** Why the campaign time changed; stored as the reason of the history entry. */

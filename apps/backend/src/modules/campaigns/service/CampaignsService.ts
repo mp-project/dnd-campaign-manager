@@ -241,8 +241,22 @@ export class CampaignsService {
     }
   }
 
-  assertNotArchived(campaign: Pick<CampaignRow, "status">): void {
-    if (campaign.status === "ARCHIVED") {
+  /**
+   * For writes of a campaign's content inside a transaction (history guards): the campaign must exist
+   * and not be archived; it stays share-locked, so archiving waits until the write committed.
+   */
+  async assertWritable(campaignId: string, db: AppDatabase): Promise<void> {
+    const campaign = await this.repository.findByIdForShare(db, campaignId);
+
+    if (!campaign) {
+      throw new NotFoundError("Campaign not found");
+    }
+
+    this.assertNotArchived(campaign);
+  }
+
+  assertNotArchived(campaign: Pick<CampaignRow, "archivedAt">): void {
+    if (campaign.archivedAt) {
       throw new ConflictError("Archived campaigns cannot be modified");
     }
   }

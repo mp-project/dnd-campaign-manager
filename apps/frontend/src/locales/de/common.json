@@ -90,7 +90,9 @@
     "BLOCKED": "Gesperrt",
     "REJECTED": "Abgelehnt",
     "FAILED": "Gescheitert",
-    "ERROR": "Fehler"
+    "ERROR": "Fehler",
+    "PREPARING": "In Vorbereitung",
+    "PAUSED": "Pausiert"
   },
   "conflict": {
     "title": "Inzwischen geändert",

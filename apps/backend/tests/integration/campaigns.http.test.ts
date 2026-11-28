@@ -75,9 +75,6 @@ describe("campaigns HTTP routes", () => {
           slug: "the-northern-reach",
           description: "Icewind and intrigue",
           rulesetId: "11111111-1111-4111-8111-111111111111",
-          settings: {
-            visibility: "private",
-          },
         },
       },
     );
@@ -87,7 +84,8 @@ describe("campaigns HTTP routes", () => {
     expect(created).toMatchObject({
       name: "The Northern Reach",
       slug: "the-northern-reach",
-      status: "DRAFT",
+      status: "PREPARING",
+      archivedAt: null,
     });
 
     const listResponse = await injectAs(
@@ -221,7 +219,9 @@ describe("campaigns HTTP routes", () => {
 
     const campaignRows = await db.select().from(campaigns);
     expect(campaignRows).toHaveLength(1);
-    expect(campaignRows[0]?.status).toBe("ARCHIVED");
+    expect(campaignRows[0]?.archivedAt).toEqual(expect.any(Date));
+    // Archiving leaves the game state alone.
+    expect(campaignRows[0]?.status).toBe("PREPARING");
 
   });
 
@@ -234,7 +234,6 @@ describe("campaigns HTTP routes", () => {
         payload: {
           name: "A",
           rulesetId: "11111111-1111-4111-8111-111111111111",
-          settings: {},
         },
       },
     );
@@ -301,7 +300,6 @@ describe("campaigns HTTP routes", () => {
           name: "Primary",
           slug: "duplicate-slug",
           rulesetId: "11111111-1111-4111-8111-111111111111",
-          settings: {},
         },
       },
     );
@@ -317,7 +315,6 @@ describe("campaigns HTTP routes", () => {
           name: "Secondary",
           slug: "duplicate-slug",
           rulesetId: "11111111-1111-4111-8111-111111111111",
-          settings: {},
         },
       },
     );
@@ -336,7 +333,6 @@ describe("campaigns HTTP routes", () => {
           slug: "foreign-owner-attempt",
           ownerUserId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
           rulesetId: "11111111-1111-4111-8111-111111111111",
-          settings: {},
         },
       },
     );
@@ -353,7 +349,6 @@ describe("campaigns HTTP routes", () => {
           slug: "admin-created-for-user",
           ownerUserId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
           rulesetId: "11111111-1111-4111-8111-111111111111",
-          settings: {},
         },
       },
     );
@@ -375,7 +370,6 @@ describe("campaigns HTTP routes", () => {
           name: "Admin Scope Campaign",
           slug: "admin-scope-campaign",
           rulesetId: "11111111-1111-4111-8111-111111111111",
-          settings: {},
         },
       },
     );
@@ -431,7 +425,6 @@ describe("campaigns HTTP routes", () => {
         name: "Role Report",
         slug: "role-report",
         rulesetId: "11111111-1111-4111-8111-111111111111",
-        settings: {},
       },
     });
     expect(createResponse.statusCode).toBe(201);
@@ -481,7 +474,6 @@ describe("campaigns HTTP routes", () => {
           name: "Membership Lifecycle",
           slug: "membership-lifecycle",
           rulesetId: "11111111-1111-4111-8111-111111111111",
-          settings: {},
         },
       },
     );

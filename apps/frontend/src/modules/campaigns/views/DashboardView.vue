@@ -3,7 +3,8 @@
  * Start page after signing in: the account's campaigns, split into those it leads (game master)
  * and those it joined, with search and a filter; "Kampagne erstellen" for accounts allowed to.
  * Owned campaigns open the game master's area, joined ones as player the player view. Pending
- * invitations show above them (`MyInvitationsCard` of `campaign-invitations`).
+ * invitations show above them (`MyInvitationsCard` of `campaign-invitations`), archived campaigns
+ * at the end to restore them (`ArchivedCampaignsCard`).
  */
 import { useQuery } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
@@ -21,6 +22,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
 import MyInvitationsCard from "@/modules/campaign-invitations/components/MyInvitationsCard.vue";
 
+import ArchivedCampaignsCard from "../components/ArchivedCampaignsCard.vue";
 import CampaignCard from "../components/CampaignCard.vue";
 import CreateCampaignDialog from "../components/CreateCampaignDialog.vue";
 import { rulesetsQuery } from "../queries";
@@ -249,6 +251,8 @@ function reset(): void {
       </BaseButton>
     </div>
   </template>
+
+  <ArchivedCampaignsCard class="mt-7" />
 
   <CreateCampaignDialog
     v-if="canCreate"

@@ -10,12 +10,19 @@ describe("campaigns DTOs", () => {
       slug: "the-northern-reach",
       description: "A grim frontier campaign",
       rulesetId: "11111111-1111-4111-8111-111111111111",
-      settings: {
-        visibility: "private",
-      },
     });
 
     expect(parsed.slug).toBe("the-northern-reach");
+  });
+
+  it("refuses the former generic settings field (settings live in campaign-settings)", () => {
+    expect(() =>
+      CreateCampaignSchema.parse({
+        name: "The Northern Reach",
+        rulesetId: "11111111-1111-4111-8111-111111111111",
+        settings: { visibility: "private" },
+      }),
+    ).toThrow();
   });
 
   it("rejects empty patch payloads", () => {

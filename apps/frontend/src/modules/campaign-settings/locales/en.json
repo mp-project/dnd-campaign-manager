@@ -1,0 +1,90 @@
+{
+  "nav": {
+    "settings": "Settings",
+    "tableRules": "Table rules"
+  },
+  "title": "Settings",
+  "tabs": {
+    "label": "Settings sections",
+    "general": "General",
+    "tableRules": "Table rules"
+  },
+  "general": {
+    "title": "General",
+    "subtitle": "Name, description and state of the campaign",
+    "intro": "This is how the campaign appears to all members. The status shows where your group stands.",
+    "name": "Name",
+    "nameRequired": "Please enter a name.",
+    "description": "Description",
+    "descriptionHint": "What it's about – shown on the campaign overview.",
+    "tooLong": "At most {max} characters.",
+    "status": "Status",
+    "statusHints": {
+      "PREPARING": "The world is still being built; no sessions yet.",
+      "ACTIVE": "The group plays regularly.",
+      "PAUSED": "The group is taking a break and will continue later.",
+      "COMPLETED": "The story has been told to its end."
+    },
+    "ruleset": "Ruleset",
+    "rulesetHint": "The ruleset is fixed once the campaign exists.",
+    "save": "Save general settings",
+    "saved": "The campaign is saved."
+  },
+  "archive": {
+    "title": "Archive",
+    "intro": "An archived campaign leaves the lists and can't be changed. Its content stays; you can bring it back from the dashboard at any time.",
+    "action": "Archive campaign",
+    "confirmTitle": "Archive the campaign?",
+    "confirmText": "“{campaign}” leaves the lists of all members and can't be changed until it is restored.",
+    "readOnly": "This campaign is archived and can't be changed. Bring it back from the dashboard."
+  },
+  "tableRules": {
+    "title": "Table rules",
+    "subtitle": "House rules, limits and safety tools of your group",
+    "playerSubtitle": "What your group agreed on",
+    "intro": "What applies at the table: your own rules, agreements and everything new players should know. All members can read it.",
+    "houseRules": "House rules",
+    "houseRulesHint": "Markdown: **bold**, *italic*, lists with “- ”.",
+    "notes": "Further notes",
+    "linesAndVeils": "Limits",
+    "linesAndVeilsIntro": "Lines never happen in the game. Veils happen at most behind the curtain and aren't played out.",
+    "lines": "Lines",
+    "linesHint": "Never happens in the game.",
+    "veils": "Veils",
+    "veilsHint": "Only happens off screen.",
+    "onePerLine": "One entry per line",
+    "tooMany": "At most {max} entries.",
+    "entryTooLong": "Each entry at most {max} characters.",
+    "safetyTools": "Safety tools",
+    "safetyToolsIntro": "How your group makes sure everyone at the table feels comfortable.",
+    "empty": "No table rules have been written down for this group yet.",
+    "save": "Save table rules",
+    "saved": "The table rules are saved."
+  },
+  "safetyTools": {
+    "SESSION_ZERO": {
+      "label": "Session zero",
+      "description": "Before the first adventure the group talks about expectations, tone and limits."
+    },
+    "X_CARD": {
+      "label": "X-card",
+      "description": "Tapping the card removes content from the game, no explanation needed."
+    },
+    "OPEN_DOOR": {
+      "label": "Open door",
+      "description": "Anyone may take a break or leave the session at any time."
+    },
+    "SCRIPT_CHANGE": {
+      "label": "Script change",
+      "description": "Rewind, fast forward or pause – like with a film."
+    },
+    "CHECK_IN": {
+      "label": "Check-in",
+      "description": "In delicate scenes the game master briefly asks whether everyone is fine."
+    },
+    "STARS_AND_WISHES": {
+      "label": "Stars and wishes",
+      "description": "After the session everyone says what they liked and what they wish for."
+    }
+  }
+}

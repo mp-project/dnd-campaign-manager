@@ -922,6 +922,23 @@ export interface paths {
         patch: operations["updateCampaign"];
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Brings an archived campaign back (409 when it isn't archived). */
+        post: operations["restoreCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaignId}/time/advance": {
         parameters: {
             query?: never;
@@ -1225,6 +1242,39 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getCampaignSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/settings/table-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Changes the sent parts of the table rules (game master). `expectedVersion` is the settings' version, 0 while nothing was stored. */
+        patch: operations["updateCampaignTableRules"];
         trace?: never;
     };
     "/api/v1/campaigns/{campaignId}/assets": {
@@ -6499,8 +6549,8 @@ export interface operations {
     listCampaigns: {
         parameters: {
             query?: {
-                includeArchived?: boolean | ("true" | "false");
-                status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                archived?: boolean | ("true" | "false");
+                status?: "PREPARING" | "ACTIVE" | "PAUSED" | "COMPLETED";
                 search?: string;
                 userId?: string;
                 limit?: number;
@@ -6541,12 +6591,11 @@ export interface operations {
                             slug: string;
                             description: string | null;
                             /** @enum {string} */
-                            status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                            status: "PREPARING" | "ACTIVE" | "PAUSED" | "COMPLETED";
+                            /** Format: date-time */
+                            archivedAt: string | null;
                             currentGameDay: number;
                             longRestCount: number;
-                            settings: {
-                                [key: string]: unknown;
-                            };
                             isOwner: boolean;
                             /** @enum {string|null} */
                             role: "OWNER" | "EDITOR" | "PLAYER" | null;
@@ -6609,9 +6658,6 @@ export interface operations {
                     description?: string | null;
                     /** Format: uuid */
                     rulesetId: string;
-                    settings?: {
-                        [key: string]: unknown;
-                    };
                     /** Format: uuid */
                     ownerUserId?: string;
                 };
@@ -6646,12 +6692,11 @@ export interface operations {
                         slug: string;
                         description: string | null;
                         /** @enum {string} */
-                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        status: "PREPARING" | "ACTIVE" | "PAUSED" | "COMPLETED";
+                        /** Format: date-time */
+                        archivedAt: string | null;
                         currentGameDay: number;
                         longRestCount: number;
-                        settings: {
-                            [key: string]: unknown;
-                        };
                         isOwner: boolean;
                         /** @enum {string|null} */
                         role: "OWNER" | "EDITOR" | "PLAYER" | null;
@@ -6780,12 +6825,11 @@ export interface operations {
                         slug: string;
                         description: string | null;
                         /** @enum {string} */
-                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        status: "PREPARING" | "ACTIVE" | "PAUSED" | "COMPLETED";
+                        /** Format: date-time */
+                        archivedAt: string | null;
                         currentGameDay: number;
                         longRestCount: number;
-                        settings: {
-                            [key: string]: unknown;
-                        };
                         isOwner: boolean;
                         /** @enum {string|null} */
                         role: "OWNER" | "EDITOR" | "PLAYER" | null;
@@ -6945,10 +6989,7 @@ export interface operations {
                     slug?: string;
                     description?: string | null;
                     /** @enum {string} */
-                    status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
-                    settings?: {
-                        [key: string]: unknown;
-                    };
+                    status?: "PREPARING" | "ACTIVE" | "PAUSED" | "COMPLETED";
                     expectedVersion: number;
                 };
             };
@@ -6982,12 +7023,11 @@ export interface operations {
                         slug: string;
                         description: string | null;
                         /** @enum {string} */
-                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        status: "PREPARING" | "ACTIVE" | "PAUSED" | "COMPLETED";
+                        /** Format: date-time */
+                        archivedAt: string | null;
                         currentGameDay: number;
                         longRestCount: number;
-                        settings: {
-                            [key: string]: unknown;
-                        };
                         isOwner: boolean;
                         /** @enum {string|null} */
                         role: "OWNER" | "EDITOR" | "PLAYER" | null;
@@ -7094,6 +7134,92 @@ export interface operations {
             };
         };
     };
+    restoreCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": null;
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
     advanceCampaignTime: {
         parameters: {
             query?: never;
@@ -7143,12 +7269,11 @@ export interface operations {
                         slug: string;
                         description: string | null;
                         /** @enum {string} */
-                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        status: "PREPARING" | "ACTIVE" | "PAUSED" | "COMPLETED";
+                        /** Format: date-time */
+                        archivedAt: string | null;
                         currentGameDay: number;
                         longRestCount: number;
-                        settings: {
-                            [key: string]: unknown;
-                        };
                         isOwner: boolean;
                         /** @enum {string|null} */
                         role: "OWNER" | "EDITOR" | "PLAYER" | null;
@@ -7301,12 +7426,11 @@ export interface operations {
                         slug: string;
                         description: string | null;
                         /** @enum {string} */
-                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        status: "PREPARING" | "ACTIVE" | "PAUSED" | "COMPLETED";
+                        /** Format: date-time */
+                        archivedAt: string | null;
                         currentGameDay: number;
                         longRestCount: number;
-                        settings: {
-                            [key: string]: unknown;
-                        };
                         isOwner: boolean;
                         /** @enum {string|null} */
                         role: "OWNER" | "EDITOR" | "PLAYER" | null;
@@ -9284,6 +9408,245 @@ export interface operations {
             };
             /** @description Default Response */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getCampaignSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        campaignId: string;
+                        version: number;
+                        tableRules: {
+                            houseRules: string;
+                            lines: string[];
+                            veils: string[];
+                            safetyTools: ("X_CARD" | "OPEN_DOOR" | "SCRIPT_CHANGE" | "CHECK_IN" | "STARS_AND_WISHES" | "SESSION_ZERO")[];
+                            notes: string;
+                            houseRulesHtml: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    updateCampaignTableRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    houseRules?: string;
+                    lines?: string[];
+                    veils?: string[];
+                    safetyTools?: ("X_CARD" | "OPEN_DOOR" | "SCRIPT_CHANGE" | "CHECK_IN" | "STARS_AND_WISHES" | "SESSION_ZERO")[];
+                    notes?: string;
+                    expectedVersion: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        campaignId: string;
+                        version: number;
+                        tableRules: {
+                            houseRules: string;
+                            lines: string[];
+                            veils: string[];
+                            safetyTools: ("X_CARD" | "OPEN_DOOR" | "SCRIPT_CHANGE" | "CHECK_IN" | "STARS_AND_WISHES" | "SESSION_ZERO")[];
+                            notes: string;
+                            houseRulesHtml: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
                 headers: {
                     [name: string]: unknown;
                 };

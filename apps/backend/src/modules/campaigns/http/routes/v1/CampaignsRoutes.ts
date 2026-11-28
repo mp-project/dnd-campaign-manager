@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 
 import { errorResponseDto } from "#core/http/dto";
+import { sendHttpResponse } from "#core/http/httpResponse";
 import { CreateCampaignSchema } from "#src/modules/campaigns/domain/dto/CreateCampaignDto";
 import { UpdateCampaignSchema } from "#src/modules/campaigns/domain/dto/UpdateCampaignDto";
 import { AdvanceCampaignTimeSchema } from "#src/modules/campaigns/domain/dto/AdvanceCampaignTimeDto";
@@ -21,6 +22,7 @@ import { GetCampaignByIdController } from "#src/modules/campaigns/http/controlle
 import { CreateCampaignController } from "#src/modules/campaigns/http/controller/CreateCampaignController";
 import { UpdateCampaignController } from "#src/modules/campaigns/http/controller/UpdateCampaignController";
 import { DeleteCampaignController } from "#src/modules/campaigns/http/controller/DeleteCampaignController";
+import { RestoreCampaignController } from "#src/modules/campaigns/http/controller/RestoreCampaignController";
 import { AdvanceCampaignTimeController } from "#src/modules/campaigns/http/controller/AdvanceCampaignTimeController";
 import { CorrectCampaignTimeController } from "#src/modules/campaigns/http/controller/CorrectCampaignTimeController";
 
@@ -30,6 +32,7 @@ export type CampaignsRouteControllers = {
   createCampaignController: CreateCampaignController;
   updateCampaignController: UpdateCampaignController;
   deleteCampaignController: DeleteCampaignController;
+  restoreCampaignController: RestoreCampaignController;
   advanceCampaignTimeController: AdvanceCampaignTimeController;
   correctCampaignTimeController: CorrectCampaignTimeController;
 };
@@ -161,6 +164,30 @@ export function registerCampaignsRoutes(
       await controllers.deleteCampaignController.handle(request);
       return reply.code(204).send();
     },
+  );
+
+  app.post(
+    "/campaigns/:campaignId/restore",
+    {
+      config: {
+        permission: { key: CAMPAIGNS_PERMISSIONS.archive },
+      },
+      schema: {
+        tags,
+        operationId: "restoreCampaign",
+        description: "Brings an archived campaign back (409 when it isn't archived).",
+        security,
+        params: RequestCampaignParamsSchema,
+        response: {
+          204: z.null(),
+          401: errorResponseDto,
+          403: errorResponseDto,
+          404: errorResponseDto,
+          409: errorResponseDto,
+        },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.restoreCampaignController.handle(request)),
   );
 
   app.post(

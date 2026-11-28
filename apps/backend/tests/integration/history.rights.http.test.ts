@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { assetLinks, assetMedia, assets, backgrounds, campaignMemberships, campaigns, classes, features, feats, itemInstanceKnowledge, itemInstances, items, mediaFiles, notes, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { assetLinks, assetMedia, assets, backgrounds, campaignMemberships, campaignSettings, campaigns, classes, features, feats, itemInstanceKnowledge, itemInstances, items, mediaFiles, notes, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { loadRegisteredEntities } from "#test/helpers/registeredEntities";
 
@@ -28,6 +28,7 @@ const ID = {
   media: "f0000000-0000-4000-8000-00000000000c",
   assetMedia: "f0000000-0000-4000-8000-00000000000d",
   playerMembership: "e0000000-0000-4000-8000-00000000000a",
+  campaignSettings: "e0000000-0000-4000-8000-00000000000b",
   noteAsset: "d0000000-0000-4000-8000-00000000000c",
   note: "f0000000-0000-4000-8000-00000000000e",
   featureAsset: "d0000000-0000-4000-8000-00000000000d",
@@ -120,7 +121,7 @@ describe("history rights of every tracked entity", () => {
       headers: { ...request.headers, ...HEADERS[role] },
     });
 
-  const rowVersion = async (table: typeof assetLinks | typeof assetMedia | typeof assets | typeof backgrounds | typeof classes | typeof features | typeof feats | typeof spells | typeof spellLists | typeof items | typeof itemInstances | typeof itemInstanceKnowledge | typeof species | typeof speciesVariants | typeof subclasses | typeof notes | typeof tags | typeof campaigns | typeof campaignMemberships | typeof rulesets | typeof users, id: string) => {
+  const rowVersion = async (table: typeof assetLinks | typeof assetMedia | typeof assets | typeof backgrounds | typeof classes | typeof features | typeof feats | typeof spells | typeof spellLists | typeof items | typeof itemInstances | typeof itemInstanceKnowledge | typeof species | typeof speciesVariants | typeof subclasses | typeof notes | typeof tags | typeof campaigns | typeof campaignMemberships | typeof campaignSettings | typeof rulesets | typeof users, id: string) => {
     const [row] = await db
       .select({ version: table.version })
       .from(table as typeof campaigns)
@@ -162,6 +163,27 @@ describe("history rights of every tracked entity", () => {
         patchAs(role, `/api/v1/campaigns/${ID.campaign}`, {
           name: "Taken over",
           expectedVersion: await rowVersion(campaigns, ID.campaign),
+        }),
+    },
+    campaignSettings: {
+      id: ID.campaignSettings,
+      // Only the game master changes the settings; members read them, but not their history.
+      readers: ["gm", "admin"],
+      revert: { gm: 200, admin: 200 },
+      restore: { gm: 200, admin: 200 },
+      changers: ["gm", "admin"],
+      change: async () => {
+        expectOk(
+          await patchAs("gm", `/api/v1/campaigns/${ID.campaign}/settings/table-rules`, {
+            notes: unique(),
+            expectedVersion: await rowVersion(campaignSettings, ID.campaignSettings),
+          }),
+        );
+      },
+      attempt: async (role) =>
+        patchAs(role, `/api/v1/campaigns/${ID.campaign}/settings/table-rules`, {
+          notes: "Taken over",
+          expectedVersion: await rowVersion(campaignSettings, ID.campaignSettings),
         }),
     },
     campaignMembership: {
@@ -662,6 +684,7 @@ describe("history rights of every tracked entity", () => {
         createdBy: campaign.ownerUserId,
       })),
     );
+    await db.insert(campaignSettings).values({ id: ID.campaignSettings, campaignId: ID.campaign, createdBy: ID.gm });
     await db.insert(campaignMemberships).values([
       { campaignId: ID.campaign, userId: ID.gm, role: "EDITOR", createdBy: ID.gm },
       {

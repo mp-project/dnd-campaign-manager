@@ -53,5 +53,10 @@
     "longRests": "Lange Rasten",
     "createdAt": "Angelegt am {date}",
     "invite": "Spieler einladen"
+  },
+  "archived": {
+    "title": "Eine archivierte Kampagne | Eine archivierte Kampagne | {count} archivierte Kampagnen",
+    "since": "Archiviert am {date}",
+    "restore": "Wiederherstellen"
   }
 }

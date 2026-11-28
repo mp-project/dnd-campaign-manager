@@ -1,0 +1,65 @@
+import { campaignKey } from "@/core/api/queryClient";
+import { defineFrontendModule } from "@/core/modules";
+
+/**
+ * Campaign settings (`/k/<campaign>/einstellungen`, game master): general (name, description, game
+ * state, archiving) and the table rules. Players read the table rules in the player view
+ * (`/k/<campaign>/spiel/tischregeln`). Further sections come with the modules that use them.
+ */
+export const campaignSettingsModule = defineFrontendModule({
+  name: "campaign-settings",
+  routes: {
+    campaign: [
+      {
+        path: "einstellungen",
+        component: () => import("./views/SettingsView.vue"),
+        meta: { nav: "campaign-settings" },
+        children: [
+          { path: "", name: "campaign-settings", redirect: { name: "campaign-settings-general" } },
+          { path: "allgemein", name: "campaign-settings-general", component: () => import("./views/GeneralTab.vue") },
+          {
+            path: "tischregeln",
+            name: "campaign-settings-table-rules",
+            component: () => import("./views/TableRulesTab.vue"),
+          },
+        ],
+      },
+    ],
+    player: [
+      {
+        path: "tischregeln",
+        name: "player-table-rules",
+        component: () => import("./views/TableRulesView.vue"),
+        meta: { nav: "player-table-rules" },
+      },
+    ],
+  },
+  nav: [
+    {
+      id: "campaign-settings",
+      area: "campaign",
+      section: "manage",
+      label: "campaign-settings.nav.settings",
+      icon: "nav-einstellungen",
+      route: "campaign-settings",
+      order: 20,
+      permission: "campaignSettings.update",
+    },
+    {
+      id: "player-table-rules",
+      area: "player",
+      label: "campaign-settings.nav.tableRules",
+      icon: "orig-buch",
+      route: "player-table-rules",
+      order: 80,
+    },
+  ],
+  realtime: [
+    {
+      // The game master changed the settings every member reads.
+      resource: "campaign-settings",
+      invalidate: (message, queryClient) =>
+        message.campaignId ? queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "settings") }) : undefined,
+    },
+  ],
+});

@@ -10,3 +10,27 @@ export function createCampaign(body: { name: string; rulesetId: string; descript
 export function listRulesets() {
   return unwrap(api.GET("/api/v1/ruleset", { params: { query: { status: "ACTIVE" } } }));
 }
+
+export type CampaignStatus = ApiData<"getCampaignById">["status"];
+
+/** Name, description or the game state; `expectedVersion` is the campaign's (412 when it changed). */
+export function updateCampaign(
+  campaignId: string,
+  body: { name?: string; description?: string | null; status?: CampaignStatus; expectedVersion: number },
+) {
+  return unwrap(api.PATCH("/api/v1/campaigns/{campaignId}", { params: { path: { campaignId } }, body }));
+}
+
+/** Out of the lists and read-only until restored; its game state stays. */
+export function archiveCampaign(campaignId: string) {
+  return unwrap(api.DELETE("/api/v1/campaigns/{campaignId}", { params: { path: { campaignId } } }));
+}
+
+export function restoreCampaign(campaignId: string) {
+  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/restore", { params: { path: { campaignId } } }));
+}
+
+/** The account's archived campaigns, to bring them back. */
+export function listArchivedCampaigns() {
+  return unwrap(api.GET("/api/v1/campaigns", { params: { query: { archived: true, limit: 100 } } }));
+}

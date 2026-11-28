@@ -155,3 +155,4 @@ export {
   notifications,
 } from "../../../modules/notifications/domain/entities/NotificationsTable.js";
 export type { NotificationRow } from "../../../modules/notifications/domain/entities/NotificationsTable.js";
+export { campaignSettings } from "../../../modules/campaign-settings/domain/entities/CampaignSettingsTable.js";

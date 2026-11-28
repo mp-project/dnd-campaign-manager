@@ -56,7 +56,6 @@ describe("campaign membership concurrency", () => {
         name: "Membership Locks",
         slug: "membership-locks",
         rulesetId: RULESET_ID,
-        settings: {},
       },
     });
     const campaignId = createResponse.json().id as string;
@@ -100,7 +99,6 @@ describe("campaign membership concurrency", () => {
           name: "Locked Campaign",
           slug: "locked-campaign",
           rulesetId: RULESET_ID,
-          settings: {},
         },
       },
     );

@@ -65,7 +65,6 @@ describe("audit log of committed changes", () => {
         slug,
         description: "Geheime Notiz",
         rulesetId: RULESET_ID,
-        settings: { visibility: "private" },
       },
     });
 

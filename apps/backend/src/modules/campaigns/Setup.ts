@@ -20,6 +20,7 @@ import { GetCampaignByIdUseCase } from "#src/modules/campaigns/useCase/GetCampai
 import { CreateCampaignUseCase } from "#src/modules/campaigns/useCase/CreateCampaignUseCase";
 import { UpdateCampaignUseCase } from "#src/modules/campaigns/useCase/UpdateCampaignUseCase";
 import { DeleteCampaignUseCase } from "#src/modules/campaigns/useCase/DeleteCampaignUseCase";
+import { RestoreCampaignUseCase } from "#src/modules/campaigns/useCase/RestoreCampaignUseCase";
 import { AdvanceCampaignTimeUseCase } from "#src/modules/campaigns/useCase/AdvanceCampaignTimeUseCase";
 import { CorrectCampaignTimeUseCase } from "#src/modules/campaigns/useCase/CorrectCampaignTimeUseCase";
 import { ListCampaignsController } from "#src/modules/campaigns/http/controller/ListCampaignsController";
@@ -27,6 +28,7 @@ import { GetCampaignByIdController } from "#src/modules/campaigns/http/controlle
 import { CreateCampaignController } from "#src/modules/campaigns/http/controller/CreateCampaignController";
 import { UpdateCampaignController } from "#src/modules/campaigns/http/controller/UpdateCampaignController";
 import { DeleteCampaignController } from "#src/modules/campaigns/http/controller/DeleteCampaignController";
+import { RestoreCampaignController } from "#src/modules/campaigns/http/controller/RestoreCampaignController";
 import { AdvanceCampaignTimeController } from "#src/modules/campaigns/http/controller/AdvanceCampaignTimeController";
 import { CorrectCampaignTimeController } from "#src/modules/campaigns/http/controller/CorrectCampaignTimeController";
 
@@ -92,6 +94,9 @@ async function registerCampaignsModule(
       ),
       updateCampaignController: new UpdateCampaignController(
         new UpdateCampaignUseCase(history, service),
+      ),
+      restoreCampaignController: new RestoreCampaignController(
+        new RestoreCampaignUseCase(history, service),
       ),
       deleteCampaignController: new DeleteCampaignController(
         new DeleteCampaignUseCase(history, service),

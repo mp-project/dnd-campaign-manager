@@ -71,7 +71,9 @@ onMounted(async () => {
   returnFocus = document.activeElement as HTMLElement | null;
   document.addEventListener("keydown", onKeydown);
   await nextTick();
-  dialog.value?.$el.focus();
+  // While it slides in, the drawer is still outside the screen: focusing it must not scroll the
+  // shell sideways to bring it into view.
+  dialog.value?.$el.focus({ preventScroll: true });
 });
 onBeforeUnmount(() => {
   document.removeEventListener("keydown", onKeydown);

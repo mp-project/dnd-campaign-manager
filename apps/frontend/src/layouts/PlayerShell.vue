@@ -5,7 +5,7 @@
  * `#player-dock` holds the character bar (pages teleport it there); it sits above the bottom bar
  * instead of floating over the content.
  */
-import { ref, watch } from "vue";
+import { ref } from "vue";
 import { useRoute } from "vue-router";
 
 import Icon from "@/components/base/Icon.vue";
@@ -19,6 +19,7 @@ import UserMenu from "@/components/layout/UserMenu.vue";
 import { roleMessageKey, useRuleset } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { useNavigation } from "@/core/navigation/navigation";
+import { useScrollToTopOnNewPage } from "@/core/ui/pageScroll";
 import { useShellStore } from "@/core/ui/shell";
 
 const { t } = useAppI18n();
@@ -29,10 +30,7 @@ const campaign = nav.campaign;
 const ruleset = useRuleset(() => campaign.value?.rulesetId);
 
 const scroller = ref<HTMLElement>();
-watch(
-  () => route.path,
-  () => scroller.value?.scrollTo(0, 0),
-);
+useScrollToTopOnNewPage(scroller);
 </script>
 
 <template>
@@ -94,7 +92,7 @@ watch(
         <ShellParts place="surface" />
         <div
           id="overlay-host"
-          class="pointer-events-none absolute inset-0 z-30 *:pointer-events-auto"
+          class="pointer-events-none absolute inset-0 z-30 overflow-hidden *:pointer-events-auto"
         />
       </div>
 

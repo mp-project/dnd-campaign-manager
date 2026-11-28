@@ -5,7 +5,7 @@
  * Mobile (< 768 px): top bar with the campaign context, content, bottom bar in a campaign.
  * Drawers and mobile editor pages teleport to `#overlay-host` above the work surface.
  */
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 
 import AppSidebar from "@/components/layout/AppSidebar.vue";
@@ -17,6 +17,7 @@ import ParchmentFrame from "@/components/layout/ParchmentFrame.vue";
 import ShellParts from "@/components/layout/ShellParts.vue";
 import { useAppI18n } from "@/core/i18n";
 import { useNavigation } from "@/core/navigation/navigation";
+import { useScrollToTopOnNewPage } from "@/core/ui/pageScroll";
 import { useShellStore } from "@/core/ui/shell";
 
 const { t } = useAppI18n();
@@ -32,10 +33,7 @@ const activeBottom = computed(() => {
 });
 
 const scroller = ref<HTMLElement>();
-watch(
-  () => route.path,
-  () => scroller.value?.scrollTo(0, 0),
-);
+useScrollToTopOnNewPage(scroller);
 </script>
 
 <template>
@@ -61,7 +59,7 @@ watch(
         <!-- Drawers and mobile editor pages lie above the work surface; header and navigation stay visible. -->
         <div
           id="overlay-host"
-          class="pointer-events-none absolute inset-0 z-30 *:pointer-events-auto"
+          class="pointer-events-none absolute inset-0 z-30 overflow-hidden *:pointer-events-auto"
         />
       </div>
       <BottomNav

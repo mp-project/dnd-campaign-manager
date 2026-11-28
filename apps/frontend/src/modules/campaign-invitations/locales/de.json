@@ -77,5 +77,12 @@
     "expired": "Diese Einladung ist abgelaufen. Bitte die Spielleitung um eine neue.",
     "changed": "Diese Einladung wurde gerade schon beantwortet oder zurückgezogen.",
     "unverified": "Bestätige zuerst die E-Mail-Adresse deines Kontos, dann kannst du die Einladung annehmen."
+  },
+  "letter": {
+    "eyebrow": "Offene Einladung",
+    "details": "Als {role} · gültig bis {date}",
+    "declined": "Du hast die Einladung abgelehnt.",
+    "member": "Du bist Mitglied dieser Kampagne – die Einladung ist erledigt.",
+    "closed": "Diese Einladung ist nicht mehr offen: Sie wurde beantwortet, ist abgelaufen oder wurde zurückgezogen."
   }
 }

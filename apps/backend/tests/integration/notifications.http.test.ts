@@ -205,6 +205,34 @@ describe("letters over HTTP", () => {
     expect(await db.select().from(notifications)).toHaveLength(1);
   });
 
+  it("brings an invitation by email as a letter once an account gets that address, one per invitation", async () => {
+    await invite({ email: "newcomer@example.test", role: "PLAYER" });
+    await runDurableHandlers();
+    expect(await db.select().from(notifications)).toEqual([]);
+
+    // The newcomer registers: the account gets the verified address and reports it.
+    const newcomerId = "a0000000-0000-4000-8000-000000004009";
+    await db.insert(users).values({ id: newcomerId, email: "newcomer@example.test", displayName: "Newcomer", userTag: "new#000009", status: "ACTIVE", emailVerifiedAt: new Date() });
+    const bus = appContainerOf(app).ports.eventBus;
+    const confirmed = (id: string) => ({
+      id,
+      name: "auth.account.addressConfirmed",
+      occurredAt: new Date(),
+      campaignId: null,
+      actorId: newcomerId,
+      payload: { userId: newcomerId },
+    });
+    await bus.record(db, [confirmed("e0000000-0000-4000-8000-000000004101")]);
+    await runDurableHandlers();
+    // Reported again (an address change later): still one letter for the invitation.
+    await bus.record(db, [confirmed("e0000000-0000-4000-8000-000000004102")]);
+    await runDurableHandlers();
+
+    expect(await lettersOf({ actorId: newcomerId, systemRole: "USER" })).toEqual([
+      expect.objectContaining({ kind: "CAMPAIGN_INVITATION", params: expect.objectContaining({ campaignName: "North Reach" }) }),
+    ]);
+  });
+
   it("writes no letter for an invitation taken back before the worker ran, or to a member", async () => {
     const takenBack = await invite({ userTag: PLAYER_TAG, role: "PLAYER" });
     await injectAs(GM, {

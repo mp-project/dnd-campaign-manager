@@ -11,5 +11,6 @@ export type MessageSchema = {
   "glossary": typeof import("../../../locales/de/glossary.json");
   "landing": typeof import("../../../modules/landing/locales/de.json");
   "legal": typeof import("../../../modules/legal/locales/de.json");
+  "notifications": typeof import("../../../modules/notifications/locales/de.json");
   "users": typeof import("../../../modules/users/locales/de.json");
 };

@@ -1,8 +1,10 @@
 import type { Locale } from "@dnd/i18n";
+import type { Component } from "vue";
 import type { RouteRecordRaw } from "vue-router";
 
 import type { IconName } from "@/components/base/iconNames";
 import type { MessageKey } from "@/core/i18n/keys";
+import type { LetterKind } from "@/core/letters";
 import type { RealtimeHandler } from "@/core/realtime/handlers";
 
 /**
@@ -49,7 +51,17 @@ export type FrontendModule = {
   nav?: NavItem[];
   /** What the module loads again when the realtime channel says one of its resources changed. */
   realtime?: RealtimeHandler[];
+  /**
+   * Parts the module adds to the shells of the signed-in areas (AppShell and PlayerShell):
+   * `header` sits in the top bars before the account menu, `surface` lies over the work surface
+   * (its own layer, absolutely placed, so it moves no content).
+   */
+  shell?: Partial<Record<ShellSlot, Component>>;
+  /** Kinds of letters (in-app notifications) the module sends; see `@/core/letters`. */
+  letters?: LetterKind[];
 };
+
+export type ShellSlot = "header" | "surface";
 
 export function defineFrontendModule(module: FrontendModule): FrontendModule {
   return module;

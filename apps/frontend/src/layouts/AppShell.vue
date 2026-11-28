@@ -14,6 +14,7 @@ import BottomNav from "@/components/layout/BottomNav.vue";
 import MobileHeader from "@/components/layout/MobileHeader.vue";
 import MobileNavPanel from "@/components/layout/MobileNavPanel.vue";
 import ParchmentFrame from "@/components/layout/ParchmentFrame.vue";
+import ShellParts from "@/components/layout/ShellParts.vue";
 import { useAppI18n } from "@/core/i18n";
 import { useNavigation } from "@/core/navigation/navigation";
 import { useShellStore } from "@/core/ui/shell";
@@ -56,6 +57,7 @@ watch(
             <RouterView />
           </ParchmentFrame>
         </main>
+        <ShellParts place="surface" />
         <!-- Drawers and mobile editor pages lie above the work surface; header and navigation stay visible. -->
         <div
           id="overlay-host"

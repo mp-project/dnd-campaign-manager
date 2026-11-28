@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Desktop top bar (76 px). In a campaign: switcher, ruleset, role; on account pages the area.
- * Search and notifications come with their modules.
+ * Modules add their parts before the account menu (`FrontendModule.shell.header`: letters).
  */
 import { computed } from "vue";
 import { useRoute } from "vue-router";
@@ -12,6 +12,7 @@ import { campaignHomePath, roleMessageKey, useMyCampaigns, useRuleset } from "@/
 import { useAppI18n } from "@/core/i18n";
 import { useNavigation } from "@/core/navigation/navigation";
 
+import ShellParts from "./ShellParts.vue";
 import UserMenu from "./UserMenu.vue";
 
 const { t } = useAppI18n();
@@ -91,7 +92,8 @@ const campaignItems = computed<DropdownItem[]>(() => [
       class="text-gold-light"
     />{{ t("common.nav.account") }}</span>
 
-    <div class="ml-auto">
+    <div class="ml-auto flex items-center gap-2">
+      <ShellParts place="header" />
       <UserMenu :switch-to="nav.viewSwitch.value" />
     </div>
   </header>

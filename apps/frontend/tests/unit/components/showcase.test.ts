@@ -16,6 +16,7 @@ const SHOWN_IN_SHELL = new Set([
   "MobileHeader",
   "MobileNavPanel",
   "ShellNavigation",
+  "ShellParts",
   "SidebarCampaign",
   "UserMenu",
 ]);

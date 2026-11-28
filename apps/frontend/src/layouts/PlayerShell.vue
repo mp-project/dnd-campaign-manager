@@ -14,6 +14,7 @@ import AppSidebar from "@/components/layout/AppSidebar.vue";
 import BottomNav from "@/components/layout/BottomNav.vue";
 import MobileNavPanel from "@/components/layout/MobileNavPanel.vue";
 import ParchmentFrame from "@/components/layout/ParchmentFrame.vue";
+import ShellParts from "@/components/layout/ShellParts.vue";
 import UserMenu from "@/components/layout/UserMenu.vue";
 import { roleMessageKey, useRuleset } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
@@ -67,7 +68,8 @@ watch(
               :title="t('common.shell.role')"
             >{{ t(roleMessageKey(campaign.role)) }}</span>
           </template>
-          <div class="ml-auto">
+          <div class="ml-auto flex items-center gap-1">
+            <ShellParts place="header" />
             <UserMenu
               compact
               :switch-to="nav.viewSwitch.value"
@@ -89,6 +91,7 @@ watch(
             <RouterView />
           </ParchmentFrame>
         </main>
+        <ShellParts place="surface" />
         <div
           id="overlay-host"
           class="pointer-events-none absolute inset-0 z-30 *:pointer-events-auto"

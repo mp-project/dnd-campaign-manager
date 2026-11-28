@@ -57,6 +57,60 @@ describe("AccountService", () => {
     expect(repository.update).not.toHaveBeenCalled();
   });
 
+  describe("address confirmed", () => {
+    function provisioning(emailVerified: boolean) {
+      const created = { ...winner, emailVerifiedAt: emailVerified ? new Date() : null } as AccountRow;
+      const repository = {
+        findByClerkUserId: jest.fn().mockResolvedValue(null),
+        findByEmail: jest.fn().mockResolvedValue(null),
+        userTagExists: jest.fn().mockResolvedValue(false),
+        create: jest.fn().mockResolvedValue(created),
+        createSettings: jest.fn(),
+      } as unknown as AccountRepository;
+      const identityPort = {
+        loadUser: jest.fn().mockResolvedValue({
+          externalUserId: EXTERNAL_ID,
+          email: winner.email,
+          emailVerified,
+          displayName: "Jonas",
+          locale: null,
+          timezone: null,
+        }),
+      } as unknown as IdentityPort;
+      const tx = { name: "tx" } as unknown as AppDatabase;
+      const events = { record: jest.fn(), publish: jest.fn() };
+      const service = new AccountService(
+        {} as AppDatabase,
+        { inTransaction: (work: (db: AppDatabase) => Promise<unknown>) => work(tx) } as unknown as TransactionManager,
+        repository,
+        identityPort,
+        new AccountCache(new MemoryCacheStore()),
+        { bootstrapMaintainerEmail: undefined, events: events as never },
+      );
+
+      return { service, events, tx };
+    }
+
+    it("reports a new account with a verified address in its transaction, so invitations to it can follow", async () => {
+      const { service, events, tx } = provisioning(true);
+
+      await service.resolveActor({ externalUserId: EXTERNAL_ID, sessionId: "sess_1", expiresAt: null });
+
+      const event = expect.objectContaining({ name: "auth.account.addressConfirmed", payload: { userId: winner.id } });
+      expect(events.record).toHaveBeenCalledWith(tx, [event]);
+      expect(events.publish).toHaveBeenCalledWith([event]);
+    });
+
+    it("reports nothing for an address that isn't verified", async () => {
+      const { service, events } = provisioning(false);
+
+      await service.resolveActor({ externalUserId: EXTERNAL_ID, sessionId: "sess_1", expiresAt: null });
+
+      expect(events.record).not.toHaveBeenCalled();
+      expect(events.publish).not.toHaveBeenCalled();
+    });
+  });
+
   describe("account cache", () => {
     const identity = { externalUserId: EXTERNAL_ID, sessionId: "sess_1", expiresAt: null };
     const transactionManager = {

@@ -10,3 +10,4 @@ export {
   isSysAdminRole,
   isAdminRole,
 } from "#src/modules/auth/permissions/systemRoles";
+export type { AccountAddressConfirmedEvent } from "#src/modules/auth/events/AccountAddressConfirmedEvent";

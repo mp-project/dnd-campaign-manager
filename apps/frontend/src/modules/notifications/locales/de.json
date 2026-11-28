@@ -1,0 +1,41 @@
+{
+  "nav": {
+    "inbox": "Postfach"
+  },
+  "letters": {
+    "campaignInvitation": {
+      "title": "Einladung zu „{campaign}“",
+      "body": "{name} hat dir einen Platz am Spieltisch von „{campaign}“ freigehalten – als {role}. Die Würfel liegen bereit, jetzt fehlt nur noch deine Zusage.",
+      "bodyUnknown": "Ein Platz am Spieltisch von „{campaign}“ ist für dich freigehalten – als {role}. Die Würfel liegen bereit, jetzt fehlt nur noch deine Zusage."
+    }
+  },
+  "letter": {
+    "fromWhen": "Von {from} · {when}",
+    "fromQuestaria": "Questaria",
+    "unknownTitle": "Neue Nachricht",
+    "unknownBody": "Diese Nachricht kann diese Version der App noch nicht anzeigen. Lade die Seite neu, um sie zu lesen.",
+    "archive": "Archivieren",
+    "restore": "Wiederherstellen",
+    "delete": "Löschen"
+  },
+  "stack": {
+    "label": "Aktuelle Briefe",
+    "unread": "Ungelesener Brief: {title}",
+    "read": "Gelesener Brief: {title}",
+    "more": "Weitere Briefe im Postfach",
+    "mobile": "Ein Brief im Postfach | Ein Brief im Postfach | {count} Briefe im Postfach"
+  },
+  "inbox": {
+    "title": "Postfach",
+    "subtitle": "Deine Briefe: Einladungen und Nachrichten aus Questaria",
+    "breadcrumb": "Dein Konto",
+    "tabs": "Bereiche des Postfachs",
+    "current": "Aktuell",
+    "archive": "Archiv",
+    "unread": "Ungelesen:",
+    "buttonUnread": "Postfach, ein ungelesener Brief | Postfach, ein ungelesener Brief | Postfach, {count} ungelesene Briefe",
+    "emptyCurrent": "Keine aktuellen Briefe. Neue Einladungen landen hier.",
+    "emptyArchive": "Keine archivierten Briefe.",
+    "loadMore": "Ältere Briefe laden"
+  }
+}

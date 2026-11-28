@@ -30,6 +30,7 @@ import {
   CAMPAIGNS_MODULE_DEPENDENCIES,
   type CampaignsModuleDependencies,
 } from "#src/modules/campaigns/index";
+import { NotifyConfirmedAddressHandler } from "#src/modules/campaign-invitations/events/NotifyConfirmedAddressHandler";
 import { NotifyInvitedAccountHandler } from "#src/modules/campaign-invitations/events/NotifyInvitedAccountHandler";
 import {
   NOTIFICATIONS_MODULE_DEPENDENCIES,
@@ -93,6 +94,9 @@ async function registerCampaignInvitationsModule(
     container.ports.eventBus,
   );
 
+  container.ports.eventBus.register(
+    new NotifyConfirmedAddressHandler(service, notificationsDependencies.service),
+  );
   container.ports.eventBus.register(
     new NotifyInvitedAccountHandler(service, notificationsDependencies.service),
   );

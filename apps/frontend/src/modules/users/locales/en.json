@@ -8,7 +8,9 @@
     "securityTab": "Sign-in & security",
     "securitySubtitle": "Email, password, devices and sessions",
     "appearanceTab": "Appearance",
-    "appearanceSubtitle": "Text size and sidebar"
+    "appearanceSubtitle": "Text size and sidebar",
+    "notificationsTab": "Notifications",
+    "notificationsSubtitle": "Email and push for your letters"
   },
   "profile": {
     "title": "Profile",
@@ -43,5 +45,30 @@
     "sidebarCollapsedHint": "Applies on larger screens. The button at the bottom of the sidebar changes it too.",
     "save": "Save appearance",
     "saved": "Your appearance is saved."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "intro": "Every letter lands in your inbox. You can also get it by email or as a push message.",
+    "letterAlways": "Letter in the inbox: always",
+    "kinds": {
+      "campaignInvitation": "Campaign invitations",
+      "campaignInvitationHint": "When someone invites you to their table by your user tag. Invitations to your email address always come by email."
+    },
+    "channels": {
+      "email": "Email",
+      "push": "Push"
+    },
+    "device": {
+      "title": "Push on this device",
+      "intro": "Push messages appear like other apps' notifications, even while Questaria isn't open. Each device and browser asks separately.",
+      "on": "This device receives your push messages.",
+      "off": "This device doesn't receive push messages yet.",
+      "allow": "Allow push on this device",
+      "switchOff": "Switch off on this device",
+      "denied": "Notifications are blocked for Questaria in this browser. Allow them in the browser's site settings, then you can switch push on here.",
+      "unsupported": "This browser can't receive push messages."
+    },
+    "save": "Save notifications",
+    "saved": "Your notifications are saved."
   }
 }

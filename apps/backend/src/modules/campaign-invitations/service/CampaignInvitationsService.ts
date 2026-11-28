@@ -105,13 +105,44 @@ export class CampaignInvitationsService {
       return null;
     }
 
-    if (await this.membershipsService.getActiveByUser(invitation.campaignId, user.id)) {
-      return null;
+    const [letter] = await this.lettersFor(user.id, [invitation]);
+
+    return letter ?? null;
+  }
+
+  /**
+   * The letters of an account's open invitations, for an account that just got its verified address
+   * (registered after being invited by email, or changed its address): what was sent to the address
+   * reaches the account now. Invitations to campaigns it is a member of get none.
+   */
+  async describeLettersForAccount(userId: string, now: Date) {
+    const user = await this.usersDependencies.repository.findById(this.db, userId);
+
+    if (!user || user.status !== "ACTIVE" || !user.emailVerifiedAt) {
+      return [];
     }
 
-    const [described] = await this.describeForInvitee([invitation]);
+    const pending = await this.repository.listPendingForUser(this.db, {
+      userId,
+      email: user.email.toLowerCase(),
+      now,
+    });
 
-    return described ? { ...described, userId: user.id } : null;
+    return this.lettersFor(userId, pending.filter((invitation) => !this.closedReason(invitation, now)));
+  }
+
+  private async lettersFor(userId: string, invitations: CampaignInvitationRow[]) {
+    const open: CampaignInvitationRow[] = [];
+
+    for (const invitation of invitations) {
+      if (!(await this.membershipsService.getActiveByUser(invitation.campaignId, userId))) {
+        open.push(invitation);
+      }
+    }
+
+    const described = await this.describeForInvitee(open);
+
+    return described.map((entry) => ({ ...entry, userId }));
   }
 
   async assertOwnerOrSysAdmin(

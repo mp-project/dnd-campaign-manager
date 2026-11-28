@@ -10,6 +10,7 @@ import { useHomePath } from "@/core/i18n/localizedRoutes";
 import { useNavigation } from "@/core/navigation/navigation";
 import { useShellStore } from "@/core/ui/shell";
 
+import ShellParts from "./ShellParts.vue";
 import UserMenu from "./UserMenu.vue";
 
 const { t } = useAppI18n();
@@ -51,7 +52,8 @@ const brandLogo = `${import.meta.env.BASE_URL}assets/brand/questaria-logo-hell.s
           class="h-8 w-auto"
         >
       </RouterLink>
-      <div class="ml-auto">
+      <div class="ml-auto flex items-center gap-1">
+        <ShellParts place="header" />
         <UserMenu
           compact
           :switch-to="nav.viewSwitch.value"

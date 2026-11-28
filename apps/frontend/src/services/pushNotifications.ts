@@ -57,9 +57,37 @@ function beamsClient(): BeamsClient | null {
   return client;
 }
 
-/** Whether this browser can receive push at all (settings show the switch only then). */
-export function pushSupported(): boolean {
-  return beamsClient() !== null;
+/** Set when the person switched push off for this browser, so signing in doesn't link it again. */
+const OFF_HERE_KEY = "questaria.push.off";
+
+function offHere(): boolean {
+  try {
+    return localStorage.getItem(OFF_HERE_KEY) === "1";
+  } catch {
+    // Storage blocked (private window): nobody could have switched it off here.
+    return false;
+  }
+}
+
+function rememberOffHere(off: boolean): void {
+  try {
+    if (off) localStorage.setItem(OFF_HERE_KEY, "1");
+    else localStorage.removeItem(OFF_HERE_KEY);
+  } catch {
+    // Storage blocked: the choice lasts for this page only, which is all that browser allows.
+  }
+}
+
+/**
+ * Push on this browser: `unsupported` (no Beams or no service workers), `denied` (blocked in the
+ * browser's settings), `off` (not allowed yet, or switched off here) or `on`.
+ */
+export type PushState = "unsupported" | "denied" | "off" | "on";
+
+export function pushState(): PushState {
+  if (!beamsClient()) return "unsupported";
+  if (Notification.permission === "denied") return "denied";
+  return Notification.permission === "granted" && !offHere() ? "on" : "off";
 }
 
 /**
@@ -69,7 +97,7 @@ export function pushSupported(): boolean {
  */
 export async function linkPushDevice(userId: string): Promise<void> {
   const beams = beamsClient();
-  if (!beams || Notification.permission !== "granted") return;
+  if (!beams || Notification.permission !== "granted" || offHere()) return;
 
   await link(beams, userId);
 }
@@ -82,8 +110,15 @@ export async function enablePush(userId: string): Promise<boolean> {
   const beams = beamsClient();
   if (!beams) return false;
 
+  rememberOffHere(false);
   await link(beams, userId);
   return Notification.permission === "granted";
+}
+
+/** Switches push off for this browser until the person allows it here again. */
+export async function disablePush(): Promise<void> {
+  rememberOffHere(true);
+  await unlinkPushDevice();
 }
 
 /** Ends push on this device (signing out, or the person switched it off for this browser). */

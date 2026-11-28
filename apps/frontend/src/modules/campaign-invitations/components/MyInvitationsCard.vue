@@ -5,68 +5,36 @@
  * back or expired meanwhile says so and leaves the list. Nothing shows while there is none, so
  * the dashboard stays as it was.
  */
-import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useQuery } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
-import { useRouter } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import SectionCard from "@/components/page/SectionCard.vue";
-import { campaignHomePath, campaignQuery, myCampaignsQuery, roleMessageKey } from "@/core/campaign/campaign";
+import { roleMessageKey } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 
-import { acceptMyInvitation, declineMyInvitation, type MyInvitation } from "../api";
-import { isGoneInvitationError, useInvitationErrorText } from "../errors";
+import { useAnswerInvitation } from "../answer";
+import type { MyInvitation } from "../api";
 import { myInvitationsQuery } from "../queries";
 
 const { t } = useAppI18n();
 const { date } = useFormat();
-const router = useRouter();
-const queryClient = useQueryClient();
-const errorText = useInvitationErrorText();
 const invitations = useQuery(myInvitationsQuery);
 const list = computed(() => invitations.data.value?.data ?? []);
-
-const busy = ref<string | null>(null);
-const failure = ref("");
+const { busy, failure, accept: acceptInvitation, decline: declineInvitation } = useAnswerInvitation();
 const notice = ref("");
 
-async function refresh(): Promise<void> {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: myInvitationsQuery.queryKey }),
-    queryClient.invalidateQueries({ queryKey: myCampaignsQuery.queryKey }),
-  ]);
-}
-
 async function accept(invitation: MyInvitation): Promise<void> {
-  busy.value = invitation.invitationId;
-  failure.value = "";
-  try {
-    const { campaignId } = await acceptMyInvitation(invitation.invitationId);
-    await refresh();
-    await router.push(campaignHomePath(await queryClient.fetchQuery(campaignQuery(campaignId))));
-  } catch (error) {
-    failure.value = errorText(error);
-    if (isGoneInvitationError(error)) await refresh();
-  } finally {
-    busy.value = null;
-  }
+  notice.value = "";
+  await acceptInvitation(invitation.invitationId);
 }
 
 async function decline(invitation: MyInvitation): Promise<void> {
-  busy.value = invitation.invitationId;
-  failure.value = "";
   notice.value = "";
-  try {
-    await declineMyInvitation(invitation.invitationId);
+  if (await declineInvitation(invitation.invitationId)) {
     notice.value = t("campaign-invitations.mine.declined", { campaign: invitation.campaignName });
-    await refresh();
-  } catch (error) {
-    failure.value = errorText(error);
-    if (isGoneInvitationError(error)) await refresh();
-  } finally {
-    busy.value = null;
   }
 }
 </script>

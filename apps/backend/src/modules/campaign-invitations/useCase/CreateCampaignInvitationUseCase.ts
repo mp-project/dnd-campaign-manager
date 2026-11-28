@@ -22,11 +22,10 @@ export class CreateCampaignInvitationUseCase {
     campaignId: string,
     input: CreateCampaignInvitationDto,
   ): Promise<CampaignInvitationResponseDto> {
-    const { actorId, campaignName } = await this.invitationsService.assertOwnerOrSysAdmin(
-      context,
-      campaignId,
-    );
+    const { actorId, actorEmail, campaignName } =
+      await this.invitationsService.assertOwnerOrSysAdmin(context, campaignId);
     const target = await this.invitationsService.resolveTarget(input);
+    this.invitationsService.assertNotSelf(target, { actorId, actorEmail });
     const mail = await this.invitationsService.planInvitationMail(target, actorId);
 
     if (mail.send) {

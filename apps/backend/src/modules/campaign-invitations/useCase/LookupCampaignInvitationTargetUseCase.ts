@@ -3,7 +3,8 @@ import type { CampaignInvitationTargetResponseDto } from "#src/modules/campaign-
 import { CampaignInvitationsService } from "#src/modules/campaign-invitations/service/CampaignInvitationsService";
 
 /**
- * Checks that a userTag belongs to an active non-member; exposes neither user id nor email.
+ * Checks that a userTag belongs to an active non-member other than the inviting account; exposes
+ * neither user id nor email.
  */
 export class LookupCampaignInvitationTargetUseCase {
   constructor(private readonly invitationsService: CampaignInvitationsService) {}
@@ -13,8 +14,9 @@ export class LookupCampaignInvitationTargetUseCase {
     campaignId: string,
     userTag: string,
   ): Promise<CampaignInvitationTargetResponseDto> {
-    await this.invitationsService.assertOwnerOrSysAdmin(context, campaignId);
+    const actor = await this.invitationsService.assertOwnerOrSysAdmin(context, campaignId);
     const user = await this.invitationsService.findActiveUserByTag(userTag);
+    this.invitationsService.assertNotSelf({ userId: user.id, email: user.email.toLowerCase() }, actor);
     await this.invitationsService.assertNotMember(campaignId, user.id);
 
     return { userTag: user.userTag, displayName: user.displayName };

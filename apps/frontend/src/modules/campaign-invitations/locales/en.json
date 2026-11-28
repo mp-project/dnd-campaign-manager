@@ -42,7 +42,8 @@
     "send": "Send invitation",
     "validation": {
       "email": "Please enter a valid email address.",
-      "userTag": "Please enter a user tag."
+      "userTag": "Please enter a user tag.",
+      "self": "You can't invite yourself."
     },
     "conflict": "This address has a pending invitation already, or the person is a member."
   },

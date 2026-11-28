@@ -12,6 +12,7 @@ import {
   InternalError,
   NotFoundError,
   UnauthenticatedError,
+  ValidationError,
 } from "#core/error/http/index";
 import type { RequestContext } from "#core/http/requestContext";
 import { isSysAdminRole } from "#core/permissions/roles";
@@ -116,7 +117,7 @@ export class CampaignInvitationsService {
   async assertOwnerOrSysAdmin(
     context: RequestContext,
     campaignId: string,
-  ): Promise<{ actorId: string; campaignName: string }> {
+  ): Promise<{ actorId: string; actorEmail: string; campaignName: string }> {
     const user = await this.requireAuthenticatedUser(context);
     const campaign = await this.campaignsService.findMembershipCampaign(this.db, campaignId);
 
@@ -128,7 +129,7 @@ export class CampaignInvitationsService {
       throw new NotFoundError("Campaign not found");
     }
 
-    return { actorId: user.id, campaignName: campaign.name };
+    return { actorId: user.id, actorEmail: user.email, campaignName: campaign.name };
   }
 
   async requireAuthenticatedUser(context: RequestContext) {
@@ -187,6 +188,19 @@ export class CampaignInvitationsService {
   async listUserTagsById(userIds: string[]): Promise<Map<string, string>> {
     const summaries = await this.usersDependencies.service.listPublicSummaries(userIds);
     return new Map(summaries.map((summary) => [summary.id, summary.userTag]));
+  }
+
+  /**
+   * Nobody invites themselves, by user tag or by their own address (400, `details.reason` `self`).
+   * Only the inviting account's own data is compared, so the answer tells nothing about others.
+   */
+  assertNotSelf(
+    target: { userId: string | null; email: string },
+    actor: { actorId: string; actorEmail: string },
+  ): void {
+    if (target.userId === actor.actorId || target.email === actor.actorEmail.toLowerCase()) {
+      throw new ValidationError("You can't invite yourself", { reason: "self" });
+    }
   }
 
   async assertNotMember(campaignId: string, userId: string): Promise<void> {

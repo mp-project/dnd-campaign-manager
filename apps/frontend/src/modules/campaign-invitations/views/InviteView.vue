@@ -18,6 +18,7 @@ import EditorDrawer from "@/components/editor/EditorDrawer.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey, isApiError } from "@/core/api/errors";
 import { isEmail } from "@/core/auth/accountRules";
+import { useMe } from "@/core/auth/session";
 import { roleMessageKey, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 
@@ -30,6 +31,13 @@ const { t } = useAppI18n();
 const router = useRouter();
 const queryClient = useQueryClient();
 const { campaign, campaignId, segment } = useCurrentCampaign();
+const me = useMe();
+
+/** The own address or user tag: nobody invites themselves (the backend refuses it too). */
+const isOwnEmail = (value: string) => value.trim().toLowerCase() === me.data.value?.email.toLowerCase();
+const isOwnTag = (value: string) => value.trim().toLowerCase() === me.data.value?.userTag.toLowerCase();
+const isSelfError = (error: unknown) =>
+  isApiError(error) && error.status === 400 && (error.details as { reason?: unknown } | undefined)?.reason === "self";
 
 const list = computed(() => ({ name: "campaign-invitations", params: { campaign: segment.value ?? "" } }));
 const section = ref("invitation");
@@ -74,20 +82,32 @@ async function check(): Promise<void> {
     errors.userTag = t("campaign-invitations.invite.validation.userTag");
     return;
   }
+  if (isOwnTag(userTag)) {
+    errors.userTag = t("campaign-invitations.invite.validation.self");
+    return;
+  }
   checking.value = true;
   try {
     found.value = (await lookupUserTag(campaignId.value, userTag)).displayName;
   } catch (error) {
-    errors.userTag =
-      isApiError(error) && error.status === 404 ? t("campaign-invitations.invite.notFound") : t(errorMessageKey(error));
+    if (isSelfError(error)) errors.userTag = t("campaign-invitations.invite.validation.self");
+    else errors.userTag = isApiError(error) && error.status === 404 ? t("campaign-invitations.invite.notFound") : t(errorMessageKey(error));
   } finally {
     checking.value = false;
   }
 }
 
 function validate(): boolean {
-  errors.email = form.mode === "email" && !isEmail(form.email) ? t("campaign-invitations.invite.validation.email") : "";
-  errors.userTag = form.mode === "tag" && !form.userTag.trim() ? t("campaign-invitations.invite.validation.userTag") : "";
+  errors.email = "";
+  errors.userTag = "";
+  if (form.mode === "email") {
+    if (!isEmail(form.email.trim())) errors.email = t("campaign-invitations.invite.validation.email");
+    else if (isOwnEmail(form.email)) errors.email = t("campaign-invitations.invite.validation.self");
+  } else if (!form.userTag.trim()) {
+    errors.userTag = t("campaign-invitations.invite.validation.userTag");
+  } else if (isOwnTag(form.userTag)) {
+    errors.userTag = t("campaign-invitations.invite.validation.self");
+  }
   return !errors.email && !errors.userTag;
 }
 
@@ -101,7 +121,10 @@ async function save(): Promise<void> {
     await queryClient.invalidateQueries({ queryKey: invitationsQuery(campaignId.value).queryKey });
     await router.push(list.value);
   } catch (error) {
-    if (isApiError(error) && error.status === 404 && form.mode === "tag") errors.userTag = t("campaign-invitations.invite.notFound");
+    if (isSelfError(error)) {
+      if (form.mode === "email") errors.email = t("campaign-invitations.invite.validation.self");
+      else errors.userTag = t("campaign-invitations.invite.validation.self");
+    } else if (isApiError(error) && error.status === 404 && form.mode === "tag") errors.userTag = t("campaign-invitations.invite.notFound");
     else failure.value = isApiError(error) && error.status === 409 ? t("campaign-invitations.invite.conflict") : t(errorMessageKey(error));
   } finally {
     busy.value = false;

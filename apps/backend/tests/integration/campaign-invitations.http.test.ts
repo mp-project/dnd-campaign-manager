@@ -267,6 +267,29 @@ describe("campaign invitations over HTTP", () => {
     }
   });
 
+  it("refuses inviting oneself, by the own address in any case or the own user tag, and sends nothing", async () => {
+    // An administrator may invite to any campaign without being a member, so only this rule stops
+    // the own tag; own account, own budget of the invitation route.
+    const adminId = "a0000000-0000-4000-8000-000000000099";
+    const ADMIN: TestActor = { actorId: adminId, systemRole: "ADMIN" };
+    await db.insert(users).values({ id: adminId, email: "admin@example.test", displayName: "Admin", userTag: "admin#000099", status: "ACTIVE", systemRole: "ADMIN", emailVerifiedAt: new Date() });
+    const inviteAs = (body: object) =>
+      injectAs(ADMIN, { method: "POST", url: `/api/v1/campaigns/${ID.campaign}/invitations`, payload: body });
+
+    for (const body of [{ email: "Admin@Example.test", role: "PLAYER" }, { userTag: "admin#000099", role: "EDITOR" }]) {
+      const response = await inviteAs(body);
+      expect(response.statusCode).toBe(400);
+      expect(response.json().error).toMatchObject({ code: "VALIDATION_ERROR", details: { reason: "self" } });
+    }
+    const lookup = await injectAs(ADMIN, {
+      method: "GET",
+      url: `/api/v1/campaigns/${ID.campaign}/invitations/lookup?userTag=admin%23000099`,
+    });
+    expect(lookup.statusCode).toBe(400);
+    expect(lookup.json().error.details).toEqual({ reason: "self" });
+    expect(sent).toEqual([]);
+  });
+
   it("refuses a malformed invitation id and needs a session", async () => {
     expect((await injectAs(PLAYER, { method: "POST", url: "/api/v1/me/invitations/not-an-id/accept" })).statusCode).toBe(400);
     expect((await app.inject({ method: "POST", url: `/api/v1/me/invitations/${ID.campaign}/decline` })).statusCode).toBe(401);

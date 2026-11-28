@@ -148,9 +148,35 @@ describe("campaign invitations (sharing page)", () => {
 });
 
 describe("inviting", () => {
+  // The game master invites; Jonas is somebody else.
+  const GAME_MASTER = { displayName: "Mira Falkenstein", email: "mira@example.test", userTag: "mira#000001", systemRole: "USER", effectiveGlobalPermissions: [] };
+
+  it("refuses the own address and the own user tag before asking the server", async () => {
+    const { wrapper } = await open(InviteView, `/k/${SEGMENT}/freigaben/einladungen/neu`, { me: GAME_MASTER });
+    const email = document.body.querySelector<HTMLInputElement>("input[type=email]")!;
+    email.value = " Mira@Example.test ";
+    email.dispatchEvent(new Event("input"));
+    button("Einladung senden")!.click();
+    await flushPromises();
+    expect(document.body.textContent).toContain("Dich selbst kannst du nicht einladen.");
+
+    [...document.body.querySelectorAll<HTMLElement>("[role=radio], button")].find((entry) => entry.textContent?.trim() === "Benutzer-Tag")!.click();
+    await flushPromises();
+    const tag = document.body.querySelector<HTMLInputElement>("input:not([type=email])")!;
+    tag.value = "mira#000001";
+    tag.dispatchEvent(new Event("input"));
+    // Typing clears the field's error (a watcher), so the check comes after it, like a person's click.
+    await flushPromises();
+    button("Prüfen")!.click();
+    await flushPromises();
+    expect(document.body.textContent).toContain("Dich selbst kannst du nicht einladen.");
+    expect(server.calls).toEqual([]);
+    wrapper.unmount();
+  });
+
   it("checks the address and sends the invitation, then returns to the list", async () => {
     server.answers[`POST ${INVITATIONS}`] = { status: 201, body: PENDING };
-    const { wrapper, router } = await open(InviteView, `/k/${SEGMENT}/freigaben/einladungen/neu`);
+    const { wrapper, router } = await open(InviteView, `/k/${SEGMENT}/freigaben/einladungen/neu`, { me: GAME_MASTER });
     expect(document.body.textContent).toContain("Zur Kampagne Die Schatten von Elaria einladen");
 
     button("Einladung senden")!.click();
@@ -180,7 +206,7 @@ describe("inviting", () => {
   it("finds an account by its user tag and invites it", async () => {
     server.answers[`GET ${INVITATIONS}/lookup`] = { status: 200, body: { userTag: "jonas#000002", displayName: "Jonas Weber" } };
     server.answers[`POST ${INVITATIONS}`] = { status: 201, body: { ...PENDING, userTag: "jonas#000002" } };
-    const { wrapper } = await open(InviteView, `/k/${SEGMENT}/freigaben/einladungen/neu`);
+    const { wrapper } = await open(InviteView, `/k/${SEGMENT}/freigaben/einladungen/neu`, { me: GAME_MASTER });
     [...document.body.querySelectorAll<HTMLElement>("[role=radio], button")].find((entry) => entry.textContent?.trim() === "Benutzer-Tag")!.click();
     await flushPromises();
     const tag = document.body.querySelector<HTMLInputElement>("input:not([type=email])")!;
@@ -199,7 +225,7 @@ describe("inviting", () => {
 
   it("explains a refused invitation", async () => {
     server.answers[`POST ${INVITATIONS}`] = { status: 409, body: { error: { code: "CONFLICT", message: "-" } } };
-    const { wrapper } = await open(InviteView, `/k/${SEGMENT}/freigaben/einladungen/neu`);
+    const { wrapper } = await open(InviteView, `/k/${SEGMENT}/freigaben/einladungen/neu`, { me: GAME_MASTER });
     const email = document.body.querySelector<HTMLInputElement>("input[type=email]")!;
     email.value = "jonas@example.test";
     email.dispatchEvent(new Event("input"));

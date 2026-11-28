@@ -295,6 +295,13 @@
       "when": 1795824468005,
       "tag": "0041_event_outbox",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795826379429,
+      "tag": "0042_notifications",
+      "breakpoints": true
     }
   ]
 }

@@ -37,6 +37,16 @@ export class CampaignInvitationsRepository {
     return invitation ?? null;
   }
 
+  async findById(db: AppDatabase, invitationId: string): Promise<CampaignInvitationRow | null> {
+    const [invitation] = await db
+      .select()
+      .from(campaignInvitations)
+      .where(and(eq(campaignInvitations.id, invitationId), isNull(campaignInvitations.deletedAt)))
+      .limit(1);
+
+    return invitation ?? null;
+  }
+
   async findByIdForUpdate(db: AppDatabase, invitationId: string): Promise<CampaignInvitationRow | null> {
     const [invitation] = await db
       .select()

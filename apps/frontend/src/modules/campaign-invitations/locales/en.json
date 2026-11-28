@@ -67,13 +67,14 @@
     "signIn": "Sign in",
     "register": "Create an account",
     "noToken": "This link is incomplete. Open the link from the invitation email again or look for your invitations on the dashboard.",
-    "switchAccount": "Sign in with another account"
+    "switchAccount": "Sign in with another account",
+    "joinedAlready": "You have already joined this campaign. Taking you there in a moment …",
+    "toCampaign": "Go to the campaign"
   },
   "errors": {
     "notFound": "This invitation no longer exists, or it is meant for another email address than your account's.",
     "expired": "This invitation has expired. Ask the game master for a new one.",
     "changed": "This invitation has just been answered or taken back.",
-    "unverified": "Confirm your account's email address first, then you can accept the invitation.",
-    "member": "You are a member of this campaign already, so the invitation is settled."
+    "unverified": "Confirm your account's email address first, then you can accept the invitation."
   }
 }

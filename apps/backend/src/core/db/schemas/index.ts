@@ -149,3 +149,9 @@ export {
   itemWeaponCombatTypeEnum,
   itemWeaponMasteryEnum,
 } from "../../../modules/items/domain/entities/ItemsTable.js";
+
+export {
+  notificationKindEnum,
+  notifications,
+} from "../../../modules/notifications/domain/entities/NotificationsTable.js";
+export type { NotificationRow } from "../../../modules/notifications/domain/entities/NotificationsTable.js";

@@ -195,13 +195,13 @@ describe("campaign invitations over HTTP", () => {
     expect([member.statusCode, locked.statusCode]).toEqual([201, 201]);
     expect([member.json().userTag, locked.json().userTag]).toEqual([null, null]);
 
-    // A member can't be invited again: the invitation doesn't show for them, and accepting its
-    // token ends it without a second membership.
+    // A member can't be invited again: the invitation doesn't show for them, and its token leads
+    // to the campaign and ends it without a second membership.
     expect((await injectAs(PLAYER, { method: "GET", url: "/api/v1/me/invitations" })).json().data).toEqual([]);
     const token = tokenOf(sent.find((message) => message.to === PLAYER_EMAIL));
     const accepted = await injectAs(PLAYER, { method: "POST", url: "/api/v1/invitations/accept", payload: { token } });
-    expect(accepted.statusCode).toBe(409);
-    expect(accepted.json().error.details).toEqual({ reason: "member" });
+    expect(accepted.statusCode).toBe(200);
+    expect(accepted.json()).toMatchObject({ campaignId: ID.campaign, role: "PLAYER", alreadyMember: true });
     expect((await invitationRow(member.json().id)).status).toBe("REVOKED");
     expect(await db.select().from(campaignMemberships).where(eq(campaignMemberships.userId, ID.player))).toHaveLength(1);
   });
@@ -212,13 +212,20 @@ describe("campaign invitations over HTTP", () => {
 
     const accepted = await injectAs(PLAYER, { method: "POST", url: `/api/v1/me/invitations/${byTag.json().id}/accept` });
     expect(accepted.statusCode).toBe(200);
+    expect(accepted.json().alreadyMember).toBe(false);
     expect((await invitationRow(byEmail.json().id)).status).toBe("REVOKED");
     expect((await injectAs(PLAYER, { method: "GET", url: "/api/v1/me/invitations" })).json().data).toEqual([]);
 
-    // Accepting the same invitation again returns the membership.
+    // Accepting the same invitation again (the letter answered, then the mail's link) returns the
+    // membership, and so does the link of the invitation that was used up.
     const again = await injectAs(PLAYER, { method: "POST", url: `/api/v1/me/invitations/${byTag.json().id}/accept` });
     expect(again.statusCode).toBe(200);
-    expect(again.json().membershipId).toBe(accepted.json().membershipId);
+    expect(again.json()).toMatchObject({ membershipId: accepted.json().membershipId, alreadyMember: true });
+    const token = tokenOf(sent.find((message) => message.to === PLAYER_EMAIL));
+    const usedUp = await injectAs(PLAYER, { method: "POST", url: "/api/v1/invitations/accept", payload: { token } });
+    expect(usedUp.statusCode).toBe(200);
+    expect(usedUp.json()).toMatchObject({ membershipId: accepted.json().membershipId, alreadyMember: true });
+    expect((await invitationRow(byEmail.json().id)).status).toBe("REVOKED");
     // Inviting the member by tag is refused.
     expect((await invite({ userTag: PLAYER_TAG, role: "PLAYER" })).statusCode).toBe(409);
   });

@@ -118,6 +118,9 @@ export class CreateCampaignInvitationUseCase {
       throw error;
     }
 
+    // Only after the mail went out: an invitation taken back for a failed mail gets no letter.
+    await this.invitationsService.announceCreated(invitation, actorId);
+
     return toCampaignInvitationResponse(invitation, target.userTag);
   }
 }

@@ -46,7 +46,11 @@ export const MyCampaignInvitationListResponseSchema = z.strictObject({
 export const AcceptCampaignInvitationResponseSchema = CampaignInvitationBaseSchema.pick({
   campaignId: true,
   role: true,
-}).extend({ membershipId: CampaignInvitationBaseSchema.shape.id });
+}).extend({
+  membershipId: CampaignInvitationBaseSchema.shape.id,
+  /** The account was a member before this answer (accepted another way, or joined otherwise). */
+  alreadyMember: z.boolean(),
+});
 
 export const CampaignInvitationTargetResponseSchema = CampaignInvitationBaseSchema.pick({
   userTag: true,

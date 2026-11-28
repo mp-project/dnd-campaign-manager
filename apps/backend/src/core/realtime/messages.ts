@@ -6,7 +6,12 @@
 
 export const REALTIME_PATH = "/realtime/socket.io";
 
-export type RealtimeResource = "account" | "campaign" | "campaign-memberships" | "content-shares";
+export type RealtimeResource =
+  | "account"
+  | "campaign"
+  | "campaign-memberships"
+  | "content-shares"
+  | "notifications";
 
 export type InvalidateMessage = {
   resource: RealtimeResource;

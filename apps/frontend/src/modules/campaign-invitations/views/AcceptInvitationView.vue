@@ -4,8 +4,9 @@
  * links). The token moves from the address into this tab's session storage and out of the URL,
  * so it stays out of the history and of the sign-in's `redirect`. Without a session the page leads
  * to sign-in or registration and back here; signed in, it names the account and accepts on a
- * click, then opens the campaign. Errors say what to do: other address, expired, answered
- * meanwhile, unconfirmed. A used-up token is forgotten; after a 404 (often the wrong account) it
+ * click, then opens the campaign; an account that joined already (through the letter, the
+ * dashboard or another invitation) sees that in green and is led to the campaign a moment later.
+ * Errors say what to do: other address, expired, answered meanwhile, unconfirmed. A used-up token is forgotten; after a 404 (often the wrong account) it
  * stays, and the page offers to sign in with another account. A damaged link counts as none and
  * also discards a stored token, so it never answers an older invitation.
  */
@@ -26,6 +27,8 @@ import { isUsedUpInvitationError, useInvitationErrorText } from "../errors";
 import { myInvitationsQuery } from "../queries";
 
 const STORAGE_KEY = "questaria.invitation-token";
+/** How long the note "joined already" shows before the campaign opens. */
+const JOINED_REDIRECT_MS = 2500;
 const HERE = "/invitations/accept";
 
 const { t } = useAppI18n();
@@ -79,6 +82,8 @@ const busy = ref(false);
 const failure = ref("");
 /** The token was used up: the page says why and offers no second try. */
 const used = ref(false);
+/** The account was a member before: the campaign it leads to, shown for a moment. */
+const joinedAlready = ref<string | null>(null);
 
 const errorText = useInvitationErrorText();
 
@@ -87,14 +92,22 @@ async function accept(): Promise<void> {
   busy.value = true;
   failure.value = "";
   try {
-    const { campaignId } = await acceptInvitationByToken(token.value);
+    const { campaignId, alreadyMember } = await acceptInvitationByToken(token.value);
     store(null);
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: myCampaignsQuery.queryKey }),
       queryClient.invalidateQueries({ queryKey: myInvitationsQuery.queryKey }),
     ]);
     const campaign = await queryClient.fetchQuery(campaignQuery(campaignId));
-    await router.push(campaignHomePath(campaign));
+    const target = campaignHomePath(campaign);
+    if (alreadyMember) {
+      joinedAlready.value = target;
+      // A pause to read the note, not a movement: nothing for the animation frameworks.
+      await new Promise((resolve) => setTimeout(resolve, JOINED_REDIRECT_MS));
+      // The person may have used the button meanwhile.
+      if (router.currentRoute.value.path !== HERE) return;
+    }
+    await router.push(target);
   } catch (error) {
     failure.value = errorText(error);
     // A used-up token is of no use for any account; after a 404 the right one may still sign in.
@@ -151,6 +164,23 @@ async function switchAccount(): Promise<void> {
         </BaseButton>
         <BaseButton :to="{ name: 'auth-register', query: passOn }">
           {{ t("campaign-invitations.accept.register") }}
+        </BaseButton>
+      </div>
+    </template>
+
+    <template v-else-if="joinedAlready">
+      <InfoNote
+        tone="ok"
+        announce
+      >
+        {{ t("campaign-invitations.accept.joinedAlready") }}
+      </InfoNote>
+      <div class="mt-6 flex justify-center">
+        <BaseButton
+          variant="primary"
+          :to="joinedAlready"
+        >
+          {{ t("campaign-invitations.accept.toCampaign") }}
         </BaseButton>
       </div>
     </template>

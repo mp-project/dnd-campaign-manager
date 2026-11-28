@@ -228,7 +228,7 @@ describe("accepting from the email's link", () => {
 
   it("accepts for the signed-in account and opens the campaign", async () => {
     sessionStorage.setItem("questaria.invitation-token", TOKEN);
-    server.answers["POST /api/v1/invitations/accept"] = { status: 200, body: { campaignId: CAMPAIGN_ID, membershipId: INVITATION_ID, role: "PLAYER" } };
+    server.answers["POST /api/v1/invitations/accept"] = { status: 200, body: { campaignId: CAMPAIGN_ID, membershipId: INVITATION_ID, role: "PLAYER", alreadyMember: false } };
     server.answers[`GET /api/v1/campaigns/${CAMPAIGN_ID}`] = { status: 200, body: { ...CAMPAIGN, role: "PLAYER" } };
     const { wrapper, router, queryClient } = await open(AcceptInvitationView, "/invitations/accept");
     queryClient.removeQueries({ queryKey: campaignKey(CAMPAIGN_ID, "detail") });
@@ -241,11 +241,25 @@ describe("accepting from the email's link", () => {
     wrapper.unmount();
   });
 
+  it("tells an account that joined already in green and opens the campaign a moment later", async () => {
+    sessionStorage.setItem("questaria.invitation-token", TOKEN);
+    server.answers["POST /api/v1/invitations/accept"] = { status: 200, body: { campaignId: CAMPAIGN_ID, membershipId: INVITATION_ID, role: "PLAYER", alreadyMember: true } };
+    server.answers[`GET /api/v1/campaigns/${CAMPAIGN_ID}`] = { status: 200, body: { ...CAMPAIGN, role: "PLAYER" } };
+    const { wrapper, router, queryClient } = await open(AcceptInvitationView, "/invitations/accept");
+    queryClient.removeQueries({ queryKey: campaignKey(CAMPAIGN_ID, "detail") });
+    button("Einladung annehmen")!.click();
+    await vi.waitFor(() => expect(document.body.textContent).toContain("Du bist dieser Kampagne bereits beigetreten."));
+    expect(router.currentRoute.value.path).toBe("/invitations/accept");
+    expect(wrapper.find("main a").attributes("href")).toBe(`/k/${SEGMENT}/spiel`);
+    expect(sessionStorage.getItem("questaria.invitation-token")).toBeNull();
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/k/${SEGMENT}/spiel`), { timeout: 4000 });
+    wrapper.unmount();
+  });
+
   it.each([
     [404, undefined, "gilt für eine andere E-Mail-Adresse", false],
     [409, { reason: "expired" }, "Diese Einladung ist abgelaufen.", true],
     [409, { reason: "changed" }, "gerade schon beantwortet oder zurückgezogen", true],
-    [409, { reason: "member" }, "Du bist bereits Mitglied dieser Kampagne.", true],
     [403, { reason: "unverified" }, "Bestätige zuerst die E-Mail-Adresse", false],
   ])("says what to do when the backend answers %i %j, and forgets a token that is used up", async (status, details, text, forgotten) => {
     sessionStorage.setItem("questaria.invitation-token", TOKEN);
@@ -336,7 +350,7 @@ describe("the account's own invitations (dashboard)", () => {
 
   it("accepts one and opens the campaign", async () => {
     server.answers["GET /api/v1/me/invitations"] = { status: 200, body: { data: [MINE] } };
-    server.answers[`POST /api/v1/me/invitations/${INVITATION_ID}/accept`] = { status: 200, body: { campaignId: CAMPAIGN_ID, membershipId: INVITATION_ID, role: "PLAYER" } };
+    server.answers[`POST /api/v1/me/invitations/${INVITATION_ID}/accept`] = { status: 200, body: { campaignId: CAMPAIGN_ID, membershipId: INVITATION_ID, role: "PLAYER", alreadyMember: false } };
     server.answers[`GET /api/v1/campaigns/${CAMPAIGN_ID}`] = { status: 200, body: { ...CAMPAIGN, role: "PLAYER" } };
     const { wrapper, router, queryClient } = await open(MyInvitationsCard, "/dashboard");
     queryClient.removeQueries({ queryKey: campaignKey(CAMPAIGN_ID, "detail") });

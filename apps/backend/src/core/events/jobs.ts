@@ -225,7 +225,8 @@ export function startEventWorker(params: {
       };
 
       await runWithLogContext(
-        { task: "events.durable", campaignId: event.campaignId, userId: event.actorId },
+        // The logger lets `recordChange` write the `change` lines of what the handler writes.
+        { task: "events.durable", campaignId: event.campaignId, userId: event.actorId, logger },
         () => bus.handleDurable(event, job.name),
       );
     },

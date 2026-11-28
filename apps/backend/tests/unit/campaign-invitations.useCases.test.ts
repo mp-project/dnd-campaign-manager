@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { ConflictError, ForbiddenError, NotFoundError } from "#core/error/http/index";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
+import { InProcessEventBus } from "#core/events/EventBus";
 import type { ActionMeta, ActionScope, HistoryPort } from "#core/history/types";
 import type { CampaignInvitationsRepository } from "#src/modules/campaign-invitations/domain/repository/CampaignInvitationsRepository";
 import type { CampaignInvitationRow } from "#src/modules/campaign-invitations/domain/repository/CampaignInvitationsRepository";
@@ -139,6 +140,8 @@ function createHarness(input: {
     usersDependencies,
     emailPort,
     "https://app.example.test",
+    // No durable handler registered, so recording touches no database.
+    new InProcessEventBus(),
   );
 
   return {
@@ -285,6 +288,7 @@ describe("campaign invitation use cases", () => {
       campaignId: CAMPAIGN_ID,
       membershipId: MEMBERSHIP_ID,
       role: "PLAYER",
+      alreadyMember: false,
     });
   });
 
@@ -347,6 +351,7 @@ describe("campaign invitation use cases", () => {
         campaignId: CAMPAIGN_ID,
         membershipId: MEMBERSHIP_ID,
         role: "PLAYER",
+        alreadyMember: false,
       });
       expect(repository.findByIdForUpdate).toHaveBeenCalledWith(expect.anything(), INVITATION_ID);
       expect(membershipsService.createActiveFromInvitation).toHaveBeenCalledWith(
@@ -475,13 +480,13 @@ describe("campaign invitation use cases", () => {
       });
     });
 
-    it("ends an invitation a member accepts, without a new membership", async () => {
+    it("leads a member to the campaign and uses up the invitation, without a new membership", async () => {
       const { acceptMyUseCase, repository, membershipsService } = createHarness({ actor: player });
       (membershipsService.getActiveByUser as jest.Mock).mockResolvedValue({ id: MEMBERSHIP_ID, role: "PLAYER" });
 
-      await expect(acceptMyUseCase.execute(playerContext, INVITATION_ID)).rejects.toMatchObject({
-        statusCode: 409,
-        details: { reason: "member" },
+      await expect(acceptMyUseCase.execute(playerContext, INVITATION_ID)).resolves.toMatchObject({
+        membershipId: MEMBERSHIP_ID,
+        alreadyMember: true,
       });
       expect(repository.updateStatus).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ status: "REVOKED", invitationId: INVITATION_ID }));
       expect(membershipsService.createActiveFromInvitation).not.toHaveBeenCalled();

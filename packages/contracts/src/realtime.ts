@@ -19,7 +19,9 @@ export type RealtimeResource =
   /** The member list of a campaign (game master and editors). */
   | "campaign-memberships"
   /** The content shares of a campaign. */
-  | "content-shares";
+  | "content-shares"
+  /** The own letters (new, read, archived, deleted); sent to the account only. */
+  | "notifications";
 
 export type InvalidateMessage = {
   resource: RealtimeResource;

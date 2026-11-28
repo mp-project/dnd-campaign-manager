@@ -67,13 +67,14 @@
     "signIn": "Anmelden",
     "register": "Konto erstellen",
     "noToken": "Dieser Link ist unvollständig. Öffne den Link aus der Einladungs-E-Mail noch einmal oder sieh im Dashboard nach deinen Einladungen.",
-    "switchAccount": "Mit anderem Konto anmelden"
+    "switchAccount": "Mit anderem Konto anmelden",
+    "joinedAlready": "Du bist dieser Kampagne bereits beigetreten. Du wirst gleich weitergeleitet …",
+    "toCampaign": "Zur Kampagne"
   },
   "errors": {
     "notFound": "Diese Einladung gibt es nicht mehr, oder sie gilt für eine andere E-Mail-Adresse als die deines Kontos.",
     "expired": "Diese Einladung ist abgelaufen. Bitte die Spielleitung um eine neue.",
     "changed": "Diese Einladung wurde gerade schon beantwortet oder zurückgezogen.",
-    "unverified": "Bestätige zuerst die E-Mail-Adresse deines Kontos, dann kannst du die Einladung annehmen.",
-    "member": "Du bist bereits Mitglied dieser Kampagne. Die Einladung ist damit erledigt."
+    "unverified": "Bestätige zuerst die E-Mail-Adresse deines Kontos, dann kannst du die Einladung annehmen."
   }
 }

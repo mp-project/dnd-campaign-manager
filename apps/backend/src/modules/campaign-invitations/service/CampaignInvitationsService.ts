@@ -1,9 +1,10 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { authorized } from "#core/history/authorization";
 import type { ActionScope, HistoryPort } from "#core/history/types";
 import type { EmailPort } from "#core/email/index";
+import type { EventBus } from "#core/events/EventBus";
 import {
   ConflictError,
   ForbiddenError,
@@ -21,6 +22,7 @@ import {
   renderCampaignInvitationEmail,
 } from "#src/modules/campaign-invitations/email/CampaignInvitationEmailTemplate";
 import type { AcceptCampaignInvitationResponseDto } from "#src/modules/campaign-invitations/domain/dto/ResponseCampaignInvitationDto";
+import type { CampaignInvitationCreatedEvent } from "#src/modules/campaign-invitations/events/CampaignInvitationCreatedEvent";
 import type {
   CampaignInvitationRow,
   CampaignInvitationsRepository,
@@ -41,9 +43,9 @@ export type LockInvitation = (tx: AppDatabase) => Promise<CampaignInvitationRow 
 
 /**
  * Why accepting conflicts (`details.reason` of the 409), so clients can say what happened:
- * expired, answered or taken back meanwhile, or the account is a member already.
+ * expired, or answered or taken back meanwhile. (A member accepting gets the membership.)
  */
-export type AcceptConflictReason = "expired" | "changed" | "member";
+export type AcceptConflictReason = "expired" | "changed";
 
 /**
  * Shared invitation logic for the use cases: access checks, target resolution, tokens and
@@ -59,7 +61,56 @@ export class CampaignInvitationsService {
     private readonly usersDependencies: UsersModuleDependencies,
     private readonly emailPort: EmailPort | undefined,
     private readonly frontendOrigin: string,
+    private readonly eventBus: EventBus,
   ) {}
+
+  /**
+   * Reports a sent invitation (after its mail went out): written to the outbox, so the letter of a
+   * durable handler can't get lost, then published.
+   */
+  async announceCreated(invitation: CampaignInvitationRow, actorId: string): Promise<void> {
+    const event: CampaignInvitationCreatedEvent = {
+      id: randomUUID(),
+      name: "campaign-invitations.invitation.created",
+      occurredAt: new Date(),
+      campaignId: invitation.campaignId,
+      actorId,
+      payload: { invitationId: invitation.id },
+    };
+
+    await this.eventBus.record(this.db, [event]);
+    await this.eventBus.publish([event]);
+  }
+
+  /**
+   * Who gets the letter of an invitation, and what it says; null when nobody gets one: the
+   * invitation is no longer open, it names no active account (by email: no account with that
+   * verified address), or the account is a member already.
+   */
+  async describeLetter(invitationId: string, now: Date) {
+    const invitation = await this.repository.findById(this.db, invitationId);
+
+    if (!invitation || this.closedReason(invitation, now)) {
+      return null;
+    }
+
+    const user =
+      invitation.targetUserId !== null
+        ? await this.usersDependencies.repository.findById(this.db, invitation.targetUserId)
+        : await this.usersDependencies.repository.findByEmail(this.db, invitation.email.toLowerCase());
+
+    if (!user || user.status !== "ACTIVE" || !this.isAddressedTo(invitation, user)) {
+      return null;
+    }
+
+    if (await this.membershipsService.getActiveByUser(invitation.campaignId, user.id)) {
+      return null;
+    }
+
+    const [described] = await this.describeForInvitee([invitation]);
+
+    return described ? { ...described, userId: user.id } : null;
+  }
 
   async assertOwnerOrSysAdmin(
     context: RequestContext,
@@ -184,8 +235,10 @@ export class CampaignInvitationsService {
    * Accepts the invitation `lockInvitation` loads (locked, by token or by id) for the authenticated
    * user, if it is theirs (`isAddressedTo`); accepting needs a verified email (403, `details.reason`
    * `unverified`). Creates the membership and uses up the account's other pending invitations to
-   * the campaign; accepting again returns it. A member accepting ends the invitation (409 `member`). A foreign or unknown invitation is 404 before anything
-   * else; an own one that can't be answered any more is 409 with `details.reason` (`closedReason`).
+   * the campaign. An account that is a member already gets its membership with `alreadyMember`,
+   * whatever the invitation's state (a pending one is used up). A foreign or unknown invitation is
+   * 404 before anything else; an own one that can't be answered any more is 409 with
+   * `details.reason` (`closedReason`).
    */
   async acceptInvitation(
     history: HistoryPort,
@@ -218,12 +271,23 @@ export class CampaignInvitationsService {
           return { error: "not_found" as const };
         }
 
-        if (invitation.status === "ACCEPTED" && invitation.acceptedBy === user.id) {
-          const membership = await this.findActiveMembership(invitation.campaignId, user.id, tx);
+        // Already a member (accepted through the letter, the dashboard or another invitation): every
+        // own invitation leads to the campaign. A pending one is used up, since a member can't be
+        // invited again; its status says it was taken back without effect.
+        const existing = await this.findActiveMembership(invitation.campaignId, user.id, tx);
 
-          if (membership) {
-            return { invitation, membership };
-          }
+        if (existing) {
+          const usedUp =
+            invitation.status === "PENDING" &&
+            (await this.repository.updateStatus(tx, {
+              status: "REVOKED",
+              campaignId: invitation.campaignId,
+              invitationId: invitation.id,
+              actorId: user.id,
+              now,
+            }));
+
+          return { invitation, membership: existing, alreadyMember: true, usedUp: Boolean(usedUp) };
         }
 
         const closed = this.closedReason(invitation, now);
@@ -234,23 +298,6 @@ export class CampaignInvitationsService {
 
         if (!(await this.findCampaign(tx, invitation.campaignId))) {
           return { error: "not_found" as const };
-        }
-
-        // A member can't be invited again: the invitation (one by email the game master couldn't
-        // know about) ends without effect, and its token is used up.
-        if (await this.findActiveMembership(invitation.campaignId, user.id, tx)) {
-          await this.repository.updateStatus(tx, {
-            status: "REVOKED",
-            campaignId: invitation.campaignId,
-            invitationId: invitation.id,
-            actorId: user.id,
-            now,
-          });
-          return {
-            error: "member" as const,
-            invitationId: invitation.id,
-            campaignId: invitation.campaignId,
-          };
         }
 
         const membership = await this.createMembershipFromInvitation(scope, {
@@ -281,30 +328,30 @@ export class CampaignInvitationsService {
           now,
         });
 
-        return { invitation, membership };
+        return { invitation, membership, alreadyMember: false, usedUp: false };
       },
     );
 
     if ("error" in outcome) {
-      if ("invitationId" in outcome && outcome.invitationId && outcome.campaignId) {
-        this.recordChange({
-          action: "campaignInvitations.revoke",
-          invitationId: outcome.invitationId,
-          campaignId: outcome.campaignId,
-          actorId: user.id,
-          values: { status: "REVOKED" },
-        });
-      }
-
-      if (outcome.error === "expired" || outcome.error === "changed" || outcome.error === "member") {
+      if (outcome.error === "expired" || outcome.error === "changed") {
         throw this.closedError(outcome.error);
       }
 
       throw new NotFoundError("Campaign invitation not found");
     }
 
+    if (outcome.usedUp) {
+      this.recordChange({
+        action: "campaignInvitations.revoke",
+        invitationId: outcome.invitation.id,
+        campaignId: outcome.invitation.campaignId,
+        actorId: user.id,
+        values: { status: "REVOKED" },
+      });
+    }
+
     // The membership has its own `change` line from the history; this one is the invitation's.
-    if (outcome.invitation.status === "PENDING") {
+    if (!outcome.alreadyMember) {
       this.recordChange({
         action: "campaignInvitations.accept",
         invitationId: outcome.invitation.id,
@@ -318,6 +365,7 @@ export class CampaignInvitationsService {
       campaignId: outcome.invitation.campaignId,
       membershipId: outcome.membership.id,
       role: outcome.membership.role,
+      alreadyMember: outcome.alreadyMember,
     };
   }
 
@@ -335,7 +383,6 @@ export class CampaignInvitationsService {
     const message = {
       expired: "Campaign invitation has expired",
       changed: "Campaign invitation was answered or taken back",
-      member: "Already a member of the campaign",
     }[reason];
     return new ConflictError(message, { reason });
   }

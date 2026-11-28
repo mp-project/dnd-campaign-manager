@@ -28,6 +28,7 @@ import { subclassesModule } from "#src/modules/subclasses/index";
 import { backgroundsModule } from "#src/modules/backgrounds/index";
 import { historyModule } from "#src/modules/history/index";
 import { contactModule } from "#src/modules/contact/index";
+import { notificationsModule } from "#src/modules/notifications/index";
 
 export const systemModule: AppModule = {
   name: "system",
@@ -46,6 +47,7 @@ export const defaultAppModules: readonly AppModule[] = [
   rulesetModule,
   campaignsModule,
   campaignMembershipsModule,
+  notificationsModule,
   campaignInvitationsModule,
   assetsModule,
   assetLinksModule,

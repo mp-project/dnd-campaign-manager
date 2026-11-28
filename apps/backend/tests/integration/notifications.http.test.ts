@@ -1,0 +1,240 @@
+import { eq } from "drizzle-orm";
+
+import { createDrizzleDb, createPgPool } from "#core/db/pool";
+import { campaignMemberships, campaigns, eventOutbox, notifications, rulesets, users } from "#core/db/schema";
+import type { DomainEvent } from "#core/events/DomainEvent";
+import type { EmailMessage } from "#core/email/port";
+import { appContainerOf } from "#src/app";
+import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
+
+const TEST_DB_URL =
+  process.env.TEST_DATABASE_URL ??
+  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+
+const ID = {
+  ruleset: "10000000-0000-4000-8000-000000004001",
+  gm: "a0000000-0000-4000-8000-000000004001",
+  player: "a0000000-0000-4000-8000-000000004002",
+  outsider: "a0000000-0000-4000-8000-000000004003",
+  campaign: "c0000000-0000-4000-8000-000000004001",
+} as const;
+
+const GM: TestActor = { actorId: ID.gm, systemRole: "USER" };
+const PLAYER: TestActor = { actorId: ID.player, systemRole: "USER" };
+const OUTSIDER: TestActor = { actorId: ID.outsider, systemRole: "USER" };
+
+const PLAYER_EMAIL = "player@example.test";
+const PLAYER_TAG = "jonas#000002";
+
+describe("letters over HTTP", () => {
+  const pool = createPgPool(TEST_DB_URL);
+  const db = createDrizzleDb(pool);
+  const sent: EmailMessage[] = [];
+  const { app, injectAs } = buildTestApp({
+    publicPorts: {
+      emailPort: {
+        async send(message) {
+          sent.push(message);
+        },
+      },
+    },
+  });
+
+  const invite = (body: object) =>
+    injectAs(GM, { method: "POST", url: `/api/v1/campaigns/${ID.campaign}/invitations`, payload: body });
+  const tokenOf = (message: EmailMessage | undefined) =>
+    /#token=([A-Za-z0-9_-]+)/.exec(message?.text ?? "")?.[1] ?? "";
+  const lettersOf = async (actor: TestActor, tab = "current") =>
+    (await injectAs(actor, { method: "GET", url: `/api/v1/me/notifications?tab=${tab}` })).json().data;
+  const unreadOf = async (actor: TestActor) =>
+    (await injectAs(actor, { method: "GET", url: "/api/v1/me/notifications/unread-count" })).json().unread;
+
+  /** What the worker does: every reported event to each of its durable handlers. */
+  async function runDurableHandlers(): Promise<void> {
+    const bus = appContainerOf(app).ports.eventBus;
+    const rows = await db.select().from(eventOutbox);
+
+    for (const row of rows) {
+      const event: DomainEvent = {
+        id: row.eventId,
+        name: row.name,
+        occurredAt: row.occurredAt,
+        campaignId: row.campaignId,
+        actorId: row.actorId,
+        payload: row.payload,
+      };
+
+      for (const handler of bus.durableHandlersFor(row.name)) {
+        await bus.handleDurable(event, handler);
+      }
+    }
+  }
+
+  beforeAll(async () => {
+    await app.ready();
+  });
+
+  beforeEach(async () => {
+    sent.length = 0;
+    await db.insert(rulesets).values({
+      id: ID.ruleset,
+      code: "DND_5E_IT_LETTERS",
+      name: "Ruleset",
+      description: null,
+      status: "ACTIVE",
+      editionYear: 2024,
+      sourceReference: {},
+      licenseCode: "TEST",
+      attribution: null,
+    });
+    await db.insert(users).values([
+      { id: ID.gm, email: "gm@example.test", displayName: "Mira Falkenstein", userTag: "mira#000001", status: "ACTIVE", emailVerifiedAt: new Date() },
+      { id: ID.player, email: PLAYER_EMAIL, displayName: "Jonas Weber", userTag: PLAYER_TAG, status: "ACTIVE", emailVerifiedAt: new Date() },
+      { id: ID.outsider, email: "outsider@example.test", displayName: "Somebody", userTag: "other#000003", status: "ACTIVE", emailVerifiedAt: new Date() },
+    ]);
+    await db.insert(campaigns).values({
+      id: ID.campaign,
+      ownerUserId: ID.gm,
+      rulesetId: ID.ruleset,
+      name: "North Reach",
+      slug: "north-reach",
+      status: "ACTIVE",
+      createdBy: ID.gm,
+    });
+    await db.insert(campaignMemberships).values({ campaignId: ID.campaign, userId: ID.gm, role: "EDITOR", createdBy: ID.gm });
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await pool.end();
+  });
+
+  it("sends the invited account a letter besides the mail, once, through the outbox", async () => {
+    const created = await invite({ userTag: PLAYER_TAG, role: "PLAYER" });
+    expect(created.statusCode).toBe(201);
+    expect(sent).toHaveLength(1);
+
+    // The letter waits for the worker.
+    expect(await lettersOf(PLAYER)).toEqual([]);
+    await runDurableHandlers();
+    await runDurableHandlers();
+
+    expect(await lettersOf(PLAYER)).toEqual([
+      expect.objectContaining({
+        kind: "CAMPAIGN_INVITATION",
+        campaignId: ID.campaign,
+        messageKey: "notifications.letters.campaignInvitation",
+        params: { campaignName: "North Reach", invitedByName: "Mira Falkenstein", role: "PLAYER" },
+        subjectId: created.json().id,
+        readAt: null,
+        archivedAt: null,
+      }),
+    ]);
+    expect(await unreadOf(PLAYER)).toBe(1);
+    expect(await lettersOf(OUTSIDER)).toEqual([]);
+  });
+
+  it("writes a letter to the account with the invited, verified address, and none without one", async () => {
+    await invite({ email: PLAYER_EMAIL, role: "EDITOR" });
+    await invite({ email: "nobody@example.test", role: "PLAYER" });
+    await db.update(users).set({ emailVerifiedAt: null }).where(eq(users.id, ID.outsider));
+    await invite({ email: "outsider@example.test", role: "PLAYER" });
+    await runDurableHandlers();
+
+    expect(await lettersOf(PLAYER)).toEqual([
+      expect.objectContaining({ params: expect.objectContaining({ role: "EDITOR" }) }),
+    ]);
+    expect(await lettersOf(OUTSIDER)).toEqual([]);
+    expect(await db.select().from(notifications)).toHaveLength(1);
+  });
+
+  it("writes no letter for an invitation taken back before the worker ran, or to a member", async () => {
+    const takenBack = await invite({ userTag: PLAYER_TAG, role: "PLAYER" });
+    await injectAs(GM, {
+      method: "DELETE",
+      url: `/api/v1/campaigns/${ID.campaign}/invitations/${takenBack.json().id}`,
+    });
+    await db.insert(campaignMemberships).values({ campaignId: ID.campaign, userId: ID.outsider, role: "PLAYER", createdBy: ID.gm });
+    await invite({ email: "outsider@example.test", role: "EDITOR" });
+    await runDurableHandlers();
+
+    expect(await db.select().from(notifications)).toEqual([]);
+  });
+
+  it("accepting through the letter makes the mail's link lead to the campaign", async () => {
+    const created = await invite({ userTag: PLAYER_TAG, role: "PLAYER" });
+    await runDurableHandlers();
+    const [letter] = await lettersOf(PLAYER);
+
+    // The letter's buttons use the invitation routes.
+    const accepted = await injectAs(PLAYER, { method: "POST", url: `/api/v1/me/invitations/${letter.subjectId}/accept` });
+    expect(accepted.json()).toMatchObject({ campaignId: ID.campaign, alreadyMember: false });
+
+    const viaMail = await injectAs(PLAYER, {
+      method: "POST",
+      url: "/api/v1/invitations/accept",
+      payload: { token: tokenOf(sent[0]) },
+    });
+    expect(viaMail.statusCode).toBe(200);
+    expect(viaMail.json()).toMatchObject({
+      campaignId: ID.campaign,
+      membershipId: accepted.json().membershipId,
+      alreadyMember: true,
+    });
+    expect(letter.subjectId).toBe(created.json().id);
+  });
+
+  it("reads, archives, restores and deletes only the own letters", async () => {
+    await invite({ userTag: PLAYER_TAG, role: "PLAYER" });
+    await runDurableHandlers();
+    const [letter] = await lettersOf(PLAYER);
+    const url = `/api/v1/me/notifications/${letter.id}`;
+
+    for (const action of ["read", "archive", "restore"]) {
+      expect((await injectAs(OUTSIDER, { method: "POST", url: `${url}/${action}` })).statusCode).toBe(404);
+    }
+    expect((await injectAs(OUTSIDER, { method: "DELETE", url })).statusCode).toBe(404);
+
+    const read = await injectAs(PLAYER, { method: "POST", url: `${url}/read` });
+    expect(read.json().readAt).toEqual(expect.any(String));
+    expect(await unreadOf(PLAYER)).toBe(0);
+    // Reading again keeps the first time.
+    expect((await injectAs(PLAYER, { method: "POST", url: `${url}/read` })).json().readAt).toBe(read.json().readAt);
+
+    await injectAs(PLAYER, { method: "POST", url: `${url}/archive` });
+    expect(await lettersOf(PLAYER)).toEqual([]);
+    expect(await lettersOf(PLAYER, "archive")).toEqual([expect.objectContaining({ id: letter.id })]);
+
+    await injectAs(PLAYER, { method: "POST", url: `${url}/restore` });
+    expect(await lettersOf(PLAYER)).toEqual([expect.objectContaining({ id: letter.id, archivedAt: null })]);
+
+    expect((await injectAs(PLAYER, { method: "DELETE", url })).statusCode).toBe(204);
+    expect(await lettersOf(PLAYER)).toEqual([]);
+    expect((await injectAs(PLAYER, { method: "DELETE", url })).statusCode).toBe(404);
+  });
+
+  it("pages the letters newest first", async () => {
+    await db.insert(notifications).values(
+      [0, 1, 2].map((minute) => ({
+        userId: ID.player,
+        campaignId: ID.campaign,
+        kind: "CAMPAIGN_INVITATION" as const,
+        messageKey: "notifications.letters.campaignInvitation",
+        params: { minute },
+        subjectId: null,
+        sourceEventId: `e0000000-0000-4000-8000-00000000400${minute}`,
+        createdAt: new Date(Date.UTC(2026, 10, 28, 12, minute)),
+      })),
+    );
+
+    const first = await injectAs(PLAYER, { method: "GET", url: "/api/v1/me/notifications?limit=2" });
+    expect(first.json().data.map((letter: { params: { minute: number } }) => letter.params.minute)).toEqual([2, 1]);
+    const next = first.json().pageInfo.nextCursor;
+    const second = await injectAs(PLAYER, {
+      method: "GET",
+      url: `/api/v1/me/notifications?limit=2&cursor=${next}`,
+    });
+    expect(second.json().data.map((letter: { params: { minute: number } }) => letter.params.minute)).toEqual([0]);
+    expect(second.json().pageInfo.nextCursor).toBeNull();
+  });
+});

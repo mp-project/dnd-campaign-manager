@@ -19,6 +19,10 @@ import MetaItem from "@/components/data/MetaItem.vue";
 import StatTile from "@/components/data/StatTile.vue";
 import VisibilityLabel from "@/components/data/VisibilityLabel.vue";
 import EditorDrawer from "@/components/editor/EditorDrawer.vue";
+import LinkPicker, { type LinkCandidate } from "@/components/editor/LinkPicker.vue";
+import MentionPicker from "@/components/editor/MentionPicker.vue";
+import RichTextEditor from "@/components/editor/RichTextEditor.vue";
+import type { MentionItem, MentionSource } from "@/core/content/mentionSource";
 
 import ShowcaseComponent from "./ShowcaseComponent.vue";
 import ShowcaseSection from "./ShowcaseSection.vue";
@@ -61,6 +65,44 @@ function save(): void {
   setTimeout(() => (editorBusy.value = false), 1200);
 }
 const thumb = `${import.meta.env.BASE_URL}assets/deko/bergsiegel-navy.svg`;
+
+// LinkPicker and MentionTextArea search here in fixed example content of the clickdummy.
+const EXAMPLES: Array<LinkCandidate & { type: string }> = [
+  { id: "rovan", type: "npc", name: "Hauptmann Rovan", detail: "Person", icon: "nav-personen" },
+  { id: "nordtor", type: "location", name: "Grauhafen – Nordtor", detail: "Ort", icon: "nav-orte" },
+  { id: "siegel", type: "note", name: "Rovans Siegel", detail: "Notiz", icon: "nav-notizen" },
+  { id: "morgenhain", type: "location", name: "Morgenhain", detail: "Ort", icon: "nav-orte" },
+];
+const fits = (term: string) => EXAMPLES.filter((item) => item.name.toLowerCase().includes(term.trim().toLowerCase()));
+const linkTerm = ref("ro");
+const linkHits = computed(() => (linkTerm.value.trim().length >= 2 ? fits(linkTerm.value) : []));
+const picked = ref<string[]>([]);
+// A fixed mention source with example content, so picker and editor work without the API.
+const mentionTerm = ref("");
+const mentionSection = ref("all");
+const mentionItems: MentionItem[] = EXAMPLES.map((item) => ({ ...item, section: item.type === "npc" ? "people" : "places" }));
+const mentionSource: MentionSource = {
+  term: mentionTerm,
+  section: mentionSection,
+  sections: computed(() => [
+    { id: "all", label: "Alle", icon: "aktion-suchen" },
+    { id: "people", label: "Personen", icon: "nav-personen" },
+    { id: "places", label: "Orte", icon: "nav-orte" },
+  ]),
+  recent: computed(() => mentionItems.slice(0, 2)),
+  results: computed(() =>
+    mentionItems.filter(
+      (item) =>
+        (mentionSection.value === "all" || item.section === mentionSection.value) &&
+        item.name.toLowerCase().includes(mentionTerm.value.toLowerCase()),
+    ),
+  ),
+  searching: computed(() => false),
+  select: (section) => (mentionSection.value = section),
+  remember: () => undefined,
+};
+const richText = ref("Treffpunkt mit @[Hauptmann Rovan](npc:rovan) am **Nordtor**.\n\n- Siegel zeigen\n- Nach dem Weg fragen");
+const pickedMention = ref("");
 </script>
 
 <template>
@@ -304,6 +346,78 @@ const thumb = `${import.meta.env.BASE_URL}assets/deko/bergsiegel-navy.svg`;
             :max="52"
             dark
           />
+        </div>
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="LinkPicker"
+      description="Inhalte zum Verknüpfen suchen; die Seite sucht, Pfeiltasten und Enter wählen"
+    >
+      <ShowcaseVariant label="Mit Treffern">
+        <div class="w-80">
+          <LinkPicker
+            id="showcase-link-picker"
+            v-model:term="linkTerm"
+            :hits="linkHits"
+            @pick="picked.push($event.name)"
+          />
+          <p
+            v-if="picked.length"
+            class="meta mt-2"
+          >
+            {{ picked.join(", ") }}
+          </p>
+        </div>
+      </ShowcaseVariant>
+      <ShowcaseVariant label="Sucht">
+        <div class="w-80">
+          <LinkPicker
+            id="showcase-link-picker-busy"
+            term="Aschenwolf"
+            searching
+          />
+        </div>
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="RichTextEditor"
+      description="Formatierter Text mit Werkzeugleiste, v-model ist Markdown; @ öffnet den MentionPicker unter der Zeile, Erwähnungen sind Chips mit Karte"
+    >
+      <ShowcaseVariant
+        label="Mit Erwähnungen (@ tippen)"
+        wide
+      >
+        <div class="flex w-full flex-col gap-2">
+          <RichTextEditor
+            id="showcase-rich-text"
+            v-model="richText"
+            placeholder="Was möchtest du festhalten?"
+            :mentions="mentionSource"
+          />
+          <pre class="meta whitespace-pre-wrap">{{ richText }}</pre>
+        </div>
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="MentionPicker"
+      description="Fenster bei @: zuletzt verwendet, Bereiche links, Treffer rechts; Pfeiltasten, Enter"
+    >
+      <ShowcaseVariant label="Offen">
+        <div class="flex flex-col gap-2">
+          <MentionPicker
+            id="showcase-mention-picker"
+            :source="mentionSource"
+            @pick="pickedMention = $event.name"
+          />
+          <p
+            v-if="pickedMention"
+            class="meta"
+          >
+            {{ pickedMention }}
+          </p>
         </div>
       </ShowcaseVariant>
     </ShowcaseComponent>

@@ -37,8 +37,10 @@ export class CreateAssetLinkUseCase extends MutationUseCase<
     input: CreateAssetLinkInput,
     db: AppDatabase,
   ): Promise<Authorization> {
-    await this.assetsService.assertCanWrite(context, "EDIT", input.campaignId, db);
-    await this.assetsService.assertNotPrivateToOther(context.actorId, input.assetId, db);
+    // Members change the links of their own notes; everything else is the game master's and editors'.
+    await this.assetsService.assertCanWriteAsset(context, "EDIT", { campaignId: input.campaignId, assetId: input.assetId }, db);
+    // A link names its target to everybody who reads the source: only what the actor reads.
+    await this.assetsService.assertReadableBy(context, input.command.targetAssetId, db, "Target asset not found");
 
     return authorized();
   }

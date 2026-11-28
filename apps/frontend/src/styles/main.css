@@ -499,8 +499,74 @@
     text-align: left;
   }
   .men-wrap:hover .men-card,
+  .men-wrap:focus-within .men-card,
   .men:focus-visible + .men-card {
     display: flex;
+  }
+  /* Bridges the gap to the card, so moving the pointer onto it keeps it open. */
+  .men-card::before {
+    content: "";
+    position: absolute;
+    inset: -8px 0 auto;
+    height: 8px;
+  }
+
+  /* Formatted text: what the server renders (SafeHtml) and the rich text editor show alike. */
+  .safe-html,
+  .rich-text {
+    overflow-wrap: anywhere;
+  }
+  :is(.safe-html, .rich-text) > * + * {
+    margin-top: 0.6em;
+  }
+  :is(.safe-html, .rich-text) :is(ul, ol) {
+    padding-left: 1.4em;
+  }
+  :is(.safe-html, .rich-text) ul {
+    list-style: disc;
+  }
+  :is(.safe-html, .rich-text) ol {
+    list-style: decimal;
+  }
+  :is(.safe-html, .rich-text) :is(h1, h2, h3) {
+    font-family: var(--font-heading);
+    color: var(--color-heading);
+    font-weight: 700;
+  }
+  :is(.safe-html, .rich-text) h1 {
+    font-size: 1.375rem;
+  }
+  :is(.safe-html, .rich-text) h2 {
+    font-size: 1.1875rem;
+  }
+  :is(.safe-html, .rich-text) h3 {
+    font-size: 1.0625rem;
+  }
+  :is(.safe-html, .rich-text) a {
+    color: var(--color-brand);
+    text-decoration: underline;
+  }
+  :is(.safe-html, .rich-text) blockquote {
+    border-left: 3px solid var(--color-gold);
+    padding-left: 0.8em;
+    color: var(--color-ink-2);
+  }
+  :is(.safe-html, .rich-text) code {
+    border-radius: 3px;
+    background: var(--color-parchment-sunk);
+    padding: 0 0.25em;
+  }
+  .rich-text.ProseMirror {
+    min-height: 10rem;
+    outline: none;
+    white-space: pre-wrap;
+  }
+  .rich-text p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: var(--color-ink-3);
+    pointer-events: none;
   }
 
   .safe-bottom {

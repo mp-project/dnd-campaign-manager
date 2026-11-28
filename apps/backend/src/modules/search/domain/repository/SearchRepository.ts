@@ -17,8 +17,26 @@ const folded = (value: SQL | typeof assets.title | typeof tags.name) => sql`lowe
 export class SearchRepository {
   async search(
     db: AppDatabase,
-    params: { readable: SQL; q: string; types?: string[] | undefined; limit: number },
-  ): Promise<SearchResultDto[]> {
+    params: { readable: SQL; q: string; types?: string[] | undefined; facet?: SQL | undefined; limit: number },
+  ): Promise<Omit<SearchResultDto, "facet">[]> {
+    if (!params.q) {
+      const rows = await db
+        .select({
+          id: assets.id,
+          assetType: assets.assetType,
+          name: assets.title,
+          summary: assets.summary,
+          status: assets.status,
+          scope: assets.scope,
+        })
+        .from(assets)
+        .where(and(isNull(assets.deletedAt), params.readable, this.typesWhere(params.types), params.facet))
+        .orderBy(assets.title, assets.id)
+        .limit(params.limit);
+
+      return rows.map((row) => ({ ...row, matched: "none" as const }));
+    }
+
     const term = folded(sql`${params.q}`);
     const contains = sql`'%' || ${folded(sql`${escapeLike(params.q)}`)} || '%'`;
     const startsWith = sql`${folded(sql`${escapeLike(params.q)}`)} || '%'`;
@@ -54,7 +72,8 @@ export class SearchRepository {
         and(
           isNull(assets.deletedAt),
           params.readable,
-          params.types ? inArray(assets.assetType, params.types as (typeof assets.assetType.enumValues)[number][]) : undefined,
+          this.typesWhere(params.types),
+          params.facet,
           or(inName, similar, inSummary, inTag),
         ),
       )
@@ -65,5 +84,9 @@ export class SearchRepository {
       ...row,
       matched: Number(found) <= 2 ? "name" : Number(found) === 3 ? "tag" : "summary",
     }));
+  }
+
+  private typesWhere(types: string[] | undefined): SQL | undefined {
+    return types ? inArray(assets.assetType, types as (typeof assets.assetType.enumValues)[number][]) : undefined;
   }
 }

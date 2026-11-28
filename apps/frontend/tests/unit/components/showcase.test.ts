@@ -21,12 +21,15 @@ const SHOWN_IN_SHELL = new Set([
   "UserMenu",
 ]);
 
+/** Node views of the rich text editor; they show inside the RichTextEditor's variants. */
+const SHOWN_IN_EDITOR = new Set(["MentionChip"]);
+
 describe("building blocks page (/_bausteine)", () => {
   it("shows every shared component with its variants", () => {
     const components = ["base", "content", "page", "layout", "data", "editor"]
       .flatMap((group) => vueFiles(join(SRC, "components", group)))
       .map((file) => basename(file, ".vue"))
-      .filter((name) => !SHOWN_IN_SHELL.has(name));
+      .filter((name) => !SHOWN_IN_SHELL.has(name) && !SHOWN_IN_EDITOR.has(name));
     const showcase = vueFiles(join(SRC, "dev/showcase"))
       .map((file) => readFileSync(file, "utf8"))
       .join("\n");

@@ -16,18 +16,24 @@ const typesDto = z.preprocess(
 );
 
 /**
- * One search: `q` from two characters, from one when `types` narrows it (a picker for one kind of
- * content); `limit` hits at most.
+ * One search: `q` from two characters; with `types` from one, or empty to list that kind by name
+ * (a picker that opens before anything is typed). `facet` narrows one type to a group of it
+ * (`searchFacets` of the content type, e.g. the notes' category `LORE`). `limit` hits at most.
  */
 export const RequestSearchQuerySchema = z
   .strictObject({
-    q: z.string().trim().min(1).max(200),
+    q: z.string().trim().max(200).default(""),
     types: typesDto.optional(),
+    facet: z.string().regex(/^[A-Z][A-Z0-9_]{0,39}$/).optional(),
     limit: z.coerce.number().int().min(1).max(50).default(20),
   })
   .refine((value) => value.q.length >= 2 || value.types !== undefined, {
     message: "Search for at least two characters, or narrow it to types",
     path: ["q"],
+  })
+  .refine((value) => value.facet === undefined || value.types?.length === 1, {
+    message: "A group narrows exactly one type",
+    path: ["facet"],
   });
 
 export const RequestSearchParamsSchema = z.strictObject({

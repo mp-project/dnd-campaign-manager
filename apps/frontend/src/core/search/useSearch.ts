@@ -12,10 +12,13 @@ export { SEARCH_DEBOUNCE_MS } from "./settledTerm";
 export type SearchHit = ApiData<"searchCampaign">["items"][number];
 export type SearchAssetType = SearchHit["assetType"];
 
-/** The backend searches from two characters, from one within a type filter (a picker). */
-export function searchable(term: string, types: readonly SearchAssetType[] | undefined): boolean {
+/**
+ * The backend searches from two characters, from one within a type filter (a picker), and lists a
+ * type by name without a term when the picker asks for it (`listEmpty`).
+ */
+export function searchable(term: string, types: readonly SearchAssetType[] | undefined, listEmpty = false): boolean {
   const trimmed = term.trim();
-  return trimmed.length >= 2 || (trimmed.length >= 1 && !!types?.length);
+  return trimmed.length >= 2 || (!!types?.length && (trimmed.length >= 1 || listEmpty));
 }
 
 /**
@@ -27,15 +30,21 @@ export function useSearch(options: {
   campaignId: MaybeRefOrGetter<string | null>;
   term: MaybeRefOrGetter<string>;
   types?: MaybeRefOrGetter<readonly SearchAssetType[] | undefined>;
+  /** A group of the one type in `types` (`facet` of the hits, e.g. the notes' category). */
+  facet?: MaybeRefOrGetter<string | undefined>;
+  /** With `types`: list them by name before anything is typed. */
+  listEmpty?: boolean;
   limit?: number;
 }) {
   const settled = useSettledTerm(options.term);
 
   const types = computed(() => toValue(options.types));
   const campaignId = computed(() => toValue(options.campaignId));
+  const facet = computed(() => toValue(options.facet));
+  const can = () => searchable(settled.value, types.value, options.listEmpty);
   const query = useQuery(
     computed(() => ({
-      queryKey: campaignKey(campaignId.value ?? "", "search", settled.value, types.value?.join(",") ?? "", options.limit ?? 20),
+      queryKey: campaignKey(campaignId.value ?? "", "search", settled.value, types.value?.join(",") ?? "", facet.value ?? "", options.limit ?? 20),
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         unwrap(
           api.GET("/api/v1/campaigns/{campaignId}/search", {
@@ -45,19 +54,20 @@ export function useSearch(options: {
                 q: settled.value,
                 limit: options.limit ?? 20,
                 ...(types.value?.length ? { types: [...types.value] } : {}),
+                ...(facet.value && types.value?.length === 1 ? { facet: facet.value } : {}),
               },
             },
             signal,
           }),
         ),
-      enabled: campaignId.value !== null && searchable(settled.value, types.value),
+      enabled: campaignId.value !== null && can(),
       ...cachePolicy("list"),
       placeholderData: keepPreviousData,
     })),
   );
 
   return {
-    hits: computed<SearchHit[]>(() => (searchable(settled.value, types.value) ? (query.data.value?.items ?? []) : [])),
+    hits: computed<SearchHit[]>(() => (can() ? (query.data.value?.items ?? []) : [])),
     /** True while the hits don't belong to what is typed yet. */
     pending: computed(() => settled.value !== toValue(options.term).trim() || query.isFetching.value),
     error: query.error,

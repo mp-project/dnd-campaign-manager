@@ -21,7 +21,7 @@ import { campaignHomePath, roleMessageKey, useCurrentCampaign, useMyCampaigns } 
 import { useAppI18n } from "@/core/i18n";
 import { type NavLink, useNavigation } from "@/core/navigation/navigation";
 import { useCan } from "@/core/permissions/useCan";
-import { useSearchContentKinds, useSearchEntries } from "@/core/search/entries";
+import { kindOfHit, useSearchContentKinds, useSearchEntries } from "@/core/search/entries";
 import { foldText, useSettledTerm } from "@/core/search/settledTerm";
 import { useSearch } from "@/core/search/useSearch";
 
@@ -158,12 +158,12 @@ const kinds = computed(() =>
 const content = useSearch({
   campaignId: computed(() => (store.open && segment.value && kinds.value.length ? campaignId.value : null)),
   term,
-  types: computed(() => kinds.value.map((kind) => kind.assetType)),
+  types: computed(() => [...new Set(kinds.value.map((kind) => kind.assetType))]),
   limit: SUGGESTIONS,
 });
 const contentItems = computed<Item[]>(() =>
   content.hits.value.flatMap((hit) => {
-    const kind = kinds.value.find((entry) => entry.assetType === hit.assetType);
+    const kind = kindOfHit(kinds.value, hit);
     const name = kind?.routes[view.value!];
     if (!kind || !name) return [];
     return [

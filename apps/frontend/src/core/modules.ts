@@ -74,7 +74,11 @@ export type FrontendModule = {
 
 /** A kind of content of the general search (`FrontendModule.content`). */
 export type SearchContentKind = {
+  /** Unique; names the section of pickers ("lore"). */
+  id: string;
   assetType: SearchAssetType;
+  /** A group of the type (`facet` of the search, e.g. the notes' category `LORE`); without it the kind takes the rest of the type. */
+  facet?: string;
   label: MessageKey;
   icon: IconName;
   /**

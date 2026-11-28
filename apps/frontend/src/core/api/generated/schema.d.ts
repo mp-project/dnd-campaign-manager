@@ -10068,8 +10068,10 @@ export interface operations {
                             /** @enum {string} */
                             assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "SESSION";
                             name: string;
+                            summary: string | null;
                             /** @enum {string} */
                             status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                            facet: string | null;
                         }[];
                     };
                 };
@@ -11967,9 +11969,10 @@ export interface operations {
     };
     searchCampaign: {
         parameters: {
-            query: {
-                q: string;
+            query?: {
+                q?: string;
                 types?: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "SESSION")[];
+                facet?: string;
                 limit?: number;
             };
             header?: never;
@@ -11999,7 +12002,8 @@ export interface operations {
                             /** @enum {string} */
                             scope: "SYSTEM" | "CAMPAIGN";
                             /** @enum {string} */
-                            matched: "name" | "tag" | "summary";
+                            matched: "name" | "tag" | "summary" | "none";
+                            facet: string | null;
                         }[];
                     };
                 };

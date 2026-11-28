@@ -1,3 +1,5 @@
+import { sql } from "drizzle-orm";
+
 import type { AppDatabase } from "#core/db/pool";
 import type { RequestContext } from "#core/http/requestContext";
 import type { AssetsModuleDependencies } from "#src/modules/assets/index";
@@ -19,14 +21,19 @@ export class SearchCampaignUseCase {
 
   async execute(context: RequestContext, campaignId: string, query: RequestSearchQueryDto): Promise<ResponseSearchDto> {
     const access = await this.assets.service.access(context, campaignId);
+    const facet =
+      query.facet && query.types?.length === 1
+        ? (this.assets.service.searchFacetWhere(query.types[0]!, query.facet) ?? sql`false`)
+        : undefined;
+    const hits = await this.repository.search(this.db, {
+      readable: access.searchWhere(this.db),
+      q: query.q,
+      types: query.types,
+      facet,
+      limit: query.limit,
+    });
+    const facets = await this.assets.service.searchFacetsOf(hits, this.db);
 
-    return {
-      items: await this.repository.search(this.db, {
-        readable: access.searchWhere(this.db),
-        q: query.q,
-        types: query.types,
-        limit: query.limit,
-      }),
-    };
+    return { items: hits.map((hit) => ({ ...hit, facet: facets.get(hit.id) ?? null })) };
   }
 }

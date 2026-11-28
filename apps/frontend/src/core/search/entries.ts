@@ -23,3 +23,17 @@ export function searchContentKindsOf(modules: readonly FrontendModule[]): Search
 export function useSearchContentKinds(): readonly SearchContentKind[] {
   return inject(SEARCH_CONTENT_KINDS, []);
 }
+
+/**
+ * The kind of a search hit: the one naming its group (`facet`) first, else the one of its type
+ * without a group.
+ */
+export function kindOfHit(
+  kinds: readonly SearchContentKind[],
+  hit: { assetType: string; facet?: string | null },
+): SearchContentKind | undefined {
+  return (
+    kinds.find((kind) => kind.assetType === hit.assetType && kind.facet !== undefined && kind.facet === hit.facet) ??
+    kinds.find((kind) => kind.assetType === hit.assetType && kind.facet === undefined)
+  );
+}

@@ -240,7 +240,9 @@ describe("search over HTTP", () => {
     expect(forGm).toEqual([ID.merchant, ID.secret, ID.archived, ID.fireball].sort());
 
     const forPlayer = (await lookup(PLAYER, ids)).json().items;
-    expect(forPlayer).toEqual([{ id: ID.fireball, assetType: "SPELL", name: "Feuerball", status: "ACTIVE" }]);
+    expect(forPlayer).toEqual([
+      { id: ID.fireball, assetType: "SPELL", name: "Feuerball", summary: null, status: "ACTIVE", facet: null },
+    ]);
     expect((await lookup(OUTSIDER, ids)).statusCode).toBe(404);
   });
 });

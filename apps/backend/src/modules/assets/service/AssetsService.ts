@@ -246,6 +246,15 @@ export type ContentTypeDefinition = ContentKind & {
    * target. Without it the kernel runs `verify` for each source.
    */
   verifyDependents?(sources: readonly AssetRow[], db: AppDatabase): Promise<void>;
+  /**
+   * Groups within the type the search names and filters by (notes: their category, so "Lore" can be
+   * a section of its own). `of` names the group of each asset, `where` is the condition on `assets`
+   * for one group (false for an unknown one).
+   */
+  searchFacets?: {
+    of(assetIds: readonly string[], db: AppDatabase): Promise<ReadonlyMap<string, string>>;
+    where(facet: string): SQL;
+  };
 };
 
 /** An asset a definition (class, species …) refers to, with where and which types are allowed. */
@@ -1128,6 +1137,43 @@ export class AssetsService {
     }
   }
 
+  /**
+   * The write rule for changing an asset through the generic routes of other modules (links): an
+   * asset members write themselves follows `assertCanWriteAuthored` (its author, or game master and
+   * editors), everything else `assertCanWrite` of the campaign; private content of somebody else is
+   * missing (404).
+   */
+  async assertCanWriteAsset(
+    context: RequestContext,
+    action: "EDIT" | "CHANGE_LIFECYCLE",
+    target: { campaignId: string; assetId: string },
+    db: AppDatabase,
+  ): Promise<void> {
+    const asset = await this.repository.findById(db, target.assetId);
+
+    if (asset && asset.campaignId === target.campaignId && this.isAuthored(asset.assetType)) {
+      await this.assertCanWriteAuthored(context, action, { campaignId: target.campaignId, asset }, db, "Asset not found");
+      return;
+    }
+
+    await this.assertCanWrite(context, action, target.campaignId, db);
+    await this.assertNotPrivateToOther(context.actorId, asset ?? target.assetId, db);
+  }
+
+  /** Throws `NotFoundError` unless the actor reads the asset (`READ`), so a link can't reveal it. */
+  async assertReadableBy(
+    context: RequestContext,
+    assetId: string,
+    db: AppDatabase,
+    notFoundMessage = "Asset not found",
+  ): Promise<void> {
+    const asset = await this.repository.findById(db, assetId);
+
+    if (asset && !(await this.isReadableBy(context, asset, db))) {
+      throw new NotFoundError(notFoundMessage);
+    }
+  }
+
   /** Whether the actor reads the asset (`READ`) in its campaign; global assets count as readable. */
   private async isReadableBy(context: RequestContext, asset: AssetRow, db: AppDatabase): Promise<boolean> {
     if (asset.campaignId === null || !context.actorId) return asset.campaignId === null;
@@ -1300,6 +1346,29 @@ export class AssetsService {
 
   private authoredTypes(): Set<AssetRow["assetType"]> {
     return new Set([...this.contentTypes.values()].filter((type) => type.kind === "AUTHORED").map((type) => type.assetType));
+  }
+
+  /** The search group of each asset of the hits, for the types that have groups (`searchFacets`). */
+  async searchFacetsOf(
+    hits: readonly { id: string; assetType: AssetRow["assetType"] }[],
+    db: AppDatabase,
+  ): Promise<Map<string, string>> {
+    const facets = new Map<string, string>();
+
+    for (const [assetType, type] of this.contentTypes) {
+      const ids = hits.filter((hit) => hit.assetType === assetType).map((hit) => hit.id);
+
+      if (type.searchFacets && ids.length > 0) {
+        for (const [id, facet] of await type.searchFacets.of(ids, db)) facets.set(id, facet);
+      }
+    }
+
+    return facets;
+  }
+
+  /** The condition for one search group of a type; null when the type has no groups. */
+  searchFacetWhere(assetType: AssetRow["assetType"], facet: string): SQL | null {
+    return this.contentTypes.get(assetType)?.searchFacets?.where(facet) ?? null;
   }
 
   /** The type of the asset lets members write their own content of it (`AUTHORED`). */

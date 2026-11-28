@@ -50,6 +50,23 @@ describe("note content", () => {
     );
   });
 
+  it("marks mentions for the client and leaves broken ones as text", () => {
+    const html = renderSafeMarkdown(
+      "MARKDOWN",
+      'Ask @[Captain <Rovan>](note:3f1c) about **it**. @[broken](x) @[x"y](note:a b) mail@example.com',
+    );
+
+    expect(html).toContain(
+      '<span class="mention" data-mention-type="note" data-mention-id="3f1c">Captain &lt;Rovan&gt;</span>',
+    );
+    expect(html).not.toContain('data-mention-id="x"');
+    expect(html).not.toContain("<script");
+    expect(html.match(/class="mention"/g)).toHaveLength(1);
+    expect(renderSafeMarkdown("PLAIN_TEXT", "a @[Rovan](note:abc) & @ b")).toBe(
+      '<p>a <span class="mention" data-mention-type="note" data-mention-id="abc">Rovan</span> &amp; @ b</p>\n',
+    );
+  });
+
   it("renders the longest content quickly, whatever it contains", () => {
     for (const unit of ["<", "&lt;", "\n ", "[a](", "*_"]) {
       const content = unit.repeat(Math.floor(NOTE_CONTENT_MAX_LENGTH / unit.length));

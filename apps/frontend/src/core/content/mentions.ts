@@ -35,6 +35,8 @@ export type MentionTarget = {
   /** Persons and characters show a round picture. */
   round?: boolean;
   gmOnly?: boolean;
+  /** Has nothing to open (a member of the campaign): shown marked, not as a button. */
+  static?: boolean;
 };
 
 /**

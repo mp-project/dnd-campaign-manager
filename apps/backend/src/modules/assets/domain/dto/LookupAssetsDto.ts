@@ -9,7 +9,7 @@ export const LookupAssetsSchema = z.strictObject({
 });
 
 /**
- * The current name and kind of each id the viewer may read; ids it may not read, or that are gone,
+ * The current name, short description and kind of each id the viewer may read; ids it may not read, or that are gone,
  * are left out, so a mention of them shows as gone without telling which.
  */
 export const ResponseLookupAssetsSchema = z.strictObject({
@@ -18,7 +18,10 @@ export const ResponseLookupAssetsSchema = z.strictObject({
       id: uuidDto,
       assetType: AssetBaseSchema.shape.assetType,
       name: AssetBaseSchema.shape.title,
+      summary: AssetBaseSchema.shape.summary,
       status: AssetBaseSchema.shape.status,
+      /** The group within the type (notes: the category), as in the search. */
+      facet: z.string().nullable(),
     }),
   ),
 });

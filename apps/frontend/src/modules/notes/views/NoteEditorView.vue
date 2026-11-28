@@ -18,7 +18,9 @@ import { useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
+import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
 import { settingsQuery } from "@/modules/campaign-settings/queries";
+import { provideContentMentions } from "@/core/content/contentMentions";
 
 import type { FullNote, NoteCategory } from "../api";
 import NoteFields, { type Reader } from "../components/NoteFields.vue";
@@ -50,6 +52,12 @@ const isPlayer = computed(() => role.value === "PLAYER" && !isGameMaster.value);
 const withGmNotes = computed(() => !isPlayer.value);
 const isAuthor = computed(() => !note.value || note.value.authorId === myId.value);
 const canShare = computed(() => !isPlayer.value || (settings.data.value?.playerRights.shareNotes ?? false));
+// Mentions in the text show current names and open their content.
+provideContentMentions(campaignId, () => memberReaders.value);
+/** Everybody of the campaign, for `@` mentions. */
+const memberReaders = computed<Reader[]>(() =>
+  (members.data.value?.data ?? []).map((member) => ({ userId: member.userId, displayName: member.displayName })),
+);
 const players = computed<Reader[]>(() =>
   (members.data.value?.data ?? [])
     .filter((member) => member.role === "PLAYER" && !member.isOwner && member.userId !== myId.value)
@@ -68,6 +76,7 @@ const section = ref("content");
 const sections = computed(() => [
   { id: "content", label: t("notes.editor.sections.content"), icon: "orig-notiz" as const, description: t("notes.editor.sections.contentHint") },
   { id: "audience", label: t("notes.editor.sections.audience"), icon: "ui-eye" as const, description: t("notes.editor.sections.audienceHint") },
+  { id: "links", label: t("notes.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("notes.editor.sections.linksHint") },
   ...(withGmNotes.value
     ? [{ id: "gm", label: t("notes.editor.sections.gm"), icon: "ui-lock" as const, description: t("notes.editor.sections.gmHint") }]
     : []),
@@ -114,14 +123,28 @@ async function save(): Promise<void> {
         >
           {{ editing.failure.value }}
         </InfoNote>
+        <template v-if="current === 'links'">
+          <LinkedContent
+            v-if="note && campaignId"
+            :campaign-id="campaignId"
+            :asset-id="note.assetId"
+            editable
+          />
+          <InfoNote v-else>
+            {{ t("common.links.afterSave") }}
+          </InfoNote>
+        </template>
         <NoteFields
+          v-else
           v-model:form="editing.form"
           :errors="editing.errors"
           :part="(current as 'content' | 'audience' | 'gm') ?? 'content'"
           :players="players"
+          :members="memberReaders"
           :is-author="isAuthor"
           :can-share="canShare"
           :with-gm-notes="withGmNotes"
+          :campaign-id="campaignId"
         />
       </template>
     </template>

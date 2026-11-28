@@ -144,6 +144,18 @@ export class NotesRepository {
     return rows.map((row) => row.assetId);
   }
 
+  /** The category of each note asset, for the search groups. */
+  async listCategories(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, string>> {
+    if (assetIds.length === 0) return new Map();
+
+    const rows = await db
+      .select({ assetId: notes.assetId, category: notes.category })
+      .from(notes)
+      .where(and(inArray(notes.assetId, [...assetIds]), isNull(notes.deletedAt)));
+
+    return new Map(rows.map((row) => [row.assetId, row.category]));
+  }
+
   /** Note assets of the campaign private to somebody else than the viewer. */
   async listPrivateAssetIdsOfOthers(db: AppDatabase, campaignId: string, viewerId: string): Promise<string[]> {
     const rows = await db

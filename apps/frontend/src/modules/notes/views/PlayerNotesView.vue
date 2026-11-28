@@ -25,6 +25,8 @@ import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
+import { provideContentMentions } from "@/core/content/contentMentions";
+import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
 import { settingsQuery } from "@/modules/campaign-settings/queries";
 
 import type { FullNote, NoteListItem } from "../api";
@@ -66,6 +68,12 @@ const items = computed<NoteListItem[]>(() =>
 
 const members = useQuery(computed(() => ({ ...membersQuery(campaignId.value ?? ""), enabled: !!campaignId.value })));
 const names = computed(() => new Map((members.data.value?.data ?? []).map((member) => [member.userId, member.displayName])));
+// Mentions in the notes read here show current names and open their content.
+provideContentMentions(campaignId, () => memberReaders.value);
+/** Everybody of the campaign, for `@` mentions. */
+const memberReaders = computed<Reader[]>(() =>
+  (members.data.value?.data ?? []).map((member) => ({ userId: member.userId, displayName: member.displayName })),
+);
 const players = computed<Reader[]>(() =>
   (members.data.value?.data ?? [])
     .filter((member) => member.role === "PLAYER" && !member.isOwner && member.userId !== myId.value)
@@ -251,10 +259,25 @@ const breadcrumb = computed(() => [
             :errors="editing.errors"
             part="all"
             :players="players"
+            :members="memberReaders"
             :is-author="true"
             :can-share="canShare"
             :with-gm-notes="false"
+            :campaign-id="campaignId"
           />
+          <LinkedContent
+            v-if="ownNote && campaignId"
+            class="mt-5"
+            :campaign-id="campaignId"
+            :asset-id="ownNote.assetId"
+            editable
+          />
+          <InfoNote
+            v-else
+            class="mt-5"
+          >
+            {{ t("common.links.afterSave") }}
+          </InfoNote>
           <p
             class="mt-4 min-h-6"
             aria-live="polite"
@@ -313,6 +336,12 @@ const breadcrumb = computed(() => [
         <SafeHtml
           class="mt-4"
           :html="reading.contentHtml"
+        />
+        <LinkedContent
+          v-if="campaignId"
+          class="mt-5"
+          :campaign-id="campaignId"
+          :asset-id="reading.assetId"
         />
       </template>
       <p

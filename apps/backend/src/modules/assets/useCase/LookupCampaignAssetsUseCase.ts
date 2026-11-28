@@ -17,13 +17,16 @@ export class LookupCampaignAssetsUseCase {
     const access = await this.service.access(context, campaignId);
     const rows = await this.service.repository.findByIds(this.service.db, [...new Set(input.ids)]);
     const readable = await access.filter("READ", rows);
+    const facets = await this.service.searchFacetsOf(readable, this.service.db);
 
     return {
       items: readable.map((asset) => ({
         id: asset.id,
         assetType: asset.assetType,
         name: asset.title,
+        summary: asset.summary,
         status: asset.status,
+        facet: facets.get(asset.id) ?? null,
       })),
     };
   }

@@ -13,10 +13,12 @@ import Icon from "@/components/base/Icon.vue";
 import SegmentedControl from "@/components/base/SegmentedControl.vue";
 import SelectInput from "@/components/base/SelectInput.vue";
 import TextArea from "@/components/base/TextArea.vue";
+import RichTextEditor from "@/components/editor/RichTextEditor.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { useAppI18n } from "@/core/i18n";
+import { useMentionSource } from "@/core/content/mentionSource";
 import { VISIBILITY } from "@/core/ui/visibility";
 
 import type { NoteVisibility } from "../api";
@@ -31,11 +33,15 @@ const props = defineProps<{
   part: "content" | "audience" | "gm" | "all";
   /** Other players who may be named as readers (not the author). */
   players: Reader[];
+  /** Every member of the campaign (game master included), to mention with `@`. */
+  members?: Reader[];
   /** The viewer wrote the note (or is writing a new one): only then the audience can change. */
   isAuthor: boolean;
   /** Players may share only while the game master allows it; game master and editors always. */
   canShare: boolean;
   withGmNotes: boolean;
+  /** Campaign whose content the text mentions (`@`); suggestions come from its search. */
+  campaignId: string | null;
 }>();
 
 const { t } = useAppI18n();
@@ -52,6 +58,13 @@ const allowed = (value: NoteVisibility) => props.canShare || !SHARING.has(value)
 // i18n-dynamic: common.visibility.*
 const label = (value: NoteVisibility) => t(`common.visibility.${VISIBILITY_OF[value]}.label`);
 const hint = (value: NoteVisibility) => t(`common.visibility.${VISIBILITY_OF[value]}.hint`);
+
+// Mentions: what this member used last, then members and the content kinds; lore first in lore.
+const mentions = useMentionSource({
+  campaignId: () => props.campaignId,
+  members: () => props.members ?? [],
+  prefer: () => (form.value.category === "LORE" ? "lore" : "notes"),
+});
 
 function toggleReader(userId: string, on: boolean): void {
   form.value.visibleTo = on ? [...form.value.visibleTo, userId] : form.value.visibleTo.filter((id) => id !== userId);
@@ -114,11 +127,11 @@ function toggleReader(userId: string, on: boolean): void {
         :label="t('notes.editor.content')"
         :hint="t('notes.editor.contentHint')"
       >
-        <TextArea
+        <RichTextEditor
           :id="f.id"
           v-model="form.content"
-          :rows="10"
           :placeholder="t('notes.editor.contentPlaceholder')"
+          :mentions="campaignId ? mentions : null"
         />
       </FormField>
     </template>

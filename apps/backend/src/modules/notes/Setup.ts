@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
@@ -7,6 +8,7 @@ import {
   type AssetLinksModuleDependencies,
 } from "#src/modules/asset-links/index";
 import {
+  assets as assetsTable,
   ASSETS_MODULE_DEPENDENCIES,
   type AssetsModuleDependencies,
 } from "#src/modules/assets/index";
@@ -19,6 +21,7 @@ import {
   type CampaignSettingsModuleDependencies,
 } from "#src/modules/campaign-settings/index";
 import { PublishNoteChangesHandler } from "#src/modules/notes/events/PublishNoteChangesHandler";
+import { NOTE_CATEGORIES, notes } from "#src/modules/notes/domain/entities/NotesTable";
 import { NotesRepository } from "#src/modules/notes/domain/repository/NotesRepository";
 import { NOTE_ASSET_ACTIONS } from "#src/modules/notes/history/TrackedNote";
 import { CreateNoteController } from "#src/modules/notes/http/controller/CreateNoteController";
@@ -111,6 +114,14 @@ async function registerNotesModule(app: FastifyInstance, container: AppContainer
     kind: "AUTHORED",
     editRoutes: (input, db) => service.findEditRoutes(input, db),
     revertibleActions: NOTE_ASSET_ACTIONS,
+    // The category is the note's search group, so "Lore" is a section of its own in pickers.
+    searchFacets: {
+      of: (assetIds, db) => service.repository.listCategories(db, assetIds),
+      where: (facet) =>
+        (NOTE_CATEGORIES as readonly string[]).includes(facet)
+          ? sql`${assetsTable.id} in (select ${notes.assetId} from ${notes} where ${notes.category} = ${facet} and ${notes.deletedAt} is null)`
+          : sql`false`,
+    },
     privacy: {
       readableBy: (input, db) => service.listReadableAssetIds(input, db),
       hiddenFrom: (input, db) => service.listHiddenAssetIds(input, db),

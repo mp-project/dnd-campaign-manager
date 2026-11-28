@@ -36,6 +36,7 @@ async function mountFields(props: { form: NoteForm; isAuthor?: boolean; canShare
       isAuthor: props.isAuthor ?? true,
       canShare: props.canShare ?? true,
       withGmNotes: props.withGmNotes ?? false,
+      campaignId: null,
     },
   });
   return wrapper;
@@ -78,6 +79,14 @@ describe("note fields", () => {
     }
     expect(notMine.text()).toContain("Nur der Autor");
     notMine.unmount();
+  });
+
+  it("writes the text in the rich text editor", async () => {
+    const wrapper = await mountFields({ form: form({ content: "Frag **Rovan**." }) });
+
+    expect(wrapper.find('[role="toolbar"]').exists()).toBe(true);
+    expect(wrapper.find("strong").text()).toBe("Rovan");
+    wrapper.unmount();
   });
 
   it("shows the GM notes only to game master and editors", async () => {

@@ -458,6 +458,31 @@ describe("notes", () => {
       expect((await session.injectAs(ADMIN, { method: "GET", url: `/api/v1/history/asset/${own.assetId}` })).statusCode).toBe(404);
     });
 
+    it("lets the search list notes by category, also before anything is typed", async () => {
+      const lore = await createOk({ name: "Die Götter", category: "LORE" });
+
+      await createOk({ name: "Die Gilde", category: "NOTE" });
+
+      const search = (query: string, as: TestActor = GM) =>
+        session.injectAs(as, { method: "GET", url: `/api/v1/campaigns/${ID.campaign}/search?${query}` });
+      const listed = await search("types=NOTE&facet=LORE");
+
+      expect(listed.statusCode).toBe(200);
+      expect(listed.json().items).toEqual([
+        expect.objectContaining({ id: lore.assetId, facet: "LORE", matched: "none" }),
+      ]);
+      expect((await search("q=die&types=NOTE")).json().items.map((hit: { facet: string }) => hit.facet).sort()).toEqual([
+        "LORE",
+        "NOTE",
+      ]);
+      // Without types a term is needed, and a group narrows exactly one type.
+      expect((await search("q=")).statusCode).toBe(400);
+      expect((await search("types=NOTE,SPELL&facet=LORE")).statusCode).toBe(400);
+      expect((await search("types=NOTE&facet=UNKNOWN")).json().items).toEqual([]);
+      // Players list only what they read.
+      expect((await search("types=NOTE", PLAYER)).json().items).toEqual([]);
+    });
+
     it("answers players on the generic asset routes as the note routes do", async () => {
       const gmOnly = await createOk();
       const forAll = await createOk({ name: "For all", visibility: "ALL" });
@@ -794,6 +819,29 @@ describe("notes", () => {
           editRoute: `/campaigns/${ID.campaign}/notes/${other.id}`,
         }),
       ]);
+    });
+
+    it("lets players link their own notes to what they read, nothing else", async () => {
+      const link = (from: NoteBody, targetAssetId: string, as: TestActor) =>
+        session.injectAs(as, {
+          method: "POST",
+          url: `/api/v1/campaigns/${ID.campaign}/assets/${from.assetId}/links`,
+          payload: { targetAssetId, relationType: "RELATED_TO" },
+        });
+      const own = (await create({ name: "Mine", content: "x" }, PLAYER)).json() as NoteBody;
+      const forAll = await createOk({ name: "For all", visibility: "ALL" });
+      const gmOnly = await createOk({ name: "Secret" });
+
+      expect((await link(own, forAll.assetId, PLAYER)).statusCode).toBe(201);
+      // A hidden target is refused like a missing one, so the link reveals nothing.
+      expect((await link(own, gmOnly.assetId, PLAYER)).statusCode).toBe(404);
+      expect((await link(forAll, own.assetId, PLAYER)).statusCode).toBe(403);
+      expect((await link(gmOnly, own.assetId, PLAYER)).statusCode).toBe(404);
+      expect((await link(gmOnly, forAll.assetId, OTHER_PLAYER)).statusCode).toBe(404);
+
+      const usages = await session.injectAs(PLAYER, { method: "GET", url: `${notesUrl()}/${own.id}/usages` });
+
+      expect(usages.json().outgoing).toEqual([expect.objectContaining({ assetId: forAll.assetId })]);
     });
 
     it("records the text for editors and authors and keeps it from other players", async () => {

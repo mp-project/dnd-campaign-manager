@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Tabs. With `to` every tab is a link with its own URL (active when the current path is the
- * tab's path or below it; the longest match wins), without `to` they switch `v-model`.
+ * tab's path or below it and the address has the tab's query values; the longest path wins, on the
+ * same path the tab naming more of the query), without `to` they switch `v-model`.
  * On mobile the strip scrolls horizontally in one line.
  */
 import { computed } from "vue";
@@ -20,12 +21,17 @@ const route = useRoute();
 const router = useRouter();
 
 const activeId = computed(() => {
-  let best: { id: string; length: number } | null = null;
+  let best: { id: string; length: number; query: number } | null = null;
   for (const tab of props.tabs) {
     if (!tab.to) continue;
-    const path = router.resolve(tab.to).path.replace(/\/$/, "");
-    const hit = route.path === path || route.path === `${path}/` || route.path.startsWith(`${path}/`);
-    if (hit && (!best || path.length > best.length)) best = { id: tab.id, length: path.length };
+    const target = router.resolve(tab.to);
+    const path = target.path.replace(/\/$/, "");
+    const query = Object.entries(target.query);
+    const hit =
+      (route.path === path || route.path === `${path}/` || route.path.startsWith(`${path}/`)) &&
+      query.every(([key, value]) => route.query[key] === value);
+    const better = !best || path.length > best.length || (path.length === best.length && query.length > best.query);
+    if (hit && better) best = { id: tab.id, length: path.length, query: query.length };
   }
   return best?.id ?? model.value;
 });

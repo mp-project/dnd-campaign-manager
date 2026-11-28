@@ -67,7 +67,9 @@
       "audience": "Sichtbarkeit",
       "audienceHint": "Wer die Notiz lesen darf",
       "gm": "SL-Notizen",
-      "gmHint": "Nur für Spielleitung und Editoren"
+      "gmHint": "Nur für Spielleitung und Editoren",
+      "links": "Verknüpfungen",
+      "linksHint": "Inhalte, zu denen die Notiz gehört"
     },
     "name": "Titel",
     "namePlaceholder": "z. B. Hinweise aus dem Hafenkontor",
@@ -78,7 +80,7 @@
     "summary": "Kurzbeschreibung",
     "summaryHint": "Erscheint in Listen und in der Suche.",
     "content": "Text",
-    "contentHint": "Markdown: **fett**, _kursiv_, Listen mit -.",
+    "contentHint": "Mit {'@'} erwähnst du Inhalte, Spieler und die Spielleitung.",
     "contentPlaceholder": "Was möchtest du festhalten?",
     "visibility": "Wer darf die Notiz lesen?",
     "readers": "Spieler",

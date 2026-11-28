@@ -21,7 +21,10 @@ export const SearchResultSchema = z.strictObject({
   summary: z.string().nullable(),
   status: z.enum(assetStatusEnum.enumValues),
   scope: z.enum(assetScopeEnum.enumValues),
-  matched: z.enum(SEARCH_MATCHES),
+  /** `none` when the search listed a kind without a term. */
+  matched: z.enum([...SEARCH_MATCHES, "none"]),
+  /** The group of the hit within its type (notes: the category); null for types without groups. */
+  facet: z.string().nullable(),
 });
 
 export const ResponseSearchSchema = z.strictObject({

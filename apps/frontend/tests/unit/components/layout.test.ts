@@ -1,3 +1,4 @@
+import { flushPromises } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 
 import BottomNav from "@/components/layout/BottomNav.vue";
@@ -103,6 +104,23 @@ describe("tabs", () => {
       },
     });
     expect(wrapper.find('[aria-selected="true"]').text()).toBe("Sicherheit");
+    wrapper.unmount();
+  });
+
+  it("tells tabs of the same page apart by their query", async () => {
+    const router = testRouter();
+    const tabs = [
+      { id: "mine", label: "Meine Notizen", to: { path: "/k/x/spiel/notizen", query: {} } },
+      { id: "shared", label: "Mit mir geteilt", to: { path: "/k/x/spiel/notizen", query: { bereich: "geteilt" } } },
+    ];
+    await router.push("/k/x/spiel/notizen");
+    const { wrapper } = await mountWithApp(TabNav, { router, props: { label: "Notizen", tabs } });
+    expect(wrapper.find('[aria-selected="true"]').text()).toBe("Meine Notizen");
+
+    await router.push("/k/x/spiel/notizen?bereich=geteilt&notiz=abc");
+    await flushPromises();
+    expect(wrapper.find('[aria-selected="true"]').text()).toBe("Mit mir geteilt");
+    expect(wrapper.find(".is-active").text()).toBe("Mit mir geteilt");
     wrapper.unmount();
   });
 

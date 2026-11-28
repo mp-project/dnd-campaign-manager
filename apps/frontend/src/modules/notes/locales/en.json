@@ -67,7 +67,9 @@
       "audience": "Visibility",
       "audienceHint": "Who may read the note",
       "gm": "GM notes",
-      "gmHint": "Only for the game master and editors"
+      "gmHint": "Only for the game master and editors",
+      "links": "Links",
+      "linksHint": "Content the note belongs to"
     },
     "name": "Title",
     "namePlaceholder": "e.g. Leads from the harbour office",
@@ -78,7 +80,7 @@
     "summary": "Short description",
     "summaryHint": "Shown in lists and in the search.",
     "content": "Text",
-    "contentHint": "Markdown: **bold**, _italic_, lists with -.",
+    "contentHint": "Type {'@'} to mention content, players and the game master.",
     "contentPlaceholder": "What do you want to keep?",
     "visibility": "Who may read the note?",
     "readers": "Players",

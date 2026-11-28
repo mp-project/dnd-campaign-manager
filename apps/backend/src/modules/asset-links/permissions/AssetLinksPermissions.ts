@@ -1,6 +1,5 @@
 import {
   ANY_CAMPAIGN_ROLE,
-  CAMPAIGN_EDITOR_ROLES,
   type PermissionDefinition,
 } from "#core/permissions/service";
 
@@ -25,18 +24,18 @@ export const assetLinksPermissionDefinitions: readonly PermissionDefinition[] = 
   },
   {
     key: ASSET_LINKS_PERMISSIONS.create,
-    campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Create links from an asset; checked per campaign",
+    campaignRoles: ANY_CAMPAIGN_ROLE,
+    description: "Create links from an asset; game master and editors, members from their own notes",
   },
   {
     key: ASSET_LINKS_PERMISSIONS.update,
-    campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Update links of an asset; checked per campaign",
+    campaignRoles: ANY_CAMPAIGN_ROLE,
+    description: "Update links of an asset; game master and editors, members of their own notes",
   },
   {
     key: ASSET_LINKS_PERMISSIONS.delete,
-    campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Delete links of an asset; checked per campaign",
+    campaignRoles: ANY_CAMPAIGN_ROLE,
+    description: "Delete links of an asset; game master and editors, members of their own notes",
   },
   {
     key: ASSET_LINKS_PERMISSIONS.readUsages,

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 
 import ExpandableText from "@/components/content/ExpandableText.vue";
 import MentionText from "@/components/content/MentionText.vue";
@@ -44,6 +45,39 @@ describe("mentions", () => {
     await mara!.trigger("click");
     expect(open).toHaveBeenCalledTimes(1);
     expect(open).toHaveBeenCalledWith({ name: "Rovan", type: "npc", id: "42" });
+  });
+
+  it("resolves mentions in server HTML: current names open, hidden ones stay plain text", async () => {
+    const open = vi.fn();
+    const html =
+      '<p>Frag <span class="mention" data-mention-type="note" data-mention-id="42">Rovan</span> und ' +
+      '<span class="mention" data-mention-type="note" data-mention-id="7">Mara</span>.</p>';
+    const { wrapper } = await mountWithApp(SafeHtml, {
+      props: { html },
+      global: {
+        provide: {
+          [MENTION_RESOLVER as symbol]: (ref: { id: string }) =>
+            ref.id === "42" ? { name: "Hauptmann Rovan", typeLabel: "Notiz" } : null,
+          [MENTION_OPENER as symbol]: open,
+        },
+      },
+    });
+    await nextTick();
+    const [rovan, mara] = wrapper.findAll("span.mention");
+
+    expect(rovan!.text()).toBe("Hauptmann Rovan");
+    expect(rovan!.classes()).toContain("men");
+    expect(mara!.text()).toBe("Mara");
+    expect(mara!.classes()).not.toContain("men");
+
+    // Hovering shows the card with "Öffnen"; a hidden target shows none.
+    const card = () => document.body.querySelector<HTMLElement>('.men-card[role="tooltip"][style]');
+    await mara!.trigger("mouseover");
+    expect(card()).toBeNull();
+    await rovan!.trigger("mouseover");
+    expect(card()?.textContent).toContain("Notiz");
+    card()!.querySelector("button")!.click();
+    expect(open).toHaveBeenCalledWith({ name: "Rovan", type: "note", id: "42" });
   });
 
   it("shows the stored name when the resolver fails", async () => {

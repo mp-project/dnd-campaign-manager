@@ -105,6 +105,15 @@ export const notesModule = defineFrontendModule({
   ],
   content: [
     {
+      id: "lore",
+      assetType: "NOTE",
+      facet: "LORE",
+      label: "notes.nav.lore",
+      icon: "orig-buch",
+      routes: { campaign: "campaign-notes-asset", player: "player-notes-asset" },
+    },
+    {
+      id: "notes",
       assetType: "NOTE",
       label: "notes.nav.notes",
       icon: "nav-notizen",

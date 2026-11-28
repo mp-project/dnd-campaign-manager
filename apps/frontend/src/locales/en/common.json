@@ -128,7 +128,25 @@
     "offline": "Offline"
   },
   "mention": {
-    "gone": "{name} (no longer available)"
+    "gone": "{name} (no longer available)",
+    "suggestions": "Suggestions to mention",
+    "member": "Member",
+    "sections": {
+      "all": "All",
+      "members": "Players & GM"
+    },
+    "recent": "Recently used",
+    "others": "Other content",
+    "sectionsLabel": "Sections",
+    "results": "Results",
+    "empty": "Nothing found.",
+    "picker": "Mention content or a person",
+    "open": "Open",
+    "change": "Change",
+    "remove": "Remove",
+    "changeTitle": "Change mention",
+    "recentBack": "Back in “Recently used”",
+    "recentForward": "More in “Recently used”"
   },
   "valueEditor": {
     "dialog": "Edit {title}",
@@ -243,5 +261,27 @@
   "signIn": {
     "loading": "Loading sign-in …",
     "unavailable": "Sign-in is not available right now. Please reload the page or try again later."
+  },
+  "links": {
+    "title": "Linked content",
+    "add": "Link",
+    "close": "Done",
+    "search": "Search content to link",
+    "placeholder": "Search content …",
+    "hits": "Content found",
+    "hint": "Type at least two letters.",
+    "empty": "Nothing found.",
+    "none": "Nothing linked yet.",
+    "remove": "Remove link to {name}",
+    "afterSave": "You can link once the note is saved."
+  },
+  "richText": {
+    "toolbar": "Text formatting",
+    "bold": "Bold",
+    "italic": "Italic",
+    "heading": "Subheading",
+    "bullets": "Bulleted list",
+    "numbers": "Numbered list",
+    "mention": "Mention content or a person ({'@'})"
   }
 }

@@ -263,6 +263,7 @@ export function registerMediaRoutes(
     "/campaigns/:campaignId/media/:mediaId/link",
     {
       config: {
+        cache: "private",
         permission: { key: MEDIA_PERMISSIONS.read, hideAsNotFoundForPlayers: true },
         rateLimit: MEDIA_READ_ROUTE_RATE_LIMIT,
       },

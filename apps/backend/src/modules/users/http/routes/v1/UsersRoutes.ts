@@ -48,6 +48,7 @@ export function registerUsersRoutes(
     "/me",
     {
       config: {
+        cache: "private",
         permission: { key: USERS_PERMISSIONS.readSelf },
       },
       schema: {
@@ -110,6 +111,7 @@ export function registerUsersRoutes(
     "/me/campaigns",
     {
       config: {
+        cache: "private",
         permission: { key: USERS_PERMISSIONS.readSelf },
       },
       schema: {

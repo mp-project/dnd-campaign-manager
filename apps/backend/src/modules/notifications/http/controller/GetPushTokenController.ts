@@ -9,6 +9,6 @@ export class GetPushTokenController extends AbstractController {
 
   handle = async (request: { requestContext: RequestContext }) =>
     this.execute(async () =>
-      this.ok(this.useCase.execute(request.requestContext), { "cache-control": "no-store" }),
+      this.ok(this.useCase.execute(request.requestContext)),
     );
 }

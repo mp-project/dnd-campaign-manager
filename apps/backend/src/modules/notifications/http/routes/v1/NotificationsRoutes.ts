@@ -49,7 +49,7 @@ export function registerNotificationsRoutes(
   app.get(
     "/me/notifications",
     {
-      config: { permission: { key: NOTIFICATIONS_PERMISSIONS.read } },
+      config: { cache: "private", permission: { key: NOTIFICATIONS_PERMISSIONS.read } },
       schema: {
         tags,
         operationId: "listMyNotifications",
@@ -65,7 +65,7 @@ export function registerNotificationsRoutes(
   app.get(
     "/me/notifications/unread-count",
     {
-      config: { permission: { key: NOTIFICATIONS_PERMISSIONS.read } },
+      config: { cache: "private", permission: { key: NOTIFICATIONS_PERMISSIONS.read } },
       schema: {
         tags,
         operationId: "countMyUnreadNotifications",
@@ -80,7 +80,7 @@ export function registerNotificationsRoutes(
   app.get(
     "/me/notifications/push-token",
     {
-      config: { permission: { key: NOTIFICATIONS_PERMISSIONS.read } },
+      config: { cache: "private", permission: { key: NOTIFICATIONS_PERMISSIONS.read } },
       schema: {
         tags,
         operationId: "getMyPushToken",

@@ -73,7 +73,7 @@ describe("GET /contact/challenge", () => {
     const response = await app.inject({ method: "GET", url: "/api/v1/contact/challenge" });
 
     expect(response.statusCode).toBe(200);
-    expect(response.headers["cache-control"]).toBe("no-store");
+    expect(response.headers["cache-control"]).toBe("private, no-store");
     const body = response.json();
     expect(body.parameters).toMatchObject({ algorithm: "SHA-256", cost: 1, data: { issuedAt: expect.any(Number) } });
     expect(body.parameters.expiresAt).toBeGreaterThan(body.parameters.data.issuedAt);

@@ -26,6 +26,7 @@ import { createLogger, loggerSettingsFromEnv, type AppLogger } from "#core/log/l
 import { registerRequestLogActor, registerRequestLogging } from "#core/log/requestLog";
 import { registerAuthorizationPlugin } from "#core/http/authorization";
 import { registerApiRoutes } from "#core/http/registerApiRoutes";
+import { registerHttpCache } from "#core/http/httpCache";
 import { registerOpenApi } from "#core/http/registerOpenApi";
 import {
   registerAuthPlugin,
@@ -125,6 +126,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   registerCampaignContextPlugin(app, container);
   registerRequestLogActor(app);
   registerAuthorizationPlugin(app, container, { protectedPrefix: API_BASE_PATH });
+  registerHttpCache(app, { prefix: API_BASE_PATH });
   registerErrorHandler(app, env, container.ports.errorReporter ?? getErrorReporter());
   registerOpenApi(app);
   registerHealthRoutes(app, readyProbe);

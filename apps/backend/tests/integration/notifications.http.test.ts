@@ -191,7 +191,7 @@ describe("letters over HTTP", () => {
     const response = await injectAs(PLAYER, { method: "GET", url: "/api/v1/me/notifications/push-token" });
 
     expect(response.statusCode).toBe(200);
-    expect(response.headers["cache-control"]).toBe("no-store");
+    expect(response.headers["cache-control"]).toBe("private, no-store");
     expect(response.json()).toEqual({ token: `beams-token-for-${ID.player}` });
   });
 

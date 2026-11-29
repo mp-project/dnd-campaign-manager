@@ -58,7 +58,7 @@ export function registerHistoryRoutes(
   app.get(
     "/history/:entityType/:entityId",
     {
-      config: { permission: { key: HISTORY_PERMISSIONS.read } },
+      config: { cache: "private", permission: { key: HISTORY_PERMISSIONS.read } },
       schema: {
         tags,
         security,
@@ -73,7 +73,7 @@ export function registerHistoryRoutes(
   app.get(
     "/history/:entityType/:entityId/versions/:version",
     {
-      config: { permission: { key: HISTORY_PERMISSIONS.read } },
+      config: { cache: "private", permission: { key: HISTORY_PERMISSIONS.read } },
       schema: {
         tags,
         security,

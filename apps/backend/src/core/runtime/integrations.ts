@@ -75,6 +75,14 @@ export function missingIntegrations(env: AppEnv): MissingIntegration[] {
     });
   }
 
+  if (!env.CLAMAV_HOST) {
+    result.push({
+      integration: "scanner",
+      missing: ["CLAMAV_HOST"],
+      effect: "uploads are released without a virus scan",
+    });
+  }
+
   // Development and tests run without Redis on purpose.
   if (isProductionLikeNodeEnv(env.NODE_ENV) && !env.REDIS_URL) {
     result.push({

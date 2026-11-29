@@ -26,6 +26,7 @@ export class GetMediaLinkUseCase {
     const target = await this.mediaService.resolveContentTarget(
       file,
       variantKindOf(input.query.variant),
+      { variantsOnly: !access.isFullView },
     );
 
     return toMediaLinkResponse({

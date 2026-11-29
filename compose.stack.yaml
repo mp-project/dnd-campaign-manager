@@ -65,6 +65,31 @@ services:
     volumes:
       - rustfs-data:/data
 
+  # Optional virus scan of uploads (clamd on 3310), set up like in the cluster: the image's user,
+  # read-only root file system, config from deploy/files/clamav. Own profile, because it needs
+  # ~1 GiB of memory and a few minutes to fetch its signatures (kept in a volume).
+  # Start with `npm run compose -- --profile scan up -d clamav`, then set COMPOSE_CLAMAV_HOST=clamav
+  # (containers) or CLAMAV_HOST=127.0.0.1 (npm run dev) in apps/backend/.env.
+  clamav:
+    image: clamav/clamav-debian:1.4
+    profiles: ["scan"]
+    restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /tmp:uid=1000,gid=1000
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        freshclam --stdout --config-file=/etc/clamav-custom/freshclam.conf &&
+        { freshclam --daemon --foreground --stdout --config-file=/etc/clamav-custom/freshclam.conf &
+        exec clamd --config-file=/etc/clamav-custom/clamd.conf; }
+    ports:
+      - "127.0.0.1:${CLAMAV_PORT:-3310}:3310"
+    volumes:
+      - clamav-data:/var/lib/clamav
+      - ./deploy/files/clamav:/etc/clamav-custom:ro
+
   mailpit:
     image: axllent/mailpit:latest
     profiles: ["development"]
@@ -119,6 +144,8 @@ services:
       STORAGE_S3_FORCE_PATH_STYLE: "true"
       STORAGE_S3_AUTO_BOOTSTRAP: "false"
       STORAGE_S3_BOOTSTRAP_CORS_ORIGINS: ${COMPOSE_FRONTEND_PUBLIC_URL:-https://app.localhost:8443},http://app.localhost:5173
+      # Empty = no virus scan (files are ready at once); `clamav` with the scan profile.
+      CLAMAV_HOST: ${COMPOSE_CLAMAV_HOST:-}
     depends_on:
       db:
         condition: service_healthy
@@ -170,7 +197,7 @@ services:
       redis:
         condition: service_healthy
 
-  # Generates image variants and runs the durable event handlers (outbox → BullMQ on Redis); start
+  # Scans new files (with CLAMAV_HOST), generates image variants and runs the durable event handlers (outbox → BullMQ on Redis); start
   # more of them if the queues get long.
   media-worker:
     build:
@@ -196,6 +223,8 @@ services:
       STORAGE_S3_FORCE_PATH_STYLE: "true"
       STORAGE_S3_AUTO_BOOTSTRAP: "false"
       OTEL_SERVICE_NAME: questaria-media-worker
+      # Same as the backend: with a host the worker scans new files before they are released.
+      CLAMAV_HOST: ${COMPOSE_CLAMAV_HOST:-}
       # The job queue of the durable event handlers.
       REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD in apps/backend/.env}@redis:6379/0
       SENTRY_RELEASE: ${APP_RELEASE:-}
@@ -388,5 +417,6 @@ volumes:
   postgres-data:
   redis-data:
   rustfs-data:
+  clamav-data:
   caddy-data:
   caddy-config:

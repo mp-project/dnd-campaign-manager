@@ -101,6 +101,10 @@ const envSchema = z
     // devices can't link (503). The instance id is public (the frontend has it as well).
     PUSHER_BEAMS_INSTANCE_ID: optionalNonEmptyString,
     PUSHER_BEAMS_SECRET_KEY: optionalNonEmptyString,
+    // Virus scan of uploads by ClamAV (clamd over TCP, own container); without the host files are
+    // released unscanned and only the other measures apply (variants for players, limits).
+    CLAMAV_HOST: optionalNonEmptyString,
+    CLAMAV_PORT: positiveInt.default(3310),
     // Where the contact form's messages go; without it the form answers 503.
     CONTACT_EMAIL_TO: optionalEmailString,
     // Signs the contact form's JS challenge; without it a random key per process (one instance only).

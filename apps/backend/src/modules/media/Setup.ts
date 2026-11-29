@@ -119,7 +119,10 @@ async function registerMediaModule(
     repository,
     storage,
     quota,
-    { allowedMimeTypes: parseMimeAllowlist(container.config.STORAGE_ALLOWED_MIME_TYPES) },
+    {
+      allowedMimeTypes: parseMimeAllowlist(container.config.STORAGE_ALLOWED_MIME_TYPES),
+      scanUploads: Boolean(container.config.CLAMAV_HOST),
+    },
   );
 
   history.register(service.trackedAssignment);

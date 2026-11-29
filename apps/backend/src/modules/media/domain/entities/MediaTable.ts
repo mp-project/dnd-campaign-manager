@@ -38,8 +38,10 @@ export const mediaVariantKindEnum = pgEnum("media_variant_kind", MEDIA_VARIANT_K
 export const mediaVariantStatusEnum = pgEnum("media_variant_status", MEDIA_VARIANT_STATUSES);
 
 /**
- * An uploaded file. The row and the object cannot commit together, so a row starts as `PENDING`, and
- * a deleted row stays until `objectDeletedAt` says the object is gone as well.
+ * An uploaded file. A deleted row stays until `objectDeletedAt` says the object is gone as well.
+ * Status: with a virus scanner a new file is `PENDING` until the media worker scanned it (`READY`,
+ * or `QUARANTINED` with its object deleted); without one it is `READY` at once. Only `READY` files
+ * are delivered, attached or turned into variants.
  */
 export const mediaFiles = pgTable(
   "media_files",
@@ -62,10 +64,19 @@ export const mediaFiles = pgTable(
     title: varchar("title", { length: 160 }),
     altText: varchar("alt_text", { length: 500 }),
     objectDeletedAt: timestamp("object_deleted_at", { withTimezone: true }),
+    /** Scan attempts that found the scanner unreachable. */
+    scanAttempts: integer("scan_attempts").notNull().default(0),
+    /** A `PENDING` file is scanned from then on (backoff after an outage, lease while scanning). */
+    scanAfter: timestamp("scan_after", { withTimezone: true }),
+    /** When the scanner found the file clean; null when it was released without (none, outage, size). */
+    scannedAt: timestamp("scanned_at", { withTimezone: true }),
   },
   (table) => [
     index("media_files_campaign_name_idx").on(table.campaignId, table.originalName, table.id),
     index("media_files_status_idx").on(table.status, table.createdAt),
+    index("media_files_scan_idx")
+      .on(table.scanAfter, table.createdAt)
+      .where(sql`${table.status} = 'PENDING' and ${table.deletedAt} is null`),
     index("media_files_quota_idx").on(table.campaignId, table.status).where(sql`${table.deletedAt} is null`),
     check(
       "media_files_scope_campaign_check",

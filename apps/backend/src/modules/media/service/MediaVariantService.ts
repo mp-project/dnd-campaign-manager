@@ -22,6 +22,13 @@ import type {
 const MAX_ATTEMPTS = 3;
 const STALE_AFTER_MS = 15 * 60 * 1000;
 
+/**
+ * What the image library opens: at most ~200 megapixels (a very large map; more is refused instead
+ * of exhausting memory) and only the first frame of an animation (no frame bombs). Variants carry
+ * no metadata (EXIF, GPS): sharp writes none unless asked to.
+ */
+const SHARP_INPUT = { limitInputPixels: 200_000_000, pages: 1 } as const;
+
 const VARIANT_PROFILES: Record<MediaVariantRow["kind"], { maxEdge: number; quality: number }> = {
   /** For lists and galleries. */
   THUMBNAIL: { maxEdge: 480, quality: 70 },
@@ -112,7 +119,7 @@ export class MediaVariantService {
     try {
       await pipeline(await this.storage.getStream(file.storageKey), createWriteStream(original));
 
-      const metadata = await sharp(original).metadata();
+      const metadata = await sharp(original, SHARP_INPUT).metadata();
 
       await this.repository.updateFileDimensions(this.db, file.id, {
         width: metadata.autoOrient.width,
@@ -129,7 +136,7 @@ export class MediaVariantService {
 
   private async generateVariant(original: string, variant: MediaVariantRow): Promise<void> {
     const { maxEdge, quality } = VARIANT_PROFILES[variant.kind];
-    const { data, info } = await sharp(original)
+    const { data, info } = await sharp(original, SHARP_INPUT)
       .autoOrient()
       .resize({ width: maxEdge, height: maxEdge, fit: "inside", withoutEnlargement: true })
       .webp({ quality })

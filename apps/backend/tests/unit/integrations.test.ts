@@ -14,6 +14,7 @@ const COMPLETE = {
   STORAGE_S3_SECRET_ACCESS_KEY: "secret",
   PUSHER_BEAMS_INSTANCE_ID: "instance",
   PUSHER_BEAMS_SECRET_KEY: "beams-secret",
+  CLAMAV_HOST: "clamav",
 } as const;
 
 describe("missing integrations", () => {
@@ -31,6 +32,7 @@ describe("missing integrations", () => {
       STORAGE_S3_BUCKET: undefined,
       STORAGE_S3_SECRET_ACCESS_KEY: undefined,
       PUSHER_BEAMS_SECRET_KEY: undefined,
+      CLAMAV_HOST: undefined,
       MAIL_DRIVER: "smtp",
       MAIL_SMTP_USER: "no-reply@example.test",
     });
@@ -47,6 +49,7 @@ describe("missing integrations", () => {
       { integration: "mail", missing: ["MAIL_SMTP_PASS"] },
       { integration: "contact", missing: ["CONTACT_EMAIL_TO"] },
       { integration: "push", missing: ["PUSHER_BEAMS_SECRET_KEY"] },
+      { integration: "scanner", missing: ["CLAMAV_HOST"] },
       { integration: "redis", missing: ["REDIS_URL"] },
     ]);
   });

@@ -29,6 +29,7 @@ import {
 } from "#src/modules/media/history/TrackedAssetMedia";
 import type { MediaCleanupService } from "#src/modules/media/service/MediaCleanupService";
 import { MediaLinkSigner } from "#src/modules/media/service/MediaLinkSigner";
+import { VARIANT_MIME_TYPES } from "#src/modules/media/domain/mediaVariantTypes";
 
 /** Campaign facts the module needs; provided by the campaigns module. */
 export type MediaCampaignAccessPort = {
@@ -150,8 +151,9 @@ export class MediaService {
   async resolveContentTarget(
     file: MediaFileRow,
     kind?: MediaVariantRow["kind"],
+    options: { variantsOnly?: boolean } = {},
   ): Promise<MediaContentTarget> {
-    const target = (await this.resolveContentTargets([file], kind)).get(file.id);
+    const target = (await this.resolveContentTargets([file], kind, options)).get(file.id);
 
     if (!target) {
       throw new NotFoundError("Media not found");
@@ -160,11 +162,18 @@ export class MediaService {
     return target;
   }
 
-  /** Per ready file what to deliver; files that aren't ready have no content yet. */
+  /**
+   * Per ready file what to deliver; files that aren't ready have no content yet. With
+   * `variantsOnly` (everyone but the full view) images come only as their re-encoded variant,
+   * never as the uploaded original with its metadata (EXIF, GPS); one whose variant isn't ready
+   * has no content yet.
+   */
   async resolveContentTargets(
     files: MediaFileRow[],
-    kind?: MediaVariantRow["kind"],
+    requestedKind?: MediaVariantRow["kind"],
+    options: { variantsOnly?: boolean } = {},
   ): Promise<Map<string, MediaContentTarget>> {
+    const kind = requestedKind ?? (options.variantsOnly ? "DISPLAY" : undefined);
     const ready = files.filter((file) => file.status === "READY");
     const variants = kind
       ? await this.repository.listReadyVariants(
@@ -175,8 +184,12 @@ export class MediaService {
       : [];
     const variantByFile = new Map(variants.map((variant) => [variant.mediaId, variant]));
 
+    const deliverable = options.variantsOnly
+      ? ready.filter((file) => !VARIANT_MIME_TYPES.has(file.mimeType) || variantByFile.has(file.id))
+      : ready;
+
     return new Map(
-      ready.map((file) => {
+      deliverable.map((file) => {
         const variant = variantByFile.get(file.id);
 
         return [

@@ -19,6 +19,8 @@ import { createStoragePortFromEnv } from "#core/storage/index";
 import { appContainerOf, buildApp } from "#src/app";
 import { MediaRepository } from "#src/modules/media/domain/repository/MediaRepository";
 import { MediaVariantService } from "#src/modules/media/service/MediaVariantService";
+import { MediaScanService } from "#src/modules/media/service/MediaScanService";
+import { createMalwareScannerFromEnv } from "#core/scanner/index";
 
 const IDLE_DELAY_MS = 3000;
 const RELAY_IDLE_DELAY_MS = 1000;
@@ -114,7 +116,7 @@ async function startDurableEvents(
 }
 
 /**
- * Generates image variants and runs the durable event handlers until the shutdown stops it
+ * Scans new files (with a scanner), generates image variants and runs the durable event handlers until the shutdown stops it
  * (signal or fatal error); a job in progress still finishes within its deadline.
  */
 async function runWorker(): Promise<void> {
@@ -129,15 +131,16 @@ async function runWorker(): Promise<void> {
   // Steps run last registered first: the loops stop, then the queue, then the database.
   shutdown.add("database", () => pool.end());
 
-  const variants = new MediaVariantService(
-    createDrizzleDb(pool),
-    new MediaRepository(),
-    createStoragePortFromEnv(env),
-    logger,
-  );
+  const db = createDrizzleDb(pool);
+  const repository = new MediaRepository();
+  const storage = createStoragePortFromEnv(env);
+  const variants = new MediaVariantService(db, repository, storage, logger);
+  const scanner = createMalwareScannerFromEnv(env);
+  // Without a scanner new files are READY at once (the API decides by the same setting).
+  const scans = scanner ? new MediaScanService(db, repository, storage, scanner, logger) : undefined;
 
   // Without S3 no upload completes, so there is nothing to process; the worker keeps polling.
-  warnMissingIntegrations(logger, env, ["storage", "push"]);
+  warnMissingIntegrations(logger, env, ["storage", "push", "scanner"]);
 
   const { REDIS_URL } = env;
   const events = REDIS_URL
@@ -156,6 +159,7 @@ async function runWorker(): Promise<void> {
   logEvent(LOG_EVENTS.system.processStarted, { service: "media-worker" }, { logger });
 
   const loops = Promise.all([
+    scans ? poll(logger, "media.scan", stop.signal, IDLE_DELAY_MS, () => scans.processNext()) : undefined,
     poll(logger, "media.variants", stop.signal, IDLE_DELAY_MS, () => variants.processNext()),
     events?.loop,
   ]);

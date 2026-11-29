@@ -19,6 +19,7 @@ export function createTestEnv(overrides: Partial<AppEnv> = {}): AppEnv {
     MAIL_SMTP_HOST: "127.0.0.1",
     MAIL_SMTP_PORT: 1025,
     MAIL_SMTP_SECURE: false,
+    CLAMAV_PORT: 3310,
     LOG_LEVEL: "silent",
     LOG_PRETTY: false,
     LOG_REQUESTS: false,

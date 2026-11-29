@@ -94,13 +94,46 @@ const media = {
     level: "warn",
     schema: z.object({ id: id.nullable(), variants: ids, retried: z.boolean() }),
   }),
+  /** The virus scan of a file: clean, or refused (object deleted). */
+  scanned: defineLogEvent({
+    type: "media.scanned",
+    category: "job",
+    subject: "file",
+    schema: z.object({ id, verdict: z.enum(["CLEAN", "INFECTED"]), signature: z.string().optional() }),
+  }),
+  /** The scanner couldn't be reached; the file waits and is tried again. */
+  scanDeferred: defineLogEvent({
+    type: "media.scanDeferred",
+    category: "job",
+    subject: "file",
+    level: "warn",
+    schema: z.object({ id, attempts: z.number().int() }),
+  }),
+  /**
+   * A file was released WITHOUT a complete virus scan although a scanner is configured: the
+   * scanner stayed unreachable for an hour, or the file is larger than it reads. Level error and
+   * kept like security events, so Grafana and Sentry can alert on it (a Sentry issue per reason
+   * goes out as well, `UnscannedFileReleasedError`).
+   */
+  releasedUnscanned: defineLogEvent({
+    type: "media.releasedUnscanned",
+    category: "job",
+    subject: "file",
+    level: "error",
+    security: true,
+    schema: z.object({
+      id,
+      reason: z.enum(["SCANNER_UNAVAILABLE", "TOO_LARGE"]),
+      sizeBytes: z.number().int(),
+      attempts: z.number().int(),
+    }),
+  }),
   cleanupCompleted: defineLogEvent({
     type: "media.cleanupCompleted",
     category: "job",
     subject: "cleanup",
     schema: z.object({
       objectsOfDeletedFiles: z.number().int(),
-      staleUploads: z.number().int(),
       expiredUploads: z.number().int(),
       orphanedObjects: z.number().int(),
     }),

@@ -7,14 +7,13 @@ import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import { type AppEnv, getEnv } from "#core/env";
 import { eventQueue, pruneOutbox, relayOutbox, startEventWorker } from "#core/events/jobs";
 import { runWithLogContext } from "#core/log/logContext";
-import { getErrorReporter } from "#core/log/errorReporter";
 import { type AppLogger, createLogger, loggerSettingsFromEnv } from "#core/log/logger";
 import { installProcessErrorHandlers } from "#core/log/processErrors";
 import { reportError } from "#core/log/reportError";
 import { closeRedisClient, createRedisClient } from "#core/redis/client";
 import { warnMissingIntegrations } from "#core/runtime/integrations";
+import { ProcessShutdown, shutdownDeadlineMs } from "#core/runtime/shutdown";
 import { createStoragePortFromEnv } from "#core/storage/index";
-import { shutdownTelemetry } from "#core/telemetry/lifecycle";
 import { appContainerOf, buildApp } from "#src/app";
 import { MediaRepository } from "#src/modules/media/domain/repository/MediaRepository";
 import { MediaVariantService } from "#src/modules/media/service/MediaVariantService";
@@ -112,18 +111,20 @@ async function startDurableEvents(
 }
 
 /**
- * Generates image variants and runs the durable event handlers until it gets a signal to stop; a
- * job in progress still finishes.
+ * Generates image variants and runs the durable event handlers until the shutdown stops it
+ * (signal or fatal error); a job in progress still finishes within its deadline.
  */
 async function runWorker(): Promise<void> {
   const env = getEnv();
   const logger = createLogger(loggerSettingsFromEnv(env, "media-worker"));
   const pool = createPgPool(env.DATABASE_URL);
   const stop = new AbortController();
+  const shutdown = new ProcessShutdown({ logger, deadlineMs: shutdownDeadlineMs(env.NODE_ENV) });
 
-  installProcessErrorHandlers(logger, () => pool.end());
-  process.once("SIGTERM", () => stop.abort());
-  process.once("SIGINT", () => stop.abort());
+  installProcessErrorHandlers(logger, shutdown);
+  shutdown.installSignalHandlers();
+  // Steps run last registered first: the loops stop, then the queue, then the database.
+  shutdown.add("database", () => pool.end());
 
   const variants = new MediaVariantService(
     createDrizzleDb(pool),
@@ -140,7 +141,9 @@ async function runWorker(): Promise<void> {
     ? await startDurableEvents({ ...env, REDIS_URL }, logger, pool, stop.signal)
     : undefined;
 
-  if (!events) {
+  if (events) {
+    shutdown.add("events", () => events.close());
+  } else {
     logger.warn(
       { integration: "jobs", missing: ["REDIS_URL"] },
       "Integration not configured: durable event handlers don't run, their events wait in the outbox",
@@ -149,18 +152,16 @@ async function runWorker(): Promise<void> {
 
   logger.info("Media worker started");
 
-  try {
-    await Promise.all([
-      poll(logger, "media.variants", stop.signal, IDLE_DELAY_MS, () => variants.processNext()),
-      events?.loop,
-    ]);
-  } finally {
-    await events?.close();
-    await pool.end();
-    logger.info("Media worker stopped");
-    await getErrorReporter().flush();
-    await shutdownTelemetry();
-  }
+  const loops = Promise.all([
+    poll(logger, "media.variants", stop.signal, IDLE_DELAY_MS, () => variants.processNext()),
+    events?.loop,
+  ]);
+
+  // A variant or relay step in progress still finishes, within the shutdown's deadline.
+  shutdown.add("loops", async () => {
+    stop.abort();
+    await loops;
+  });
 }
 
 const isInvokedDirectly = process.argv[1]

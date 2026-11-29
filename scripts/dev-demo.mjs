@@ -1,8 +1,8 @@
 /**
  * The demo for `npm run dev`: the clickdummy's dev server (http://localhost:5180), which the start
  * page links as the demo (`VITE_DEMO_URL`). The clickdummy is local only (gitignored), so without
- * it, or without its dependencies, this says so and waits instead of exiting: `concurrently -k`
- * would otherwise stop the backend and frontend too.
+ * it, or without its dependencies, this says so and waits instead of exiting: the dev runner
+ * (`scripts/dev.mjs`) would otherwise stop the backend and frontend too.
  */
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";

@@ -8,13 +8,18 @@
  * resolved like in the editor when the page provides MENTION_RESOLVER: a target the reader sees is
  * a chip with its current name and, on hover or focus, a card with kind, short description and
  * "Öffnen" (MENTION_OPENER); one that is gone or hidden stays plain text with the stored name.
+ *
+ * Links: paths and addresses of the app's own origin open in the app; links to other sites
+ * (`data-external`, marked by the server) carry a marker and ask first (`confirmExternalLink`).
  */
 import DOMPurify from "dompurify";
 import { computed, inject, onBeforeUnmount, ref, watch, watchEffect } from "vue";
+import { useRouter } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import { MENTION_OPENER, MENTION_RESOLVER, type MentionRef, type MentionTarget } from "@/core/content/mentions";
 import { useAppI18n } from "@/core/i18n";
+import { confirmExternalLink, inAppPath, isWebAddress } from "@/core/ui/externalLink";
 
 const props = defineProps<{ html?: string | null }>();
 
@@ -22,6 +27,7 @@ const { t } = useAppI18n();
 const resolve = inject(MENTION_RESOLVER, null);
 const open = inject(MENTION_OPENER, null);
 const root = ref<HTMLElement>();
+const router = useRouter();
 
 const sanitized = computed(() =>
   props.html ? DOMPurify.sanitize(props.html, { USE_PROFILES: { html: true }, FORBID_TAGS: ["style", "form"] }) : "",
@@ -65,6 +71,40 @@ watchEffect(
   },
   { flush: "post" },
 );
+
+// Links to other sites get their marker once per rendered HTML (icon by CSS, text for screen readers).
+watchEffect(
+  () => {
+    void sanitized.value;
+    if (!root.value) return;
+    for (const link of root.value.querySelectorAll<HTMLAnchorElement>("a[data-external]")) {
+      if (link.querySelector(".external-mark")) continue;
+      const mark = document.createElement("span");
+      mark.className = "external-mark";
+      mark.textContent = ` ${t("common.externalLink.marker")}`;
+      link.append(mark);
+    }
+  },
+  { flush: "post" },
+);
+
+/** Own paths stay in the app, other sites ask first (the server leaves no other kind of link). */
+function onClick(event: MouseEvent): void {
+  const link = (event.target as HTMLElement | null)?.closest<HTMLAnchorElement>("a[href]");
+  if (!link || event.defaultPrevented) return;
+  const href = link.getAttribute("href") ?? "";
+  // A path, or an address on our own origin (even when the server marked it as web address).
+  const path = inAppPath(href);
+  if (path !== null) {
+    event.preventDefault();
+    void router.push(path);
+    return;
+  }
+  if (isWebAddress(href)) {
+    event.preventDefault();
+    confirmExternalLink(href);
+  }
+}
 
 // The card of the mention under the pointer or focus, placed below it.
 const card = ref<{ mention: MentionRef; target: MentionTarget; left: number; top: number } | null>(null);
@@ -122,6 +162,7 @@ onBeforeUnmount(() => {
     @focusin="show"
     @focusout="hideSoon"
     @keydown="onKeydown"
+    @click="onClick"
     v-html="sanitized"
   />
   <!-- eslint-enable vue/no-v-html -->

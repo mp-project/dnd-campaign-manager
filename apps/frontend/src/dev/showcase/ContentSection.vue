@@ -9,6 +9,7 @@ import ModalDialog from "@/components/content/ModalDialog.vue";
 import SafeHtml from "@/components/content/SafeHtml.vue";
 import StepIndicator from "@/components/content/StepIndicator.vue";
 import { MENTION_OPENER, MENTION_RESOLVER, type MentionTarget } from "@/core/content/mentions";
+import { confirmExternalLink } from "@/core/ui/externalLink";
 
 import ShowcaseComponent from "./ShowcaseComponent.vue";
 import ShowcaseSection from "./ShowcaseSection.vue";
@@ -20,6 +21,9 @@ const targets: Record<string, MentionTarget | null> = {
   nordtor: { name: "Grauhafen – Nordtor", typeLabel: "Ort", summary: "Stadttor im Norden", icon: "nav-orte" },
   morgenhain: null,
 };
+const linksHtml =
+  '<p>Zu den <a href="/k/demo/notizen">Notizen</a> oder zur Regel bei ' +
+  '<a href="https://www.dndbeyond.com/sources" rel="noopener noreferrer nofollow ugc" target="_blank" data-external="">D&amp;D Beyond</a>.</p>';
 provide(MENTION_RESOLVER, (ref) => (ref.id in targets ? targets[ref.id] : undefined));
 const opened = ref("");
 provide(MENTION_OPENER, (ref) => (opened.value = `${ref.type}:${ref.id}`));
@@ -199,6 +203,28 @@ const { t } = useAppI18n();
       <ShowcaseVariant label="Leer / null">
         <SafeHtml :html="null" />
         <span class="meta">(nichts)</span>
+      </ShowcaseVariant>
+      <ShowcaseVariant
+        label="Links: App-Pfad und fremde Seite"
+        wide
+      >
+        <SafeHtml :html="linksHtml" />
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="ExternalLinkDialog"
+      description="Fragt vor dem Verlassen nach; volle Adresse, Domain hervorgehoben, Punycode sichtbar (eine Instanz in App.vue)"
+    >
+      <ShowcaseVariant label="Normale Adresse">
+        <BaseButton @click="confirmExternalLink('https://www.dndbeyond.com/sources/dnd/br-2024/spells?filter=fire#fireball')">
+          Link öffnen
+        </BaseButton>
+      </ShowcaseVariant>
+      <ShowcaseVariant label="Ähnlich aussehende Domain (IDN)">
+        <BaseButton @click="confirmExternalLink('https://pаypal.com/login')">
+          Link öffnen
+        </BaseButton>
       </ShowcaseVariant>
     </ShowcaseComponent>
   </ShowcaseSection>

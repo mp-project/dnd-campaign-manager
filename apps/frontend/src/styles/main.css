@@ -110,6 +110,8 @@
 :root {
   --parchment-glow: rgb(255 250 241 / 0.9);
   --parchment-shade: rgb(232 220 198 / 0.35);
+  /* Shape of the "link to another site" mark (a mask; its color comes from the text). */
+  --external-link-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 2h5v5M14 2 7 9M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5'/%3E%3C/svg%3E");
   --parchment-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .25 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23132C44' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
@@ -545,6 +547,20 @@
   :is(.safe-html, .rich-text) a {
     color: var(--color-brand);
     text-decoration: underline;
+  }
+  /* A link to another site: an arrow out of a box after it; the words are for screen readers. */
+  .safe-html a[data-external] .external-mark {
+    display: inline-block;
+    width: 0.8em;
+    height: 0.8em;
+    margin-left: 0.2em;
+    overflow: hidden;
+    vertical-align: -0.05em;
+    color: transparent;
+    background-color: var(--color-brand);
+    -webkit-mask: var(--external-link-mark) center / contain no-repeat;
+    mask: var(--external-link-mark) center / contain no-repeat;
+    user-select: none;
   }
   :is(.safe-html, .rich-text) blockquote {
     border-left: 3px solid var(--color-gold);

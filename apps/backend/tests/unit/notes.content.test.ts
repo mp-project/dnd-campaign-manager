@@ -30,7 +30,7 @@ describe("note content", () => {
     expect(html).not.toMatch(/<(a|img)\b/);
   });
 
-  it("renders Markdown with safe links and allowed images", () => {
+  it("renders Markdown with marked external links and pictures as links", () => {
     const html = renderSafeMarkdown(
       "MARKDOWN",
       "# Title\n\n**bold** [site](https://example.test) ![map](https://example.test/map.png)",
@@ -39,9 +39,25 @@ describe("note content", () => {
     expect(html).toContain("<h1>Title</h1>");
     expect(html).toContain("<strong>bold</strong>");
     expect(html).toContain(
-      '<a href="https://example.test" rel="noopener noreferrer nofollow" target="_blank">site</a>',
+      '<a href="https://example.test" rel="noopener noreferrer nofollow ugc" target="_blank" data-external="">site</a>',
     );
-    expect(html).toContain('<img src="https://example.test/map.png" alt="map">');
+    // No picture loads from another server; it becomes a link to it.
+    expect(html).not.toContain("<img");
+    expect(html).toContain(
+      '<a href="https://example.test/map.png" rel="noopener noreferrer nofollow ugc" target="_blank" data-external="">map</a>',
+    );
+  });
+
+  it("keeps app paths as plain links and mail and other schemes as text", () => {
+    const html = renderSafeMarkdown(
+      "MARKDOWN",
+      "[notes](/k/abc/notizen) [top](#top) [mail](mailto:gm@example.test) [ftp](ftp://example.test) [proto](//evil.test) ![inline](data:image/png;base64,AAAA)",
+    );
+
+    expect(html).toContain('<a href="/k/abc/notizen">notes</a>');
+    expect(html).toContain('<a href="#top">top</a>');
+    expect(html).not.toMatch(/href="(mailto:|ftp:|\/\/evil|data:)/);
+    expect(html).not.toContain("<img");
   });
 
   it("renders plain text as escaped paragraphs", () => {

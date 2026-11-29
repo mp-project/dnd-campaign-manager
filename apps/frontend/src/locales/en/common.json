@@ -285,5 +285,12 @@
     "mention": "Mention content or a person ({'@'})",
     "tooLong": "The text is too long (at most {max} characters).",
     "editLabel": "Edit {label}"
+  },
+  "externalLink": {
+    "title": "You are leaving Questaria",
+    "text": "This link leads to another website. Check the address before you open it:",
+    "hint": "Questaria is not responsible for other sites. Don't enter credentials you use here.",
+    "open": "Open page",
+    "marker": "(external link)"
   }
 }

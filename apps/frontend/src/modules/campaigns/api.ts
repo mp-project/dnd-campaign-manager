@@ -32,6 +32,16 @@ export function restoreCampaign(campaignId: string) {
   return unwrap(api.POST("/api/v1/campaigns/{campaignId}/restore", { params: { path: { campaignId } } }));
 }
 
+/** Deletes the campaign for good; `confirmName` must be its current name. */
+export function purgeCampaign(campaignId: string, confirmName: string) {
+  return unwrap(
+    api.POST("/api/v1/campaigns/{campaignId}/purge", {
+      params: { path: { campaignId } },
+      body: { confirmName },
+    }),
+  );
+}
+
 /** The account's archived campaigns, to bring them back. */
 export function listArchivedCampaigns() {
   return unwrap(api.GET("/api/v1/campaigns", { params: { query: { archived: true, limit: 100 } } }));

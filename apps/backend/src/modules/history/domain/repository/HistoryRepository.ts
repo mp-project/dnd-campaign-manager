@@ -40,6 +40,22 @@ export const TRIM_BUFFER = 20;
 const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
 
 export class HistoryRepository {
+  /**
+   * Deletes every entry of a campaign that is deleted for good, with the trim marks of its
+   * entities. Entries of a campaign always carry its id (the campaign's own as well).
+   */
+  async deleteCampaignHistory(db: AppDatabase, campaignId: string): Promise<void> {
+    const ofCampaign = eq(entityChangeEvents.campaignId, campaignId);
+
+    await db.delete(entityHistoryHorizons).where(
+      sql`(${entityHistoryHorizons.entityType}, ${entityHistoryHorizons.entityId}) in (${db
+        .selectDistinct({ entityType: entityChangeEvents.entityType, entityId: entityChangeEvents.entityId })
+        .from(entityChangeEvents)
+        .where(ofCampaign)})`,
+    );
+    await db.delete(entityChangeEvents).where(ofCampaign);
+  }
+
   /** Only finds rows that still exist; the history of deleted rows is not available. */
   async findRow(db: AppDatabase, table: TrackedTable, id: string): Promise<TrackedRow | null> {
     const rows = await db

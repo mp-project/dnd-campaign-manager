@@ -29,6 +29,8 @@ export const CORE_REALTIME_HANDLERS: readonly RealtimeHandler[] = [
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "detail") }),
         queryClient.invalidateQueries({ queryKey: meKey("campaigns") }),
+        // Archived campaigns are a list of their own (restored, deleted for good).
+        queryClient.invalidateQueries({ queryKey: meKey("campaigns-archived") }),
       ]);
     },
   },

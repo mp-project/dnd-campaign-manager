@@ -2,7 +2,7 @@
 /**
  * The account's archived campaigns at the end of the dashboard, to bring one back. Nothing shows
  * while there is none. Only the game master archives and restores; archived campaigns the account
- * joined show for information.
+ * joined show for information. The game master may also delete one for good from here.
  */
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
@@ -16,6 +16,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 
 import { restoreCampaign } from "../api";
+import PurgeCampaignDialog from "./PurgeCampaignDialog.vue";
 import { archivedCampaignsQuery } from "../queries";
 
 const { t } = useAppI18n();
@@ -25,6 +26,16 @@ const archived = useQuery(archivedCampaignsQuery);
 const list = computed(() => archived.data.value?.data ?? []);
 const busy = ref<string | null>(null);
 const failure = ref("");
+
+/** The archived campaign whose deletion is being confirmed, live from the list (current name). */
+const purgingId = ref<string | null>(null);
+const purging = computed(() => list.value.find((campaign) => campaign.id === purgingId.value) ?? null);
+const confirmPurge = computed({
+  get: () => purgingId.value !== null,
+  set: (open: boolean) => {
+    if (!open) purgingId.value = null;
+  },
+});
 
 async function restore(campaignId: string): Promise<void> {
   busy.value = campaignId;
@@ -75,6 +86,16 @@ async function restore(campaignId: string): Promise<void> {
         >
           {{ t("campaigns.archived.restore") }}
         </BaseButton>
+        <BaseButton
+          v-if="campaign.role === 'OWNER'"
+          size="sm"
+          variant="ghost"
+          icon="aktion-loeschen"
+          :disabled="busy !== null"
+          @click="purgingId = campaign.id"
+        >
+          {{ t("campaigns.purge.short") }}
+        </BaseButton>
       </li>
     </ul>
     <InfoNote
@@ -86,4 +107,9 @@ async function restore(campaignId: string): Promise<void> {
       {{ failure }}
     </InfoNote>
   </SectionCard>
+
+  <PurgeCampaignDialog
+    v-model="confirmPurge"
+    :campaign="purging"
+  />
 </template>

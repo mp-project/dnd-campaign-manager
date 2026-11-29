@@ -84,6 +84,7 @@ import { UpdateItemInstanceUseCase } from "#src/modules/items/useCase/UpdateItem
 import { UpdateItemUseCase } from "#src/modules/items/useCase/UpdateItemUseCase";
 import { ValidateItemUseCase } from "#src/modules/items/useCase/ValidateItemUseCase";
 import { SPELLS_MODULE_DEPENDENCIES, type SpellsModuleDependencies } from "#src/modules/spells/index";
+import { purgeCampaignItems } from "#src/modules/items/purge/purgeCampaignItems";
 
 export const ITEMS_MODULE_DEPENDENCIES = "items.module.dependencies";
 
@@ -212,6 +213,8 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
       new ResolveItemInstanceUseCase(instances, service, assetsService),
     ),
   };
+
+  campaigns.purge.register({ module: "items", purge: purgeCampaignItems });
 
   app.register(async (itemsApp) => {
     registerItemsRoutes(itemsApp, controllers);

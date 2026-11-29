@@ -50,6 +50,7 @@ import { ListMediaLinksUseCase } from "#src/modules/media/useCase/ListMediaLinks
 import { ListMediaUseCase } from "#src/modules/media/useCase/ListMediaUseCase";
 import { UpdateAssetMediaUseCase } from "#src/modules/media/useCase/UpdateAssetMediaUseCase";
 import { UploadMediaPartUseCase } from "#src/modules/media/useCase/UploadMediaPartUseCase";
+import { campaignMediaPurge } from "#src/modules/media/purge/purgeCampaignMedia";
 
 export const MEDIA_MODULE_DEPENDENCIES = "media.module.dependencies";
 
@@ -127,6 +128,8 @@ async function registerMediaModule(
     service,
     quota,
   });
+
+  campaignsDependencies.purge.register({ module: "media", purge: campaignMediaPurge(storage) });
 
   app.register(async (mediaApp) => {
     // Parts go straight to the storage, unread and not limited by the body limit: the use case

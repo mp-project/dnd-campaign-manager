@@ -3,6 +3,12 @@ import type { FastifyInstance } from "fastify";
 import type { AppContainer } from "#core/app/container";
 import type { AppModule } from "#core/app/moduleSystem";
 import { PublishCampaignChangesHandler } from "#src/modules/campaigns/events/PublishCampaignChangesHandler";
+import { PublishCampaignDeletedHandler } from "#src/modules/campaigns/events/PublishCampaignDeletedHandler";
+import { InformFormerMembersHandler } from "#src/modules/campaigns/events/InformFormerMembersHandler";
+import {
+  NOTIFICATIONS_MODULE_DEPENDENCIES,
+  type NotificationsModuleDependencies,
+} from "#src/modules/notifications/index";
 import {
   RULESET_MODULE_DEPENDENCIES,
   type RulesetModuleDependencies,
@@ -15,6 +21,9 @@ import { CampaignsRepository } from "#src/modules/campaigns/domain/repository/Ca
 import { registerCampaignsRoutes } from "#src/modules/campaigns/http/routes/v1/CampaignsRoutes";
 import { campaignsPermissionDefinitions } from "#src/modules/campaigns/permissions/CampaignsPermissions";
 import { CampaignsService } from "#src/modules/campaigns/service/CampaignsService";
+import { CampaignPurge } from "#src/modules/campaigns/service/CampaignPurge";
+import { PurgeCampaignUseCase } from "#src/modules/campaigns/useCase/PurgeCampaignUseCase";
+import { PurgeCampaignController } from "#src/modules/campaigns/http/controller/PurgeCampaignController";
 import { ListCampaignsUseCase } from "#src/modules/campaigns/useCase/ListCampaignsUseCase";
 import { GetCampaignByIdUseCase } from "#src/modules/campaigns/useCase/GetCampaignByIdUseCase";
 import { CreateCampaignUseCase } from "#src/modules/campaigns/useCase/CreateCampaignUseCase";
@@ -37,6 +46,8 @@ export const CAMPAIGNS_MODULE_DEPENDENCIES = "campaigns.module.dependencies";
 export type CampaignsModuleDependencies = {
   repository: CampaignsRepository;
   service: CampaignsService;
+  /** Every module with rows of a campaign registers how to delete them for good. */
+  purge: CampaignPurge;
 };
 
 async function registerCampaignsModule(
@@ -67,6 +78,22 @@ async function registerCampaignsModule(
   history.register(service.trackedCampaign);
   history.register(service.trackedMembership);
   container.ports.eventBus.register(new PublishCampaignChangesHandler(container.ports.realtime));
+  container.ports.eventBus.register(new PublishCampaignDeletedHandler(container.ports.realtime));
+
+  const notifications = container.dependencies.require<NotificationsModuleDependencies>(
+    NOTIFICATIONS_MODULE_DEPENDENCIES,
+  );
+
+  container.ports.eventBus.register(
+    new InformFormerMembersHandler(
+      notifications.service,
+      container.dependencies.require<UsersModuleDependencies>(USERS_MODULE_DEPENDENCIES).service,
+      container.ports.emailPort,
+      container.config.FRONTEND_ORIGIN,
+    ),
+  );
+
+  const purge = new CampaignPurge();
 
   const currentCampaignFactPort = container.ports.campaignFactPort;
 
@@ -81,6 +108,7 @@ async function registerCampaignsModule(
   container.dependencies.set<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES, {
     repository,
     service,
+    purge,
   });
 
   app.register(async (campaignsApp) => {
@@ -101,6 +129,9 @@ async function registerCampaignsModule(
       deleteCampaignController: new DeleteCampaignController(
         new DeleteCampaignUseCase(history, service),
       ),
+      purgeCampaignController: new PurgeCampaignController(
+        new PurgeCampaignUseCase(service, purge, history, container.ports.eventBus, notifications.service),
+      ),
       advanceCampaignTimeController: new AdvanceCampaignTimeController(
         new AdvanceCampaignTimeUseCase(history, service),
       ),
@@ -113,6 +144,6 @@ async function registerCampaignsModule(
 
 export const campaignsModule: AppModule = {
   name: "campaigns",
-  dependencies: ["system", "auth", "history", "users", "ruleset"],
+  dependencies: ["system", "auth", "history", "users", "ruleset", "notifications"],
   register: registerCampaignsModule,
 };

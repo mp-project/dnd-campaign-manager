@@ -11,6 +11,7 @@ import { authModule } from "#src/modules/auth/index";
 import { historyModule } from "#src/modules/history/index";
 import { campaignsModule } from "#src/modules/campaigns/index";
 import { rulesetModule } from "#src/modules/ruleset/index";
+import { notificationsModule } from "#src/modules/notifications/index";
 import { usersModule } from "#src/modules/users/index";
 import { createTestEnv } from "#test/helpers/testEnv";
 
@@ -25,6 +26,7 @@ describe("assets module dependency injection", () => {
       await authModule.register(app, container);
       await historyModule.register(app, container);
       await usersModule.register(app, container);
+      await notificationsModule.register(app, container);
       await rulesetModule.register(app, container);
       await campaignsModule.register(app, container);
       await assetsModule.register(app, container);
@@ -51,6 +53,7 @@ describe("assets module dependency injection", () => {
       await authModule.register(app, container);
       await historyModule.register(app, container);
       await usersModule.register(app, container);
+      await notificationsModule.register(app, container);
       await rulesetModule.register(app, container);
       await campaignsModule.register(app, container);
 

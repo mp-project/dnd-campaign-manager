@@ -58,7 +58,7 @@ const ME: Me = {
   systemRole: "USER",
   status: "ACTIVE",
   emailVerificationRequiredCode: null,
-  settings: { locale: "de", timezone: "Europe/Berlin", reducedMotion: false, fontScale: 100, sidebarCollapsed: false, notificationChannels: { campaignInvitation: { email: true, push: true } } },
+  settings: { locale: "de", timezone: "Europe/Berlin", reducedMotion: false, fontScale: 100, sidebarCollapsed: false, notificationChannels: { campaignInvitation: { email: true, push: true }, campaignDeleted: { email: true, push: true } } },
   effectiveGlobalPermissions: [],
 };
 

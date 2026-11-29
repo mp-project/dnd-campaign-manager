@@ -62,6 +62,7 @@ import {
   RULESET_MODULE_DEPENDENCIES,
   type RulesetModuleDependencies,
 } from "#src/modules/ruleset/index";
+import { purgeCampaignBackgrounds } from "#src/modules/backgrounds/purge/purgeCampaignBackgrounds";
 
 export const BACKGROUNDS_MODULE_DEPENDENCIES = "backgrounds.module.dependencies";
 
@@ -141,6 +142,8 @@ async function registerBackgroundsModule(app: FastifyInstance, container: AppCon
       new GetBackgroundSectionController(new GetBackgroundSectionUseCase(reader, section)),
     ]),
   ) as Record<BackgroundSection, GetBackgroundSectionController>;
+
+  campaigns.purge.register({ module: "backgrounds", purge: purgeCampaignBackgrounds });
 
   app.register(async (backgroundsApp) => {
     registerBackgroundsRoutes(backgroundsApp, {

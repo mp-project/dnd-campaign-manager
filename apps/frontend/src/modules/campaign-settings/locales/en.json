@@ -39,6 +39,12 @@
     "confirmText": "“{campaign}” leaves the lists of all members and can't be changed until it is restored.",
     "readOnly": "This campaign is archived and can't be changed. Bring it back from the dashboard."
   },
+  "danger": {
+    "title": "Danger zone",
+    "intro": "Deleting for good removes the campaign with all its content, files, memberships and history, archived or not.",
+    "irreversible": "A deleted campaign cannot be restored.",
+    "action": "Delete campaign for good"
+  },
   "tableRules": {
     "title": "Table rules",
     "subtitle": "House rules, limits and safety tools of your group",

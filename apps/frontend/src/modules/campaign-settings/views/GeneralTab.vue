@@ -2,7 +2,8 @@
 /**
  * General settings of the campaign: name, description and where the game stands (status); the
  * ruleset is fixed once the campaign exists. Archiving is apart from the status: the campaign
- * leaves the lists and is read-only until it is restored from the dashboard.
+ * leaves the lists and is read-only until it is restored from the dashboard. The danger zone at the
+ * end deletes it for good (game master only, archived or not).
  */
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref, watch } from "vue";
@@ -19,7 +20,9 @@ import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey, isVersionConflict } from "@/core/api/errors";
 import { type Campaign, campaignQuery, myCampaignsQuery, rememberCampaign, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
+import { useCan } from "@/core/permissions/useCan";
 import { archiveCampaign, type CampaignStatus, updateCampaign } from "@/modules/campaigns/api";
+import PurgeCampaignDialog from "@/modules/campaigns/components/PurgeCampaignDialog.vue";
 import { archivedCampaignsQuery, rulesetsQuery } from "@/modules/campaigns/queries";
 
 const STATUSES: CampaignStatus[] = ["PREPARING", "ACTIVE", "PAUSED", "COMPLETED"];
@@ -30,6 +33,7 @@ const { t } = useAppI18n();
 const router = useRouter();
 const queryClient = useQueryClient();
 const { campaign } = useCurrentCampaign();
+const { can } = useCan();
 const rulesets = useQuery(rulesetsQuery);
 /** Archived campaigns are read-only until restored from the dashboard. */
 const archived = computed(() => !!campaign.value?.archivedAt);
@@ -144,6 +148,9 @@ async function archive(): Promise<void> {
     archiving.value = false;
   }
 }
+
+// Deleting for good, after typing the name.
+const confirmPurge = ref(false);
 </script>
 
 <template>
@@ -253,6 +260,33 @@ async function archive(): Promise<void> {
       </div>
     </section>
 
+    <section
+      v-if="can('campaigns.purge')"
+      class="card border-danger p-4 md:grid md:grid-cols-[15rem_1fr] md:p-5"
+      :aria-label="t('campaign-settings.danger.title')"
+    >
+      <div class="flex flex-col gap-2 border-b border-line pb-4 md:border-r md:border-b-0 md:pr-5 md:pb-0">
+        <h2 class="section-title text-danger">
+          {{ t("campaign-settings.danger.title") }}
+        </h2>
+      </div>
+      <div class="flex flex-col items-start gap-3 pt-4 md:pt-0 md:pl-6">
+        <p class="text-ink-2">
+          {{ t("campaign-settings.danger.intro") }}
+        </p>
+        <p class="font-semibold text-danger">
+          {{ t("campaign-settings.danger.irreversible") }}
+        </p>
+        <BaseButton
+          variant="danger"
+          icon="aktion-loeschen"
+          @click="confirmPurge = true"
+        >
+          {{ t("campaign-settings.danger.action") }}
+        </BaseButton>
+      </div>
+    </section>
+
     <FormFooter
       v-if="!archived"
       :save-label="t('campaign-settings.general.save')"
@@ -293,4 +327,10 @@ async function archive(): Promise<void> {
       </BaseButton>
     </template>
   </ModalDialog>
+
+  <PurgeCampaignDialog
+    v-model="confirmPurge"
+    :campaign="campaign ?? null"
+    @deleted="router.push('/dashboard')"
+  />
 </template>

@@ -23,6 +23,7 @@ import type { NotificationRow } from "#src/modules/notifications/domain/entities
 /** Which of the account's channel choices (`notificationChannels`) a kind of letter follows. */
 const PREFERENCE_OF_KIND: Record<NotificationKind, NotificationPreferenceKind> = {
   CAMPAIGN_INVITATION: "campaignInvitation",
+  CAMPAIGN_DELETED: "campaignDeleted",
 };
 
 /** Where a push message leads: the letters of the account. */
@@ -59,6 +60,44 @@ export class NotificationsService {
       return null;
     }
 
+    await this.announce(row, push);
+
+    return row;
+  }
+
+  /**
+   * For letters whose subject disappears with the action that causes them (a deleted campaign):
+   * written inside that action's transaction, so they come exactly when it commits. A durable
+   * handler then calls `announce` for each. Repeats (same account and source) are skipped.
+   */
+  async writeLetters(tx: AppDatabase, letters: readonly CreateNotificationInput[]): Promise<NotificationRow[]> {
+    const rows: NotificationRow[] = [];
+
+    for (const letter of letters) {
+      const row = await this.repository.create(tx, letter);
+
+      if (row) rows.push(row);
+    }
+
+    return rows;
+  }
+
+  /** Accounts whose letters about the campaign go with it, so their inbox can be told. */
+  listRecipientsOfCampaign(tx: AppDatabase, campaignId: string): Promise<string[]> {
+    return this.repository.listRecipientsOfCampaign(tx, campaignId);
+  }
+
+  /**
+   * A letter from `writeLetters`, for its one announcement: null when it was announced already (a
+   * repeated job) or its recipient deleted it. Claimed before anything is sent, so a job that fails
+   * later never sends this letter again (push and mail are hints; the letter itself is there).
+   */
+  claimAnnouncement(notificationId: string): Promise<NotificationRow | null> {
+    return this.repository.claimAnnouncement(this.db, notificationId);
+  }
+
+  /** Tells the recipient's open apps about a written letter and pushes it if the account wants. */
+  async announce(row: NotificationRow, push?: DeliverNotificationInput["push"]): Promise<void> {
     // Written by the worker for whoever caused the event; the recipient didn't act.
     this.record("delivered", row, "system");
     this.realtime.invalidate(
@@ -69,8 +108,6 @@ export class NotificationsService {
     if (push) {
       await this.sendPush(row, push);
     }
-
-    return row;
   }
 
   /**

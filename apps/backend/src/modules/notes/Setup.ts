@@ -42,6 +42,7 @@ import { ListNotesUseCase } from "#src/modules/notes/useCase/ListNotesUseCase";
 import { RestoreNoteUseCase } from "#src/modules/notes/useCase/RestoreNoteUseCase";
 import { UpdateNoteUseCase } from "#src/modules/notes/useCase/UpdateNoteUseCase";
 import { TAGS_MODULE_DEPENDENCIES, type TagsModuleDependencies } from "#src/modules/tags/index";
+import { purgeCampaignNotes } from "#src/modules/notes/purge/purgeCampaignNotes";
 
 export const NOTES_MODULE_DEPENDENCIES = "notes.module.dependencies";
 
@@ -132,6 +133,8 @@ async function registerNotesModule(app: FastifyInstance, container: AppContainer
 
   container.ports.eventBus.register(new PublishNoteChangesHandler(container.ports.realtime));
   container.dependencies.set<NotesModuleDependencies>(NOTES_MODULE_DEPENDENCIES, { service });
+
+  campaigns.purge.register({ module: "notes", purge: purgeCampaignNotes });
 
   app.register(async (notesApp) => {
     registerNotesRoutes(notesApp, {

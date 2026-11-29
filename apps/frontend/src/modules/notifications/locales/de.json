@@ -7,6 +7,11 @@
       "title": "Einladung zu „{campaign}“",
       "body": "{name} hat dir einen Platz am Spieltisch von „{campaign}“ freigehalten – als {role}. Die Würfel liegen bereit, jetzt fehlt nur noch deine Zusage.",
       "bodyUnknown": "Ein Platz am Spieltisch von „{campaign}“ ist für dich freigehalten – als {role}. Die Würfel liegen bereit, jetzt fehlt nur noch deine Zusage."
+    },
+    "campaignDeleted": {
+      "title": "„{campaign}“ wurde gelöscht",
+      "body": "{name} hat die Kampagne „{campaign}“ gelöscht. Sie ist nicht mehr spielbar.",
+      "bodyUnknown": "Die Kampagne „{campaign}“ wurde gelöscht. Sie ist nicht mehr spielbar."
     }
   },
   "letter": {

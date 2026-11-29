@@ -52,7 +52,9 @@
     "letterAlways": "Letter in the inbox: always",
     "kinds": {
       "campaignInvitation": "Campaign invitations",
-      "campaignInvitationHint": "When someone invites you to their table by your user tag. Invitations to your email address always come by email."
+      "campaignInvitationHint": "When someone invites you to their table by your user tag. Invitations to your email address always come by email.",
+      "campaignDeleted": "Deleted campaigns",
+      "campaignDeletedHint": "When a campaign you play in is deleted for good. The letter in your inbox always comes."
     },
     "channels": {
       "email": "Email",

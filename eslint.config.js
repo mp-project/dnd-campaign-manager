@@ -84,6 +84,14 @@ export default [
     },
   },
   {
+    // Deleting a campaign for good removes its history as well, so there is nothing to track
+    // (`CampaignPurge`, one `purge/` folder per module).
+    files: ["apps/backend/src/modules/*/purge/**/*.ts"],
+    rules: {
+      "no-restricted-syntax": "off",
+    },
+  },
+  {
     // Seed rows have no actor; they get their first version with the first change.
     files: ["apps/backend/src/modules/ruleset/defaults/ensureDefaultRulesets.ts"],
     rules: {

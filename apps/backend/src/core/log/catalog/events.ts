@@ -12,6 +12,17 @@ import { defineLogEvent } from "#core/log/events/definition";
 const id = z.string();
 const ids = z.array(z.string());
 
+/** A campaign deleted for good: with its history gone, this line is what remains of it. */
+const campaign = {
+  deleted: defineLogEvent({
+    type: "campaign.deleted",
+    category: "change",
+    subject: "campaign",
+    security: true,
+    schema: z.object({ id, members: z.number().int() }),
+  }),
+};
+
 const campaignInvitation = {
   created: defineLogEvent({
     type: "campaignInvitation.created",
@@ -294,6 +305,7 @@ const error = {
 
 export const LOG_EVENTS = {
   account,
+  campaign,
   campaignInvitation,
   contentShare,
   error,

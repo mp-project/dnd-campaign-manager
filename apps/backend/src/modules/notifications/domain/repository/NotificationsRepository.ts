@@ -26,6 +26,27 @@ export class NotificationsRepository {
     return row ?? null;
   }
 
+  /** Accounts holding letters about a campaign (they go when the campaign is deleted). */
+  async listRecipientsOfCampaign(db: AppDatabase, campaignId: string): Promise<string[]> {
+    const rows = await db
+      .selectDistinct({ userId: notifications.userId })
+      .from(notifications)
+      .where(eq(notifications.campaignId, campaignId));
+
+    return rows.map((row) => row.userId);
+  }
+
+  /** Marks the letter announced; null when it was already (or is gone). */
+  async claimAnnouncement(db: AppDatabase, notificationId: string): Promise<NotificationRow | null> {
+    const [row] = await db
+      .update(notifications)
+      .set({ announcedAt: new Date() })
+      .where(and(eq(notifications.id, notificationId), isNull(notifications.announcedAt)))
+      .returning();
+
+    return row ?? null;
+  }
+
   /** Newest first; one more than `limit`, so the caller knows whether there is a next page. */
   async listForUser(
     db: AppDatabase,

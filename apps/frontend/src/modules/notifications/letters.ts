@@ -29,6 +29,17 @@ export function useLetterText() {
           from: name || t("notifications.letter.fromQuestaria"),
         };
       }
+      case "CAMPAIGN_DELETED": {
+        const campaign = text(letter.params.campaignName);
+        const name = text(letter.params.deletedByName);
+        return {
+          title: t("notifications.letters.campaignDeleted.title", { campaign }),
+          body: name
+            ? t("notifications.letters.campaignDeleted.body", { name, campaign })
+            : t("notifications.letters.campaignDeleted.bodyUnknown", { campaign }),
+          from: t("notifications.letter.fromQuestaria"),
+        };
+      }
       default:
         return {
           title: t("notifications.letter.unknownTitle"),

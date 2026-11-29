@@ -48,6 +48,7 @@ import {
   FEATURES_MODULE_DEPENDENCIES,
   type FeaturesModuleDependencies,
 } from "#src/modules/features/index";
+import { purgeCampaignClasses } from "#src/modules/classes/purge/purgeCampaignClasses";
 
 export const CLASSES_MODULE_DEPENDENCIES = "classes.module.dependencies";
 
@@ -147,6 +148,8 @@ async function registerClassesModule(
       new GetClassSectionController(new GetClassSectionUseCase(reader, section)),
     ]),
   ) as Record<ClassSection, GetClassSectionController>;
+
+  campaigns.purge.register({ module: "classes", purge: purgeCampaignClasses });
 
   app.register(async (classesApp) => {
     registerClassesRoutes(classesApp, {

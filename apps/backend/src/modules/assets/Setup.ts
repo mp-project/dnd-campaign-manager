@@ -29,6 +29,7 @@ import { ListCatalogController } from "#src/modules/assets/http/controller/ListC
 import { UpdateAssetController } from "#src/modules/assets/http/controller/UpdateAssetController";
 import { DeleteAssetController } from "#src/modules/assets/http/controller/DeleteAssetController";
 import { RestoreAssetController } from "#src/modules/assets/http/controller/RestoreAssetController";
+import { purgeCampaignAssets } from "#src/modules/assets/purge/purgeCampaignAssets";
 
 export const ASSETS_MODULE_DEPENDENCIES = "assets.module.dependencies";
 
@@ -133,6 +134,8 @@ async function registerAssetsModule(
       listCatalog: listCatalogUseCase,
     },
   });
+
+  campaignsDependencies.purge.register({ module: "assets", purge: purgeCampaignAssets });
 
   app.register(async (assetsApp) => {
     registerAssetsRoutes(assetsApp, {

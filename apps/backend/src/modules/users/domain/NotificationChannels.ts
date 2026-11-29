@@ -5,7 +5,7 @@ import { z } from "zod";
  * in the app (which always comes). Only kinds that have a source today; more come with their
  * modules (sessions, system messages, marketplace).
  */
-export const NOTIFICATION_PREFERENCE_KINDS = ["campaignInvitation"] as const;
+export const NOTIFICATION_PREFERENCE_KINDS = ["campaignInvitation", "campaignDeleted"] as const;
 
 export type NotificationPreferenceKind = (typeof NOTIFICATION_PREFERENCE_KINDS)[number];
 
@@ -18,6 +18,8 @@ const ChannelsSchema = z.strictObject({
 
 export const NotificationChannelsSchema = z.strictObject({
   campaignInvitation: ChannelsSchema,
+  /** A campaign the account belonged to was deleted for good. */
+  campaignDeleted: ChannelsSchema,
 });
 
 export type NotificationChannels = z.infer<typeof NotificationChannelsSchema>;

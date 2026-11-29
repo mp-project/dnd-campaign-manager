@@ -9,6 +9,7 @@ export const CAMPAIGNS_PERMISSIONS = {
   read: "campaigns.read",
   update: "campaigns.update",
   archive: "campaigns.archive",
+  purge: "campaigns.purge",
   advanceTime: "campaigns.advanceTime",
   correctTime: "campaigns.correctTime",
 } as const;
@@ -20,6 +21,7 @@ export const CAMPAIGNS_USER_PERMISSION_KEYS = [
   CAMPAIGNS_PERMISSIONS.read,
   CAMPAIGNS_PERMISSIONS.update,
   CAMPAIGNS_PERMISSIONS.archive,
+  CAMPAIGNS_PERMISSIONS.purge,
   CAMPAIGNS_PERMISSIONS.advanceTime,
   CAMPAIGNS_PERMISSIONS.correctTime,
 ] as const;
@@ -45,6 +47,12 @@ export const campaignsPermissionDefinitions: readonly PermissionDefinition[] = [
     campaignRoles: CAMPAIGN_OWNER_ROLE,
     campaignRoleDenial: "notFound",
     description: "Archive campaigns in own scope",
+  },
+  {
+    key: CAMPAIGNS_PERMISSIONS.purge,
+    campaignRoles: CAMPAIGN_OWNER_ROLE,
+    campaignRoleDenial: "notFound",
+    description: "Delete own campaigns for good, with everything in them",
   },
   {
     key: CAMPAIGNS_PERMISSIONS.advanceTime,

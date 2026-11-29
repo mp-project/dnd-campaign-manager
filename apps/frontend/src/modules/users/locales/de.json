@@ -52,7 +52,9 @@
     "letterAlways": "Brief im Postfach: immer",
     "kinds": {
       "campaignInvitation": "Einladungen zu Kampagnen",
-      "campaignInvitationHint": "Wenn dich jemand über deinen Benutzer-Tag an einen Spieltisch einlädt. Einladungen an deine E-Mail-Adresse kommen immer per E-Mail."
+      "campaignInvitationHint": "Wenn dich jemand über deinen Benutzer-Tag an einen Spieltisch einlädt. Einladungen an deine E-Mail-Adresse kommen immer per E-Mail.",
+      "campaignDeleted": "Gelöschte Kampagnen",
+      "campaignDeletedHint": "Wenn eine Kampagne, in der du mitspielst, endgültig gelöscht wird. Den Brief im Postfach bekommst du immer."
     },
     "channels": {
       "email": "E-Mail",

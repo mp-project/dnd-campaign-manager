@@ -49,7 +49,7 @@ const CAMPAIGN = {
   archivedAt: null,
   rulesetId: "r1",
   role: "OWNER",
-  effectivePermissions: ["campaignSettings.update", "campaigns.archive"],
+  effectivePermissions: ["campaignSettings.update", "campaigns.archive", "campaigns.purge"],
 };
 const RULES = {
   houseRules: "Kritische Treffer **verdoppeln** die Würfel.",
@@ -115,6 +115,76 @@ describe("campaign settings", () => {
     await flushPromises();
     expect(server.calls.some((call) => call.method === "DELETE" && call.path === `/api/v1/campaigns/${CAMPAIGN_ID}`)).toBe(true);
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/dashboard"));
+  });
+
+  it("deletes the campaign for good only after its name was typed", async () => {
+    server.answers["GET /api/v1/ruleset"] = { status: 200, body: { data: [] } };
+    server.answers[`POST /api/v1/campaigns/${CAMPAIGN_ID}/purge`] = { status: 204 };
+    rememberCampaign(CAMPAIGN_ID);
+    const { wrapper, router } = await open(GeneralTab, `/k/${SEGMENT}/einstellungen/allgemein`);
+
+    expect(wrapper.text()).toContain("Gefahrenzone");
+    expect(wrapper.text()).toContain("lässt sich nicht wiederherstellen");
+    button("Kampagne endgültig löschen")!.click();
+    await flushPromises();
+
+    const dialog = document.body.querySelector<HTMLElement>("[role=dialog]")!;
+    const confirm = () =>
+      [...dialog.querySelectorAll<HTMLButtonElement>("button")].find((entry) => entry.textContent?.trim() === "Endgültig löschen")!;
+    const input = dialog.querySelector<HTMLInputElement>("input")!;
+
+    expect(dialog.textContent).toContain("nicht rückgängig");
+    expect(confirm().disabled).toBe(true);
+    input.value = "Die Schatten";
+    input.dispatchEvent(new Event("input"));
+    await flushPromises();
+    expect(confirm().disabled).toBe(true);
+
+    input.value = "Die Schatten von Elaria";
+    input.dispatchEvent(new Event("input"));
+    await flushPromises();
+    confirm().click();
+    await flushPromises();
+
+    expect(server.calls.find((call) => call.method === "POST")).toMatchObject({
+      path: `/api/v1/campaigns/${CAMPAIGN_ID}/purge`,
+      body: { confirmName: "Die Schatten von Elaria" },
+    });
+    expect(lastCampaignId.value).toBeNull();
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/dashboard"));
+  });
+
+  it("explains a refused name when the campaign was renamed meanwhile", async () => {
+    server.answers["GET /api/v1/ruleset"] = { status: 200, body: { data: [] } };
+    server.answers[`POST /api/v1/campaigns/${CAMPAIGN_ID}/purge`] = {
+      status: 400,
+      body: { error: { code: "VALIDATION_ERROR", message: "-", details: { reason: "confirmName" } } },
+    };
+    await open(GeneralTab, `/k/${SEGMENT}/einstellungen/allgemein`);
+
+    button("Kampagne endgültig löschen")!.click();
+    await flushPromises();
+    const dialog = document.body.querySelector<HTMLElement>("[role=dialog]")!;
+    const input = dialog.querySelector<HTMLInputElement>("input")!;
+    input.value = "Die Schatten von Elaria";
+    input.dispatchEvent(new Event("input"));
+    await flushPromises();
+    [...dialog.querySelectorAll<HTMLButtonElement>("button")].find((entry) => entry.textContent?.trim() === "Endgültig löschen")!.click();
+    await flushPromises();
+
+    expect(dialog.textContent).toContain("Die Kampagne wurde inzwischen umbenannt.");
+    expect(input.value).toBe("");
+  });
+
+  it("shows no danger zone without the right to delete", async () => {
+    server.answers["GET /api/v1/ruleset"] = { status: 200, body: { data: [] } };
+    const { wrapper } = await open(GeneralTab, `/k/${SEGMENT}/einstellungen/allgemein`, {
+      ...CAMPAIGN,
+      role: "EDITOR",
+      effectivePermissions: ["campaignSettings.update"],
+    });
+
+    expect(wrapper.text()).not.toContain("Gefahrenzone");
   });
 
   it("writes the table rules part by part, one entry per line", async () => {
@@ -190,5 +260,18 @@ describe("campaign settings", () => {
     button("Wiederherstellen")!.click();
     await flushPromises();
     expect(server.calls.some((call) => call.method === "POST" && call.path === `/api/v1/campaigns/${CAMPAIGN_ID}/restore`)).toBe(true);
+  });
+
+  it("offers the game master to delete an archived campaign for good", async () => {
+    server.answers["GET /api/v1/campaigns?archived=true&limit=100"] = {
+      status: 200,
+      body: { data: [{ ...CAMPAIGN, archivedAt: "2026-11-28T10:00:00.000Z" }], pageInfo: { limit: 100, nextCursor: null } },
+    };
+    await open(ArchivedCampaignsCard, "/dashboard");
+
+    button("Endgültig löschen")!.click();
+    await flushPromises();
+
+    expect(document.body.querySelector("[role=dialog]")?.textContent).toContain("„Die Schatten von Elaria“ wird mit allen Inhalten");
   });
 });

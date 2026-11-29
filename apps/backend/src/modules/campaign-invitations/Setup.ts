@@ -40,6 +40,7 @@ import {
   USERS_MODULE_DEPENDENCIES,
   type UsersModuleDependencies,
 } from "#src/modules/users/index";
+import { purgeCampaignInvitations } from "#src/modules/campaign-invitations/purge/purgeCampaignInvitations";
 
 export const CAMPAIGN_INVITATIONS_MODULE_DEPENDENCIES = "campaignInvitations.module.dependencies";
 
@@ -105,6 +106,8 @@ async function registerCampaignInvitationsModule(
     CAMPAIGN_INVITATIONS_MODULE_DEPENDENCIES,
     { repository, service },
   );
+
+  campaignsDependencies.purge.register({ module: "campaign-invitations", purge: purgeCampaignInvitations });
 
   app.register(async (campaignInvitationsApp) => {
     registerCampaignInvitationsRoutes(campaignInvitationsApp, {

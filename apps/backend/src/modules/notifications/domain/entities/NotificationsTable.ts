@@ -8,7 +8,7 @@ import { users } from "../../../users/domain/entities/UsersTable.js";
  * What a letter is about. Only kinds with a source today; system messages, marketplace and session
  * invitations come with their modules.
  */
-export const notificationKinds = ["CAMPAIGN_INVITATION"] as const;
+export const notificationKinds = ["CAMPAIGN_INVITATION", "CAMPAIGN_DELETED"] as const;
 
 export const notificationKindEnum = pgEnum("notification_kind", notificationKinds);
 
@@ -37,6 +37,11 @@ export const notifications = pgTable(
     sourceEventId: uuid("source_event_id").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     readAt: timestamp("read_at", { withTimezone: true }),
+    /**
+     * When a letter written inside another action (`writeLetters`) was announced (realtime, push,
+     * mail) by its durable handler; claimed once, so a repeated job sends nothing twice.
+     */
+    announcedAt: timestamp("announced_at", { withTimezone: true }),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
   },
   (table) => [

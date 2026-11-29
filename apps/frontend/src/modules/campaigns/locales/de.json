@@ -72,6 +72,14 @@
     "since": "Archiviert am {date}",
     "restore": "Wiederherstellen"
   },
+  "purge": {
+    "short": "Endgültig löschen",
+    "action": "Endgültig löschen",
+    "confirmTitle": "Kampagne endgültig löschen?",
+    "warning": "„{campaign}“ wird mit allen Inhalten, Dateien, Mitgliedschaften, Einladungen und dem Verlauf gelöscht. Alle Mitglieder verlieren sofort den Zugang und werden per Brief benachrichtigt. Das lässt sich nicht rückgängig machen.",
+    "typeName": "Gib zur Bestätigung den Namen der Kampagne ein: {campaign}",
+    "renamed": "Die Kampagne wurde inzwischen umbenannt. Gib bitte den aktuellen Namen ein."
+  },
   "search": {
     "create": "Kampagne erstellen",
     "createKeywords": "neu anlegen Runde"

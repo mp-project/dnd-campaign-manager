@@ -263,6 +263,10 @@ export class HistoryService implements HistoryPort {
     );
   }
 
+  deleteCampaignHistory(tx: AppDatabase, campaignId: string): Promise<void> {
+    return this.repository.deleteCampaignHistory(tx, campaignId);
+  }
+
   async listFieldChanges(
     context: RequestContext,
     params: ListFieldChangesParams,

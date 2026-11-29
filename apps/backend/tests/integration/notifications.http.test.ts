@@ -167,10 +167,14 @@ describe("letters over HTTP", () => {
 
   it("leaves out mail and push the account switched off, but never the letter", async () => {
     const settings = await chooseSettings(PLAYER, {
-      notificationChannels: { campaignInvitation: { email: false, push: false } },
+      notificationChannels: {
+        campaignInvitation: { email: false, push: false },
+        campaignDeleted: { email: true, push: true },
+      },
     });
     expect(settings.json().settings.notificationChannels).toEqual({
       campaignInvitation: { email: false, push: false },
+      campaignDeleted: { email: true, push: true },
     });
 
     expect((await invite({ userTag: PLAYER_TAG, role: "PLAYER" })).statusCode).toBe(201);

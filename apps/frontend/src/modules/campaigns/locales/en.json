@@ -72,6 +72,14 @@
     "since": "Archived on {date}",
     "restore": "Restore"
   },
+  "purge": {
+    "short": "Delete for good",
+    "action": "Delete for good",
+    "confirmTitle": "Delete campaign for good?",
+    "warning": "“{campaign}” is deleted with all its content, files, memberships, invitations and history. Every member loses access at once and is told by letter. This cannot be undone.",
+    "typeName": "To confirm, type the campaign's name: {campaign}",
+    "renamed": "The campaign was renamed in the meantime. Please type its current name."
+  },
   "search": {
     "create": "Create campaign",
     "createKeywords": "new start group"

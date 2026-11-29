@@ -351,6 +351,13 @@
       "when": 1795886124544,
       "tag": "0049_drop_note_type",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1795975710120,
+      "tag": "0050_notification_campaign_deleted",
+      "breakpoints": true
     }
   ]
 }

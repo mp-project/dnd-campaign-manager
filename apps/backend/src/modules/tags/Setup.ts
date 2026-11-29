@@ -26,6 +26,7 @@ import { ListAssetTagsUseCase } from "#src/modules/tags/useCase/ListAssetTagsUse
 import { ListTagsUseCase } from "#src/modules/tags/useCase/ListTagsUseCase";
 import { ReplaceAssetTagsUseCase } from "#src/modules/tags/useCase/ReplaceAssetTagsUseCase";
 import { UpdateTagUseCase } from "#src/modules/tags/useCase/UpdateTagUseCase";
+import { purgeCampaignTags } from "#src/modules/tags/purge/purgeCampaignTags";
 
 export const TAGS_MODULE_DEPENDENCIES = "tags.module.dependencies";
 
@@ -80,6 +81,8 @@ async function registerTagsModule(
   history.register(service.trackedTag);
 
   container.dependencies.set<TagsModuleDependencies>(TAGS_MODULE_DEPENDENCIES, { service });
+
+  campaignsDependencies.purge.register({ module: "tags", purge: purgeCampaignTags });
 
   app.register(async (tagsApp) => {
     registerTagsRoutes(tagsApp, {

@@ -32,6 +32,12 @@ const KINDS: ReadonlyArray<{ kind: Kind; icon: IconName; label: MessageKey; desc
     label: "users.notifications.kinds.campaignInvitation",
     description: "users.notifications.kinds.campaignInvitationHint",
   },
+  {
+    kind: "campaignDeleted",
+    icon: "aktion-loeschen",
+    label: "users.notifications.kinds.campaignDeleted",
+    description: "users.notifications.kinds.campaignDeletedHint",
+  },
 ];
 const CHANNELS: ReadonlyArray<{ channel: Channel; label: MessageKey }> = [
   { channel: "email", label: "users.notifications.channels.email" },
@@ -42,7 +48,10 @@ const { t } = useAppI18n();
 const queryClient = useQueryClient();
 const me = useMe();
 
-const form = reactive<NotificationChannels>({ campaignInvitation: { email: true, push: true } });
+const form = reactive<NotificationChannels>({
+  campaignInvitation: { email: true, push: true },
+  campaignDeleted: { email: true, push: true },
+});
 const saved = ref(false);
 const failure = ref("");
 const busy = ref(false);

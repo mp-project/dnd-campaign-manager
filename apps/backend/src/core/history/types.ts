@@ -370,4 +370,6 @@ export type HistoryPort = {
     params: ListFieldChangesParams,
   ): Promise<FieldChangePage>;
   getVersion(context: RequestContext, params: GetEntityVersionParams): Promise<EntityVersionView>;
+  /** Deletes the whole history of a campaign that is deleted for good, inside that transaction. */
+  deleteCampaignHistory(tx: AppDatabase, campaignId: string): Promise<void>;
 };

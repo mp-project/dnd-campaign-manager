@@ -7,6 +7,11 @@
       "title": "Invitation to “{campaign}”",
       "body": "{name} has saved you a seat at the table of “{campaign}” – as {role}. The dice are ready; all that's missing is your answer.",
       "bodyUnknown": "A seat at the table of “{campaign}” is saved for you – as {role}. The dice are ready; all that's missing is your answer."
+    },
+    "campaignDeleted": {
+      "title": "“{campaign}” was deleted",
+      "body": "{name} has deleted the campaign “{campaign}”. It can no longer be played.",
+      "bodyUnknown": "The campaign “{campaign}” was deleted. It can no longer be played."
     }
   },
   "letter": {

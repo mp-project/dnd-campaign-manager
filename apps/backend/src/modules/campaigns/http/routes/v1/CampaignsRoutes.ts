@@ -7,6 +7,7 @@ import { CreateCampaignSchema } from "#src/modules/campaigns/domain/dto/CreateCa
 import { UpdateCampaignSchema } from "#src/modules/campaigns/domain/dto/UpdateCampaignDto";
 import { AdvanceCampaignTimeSchema } from "#src/modules/campaigns/domain/dto/AdvanceCampaignTimeDto";
 import { CorrectCampaignTimeSchema } from "#src/modules/campaigns/domain/dto/CorrectCampaignTimeDto";
+import { PurgeCampaignSchema } from "#src/modules/campaigns/domain/dto/PurgeCampaignDto";
 import {
   RequestCampaignListQuerySchema,
   RequestCampaignParamsSchema,
@@ -23,6 +24,7 @@ import { CreateCampaignController } from "#src/modules/campaigns/http/controller
 import { UpdateCampaignController } from "#src/modules/campaigns/http/controller/UpdateCampaignController";
 import { DeleteCampaignController } from "#src/modules/campaigns/http/controller/DeleteCampaignController";
 import { RestoreCampaignController } from "#src/modules/campaigns/http/controller/RestoreCampaignController";
+import { PurgeCampaignController } from "#src/modules/campaigns/http/controller/PurgeCampaignController";
 import { AdvanceCampaignTimeController } from "#src/modules/campaigns/http/controller/AdvanceCampaignTimeController";
 import { CorrectCampaignTimeController } from "#src/modules/campaigns/http/controller/CorrectCampaignTimeController";
 
@@ -33,6 +35,7 @@ export type CampaignsRouteControllers = {
   updateCampaignController: UpdateCampaignController;
   deleteCampaignController: DeleteCampaignController;
   restoreCampaignController: RestoreCampaignController;
+  purgeCampaignController: PurgeCampaignController;
   advanceCampaignTimeController: AdvanceCampaignTimeController;
   correctCampaignTimeController: CorrectCampaignTimeController;
 };
@@ -188,6 +191,33 @@ export function registerCampaignsRoutes(
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.restoreCampaignController.handle(request)),
+  );
+
+  app.post(
+    "/campaigns/:campaignId/purge",
+    {
+      config: {
+        permission: { key: CAMPAIGNS_PERMISSIONS.purge },
+      },
+      schema: {
+        tags,
+        operationId: "purgeCampaign",
+        description:
+          "Deletes the campaign for good, archived or not, with all its content, files and history. " +
+          "`confirmName` must be the campaign's current name (else 400 with `details.reason` `confirmName`).",
+        security,
+        params: RequestCampaignParamsSchema,
+        body: PurgeCampaignSchema,
+        response: {
+          204: z.null(),
+          400: errorResponseDto,
+          401: errorResponseDto,
+          403: errorResponseDto,
+          404: errorResponseDto,
+        },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.purgeCampaignController.handle(request)),
   );
 
   app.post(

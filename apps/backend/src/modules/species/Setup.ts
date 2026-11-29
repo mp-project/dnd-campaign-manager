@@ -72,6 +72,7 @@ import { UpdateSpeciesUseCase } from "#src/modules/species/useCase/UpdateSpecies
 import { UpdateSpeciesVariantUseCase } from "#src/modules/species/useCase/UpdateSpeciesVariantUseCase";
 import { ValidateSpeciesUseCase } from "#src/modules/species/useCase/ValidateSpeciesUseCase";
 import { ValidateSpeciesVariantUseCase } from "#src/modules/species/useCase/ValidateSpeciesVariantUseCase";
+import { purgeCampaignSpecies } from "#src/modules/species/purge/purgeCampaignSpecies";
 
 export const SPECIES_MODULE_DEPENDENCIES = "species.module.dependencies";
 
@@ -167,6 +168,8 @@ async function registerSpeciesModule(app: FastifyInstance, container: AppContain
 
   const listing = new SpeciesListing(service, assetsService);
   const reader = new SpeciesReader(service, variants, assetsService);
+
+  campaigns.purge.register({ module: "species", purge: purgeCampaignSpecies });
 
   app.register(async (speciesApp) => {
     registerSpeciesRoutes(speciesApp, {

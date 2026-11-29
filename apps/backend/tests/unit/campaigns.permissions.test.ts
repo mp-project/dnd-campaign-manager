@@ -9,6 +9,7 @@ describe("campaigns permission definitions", () => {
       "campaigns.read",
       "campaigns.update",
       "campaigns.archive",
+      "campaigns.purge",
       "campaigns.advanceTime",
       "campaigns.correctTime",
     ]);

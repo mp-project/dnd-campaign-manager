@@ -26,13 +26,15 @@ const server = vi.hoisted(() => {
 
 import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { createPinia } from "pinia";
-import type { Component } from "vue";
+import { type Component, defineComponent, h } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 
 import { frontendModules } from "@/app/modules";
 import { buildRoutes } from "@/app/router";
 import { meKey } from "@/core/api/queryClient";
+import type { Letter } from "@/modules/notifications/api";
 import LetterStack from "@/modules/notifications/components/LetterStack.vue";
+import { useLetterText } from "@/modules/notifications/letters";
 import InboxView from "@/modules/notifications/views/InboxView.vue";
 import NotificationsTab from "@/modules/users/views/NotificationsTab.vue";
 
@@ -65,7 +67,7 @@ const ME = {
     reducedMotion: false,
     fontScale: 100,
     sidebarCollapsed: false,
-    notificationChannels: { campaignInvitation: { email: true, push: true } },
+    notificationChannels: { campaignInvitation: { email: true, push: true }, campaignDeleted: { email: true, push: true } },
   },
 };
 
@@ -194,6 +196,32 @@ describe("letters", () => {
     wrapper.unmount();
   });
 
+  it("tells former members who deleted their campaign", async () => {
+    let text: ReturnType<ReturnType<typeof useLetterText>> | undefined;
+    const Probe = defineComponent({
+      setup() {
+        const textOf = useLetterText();
+        text = textOf({
+          ...LETTER,
+          kind: "CAMPAIGN_DELETED",
+          campaignId: null,
+          subjectId: null,
+          messageKey: "notifications.letters.campaignDeleted",
+          params: { campaignName: "Die Schatten von Elaria", deletedByName: "Mira Falkenstein" },
+        } as Letter);
+        return () => h("div");
+      },
+    });
+    const { wrapper } = await mountWithApp(Probe);
+
+    expect(text).toEqual({
+      title: "„Die Schatten von Elaria“ wurde gelöscht",
+      body: "Mira Falkenstein hat die Kampagne „Die Schatten von Elaria“ gelöscht. Sie ist nicht mehr spielbar.",
+      from: "Questaria",
+    });
+    wrapper.unmount();
+  });
+
   it("saves the channels per kind as a whole and keeps the letter always on", async () => {
     server.answers["PATCH /api/v1/me/settings"] = { status: 200, body: ME };
 
@@ -207,7 +235,10 @@ describe("letters", () => {
     await flushPromises();
 
     expect(server.calls.find((call) => call.method === "PATCH")?.body).toEqual({
-      notificationChannels: { campaignInvitation: { email: false, push: true } },
+      notificationChannels: {
+        campaignInvitation: { email: false, push: true },
+        campaignDeleted: { email: true, push: true },
+      },
     });
     expect(wrapper.text()).toContain("Deine Benachrichtigungen sind gespeichert.");
     wrapper.unmount();

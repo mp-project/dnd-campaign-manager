@@ -39,6 +39,12 @@
     "confirmText": "„{campaign}“ verschwindet aus den Listen aller Mitglieder und lässt sich bis zur Wiederherstellung nicht mehr ändern.",
     "readOnly": "Diese Kampagne ist archiviert und lässt sich nicht ändern. Im Dashboard holst du sie zurück."
   },
+  "danger": {
+    "title": "Gefahrenzone",
+    "intro": "Endgültiges Löschen entfernt die Kampagne mit allen Inhalten, Dateien, Mitgliedschaften und dem Verlauf, auch wenn sie archiviert ist.",
+    "irreversible": "Eine gelöschte Kampagne lässt sich nicht wiederherstellen.",
+    "action": "Kampagne endgültig löschen"
+  },
   "tableRules": {
     "title": "Tischregeln",
     "subtitle": "Hausregeln, Grenzen und Sicherheitswerkzeuge eurer Runde",

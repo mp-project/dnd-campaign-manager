@@ -57,6 +57,7 @@ import { RestoreSubclassUseCase } from "#src/modules/subclasses/useCase/RestoreS
 import { SubclassReader } from "#src/modules/subclasses/useCase/SubclassReader";
 import { UpdateSubclassUseCase } from "#src/modules/subclasses/useCase/UpdateSubclassUseCase";
 import { ValidateSubclassUseCase } from "#src/modules/subclasses/useCase/ValidateSubclassUseCase";
+import { purgeCampaignSubclasses } from "#src/modules/subclasses/purge/purgeCampaignSubclasses";
 
 export const SUBCLASSES_MODULE_DEPENDENCIES = "subclasses.module.dependencies";
 
@@ -166,6 +167,8 @@ async function registerSubclassesModule(
       new GetSubclassSectionController(new GetSubclassSectionUseCase(reader, section)),
     ]),
   ) as Record<SubclassSection, GetSubclassSectionController>;
+
+  campaigns.purge.register({ module: "subclasses", purge: purgeCampaignSubclasses });
 
   app.register(async (subclassesApp) => {
     registerSubclassesRoutes(subclassesApp, {

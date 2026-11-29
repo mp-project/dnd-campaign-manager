@@ -33,6 +33,7 @@ import { SEARCH_CONTENT_KINDS, SEARCH_ENTRIES, searchContentKindsOf, searchEntri
 import { SHELL_PARTS, shellPartsOf } from "./core/ui/shellParts";
 import { installAnalytics } from "./core/telemetry/analytics";
 import { installFaro } from "./core/telemetry/faro";
+import { installPostHog } from "./core/telemetry/posthog";
 import { installSentry } from "./core/telemetry/sentry";
 
 const app = createApp(App);
@@ -53,7 +54,8 @@ watchCampaignAccess(router, queryClient);
 // Live updates once a page of the app is open; Socket.IO loads only then.
 startRealtime({ router, queryClient, handlers: realtimeHandlersOf(frontendModules) });
 installFaro(router, queryClient);
-installAnalytics(router);
+const postHog = installPostHog(queryClient);
+installAnalytics(router, postHog ? [postHog] : []);
 
 const pinia = createPinia();
 app.use(pinia);

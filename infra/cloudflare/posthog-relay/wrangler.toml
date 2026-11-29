@@ -1,0 +1,15 @@
+# Cloudflare Worker that relays PostHog under www.questaria.de/links/* (see worker.js).
+# Set up in the Cloudflare dashboard (Workers & Pages → questaria-post); after a change to
+# worker.js paste it there ("Edit code" → Deploy), or `npx wrangler login` once and
+# `npx wrangler deploy --config infra/cloudflare/posthog-relay/wrangler.toml`, which deploys to the
+# same worker with this route and workers.dev switched off.
+name = "questaria-post"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+# Only reachable through the route on the site, not under *.workers.dev.
+workers_dev = false
+preview_urls = false
+
+routes = [
+  { pattern = "www.questaria.de/links/*", zone_name = "questaria.de" },
+]

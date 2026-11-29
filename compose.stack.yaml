@@ -258,6 +258,8 @@ services:
         # Consent banner (public id) and Grafana Faro, which starts only after consent.
         VITE_COOKIEBOT_ID: ${VITE_COOKIEBOT_ID:-}
         VITE_GTM_ID: ${VITE_GTM_ID:-}
+        VITE_POSTHOG_KEY: ${VITE_POSTHOG_KEY:-}
+        VITE_POSTHOG_HOST: ${VITE_POSTHOG_HOST:-}
         VITE_FARO_URL: ${VITE_FARO_URL:-}
         VITE_LOG_REMOTE_LEVEL: ${VITE_LOG_REMOTE_LEVEL:-info}
         # Errors always; Session Replay only after consent.

@@ -1,0 +1,60 @@
+import type { CaptureResult } from "posthog-js";
+import { describe, expect, it } from "vitest";
+
+import type { PageContext } from "@/core/telemetry/analytics";
+import { scrubEvent } from "@/core/telemetry/posthogClient";
+
+const SHORT_ID = "7xKXtg2CW87d97TXJSDpbD";
+
+const appPage: PageContext = {
+  page_location: `https://app.example.de/k/${SHORT_ID}`,
+  page_referrer: undefined,
+  page_title: "campaign-overview",
+  page_path: `/k/${SHORT_ID}`,
+  page_name: "campaign-overview",
+  page_type: "app",
+  language: "de",
+};
+
+describe("PostHog privacy", () => {
+  function result(properties: Record<string, unknown>, event = "$autocapture"): CaptureResult {
+    return { uuid: "1", event, properties } as CaptureResult;
+  }
+
+  it("scrubs every address and keeps only the app's title of the page", () => {
+    const scrubbed = scrubEvent(
+      result({
+        $current_url: `https://app.example.de/k/${SHORT_ID}-die-schatten-von-elaria?tab=notes#top`,
+        $referrer: "https://app.example.de/login?redirect=/k/x",
+        $pathname: `/k/${SHORT_ID}-die-schatten-von-elaria`,
+        title: "Die Schatten von Elaria",
+        $heatmap_data: { [`https://app.example.de/k/${SHORT_ID}-elaria?a=1`]: [{ x: 1 }] },
+      }, "$pageleave"),
+      appPage,
+    );
+
+    expect(scrubbed?.properties).toEqual({
+      $current_url: `https://app.example.de/k/${SHORT_ID}`,
+      $referrer: "https://app.example.de/login",
+      $pathname: `/k/${SHORT_ID}`,
+      title: "campaign-overview",
+      $heatmap_data: { [`https://app.example.de/k/${SHORT_ID}`]: [{ x: 1 }] },
+    });
+  });
+
+  it("drops the title before the first page is known and scrubs person properties", () => {
+    const scrubbed = scrubEvent(
+      { ...result({ title: "Elaria" }), $set_once: { $initial_current_url: "https://app.example.de/x?token=1" } },
+      null,
+    );
+
+    expect(scrubbed?.properties).toEqual({});
+    expect(scrubbed?.$set_once).toEqual({ $initial_current_url: "https://app.example.de/x" });
+  });
+
+  it("leaves replay snapshots to the recorder's masking", () => {
+    const snapshot = result({ $snapshot_data: [{ href: "/k/x?y=1" }] }, "$snapshot");
+
+    expect(scrubEvent(snapshot, appPage)).toBe(snapshot);
+  });
+});

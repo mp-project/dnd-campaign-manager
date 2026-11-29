@@ -3,7 +3,19 @@ import { fileURLToPath, URL } from "node:url";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import vue from "@vitejs/plugin-vue";
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type ProxyOptions } from "vite";
+
+/** One route of the PostHog relay in development: drops `/links` and the app's cookies. */
+function posthogRelay(target: string): ProxyOptions {
+  return {
+    target,
+    changeOrigin: true,
+    rewrite: (path) => path.replace(/^\/links/, ""),
+    configure: (proxy) => {
+      proxy.on("proxyReq", (request) => request.removeHeader("cookie"));
+    },
+  };
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
@@ -81,6 +93,11 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           ws: true,
         },
+        // PostHog like the Cloudflare Worker in production (infra/cloudflare/posthog-relay): scripts
+        // from the asset host, the rest to ingestion, without the app's cookies.
+        "/links/static": posthogRelay("https://eu-assets.i.posthog.com"),
+        "/links/array": posthogRelay("https://eu-assets.i.posthog.com"),
+        "/links": posthogRelay("https://eu.i.posthog.com"),
       },
     },
     build: {

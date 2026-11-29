@@ -16,6 +16,10 @@ interface ImportMetaEnv {
   readonly VITE_DEV_CONSENT?: string;
   /** Google Tag Manager container (`GTM-…`) for Google Analytics; loads only with the consent for statistics. */
   readonly VITE_GTM_ID?: string;
+  /** PostHog project API key (`phc_…`, public); loads only with the consent for statistics. */
+  readonly VITE_POSTHOG_KEY?: string;
+  /** PostHog ingestion host; empty = EU cloud (`https://eu.i.posthog.com`). */
+  readonly VITE_POSTHOG_HOST?: string;
   /** Grafana Faro collector address; empty = no frontend observability. */
   readonly VITE_FARO_URL?: string;
   /** Lowest level of the app's log lines sent to Faro: debug, info, warn, error. */

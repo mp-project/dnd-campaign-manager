@@ -11,16 +11,11 @@ import {
 
 export type Roles = SystemRole;
 
-const SYS_ADMIN_EXCLUDED_PERMISSIONS = new Set<Permission>(["users.manageRole"]);
-
-export const SYS_ADMIN_COMMON_PERMISSIONS: readonly Permission[] = ALL_PERMISSIONS.filter(
-  (permission) => !SYS_ADMIN_EXCLUDED_PERMISSIONS.has(permission),
-);
-
 export const ROLES: Record<Roles, readonly Permission[]> = {
   [SYSTEM_ROLE.SYSTEM]: [...ALL_PERMISSIONS],
   [SYSTEM_ROLE.SYSTEM_MAINTAINER]: [...ALL_PERMISSIONS],
-  [SYSTEM_ROLE.ADMIN]: [...SYS_ADMIN_COMMON_PERMISSIONS],
+  // Changing system roles is guarded in UsersService (assertActorCanManageTarget), not by a key.
+  [SYSTEM_ROLE.ADMIN]: [...ALL_PERMISSIONS],
   [SYSTEM_ROLE.USER]: [...APPLICATION_USER_PERMISSIONS],
 };
 

@@ -81,15 +81,6 @@ import {
   USERS_SELF_SERVICE_PERMISSION_KEYS,
 } from "#src/modules/users/permissions/UsersPermissions";
 
-export const CORE_PERMISSION_KEYS = [
-  "campaign.crud",
-  "campaign.special",
-  "campaign.readShared",
-  "character.createOwn",
-  "character.readOwn",
-  "character.updateOwn",
-] as const;
-
 export const APPLICATION_USER_PERMISSIONS: readonly Permission[] = [
   ...USERS_SELF_SERVICE_PERMISSION_KEYS,
   USERS_PERMISSIONS.read,
@@ -117,7 +108,6 @@ export const APPLICATION_USER_PERMISSIONS: readonly Permission[] = [
 ];
 
 export const ALL_PERMISSIONS = [
-  ...CORE_PERMISSION_KEYS,
   ...CAMPAIGNS_PERMISSION_KEYS,
   ...CAMPAIGN_MEMBERSHIP_PERMISSION_KEYS,
   ...CAMPAIGN_INVITATION_PERMISSION_KEYS,

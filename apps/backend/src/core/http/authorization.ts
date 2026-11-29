@@ -91,7 +91,6 @@ export function registerAuthorizationPlugin(
       permissionService.require(
         permissionConfig.key,
         context,
-        undefined,
         permissionConfig.hideAsNotFoundForPlayers === undefined
           ? {}
           : { hideAsNotFoundForPlayers: permissionConfig.hideAsNotFoundForPlayers },

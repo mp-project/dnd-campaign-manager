@@ -1,13 +1,8 @@
 import {
   ALL_PERMISSIONS,
   APPLICATION_USER_PERMISSIONS,
-  CORE_PERMISSION_KEYS,
 } from "#src/modules/auth/permissions/permissions";
-import {
-  ROLE_PERMISSIONS,
-  SYS_ADMIN_COMMON_PERMISSIONS,
-} from "#src/modules/auth/permissions/roles";
-import { defaultPermissionDefinitions } from "#core/permissions/service";
+import { ROLE_PERMISSIONS } from "#src/modules/auth/permissions/roles";
 
 describe("auth role permission assignments", () => {
   it("uses only known permissions in role assignments", () => {
@@ -36,7 +31,6 @@ describe("auth role permission assignments", () => {
       expect.arrayContaining([
         "users.update",
         "users.delete",
-        "users.manageRole",
         "rulesets.create",
         "rulesets.update",
         "rulesets.delete",
@@ -49,23 +43,9 @@ describe("auth role permission assignments", () => {
     );
   });
 
-  it("keeps users.manageRole reserved for system maintainer and system", () => {
-    expect(ROLE_PERMISSIONS.SYSTEM).toContain("users.manageRole");
-    expect(ROLE_PERMISSIONS.SYSTEM_MAINTAINER).toContain("users.manageRole");
-    expect(ROLE_PERMISSIONS.ADMIN).not.toContain("users.manageRole");
-    expect(ROLE_PERMISSIONS.USER).not.toContain("users.manageRole");
-  });
-
-  it("keeps curated core permission keys in sync with core definitions", () => {
-    expect(new Set(CORE_PERMISSION_KEYS)).toEqual(
-      new Set(defaultPermissionDefinitions.map((definition) => definition.key)),
-    );
-  });
-
-  it("keeps common sys-admin permissions centralized", () => {
-    expect(SYS_ADMIN_COMMON_PERMISSIONS).toContain("users.read");
-    expect(SYS_ADMIN_COMMON_PERMISSIONS).toContain("users.update");
-    expect(SYS_ADMIN_COMMON_PERMISSIONS).toContain("users.delete");
-    expect(SYS_ADMIN_COMMON_PERMISSIONS).not.toContain("users.manageRole");
+  it("gives administrators and maintainers every permission", () => {
+    expect(new Set(ROLE_PERMISSIONS.ADMIN)).toEqual(new Set(ALL_PERMISSIONS));
+    expect(new Set(ROLE_PERMISSIONS.SYSTEM_MAINTAINER)).toEqual(new Set(ALL_PERMISSIONS));
+    expect(new Set(ROLE_PERMISSIONS.SYSTEM)).toEqual(new Set(ALL_PERMISSIONS));
   });
 });

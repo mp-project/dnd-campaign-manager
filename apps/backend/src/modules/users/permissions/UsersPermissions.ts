@@ -6,7 +6,6 @@ export const USERS_PERMISSIONS = {
   read: "users.read",
   update: "users.update",
   delete: "users.delete",
-  manageRole: "users.manageRole",
 } as const;
 
 export const USERS_PERMISSION_KEYS = Object.values(USERS_PERMISSIONS);
@@ -21,8 +20,6 @@ export const USERS_ADMIN_PERMISSION_KEYS = [
   USERS_PERMISSIONS.update,
   USERS_PERMISSIONS.delete,
 ] as const;
-
-export const USERS_SYSTEM_MAINTAINER_PERMISSION_KEYS = [USERS_PERMISSIONS.manageRole] as const;
 
 export const usersPermissionDefinitions: readonly PermissionDefinition[] = [
   {
@@ -44,9 +41,5 @@ export const usersPermissionDefinitions: readonly PermissionDefinition[] = [
   {
     key: USERS_PERMISSIONS.delete,
     description: "Delete users as administrator",
-  },
-  {
-    key: USERS_PERMISSIONS.manageRole,
-    description: "Change user system roles",
   },
 ];

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { computed, nextTick, ref } from "vue";
+import { computed, defineComponent, h, nextTick, ref } from "vue";
 
 import type { Editor } from "@tiptap/vue-3";
 import { flushPromises } from "@vue/test-utils";
@@ -8,6 +8,8 @@ import LinkPicker from "@/components/editor/LinkPicker.vue";
 import MentionPicker from "@/components/editor/MentionPicker.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
 import RichTextField from "@/components/editor/RichTextField.vue";
+import ValueEditor from "@/components/base/ValueEditor.vue";
+import { normalizeLinkAddress } from "@/components/editor/linkAddress";
 
 import { mountWithApp } from "../helpers/mount";
 
@@ -175,6 +177,94 @@ describe("rich text editor", () => {
     expect(wrapper.emitted("update:modelValue")?.at(-1)?.[0]).toContain("Hallo @[Mara](user:u1)");
     expect(document.body.querySelector('[role="listbox"]')).toBeNull();
     wrapper.unmount();
+  });
+});
+
+describe("links in the rich text editor", () => {
+  const markdown = ref("");
+  const Page = defineComponent({
+    setup: () => () => [
+      h(RichTextEditor, { modelValue: markdown.value, "onUpdate:modelValue": (value: string) => (markdown.value = value) }),
+      h(ValueEditor),
+    ],
+  });
+  const linkButton = () => document.body.querySelector<HTMLButtonElement>('[role="toolbar"] button[aria-label="Link"]')!;
+  const dialog = () => document.body.querySelector<HTMLElement>('[role="dialog"]');
+  const inputs = () => [...dialog()!.querySelectorAll<HTMLInputElement>("input")];
+  const apply = () => [...dialog()!.querySelectorAll("button")].find((entry) => entry.textContent?.trim() === "Übernehmen")!;
+  const type = async (input: HTMLInputElement, value: string) => {
+    input.value = value;
+    input.dispatchEvent(new Event("input"));
+    await flushPromises();
+  };
+  async function open(start: string) {
+    markdown.value = start;
+    const { wrapper } = await mountWithApp(Page);
+    await flushPromises();
+    const editor = (wrapper.findComponent(RichTextEditor).vm as unknown as { editor: Editor }).editor;
+    return { wrapper, editor };
+  }
+
+  it("turns the selected words into a link instead of writing the address into the text", async () => {
+    const { wrapper, editor } = await open("Mehr in der Quelle.");
+    editor.commands.setTextSelection({ from: 13, to: 19 });
+    linkButton().click();
+    await flushPromises();
+
+    expect(dialog()?.textContent).toContain("Link einfügen");
+    expect(inputs()).toHaveLength(1);
+    await type(inputs()[0]!, "www.dndbeyond.com/sources");
+    apply().click();
+    await flushPromises();
+
+    expect(markdown.value).toBe("Mehr in der [Quelle](https://www.dndbeyond.com/sources).");
+    wrapper.unmount();
+  });
+
+  it("asks for the text when nothing is selected and refuses other kinds of addresses", async () => {
+    const { wrapper, editor } = await open("Siehe ");
+    editor.commands.focus("end");
+    linkButton().click();
+    await flushPromises();
+
+    const [text, address] = inputs();
+    await type(text!, "Regeln");
+    await type(address!, "mailto:gm@example.test");
+    apply().click();
+    await flushPromises();
+    expect(dialog()?.textContent).toContain("Nur Webadressen");
+
+    await type(address!, "/k/abc/einstellungen/tischregeln");
+    apply().click();
+    await flushPromises();
+
+    expect(markdown.value).toBe("Siehe [Regeln](/k/abc/einstellungen/tischregeln)");
+    wrapper.unmount();
+  });
+
+  it("changes or removes the address of a link", async () => {
+    const { wrapper, editor } = await open("Die [Quelle](https://alt.example) hilft.");
+    editor.commands.setTextSelection(8);
+    linkButton().click();
+    await flushPromises();
+
+    expect(dialog()?.textContent).toContain("Link bearbeiten");
+    expect(inputs()[0]!.value).toBe("https://alt.example");
+    await type(inputs()[0]!, "");
+    apply().click();
+    await flushPromises();
+
+    expect(markdown.value).toBe("Die Quelle hilft.");
+    wrapper.unmount();
+  });
+
+  it("accepts web addresses and app paths only", () => {
+    expect(normalizeLinkAddress("https://example.test/a?b")).toBe("https://example.test/a?b");
+    expect(normalizeLinkAddress("www.example.test")).toBe("https://www.example.test");
+    expect(normalizeLinkAddress("/k/abc")).toBe("/k/abc");
+    for (const refused of ["mailto:a@b.c", "javascript:alert(1)", "//evil.test", "ftp://x.test", "nur text", ""]) {
+      expect(normalizeLinkAddress(refused)).toBeNull();
+    }
   });
 });
 

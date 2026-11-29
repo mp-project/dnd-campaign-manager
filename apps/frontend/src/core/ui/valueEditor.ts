@@ -17,7 +17,14 @@ import type { Option } from "@/components/base/types";
  * and shows the translated error (also a 412 conflict).
  */
 
-type FieldBase = { key: string; label: string; hint?: string; full?: boolean };
+type FieldBase = {
+  key: string;
+  label: string;
+  hint?: string;
+  full?: boolean;
+  /** An own rule for the value: returns the message to show at the field, or "" when it is fine. */
+  validate?: (value: string | number | boolean) => string;
+};
 
 export type ValueField =
   | (FieldBase & { type: "number"; value?: number; min?: number; max?: number; step?: number; unit?: string; noStepper?: boolean })

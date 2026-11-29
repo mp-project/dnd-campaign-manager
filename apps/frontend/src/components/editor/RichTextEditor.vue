@@ -1,11 +1,15 @@
 <script setup lang="ts">
 /**
- * Text written formatted (Tiptap): a toolbar (bold, italic, lists, mention) and the text as it
+ * Text written formatted (Tiptap): a toolbar (bold, italic, lists, link, mention) and the text as it
  * will be read. `v-model` is Markdown, the stored form: the editor reads it when the value comes
  * from outside and writes it back on every change, so no HTML from the browser is ever sent; the
  * server renders the stored Markdown safely again. With `mentions` (a `MentionSource`) `@` opens
  * the `MentionPicker` below the line and mentions are chips (`MentionChip`); the page provides
  * MENTION_RESOLVER and MENTION_OPENER for their current names and "Öffnen".
+ *
+ * Links: the link tool turns the selected words into a link (or inserts text with one), so the long
+ * address doesn't stand in the text; on a link it changes or removes the address. Only addresses
+ * the server renders as links are accepted (`normalizeLinkAddress`).
  */
 import { Markdown } from "@tiptap/markdown";
 import { Placeholder } from "@tiptap/extensions";
@@ -18,8 +22,10 @@ import Icon from "@/components/base/Icon.vue";
 import type { IconName } from "@/components/base/iconNames";
 import { MENTION_SOURCE, type MentionSource } from "@/core/content/mentionSource";
 import { useAppI18n } from "@/core/i18n";
+import { editValues } from "@/core/ui/valueEditor";
 
 import { contentMention } from "./contentMention";
+import { normalizeLinkAddress } from "./linkAddress";
 
 const model = defineModel<string>({ default: "" });
 const props = withDefaults(
@@ -48,7 +54,13 @@ const editor = useEditor({
       heading: { levels: [2, 3] },
       // Underlined text has no Markdown form; links stay, but don't open while writing.
       underline: false,
-      link: { openOnClick: false, autolink: true },
+      link: {
+        openOnClick: false,
+        autolink: true,
+        defaultProtocol: "https",
+        // The same addresses the server turns into links; a typed mail address stays text.
+        isAllowedUri: (url) => normalizeLinkAddress(url) !== null,
+      },
       codeBlock: false,
       horizontalRule: false,
     }),
@@ -85,7 +97,67 @@ onBeforeUnmount(() => editor.value?.destroy());
 
 defineExpose({ editor });
 
-type Tool = { id: string; label: string; icon?: IconName; text?: string; textClass?: string; run(): void; active(): boolean };
+type Tool = {
+  id: string;
+  label: string;
+  icon?: IconName;
+  text?: string;
+  textClass?: string;
+  run(anchor: HTMLElement | null): void;
+  active(): boolean;
+};
+
+/**
+ * The link tool: on a link it edits its address (empty removes it); with words selected it links
+ * them; without a selection it asks for the text as well and inserts it as a link.
+ */
+function editLink(anchor: HTMLElement | null): void {
+  const current = editor.value;
+  if (!current) return;
+  const onLink = current.isActive("link");
+  if (onLink) current.chain().extendMarkRange("link").run();
+  const { from, to, empty } = current.state.selection;
+  const href = onLink ? String(current.getAttributes("link").href ?? "") : "";
+  const needsText = empty && !onLink;
+  const checkAddress = (value: string | number | boolean) => {
+    const text = String(value).trim();
+    if (!text) return onLink ? "" : t("common.richText.linkRequired");
+    return normalizeLinkAddress(text) ? "" : t("common.richText.linkInvalid");
+  };
+
+  editValues(anchor, {
+    title: onLink ? t("common.richText.linkEdit") : t("common.richText.linkAdd"),
+    hint: onLink ? t("common.richText.linkRemoveHint") : "",
+    fields: [
+      ...(needsText ? [{ key: "text", label: t("common.richText.linkText"), type: "text" as const, required: true, full: true }] : []),
+      {
+        key: "href",
+        label: t("common.richText.linkAddress"),
+        type: "text" as const,
+        value: href,
+        placeholder: "https://…",
+        full: true,
+        validate: checkAddress,
+      },
+    ],
+    onSave: (values) => {
+      const address = normalizeLinkAddress(String(values.href ?? ""));
+      const chain = current.chain().focus().setTextSelection({ from, to });
+      if (!address) {
+        chain.unsetLink().run();
+        return;
+      }
+      if (needsText) {
+        chain
+          .insertContent({ type: "text", text: String(values.text).trim(), marks: [{ type: "link", attrs: { href: address } }] })
+          .unsetMark("link")
+          .run();
+        return;
+      }
+      chain.setLink({ href: address }).run();
+    },
+  });
+}
 const tools = computed<Tool[]>(() => [
   {
     id: "bold",
@@ -125,6 +197,13 @@ const tools = computed<Tool[]>(() => [
     run: () => editor.value?.chain().focus().toggleOrderedList().run(),
     active: () => !!editor.value?.isActive("orderedList"),
   },
+  {
+    id: "link",
+    label: t("common.richText.link"),
+    icon: "ui-link",
+    run: (anchor) => editLink(anchor),
+    active: () => !!editor.value?.isActive("link"),
+  },
   ...(props.mentions
     ? [
         {
@@ -162,7 +241,7 @@ const tools = computed<Tool[]>(() => [
         :class="tool.active() && '!bg-primary-soft !text-brand'"
         :aria-pressed="tool.id === 'mention' ? undefined : tool.active()"
         @mousedown.prevent
-        @click="tool.run()"
+        @click="tool.run($event.currentTarget as HTMLElement | null)"
       >
         <Icon
           v-if="tool.icon"

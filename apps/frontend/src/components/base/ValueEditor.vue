@@ -55,7 +55,7 @@ function fieldError(field: ValueField): string {
     if (field.max != null && Number(value) > field.max) return t("common.valueEditor.max", { max: field.max });
   }
   if ("required" in field && field.required && !String(value ?? "").trim()) return t("common.valueEditor.required");
-  return "";
+  return field.validate?.(value ?? "") ?? "";
 }
 
 const errors = computed(() => Object.fromEntries(editor.fields.map((field) => [field.key, fieldError(field)])));

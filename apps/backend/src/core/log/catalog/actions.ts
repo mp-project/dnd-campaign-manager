@@ -1,0 +1,178 @@
+import { z } from "zod";
+
+import { defineActionEvent } from "#core/log/events/definition";
+
+/**
+ * The log events of the history's actions: one line per committed action, named for what
+ * happened (`note.created`), with the stored action name beside it (`note.create`, kept for the
+ * history and its undo rights). Groups are keyed like the modules' `<X>_ACTIONS`, which they build
+ * with `actionNames(ACTION_EVENTS.<group>)`; a new action is added here.
+ */
+
+/** Content on assets that is created, changed, archived and brought back. */
+function contentActions(subject: string, prefix = subject) {
+  return {
+    create: defineActionEvent({ type: `${subject}.created`, action: `${prefix}.create`, subject }),
+    update: defineActionEvent({ type: `${subject}.updated`, action: `${prefix}.update`, subject }),
+    delete: defineActionEvent({ type: `${subject}.archived`, action: `${prefix}.delete`, subject }),
+    restore: defineActionEvent({ type: `${subject}.restored`, action: `${prefix}.restore`, subject }),
+  };
+}
+
+const note = contentActions("note");
+const feature = contentActions("feature");
+const characterClass = contentActions("class");
+const subclass = contentActions("subclass");
+const feat = contentActions("feat");
+const background = contentActions("background");
+
+const species = {
+  ...contentActions("species"),
+  createVariant: defineActionEvent({ type: "speciesVariant.created", action: "species.variant.create", subject: "speciesVariant" }),
+  updateVariant: defineActionEvent({ type: "speciesVariant.updated", action: "species.variant.update", subject: "speciesVariant" }),
+  deleteVariant: defineActionEvent({ type: "speciesVariant.archived", action: "species.variant.delete", subject: "speciesVariant" }),
+  restoreVariant: defineActionEvent({ type: "speciesVariant.restored", action: "species.variant.restore", subject: "speciesVariant" }),
+};
+
+const spellList = contentActions("spellList");
+const spell = {
+  ...contentActions("spell"),
+  createList: spellList.create,
+  updateList: spellList.update,
+  deleteList: spellList.delete,
+  restoreList: spellList.restore,
+};
+
+function instanceAction(type: string, verb: string) {
+  return defineActionEvent({ type: `itemInstance.${type}`, action: `itemInstance.${verb}`, subject: "itemInstance" });
+}
+
+const item = {
+  ...contentActions("item"),
+  fork: defineActionEvent({ type: "item.forked", action: "item.fork", subject: "item" }),
+  createInstance: instanceAction("created", "create"),
+  updateInstance: instanceAction("updated", "update"),
+  deleteInstance: instanceAction("deleted", "delete"),
+  transfer: instanceAction("transferred", "transfer"),
+  split: instanceAction("split", "split"),
+  merge: instanceAction("merged", "merge"),
+  adjustQuantity: instanceAction("quantityAdjusted", "adjustQuantity"),
+  equip: instanceAction("equipped", "equip"),
+  attune: instanceAction("attuned", "attune"),
+  spendCharge: instanceAction("chargeSpent", "spendCharge"),
+  identify: instanceAction("identified", "identify"),
+};
+
+const asset = {
+  update: defineActionEvent({ type: "asset.updated", action: "asset.update", subject: "asset" }),
+  archive: defineActionEvent({ type: "asset.archived", action: "asset.archive", subject: "asset" }),
+  restore: defineActionEvent({ type: "asset.restored", action: "asset.restore", subject: "asset" }),
+  updateTags: defineActionEvent({ type: "asset.tagsChanged", action: "asset.updateTags", subject: "asset" }),
+};
+
+const assetLink = {
+  create: defineActionEvent({ type: "assetLink.created", action: "assetLink.create", subject: "assetLink" }),
+  update: defineActionEvent({ type: "assetLink.updated", action: "assetLink.update", subject: "assetLink" }),
+  delete: defineActionEvent({ type: "assetLink.deleted", action: "assetLink.delete", subject: "assetLink" }),
+};
+
+const assetMedia = {
+  attach: defineActionEvent({ type: "assetMedia.attached", action: "assetMedia.attach", subject: "assetMedia" }),
+  update: defineActionEvent({ type: "assetMedia.updated", action: "assetMedia.update", subject: "assetMedia" }),
+  detach: defineActionEvent({ type: "assetMedia.detached", action: "assetMedia.detach", subject: "assetMedia" }),
+};
+
+const tag = {
+  create: defineActionEvent({ type: "tag.created", action: "tag.create", subject: "tag" }),
+  update: defineActionEvent({ type: "tag.updated", action: "tag.update", subject: "tag" }),
+  delete: defineActionEvent({ type: "tag.deleted", action: "tag.delete", subject: "tag" }),
+};
+
+const ruleset = {
+  create: defineActionEvent({ type: "ruleset.created", action: "ruleset.create", subject: "ruleset" }),
+  update: defineActionEvent({ type: "ruleset.updated", action: "ruleset.update", subject: "ruleset" }),
+  delete: defineActionEvent({ type: "ruleset.deleted", action: "ruleset.delete", subject: "ruleset" }),
+};
+
+const campaign = {
+  create: defineActionEvent({ type: "campaign.created", action: "campaign.create", subject: "campaign" }),
+  update: defineActionEvent({ type: "campaign.updated", action: "campaign.update", subject: "campaign" }),
+  archive: defineActionEvent({ type: "campaign.archived", action: "campaign.archive", subject: "campaign" }),
+  restore: defineActionEvent({ type: "campaign.restored", action: "campaign.restore", subject: "campaign" }),
+  advanceTime: defineActionEvent({ type: "campaign.timeAdvanced", action: "campaign.advanceTime", subject: "campaign" }),
+  correctTime: defineActionEvent({ type: "campaign.timeCorrected", action: "campaign.correctTime", subject: "campaign" }),
+};
+
+const MEMBER_DETAILS = { userId: z.string().optional(), from: z.string().optional(), to: z.string().optional() };
+
+/** Who belongs to a campaign and with which role: kept as long as the security events. */
+const campaignMembership = {
+  join: defineActionEvent({
+    type: "campaignMembership.joined",
+    action: "campaignMembership.join",
+    subject: "campaignMembership",
+    security: true,
+    details: MEMBER_DETAILS,
+  }),
+  updateRole: defineActionEvent({
+    type: "campaignMembership.roleChanged",
+    action: "campaignMembership.updateRole",
+    subject: "campaignMembership",
+    security: true,
+    details: MEMBER_DETAILS,
+  }),
+  revoke: defineActionEvent({
+    type: "campaignMembership.revoked",
+    action: "campaignMembership.revoke",
+    subject: "campaignMembership",
+    security: true,
+    details: MEMBER_DETAILS,
+  }),
+};
+
+const campaignSettings = {
+  updateTableRules: defineActionEvent({
+    type: "campaignSettings.tableRulesChanged",
+    action: "campaignSettings.updateTableRules",
+    subject: "campaignSettings",
+  }),
+  updatePlayerRights: defineActionEvent({
+    type: "campaignSettings.playerRightsChanged",
+    action: "campaignSettings.updatePlayerRights",
+    subject: "campaignSettings",
+  }),
+};
+
+/** Changes of an administrator to an account (role, status): kept as long as the security events. */
+const user = {
+  update: defineActionEvent({ type: "user.updated", action: "user.update", subject: "user", security: true }),
+  disable: defineActionEvent({ type: "user.disabled", action: "user.disable", subject: "user", security: true }),
+};
+
+/** Undoing a change and restoring a version; the subject is the row it was done to. */
+const history = {
+  revert: defineActionEvent({ type: "history.reverted", action: "history.revert", subject: "entity" }),
+  restore: defineActionEvent({ type: "history.restored", action: "history.restore", subject: "entity" }),
+};
+
+export const ACTION_EVENTS = {
+  asset,
+  assetLink,
+  assetMedia,
+  background,
+  campaign,
+  campaignMembership,
+  campaignSettings,
+  class: characterClass,
+  feat,
+  feature,
+  history,
+  item,
+  note,
+  ruleset,
+  species,
+  spell,
+  subclass,
+  tag,
+  user,
+};

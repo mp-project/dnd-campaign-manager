@@ -9,6 +9,8 @@ export interface DomainEvent<TName extends string = string, TPayload = unknown> 
   readonly occurredAt: Date;
   readonly campaignId: string | null;
   readonly actorId: string | null;
+  /** The history action that emitted it; jobs it causes name it as their `cause` in the log. */
+  readonly actionId?: string | null;
   readonly payload: TPayload;
 }
 

@@ -5,10 +5,8 @@ import { waitForRedis } from "#core/redis/connectionCheck";
 export const TEST_REDIS_URL = process.env.TEST_REDIS_URL ?? "redis://127.0.0.1:56379/1";
 
 const silentLogger = createLogger({
-  service: "test-redis",
   level: "silent",
   pretty: false,
-  environment: "test",
 });
 
 /**

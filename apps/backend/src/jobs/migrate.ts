@@ -1,3 +1,5 @@
+import { logEvent } from "#core/log/events/index";
+import { LOG_EVENTS } from "#core/log/catalog/index";
 import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -11,7 +13,7 @@ import { createScriptLogger } from "#core/log/scriptLogger";
 const CONNECT_ATTEMPTS = 40;
 const CONNECT_DELAY_MS = 3000;
 
-const logger = createScriptLogger("db-migrate");
+const logger = createScriptLogger();
 
 /**
  * Applies the pending migrations from `drizzle/migrations` with drizzle-orm's migrator, so the
@@ -37,7 +39,7 @@ async function runMigrations(): Promise<void> {
     }
 
     await runDatabaseMigrations(createDrizzleDb(pool));
-    logger.info("Database migrations applied");
+    logEvent(LOG_EVENTS.system.migrationsApplied, {}, { logger });
   } finally {
     await pool.end();
   }

@@ -1,3 +1,5 @@
+import { LOG_EVENTS } from "#core/log/catalog/index";
+import { logEvent } from "#core/log/events/index";
 import { fileURLToPath } from "node:url";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
@@ -9,7 +11,7 @@ import { createStoragePortFromEnv } from "#core/storage/index";
 import { MediaRepository } from "#src/modules/media/domain/repository/MediaRepository";
 import { MediaCleanupService } from "#src/modules/media/service/MediaCleanupService";
 
-const logger = createScriptLogger("media-cleanup");
+const logger = createScriptLogger();
 
 /** Repairs what interrupted uploads and deletions leave behind; meant for a regular schedule. */
 async function runCleanup(): Promise<void> {
@@ -19,7 +21,7 @@ async function runCleanup(): Promise<void> {
   // Without S3 no file or upload was ever stored; a run would only fail every night.
   if (storage.driver === "unavailable") {
     warnMissingIntegrations(logger, env, ["storage"]);
-    logger.info("Media cleanup skipped");
+    logEvent(LOG_EVENTS.job.skipped, { name: "media.cleanup", reason: "storageNotConfigured" }, { logger });
     return;
   }
 
@@ -33,7 +35,7 @@ async function runCleanup(): Promise<void> {
       logger,
     );
 
-    logger.info({ result: await cleanup.run() }, "Media cleanup completed");
+    logEvent(LOG_EVENTS.media.cleanupCompleted, await cleanup.run(), { logger });
   } finally {
     await pool.end();
   }

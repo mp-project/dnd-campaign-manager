@@ -64,8 +64,8 @@ async function registerRulesetModule(
     let failures = 0;
     const ensureDefaults = async (): Promise<void> => {
       try {
-        const created = await ensureDefaultRulesets(container.db);
-        if (created > 0) app.log.info({ created }, "Default rulesets created");
+        // Each new ruleset writes its `ruleset.created` line.
+        await ensureDefaultRulesets(container.db);
       } catch (err) {
         // Reported once; the retries that follow only warn, so a database that takes a while to
         // come up doesn't flood the reports.

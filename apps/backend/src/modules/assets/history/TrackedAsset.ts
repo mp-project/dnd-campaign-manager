@@ -1,3 +1,5 @@
+import { ACTION_EVENTS } from "#core/log/catalog/index";
+import { actionNames } from "#core/log/events/index";
 import type { AppDatabase } from "#core/db/pool";
 import { ConflictError, ValidationError } from "#core/error/http/index";
 import { campaignHistoryAccess } from "#core/history/campaignHistoryAccess";
@@ -12,11 +14,7 @@ import type {
 
 export const ASSET_ENTITY_TYPE = "asset";
 
-export const ASSET_ACTIONS = {
-  update: "asset.update",
-  archive: "asset.archive",
-  restore: "asset.restore",
-} as const;
+export const ASSET_ACTIONS = actionNames(ACTION_EVENTS.asset);
 
 /** The only asset changes the campaign makes directly, so also the only ones it may undo. */
 export const CAMPAIGN_REVERTIBLE_ASSET_ACTIONS: readonly string[] = [

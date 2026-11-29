@@ -1,3 +1,5 @@
+import { logEvent } from "#core/log/events/index";
+import { LOG_EVENTS } from "#core/log/catalog/index";
 import { Redis } from "ioredis";
 
 import type { AppLogger } from "#core/log/logger";
@@ -50,13 +52,13 @@ export function createRedisClient(
   client.on("error", (error: unknown) => {
     if (reachable) {
       reachable = false;
-      logger.warn({ err: error, redis: name }, "Redis is not reachable; caches and shared rate limits pause");
+      logEvent(LOG_EVENTS.system.redisUnreachable, { connection: name }, { logger, outcome: "failure", error });
     }
   });
   client.on("ready", () => {
     if (!reachable) {
       reachable = true;
-      logger.info({ redis: name }, "Redis is reachable again");
+      logEvent(LOG_EVENTS.system.redisReachable, { connection: name }, { logger });
     }
   });
 

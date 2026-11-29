@@ -1,3 +1,5 @@
+import { LOG_EVENTS } from "#core/log/catalog/index";
+import { logEvent } from "#core/log/events/index";
 import PushNotifications from "@pusher/push-notifications-server";
 
 import type { PushPort } from "#core/push/port";
@@ -15,20 +17,25 @@ export function createBeamsPushPort(config: { instanceId: string; secretKey: str
   return {
     enabled: true,
     async send(userId, message) {
-      await beams.publishToUsers([userId], {
-        web: {
-          time_to_live: TIME_TO_LIVE_SECONDS,
-          notification: {
-            title: message.title,
-            body: message.body,
-            deep_link: message.deepLink,
-            hide_notification_if_site_has_focus: true,
-          },
-        },
-      });
+      await sendTo(userId, message);
+      logEvent(LOG_EVENTS.message.pushSent, { userId });
     },
     tokenFor(userId) {
       return beams.generateToken(userId).token;
     },
   };
+
+  async function sendTo(userId: string, message: Parameters<PushPort["send"]>[1]): Promise<void> {
+    await beams.publishToUsers([userId], {
+      web: {
+        time_to_live: TIME_TO_LIVE_SECONDS,
+        notification: {
+          title: message.title,
+          body: message.body,
+          deep_link: message.deepLink,
+          hide_notification_if_site_has_focus: true,
+        },
+      },
+    });
+  }
 }

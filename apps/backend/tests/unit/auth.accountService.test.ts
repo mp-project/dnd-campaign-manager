@@ -198,6 +198,7 @@ describe("AccountService", () => {
           campaignId: null,
           actorId: null,
           fields: ["systemRole"],
+          change: "updated",
         },
       });
 

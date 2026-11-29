@@ -1,3 +1,5 @@
+import { ACTION_EVENTS } from "#core/log/catalog/index";
+import { actionNames } from "#core/log/events/index";
 import type { AppDatabase } from "#core/db/pool";
 import { campaignHistoryAccess } from "#core/history/campaignHistoryAccess";
 import { defineTrackedEntity, field } from "#core/history/defineTrackedEntity";
@@ -9,11 +11,7 @@ import { ASSET_ENTITY_TYPE } from "#src/modules/assets/index";
 
 export const ASSET_LINK_ENTITY_TYPE = "assetLink";
 
-export const ASSET_LINK_ACTIONS = {
-  create: "assetLink.create",
-  update: "assetLink.update",
-  delete: "assetLink.delete",
-} as const;
+export const ASSET_LINK_ACTIONS = actionNames(ACTION_EVENTS.assetLink);
 
 type TrackedAssetLinkDeps = {
   resolveRole(

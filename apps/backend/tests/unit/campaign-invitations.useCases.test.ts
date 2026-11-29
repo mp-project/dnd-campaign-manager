@@ -136,7 +136,7 @@ function createHarness(input: {
     runAction: async (meta: ActionMeta<unknown>, work: (scope: ActionScope) => Promise<unknown>) => {
       await meta.authorize(db);
 
-      return work({ tx: db } as ActionScope);
+      return work({ tx: db, describe: () => {} } as unknown as ActionScope);
     },
   } as unknown as HistoryPort;
   const service = new CampaignInvitationsService(

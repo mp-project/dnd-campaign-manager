@@ -1,3 +1,5 @@
+import { LOG_EVENTS } from "#core/log/catalog/index";
+import { logEvent } from "#core/log/events/index";
 import { createWriteStream } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
@@ -70,6 +72,11 @@ export class MediaVariantService {
       }
 
       await this.generate(file, variants);
+      logEvent(
+        LOG_EVENTS.media.variantsCreated,
+        { id: file.id, variants: variants.map((variant) => variant.id) },
+        { campaignId: file.campaignId, actor: "job" },
+      );
     } catch (error) {
       // The job is retried (or marked failed); the original is delivered meanwhile.
       reportError(this.logger, error, "Could not generate the variants of a media file", {
@@ -83,6 +90,15 @@ export class MediaVariantService {
             status: file && variant.attempts < MAX_ATTEMPTS ? "PENDING" : "FAILED",
           }),
         ),
+      );
+      logEvent(
+        LOG_EVENTS.media.variantsFailed,
+        {
+          id: file?.id ?? null,
+          variants: variants.map((variant) => variant.id),
+          retried: Boolean(file) && variants.every((variant) => variant.attempts < MAX_ATTEMPTS),
+        },
+        { campaignId: file?.campaignId ?? null, actor: "job", outcome: "failure" },
       );
     }
 

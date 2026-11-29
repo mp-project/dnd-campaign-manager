@@ -1,3 +1,5 @@
+import { LOG_EVENTS } from "#core/log/catalog/index";
+import { logEvent } from "#core/log/events/index";
 import { Queue, Worker, type JobsOptions } from "bullmq";
 import { and, asc, eq, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
 import type { FastifyBaseLogger } from "fastify";
@@ -224,10 +226,39 @@ export function startEventWorker(params: {
         occurredAt: new Date(job.data.event.occurredAt),
       };
 
+      const attempt = job.attemptsMade + 1;
+      const lastAttempt = attempt >= (job.opts.attempts ?? 1);
+      // The action that emitted the event is the cause; its line carries the action's id.
+      const cause = event.actionId ?? event.id;
+      const tries = job.opts.attempts ?? 1;
+      const content = { name: job.name, event: event.name, attempt, of: tries };
+
       await runWithLogContext(
-        // The logger lets `recordChange` write the `change` lines of what the handler writes.
-        { task: "events.durable", campaignId: event.campaignId, userId: event.actorId, logger },
-        () => bus.handleDurable(event, job.name),
+        // The logger lets what the handler writes log its lines; they point at the action that
+        // caused the job.
+        {
+          task: "events.durable",
+          campaignId: event.campaignId,
+          userId: event.actorId,
+          actorType: "job",
+          cause,
+          logger,
+        },
+        async () => {
+          const started = Date.now();
+          logEvent(LOG_EVENTS.job.started, content);
+          try {
+            await bus.handleDurable(event, job.name);
+            logEvent(LOG_EVENTS.job.completed, { ...content, durationMs: Date.now() - started });
+          } catch (error) {
+            logEvent(
+              LOG_EVENTS.job.failed,
+              { ...content, durationMs: Date.now() - started },
+              { outcome: "failure", level: lastAttempt ? "error" : "warn", error },
+            );
+            throw error;
+          }
+        },
       );
     },
     { connection: params.connection, concurrency: params.concurrency ?? 5 },

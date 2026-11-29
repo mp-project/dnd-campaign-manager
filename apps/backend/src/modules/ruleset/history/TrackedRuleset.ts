@@ -1,14 +1,12 @@
+import { ACTION_EVENTS } from "#core/log/catalog/index";
+import { actionNames } from "#core/log/events/index";
 import { defineTrackedEntity, field } from "#core/history/defineTrackedEntity";
 import { RulesetBaseSchema } from "#src/modules/ruleset/domain/dto/BaseRulesetDto";
 import { rulesets } from "#src/modules/ruleset/domain/entities/RulesetTable";
 
 export const RULESET_ENTITY_TYPE = "ruleset";
 
-export const RULESET_ACTIONS = {
-  create: "ruleset.create",
-  update: "ruleset.update",
-  delete: "ruleset.delete",
-} as const;
+export const RULESET_ACTIONS = actionNames(ACTION_EVENTS.ruleset);
 
 /**
  * History rules of a ruleset. Only administrators may change rulesets, and they pass every check

@@ -1,3 +1,5 @@
+import { ACTION_EVENTS } from "#core/log/catalog/index";
+import { actionNames } from "#core/log/events/index";
 import type { AppDatabase } from "#core/db/pool";
 import { ValidationError } from "#core/error/http/index";
 import { campaignHistoryAccess } from "#core/history/campaignHistoryAccess";
@@ -10,11 +12,7 @@ import type { AssetMediaRow } from "#src/modules/media/domain/repository/MediaRe
 
 export const ASSET_MEDIA_ENTITY_TYPE = "assetMedia";
 
-export const ASSET_MEDIA_ACTIONS = {
-  attach: "assetMedia.attach",
-  update: "assetMedia.update",
-  detach: "assetMedia.detach",
-} as const;
+export const ASSET_MEDIA_ACTIONS = actionNames(ACTION_EVENTS.assetMedia);
 
 type TrackedAssetMediaDeps = {
   resolveRole(

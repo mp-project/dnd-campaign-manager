@@ -43,12 +43,6 @@ export class DeclineMyCampaignInvitationUseCase {
       throw service.closedError(outcome);
     }
 
-    service.recordChange({
-      action: "campaignInvitations.decline",
-      invitationId,
-      campaignId: outcome.campaignId,
-      actorId: user.id,
-      values: { status: "REVOKED" },
-    });
+    service.logChange("declined", { invitationId, campaignId: outcome.campaignId });
   }
 }

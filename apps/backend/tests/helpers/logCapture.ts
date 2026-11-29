@@ -4,7 +4,8 @@ import { createLogger, type AppLogger } from "#core/log/logger";
 
 export type CapturedLogLine = {
   level: number;
-  msg: string;
+  msg?: string;
+  event?: string;
   [key: string]: unknown;
 };
 
@@ -31,7 +32,7 @@ export function captureLogs(): {
     },
   });
   const logger = createLogger(
-    { service: "test", level: "trace", pretty: false, environment: "test" },
+    { level: "trace", pretty: false },
     destination,
   );
   const lines = () =>
@@ -44,11 +45,19 @@ export function captureLogs(): {
   return {
     logger,
     lines,
-    find: (message) => lines().filter((line) => line.msg === message),
+    // An event by its type, a plain line by its message, an `error.unexpected` also by what was
+    // being done (`context.message`).
+    find: (message) =>
+      lines().filter(
+        (line) =>
+          line.event === message ||
+          line.msg === message ||
+          (line.context as { message?: unknown } | undefined)?.message === message,
+      ),
   };
 }
 
 /** A logger that writes nothing, for services that need one. */
 export function silentLogger(): AppLogger {
-  return createLogger({ service: "test", level: "silent", pretty: false, environment: "test" });
+  return createLogger({ level: "silent", pretty: false });
 }

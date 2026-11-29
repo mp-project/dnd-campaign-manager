@@ -1,3 +1,5 @@
+import { LOG_EVENTS } from "#core/log/catalog/index";
+import { logEvent } from "#core/log/events/index";
 import { ConflictError } from "#core/error/http/index";
 import type { RequestContext } from "#core/http/requestContext";
 import type { CreateCampaignInvitationDto } from "#src/modules/campaign-invitations/domain/dto/CreateCampaignInvitationDto";
@@ -77,20 +79,17 @@ export class CreateCampaignInvitationUseCase {
       throw error;
     }
 
-    this.invitationsService.recordChange({
-      action: "campaignInvitations.create",
-      invitationId: invitation.id,
-      campaignId,
-      actorId,
-      values: {
+    logEvent(
+      LOG_EVENTS.campaignInvitation.created,
+      {
+        id: invitation.id,
         role: invitation.role,
-        status: invitation.status,
-        expiresAt: invitation.expiresAt,
         // By tag the account, by email only that it was one (the address stays out of the log).
+        via: invitation.targetUserId === null ? "EMAIL" : "TAG",
         targetUserId: invitation.targetUserId,
-        byEmail: invitation.targetUserId === null,
       },
-    });
+      { campaignId },
+    );
 
     try {
       // An account that wants no invitation mails gets only the letter (by user tag only).
@@ -116,13 +115,7 @@ export class CreateCampaignInvitationUseCase {
           now: new Date(),
         }),
       );
-      this.invitationsService.recordChange({
-        action: "campaignInvitations.revoke",
-        invitationId: invitation.id,
-        campaignId,
-        actorId,
-        values: { status: "REVOKED" },
-      });
+      this.invitationsService.logChange("revoked", { invitationId: invitation.id, campaignId, reason: "mailFailed" });
 
       throw error;
     }

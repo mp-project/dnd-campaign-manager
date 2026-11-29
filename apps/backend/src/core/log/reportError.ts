@@ -5,6 +5,8 @@ import {
   type ErrorReportContext,
   type ErrorReporter,
 } from "#core/log/errorReporter";
+import { LOG_EVENTS } from "#core/log/catalog/index";
+import { logEvent } from "#core/log/events/index";
 import { contextLogger, currentLogContext } from "#core/log/logContext";
 
 /**
@@ -21,7 +23,12 @@ export function reportError(
 ): void {
   const { fatal, ...fields } = context;
 
-  logger[fatal ? "fatal" : "error"]({ err: error, ...fields }, message);
+  logEvent(LOG_EVENTS.error.unexpected, { message, ...fields }, {
+    logger,
+    level: fatal ? "fatal" : "error",
+    outcome: "failure",
+    error,
+  });
 
   const logContext = currentLogContext();
 

@@ -1,7 +1,9 @@
 import type { FastifyBaseLogger } from "fastify";
 
 import { getErrorReporter } from "#core/log/errorReporter";
+import { logEvent } from "#core/log/events/index";
 import { reportError } from "#core/log/reportError";
+import { LOG_EVENTS } from "#core/log/catalog/index";
 import { shutdownTelemetry } from "#core/telemetry/lifecycle";
 
 export type ShutdownReason = "SIGINT" | "SIGTERM" | "STARTUP_FAILURE" | "FATAL";
@@ -9,6 +11,8 @@ export type ShutdownReason = "SIGINT" | "SIGTERM" | "STARTUP_FAILURE" | "FATAL";
 type ShutdownStep = { name: string; run: () => Promise<void> | void };
 
 type ShutdownOptions = {
+  /** `api`, `media-worker`, `realtime`: named in the stop line. */
+  service: string;
   logger: FastifyBaseLogger;
   /** Everything, steps and flushing, has to be done by then; afterwards the process exits anyway. */
   deadlineMs: number;
@@ -103,7 +107,7 @@ export class ProcessShutdown {
     }, deadlineMs + 500);
     hardStop.unref();
 
-    logger.info({ reason }, "Shutting down");
+    logEvent(LOG_EVENTS.system.processStopped, { service: this.options.service, reason }, { logger });
 
     let code = exitCode;
 

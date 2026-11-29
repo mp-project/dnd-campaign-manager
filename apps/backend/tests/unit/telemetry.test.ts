@@ -46,51 +46,50 @@ function fakeOtelLogger() {
 }
 
 describe("OpenTelemetry log records", () => {
-  it("keeps the whole line as body and copies ids and codes as attributes", () => {
+  it("keeps the whole line as body and copies the event's fields as attributes", () => {
     const line = `${JSON.stringify({
-      level: 50,
-      time: 1_700_000_000_000,
-      msg: "request",
-      requestId: "req-1",
-      userId: "user-1",
-      statusCode: 500,
-      errorCode: "INTERNAL_ERROR",
-      entities: [{ id: "x" }],
-      err: { message: "boom" },
+      level: 40,
+      time: "2023-11-14T22:13:20.000Z",
+      event: "security.accessDenied",
+      actor: { id: "user-1", role: "PLAYER" },
+      eventId: "e-1",
+      access: { method: "GET", route: "/api/v1/x", status: 403 },
+      campaign: "c-1",
+      request: "req-1",
+      outcome: "denied",
+      security: true,
     })}\n`;
 
     const record = toOtelLogRecord(line);
 
-    expect(record.severityNumber).toBe(SeverityNumber.ERROR);
-    expect(record.severityText).toBe("ERROR");
+    expect(record.severityNumber).toBe(SeverityNumber.WARN);
+    expect(record.severityText).toBe("WARN");
     expect(record.timestamp).toBe(1_700_000_000_000);
     expect(record.body).toBe(line.trimEnd());
     expect(record.attributes).toEqual({
-      msg: "request",
-      requestId: "req-1",
-      userId: "user-1",
-      statusCode: 500,
-      errorCode: "INTERNAL_ERROR",
+      msg: "security.accessDenied",
+      event_type: "security.accessDenied",
+      event_category: "security",
+      event_outcome: "denied",
+      event_id: "e-1",
+      subject_type: "access",
+      actor_type: "user",
+      actor_id: "user-1",
+      actor_role: "PLAYER",
+      campaign_id: "c-1",
+      request_id: "req-1",
+      retention: "security",
     });
   });
 
-  it("leaves the values of a change out of the export", () => {
-    const line = JSON.stringify({
-      level: 30,
-      time: 1,
-      msg: "change",
-      kind: "change",
-      action: "notes.update",
-      entities: [{ entityType: "note", entityId: "n-1", fields: ["content"], values: { content: "Geheim" } }],
-    });
+  it("names the subject and its id, and plain lines by their message and context", () => {
+    const action = toOtelLogRecord(
+      JSON.stringify({ level: 30, time: 1, event: "note.updated", actor: "system", eventId: "a-1", note: { id: "n-1", fields: ["content"] } }),
+    );
+    const plain = toOtelLogRecord(JSON.stringify({ level: 40, time: 1, msg: "Database busy", requestId: "req-2", userId: "u-1" }));
 
-    const record = toOtelLogRecord(line);
-
-    expect(String(record.body)).not.toContain("Geheim");
-    expect(JSON.parse(String(record.body))).toMatchObject({
-      action: "notes.update",
-      entities: [{ entityType: "note", entityId: "n-1", fields: ["content"] }],
-    });
+    expect(action.attributes).toMatchObject({ event_type: "note.updated", event_category: "change", subject_type: "note", subject_id: "n-1", actor_type: "system", retention: "standard" });
+    expect(plain.attributes).toEqual({ msg: "Database busy", requestId: "req-2", userId: "u-1", retention: "standard" });
   });
 
   it("maps every pino level", () => {
@@ -114,12 +113,12 @@ describe("OpenTelemetry log records", () => {
     createOtelLogStream(logger).write(`${JSON.stringify({ level: 30, time: 1, msg: "hello" })}\n`);
 
     expect(records).toHaveLength(1);
-    expect(records[0]?.attributes).toEqual({ msg: "hello" });
+    expect(records[0]?.attributes).toEqual({ msg: "hello", retention: "standard" });
   });
 });
 
 describe("logger with export", () => {
-  const settings = { service: "api", pretty: false, environment: "test" } as const;
+  const settings = { pretty: false } as const;
 
   afterEach(() => {
     logs.disable();
@@ -163,16 +162,16 @@ describe("logger with export", () => {
   it("exports only once the SDK was started", async () => {
     const env = createTestEnv({ LOG_EXPORT_LEVEL: "debug" });
 
-    expect(loggerSettingsFromEnv(env, "api").exportLevel).toBeNull();
+    expect(loggerSettingsFromEnv(env).exportLevel).toBeNull();
 
     markTelemetryStarted({ shutdown: async () => {} });
-    expect(loggerSettingsFromEnv(env, "api").exportLevel).toBe("debug");
+    expect(loggerSettingsFromEnv(env).exportLevel).toBe("debug");
 
     await shutdownTelemetry();
-    expect(loggerSettingsFromEnv(env, "api").exportLevel).toBeNull();
+    expect(loggerSettingsFromEnv(env).exportLevel).toBeNull();
   });
 
-  it("writes the active trace into every line", () => {
+  it("writes no trace ids, service or process into the line (the export record carries them)", () => {
     const { lines, stream } = captureLines();
     const spy = jest.spyOn(trace, "getActiveSpan").mockReturnValue({
       spanContext: () => ({ traceId: "a".repeat(32), spanId: "b".repeat(16), traceFlags: 1 }),
@@ -181,7 +180,7 @@ describe("logger with export", () => {
     createLogger({ ...settings, level: "info" }, stream).info("traced");
     spy.mockRestore();
 
-    expect(lines[0]).toMatchObject({ trace_id: "a".repeat(32), span_id: "b".repeat(16) });
+    expect(Object.keys(lines[0] ?? {})).toEqual(["level", "time", "msg"]);
   });
 });
 
@@ -285,24 +284,20 @@ describe("telemetry shutdown", () => {
 });
 
 describe("Sentry", () => {
-  it("turns a pino line into a Sentry log without change values", async () => {
+  it("turns a pino line into a Sentry log, events by their type", async () => {
     const { toSentryLog } = await import("#core/log/sentryLogStream");
-    const log = toSentryLog(
-      JSON.stringify({
-        level: 40,
-        time: 1,
-        msg: "change",
-        requestId: "req-1",
-        statusCode: 409,
-        entities: [{ entityType: "note", entityId: "n-1", values: { content: "Geheim" } }],
-      }),
+    const plain = toSentryLog(JSON.stringify({ level: 40, time: 1, msg: "Database busy", requestId: "req-1", statusCode: 503 }));
+    const event = toSentryLog(
+      JSON.stringify({ level: 30, time: 1, event: "note.updated", actor: { id: "u-1" }, eventId: "a-1", note: { id: "n-1" } }),
     );
 
-    expect(log.level).toBe("warn");
-    expect(log.message).toBe("change");
-    expect(log.attributes).toMatchObject({ requestId: "req-1", statusCode: 409 });
-    expect(String(log.attributes.entities)).not.toContain("Geheim");
-    expect(log.attributes).not.toHaveProperty("time");
+    expect(plain.level).toBe("warn");
+    expect(plain.message).toBe("Database busy");
+    expect(plain.attributes).toMatchObject({ requestId: "req-1", statusCode: 503 });
+    expect(plain.attributes).not.toHaveProperty("time");
+    expect(event.message).toBe("note.updated");
+    expect(event.attributes).toMatchObject({ eventId: "a-1", note: JSON.stringify({ id: "n-1" }) });
+    expect(event.attributes).not.toHaveProperty("event");
   });
 
   it("keeps no query, cookies, bodies or personal data in an event", async () => {
@@ -374,7 +369,7 @@ describe("errors without the values they carry", () => {
   it("writes log lines without them", async () => {
     const { lines, stream } = captureLines();
 
-    createLogger({ service: "api", pretty: false, environment: "test", level: "info" }, stream).error(
+    createLogger({ pretty: false, level: "info" }, stream).error(
       { err: await drizzleError() },
       "Request failed",
     );

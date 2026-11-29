@@ -1,3 +1,5 @@
+import { ACTION_EVENTS } from "#core/log/catalog/index";
+import { actionNames } from "#core/log/events/index";
 import type { AppDatabase } from "#core/db/pool";
 import { ConflictError, ValidationError } from "#core/error/http/index";
 import { campaignHistoryAccess } from "#core/history/campaignHistoryAccess";
@@ -19,12 +21,7 @@ import type { BackgroundRow } from "#src/modules/backgrounds/domain/repository/B
 
 export const BACKGROUND_ENTITY_TYPE = "background";
 
-export const BACKGROUND_ACTIONS = {
-  create: "background.create",
-  update: "background.update",
-  delete: "background.delete",
-  restore: "background.restore",
-} as const;
+export const BACKGROUND_ACTIONS = actionNames(ACTION_EVENTS.background);
 
 /** Actions that also change the asset; GMs may undo them there as well. */
 export const BACKGROUND_ASSET_ACTIONS: readonly string[] = [

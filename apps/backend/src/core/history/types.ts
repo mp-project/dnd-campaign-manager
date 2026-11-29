@@ -214,6 +214,11 @@ export type ActionScope = {
    * (`history.<entityType>.changed`). A rolled back action publishes nothing.
    */
   emit(event: EmittedEvent): void;
+  /**
+   * What the action's log line says beyond its main row (a role before and after), as far as its
+   * type in the catalog allows (`details` of `defineActionEvent`). Ids, enums and numbers only.
+   */
+  describe(details: Readonly<Record<string, unknown>>): void;
 };
 
 export type ActionMeta<R> = {
@@ -244,20 +249,26 @@ export type HistoryEvent = {
   campaignId: string | null;
   actorId: string | null;
   fields: string[];
-  /** Reason of a `publicAction`; absent for actions of a checked actor. */
-  publicReason?: string;
+  /** What happened to the row: created, changed, (soft) deleted, or a change undone or a version restored. */
+  change: HistoryChange;
 };
 
-/**
- * The new values of each event (by `eventId`), only for the `change` log line: kept apart from the
- * events, which go to handlers and must not carry values. Account and secret fields are left out.
- */
-export type HistoryEventValues = ReadonlyMap<string, Readonly<Record<string, unknown>>>;
+export type HistoryChange = "created" | "updated" | "deleted" | "reverted" | "restored";
+
+/** What the log line of an action needs besides its history events. */
+export type ActionLog = {
+  action: string;
+  actionId: string;
+  actorId: string | null;
+  /** Added with `scope.describe`. */
+  details?: Readonly<Record<string, unknown>>;
+};
 
 /** What a committed action hands to `publish`. */
 export type ActionOutcome = {
   events: readonly HistoryEvent[];
-  values?: HistoryEventValues;
+  /** The action's log line, written by `publish` (`#core/log/actionLog`); absent for a repeated request. */
+  log?: ActionLog;
   /** Emitted through `scope.emit`. */
   domainEvents?: readonly DomainEvent[];
 };
@@ -350,7 +361,7 @@ export type HistoryPort = {
     work: (scope: ActionScope) => Promise<R>,
   ): Promise<{ result: R } & ActionOutcome>;
   /**
-   * After the commit: writes the `change` lines and hands the history events (as
+   * After the commit: writes the action's log line and hands the history events (as
    * `history.<entityType>.changed`) and the emitted events to the event bus.
    */
   publish(outcome: ActionOutcome): Promise<void>;

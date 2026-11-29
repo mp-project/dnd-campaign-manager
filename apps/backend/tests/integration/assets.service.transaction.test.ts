@@ -1,3 +1,4 @@
+import "#test/helpers/testActions";
 import Fastify from "fastify";
 import { and, eq, isNull, sql } from "drizzle-orm";
 

@@ -21,7 +21,7 @@ export function createTestEnv(overrides: Partial<AppEnv> = {}): AppEnv {
     MAIL_SMTP_SECURE: false,
     LOG_LEVEL: "silent",
     LOG_PRETTY: false,
-    LOG_CHANGE_VALUES: true,
+    LOG_REQUESTS: false,
     LOG_EXPORT_LEVEL: "info",
     OTEL_SDK_DISABLED: false,
     SENTRY_LOG_LEVEL: "info",

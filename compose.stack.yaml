@@ -101,7 +101,7 @@ services:
       CORS_ORIGIN: ${COMPOSE_FRONTEND_PUBLIC_URL:-https://app.localhost:8443}
       MAIL_DRIVER: smtp
       MAIL_FROM_ADDRESS: benachrichtigung@${FRONTEND_DOMAIN:-app.localhost}
-      # JSON lines on stdout; pino-pretty is not part of the production image.
+      # JSON lines on stdout (the readable terminal output is for development only).
       LOG_PRETTY: "false"
       MAIL_FROM_NAME: Questaria
       MAIL_SMTP_HOST: mailpit
@@ -141,7 +141,7 @@ services:
       CORS_ORIGIN: ${COMPOSE_FRONTEND_PUBLIC_URL:-https://app.localhost:8443}
       MAIL_DRIVER: smtp
       MAIL_FROM_ADDRESS: benachrichtigung@${FRONTEND_DOMAIN:-app.localhost}
-      # JSON lines on stdout; pino-pretty is not part of the production image.
+      # JSON lines on stdout (the readable terminal output is for development only).
       LOG_PRETTY: "false"
       # Name in Grafana; the OTLP endpoint and token come from apps/backend/.env.
       OTEL_SERVICE_NAME: questaria-api

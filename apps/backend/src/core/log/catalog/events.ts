@@ -1,0 +1,308 @@
+import { z } from "zod";
+
+import { defineLogEvent } from "#core/log/events/definition";
+
+/**
+ * Every log event that is not a history action: writes without history, security, slow requests,
+ * jobs, realtime, outgoing messages, the system and errors. Defined only here; modules and core
+ * code write them with `logEvent(LOG_EVENTS.<group>.<event>, …)`. Contents carry ids, enums,
+ * numbers and field names, never text, addresses (masked at most) or tokens.
+ */
+
+const id = z.string();
+const ids = z.array(z.string());
+
+const campaignInvitation = {
+  created: defineLogEvent({
+    type: "campaignInvitation.created",
+    category: "change",
+    subject: "campaignInvitation",
+    // By tag the account; by email only that it was one, the address stays out.
+    schema: z.object({ id, role: z.string(), via: z.enum(["TAG", "EMAIL"]), targetUserId: id.nullable() }),
+  }),
+  revoked: defineLogEvent({
+    type: "campaignInvitation.revoked",
+    category: "change",
+    subject: "campaignInvitation",
+    schema: z.object({ id, reason: z.enum(["revoked", "mailFailed", "joined"]).optional() }),
+  }),
+  accepted: defineLogEvent({
+    type: "campaignInvitation.accepted",
+    category: "change",
+    subject: "campaignInvitation",
+    schema: z.object({ id }),
+  }),
+  declined: defineLogEvent({
+    type: "campaignInvitation.declined",
+    category: "change",
+    subject: "campaignInvitation",
+    schema: z.object({ id }),
+  }),
+};
+
+const contentShare = {
+  created: defineLogEvent({ type: "contentShare.created", category: "change", subject: "contentShare", schema: z.object({ id }) }),
+  updated: defineLogEvent({ type: "contentShare.updated", category: "change", subject: "contentShare", schema: z.object({ id }) }),
+  revoked: defineLogEvent({ type: "contentShare.revoked", category: "change", subject: "contentShare", schema: z.object({ id }) }),
+  expired: defineLogEvent({ type: "contentShare.expired", category: "change", subject: "contentShare", schema: z.object({ ids }) }),
+};
+
+const LETTER = z.object({ id, kind: z.string().optional() });
+
+/** Letters (in-app messages) belong to their recipient; these lines are their whole record. */
+const letter = {
+  delivered: defineLogEvent({ type: "letter.delivered", category: "change", subject: "letter", schema: LETTER }),
+  read: defineLogEvent({ type: "letter.read", category: "change", subject: "letter", schema: LETTER }),
+  archived: defineLogEvent({ type: "letter.archived", category: "change", subject: "letter", schema: LETTER }),
+  restored: defineLogEvent({ type: "letter.restored", category: "change", subject: "letter", schema: LETTER }),
+  deleted: defineLogEvent({ type: "letter.deleted", category: "change", subject: "letter", schema: LETTER }),
+};
+
+const FILE = z.object({ id, mimeType: z.string().optional(), sizeBytes: z.number().int().optional() });
+
+const media = {
+  uploadStarted: defineLogEvent({ type: "media.uploadStarted", category: "change", subject: "upload", schema: FILE }),
+  uploadCompleted: defineLogEvent({
+    type: "media.uploadCompleted",
+    category: "change",
+    subject: "upload",
+    schema: FILE.extend({ fileId: id }),
+  }),
+  uploadAborted: defineLogEvent({ type: "media.uploadAborted", category: "change", subject: "upload", schema: z.object({ id }) }),
+  fileDeleted: defineLogEvent({ type: "media.fileDeleted", category: "change", subject: "file", schema: z.object({ id }) }),
+  variantsCreated: defineLogEvent({
+    type: "media.variantsCreated",
+    category: "job",
+    subject: "file",
+    schema: z.object({ id, variants: ids }),
+  }),
+  variantsFailed: defineLogEvent({
+    type: "media.variantsFailed",
+    category: "job",
+    subject: "file",
+    level: "warn",
+    schema: z.object({ id: id.nullable(), variants: ids, retried: z.boolean() }),
+  }),
+  cleanupCompleted: defineLogEvent({
+    type: "media.cleanupCompleted",
+    category: "job",
+    subject: "cleanup",
+    schema: z.object({
+      objectsOfDeletedFiles: z.number().int(),
+      staleUploads: z.number().int(),
+      expiredUploads: z.number().int(),
+      orphanedObjects: z.number().int(),
+    }),
+  }),
+};
+
+const ACCOUNT = z.object({ id, fields: z.array(z.string()).optional() });
+
+/** The local account behind a Clerk identity: created, linked, retired, disabled. */
+const account = {
+  created: defineLogEvent({ type: "account.created", category: "auth", subject: "account", security: true, schema: ACCOUNT }),
+  linked: defineLogEvent({ type: "account.linked", category: "auth", subject: "account", security: true, schema: ACCOUNT }),
+  retired: defineLogEvent({ type: "account.retired", category: "auth", subject: "account", security: true, schema: ACCOUNT }),
+  disabled: defineLogEvent({ type: "account.disabled", category: "auth", subject: "account", security: true, schema: ACCOUNT }),
+  emailSynced: defineLogEvent({ type: "account.emailSynced", category: "auth", subject: "account", schema: ACCOUNT }),
+  /** The first request of a new session (`session`: a hash of Clerk's session id). */
+  signedIn: defineLogEvent({
+    type: "account.signedIn",
+    category: "auth",
+    subject: "account",
+    security: true,
+    schema: z.object({ id, session: z.string() }),
+  }),
+  profileUpdated: defineLogEvent({ type: "account.profileUpdated", category: "change", subject: "account", schema: ACCOUNT }),
+  settingsUpdated: defineLogEvent({ type: "account.settingsUpdated", category: "change", subject: "account", schema: ACCOUNT }),
+};
+
+const ROUTE = { method: z.string(), route: z.string().nullable() };
+
+const security = {
+  /** 403, and 404 when the rights check hid the target (`hidden`): attempts on foreign content. */
+  accessDenied: defineLogEvent({
+    type: "security.accessDenied",
+    category: "security",
+    subject: "access",
+    level: "warn",
+    schema: z.object({
+      ...ROUTE,
+      permission: z.string().nullable(),
+      status: z.number().int(),
+      code: z.string(),
+      hidden: z.boolean(),
+      reason: z.string().optional(),
+      ipHash: z.string().optional(),
+    }),
+  }),
+  rateLimited: defineLogEvent({
+    type: "security.rateLimited",
+    category: "security",
+    subject: "access",
+    level: "warn",
+    schema: z.object({ ...ROUTE, retryAfterSeconds: z.number().optional(), ipHash: z.string().optional() }),
+  }),
+  /** A session token the API didn't accept (not verifiable, no active account). */
+  tokenRejected: defineLogEvent({
+    type: "security.tokenRejected",
+    category: "security",
+    subject: "token",
+    schema: z.object({ reason: z.enum(["not_verified", "no_active_account"]) }),
+  }),
+};
+
+const REQUEST = z.object({ id, ...ROUTE, status: z.number().int(), durationMs: z.number(), code: z.string().optional() });
+
+const request = {
+  /** Took longer than `SLOW_REQUEST_MS`. */
+  slow: defineLogEvent({ type: "request.slow", category: "request", subject: "request", level: "warn", schema: REQUEST }),
+  /** Every answered request, only with `LOG_REQUESTS` (local troubleshooting). */
+  completed: defineLogEvent({ type: "request.completed", category: "request", subject: "request", schema: REQUEST }),
+};
+
+const JOB = z.object({
+  /** The handler's class name (the job name). */
+  name: z.string(),
+  event: z.string(),
+  attempt: z.number().int(),
+  of: z.number().int().optional(),
+  durationMs: z.number().optional(),
+});
+
+const job = {
+  started: defineLogEvent({ type: "job.started", category: "job", subject: "job", level: "debug", schema: JOB }),
+  completed: defineLogEvent({ type: "job.completed", category: "job", subject: "job", level: "debug", schema: JOB }),
+  /** An attempt failed; `error` when no try is left, else `warn`. */
+  failed: defineLogEvent({ type: "job.failed", category: "job", subject: "job", level: "warn", schema: JOB }),
+  /** A scheduled job had nothing to do because an integration is missing. */
+  skipped: defineLogEvent({ type: "job.skipped", category: "job", subject: "job", schema: z.object({ name: z.string(), reason: z.string() }) }),
+  /** Finished rows of the event outbox were deleted. */
+  outboxPruned: defineLogEvent({ type: "job.outboxPruned", category: "job", subject: "outbox", schema: z.object({ deleted: z.number().int() }) }),
+};
+
+const SOCKET = z.object({ id: z.string() });
+
+const realtime = {
+  socketConnected: defineLogEvent({
+    type: "realtime.socketConnected",
+    category: "realtime",
+    subject: "socket",
+    level: "debug",
+    schema: SOCKET.extend({ recovered: z.boolean() }),
+  }),
+  socketDisconnected: defineLogEvent({
+    type: "realtime.socketDisconnected",
+    category: "realtime",
+    subject: "socket",
+    level: "debug",
+    schema: SOCKET.extend({ reason: z.string() }),
+  }),
+  /** No valid session (`UNAUTHENTICATED`) or the gateway can't serve (`UNAVAILABLE`). */
+  socketRefused: defineLogEvent({
+    type: "realtime.socketRefused",
+    category: "realtime",
+    subject: "socket",
+    security: true,
+    schema: z.object({ code: z.enum(["UNAUTHENTICATED", "UNAVAILABLE"]) }),
+  }),
+  campaignJoined: defineLogEvent({
+    type: "realtime.campaignJoined",
+    category: "realtime",
+    subject: "socket",
+    level: "debug",
+    schema: SOCKET.extend({ rooms: z.array(z.string()) }),
+  }),
+  /** No member, invalid, too many; a `notFound` is a try on a foreign campaign. */
+  campaignRefused: defineLogEvent({
+    type: "realtime.campaignRefused",
+    category: "realtime",
+    subject: "socket",
+    security: true,
+    schema: SOCKET.extend({ reason: z.string() }),
+  }),
+};
+
+const MAIL = z.object({ purpose: z.string(), to: z.string(), messageId: z.string().optional() });
+
+const message = {
+  emailSent: defineLogEvent({ type: "email.sent", category: "message", subject: "email", schema: MAIL }),
+  /** The request answers 503; `error` says why. */
+  emailFailed: defineLogEvent({ type: "email.failed", category: "message", subject: "email", level: "error", schema: MAIL }),
+  /** `MAIL_DRIVER=noop`: a mail that would have gone out. */
+  emailSkipped: defineLogEvent({ type: "email.skipped", category: "message", subject: "email", level: "debug", schema: MAIL }),
+  pushSent: defineLogEvent({ type: "push.sent", category: "message", subject: "push", schema: z.object({ userId: id }) }),
+};
+
+const system = {
+  processStarted: defineLogEvent({
+    type: "system.processStarted",
+    category: "system",
+    subject: "process",
+    schema: z.object({ service: z.string(), release: z.string().optional(), port: z.number().int().optional() }),
+  }),
+  processStopped: defineLogEvent({
+    type: "system.processStopped",
+    category: "system",
+    subject: "process",
+    schema: z.object({ service: z.string(), reason: z.string() }),
+  }),
+  /** An integration lacks settings and is switched off (names only, never values). */
+  integrationMissing: defineLogEvent({
+    type: "system.integrationMissing",
+    category: "system",
+    subject: "integration",
+    level: "warn",
+    schema: z.object({ name: z.string(), missing: z.array(z.string()), effect: z.string() }),
+  }),
+  scriptStarted: defineLogEvent({ type: "system.scriptStarted", category: "system", subject: "script", schema: z.object({ name: z.string() }) }),
+  scriptCompleted: defineLogEvent({
+    type: "system.scriptCompleted",
+    category: "system",
+    subject: "script",
+    schema: z.object({ name: z.string(), durationMs: z.number() }),
+  }),
+  migrationsApplied: defineLogEvent({ type: "system.migrationsApplied", category: "system", subject: "database", schema: z.object({}) }),
+  /** The default rulesets created at start (codes that never existed). */
+  defaultRulesetsCreated: defineLogEvent({ type: "system.defaultRulesetsCreated", category: "system", subject: "rulesets", schema: z.object({ ids }) }),
+  /** The content reference index was rebuilt (its version was older than the code's). */
+  contentReindexed: defineLogEvent({ type: "system.contentReindexed", category: "system", subject: "index", schema: z.object({}) }),
+  /** A Redis connection went away (caches and shared rate limits pause) or came back. */
+  redisUnreachable: defineLogEvent({
+    type: "system.redisUnreachable",
+    category: "system",
+    subject: "redis",
+    level: "warn",
+    schema: z.object({ connection: z.string() }),
+  }),
+  redisReachable: defineLogEvent({ type: "system.redisReachable", category: "system", subject: "redis", schema: z.object({ connection: z.string() }) }),
+};
+
+const error = {
+  /**
+   * An unexpected error (5xx, a failing job or handler, a crash): what was being done and where
+   * (`context`); the error itself with stack and cause is the line's `error`.
+   */
+  unexpected: defineLogEvent({
+    type: "error.unexpected",
+    category: "error",
+    subject: "context",
+    level: "error",
+    schema: z.object({ message: z.string() }).catchall(z.union([z.string(), z.number(), z.boolean(), z.null()])),
+  }),
+};
+
+export const LOG_EVENTS = {
+  account,
+  campaignInvitation,
+  contentShare,
+  error,
+  job,
+  letter,
+  media,
+  message,
+  realtime,
+  request,
+  security,
+  system,
+};

@@ -1,3 +1,10 @@
+import { LOG_EVENTS } from "#core/log/catalog/index";
+import {
+  logEvent,
+  type LogEventContent,
+  type LogEventDefinition,
+  type LogEventOutcome,
+} from "#core/log/events/index";
 import type { Server, Socket } from "socket.io";
 
 import type { AccountPort, IdentityPort, ResolvedActor } from "#core/auth/identity";
@@ -117,8 +124,25 @@ export function attachRealtimeGateway(io: RealtimeServer, deps: RealtimeGatewayD
       : null;
   }
 
+  /** One event of a socket, with its account as the actor. */
+  function log<Definition extends LogEventDefinition>(
+    definition: Definition,
+    socket: RealtimeSocket,
+    content: LogEventContent<Definition>,
+    outcome: LogEventOutcome = "success",
+    campaignId?: unknown,
+  ): void {
+    logEvent(definition, content, {
+      logger: deps.logger,
+      outcome,
+      actor: { id: socket.data.actorId, role: socket.data.systemRole },
+      ...(typeof campaignId === "string" && UUID.test(campaignId) ? { campaignId } : {}),
+    });
+  }
+
   io.use((socket, next) => {
     if (deps.isAvailable && !deps.isAvailable()) {
+      logEvent(LOG_EVENTS.realtime.socketRefused, { code: "UNAVAILABLE" }, { logger: deps.logger, outcome: "denied", actor: "anonymous" });
       next(new HandshakeError({ code: "UNAVAILABLE" }));
       return;
     }
@@ -128,6 +152,7 @@ export function attachRealtimeGateway(io: RealtimeServer, deps: RealtimeGatewayD
     authenticate(auth.token).then(
       (data) => {
         if (!data) {
+          logEvent(LOG_EVENTS.realtime.socketRefused, { code: "UNAUTHENTICATED" }, { logger: deps.logger, outcome: "denied", actor: "anonymous" });
           next(new HandshakeError({ code: "UNAUTHENTICATED" }));
           return;
         }
@@ -174,8 +199,9 @@ export function attachRealtimeGateway(io: RealtimeServer, deps: RealtimeGatewayD
       }
     }
 
-    socket.on("disconnect", () => {
+    socket.on("disconnect", (reason) => {
       if (expiryTimer) clearTimeout(expiryTimer);
+      log(LOG_EVENTS.realtime.socketDisconnected, socket, { id: socket.id, reason: String(reason) });
     });
 
     socket.on("campaign:join", (campaignId, ack) => {
@@ -189,7 +215,10 @@ export function attachRealtimeGateway(io: RealtimeServer, deps: RealtimeGatewayD
       }
       joinTimes.push(now);
 
-      inOrder(() => joinCampaign(socket, campaignId)).then(ack, (error: unknown) => {
+      inOrder(() => joinCampaign(socket, campaignId)).then((result) => {
+        if (!result.ok) log(LOG_EVENTS.realtime.campaignRefused, socket, { id: socket.id, reason: result.reason }, "denied", campaignId);
+        ack(result);
+      }, (error: unknown) => {
         reportError(deps.logger, error, "Realtime campaign join failed", { task: "realtime.join" });
         // Like a refused one: the client stays on the minute check and asks again after reconnecting.
         ack({ ok: false, reason: "notFound" });
@@ -236,6 +265,7 @@ export function attachRealtimeGateway(io: RealtimeServer, deps: RealtimeGatewayD
     }
 
     await socket.join(userRoom(socket.data.actorId));
+    log(LOG_EVENTS.realtime.socketConnected, socket, { id: socket.id, recovered: socket.recovered });
     scheduleExpiry();
     socket.emit("session", sessionOf(socket.data.expiresAt));
   }
@@ -262,6 +292,7 @@ export function attachRealtimeGateway(io: RealtimeServer, deps: RealtimeGatewayD
     }
 
     await socket.join(rooms);
+    log(LOG_EVENTS.realtime.campaignJoined, socket, { id: socket.id, rooms }, "success", campaignId);
 
     return { ok: true };
   }

@@ -13,7 +13,7 @@ export class DeleteNotificationUseCase {
       throw new NotFoundError("Notification not found");
     }
 
-    this.service.record("notifications.delete", row);
+    this.service.record("deleted", row);
     this.service.changed(row.userId, row.id);
   }
 }

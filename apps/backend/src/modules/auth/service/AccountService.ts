@@ -1,3 +1,5 @@
+import { LOG_EVENTS } from "#core/log/catalog/index";
+import { logEvent } from "#core/log/events/index";
 import { randomUUID } from "node:crypto";
 
 import type {
@@ -9,7 +11,6 @@ import type {
 } from "#core/auth/identity";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import type { EventBus } from "#core/events/EventBus";
-import { recordChange } from "#core/log/auditLog";
 import { warnFallback } from "#core/log/warnFallback";
 import { SYSTEM_ROLE, type SystemRole } from "#core/permissions/roles";
 import {
@@ -171,11 +172,7 @@ export class AccountService implements AccountPort {
       await this.options.events?.record(tx, [confirmed]);
     });
     await this.options.events?.publish([confirmed]);
-    recordChange({
-      action: "auth.syncAccount",
-      entities: [{ entityType: "user", entityId: known.id, fields: ["email", "emailVerifiedAt"] }],
-      actorId: known.id,
-    });
+    logEvent(LOG_EVENTS.account.emailSynced, { id: known.id, fields: ["email", "emailVerifiedAt"] }, { actor: "webhook" });
   }
 
   /**
@@ -193,15 +190,13 @@ export class AccountService implements AccountPort {
 
     await this.repository.update(this.db, known.id, { status: "DISABLED", clerkUserId: null });
     await this.cache.invalidate(known.id);
-    recordChange({
-      action: "auth.deleteAccount",
-      entities: [{ entityType: "user", entityId: known.id, fields: ["status", "clerkUserId"] }],
-      actorId: known.id,
-      security: true,
-    });
+    logEvent(LOG_EVENTS.account.disabled, { id: known.id, fields: ["status", "clerkUserId"] }, { actor: "webhook" });
   }
 
-  /** `session.created`: remembers the sign-in. */
+  /**
+   * `session.created`: remembers when the account last signed in. The sign-in's log line comes
+   * from the first request of the session (`noteSignIn`), which also works where no webhook arrives.
+   */
   async recordSignIn(externalUserId: string): Promise<void> {
     const known = await this.repository.findByClerkUserId(this.db, externalUserId);
 
@@ -268,30 +263,21 @@ export class AccountService implements AccountPort {
 
     if (result.retiredUserId) {
       await this.cache.invalidate(result.retiredUserId);
-      recordChange({
-        action: "auth.retireUnverifiedAccount",
-        entities: [{ entityType: "user", entityId: result.retiredUserId, fields: ["status", "deletedAt"] }],
-        actorId: result.retiredUserId,
-        security: true,
-      });
+      logEvent(LOG_EVENTS.account.retired, { id: result.retiredUserId, fields: ["status", "deletedAt"] });
     }
 
     if (result.change) {
-      recordChange({
-        action: result.change === "created" ? "auth.createAccount" : "auth.linkAccount",
-        entities: [
-          {
-            entityType: "user",
-            entityId: result.account.id,
-            fields:
-              result.change === "created"
-                ? ["email", "displayName", "systemRole", "clerkUserId"]
-                : ["clerkUserId", "emailVerifiedAt", "systemRole"],
-          },
-        ],
-        actorId: result.account.id,
-        security: result.account.systemRole !== SYSTEM_ROLE.USER,
-      });
+      logEvent(
+        result.change === "created" ? LOG_EVENTS.account.created : LOG_EVENTS.account.linked,
+        {
+          id: result.account.id,
+          fields:
+            result.change === "created"
+              ? ["email", "displayName", "systemRole", "clerkUserId"]
+              : ["clerkUserId", "emailVerifiedAt", "systemRole"],
+        },
+        { actor: { id: result.account.id, role: result.account.systemRole } },
+      );
     }
 
     return result.account;

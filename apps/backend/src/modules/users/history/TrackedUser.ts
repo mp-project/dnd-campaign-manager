@@ -1,12 +1,11 @@
+import { ACTION_EVENTS } from "#core/log/catalog/index";
+import { actionNames } from "#core/log/events/index";
 import { defineTrackedEntity, field } from "#core/history/defineTrackedEntity";
 import { users } from "#src/modules/users/domain/entities/UsersTable";
 
 export const USER_ENTITY_TYPE = "user";
 
-export const USER_ACTIONS = {
-  update: "user.update",
-  disable: "user.disable",
-} as const;
+export const USER_ACTIONS = actionNames(ACTION_EVENTS.user);
 
 /**
  * History rules of a user. It only covers what administrators change, so it shows who granted or

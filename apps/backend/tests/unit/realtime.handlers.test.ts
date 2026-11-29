@@ -29,6 +29,7 @@ function historyEvent(entityType: string, fields: string[], campaignId: string |
       eventId: "e1",
       actionId: "a1",
       action: `${entityType}.update`,
+      change: "updated",
       entityType,
       entityId: "entity-1",
       entityVersion: 2,

@@ -95,10 +95,12 @@ describe("InProcessEventBus", () => {
     expect(seen).toEqual(["history.note.changed"]);
     expect(logs.find("Event handler failed")).toEqual([
       expect.objectContaining({
-        task: "events.handler",
-        eventName: "history.note.changed",
-        eventId: "e1",
-        handler: "Failing",
+        context: expect.objectContaining({
+          task: "events.handler",
+          eventName: "history.note.changed",
+          eventId: "e1",
+          handler: "Failing",
+        }),
       }),
     ]);
   });

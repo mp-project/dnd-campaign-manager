@@ -1,3 +1,5 @@
+import { ACTION_EVENTS } from "#core/log/catalog/index";
+import { actionNames } from "#core/log/events/index";
 import type { AppDatabase } from "#core/db/pool";
 import { campaignHistoryAccess } from "#core/history/campaignHistoryAccess";
 import { defineTrackedEntity, field } from "#core/history/defineTrackedEntity";
@@ -9,12 +11,7 @@ import type { NoteRow } from "#src/modules/notes/domain/repository/NotesReposito
 
 export const NOTE_ENTITY_TYPE = "note";
 
-export const NOTE_ACTIONS = {
-  create: "note.create",
-  update: "note.update",
-  delete: "note.delete",
-  restore: "note.restore",
-} as const;
+export const NOTE_ACTIONS = actionNames(ACTION_EVENTS.note);
 
 /** Actions that also change the asset; GMs may undo them there as well. */
 export const NOTE_ASSET_ACTIONS: readonly string[] = [

@@ -9,7 +9,7 @@ import { buildTestApp } from "#test/helpers/buildTestApp";
 
 // The document may go to stdout, so log lines go to stderr. Needs no `.env`.
 const logger = createLogger(
-  { service: "openapi-export", level: "info", pretty: false, environment: "development" },
+  { level: "info", pretty: false },
   pino.destination(2),
 );
 

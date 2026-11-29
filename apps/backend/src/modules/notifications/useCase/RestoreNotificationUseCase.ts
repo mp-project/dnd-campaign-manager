@@ -11,7 +11,7 @@ export class RestoreNotificationUseCase {
 
   async execute(context: RequestContext, notificationId: string): Promise<ResponseNotificationDto> {
     return toNotificationResponse(
-      await this.service.change(context, notificationId, "notifications.restore", { archivedAt: null }),
+      await this.service.change(context, notificationId, "restored", { archivedAt: null }),
     );
   }
 }

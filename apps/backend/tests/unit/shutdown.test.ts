@@ -4,7 +4,7 @@ import { captureLogs } from "#test/helpers/logCapture";
 function setup(deadlineMs = 300) {
   const logs = captureLogs();
   const exit = jest.fn<void, [number]>();
-  const shutdown = new ProcessShutdown({ logger: logs.logger, deadlineMs, exit });
+  const shutdown = new ProcessShutdown({ service: "api", logger: logs.logger, deadlineMs, exit });
 
   return { logs, exit, shutdown };
 }
@@ -24,7 +24,7 @@ describe("ProcessShutdown", () => {
 
     expect(order).toEqual(["server", "database"]);
     expect(exit).toHaveBeenCalledWith(0);
-    expect(logs.find("Shutting down")[0]).toMatchObject({ reason: "SIGTERM" });
+    expect(logs.find("system.processStopped")[0]).toMatchObject({ process: { service: "api", reason: "SIGTERM" } });
   });
 
   it("runs only once", async () => {

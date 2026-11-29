@@ -1,3 +1,5 @@
+import { logEvent } from "#core/log/events/index";
+import { LOG_EVENTS } from "#core/log/catalog/index";
 import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -91,7 +93,8 @@ async function startDurableEvents(
 
   const loop = poll(logger, "events.relay", signal, RELAY_IDLE_DELAY_MS, async () => {
     if (Date.now() - prunedAt > PRUNE_INTERVAL_MS) {
-      await pruneOutbox(container.db);
+      const deleted = await pruneOutbox(container.db);
+      if (deleted > 0) logEvent(LOG_EVENTS.job.outboxPruned, { deleted }, { logger });
       prunedAt = Date.now();
     }
 
@@ -116,10 +119,10 @@ async function startDurableEvents(
  */
 async function runWorker(): Promise<void> {
   const env = getEnv();
-  const logger = createLogger(loggerSettingsFromEnv(env, "media-worker"));
+  const logger = createLogger(loggerSettingsFromEnv(env));
   const pool = createPgPool(env.DATABASE_URL);
   const stop = new AbortController();
-  const shutdown = new ProcessShutdown({ logger, deadlineMs: shutdownDeadlineMs(env.NODE_ENV) });
+  const shutdown = new ProcessShutdown({ service: "media-worker", logger, deadlineMs: shutdownDeadlineMs(env.NODE_ENV) });
 
   installProcessErrorHandlers(logger, shutdown);
   shutdown.installSignalHandlers();
@@ -150,7 +153,7 @@ async function runWorker(): Promise<void> {
     );
   }
 
-  logger.info("Media worker started");
+  logEvent(LOG_EVENTS.system.processStarted, { service: "media-worker" }, { logger });
 
   const loops = Promise.all([
     poll(logger, "media.variants", stop.signal, IDLE_DELAY_MS, () => variants.processNext()),

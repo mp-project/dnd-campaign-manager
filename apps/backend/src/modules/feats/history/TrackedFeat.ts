@@ -1,3 +1,5 @@
+import { ACTION_EVENTS } from "#core/log/catalog/index";
+import { actionNames } from "#core/log/events/index";
 import type { AppDatabase } from "#core/db/pool";
 import { ConflictError, ValidationError } from "#core/error/http/index";
 import { campaignHistoryAccess } from "#core/history/campaignHistoryAccess";
@@ -16,12 +18,7 @@ import type { FeatRow } from "#src/modules/feats/domain/repository/FeatsReposito
 
 export const FEAT_ENTITY_TYPE = "feat";
 
-export const FEAT_ACTIONS = {
-  create: "feat.create",
-  update: "feat.update",
-  delete: "feat.delete",
-  restore: "feat.restore",
-} as const;
+export const FEAT_ACTIONS = actionNames(ACTION_EVENTS.feat);
 
 /** Actions that also change the asset; GMs may undo them there as well. */
 export const FEAT_ASSET_ACTIONS: readonly string[] = [

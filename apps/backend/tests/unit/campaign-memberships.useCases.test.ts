@@ -61,6 +61,7 @@ function createUseCases(
       changed: true,
       merged: [],
     })),
+    describe: jest.fn(),
   } as unknown as ActionScope;
   const runAction = jest.fn(
     async (meta: ActionMeta<unknown>, work: (actionScope: ActionScope) => Promise<unknown>) => {

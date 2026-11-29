@@ -1,3 +1,5 @@
+import { ACTION_EVENTS } from "#core/log/catalog/index";
+import { actionNames } from "#core/log/events/index";
 import type { AppDatabase } from "#core/db/pool";
 import { campaignHistoryAccess } from "#core/history/campaignHistoryAccess";
 import { defineTrackedEntity, field } from "#core/history/defineTrackedEntity";
@@ -9,10 +11,7 @@ import {
 
 export const CAMPAIGN_SETTINGS_ENTITY_TYPE = "campaignSettings";
 
-export const CAMPAIGN_SETTINGS_ACTIONS = {
-  updateTableRules: "campaignSettings.updateTableRules",
-  updatePlayerRights: "campaignSettings.updatePlayerRights",
-} as const;
+export const CAMPAIGN_SETTINGS_ACTIONS = actionNames(ACTION_EVENTS.campaignSettings);
 
 /**
  * History of a campaign's settings: only the game master changes them, so only the game master

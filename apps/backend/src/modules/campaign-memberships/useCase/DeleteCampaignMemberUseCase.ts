@@ -66,5 +66,6 @@ export class DeleteCampaignMemberUseCase extends MutationUseCase<DeleteCampaignM
     await scope.change(trackedMembership, memberId, () => ({
       set: { status: "REVOKED", revokedAt: new Date(), revokedBy: context.actorId },
     }));
+    scope.describe({ userId: member.userId, from: member.role });
   }
 }

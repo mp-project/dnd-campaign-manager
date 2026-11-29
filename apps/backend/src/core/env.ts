@@ -113,11 +113,10 @@ const envSchema = z
     LOG_LEVEL: z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
       .default("info"),
-    // New values in the `change` lines (account and secret fields never). On while the data is
-    // still being checked; switch off to log only ids and field names.
-    LOG_CHANGE_VALUES: booleanFromEnv.default(true),
-    // Readable single lines (pino-pretty) instead of JSON; only for development.
-    LOG_PRETTY: booleanFromEnv.default(false),
+    // Every answered request as a `request.completed` line; otherwise only slow ones are logged.
+    LOG_REQUESTS: booleanFromEnv.default(false),
+    // Readable events in the terminal instead of JSON lines; only for development.
+    LOG_PRETTY: booleanFromEnv.optional(),
     // Lowest level sent to Grafana (OpenTelemetry logs); only with an OTLP endpoint. Separate from
     // LOG_LEVEL so stdout and the export can be turned down independently.
     LOG_EXPORT_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),

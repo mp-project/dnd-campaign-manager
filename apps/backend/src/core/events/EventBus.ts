@@ -104,6 +104,8 @@ export class InProcessEventBus implements EventBus {
   }
 
   async publish(events: readonly DomainEvent[]): Promise<void> {
+    // Domain events get no log line of their own: the action that emitted them has one, and the
+    // jobs they cause name it as their `cause`.
     for (const event of events) {
       for (const registration of this.matching(event.name)) {
         if (registration.durable) {

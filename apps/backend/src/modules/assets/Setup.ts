@@ -1,3 +1,5 @@
+import { logEvent } from "#core/log/events/index";
+import { LOG_EVENTS } from "#core/log/catalog/index";
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
@@ -91,7 +93,7 @@ async function registerAssetsModule(
   const ensureReferenceIndex = async (): Promise<void> => {
     try {
       if (await service.ensureReferenceIndex()) {
-        app.log.info("Content reference index rebuilt");
+        logEvent(LOG_EVENTS.system.contentReindexed, {}, { logger: app.log });
       }
     } catch (err) {
       // Reported once; the retries only warn (see the default rulesets).

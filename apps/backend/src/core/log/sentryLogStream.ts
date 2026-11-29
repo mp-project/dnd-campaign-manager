@@ -1,7 +1,7 @@
 import { logger as sentryLogger } from "@sentry/core";
 import type { DestinationStream } from "pino";
 
-import { type PinoLine, withoutChangeValues } from "#core/log/exportLine";
+import { lineMessage, type PinoLine } from "#core/log/exportLine";
 
 type SentryLevel = "trace" | "debug" | "info" | "warn" | "error" | "fatal";
 
@@ -14,17 +14,16 @@ const LEVEL_BY_PINO: Record<number, SentryLevel> = {
   60: "fatal",
 };
 
-const OMITTED = new Set(["level", "time", "msg", "pid", "hostname"]);
+const OMITTED = new Set(["level", "time", "msg", "event", "pid", "hostname"]);
 
 type Attribute = string | number | boolean;
 
 /**
  * The Sentry log entry for one pino line: its message and every field as an attribute (nested
- * ones as JSON). The line is already redacted; change values are left out as for Grafana.
+ * ones as JSON). The line is already redacted.
  */
 export function toSentryLog(line: string): { level: SentryLevel; message: string; attributes: Record<string, Attribute> } {
   const parsed = JSON.parse(line) as PinoLine;
-  withoutChangeValues(parsed, line);
   const attributes: Record<string, Attribute> = {};
 
   for (const [key, value] of Object.entries(parsed)) {
@@ -37,7 +36,7 @@ export function toSentryLog(line: string): { level: SentryLevel; message: string
 
   return {
     level: LEVEL_BY_PINO[typeof parsed.level === "number" ? parsed.level : 30] ?? "info",
-    message: typeof parsed.msg === "string" ? parsed.msg : "",
+    message: lineMessage(parsed),
     attributes,
   };
 }

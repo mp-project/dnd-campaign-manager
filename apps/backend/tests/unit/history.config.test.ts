@@ -120,6 +120,7 @@ describe("history configuration", () => {
       campaignId: "c",
       actorId: "u",
       fields: ["name"],
+      change: "updated" as const,
     };
 
     await service.publish({ events: [event] });

@@ -1,3 +1,5 @@
+import { logEvent } from "#core/log/events/index";
+import { LOG_EVENTS } from "#core/log/catalog/index";
 import type { FastifyInstance } from "fastify";
 
 import { buildApp } from "#src/app";
@@ -24,8 +26,8 @@ export class BackendRuntime {
 
   constructor(env: AppEnv = getEnv()) {
     this.env = env;
-    this.logger = createLogger(loggerSettingsFromEnv(env, "api"));
-    this.shutdown = new ProcessShutdown({ logger: this.logger, deadlineMs: shutdownDeadlineMs(env.NODE_ENV) });
+    this.logger = createLogger(loggerSettingsFromEnv(env));
+    this.shutdown = new ProcessShutdown({ service: "api", logger: this.logger, deadlineMs: shutdownDeadlineMs(env.NODE_ENV) });
     installProcessErrorHandlers(this.logger, this.shutdown);
     this.shutdown.installSignalHandlers();
     this.app = buildApp({ env, logger: this.logger });
@@ -63,6 +65,15 @@ export class BackendRuntime {
       }
 
       await logStartupInfo(this.app, this.env);
+      logEvent(
+        LOG_EVENTS.system.processStarted,
+        {
+          service: "api",
+          ...(this.env.SENTRY_RELEASE ? { release: this.env.SENTRY_RELEASE } : {}),
+          port: this.env.PORT,
+        },
+        { logger: this.logger },
+      );
     } catch (error) {
       reportError(this.logger, error, "Failed to start server", { task: "startup", fatal: true });
       await this.shutdown.run("STARTUP_FAILURE", 1);

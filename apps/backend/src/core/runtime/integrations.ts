@@ -1,3 +1,5 @@
+import { logEvent } from "#core/log/events/index";
+import { LOG_EVENTS } from "#core/log/catalog/index";
 import { isProductionLikeNodeEnv, type AppEnv } from "#core/env";
 import type { AppLogger } from "#core/log/logger";
 import { missingS3Settings } from "#core/storage/factory";
@@ -102,9 +104,10 @@ export function warnMissingIntegrations(
       continue;
     }
 
-    logger.warn(
-      { integration: entry.integration, missing: entry.missing },
-      `Integration not configured: ${entry.effect}`,
+    logEvent(
+      LOG_EVENTS.system.integrationMissing,
+      { name: entry.integration, missing: [...entry.missing], effect: entry.effect },
+      { logger, outcome: "failure" },
     );
   }
 }

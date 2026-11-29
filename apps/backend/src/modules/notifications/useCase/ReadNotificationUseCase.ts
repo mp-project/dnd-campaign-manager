@@ -13,7 +13,7 @@ export class ReadNotificationUseCase {
     const row = await this.service.requireOwn(context, notificationId);
 
     return toNotificationResponse(
-      await this.service.change(context, notificationId, "notifications.read", { readAt: row.readAt ?? new Date() }),
+      await this.service.change(context, notificationId, "read", { readAt: row.readAt ?? new Date() }),
     );
   }
 }

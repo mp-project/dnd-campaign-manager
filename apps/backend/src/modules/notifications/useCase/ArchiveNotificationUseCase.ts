@@ -13,7 +13,7 @@ export class ArchiveNotificationUseCase {
     const row = await this.service.requireOwn(context, notificationId);
 
     return toNotificationResponse(
-      await this.service.change(context, notificationId, "notifications.archive", { archivedAt: row.archivedAt ?? new Date(), readAt: row.readAt ?? new Date() }),
+      await this.service.change(context, notificationId, "archived", { archivedAt: row.archivedAt ?? new Date(), readAt: row.readAt ?? new Date() }),
     );
   }
 }

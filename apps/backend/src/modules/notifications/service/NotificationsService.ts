@@ -1,7 +1,8 @@
 import type { AppDatabase } from "#core/db/pool";
 import { NotFoundError, UnauthenticatedError } from "#core/error/http/index";
 import type { RequestContext } from "#core/http/requestContext";
-import { recordChange } from "#core/log/auditLog";
+import { LOG_EVENTS } from "#core/log/catalog/index";
+import { logEvent } from "#core/log/events/index";
 import type { MessageLocale } from "#core/email/locale";
 import { warnFallback } from "#core/log/warnFallback";
 import type { PushPort } from "#core/push/index";
@@ -32,6 +33,9 @@ export type DeliverNotificationInput = CreateNotificationInput & {
   push?: (locale: MessageLocale) => { title: string; body: string };
 };
 
+/** What happened to a letter, by the log event of its type (`letter.read` …). */
+export type LetterChange = keyof typeof LOG_EVENTS.letter;
+
 export class NotificationsService {
   constructor(
     public readonly db: AppDatabase,
@@ -56,7 +60,7 @@ export class NotificationsService {
     }
 
     // Written by the worker for whoever caused the event; the recipient didn't act.
-    this.record("notifications.deliver", row, { kind: row.kind, messageKey: row.messageKey }, null);
+    this.record("delivered", row, "system");
     this.realtime.invalidate(
       { kind: "user", userId: row.userId },
       { resource: "notifications", campaignId: null, ids: [row.id] },
@@ -130,7 +134,7 @@ export class NotificationsService {
   async change(
     context: RequestContext,
     notificationId: string,
-    action: string,
+    change: LetterChange,
     changes: Partial<Pick<NotificationRow, "readAt" | "archivedAt">>,
   ): Promise<NotificationRow> {
     const row = await this.repository.update(
@@ -144,7 +148,7 @@ export class NotificationsService {
       throw new NotFoundError("Notification not found");
     }
 
-    this.record(action, row, changes);
+    this.record(change, row);
     this.changed(row.userId, row.id);
 
     return row;
@@ -157,23 +161,12 @@ export class NotificationsService {
     );
   }
 
-  record(
-    action: string,
-    row: NotificationRow,
-    values?: Record<string, unknown>,
-    actorId: string | null = row.userId,
-  ): void {
-    recordChange({
-      action,
-      entities: [
-        {
-          entityType: "notification",
-          entityId: row.id,
-          ...(values ? { values } : {}),
-        },
-      ],
-      campaignId: row.campaignId,
-      actorId,
-    });
+  /** The letter's log line, after the change; a delivery is the system's, the rest its recipient's. */
+  record(change: LetterChange, row: NotificationRow, actor?: "system"): void {
+    logEvent(
+      LOG_EVENTS.letter[change],
+      { id: row.id, kind: row.kind },
+      { campaignId: row.campaignId, ...(actor ? { actor } : {}) },
+    );
   }
 }

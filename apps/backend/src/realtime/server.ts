@@ -1,3 +1,5 @@
+import { logEvent } from "#core/log/events/index";
+import { LOG_EVENTS } from "#core/log/catalog/index";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { fileURLToPath } from "node:url";
 
@@ -46,7 +48,7 @@ function answerProbe(request: IncomingMessage, response: ServerResponse): void {
  */
 async function runGateway(): Promise<void> {
   const env = getEnv();
-  const logger = createLogger(loggerSettingsFromEnv(env, "realtime"));
+  const logger = createLogger(loggerSettingsFromEnv(env));
   const pool = createPgPool(env.DATABASE_URL);
   const db = createDrizzleDb(pool);
   const cacheRedis = env.REDIS_URL ? createRedisClient(env.REDIS_URL, logger, "realtime") : undefined;
@@ -76,7 +78,7 @@ async function runGateway(): Promise<void> {
     ...(adapterRedis ? { adapter: createAdapter(adapterRedis) } : {}),
   });
 
-  const shutdown = new ProcessShutdown({ logger, deadlineMs: shutdownDeadlineMs(env.NODE_ENV) });
+  const shutdown = new ProcessShutdown({ service: "realtime", logger, deadlineMs: shutdownDeadlineMs(env.NODE_ENV) });
 
   installProcessErrorHandlers(logger, shutdown);
   shutdown.installSignalHandlers();
@@ -108,7 +110,7 @@ async function runGateway(): Promise<void> {
   });
 
   httpServer.listen(env.REALTIME_PORT, env.HOST, () => {
-    logger.info({ port: env.REALTIME_PORT }, "Realtime gateway started");
+    logEvent(LOG_EVENTS.system.processStarted, { service: "realtime", port: env.REALTIME_PORT }, { logger });
   });
 }
 

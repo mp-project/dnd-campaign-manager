@@ -18,7 +18,6 @@ backend:
   # left out, so the app's defaults apply.
   env:
     LOG_LEVEL: info
-    LOG_CHANGE_VALUES: "true"
     DEFAULT_RULESETS_ON_START: "true"
     # Mail (Plesk mailbox no-reply@questaria.de). The host is the server's own name: mail.questaria.de
     # points to the same server, but its certificate only covers *.webhosting.systems.

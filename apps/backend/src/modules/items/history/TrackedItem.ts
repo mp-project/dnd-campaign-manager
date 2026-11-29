@@ -1,3 +1,5 @@
+import { ACTION_EVENTS } from "#core/log/catalog/index";
+import { actionNames } from "#core/log/events/index";
 import type { AppDatabase } from "#core/db/pool";
 import { ConflictError, ValidationError } from "#core/error/http/index";
 import { campaignHistoryAccess } from "#core/history/campaignHistoryAccess";
@@ -29,24 +31,7 @@ export const ITEM_ENTITY_TYPE = "item";
 export const ITEM_INSTANCE_ENTITY_TYPE = "itemInstance";
 export const ITEM_KNOWLEDGE_ENTITY_TYPE = "itemInstanceKnowledge";
 
-export const ITEM_ACTIONS = {
-  create: "item.create",
-  update: "item.update",
-  delete: "item.delete",
-  restore: "item.restore",
-  fork: "item.fork",
-  createInstance: "itemInstance.create",
-  updateInstance: "itemInstance.update",
-  deleteInstance: "itemInstance.delete",
-  transfer: "itemInstance.transfer",
-  split: "itemInstance.split",
-  merge: "itemInstance.merge",
-  adjustQuantity: "itemInstance.adjustQuantity",
-  equip: "itemInstance.equip",
-  attune: "itemInstance.attune",
-  spendCharge: "itemInstance.spendCharge",
-  identify: "itemInstance.identify",
-} as const;
+export const ITEM_ACTIONS = actionNames(ACTION_EVENTS.item);
 
 /** Actions that also change the asset; GMs may undo them there as well. */
 export const ITEM_ASSET_ACTIONS: readonly string[] = [ITEM_ACTIONS.update, ITEM_ACTIONS.delete, ITEM_ACTIONS.restore];

@@ -7,7 +7,7 @@ import { createContentReindexModule } from "#src/modules/assets/contentReindex";
 import type { AssetsService } from "#src/modules/assets/service/AssetsService";
 import { defaultAppModules } from "#src/modules/index";
 
-const logger = createScriptLogger("content-reindex");
+const logger = createScriptLogger();
 
 /**
  * Builds `asset_references` again from the stored content, e.g. after a migration or when it might

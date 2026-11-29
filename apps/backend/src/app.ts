@@ -75,7 +75,7 @@ export function appContainerOf(app: FastifyInstance): AppContainer {
 
 export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   const env = options.env ?? getEnv();
-  const logger = options.logger ?? createLogger(loggerSettingsFromEnv(env, "api"));
+  const logger = options.logger ?? createLogger(loggerSettingsFromEnv(env));
   const baseApp = Fastify({
     // Typed as Fastify's base logger, so plugins and route files keep their default types.
     loggerInstance: logger as FastifyBaseLogger,

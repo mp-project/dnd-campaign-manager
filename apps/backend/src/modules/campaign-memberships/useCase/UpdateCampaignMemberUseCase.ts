@@ -77,6 +77,7 @@ export class UpdateCampaignMemberUseCase extends MutationUseCase<
       set: { role: command.role },
       baseVersion: command.expectedVersion,
     }));
+    scope.describe({ userId: member.userId, from: member.role, to: row.role });
 
     return toUpdateCampaignMembershipResponse(row, merged);
   }

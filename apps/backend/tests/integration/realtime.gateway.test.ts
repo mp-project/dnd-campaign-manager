@@ -46,7 +46,7 @@ const GM: TestActor = { actorId: ID.gm, systemRole: "USER" };
 
 type Client = ClientSocket<RealtimeServerToClientEvents, RealtimeClientToServerEvents>;
 
-const silentLogger = createLogger({ service: "realtime-test", level: "silent", pretty: false, environment: "test" });
+const silentLogger = createLogger({ level: "silent", pretty: false });
 
 /** Accounts are linked to the fake identity by their id: the token's user is the account id. */
 const tokenOf = (userId: string, expiresAt?: Date) => testIdentityToken(userId, "sess_test", expiresAt);

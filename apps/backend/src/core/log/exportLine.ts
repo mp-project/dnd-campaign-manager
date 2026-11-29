@@ -1,24 +1,15 @@
 /** One pino line as written to stdout, parsed. */
-export type PinoLine = Record<string, unknown> & { level?: unknown; time?: unknown; msg?: unknown };
+export type PinoLine = Record<string, unknown> & { level?: unknown; time?: unknown; msg?: unknown; event?: unknown };
 
-/**
- * `LOG_CHANGE_VALUES` puts the new values of a change (names, note text …) into the `change`
- * line to spot wrong data early. That stays on our own stdout; services outside (Grafana, Sentry)
- * get ids and field names. Removes the values from `parsed` and returns the line to export.
- */
-export function withoutChangeValues(parsed: PinoLine, line: string): string {
-  if (!Array.isArray(parsed.entities)) {
-    return line.trimEnd();
-  }
+/** What a line is about: an event's type, else a plain line's message. */
+export function lineMessage(parsed: PinoLine): string {
+  if (typeof parsed.event === "string") return parsed.event;
+  return typeof parsed.msg === "string" ? parsed.msg : "";
+}
 
-  let removed = false;
-
-  for (const entity of parsed.entities as unknown[]) {
-    if (entity && typeof entity === "object" && "values" in entity) {
-      delete (entity as Record<string, unknown>).values;
-      removed = true;
-    }
-  }
-
-  return removed ? JSON.stringify(parsed) : line.trimEnd();
+/** The line's time in milliseconds (pino writes it as an ISO string). */
+export function lineTime(parsed: PinoLine): number {
+  if (typeof parsed.time === "number") return parsed.time;
+  const time = typeof parsed.time === "string" ? Date.parse(parsed.time) : Number.NaN;
+  return Number.isNaN(time) ? Date.now() : time;
 }

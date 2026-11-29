@@ -16,7 +16,7 @@ import {
   VersionConflictError,
 } from "#core/error/http/index";
 import type { RequestContext } from "#core/http/requestContext";
-import { auditHistoryEvents } from "#core/log/auditLog";
+import { logAction } from "#core/log/actionLog";
 import {
   VALUE_KINDS,
   type ActionMeta,
@@ -28,7 +28,6 @@ import {
   type FieldChangePage,
   type GetEntityVersionParams,
   type HistoryEvent,
-  type HistoryEventValues,
   type HistoryPort,
   type ListFieldChangesParams,
   type TrackedEntity,
@@ -135,7 +134,7 @@ export class HistoryService implements HistoryPort {
   ): Promise<{
     result: R;
     events: HistoryEvent[];
-    values: HistoryEventValues;
+    log?: NonNullable<ActionOutcome["log"]>;
     domainEvents: DomainEvent[];
   }> {
     const { actorId } = meta.context;
@@ -163,7 +162,6 @@ export class HistoryService implements HistoryPort {
         return {
           result: await meta.idempotency.onReplay(earlier),
           events: [],
-          values: new Map(),
           domainEvents: [],
         };
       }
@@ -179,10 +177,7 @@ export class HistoryService implements HistoryPort {
       }
     }
 
-    const publicReason = authorization.kind === "public" ? authorization.reason : null;
-    const events = publicReason
-      ? scope.events.map((event) => ({ ...event, publicReason }))
-      : scope.events;
+    const { events } = scope;
 
     // Durable handlers get their events through the outbox, written with the change itself.
     const occurredAt = new Date();
@@ -193,15 +188,20 @@ export class HistoryService implements HistoryPort {
 
     return {
       result,
-      values: scope.values,
+      log: {
+        action: meta.action,
+        actionId,
+        actorId,
+        ...(scope.details ? { details: scope.details } : {}),
+      },
       domainEvents: scope.domainEvents,
       events,
     };
   }
 
   /** See `HistoryPort.publish`; handlers can't undo the change. */
-  async publish({ events, values, domainEvents = [] }: ActionOutcome): Promise<void> {
-    auditHistoryEvents(this.logger, events, values);
+  async publish({ events, log, domainEvents = [] }: ActionOutcome): Promise<void> {
+    if (log) logAction({ ...log, events }, this.logger);
 
     const occurredAt = new Date();
 

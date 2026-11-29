@@ -16,7 +16,8 @@ import {
 } from "#core/error/http/index";
 import type { RequestContext } from "#core/http/requestContext";
 import { isSysAdminRole } from "#core/permissions/roles";
-import { recordChange } from "#core/log/auditLog";
+import { LOG_EVENTS } from "#core/log/catalog/index";
+import { logEvent } from "#core/log/events/index";
 import type { CampaignInvitationRole } from "#src/modules/campaign-invitations/domain/dto/BaseCampaignInvitationDto";
 import type { CreateCampaignInvitationDto } from "#src/modules/campaign-invitations/domain/dto/CreateCampaignInvitationDto";
 import {
@@ -255,26 +256,20 @@ export class CampaignInvitationsService {
     return this.campaignsService.findMembershipCampaign(db, campaignId);
   }
 
-  /** Invitations have no history; every committed change of one gets its `change` line here. */
-  recordChange(change: {
-    action: string;
-    invitationId: string;
-    campaignId: string;
-    actorId: string;
-    values?: Record<string, unknown>;
-  }): void {
-    recordChange({
-      action: change.action,
-      entities: [
-        {
-          entityType: "campaignInvitation",
-          entityId: change.invitationId,
-          ...(change.values ? { values: change.values } : {}),
-        },
-      ],
-      campaignId: change.campaignId,
-      actorId: change.actorId,
-    });
+  /**
+   * Invitations have no history; every committed change of one gets its log line here. A taken
+   * back invitation says why (`revoked` by the game master, `mailFailed`, `joined` when its account
+   * joined through another one).
+   */
+  logChange(
+    change: "accepted" | "declined" | "revoked",
+    params: { invitationId: string; campaignId: string; reason?: "revoked" | "mailFailed" | "joined" },
+  ): void {
+    logEvent(
+      LOG_EVENTS.campaignInvitation[change],
+      { id: params.invitationId, ...(change === "revoked" && params.reason ? { reason: params.reason } : {}) },
+      { campaignId: params.campaignId },
+    );
   }
 
   /**
@@ -351,6 +346,7 @@ export class CampaignInvitationsService {
           userId: user.id,
           role: invitation.role,
         });
+        scope.describe({ userId: user.id, to: invitation.role });
 
         const accepted = await this.repository.updateStatus(tx, {
           status: "ACCEPTED",
@@ -387,24 +383,16 @@ export class CampaignInvitationsService {
     }
 
     if (outcome.usedUp) {
-      this.recordChange({
-        action: "campaignInvitations.revoke",
+      this.logChange("revoked", {
         invitationId: outcome.invitation.id,
         campaignId: outcome.invitation.campaignId,
-        actorId: user.id,
-        values: { status: "REVOKED" },
+        reason: "joined",
       });
     }
 
-    // The membership has its own `change` line from the history; this one is the invitation's.
+    // The membership has its own line from the history (`campaignMembership.joined`); this one is the invitation's.
     if (!outcome.alreadyMember) {
-      this.recordChange({
-        action: "campaignInvitations.accept",
-        invitationId: outcome.invitation.id,
-        campaignId: outcome.invitation.campaignId,
-        actorId: user.id,
-        values: { status: "ACCEPTED" },
-      });
+      this.logChange("accepted", { invitationId: outcome.invitation.id, campaignId: outcome.invitation.campaignId });
     }
 
     return {

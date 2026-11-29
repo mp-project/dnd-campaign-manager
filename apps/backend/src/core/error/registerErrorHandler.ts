@@ -6,6 +6,7 @@ import { createErrorPayload } from "#core/error/errorPayload";
 import type { ErrorReporter } from "#core/log/errorReporter";
 import { reportError } from "#core/log/reportError";
 import { markResponseError } from "#core/log/requestLog";
+import { logAccessOutcome } from "#core/http/accessEvents";
 import { markRequestSpan } from "#core/telemetry/requestSpan";
 
 /**
@@ -25,6 +26,7 @@ export function registerErrorHandler(
 
     markResponseError(request, mappedError.code);
     markRequestSpan(request, error, mappedError.statusCode);
+    logAccessOutcome(request, mappedError);
 
     if (mappedError.code === "SERVICE_UNAVAILABLE") {
       request.log.warn({ err: error, route }, "Service unavailable");
@@ -34,10 +36,9 @@ export function registerErrorHandler(
         error,
         "Request failed",
         {
-          requestId: request.id,
-          ...(route ? { route } : {}),
-          userId: request.requestContext?.actorId ?? null,
-          campaignId: request.campaignContext?.campaignId ?? null,
+          route: `${request.method} ${route ?? request.url.split("?")[0]}`,
+          status: mappedError.statusCode,
+          // `errorCode` is a Sentry tag (`createSentryErrorReporter`).
           errorCode: mappedError.code,
         },
         reporter,

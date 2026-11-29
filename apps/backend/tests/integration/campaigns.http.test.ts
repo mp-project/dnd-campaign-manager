@@ -73,7 +73,7 @@ describe("campaigns HTTP routes", () => {
         payload: {
           name: "The Northern Reach",
           slug: "the-northern-reach",
-          description: "Icewind and intrigue",
+          description: "**Icewind** and intrigue <script>alert(1)</script>",
           rulesetId: "11111111-1111-4111-8111-111111111111",
         },
       },
@@ -81,6 +81,10 @@ describe("campaigns HTTP routes", () => {
 
     expect(createResponse.statusCode).toBe(201);
     const created = createResponse.json();
+    // The description is stored as typed and rendered safely.
+    expect(created.description).toBe("**Icewind** and intrigue <script>alert(1)</script>");
+    expect(created.descriptionHtml).toContain("<strong>Icewind</strong>");
+    expect(created.descriptionHtml).not.toContain("<script>");
     expect(created).toMatchObject({
       name: "The Northern Reach",
       slug: "the-northern-reach",
@@ -100,6 +104,10 @@ describe("campaigns HTTP routes", () => {
     expect(listResponse.json().data.some((item: { id: string }) => item.id === created.id)).toBe(
       true,
     );
+    // The game master is the only member of a new campaign.
+    expect(listResponse.json().data.find((item: { id: string }) => item.id === created.id)).toMatchObject({
+      memberCount: 1,
+    });
 
     const getResponse = await injectAs(
       { actorId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", systemRole: "USER" },

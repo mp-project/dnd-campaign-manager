@@ -2,8 +2,9 @@
 /**
  * The signed-in account's pending invitations on the dashboard: campaign, who invited, the role
  * and until when; accept opens the campaign, decline drops the invitation. One that was taken
- * back or expired meanwhile says so and leaves the list. Nothing shows while there is none, so
- * the dashboard stays as it was.
+ * back or expired meanwhile says so and leaves the list. It sits in the dashboard's side column, so
+ * it says so when there is none (as in the clickdummy). Accept and decline sit below the campaign,
+ * which fits the narrow column.
  */
 import { useQuery } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
@@ -41,7 +42,6 @@ async function decline(invitation: MyInvitation): Promise<void> {
 
 <template>
   <SectionCard
-    v-if="list.length || notice || failure"
     :title="list.length ? t('campaign-invitations.mine.count', list.length, { count: list.length }) : t('campaign-invitations.mine.title')"
     icon="ui-mail"
   >
@@ -49,7 +49,7 @@ async function decline(invitation: MyInvitation): Promise<void> {
       <li
         v-for="invitation in list"
         :key="invitation.invitationId"
-        class="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
+        class="flex flex-col gap-3 py-3 first:pt-0 last:pb-0"
       >
         <div class="min-w-0 flex-1">
           <p class="truncate font-heading text-[1.0625rem] text-heading">
@@ -84,6 +84,12 @@ async function decline(invitation: MyInvitation): Promise<void> {
         </div>
       </li>
     </ul>
+    <p
+      v-if="!list.length && invitations.isSuccess.value"
+      class="text-ink-2"
+    >
+      {{ t("campaign-invitations.mine.none") }}
+    </p>
     <InfoNote
       v-if="notice"
       tone="info"

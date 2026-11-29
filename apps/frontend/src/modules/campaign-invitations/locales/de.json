@@ -55,7 +55,8 @@
     "until": "Gültig bis {date}",
     "accept": "Annehmen",
     "decline": "Ablehnen",
-    "declined": "Einladung zu {campaign} abgelehnt."
+    "declined": "Einladung zu {campaign} abgelehnt.",
+    "none": "Keine offenen Einladungen."
   },
   "accept": {
     "title": "Einladung annehmen",

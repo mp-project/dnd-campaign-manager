@@ -158,7 +158,7 @@
     "required": "Please fill in."
   },
   "nav": {
-    "account": "Your account",
+    "account": "My content",
     "campaign": "Campaign",
     "world": "World",
     "adventure": "Adventure",
@@ -282,6 +282,8 @@
     "heading": "Subheading",
     "bullets": "Bulleted list",
     "numbers": "Numbered list",
-    "mention": "Mention content or a person ({'@'})"
+    "mention": "Mention content or a person ({'@'})",
+    "tooLong": "The text is too long (at most {max} characters).",
+    "editLabel": "Edit {label}"
   }
 }

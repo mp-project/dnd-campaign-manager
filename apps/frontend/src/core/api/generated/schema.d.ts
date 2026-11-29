@@ -6664,6 +6664,7 @@ export interface operations {
                             archivedAt: string | null;
                             currentGameDay: number;
                             longRestCount: number;
+                            descriptionHtml: string | null;
                             isOwner: boolean;
                             /** @enum {string|null} */
                             role: "OWNER" | "EDITOR" | "PLAYER" | null;
@@ -6677,6 +6678,7 @@ export interface operations {
                                     isOwner: boolean;
                                 } | null;
                             } | null;
+                            memberCount: number;
                         }[];
                         pageInfo: {
                             limit: number;
@@ -6774,6 +6776,7 @@ export interface operations {
                         archivedAt: string | null;
                         currentGameDay: number;
                         longRestCount: number;
+                        descriptionHtml: string | null;
                         isOwner: boolean;
                         /** @enum {string|null} */
                         role: "OWNER" | "EDITOR" | "PLAYER" | null;
@@ -6907,6 +6910,7 @@ export interface operations {
                         archivedAt: string | null;
                         currentGameDay: number;
                         longRestCount: number;
+                        descriptionHtml: string | null;
                         isOwner: boolean;
                         /** @enum {string|null} */
                         role: "OWNER" | "EDITOR" | "PLAYER" | null;
@@ -7105,6 +7109,7 @@ export interface operations {
                         archivedAt: string | null;
                         currentGameDay: number;
                         longRestCount: number;
+                        descriptionHtml: string | null;
                         isOwner: boolean;
                         /** @enum {string|null} */
                         role: "OWNER" | "EDITOR" | "PLAYER" | null;
@@ -7351,6 +7356,7 @@ export interface operations {
                         archivedAt: string | null;
                         currentGameDay: number;
                         longRestCount: number;
+                        descriptionHtml: string | null;
                         isOwner: boolean;
                         /** @enum {string|null} */
                         role: "OWNER" | "EDITOR" | "PLAYER" | null;
@@ -7508,6 +7514,7 @@ export interface operations {
                         archivedAt: string | null;
                         currentGameDay: number;
                         longRestCount: number;
+                        descriptionHtml: string | null;
                         isOwner: boolean;
                         /** @enum {string|null} */
                         role: "OWNER" | "EDITOR" | "PLAYER" | null;
@@ -11886,6 +11893,7 @@ export interface operations {
                             archivedAt: string | null;
                             currentGameDay: number;
                             longRestCount: number;
+                            descriptionHtml: string | null;
                             isOwner: boolean;
                             /** @enum {string|null} */
                             role: "OWNER" | "EDITOR" | "PLAYER" | null;
@@ -11899,6 +11907,7 @@ export interface operations {
                                     isOwner: boolean;
                                 } | null;
                             } | null;
+                            memberCount: number;
                         }[];
                         people: {
                             /** Format: uuid */

@@ -36,6 +36,8 @@ export type CampaignAggregate = {
   /** The actor's role in the campaign; null for administrators without a membership. */
   role: CampaignRole | null;
   effectivePermissions: string[];
+  /** Active members with an active account, the game master included; only lists count them. */
+  memberCount?: number;
 };
 
 export class CampaignsRepository {
@@ -129,10 +131,17 @@ export class CampaignsRepository {
   ): Promise<CampaignAggregate[]> {
     const where = this.buildListWhere(filter);
 
+    const memberCount = sql<number>`(
+      select count(*)::int from ${campaignMemberships} as counted
+      join ${users} as member on member.id = counted.user_id
+      where counted.campaign_id = ${campaigns.id} and counted.status = 'ACTIVE' and counted.deleted_at is null
+        and member.status = 'ACTIVE' and member.deleted_at is null
+    )`;
     const rows = await db
       .select({
         campaign: campaigns,
         membership: campaignMemberships,
+        memberCount,
       })
       .from(campaigns)
       .leftJoin(
@@ -159,6 +168,7 @@ export class CampaignsRepository {
       isOwner: row.campaign.ownerUserId === actorId,
       role: null,
       effectivePermissions: [],
+      memberCount: Number(row.memberCount),
     }));
   }
 

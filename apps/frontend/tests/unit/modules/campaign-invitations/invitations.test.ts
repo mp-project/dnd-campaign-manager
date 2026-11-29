@@ -367,10 +367,11 @@ describe("the account's own invitations (dashboard)", () => {
     createdAt: "2026-11-19T10:00:00.000Z",
   };
 
-  it("shows nothing while there is no invitation", async () => {
+  it("says so in the side column while there is no invitation", async () => {
     server.answers["GET /api/v1/me/invitations"] = { status: 200, body: { data: [] } };
     const { wrapper } = await open(MyInvitationsCard, "/dashboard");
-    expect(wrapper.text()).toBe("");
+    await flushPromises();
+    expect(wrapper.text()).toContain("Keine offenen Einladungen.");
     wrapper.unmount();
   });
 

@@ -29,7 +29,7 @@ describe("navigation tree", () => {
     expect(current.classes()).toContain("is-active");
     const groups = wrapper.findAll("button[aria-expanded]");
     expect(groups.map((group) => group.attributes("aria-expanded"))).toEqual(["true", "false"]);
-    expect(wrapper.text()).toContain("Dein Konto");
+    expect(wrapper.text()).toContain("Meine Inhalte");
     expect(wrapper.find('[role="separator"]').exists()).toBe(true);
     wrapper.unmount();
   });

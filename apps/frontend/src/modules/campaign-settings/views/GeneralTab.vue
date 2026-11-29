@@ -11,9 +11,9 @@ import { useRouter } from "vue-router";
 import BaseButton from "@/components/base/BaseButton.vue";
 import FormField from "@/components/base/FormField.vue";
 import SegmentedControl from "@/components/base/SegmentedControl.vue";
-import TextArea from "@/components/base/TextArea.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
+import RichTextEditor from "@/components/editor/RichTextEditor.vue";
 import FormFooter from "@/components/page/FormFooter.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey, isVersionConflict } from "@/core/api/errors";
@@ -186,10 +186,9 @@ async function archive(): Promise<void> {
           :error="errors.description"
           :counter="`${form.description.length} / ${DESCRIPTION_MAX}`"
         >
-          <TextArea
+          <RichTextEditor
             :id="field.id"
             v-model="form.description"
-            :rows="5"
             :invalid="!!errors.description"
           />
         </FormField>

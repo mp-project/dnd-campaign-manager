@@ -45,7 +45,7 @@
     "playerSubtitle": "Worauf sich eure Runde geeinigt hat",
     "intro": "Was am Tisch gilt: eigene Regeln, Absprachen und alles, was neue Mitspieler wissen sollten. Alle Mitglieder können es lesen.",
     "houseRules": "Hausregeln",
-    "houseRulesHint": "Markdown: **fett**, *kursiv*, Listen mit „- “.",
+    "houseRulesHint": "Formatiere mit der Werkzeugleiste: fett, kursiv, Überschriften, Listen.",
     "notes": "Weitere Hinweise",
     "linesAndVeils": "Grenzen",
     "linesAndVeilsIntro": "Lines kommen im Spiel nicht vor. Veils passieren höchstens hinter dem Vorhang und werden nicht ausgespielt.",

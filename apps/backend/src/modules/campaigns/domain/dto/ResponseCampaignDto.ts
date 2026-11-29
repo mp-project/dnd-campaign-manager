@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { standardListResponseDto } from "#core/http/dto";
 import { createStandardListResponse } from "#core/http/listResponse";
+import { renderSafeMarkdown } from "#core/text/safeMarkdown";
 import { CampaignBaseSchema } from "#src/modules/campaigns/domain/dto/BaseCampaignDto";
 import type {
   CampaignAggregate,
@@ -9,6 +10,8 @@ import type {
 } from "#src/modules/campaigns/domain/repository/CampaignsRepository";
 
 export const ResponseCampaignSchema = CampaignBaseSchema.extend({
+  /** The description (Markdown) rendered safely, for `SafeHtml`; null without a description. */
+  descriptionHtml: z.string().nullable(),
   isOwner: z.boolean(),
   /** The viewer's role in the campaign; null for administrators without a membership. */
   role: z.enum(["OWNER", "EDITOR", "PLAYER"]).nullable(),
@@ -26,6 +29,8 @@ export const CampaignSearchMatchSchema = z.strictObject({
 
 export const ResponseCampaignListItemSchema = ResponseCampaignSchema.extend({
   searchMatch: CampaignSearchMatchSchema.nullable(),
+  /** Active members with an active account, the game master included (dashboard cards). */
+  memberCount: z.number().int().min(0),
 });
 
 export const ResponseCampaignListSchema = standardListResponseDto(ResponseCampaignListItemSchema);
@@ -55,6 +60,7 @@ export function toCampaignResponse(aggregate: CampaignAggregate): ResponseCampai
     name: campaign.name,
     slug: campaign.slug,
     description: campaign.description,
+    descriptionHtml: campaign.description ? renderSafeMarkdown("MARKDOWN", campaign.description) : null,
     status: campaign.status,
     archivedAt: campaign.archivedAt?.toISOString() ?? null,
     currentGameDay: campaign.currentGameDay,
@@ -75,6 +81,7 @@ export function toCampaignListResponse(
     data: aggregates.map((aggregate) => ({
       ...toCampaignResponse(aggregate),
       searchMatch: matches.get(aggregate.campaign.id) ?? null,
+      memberCount: aggregate.memberCount ?? 0,
     })),
     limit,
     nextCursor: null,

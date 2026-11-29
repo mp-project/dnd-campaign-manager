@@ -158,7 +158,7 @@
     "required": "Bitte ausfüllen."
   },
   "nav": {
-    "account": "Dein Konto",
+    "account": "Meine Inhalte",
     "campaign": "Kampagne",
     "world": "Welt",
     "adventure": "Abenteuer",
@@ -282,6 +282,8 @@
     "heading": "Zwischenüberschrift",
     "bullets": "Aufzählung",
     "numbers": "Nummerierte Liste",
-    "mention": "Inhalt oder Person erwähnen ({'@'})"
+    "mention": "Inhalt oder Person erwähnen ({'@'})",
+    "tooLong": "Der Text ist zu lang (höchstens {max} Zeichen).",
+    "editLabel": "{label} bearbeiten"
   }
 }

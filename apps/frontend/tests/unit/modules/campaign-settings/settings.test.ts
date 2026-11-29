@@ -128,7 +128,8 @@ describe("campaign settings", () => {
     };
     const { wrapper } = await open(TableRulesTab, `/k/${SEGMENT}/einstellungen/tischregeln`);
 
-    const veils = wrapper.findAll("textarea")[3]!;
+    // The house rules are a rich text editor now; the textareas are notes, lines and veils.
+    const veils = wrapper.findAll("textarea")[2]!;
     await veils.setValue("Folter\n\n  Spinnen  ");
     await wrapper.find("form").trigger("submit");
     await flushPromises();

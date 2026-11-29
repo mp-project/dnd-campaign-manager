@@ -7,6 +7,7 @@ import { flushPromises } from "@vue/test-utils";
 import LinkPicker from "@/components/editor/LinkPicker.vue";
 import MentionPicker from "@/components/editor/MentionPicker.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
+import RichTextField from "@/components/editor/RichTextField.vue";
 
 import { mountWithApp } from "../helpers/mount";
 
@@ -173,6 +174,53 @@ describe("rich text editor", () => {
 
     expect(wrapper.emitted("update:modelValue")?.at(-1)?.[0]).toContain("Hallo @[Mara](user:u1)");
     expect(document.body.querySelector('[role="listbox"]')).toBeNull();
+    wrapper.unmount();
+  });
+});
+
+describe("rich text field", () => {
+  it("shows the server's HTML and turns into the editor in place, saving and closing", async () => {
+    const save = vi.fn(async () => undefined);
+    const { wrapper } = await mountWithApp(RichTextField, {
+      props: { value: "**Alt**", html: "<p><strong>Alt</strong></p>", editable: true, label: "Beschreibung", save },
+    });
+    expect(wrapper.find("strong").text()).toBe("Alt");
+
+    await wrapper.find('button[aria-label="Beschreibung bearbeiten"]').trigger("click");
+    await flushPromises();
+    expect(wrapper.find('[role="toolbar"]').exists()).toBe(true);
+
+    // Unchanged text closes without a request.
+    await wrapper.findAll("button").find((button) => button.text() === "Speichern")!.trigger("click");
+    await flushPromises();
+    expect(save).not.toHaveBeenCalled();
+    expect(wrapper.find('[role="toolbar"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("stays open with the error when saving fails, and refuses too long text", async () => {
+    const save = vi.fn(async () => {
+      throw new Error("offline");
+    });
+    const { wrapper } = await mountWithApp(RichTextField, {
+      props: { value: "x".repeat(20), html: "<p>x</p>", editable: true, label: "Beschreibung", maxLength: 10, save },
+    });
+    await wrapper.find('button[aria-label="Beschreibung bearbeiten"]').trigger("click");
+    await flushPromises();
+    await wrapper.findAll("button").find((button) => button.text() === "Speichern")!.trigger("click");
+    await flushPromises();
+
+    expect(save).not.toHaveBeenCalled();
+    expect(wrapper.text()).toContain("höchstens 10 Zeichen");
+    wrapper.unmount();
+  });
+
+  it("offers no edit without the right", async () => {
+    const { wrapper } = await mountWithApp(RichTextField, {
+      props: { value: null, html: null, label: "Beschreibung", empty: "Noch keine Beschreibung.", save: async () => undefined },
+    });
+    expect(wrapper.text()).toContain("Noch keine Beschreibung.");
+    expect(wrapper.find("button").exists()).toBe(false);
     wrapper.unmount();
   });
 });

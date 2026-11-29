@@ -12,6 +12,7 @@ import FormField from "@/components/base/FormField.vue";
 import TextArea from "@/components/base/TextArea.vue";
 import FormFooter from "@/components/page/FormFooter.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
+import RichTextEditor from "@/components/editor/RichTextEditor.vue";
 import { errorMessageKey, isVersionConflict } from "@/core/api/errors";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
@@ -155,10 +156,9 @@ async function save(): Promise<void> {
           :label="t('campaign-settings.tableRules.houseRules')"
           :hint="t('campaign-settings.tableRules.houseRulesHint')"
         >
-          <TextArea
+          <RichTextEditor
             :id="field.id"
             v-model="form.houseRules"
-            :rows="8"
           />
         </FormField>
         <FormField

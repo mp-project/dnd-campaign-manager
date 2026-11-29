@@ -55,7 +55,8 @@
     "until": "Valid until {date}",
     "accept": "Accept",
     "decline": "Decline",
-    "declined": "Invitation to {campaign} declined."
+    "declined": "Invitation to {campaign} declined.",
+    "none": "No open invitations."
   },
   "accept": {
     "title": "Accept invitation",

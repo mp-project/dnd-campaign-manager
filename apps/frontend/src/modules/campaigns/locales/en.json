@@ -7,7 +7,7 @@
     "title": "Dashboard",
     "subtitle": "Your campaigns and next adventures at a glance.",
     "mobileSubtitle": "Your adventures at a glance.",
-    "breadcrumb": "Your account",
+    "breadcrumb": "My content",
     "search": "Search campaigns …",
     "filter": "Filter campaigns",
     "filterAll": "All",
@@ -22,11 +22,13 @@
     "error": "Your campaigns couldn't be loaded.",
     "matchedGameMaster": "Found by the game master {name}",
     "matchedMember": "Found by {name}",
-    "searchLabel": "Search campaign, player or game master"
+    "searchLabel": "Search campaign, player or game master",
+    "count": "{count} campaign | {count} campaigns"
   },
   "card": {
     "open": "Open",
-    "openLabel": "Open {name}"
+    "openLabel": "Open {name}",
+    "members": "{count} member | {count} members"
   },
   "create": {
     "action": "Create campaign",
@@ -55,7 +57,15 @@
     "gameDay": "Game day",
     "longRests": "Long rests",
     "createdAt": "Created on {date}",
-    "invite": "Invite players"
+    "invite": "Invite players",
+    "edit": {
+      "name": "Change name",
+      "nameLabel": "Name of the campaign",
+      "status": "Change game state",
+      "statusLabel": "Game state",
+      "addDescription": "No description yet.",
+      "descriptionPlaceholder": "What is the campaign about? Setting, tone, what the group is in for."
+    }
   },
   "archived": {
     "title": "One archived campaign | One archived campaign | {count} archived campaigns",
@@ -65,5 +75,12 @@
   "search": {
     "create": "Create campaign",
     "createKeywords": "new start group"
+  },
+  "table": {
+    "name": "Campaign",
+    "role": "Your role",
+    "ruleset": "Ruleset",
+    "status": "Game state",
+    "members": "Members"
   }
 }

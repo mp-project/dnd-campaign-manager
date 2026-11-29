@@ -52,6 +52,7 @@ function campaign(id: string, name: string, role: Campaign["role"]): Campaign {
     name,
     slug: name.toLowerCase().replaceAll(" ", "-"),
     description: null,
+    descriptionHtml: null,
     status: "ACTIVE",
     currentGameDay: 12,
     longRestCount: 3,
@@ -105,6 +106,32 @@ describe("dashboard", () => {
     server.answers["GET /api/v1/campaigns?search=zzz&limit=100"] = { status: 200, body: { data: [], limit: 100, nextCursor: null, total: 0 } };
     await wrapper.find("#dashboard-search").setValue("zzz");
     await vi.waitFor(() => expect(wrapper.text()).toContain("Keine Kampagne passt zu deiner Suche."));
+  });
+
+  it("shows cards with the number of members, or a list, and remembers the choice", async () => {
+    // A storage of its own: the test environment may have none.
+    const stored = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => stored.set(key, value),
+      removeItem: (key: string) => stored.delete(key),
+    });
+    server.answers["GET /api/v1/campaigns"] = {
+      status: 200,
+      body: { data: [{ ...ELARIA, memberCount: 4 }, { ...NORDMARK, memberCount: 1 }], limit: 100, nextCursor: null, total: 2 },
+    };
+    server.answers["GET /api/v1/ruleset"] = { status: 200, body: { data: [RULESET], limit: 20, nextCursor: null, total: 1 } };
+    const { wrapper } = await open(DashboardView, "/dashboard");
+
+    expect(wrapper.text()).toContain("4 Mitglieder");
+    expect(wrapper.text()).toContain("1 Mitglied");
+    expect(wrapper.find("table").exists()).toBe(false);
+
+    await wrapper.find('button[aria-label="Listenansicht"]').trigger("click");
+    expect(wrapper.findAll("table")).toHaveLength(2);
+    expect(stored.get("questaria.dashboard.view")).toBe("list");
+    wrapper.unmount();
+    vi.unstubAllGlobals();
   });
 
   it("asks the server and finds campaigns by their game master, saying so", async () => {
@@ -184,6 +211,36 @@ describe("campaign overview", () => {
     expect(wrapper.text()).toContain("12");
     // Without the right to invite there is no button.
     expect(wrapper.text()).not.toContain("Spieler einladen");
+  });
+
+  it("lets the game master change name and description right on the overview", async () => {
+    const segment = toRefSegment(ELARIA.id, ELARIA.slug);
+    server.answers[`GET /api/v1/campaigns/${ELARIA.id}`] = {
+      status: 200,
+      body: { ...ELARIA, effectivePermissions: ["campaigns.update"] },
+    };
+    server.answers["GET /api/v1/ruleset"] = { status: 200, body: { data: [RULESET], limit: 20, nextCursor: null, total: 1 } };
+    server.answers[`GET /api/v1/campaigns/${ELARIA.id}/members`] = { status: 200, body: { data: [] } };
+    server.answers[`PATCH /api/v1/campaigns/${ELARIA.id}`] = { status: 200, body: { ...ELARIA, name: "Elaria", merged: [] } };
+    const { wrapper } = await open(CampaignOverviewView, `/k/${segment}`);
+
+    const editables = wrapper.findAll("button[aria-label]").map((button) => button.attributes("aria-label"));
+    expect(editables).toEqual(expect.arrayContaining(["Name ändern", "Spielstand ändern", "Worum es geht bearbeiten"]));
+
+    // The description changes in place, in the rich text editor.
+    await wrapper.find('button[aria-label="Worum es geht bearbeiten"]').trigger("click");
+    expect(wrapper.find('[role="toolbar"]').exists()).toBe(true);
+    expect(wrapper.find('button[aria-label="Worum es geht bearbeiten"]').exists()).toBe(false);
+  });
+
+  it("keeps the overview read-only without the right to change the campaign", async () => {
+    const segment = toRefSegment(ELARIA.id, ELARIA.slug);
+    server.answers[`GET /api/v1/campaigns/${ELARIA.id}`] = { status: 200, body: ELARIA };
+    server.answers["GET /api/v1/ruleset"] = { status: 200, body: { data: [RULESET], limit: 20, nextCursor: null, total: 1 } };
+    server.answers[`GET /api/v1/campaigns/${ELARIA.id}/members`] = { status: 200, body: { data: [] } };
+    const { wrapper } = await open(CampaignOverviewView, `/k/${segment}`);
+
+    expect(wrapper.find('button[aria-label="Name ändern"]').exists()).toBe(false);
   });
 
   it("lets the game master invite right from the party card", async () => {

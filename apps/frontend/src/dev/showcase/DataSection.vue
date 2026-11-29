@@ -22,6 +22,7 @@ import EditorDrawer from "@/components/editor/EditorDrawer.vue";
 import LinkPicker, { type LinkCandidate } from "@/components/editor/LinkPicker.vue";
 import MentionPicker from "@/components/editor/MentionPicker.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
+import RichTextField from "@/components/editor/RichTextField.vue";
 import type { MentionItem, MentionSource } from "@/core/content/mentionSource";
 
 import ShowcaseComponent from "./ShowcaseComponent.vue";
@@ -103,6 +104,14 @@ const mentionSource: MentionSource = {
 };
 const richText = ref("Treffpunkt mit @[Hauptmann Rovan](npc:rovan) am **Nordtor**.\n\n- Siegel zeigen\n- Nach dem Weg fragen");
 const pickedMention = ref("");
+// RichTextField: the text as the server would render it; saving only waits a moment here.
+const fieldText = ref("Die Gruppe sucht das **bronzene Siegel** im Norden.\n\n- Rabenhöhe\n- Nordtor");
+const fieldHtml = ref("<p>Die Gruppe sucht das <strong>bronzene Siegel</strong> im Norden.</p><ul><li>Rabenhöhe</li><li>Nordtor</li></ul>");
+async function saveField(markdown: string): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  fieldText.value = markdown;
+  fieldHtml.value = `<p>${markdown.replace(/[<>&]/g, "")}</p>`;
+}
 </script>
 
 <template>
@@ -398,6 +407,33 @@ const pickedMention = ref("");
           />
           <pre class="meta whitespace-pre-wrap">{{ richText }}</pre>
         </div>
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="RichTextField"
+      description="Längerer Text an Ort und Stelle: formatiert lesen, „Bearbeiten“ öffnet den Editor mit Speichern/Abbrechen"
+    >
+      <ShowcaseVariant
+        label="Bearbeitbar"
+        wide
+      >
+        <RichTextField
+          :value="fieldText"
+          :html="fieldHtml"
+          editable
+          label="Beschreibung"
+          :save="saveField"
+        />
+      </ShowcaseVariant>
+      <ShowcaseVariant label="Leer, nur lesen">
+        <RichTextField
+          :value="null"
+          :html="null"
+          label="Beschreibung"
+          empty="Noch keine Beschreibung."
+          :save="saveField"
+        />
       </ShowcaseVariant>
     </ShowcaseComponent>
 

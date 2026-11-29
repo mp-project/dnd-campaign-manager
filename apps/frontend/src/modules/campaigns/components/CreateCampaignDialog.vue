@@ -12,9 +12,9 @@ import BaseButton from "@/components/base/BaseButton.vue";
 import FormField from "@/components/base/FormField.vue";
 import Icon from "@/components/base/Icon.vue";
 import RadioCard from "@/components/base/RadioCard.vue";
-import TextArea from "@/components/base/TextArea.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
+import RichTextEditor from "@/components/editor/RichTextEditor.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { campaignHomePath, myCampaignsQuery } from "@/core/campaign/campaign";
@@ -157,12 +157,10 @@ async function submit(): Promise<void> {
         :label="t('campaigns.create.description')"
         :hint="t('campaigns.create.descriptionHint')"
       >
-        <TextArea
+        <RichTextEditor
           :id="field.id"
           v-model="form.description"
-          :rows="3"
           :placeholder="t('campaigns.create.descriptionPlaceholder')"
-          :aria-describedby="field.describedby"
         />
       </FormField>
 

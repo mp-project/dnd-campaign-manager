@@ -45,7 +45,7 @@
     "playerSubtitle": "What your group agreed on",
     "intro": "What applies at the table: your own rules, agreements and everything new players should know. All members can read it.",
     "houseRules": "House rules",
-    "houseRulesHint": "Markdown: **bold**, *italic*, lists with “- ”.",
+    "houseRulesHint": "Format with the toolbar: bold, italic, headings, lists.",
     "notes": "Further notes",
     "linesAndVeils": "Limits",
     "linesAndVeilsIntro": "Lines never happen in the game. Veils happen at most behind the curtain and aren't played out.",

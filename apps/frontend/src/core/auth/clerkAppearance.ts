@@ -65,6 +65,10 @@ export const clerkAppearance = {
     footerActionLink: "font-medium text-primary underline underline-offset-4 hover:text-primary-hover",
     footerPagesLink: "text-ink-3 hover:text-ink",
 
+    // Clerk's marks ("Primär", "Verifiziert", "Dieses Gerät"): its own colours are computed from the
+    // variables and come out too faint on parchment, so they take the app's badge.
+    badge: "badge badge-neutral border-0 shadow-none",
+
     // The account view inside the app's page: no extra frame around it either.
     navbar: "bg-transparent",
     scrollBox: "border-0 bg-transparent shadow-none",

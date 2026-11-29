@@ -89,7 +89,7 @@
     "@swc/jest": "^0.2.39",
     "@types/jest": "^30.0.0",
     "@types/markdown-it": "^14.2.0",
-    "@types/node": "^24.6.0",
+    "@types/node": "^26.6.0",
     "@types/pg": "^8.15.5",
     "drizzle-kit": "^0.31.5",
     "jest": "^30.2.0",

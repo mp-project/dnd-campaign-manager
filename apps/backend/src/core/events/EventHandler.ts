@@ -17,7 +17,7 @@ export type EventHandlerInfo = {
   readonly durable: boolean;
 };
 
-// A WeakMap instead of decorator metadata: `Symbol.metadata` is not in Node 24 yet.
+// A WeakMap instead of decorator metadata: `Symbol.metadata` is not in Node 26 yet.
 const infoByClass = new WeakMap<object, EventHandlerInfo>();
 
 /**

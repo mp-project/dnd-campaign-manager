@@ -1,4 +1,4 @@
-FROM node:24-trixie-slim AS base
+FROM node:26-trixie-slim AS base
 WORKDIR /workspace
 ENV CI=true
 RUN apt-get update \
@@ -36,7 +36,7 @@ RUN npm ci --omit=dev --workspace @dnd/backend --include-workspace-root=false \
   && mkdir -p apps/backend/node_modules \
   && npm cache clean --force
 
-FROM gcr.io/distroless/nodejs24-debian12:nonroot AS production
+FROM gcr.io/distroless/nodejs26-debian13:nonroot AS production
 WORKDIR /workspace/apps/backend
 ENV NODE_ENV=production
 COPY --from=production-dependencies /workspace/node_modules /workspace/node_modules

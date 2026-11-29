@@ -28,7 +28,9 @@
     "unread": "Unread letter: {title}",
     "read": "Read letter: {title}",
     "more": "More letters in the inbox",
-    "mobile": "One letter in the inbox | One letter in the inbox | {count} letters in the inbox"
+    "mobile": "One letter in the inbox | One letter in the inbox | {count} letters in the inbox",
+    "noteOne": "New letter from {from}",
+    "noteMany": "One new letter | One new letter | {count} new letters"
   },
   "inbox": {
     "title": "Inbox",

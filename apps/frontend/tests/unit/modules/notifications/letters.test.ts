@@ -91,6 +91,7 @@ const button = (label: string) =>
 const called = (method: string, path: string) => server.calls.some((call) => call.method === method && call.path === path);
 
 afterEach(() => {
+  sessionStorage.clear();
   server.calls.length = 0;
   server.answers = {};
   server.gates = {};
@@ -121,6 +122,39 @@ describe("letters", () => {
     // The invitation part is its own chunk, loaded when the dialog first needs it.
     await vi.waitFor(() => expect(button("Annehmen")).toBeDefined());
     expect(button("Ablehnen")).toBeDefined();
+    wrapper.unmount();
+  });
+
+  it("points out a new letter beside the stack once, until clicked away", async () => {
+    server.answers["GET /api/v1/me/notifications"] = page([LETTER]);
+    server.answers["GET /api/v1/me/invitations"] = { status: 200, body: { data: [] } };
+    server.answers["GET /api/v1/campaigns"] = page([]);
+    const note = () => document.body.querySelector("[role=status]");
+
+    const first = await open(LetterStack);
+    await vi.waitFor(() => expect(note()?.textContent?.trim()).toBe("Neuer Brief von Mira Falkenstein"));
+    (note() as HTMLButtonElement).click();
+    await flushPromises();
+    await vi.waitFor(() => expect(note()).toBeNull());
+    first.wrapper.unmount();
+
+    // Seen in this sign-in: another page (or a reload) doesn't point it out again.
+    const again = await open(LetterStack);
+    await vi.waitFor(() => expect(again.wrapper.find("button[aria-label^='Ungelesener Brief']").exists()).toBe(true));
+    expect(note()).toBeNull();
+    again.wrapper.unmount();
+  });
+
+  it("counts several waiting letters in one note and leaves read ones out", async () => {
+    const second = { ...LETTER, id: "ffffffff-ffff-4fff-8fff-ffffffffffff" };
+    const read = { ...LETTER, id: "abababab-abab-4aba-8aba-abababababab", readAt: "2026-11-28T09:05:00.000Z" };
+    server.answers["GET /api/v1/me/notifications"] = page([LETTER, second, read]);
+    server.answers["GET /api/v1/me/invitations"] = { status: 200, body: { data: [] } };
+    server.answers["GET /api/v1/campaigns"] = page([]);
+
+    const { wrapper } = await open(LetterStack);
+
+    await vi.waitFor(() => expect(document.body.querySelector("[role=status]")?.textContent?.trim()).toBe("2 neue Briefe"));
     wrapper.unmount();
   });
 

@@ -28,7 +28,9 @@
     "unread": "Ungelesener Brief: {title}",
     "read": "Gelesener Brief: {title}",
     "more": "Weitere Briefe im Postfach",
-    "mobile": "Ein Brief im Postfach | Ein Brief im Postfach | {count} Briefe im Postfach"
+    "mobile": "Ein Brief im Postfach | Ein Brief im Postfach | {count} Briefe im Postfach",
+    "noteOne": "Neuer Brief von {from}",
+    "noteMany": "Ein neuer Brief | Ein neuer Brief | {count} neue Briefe"
   },
   "inbox": {
     "title": "Postfach",

@@ -84,6 +84,13 @@ function close(): void {
   root.value?.querySelector<HTMLElement>("button")?.focus();
 }
 
+/** Escape closes an open menu and is used up, so a drawer or dialog around it stays open. */
+function onEscape(event: KeyboardEvent): void {
+  if (!open.value) return;
+  event.preventDefault();
+  close();
+}
+
 function moveFocus(step: number): void {
   const items = [...(menu.value?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
   const current = items.indexOf(document.activeElement as HTMLElement);
@@ -106,7 +113,7 @@ onBeforeUnmount(() => {
   <div
     ref="root"
     class="relative"
-    @keydown.esc="close"
+    @keydown.esc="onEscape"
   >
     <slot
       name="trigger"
@@ -130,7 +137,7 @@ onBeforeUnmount(() => {
           :style="position"
           class="fixed z-80 min-w-56 overflow-y-auto rounded-card border py-1 shadow-soft"
           :class="dark ? 'border-navy-line bg-navy-900 text-parchment' : 'border-line bg-parchment-card text-ink'"
-          @keydown.esc="close"
+          @keydown.esc="onEscape"
           @keydown.down.prevent="moveFocus(1)"
           @keydown.up.prevent="moveFocus(-1)"
         >

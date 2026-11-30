@@ -6,7 +6,7 @@
  */
 import { SUPPORTED_LOCALES } from "@dnd/i18n";
 import { useQueryClient } from "@tanstack/vue-query";
-import { computed, reactive, ref, watch } from "vue";
+import { computed, ref } from "vue";
 
 import Avatar from "@/components/base/Avatar.vue";
 import Badge from "@/components/base/Badge.vue";
@@ -16,12 +16,15 @@ import SelectInput from "@/components/base/SelectInput.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import type { Option } from "@/components/base/types";
+import UnsavedChangesDialog from "@/components/content/UnsavedChangesDialog.vue";
 import FormFooter from "@/components/page/FormFooter.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { isDisplayName } from "@/core/auth/accountRules";
 import { type Me, meQuery, useMe } from "@/core/auth/session";
 import { useAppI18n } from "@/core/i18n";
+import { useLeaveGuard } from "@/core/ui/leaveGuard";
+import { useVersionedForm } from "@/core/ui/versionedForm";
 import type { MessageKey } from "@/core/i18n/keys";
 
 import { updateProfile, updateSettings } from "../api";
@@ -29,15 +32,6 @@ import { updateProfile, updateSettings } from "../api";
 const { t } = useAppI18n();
 const queryClient = useQueryClient();
 const me = useMe();
-
-const form = reactive({ displayName: "", locale: "", timezone: "", reducedMotion: false });
-const nameError = ref("");
-const saved = ref(false);
-const failure = ref("");
-const busy = ref(false);
-
-/** What the form was filled with; newer profile data only replaces untouched fields. */
-let base = { ...form };
 
 function valuesOf(profile: Me) {
   return {
@@ -48,25 +42,20 @@ function valuesOf(profile: Me) {
   };
 }
 
-function reset(profile: Me | undefined): void {
-  if (!profile) return;
-  base = valuesOf(profile);
-  Object.assign(form, base);
+/** Newer profile data only replaces untouched fields; leaving with unsaved input asks first. */
+const editing = useVersionedForm({
+  stored: () => (me.data.value ? valuesOf(me.data.value) : null),
+  blank: () => ({ displayName: "", locale: "", timezone: "", reducedMotion: false }),
+});
+const { form, saved, failure, busy } = editing;
+const nameError = ref("");
+// Another tab or page asks first while the input isn't saved.
+const leaveGuard = useLeaveGuard(() => editing.unsaved.value);
+
+function discard(): void {
+  editing.discard();
   nameError.value = "";
 }
-
-watch(
-  () => me.data.value,
-  (profile) => {
-    if (!profile) return;
-    const next = valuesOf(profile);
-    for (const key of Object.keys(next) as Array<keyof typeof next>) {
-      if (form[key] === base[key]) (form as Record<typeof key, unknown>)[key] = next[key];
-    }
-    base = next;
-  },
-  { immediate: true },
-);
 
 const initials = computed(() =>
   form.displayName
@@ -97,27 +86,25 @@ async function save(): Promise<void> {
   nameError.value = isDisplayName(displayName) ? "" : t("users.profile.displayNameRequired");
   if (nameError.value) return;
 
-  busy.value = true;
-  try {
-    const settings = {
-      ...(form.locale !== profile.settings.locale ? { locale: form.locale } : {}),
-      ...(form.timezone !== profile.settings.timezone ? { timezone: form.timezone } : {}),
-      ...(form.reducedMotion !== profile.settings.reducedMotion ? { reducedMotion: form.reducedMotion } : {}),
-    };
-    // Each answer is kept at once, so a failing second request doesn't hide what the first saved.
-    // The profile watcher applies language, time zone and reduced motion from here.
-    if (displayName !== profile.displayName) {
-      queryClient.setQueryData(meQuery.queryKey, await updateProfile({ displayName }));
-    }
-    if (Object.keys(settings).length > 0) {
-      queryClient.setQueryData(meQuery.queryKey, await updateSettings(settings));
-    }
-    saved.value = true;
-  } catch (error) {
-    failure.value = t(errorMessageKey(error));
-  } finally {
-    busy.value = false;
-  }
+  const settings = {
+    ...(form.locale !== profile.settings.locale ? { locale: form.locale } : {}),
+    ...(form.timezone !== profile.settings.timezone ? { timezone: form.timezone } : {}),
+    ...(form.reducedMotion !== profile.settings.reducedMotion ? { reducedMotion: form.reducedMotion } : {}),
+  };
+  await editing.submit(
+    async () => {
+      // Each answer is kept at once, so a failing second request doesn't hide what the first saved.
+      // The profile watcher applies language, time zone and reduced motion from here.
+      if (displayName !== profile.displayName) {
+        queryClient.setQueryData(meQuery.queryKey, await updateProfile({ displayName }));
+      }
+      if (Object.keys(settings).length > 0) {
+        queryClient.setQueryData(meQuery.queryKey, await updateSettings(settings));
+      }
+    },
+    // The profile has no version; there is no 412 to reload after.
+    { reload: async () => undefined },
+  );
 }
 </script>
 
@@ -274,8 +261,9 @@ async function save(): Promise<void> {
     <FormFooter
       :save-label="t('users.profile.save')"
       :busy="busy"
+      :unchanged="!editing.dirty.value"
       @save="save"
-      @discard="reset(me.data.value); saved = false; failure = ''"
+      @discard="discard"
     />
   </form>
   <p
@@ -290,4 +278,5 @@ async function save(): Promise<void> {
   >
     {{ t(errorMessageKey(me.error.value)) }}
   </InfoNote>
+  <UnsavedChangesDialog :guard="leaveGuard" />
 </template>

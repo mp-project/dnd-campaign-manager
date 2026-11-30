@@ -238,6 +238,7 @@ async function confirmRemove(): Promise<void> {
   <ModalDialog
     v-model="removeOpen"
     :title="t('campaign-memberships.members.removeTitle', { name: removing?.displayName ?? '' })"
+    :busy="removeBusy"
   >
     <p class="text-ink-2">
       {{

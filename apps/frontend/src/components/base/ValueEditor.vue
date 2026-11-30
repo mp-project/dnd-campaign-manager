@@ -2,13 +2,14 @@
 /**
  * The global editor for single values (see `@/core/ui/valueEditor`). Desktop: a small popover at the
  * clicked value (below, above when there is no room). Mobile (< 768 px): a bottom sheet.
- * Enter saves, Esc or a click outside cancels. While saving it is busy; a failed save keeps it open
+ * Enter saves, Esc (as the top overlay, `useOverlay`) or a click outside cancels. While saving it is busy; a failed save keeps it open
  * with the translated error.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import { errorMessageKey } from "@/core/api/errors";
 import { useAppI18n } from "@/core/i18n";
+import { useOverlay } from "@/core/ui/overlayStack";
 import { closeValueEditor, type ValueField, valueEditor as editor } from "@/core/ui/valueEditor";
 
 import BaseButton from "./BaseButton.vue";
@@ -100,12 +101,11 @@ function cancel(): void {
   if (!saving.value) closeValueEditor();
 }
 
+// A popover, not modal: the page stays usable around it (a click elsewhere cancels).
+useOverlay({ element: () => panel.value, onEscape: cancel, modal: false, open: () => editor.open });
+
 function onKeydown(event: KeyboardEvent): void {
   if (!editor.open) return;
-  if (event.key === "Escape") {
-    event.preventDefault();
-    cancel();
-  }
   const target = event.target as HTMLElement | null;
   if (event.key === "Enter" && !event.shiftKey && target?.tagName !== "TEXTAREA" && panel.value?.contains(target)) {
     event.preventDefault();

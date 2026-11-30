@@ -21,6 +21,13 @@ function onDocumentClick(event: MouseEvent): void {
 onMounted(() => document.addEventListener("click", onDocumentClick));
 onBeforeUnmount(() => document.removeEventListener("click", onDocumentClick));
 
+/** Escape closes an open list and is used up, so a drawer or dialog around it stays open. */
+function onEscape(event: KeyboardEvent): void {
+  if (!open.value) return;
+  event.preventDefault();
+  open.value = false;
+}
+
 function toggle(value: string): void {
   model.value = model.value.includes(value) ? model.value.filter((entry) => entry !== value) : [...model.value, value];
 }
@@ -30,7 +37,7 @@ function toggle(value: string): void {
   <div
     ref="root"
     class="relative"
-    @keydown.esc="open = false"
+    @keydown.esc="onEscape"
   >
     <BaseButton
       bare

@@ -7,7 +7,10 @@
  *   the bottom.
  * `v-model` is the active section; the default slot gets `{ section }`. Saving is the page's:
  * `save` is emitted, the page sends the request (`busy` meanwhile) and closes on success.
- * Discard, the close button, Esc and a click on the backdrop close (`closeTo`, else back).
+ * Discard, the close button, Esc and a click on the backdrop close (`closeTo`, else back); with
+ * `unsaved` input they ask first (`useLeaveGuard`, also for browser back and closing the tab).
+ * It joins the overlay stack (`useOverlay`): Esc that a popup inside used (mention suggestions,
+ * a picker, a dropdown) leaves the drawer open, Tab stays inside, the page behind is inert.
  * It slides in when it opens; closing leaves with the route, without a transition.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
@@ -18,9 +21,12 @@ import CloseButton from "@/components/base/CloseButton.vue";
 import Icon from "@/components/base/Icon.vue";
 import type { IconName } from "@/components/base/iconNames";
 import StatusBadge from "@/components/base/StatusBadge.vue";
+import UnsavedChangesDialog from "@/components/content/UnsavedChangesDialog.vue";
 import WingSeal from "@/components/layout/WingSeal.vue";
 import ParchmentFrame from "@/components/layout/ParchmentFrame.vue";
 import { useAppI18n } from "@/core/i18n";
+import { useLeaveGuard } from "@/core/ui/leaveGuard";
+import { useOverlay } from "@/core/ui/overlayStack";
 
 export type EditorSection = { id: string; label: string; mobileLabel?: string; icon?: IconName; description?: string };
 
@@ -36,6 +42,8 @@ const props = withDefaults(
     quote?: string;
     width?: string;
     busy?: boolean;
+    /** Input that isn't saved yet: closing (any way, also browser back) asks first. */
+    unsaved?: boolean;
   }>(),
   { status: undefined, icon: undefined, saveLabel: undefined, closeTo: undefined, quote: undefined, width: "780px" },
 );
@@ -63,20 +71,24 @@ function close(): void {
   else router.back();
 }
 
-function onKeydown(event: KeyboardEvent): void {
-  if (event.key === "Escape" && !props.busy) close();
-}
+// Every way of closing leaves the route, so one guard covers them all.
+const leaveGuard = useLeaveGuard(() => !!props.unsaved);
+
+useOverlay({
+  element: () => dialog.value?.$el,
+  onEscape: () => {
+    if (!props.busy) close();
+  },
+});
 
 onMounted(async () => {
   returnFocus = document.activeElement as HTMLElement | null;
-  document.addEventListener("keydown", onKeydown);
   await nextTick();
   // While it slides in, the drawer is still outside the screen: focusing it must not scroll the
   // shell sideways to bring it into view.
   dialog.value?.$el.focus({ preventScroll: true });
 });
 onBeforeUnmount(() => {
-  document.removeEventListener("keydown", onKeydown);
   returnFocus?.focus?.();
 });
 </script>
@@ -254,4 +266,5 @@ onBeforeUnmount(() => {
       </Transition>
     </div>
   </Teleport>
+  <UnsavedChangesDialog :guard="leaveGuard" />
 </template>

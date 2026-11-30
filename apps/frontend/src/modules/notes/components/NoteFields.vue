@@ -77,6 +77,7 @@ function toggleReader(userId: string, on: boolean): void {
       <FormField
         v-slot="f"
         :label="t('notes.editor.name')"
+        name="name"
         required
         :error="errors.name"
       >
@@ -91,6 +92,7 @@ function toggleReader(userId: string, on: boolean): void {
         <FormField
           v-slot="f"
           :label="t('notes.editor.category')"
+          name="category"
         >
           <SelectInput
             :id="f.id"
@@ -101,6 +103,7 @@ function toggleReader(userId: string, on: boolean): void {
         </FormField>
         <FormField
           :label="t('notes.editor.status')"
+          name="status"
           :hint="t('notes.editor.statusHint')"
         >
           <SegmentedControl
@@ -113,6 +116,7 @@ function toggleReader(userId: string, on: boolean): void {
       <FormField
         v-slot="f"
         :label="t('notes.editor.summary')"
+        name="summary"
         :hint="t('notes.editor.summaryHint')"
         :error="errors.summary"
       >
@@ -125,6 +129,7 @@ function toggleReader(userId: string, on: boolean): void {
       <FormField
         v-slot="f"
         :label="t('notes.editor.content')"
+        name="content"
         :hint="t('notes.editor.contentHint')"
       >
         <RichTextEditor
@@ -184,6 +189,7 @@ function toggleReader(userId: string, on: boolean): void {
       <FormField
         v-if="form.visibility === 'SELECTED'"
         :label="t('notes.editor.readers')"
+        name="visibleTo"
         :hint="t('notes.editor.readersHint')"
         :error="errors.visibleTo"
       >
@@ -218,6 +224,7 @@ function toggleReader(userId: string, on: boolean): void {
       v-if="show('gm') && withGmNotes"
       v-slot="f"
       :label="t('notes.editor.gmNotes')"
+      name="gmNotes"
       :hint="t('notes.editor.gmNotesHint')"
     >
       <TextArea

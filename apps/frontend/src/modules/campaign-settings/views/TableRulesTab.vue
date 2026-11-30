@@ -5,17 +5,21 @@
  * players in their view under "Tischregeln".
  */
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
-import { computed, reactive, ref, watch } from "vue";
+import { computed, reactive } from "vue";
 
 import CheckBox from "@/components/base/CheckBox.vue";
 import FormField from "@/components/base/FormField.vue";
 import TextArea from "@/components/base/TextArea.vue";
+import UnsavedChangesDialog from "@/components/content/UnsavedChangesDialog.vue";
 import FormFooter from "@/components/page/FormFooter.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
+import VersionConflictNote from "@/components/page/VersionConflictNote.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
-import { errorMessageKey, isVersionConflict } from "@/core/api/errors";
+import { errorMessageKey } from "@/core/api/errors";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
+import { useLeaveGuard } from "@/core/ui/leaveGuard";
+import { useVersionedForm } from "@/core/ui/versionedForm";
 
 import { type SafetyTool, type TableRules, updateTableRules } from "../api";
 import { settingsQuery } from "../queries";
@@ -32,14 +36,6 @@ const archived = computed(() => !!campaign.value?.archivedAt);
 const settings = useQuery(computed(() => ({ ...settingsQuery(campaignId.value ?? ""), enabled: !!campaignId.value })));
 
 type Form = { houseRules: string; lines: string; veils: string; safetyTools: SafetyTool[]; notes: string };
-const form = reactive<Form>({ houseRules: "", lines: "", veils: "", safetyTools: [], notes: "" });
-const errors = reactive({ lines: "", veils: "" });
-const saved = ref(false);
-const failure = ref("");
-const busy = ref(false);
-/** What the form was filled with; newer settings only replace untouched fields. */
-let base: Form = { ...form };
-
 const formOf = (rules: TableRules): Form => ({
   houseRules: rules.houseRules,
   lines: rules.lines.join("\n"),
@@ -54,18 +50,16 @@ const entries = (text: string) =>
     .filter(Boolean);
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-watch(
-  () => settings.data.value,
-  (loaded) => {
-    if (!loaded) return;
-    const next = formOf(loaded.tableRules);
-    for (const key of Object.keys(next) as Array<keyof Form>) {
-      if (same(form[key], base[key])) (form as Record<keyof Form, unknown>)[key] = next[key];
-    }
-    base = next;
-  },
-  { immediate: true },
-);
+/** Newer settings (another editor, realtime) only replace untouched fields; a 412 keeps the input. */
+const editing = useVersionedForm<Form>({
+  stored: () => (settings.data.value ? formOf(settings.data.value.tableRules) : null),
+  blank: () => ({ houseRules: "", lines: "", veils: "", safetyTools: [], notes: "" }),
+  key: () => campaignId.value,
+});
+const { form, saved, failure, busy, conflict, conflictFields } = editing;
+// Another tab or page asks first while the input isn't saved.
+const leaveGuard = useLeaveGuard(() => editing.unsaved.value);
+const errors = reactive({ lines: "", veils: "" });
 
 function toggleTool(tool: SafetyTool, on: boolean): void {
   form.safetyTools = on
@@ -82,11 +76,12 @@ function entriesError(text: string): string {
 
 async function save(): Promise<void> {
   const loaded = settings.data.value;
+  const id = campaignId.value;
   saved.value = false;
   failure.value = "";
   errors.lines = entriesError(form.lines);
   errors.veils = entriesError(form.veils);
-  if (!loaded || !campaignId.value || errors.lines || errors.veils) return;
+  if (!loaded || !id || errors.lines || errors.veils) return;
 
   const current = loaded.tableRules;
   const next = {
@@ -102,20 +97,15 @@ async function save(): Promise<void> {
   );
   if (Object.keys(changes).length === 0) {
     saved.value = true;
+    conflict.value = false;
+    conflictFields.value = [];
     return;
   }
 
-  busy.value = true;
-  try {
-    const updated = await updateTableRules(campaignId.value, { ...changes, expectedVersion: loaded.version });
-    queryClient.setQueryData(settingsQuery(campaignId.value).queryKey, updated);
-    saved.value = true;
-  } catch (error) {
-    failure.value = t(errorMessageKey(error));
-    if (isVersionConflict(error)) await queryClient.invalidateQueries({ queryKey: settingsQuery(campaignId.value).queryKey });
-  } finally {
-    busy.value = false;
-  }
+  const updated = await editing.submit(() => updateTableRules(id, { ...changes, expectedVersion: loaded.version }), {
+    reload: () => queryClient.invalidateQueries({ queryKey: settingsQuery(id).queryKey }),
+  });
+  if (updated) queryClient.setQueryData(settingsQuery(id).queryKey, updated);
 }
 </script>
 
@@ -154,6 +144,7 @@ async function save(): Promise<void> {
         <FormField
           v-slot="field"
           :label="t('campaign-settings.tableRules.houseRules')"
+          name="houseRules"
           :hint="t('campaign-settings.tableRules.houseRulesHint')"
         >
           <RichTextEditor
@@ -164,6 +155,7 @@ async function save(): Promise<void> {
         <FormField
           v-slot="field"
           :label="t('campaign-settings.tableRules.notes')"
+          name="notes"
         >
           <TextArea
             :id="field.id"
@@ -190,6 +182,7 @@ async function save(): Promise<void> {
         <FormField
           v-slot="field"
           :label="t('campaign-settings.tableRules.lines')"
+          name="lines"
           :hint="t('campaign-settings.tableRules.linesHint')"
           :error="errors.lines"
         >
@@ -204,6 +197,7 @@ async function save(): Promise<void> {
         <FormField
           v-slot="field"
           :label="t('campaign-settings.tableRules.veils')"
+          name="veils"
           :hint="t('campaign-settings.tableRules.veilsHint')"
           :error="errors.veils"
         >
@@ -254,8 +248,14 @@ async function save(): Promise<void> {
       >
         {{ t("campaign-settings.tableRules.saved") }}
       </InfoNote>
+      <VersionConflictNote
+        v-if="conflict"
+        :busy="busy"
+        @reload="editing.discard()"
+        @keep="save"
+      />
       <InfoNote
-        v-if="failure"
+        v-else-if="failure"
         tone="danger"
         announce
       >
@@ -266,8 +266,10 @@ async function save(): Promise<void> {
       v-if="!archived"
       :save-label="t('campaign-settings.tableRules.save')"
       :busy="busy"
+      :unchanged="!editing.dirty.value"
       @save="save"
-      @discard="settings.data.value && Object.assign(form, formOf(settings.data.value.tableRules)); saved = false; failure = ''"
+      @discard="editing.discard()"
     />
   </form>
+  <UnsavedChangesDialog :guard="leaveGuard" />
 </template>

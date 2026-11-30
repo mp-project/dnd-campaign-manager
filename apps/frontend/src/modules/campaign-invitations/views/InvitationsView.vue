@@ -161,6 +161,7 @@ async function confirmRevoke(): Promise<void> {
   <ModalDialog
     v-model="revokeOpen"
     :title="t('campaign-invitations.list.revokeTitle')"
+    :busy="revokeBusy"
   >
     <p class="text-ink-2">
       {{ t("campaign-invitations.list.revokeText", { target: revoking ? target(revoking) : "" }) }}

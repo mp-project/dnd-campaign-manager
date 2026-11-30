@@ -7,7 +7,7 @@
  */
 import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { useInfiniteQuery, useQuery } from "@tanstack/vue-query";
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
@@ -15,13 +15,16 @@ import BaseButton from "@/components/base/BaseButton.vue";
 import Icon from "@/components/base/Icon.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import SafeHtml from "@/components/content/SafeHtml.vue";
+import UnsavedChangesDialog from "@/components/content/UnsavedChangesDialog.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
+import VersionConflictNote from "@/components/page/VersionConflictNote.vue";
 import PageHeader from "@/components/page/PageHeader.vue";
 import TabNav, { type TabItem } from "@/components/page/TabNav.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useMe } from "@/core/auth/session";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
+import { useLeaveGuard } from "@/core/ui/leaveGuard";
 import { useFormat } from "@/core/i18n/format";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
@@ -101,10 +104,12 @@ const writing = computed(() => picked.value === "new" || !!ownNote.value);
 const editing = useNoteEditing({
   campaignId,
   note: ownNote,
+  key: () => picked.value,
   defaults: () => ({ visibility: "PRIVATE" }),
   withGmNotes: computed(() => false),
 });
-watch([ownNote, picked], () => editing.reset(), { immediate: true });
+// Another note, "new" or leaving the page asks first while the input isn't saved.
+const leaveGuard = useLeaveGuard(() => editing.unsaved.value);
 
 const panel = ref<HTMLElement>();
 async function pick(value: string): Promise<void> {
@@ -278,7 +283,15 @@ const breadcrumb = computed(() => [
           >
             {{ t("common.links.afterSave") }}
           </InfoNote>
+          <VersionConflictNote
+            v-if="editing.conflict.value"
+            class="mt-4"
+            :busy="editing.busy.value"
+            @reload="editing.reset()"
+            @keep="save"
+          />
           <p
+            v-else
             class="mt-4 min-h-6"
             aria-live="polite"
           >
@@ -359,4 +372,5 @@ const breadcrumb = computed(() => [
   >
     {{ t("notes.gmOnlyInfo") }}
   </InfoNote>
+  <UnsavedChangesDialog :guard="leaveGuard" />
 </template>

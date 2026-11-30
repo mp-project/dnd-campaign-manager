@@ -77,6 +77,7 @@ async function submit(): Promise<void> {
     :title="t('campaigns.create.title')"
     width="640px"
     :close-label="t('common.actions.close')"
+    :busy="busy"
   >
     <form
       id="create-campaign"

@@ -74,6 +74,7 @@ async function confirm(): Promise<void> {
   <ModalDialog
     v-model="open"
     :title="t('campaigns.purge.confirmTitle')"
+    :busy="busy"
   >
     <form
       id="purge-campaign"

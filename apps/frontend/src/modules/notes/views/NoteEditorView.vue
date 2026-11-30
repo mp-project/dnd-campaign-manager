@@ -7,11 +7,12 @@
  */
 import { parseRefSegment } from "@dnd/contracts";
 import { useQuery } from "@tanstack/vue-query";
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import EditorDrawer from "@/components/editor/EditorDrawer.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
+import VersionConflictNote from "@/components/page/VersionConflictNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useMe } from "@/core/auth/session";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
@@ -67,10 +68,10 @@ const players = computed<Reader[]>(() =>
 const editing = useNoteEditing({
   campaignId,
   note,
+  key: () => noteId.value,
   defaults: () => ({ category: props.category ?? "NOTE", visibility: isPlayer.value ? "PRIVATE" : "GM_ONLY" }),
   withGmNotes,
 });
-watch(note, () => editing.reset(), { immediate: true });
 
 const section = ref("content");
 const sections = computed(() => [
@@ -100,6 +101,7 @@ async function save(): Promise<void> {
     :save-label="t('notes.editor.save')"
     :close-to="list"
     :busy="editing.busy.value"
+    :unsaved="editing.unsaved.value"
     @save="save"
   >
     <template #default="{ section: current }">
@@ -116,8 +118,15 @@ async function save(): Promise<void> {
         {{ t(errorMessageKey(loaded.error.value)) }}
       </InfoNote>
       <template v-else>
+        <VersionConflictNote
+          v-if="editing.conflict.value"
+          class="mb-4"
+          :busy="editing.busy.value"
+          @reload="editing.reset()"
+          @keep="save"
+        />
         <InfoNote
-          v-if="editing.failure.value"
+          v-else-if="editing.failure.value"
           tone="danger"
           class="mb-4"
         >

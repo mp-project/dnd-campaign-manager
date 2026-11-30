@@ -6,7 +6,7 @@
  * end deletes it for good (game master only, archived or not).
  */
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
-import { computed, reactive, ref, watch } from "vue";
+import { computed, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -15,11 +15,15 @@ import SegmentedControl from "@/components/base/SegmentedControl.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
+import UnsavedChangesDialog from "@/components/content/UnsavedChangesDialog.vue";
 import FormFooter from "@/components/page/FormFooter.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
-import { errorMessageKey, isVersionConflict } from "@/core/api/errors";
+import VersionConflictNote from "@/components/page/VersionConflictNote.vue";
+import { errorMessageKey } from "@/core/api/errors";
 import { type Campaign, campaignQuery, myCampaignsQuery, rememberCampaign, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
+import { useLeaveGuard } from "@/core/ui/leaveGuard";
+import { useVersionedForm } from "@/core/ui/versionedForm";
 import { useCan } from "@/core/permissions/useCan";
 import { archiveCampaign, type CampaignStatus, updateCampaign } from "@/modules/campaigns/api";
 import PurgeCampaignDialog from "@/modules/campaigns/components/PurgeCampaignDialog.vue";
@@ -38,32 +42,23 @@ const rulesets = useQuery(rulesetsQuery);
 /** Archived campaigns are read-only until restored from the dashboard. */
 const archived = computed(() => !!campaign.value?.archivedAt);
 
-const form = reactive({ name: "", description: "", status: "PREPARING" as CampaignStatus });
-const errors = reactive({ name: "", description: "" });
-const saved = ref(false);
-const failure = ref("");
-const busy = ref(false);
-/** What the form was filled with; a newer campaign only replaces untouched fields. */
-let base = { ...form };
-
 const valuesOf = (current: Campaign) => ({
   name: current.name,
   description: current.description ?? "",
   status: current.status,
 });
+type Form = ReturnType<typeof valuesOf>;
 
-watch(
-  campaign,
-  (current) => {
-    if (!current) return;
-    const next = valuesOf(current);
-    for (const key of Object.keys(next) as Array<keyof typeof next>) {
-      if (form[key] === base[key]) (form as Record<typeof key, unknown>)[key] = next[key];
-    }
-    base = next;
-  },
-  { immediate: true },
-);
+/** A newer campaign (another editor, realtime) only replaces untouched fields; a 412 keeps the input. */
+const editing = useVersionedForm<Form>({
+  stored: () => (campaign.value ? valuesOf(campaign.value) : null),
+  blank: () => ({ name: "", description: "", status: "PREPARING" as CampaignStatus }),
+  key: () => campaign.value?.id,
+});
+const { form, saved, failure, busy, conflict, conflictFields } = editing;
+// Another tab or page asks first while the input isn't saved.
+const leaveGuard = useLeaveGuard(() => editing.unsaved.value);
+const errors = reactive({ name: "", description: "" });
 
 // i18n-dynamic: common.status.*
 const statusOptions = computed(() => STATUSES.map((status) => ({ value: status, label: t(`common.status.${status}`) })));
@@ -105,21 +100,16 @@ async function save(): Promise<void> {
   };
   if (Object.keys(changes).length === 0) {
     saved.value = true;
+    conflict.value = false;
+    conflictFields.value = [];
     return;
   }
 
-  busy.value = true;
-  try {
-    await updateCampaign(current.id, { ...changes, expectedVersion: current.version });
-    await reload(current.id);
-    saved.value = true;
-  } catch (error) {
-    failure.value = t(errorMessageKey(error));
-    // Somebody else changed the campaign: load it, the untouched fields follow.
-    if (isVersionConflict(error)) await reload(current.id);
-  } finally {
-    busy.value = false;
-  }
+  // Somebody else changed the campaign: load it, the untouched fields follow.
+  const updated = await editing.submit(() => updateCampaign(current.id, { ...changes, expectedVersion: current.version }), {
+    reload: () => reload(current.id),
+  });
+  if (updated) await reload(current.id);
 }
 
 // Archiving, after a confirmation.
@@ -176,6 +166,7 @@ const confirmPurge = ref(false);
         <FormField
           v-slot="field"
           :label="t('campaign-settings.general.name')"
+          name="name"
           :error="errors.name"
           required
         >
@@ -189,6 +180,7 @@ const confirmPurge = ref(false);
         <FormField
           v-slot="field"
           :label="t('campaign-settings.general.description')"
+          name="description"
           :hint="t('campaign-settings.general.descriptionHint')"
           :error="errors.description"
           :counter="`${form.description.length} / ${DESCRIPTION_MAX}`"
@@ -228,8 +220,14 @@ const confirmPurge = ref(false);
       >
         {{ t("campaign-settings.general.saved") }}
       </InfoNote>
+      <VersionConflictNote
+        v-if="conflict"
+        :busy="busy"
+        @reload="editing.discard()"
+        @keep="save"
+      />
       <InfoNote
-        v-if="failure"
+        v-else-if="failure"
         tone="danger"
         announce
       >
@@ -291,14 +289,16 @@ const confirmPurge = ref(false);
       v-if="!archived"
       :save-label="t('campaign-settings.general.save')"
       :busy="busy"
+      :unchanged="!editing.dirty.value"
       @save="save"
-      @discard="campaign && Object.assign(form, valuesOf(campaign)); saved = false; failure = ''"
+      @discard="editing.discard()"
     />
   </form>
 
   <ModalDialog
     v-model="confirmArchive"
     :title="t('campaign-settings.archive.confirmTitle')"
+    :busy="archiving"
   >
     <p>{{ t("campaign-settings.archive.confirmText", { campaign: campaign?.name ?? "" }) }}</p>
     <InfoNote
@@ -333,4 +333,5 @@ const confirmPurge = ref(false);
     :campaign="campaign ?? null"
     @deleted="router.push('/dashboard')"
   />
+  <UnsavedChangesDialog :guard="leaveGuard" />
 </template>

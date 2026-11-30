@@ -1,9 +1,10 @@
 import { useQueryClient } from "@tanstack/vue-query";
-import { computed, reactive, ref, type Ref } from "vue";
+import { reactive, type Ref } from "vue";
 
-import { errorMessageKey, isApiError, isVersionConflict } from "@/core/api/errors";
+import { errorMessageKey, isApiError } from "@/core/api/errors";
 import { campaignKey } from "@/core/api/queryClient";
 import { useAppI18n } from "@/core/i18n";
+import { useVersionedForm } from "@/core/ui/versionedForm";
 
 import { createNote, type FullNote, type NoteCategory, type NoteVisibility, updateNote } from "./api";
 import { noteQuery } from "./queries";
@@ -22,8 +23,6 @@ export type NoteForm = {
   pinned: boolean;
   gmNotes: string;
 };
-
-const FIELDS = ["name", "category", "status", "summary", "content", "visibility", "visibleTo", "pinned", "gmNotes"] as const;
 
 function formOf(note: FullNote): NoteForm {
   return {
@@ -45,13 +44,16 @@ const same = (a: unknown, b: unknown) =>
 /**
  * The editing of one note, shared by the game master's drawer and the players' editor: the form,
  * the check before sending, and saving (create, or only the changed fields with both versions).
- * The 412 of a change somebody else made reloads the note; errors name what the API refused
- * (`notes.errors.<reason>` where it gives one).
+ * Built on `useVersionedForm`: a change somebody else saves meanwhile (realtime, refetch) only
+ * fills fields that weren't touched, and a 412 keeps the input and offers reload or keep
+ * (`conflict`). Errors name what the API refused (`notes.errors.<reason>` where it gives one).
  */
 export function useNoteEditing(options: {
   campaignId: Ref<string | null>;
-  /** The note being edited; null for a new one. */
+  /** The note being edited; null for a new one (or while it loads). */
   note: Ref<FullNote | null>;
+  /** What is being edited (the note's id, "new" …); another one drops the input. */
+  key: () => unknown;
   /** Defaults of a new note (category of the page, visibility by role). */
   defaults: () => Partial<NoteForm>;
   /** Whether the editor shows and sends GM notes (game master and editors). */
@@ -72,24 +74,20 @@ export function useNoteEditing(options: {
     gmNotes: "",
     ...options.defaults(),
   });
-  const form = reactive<NoteForm>(blank());
+  const editing = useVersionedForm<NoteForm>({
+    stored: () => (options.note.value ? formOf(options.note.value) : null),
+    blank,
+    key: options.key,
+    same,
+  });
+  const form = editing.form as NoteForm;
   const errors = reactive({ name: "", summary: "", visibleTo: "" });
-  const failure = ref("");
-  const saved = ref(false);
-  const busy = ref(false);
 
   /** Fills the form again from the note (or empty), dropping what was typed. */
   function reset(): void {
-    Object.assign(form, options.note.value ? formOf(options.note.value) : blank());
+    editing.discard();
     errors.name = errors.summary = errors.visibleTo = "";
-    failure.value = "";
-    saved.value = false;
   }
-
-  const dirty = computed(() => {
-    const base = options.note.value ? formOf(options.note.value) : blank();
-    return FIELDS.some((key) => !same(form[key], base[key]));
-  });
 
   function check(): boolean {
     errors.name = form.name.trim() ? (form.name.trim().length > NAME_MAX ? t("notes.editor.tooLong", { max: NAME_MAX }) : "") : t("notes.editor.nameRequired");
@@ -123,55 +121,71 @@ export function useNoteEditing(options: {
   /** Saves and returns the stored note, or null when nothing was sent or the API refused it. */
   async function save(): Promise<FullNote | null> {
     const campaignId = options.campaignId.value;
-    saved.value = false;
-    failure.value = "";
+    editing.saved.value = false;
+    editing.failure.value = "";
     if (!campaignId || !check()) return null;
 
     const next = values();
-    const { gmNotes, summary, ...rest } = next;
-    busy.value = true;
-    try {
-      let stored: FullNote;
-      const current = options.note.value;
-      if (!current) {
-        stored = (await createNote(campaignId, {
-          ...rest,
-          ...(summary ? { summary } : {}),
-          ...(options.withGmNotes.value && gmNotes ? { gmNotes } : {}),
-        })) as FullNote;
-      } else {
-        const base = formOf(current);
-        const changes = Object.fromEntries(
-          Object.entries(next).filter(([key, value]) => {
-            if (key === "gmNotes" && !options.withGmNotes.value) return false;
-            const before = key === "summary" || key === "gmNotes" ? base[key as "summary"] || null : base[key as keyof NoteForm];
-            return !same(value, before);
-          }),
-        );
-        if (Object.keys(changes).length === 0) {
-          saved.value = true;
-          return current;
-        }
-        stored = (await updateNote(campaignId, current.id, {
-          ...changes,
-          expectedVersion: current.version,
-          expectedAssetVersion: current.assetVersion,
-        })) as FullNote;
+    const current = options.note.value;
+    let changes: Partial<ReturnType<typeof values>> = {};
+    if (current) {
+      // Against what the form was filled with: after a 412 that is the newest version.
+      const base = editing.base();
+      changes = Object.fromEntries(
+        Object.entries(next).filter(([key, value]) => {
+          if (key === "gmNotes" && !options.withGmNotes.value) return false;
+          const before = key === "summary" || key === "gmNotes" ? base[key as "summary"] || null : base[key as keyof NoteForm];
+          return !same(value, before);
+        }),
+      );
+      if (Object.keys(changes).length === 0) {
+        editing.saved.value = true;
+        editing.conflict.value = false;
+        editing.conflictFields.value = [];
+        return current;
       }
-      queryClient.setQueryData(noteQuery(campaignId, stored.id).queryKey, stored);
-      await queryClient.invalidateQueries({ queryKey: campaignKey(campaignId, "notes", "list") });
-      saved.value = true;
-      return stored;
-    } catch (error) {
-      failure.value = messageOf(error);
-      if (isVersionConflict(error) && options.note.value) {
-        await queryClient.invalidateQueries({ queryKey: noteQuery(campaignId, options.note.value.id).queryKey });
-      }
-      return null;
-    } finally {
-      busy.value = false;
     }
+
+    const stored = await editing.submit(
+      async () => {
+        const { gmNotes, summary, ...rest } = next;
+        const result = current
+          ? await updateNote(campaignId, current.id, {
+              ...changes,
+              expectedVersion: current.version,
+              expectedAssetVersion: current.assetVersion,
+            })
+          : await createNote(campaignId, {
+              ...rest,
+              ...(summary ? { summary } : {}),
+              ...(options.withGmNotes.value && gmNotes ? { gmNotes } : {}),
+            });
+        return result as FullNote;
+      },
+      {
+        messageOf,
+        reload: () =>
+          current ? queryClient.invalidateQueries({ queryKey: noteQuery(campaignId, current.id).queryKey }) : Promise.resolve(),
+      },
+    );
+    if (!stored) return null;
+    queryClient.setQueryData(noteQuery(campaignId, stored.id).queryKey, stored);
+    await queryClient.invalidateQueries({ queryKey: campaignKey(campaignId, "notes", "list") });
+    return stored;
   }
 
-  return { form, errors, failure, saved, busy, dirty, reset, save, messageOf };
+  return {
+    form,
+    errors,
+    failure: editing.failure,
+    conflict: editing.conflict,
+    conflictFields: editing.conflictFields,
+    saved: editing.saved,
+    busy: editing.busy,
+    dirty: editing.dirty,
+    unsaved: editing.unsaved,
+    reset,
+    save,
+    messageOf,
+  };
 }

@@ -2,16 +2,43 @@
 /**
  * Field wrapper: label outside the input, hint and error right at the field.
  * The slot gets `{ id, invalid, describedby }` for the aria wiring of the input.
+ * Conflict mark: somebody else changed this field while it was being typed in. A field with a `name`
+ * inside a form using `useVersionedForm` marks itself when that name is among its `conflictFields`;
+ * `conflict` sets it by hand. A ring in the conflict colour and a short tag on its top left edge,
+ * also read out with the field.
  */
-import { useId } from "vue";
+import { computed, inject, useId } from "vue";
+
+import { useAppI18n } from "@/core/i18n";
+import { VERSIONED_FORM } from "@/core/ui/versionedForm";
 
 import Icon from "./Icon.vue";
 
-defineProps<{ label?: string; required?: boolean; hint?: string; error?: string; counter?: string; wide?: boolean }>();
+const props = defineProps<{
+  label?: string;
+  required?: boolean;
+  hint?: string;
+  error?: string;
+  counter?: string;
+  wide?: boolean;
+  /** The form field this one edits (key of the `useVersionedForm` form), for the conflict mark. */
+  name?: string;
+  conflict?: boolean;
+}>();
 defineSlots<{ default(props: { id: string; invalid: boolean; describedby: string | undefined }): unknown }>();
 const id = useId();
-</script>
+const { t } = useAppI18n();
+const versioned = inject(VERSIONED_FORM, null);
+const inConflict = computed(
+  () => props.conflict || (!!props.name && !!versioned?.conflictFields.value.includes(props.name)),
+);
 
+const describedby = computed(
+  () =>
+    [inConflict.value ? `${id}-conflict` : "", props.error || props.hint ? `${id}-desc` : ""].filter(Boolean).join(" ") ||
+    undefined,
+);
+</script>
 <template>
   <div :class="['flex flex-col gap-1.5', { 'md:col-span-2': wide }]">
     <div
@@ -31,11 +58,19 @@ const id = useId();
         class="meta num"
       >{{ counter }}</span>
     </div>
-    <slot
-      :id="id"
-      :invalid="!!error"
-      :describedby="error || hint ? `${id}-desc` : undefined"
-    />
+    <!-- Always there, so a conflict appearing while typing never remounts the input (focus, editor). -->
+    <div :class="{ 'conflict-field': inConflict }">
+      <span
+        v-if="inConflict"
+        :id="`${id}-conflict`"
+        class="conflict-tag"
+      >{{ t("common.conflict.field") }}</span>
+      <slot
+        :id="id"
+        :invalid="!!error"
+        :describedby="describedby"
+      />
+    </div>
     <p
       v-if="error"
       :id="`${id}-desc`"

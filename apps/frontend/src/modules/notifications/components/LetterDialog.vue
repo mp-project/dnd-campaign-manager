@@ -75,6 +75,7 @@ async function run(action: (id: string) => Promise<unknown>): Promise<void> {
   <ModalDialog
     v-model="visible"
     :title="content?.title ?? ''"
+    :busy="busy"
   >
     <article
       v-if="letter && content"

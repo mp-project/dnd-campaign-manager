@@ -96,9 +96,17 @@
   },
   "conflict": {
     "title": "Changed in the meantime",
+    "field": "Conflict · changed by someone else",
     "body": "This content was changed while you were editing it.",
+    "keptHint": "Your input is still here. “Reload” discards it, “Keep my change” saves it over the new version.",
     "reload": "Reload",
     "keepMine": "Keep my change"
+  },
+  "unsaved": {
+    "title": "Discard changes?",
+    "text": "You have changes that aren't saved yet. If you go on, they will be lost.",
+    "stay": "Keep editing",
+    "leave": "Discard"
   },
   "language": {
     "label": "Language",

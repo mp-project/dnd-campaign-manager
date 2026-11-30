@@ -37,7 +37,7 @@ const codeFour = ref(["", "", "", ""]);
   >
     <ShowcaseComponent
       name="FormField"
-      description="label, required, counter, hint, error, wide"
+      description="label, required, counter, hint, error, wide; conflict: von anderen geändert, während hier getippt wurde"
     >
       <ShowcaseVariant label="label + required + counter">
         <FormField
@@ -50,6 +50,21 @@ const codeFour = ref(["", "", "", ""]);
           <TextInput
             :id="field.id"
             v-model="name"
+          />
+        </FormField>
+      </ShowcaseVariant>
+      <ShowcaseVariant label="conflict (mit hint)">
+        <FormField
+          v-slot="field"
+          label="Text"
+          hint="Mit @ erwähnst du Inhalte, Spieler und die Spielleitung."
+          conflict
+          class="w-full"
+        >
+          <TextInput
+            :id="field.id"
+            v-model="name"
+            :aria-describedby="field.describedby"
           />
         </FormField>
       </ShowcaseVariant>

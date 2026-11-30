@@ -1,0 +1,62 @@
+/**
+ * Asks before unsaved input goes: leaving the route (an editor drawer closing, another tab of a
+ * settings page, browser back), another note in the same view (`onBeforeRouteUpdate`), and closing
+ * or reloading the browser tab (the browser's own question). `UnsavedChangesDialog` shows the
+ * question for the first two; "leave" goes on to where the user wanted to go.
+ */
+import { onBeforeUnmount, onMounted, ref } from "vue";
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from "vue-router";
+
+export type LeaveGuard = {
+  /** The question is open. */
+  asking: { value: boolean };
+  /** Stay and keep editing. */
+  stay: () => void;
+  /** Drop the input and go where the user wanted to go. */
+  leave: () => Promise<void>;
+};
+
+export function useLeaveGuard(unsaved: () => boolean): LeaveGuard {
+  const router = useRouter();
+  const asking = ref(false);
+  let pending: string | null = null;
+  let allowed = false;
+
+  function guard(to: { fullPath: string }, from: { fullPath: string }): boolean {
+    if (allowed || to.fullPath === from.fullPath || !unsaved()) return true;
+    pending = to.fullPath;
+    asking.value = true;
+    return false;
+  }
+  onBeforeRouteLeave(guard);
+  onBeforeRouteUpdate(guard);
+
+  function onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (!unsaved()) return;
+    // Browsers show their own question; the text can't be chosen.
+    event.preventDefault();
+  }
+  onMounted(() => window.addEventListener("beforeunload", onBeforeUnload));
+  onBeforeUnmount(() => window.removeEventListener("beforeunload", onBeforeUnload));
+
+  function stay(): void {
+    asking.value = false;
+    pending = null;
+  }
+
+  async function leave(): Promise<void> {
+    const target = pending;
+    asking.value = false;
+    pending = null;
+    if (!target) return;
+    allowed = true;
+    try {
+      await router.push(target);
+    } finally {
+      // Still here (an update within the same view): ask again next time.
+      allowed = false;
+    }
+  }
+
+  return { asking, stay, leave };
+}

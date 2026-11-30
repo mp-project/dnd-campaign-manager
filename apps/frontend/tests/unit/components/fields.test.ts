@@ -16,6 +16,31 @@ afterEach(() => {
 });
 
 describe("form fields", () => {
+  it("marks a field somebody else changed meanwhile, without remounting the input", async () => {
+    const conflict = ref(false);
+    const { wrapper } = await mountWithApp(
+      defineComponent({
+        setup: () => () =>
+          h(FormField, { label: "Text", hint: "Mit @ erwähnen", conflict: conflict.value }, {
+            default: (field: { id: string; describedby?: string }) =>
+              h(TextInput, { id: field.id, modelValue: "Meine Fassung", "aria-describedby": field.describedby }),
+          }),
+      }),
+    );
+    const input = wrapper.find("input").element;
+    expect(wrapper.find(".conflict-tag").exists()).toBe(false);
+
+    conflict.value = true;
+    await nextTick();
+    const tag = wrapper.find(".conflict-tag");
+    expect(tag.text()).toBe("Konflikt · von anderen geändert");
+    expect(wrapper.find(".conflict-field").exists()).toBe(true);
+    // Same element: focus and cursor survive when the mark appears while typing.
+    expect(wrapper.find("input").element).toBe(input);
+    // Read out with the field, together with the hint.
+    expect(input.getAttribute("aria-describedby")?.split(" ")).toEqual([tag.attributes("id"), expect.stringMatching(/-desc$/)]);
+  });
+
   it("connects label, input and error through FormField", async () => {
     const Field = defineComponent({
       setup: () => () =>

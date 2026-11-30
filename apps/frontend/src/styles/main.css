@@ -65,6 +65,7 @@
   --color-warn-soft: #f1e2c0;
   --color-danger: #8e1b1b;
   --color-danger-soft: #f2d6d3;
+  --color-conflict: #a63d0c; /* field somebody else changed while it was being typed in (≥5:1 on every parchment) */
   --color-info: #2f5577;
   --color-info-soft: #d6e2ec;
   --color-hp-temp: #4f86c6; /* temporary hit points (shield segment of HpBar) */
@@ -227,6 +228,32 @@
     min-width: 0;
     overflow-wrap: break-word;
     hyphens: auto;
+  }
+  /* A field somebody else changed while it was being typed in: a ring in the conflict colour and
+     a short tag sitting on its top left edge (FormField `conflict`). */
+  .conflict-field {
+    position: relative;
+    border-radius: var(--radius-control);
+    box-shadow: 0 0 0 2px var(--color-conflict);
+  }
+  .conflict-tag {
+    position: absolute;
+    top: 0;
+    left: 0.75rem;
+    z-index: 1;
+    transform: translateY(-50%);
+    max-width: calc(100% - 1.5rem);
+    overflow: hidden;
+    border-radius: var(--radius-control);
+    background: var(--color-conflict);
+    padding: 0.0625rem 0.375rem;
+    color: var(--color-parchment-card);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
   }
   .label {
     font-size: 0.875rem;

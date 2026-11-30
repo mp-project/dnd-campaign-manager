@@ -96,9 +96,17 @@
   },
   "conflict": {
     "title": "Inzwischen geändert",
+    "field": "Konflikt · von anderen geändert",
     "body": "Dieser Inhalt wurde geändert, während du ihn bearbeitet hast.",
+    "keptHint": "Deine Eingaben sind noch da. „Neu laden“ verwirft sie, „Eigene Änderung behalten“ speichert sie über die neue Fassung.",
     "reload": "Neu laden",
     "keepMine": "Eigene Änderung behalten"
+  },
+  "unsaved": {
+    "title": "Änderungen verwerfen?",
+    "text": "Du hast Änderungen, die noch nicht gespeichert sind. Wenn du weitergehst, sind sie verloren.",
+    "stay": "Weiter bearbeiten",
+    "leave": "Verwerfen"
   },
   "language": {
     "label": "Sprache",

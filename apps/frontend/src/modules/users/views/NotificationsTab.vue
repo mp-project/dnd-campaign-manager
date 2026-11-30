@@ -6,17 +6,20 @@
  * source today; more come with their modules.
  */
 import { useQueryClient } from "@tanstack/vue-query";
-import { onMounted, reactive, ref, watch } from "vue";
+import { onMounted, ref } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import Icon from "@/components/base/Icon.vue";
 import type { IconName } from "@/components/base/iconNames";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
+import UnsavedChangesDialog from "@/components/content/UnsavedChangesDialog.vue";
 import FormFooter from "@/components/page/FormFooter.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
-import { type Me, meQuery, useMe } from "@/core/auth/session";
+import { meQuery, useMe } from "@/core/auth/session";
 import { useAppI18n } from "@/core/i18n";
+import { useLeaveGuard } from "@/core/ui/leaveGuard";
+import { useVersionedForm } from "@/core/ui/versionedForm";
 import type { MessageKey } from "@/core/i18n/keys";
 import { disablePush, enablePush, type PushState, pushState } from "@/services/pushNotifications";
 
@@ -48,55 +51,27 @@ const { t } = useAppI18n();
 const queryClient = useQueryClient();
 const me = useMe();
 
-const form = reactive<NotificationChannels>({
-  campaignInvitation: { email: true, push: true },
-  campaignDeleted: { email: true, push: true },
-});
-const saved = ref(false);
-const failure = ref("");
-const busy = ref(false);
-/** What the form was filled with; newer profile data only replaces untouched fields. */
 /** A plain copy (the form is reactive, so `structuredClone` can't take it). */
 const copy = (channels: NotificationChannels): NotificationChannels =>
   Object.fromEntries(
     Object.entries(channels).map(([kind, value]) => [kind, { ...value }]),
   ) as NotificationChannels;
 
-let base: NotificationChannels = copy(form);
-
-function reset(profile: Me | undefined): void {
-  if (!profile) return;
-  base = copy(profile.settings.notificationChannels);
-  Object.assign(form, copy(base));
-}
-
-watch(
-  () => me.data.value,
-  (profile) => {
-    if (!profile) return;
-    const next = profile.settings.notificationChannels;
-    for (const { kind } of KINDS) {
-      for (const { channel } of CHANNELS) {
-        if (form[kind][channel] === base[kind][channel]) form[kind][channel] = next[kind][channel];
-      }
-    }
-    base = copy(next);
-  },
-  { immediate: true },
-);
+/** Newer profile data only replaces untouched kinds; leaving with unsaved switches asks first. */
+const editing = useVersionedForm<NotificationChannels>({
+  stored: () => (me.data.value ? copy(me.data.value.settings.notificationChannels) : null),
+  blank: () => ({ campaignInvitation: { email: true, push: true }, campaignDeleted: { email: true, push: true } }),
+});
+const { form, saved, failure, busy } = editing;
+// Another tab or page asks first while the input isn't saved.
+const leaveGuard = useLeaveGuard(() => editing.unsaved.value);
 
 async function save(): Promise<void> {
-  saved.value = false;
-  failure.value = "";
-  busy.value = true;
-  try {
-    queryClient.setQueryData(meQuery.queryKey, await updateSettings({ notificationChannels: copy(form) }));
-    saved.value = true;
-  } catch (error) {
-    failure.value = t(errorMessageKey(error));
-  } finally {
-    busy.value = false;
-  }
+  await editing.submit(
+    async () => queryClient.setQueryData(meQuery.queryKey, await updateSettings({ notificationChannels: copy(form) })),
+    // The settings have no version; there is no 412 to reload after.
+    { reload: async () => undefined },
+  );
 }
 
 // Push on this device: the browser's permission and the choice made here.
@@ -260,8 +235,9 @@ async function offHere(): Promise<void> {
     <FormFooter
       :save-label="t('users.notifications.save')"
       :busy="busy"
+      :unchanged="!editing.dirty.value"
       @save="save"
-      @discard="reset(me.data.value); saved = false; failure = ''"
+      @discard="editing.discard()"
     />
   </form>
   <p
@@ -276,4 +252,5 @@ async function offHere(): Promise<void> {
   >
     {{ t(errorMessageKey(me.error.value)) }}
   </InfoNote>
+  <UnsavedChangesDialog :guard="leaveGuard" />
 </template>

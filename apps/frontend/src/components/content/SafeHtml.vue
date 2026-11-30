@@ -146,7 +146,11 @@ function openCard(): void {
   card.value = null;
 }
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === "Escape") card.value = null;
+  if (event.key === "Escape" && card.value) {
+    // Used up: closing the card must not close a drawer or dialog around the text as well.
+    event.preventDefault();
+    card.value = null;
+  }
   if (event.key === "Enter" && (event.target as HTMLElement).closest("[data-mention-ready]")) {
     show(event);
     openCard();

@@ -33,6 +33,7 @@ jobs:
               - tsconfig.json
               - eslint.config.js
               - .github/workflows/ci.yml
+              - .github/actions/**
             backend:
               - apps/backend/**
               # The backend mirrors the realtime messages; its typecheck compares them.
@@ -58,10 +59,39 @@ jobs:
           echo "frontend=${FRONTEND:-false}" >> "$GITHUB_OUTPUT"
           echo "Backend: ${BACKEND:-false}, frontend: ${FRONTEND:-false}"
 
-  backend:
+  # Everything in the backend that needs no services. Runs next to the integration shards.
+  backend-static:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-workspace
+      # tsc's incremental state (apps/backend/tsconfig.json); tsc checks itself what is still valid.
+      - uses: actions/cache@v4
+        with:
+          path: node_modules/.cache/tsc
+          key: tsc-backend-${{ runner.os }}-${{ github.sha }}
+          restore-keys: tsc-backend-${{ runner.os }}-
+      - run: npx eslint apps/backend
+      - run: npm run typecheck --workspace @dnd/backend
+      - run: npm run test:unit --workspace @dnd/backend
+      - run: npm run build --workspace @dnd/backend
+
+  # The integration tests, split in shards that run at the same time, each with its own services.
+  # The test setup migrates the database itself.
+  backend-integration:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     services:
       postgres:
         image: postgres:18
@@ -111,32 +141,28 @@ jobs:
       CORS_ORIGIN: http://localhost:5173
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 26
-          cache: npm
-      - run: npm ci
-      - run: npx eslint apps/backend
-      - run: npm run typecheck --workspace @dnd/backend
-      - run: npm run test:unit --workspace @dnd/backend
-      - run: npm run db:migrate
-      - run: npm run test:integration
-      - run: npm run build --workspace @dnd/backend
+      # A throwaway database: durability only slows the schema rebuilds before every test.
+      - name: Test database without durability
+        run: >-
+          docker exec ${{ job.services.postgres.id }} psql -U postgres
+          -c "ALTER SYSTEM SET fsync = off"
+          -c "ALTER SYSTEM SET synchronous_commit = off"
+          -c "ALTER SYSTEM SET full_page_writes = off"
+          -c "SELECT pg_reload_conf()"
+      - uses: ./.github/actions/setup-workspace
+      - run: npm run test:integration --workspace @dnd/backend -- --shard=${{ matrix.shard }}/3
 
   frontend:
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       NODE_ENV: test
       VITE_API_BASE_URL: http://localhost:3000/api/v1
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 26
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-workspace
       - run: npx eslint apps/frontend packages scripts tests playwright.config.ts
       - name: Typecheck frontend and shared packages
         run: |
@@ -148,9 +174,21 @@ jobs:
         run: npm run i18n:check --workspace @dnd/frontend
       - run: npm run test:unit --workspace @dnd/contracts
       - run: npm run test:unit --workspace @dnd/frontend
-      # The frontend build prerenders the public pages in Chromium.
-      - run: npx playwright install --with-deps chromium
-      - run: npm run build --workspace @dnd/frontend
+      # The frontend build prerenders the public pages in Chromium. The browser is cached per
+      # Playwright version; its system libraries are installed every time (they live outside the cache).
+      - id: playwright-version
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - id: playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}-chromium
+      - if: steps.playwright.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.playwright.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      # build:bundle is the build without vue-tsc, which the typecheck above already ran.
+      - run: npm run build:bundle --workspace @dnd/frontend
         env:
           # A placeholder: canonical links, sitemap and prerendered pages need an absolute address.
           VITE_SITE_URL: https://questaria.example
@@ -161,15 +199,12 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       NODE_ENV: test
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 26
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-workspace
       - name: API types match the backend
         run: |
           npm run api:types
@@ -177,15 +212,28 @@ jobs:
 
   # One check for branch protection: passes when every job that ran passed (skipped jobs are fine).
   ci:
-    needs: [changes, backend, frontend, api-types]
+    needs: [changes, backend-static, backend-integration, frontend, api-types]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: All required jobs passed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
+          EVENT: ${{ github.event_name }}
+          BACKEND: ${{ needs.changes.outputs.backend }}
+          FRONTEND: ${{ needs.changes.outputs.frontend }}
         run: |
           echo "Results: $RESULTS"
+          # Fail closed: without a decision of the changes job, skipped jobs prove nothing.
+          if [ -z "$BACKEND" ] || [ -z "$FRONTEND" ]; then
+            echo "The changes job decided nothing."
+            exit 1
+          fi
+          # Pushes and manual runs check everything; there every part must have run.
+          if [ "$EVENT" != "pull_request" ] && { [ "$BACKEND" != "true" ] || [ "$FRONTEND" != "true" ]; }; then
+            echo "A push or manual run must check every part."
+            exit 1
+          fi
           for result in $RESULTS; do
             if [ "$result" != "success" ] && [ "$result" != "skipped" ]; then
               exit 1

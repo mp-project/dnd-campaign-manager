@@ -21,8 +21,9 @@ const transform = {
   ],
 };
 
+// Worker counts come from the scripts: unit tests share no state and run in parallel
+// (`--maxWorkers=50%`), integration tests share one database and run in band.
 module.exports = {
-  maxWorkers: 1,
   projects: [
     {
       displayName: "unit",

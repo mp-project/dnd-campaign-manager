@@ -27,10 +27,10 @@ npm run dev:services      # only those compose services
 npm run lint              # eslint over the whole repo
 npm run typecheck         # tsc / vue-tsc in every workspace
 npm run build
-npm run test:unit         # contracts (node --test) + backend jest "unit" + frontend vitest
+npm run test:unit         # contracts (node --test) + backend jest "unit" + frontend vitest (one after the other: each already uses every core)
 npm run test:integration  # backend jest "integration" (needs test DB, in band)
 npm run test:integration:docker   # integration tests fully inside compose (profile "test")
-npm run test:e2e          # build + playwright
+npm run test:e2e          # backend build + playwright (reuses a backend already running on the port outside CI)
 npm run api:types         # regenerate frontend API types from the backend OpenAPI document
 npm run i18n:check --workspace @dnd/frontend   # same keys/placeholders everywhere, used keys exist, glossary complete, every message compiles
 npm run i18n:types --workspace @dnd/frontend   # regenerate message key types after changing German messages
@@ -46,7 +46,7 @@ npm run test:unit --workspace @dnd/backend -- -t "registers module dependencies"
 npm run test:integration --workspace @dnd/backend -- tests/integration/campaigns.http.test.ts
 ```
 
-CI (`.github/workflows/ci.yml`): pull requests run only the side they touch (`changes` job, path filter). `backend` (`apps/backend/**`, `packages/contracts/src/realtime.ts`): lint → typecheck → unit → `db:migrate` → integration → build. `frontend` (`apps/frontend/**`, `packages/**`, root `scripts/`, `tests/`, `playwright.config.ts`): lint → typecheck incl. packages → `i18n:check` → contracts + frontend unit → build with prerender. `api-types` (either side) fails if generated types changed. Root config (`package.json`, lockfile, `tsconfig.json`, `eslint.config.js`, the workflow), pushes to `main`/`develop` and manual runs run everything. The `ci` job is the single branch-protection check (skipped jobs pass); add new paths to the filter when the layout changes.
+CI (`.github/workflows/ci.yml`): pull requests run only the side they touch (`changes` job, path filter). Backend (`apps/backend/**`, `packages/contracts/src/realtime.ts`) runs two jobs side by side: `backend-static` (lint → typecheck → unit → build, no services) and `backend-integration` (three shards, `jest --shard`, each with its own services; Postgres without fsync; the test setup migrates). `frontend` (`apps/frontend/**`, `packages/**`, root `scripts/`, `tests/`, `playwright.config.ts`): lint → typecheck incl. packages → `i18n:check` → contracts + frontend unit → `build:bundle` (the build without `vue-tsc`) with prerender. Every job sets up through `.github/actions/setup-workspace` (node_modules cached by lockfile, `npm ci` only on a miss); the Playwright browser and the backend's incremental tsc state (`node_modules/.cache/tsc`) are cached too; jobs time out after 30 min. `api-types` (either side) fails if generated types changed. Root config (`package.json`, lockfile, `tsconfig.json`, `eslint.config.js`, the workflow, `.github/actions/`), pushes to `main`/`develop` and manual runs run everything. The `ci` job is the single branch-protection check (skipped jobs pass); add new paths to the filter when the layout changes.
 
 ### Database
 
@@ -55,7 +55,7 @@ npm run db:generate       # drizzle-kit generate a migration from schema changes
 npm run db:migrate        # apply migrations
 npm run db:seed           # bootstrap + default rulesets (apps/backend/scripts/seed.ts)
 npm run compose -- --profile development up -d db adminer   # local DB + Adminer (always through `npm run compose`)
-npm run compose -- --profile test up -d db-test rustfs-test redis-test   # test DB 127.0.0.1:55433, S3 127.0.0.1:59000, Redis 127.0.0.1:56379 (tmpfs)
+npm run compose -- --profile test up -d db-test rustfs-test redis-test   # test DB 127.0.0.1:55433 (no fsync), S3 127.0.0.1:59000, Redis 127.0.0.1:56379 (tmpfs)
 npm run storage:check --workspace @dnd/backend      # write/read/delete an object with current storage settings
 npm run redis:check --workspace @dnd/backend        # write/read/delete and pub/sub with current REDIS_URL
 npm run mail:check --workspace @dnd/backend -- <to> # send a test mail
@@ -65,7 +65,7 @@ npm run content:reindex --workspace @dnd/backend    # rebuild asset_references b
 - Schema entrypoint `apps/backend/src/core/db/schema.ts` re-exports `src/core/db/schemas/index.ts`. **Every module's table file must be exported from `schemas/index.ts`**, or drizzle-kit won't see it.
 - Migrations: `apps/backend/drizzle/migrations` (SQL + `meta/` snapshots). Generated SQL has needed hand fixes (enum replacement with dependent indexes/defaults, parenthesized defaults); review it and keep schema, SQL and snapshot consistent.
 - Default rulesets (D&D 5E 2014 and 2024 with level and spell slot progressions, `src/modules/ruleset/defaults`) are created at app start (`DEFAULT_RULESETS_ON_START`, off in tests) once per `DEFAULT_RULESETS_VERSION` (stored in `system_runtime_state`), only for codes that never existed (a deleted default doesn't return). **Raise the version when a default ruleset is added.**
-- Integration tests **drop and recreate the `public` and `drizzle` schemas and rerun migrations before every test** (`tests/setup/integration.ts`). `assertSafeTestDatabaseUrl` refuses unless host is local/`db-test` and the DB name contains `test`; `TEST_DATABASE_URL` defaults to `postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test` (`tests/setup/env.ts`).
+- Integration tests **drop and recreate the `public` and `drizzle` schemas and rerun migrations before every test** (`tests/setup/integration.ts`; its `beforeAll` only migrates, so a file's own `beforeAll` finds a schema on a fresh database). `assertSafeTestDatabaseUrl` refuses unless host is local/`db-test` and the DB name contains `test`; `TEST_DATABASE_URL` defaults to `postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test` (`tests/setup/env.ts`).
 - They need `db-test`, `rustfs-test`, `redis-test`. Only `storage.s3.test.ts` and `media.s3.http.test.ts` use real S3 (own bucket each); all others use `InMemoryStorage`, which can't show S3 problems. `redis.test.ts` uses Redis (`TEST_REDIS_URL`, default `redis://127.0.0.1:56379/1`; `createTestRedis` in `tests/helpers/testRedis.ts` empties it; `assertSafeTestRedisUrl` refuses non-local servers and database 0); every other test runs without Redis unless `buildTestApp({ redis })`.
 
 ## Environment
@@ -231,7 +231,7 @@ Field-level change history (`#core/history`, `src/modules/history`). Tracked: `a
 
 ### Tests (backend)
 
-- `tests/unit/**` and `tests/integration/**` are separate Jest projects (SWC, `maxWorkers: 1`); `tests/unit/http.validation.test.ts` uses snapshots.
+- `tests/unit/**` and `tests/integration/**` are separate Jest projects (SWC; unit with `--maxWorkers=50%`, integration `--runInBand` against the one test database); `tests/unit/http.validation.test.ts` uses snapshots.
 - Integration HTTP tests use `buildTestApp` + `app.inject` with fake identity tokens; fixtures from `tests/helpers/factories.ts` and `deterministic.ts`.
 
 ## Frontend

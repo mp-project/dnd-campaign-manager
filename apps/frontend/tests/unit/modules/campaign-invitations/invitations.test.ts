@@ -90,6 +90,7 @@ const button = (label: string) =>
   [...document.body.querySelectorAll<HTMLButtonElement>("button")].find((entry) => entry.textContent?.trim() === label);
 
 afterEach(() => {
+  vi.useRealTimers();
   server.calls.length = 0;
   server.answers = {};
   sessionStorage.clear();
@@ -273,12 +274,15 @@ describe("accepting from the email's link", () => {
     server.answers[`GET /api/v1/campaigns/${CAMPAIGN_ID}`] = { status: 200, body: { ...CAMPAIGN, role: "PLAYER" } };
     const { wrapper, router, queryClient } = await open(AcceptInvitationView, "/invitations/accept");
     queryClient.removeQueries({ queryKey: campaignKey(CAMPAIGN_ID, "detail") });
+    // Only setTimeout is faked: the view waits a moment before it opens the campaign.
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
     button("Einladung annehmen")!.click();
     await vi.waitFor(() => expect(document.body.textContent).toContain("Du bist dieser Kampagne bereits beigetreten."));
     expect(router.currentRoute.value.path).toBe("/invitations/accept");
     expect(wrapper.find("main a").attributes("href")).toBe(`/k/${SEGMENT}/spiel`);
     expect(sessionStorage.getItem("questaria.invitation-token")).toBeNull();
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/k/${SEGMENT}/spiel`), { timeout: 4000 });
+    await vi.advanceTimersByTimeAsync(2500);
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/k/${SEGMENT}/spiel`));
     wrapper.unmount();
   });
 

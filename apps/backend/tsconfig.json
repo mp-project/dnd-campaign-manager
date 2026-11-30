@@ -5,7 +5,10 @@
     "moduleResolution": "NodeNext",
     "customConditions": ["development"],
     "types": ["node", "jest"],
-    "noEmit": true
+    "noEmit": true,
+    // Repeated typechecks only look at what changed; CI caches this folder.
+    "incremental": true,
+    "tsBuildInfoFile": "../../node_modules/.cache/tsc/backend-typecheck.tsbuildinfo"
   },
   "include": [
     "src/**/*.ts",

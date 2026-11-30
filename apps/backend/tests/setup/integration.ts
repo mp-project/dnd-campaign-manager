@@ -38,8 +38,12 @@ async function useCollisionFreeUserTagDefault(): Promise<void> {
 // Rerunning all migrations can take longer than Jest's default 5 s on a freshly started database.
 const REBUILD_TIMEOUT_MS = 30_000;
 
+// No rebuild here: beforeEach rebuilds before every test anyway. A file's own beforeAll
+// (e.g. app.ready, whose hooks read runtime state) runs before that, so a fresh database
+// still gets the schema; on an already migrated one this only compares the journal.
 beforeAll(async () => {
-  await rebuildTestDatabaseSchema();
+  assertSafeTestDatabaseUrl(databaseUrl);
+  await runDatabaseMigrations(db);
 }, REBUILD_TIMEOUT_MS);
 
 beforeEach(async () => {

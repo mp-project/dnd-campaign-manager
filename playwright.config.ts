@@ -20,7 +20,8 @@ export default defineConfig({
     command:
       `NODE_ENV=production HOST=127.0.0.1 PORT=${e2ePort} BACKEND_PUBLIC_BASE_URL=${backendPublicBaseUrl} DATABASE_URL=${testDatabaseUrl} TEST_DATABASE_URL=${testDatabaseUrl} CLERK_SECRET_KEY=${clerkSecretKey} CLERK_AUTHORIZED_PARTIES=${corsOrigin} LOG_LEVEL=warn CORS_ORIGIN=${corsOrigin} STORAGE_MAX_UPLOAD_BYTES=${storageMaxUploadBytes} STORAGE_MAX_TOTAL_BYTES=${storageMaxTotalBytes} npm run start`,
     url: `${e2eBaseUrl}/health`,
-    reuseExistingServer: false,
+    // Locally a backend that already runs on the port is used; CI always starts its own.
+    reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
   use: {

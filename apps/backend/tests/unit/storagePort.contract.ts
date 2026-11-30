@@ -103,9 +103,11 @@ export function runStoragePortContract(name: string, createStorage: StorageFacto
 
       await storage.completeMultipartUpload(key, uploadId, parts);
 
-      await expect(readStream(await storage.getStream(key))).resolves.toEqual(
-        Buffer.concat([first, second]),
-      );
+      // Buffer.equals instead of toEqual: Jest's deep comparison takes seconds on 5 MiB.
+      const joined = await readStream(await storage.getStream(key));
+      const expected = Buffer.concat([first, second]);
+      expect(joined.length).toBe(expected.length);
+      expect(joined.equals(expected)).toBe(true);
       await storage.delete(key);
     }, 30_000);
 

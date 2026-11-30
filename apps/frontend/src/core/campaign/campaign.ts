@@ -100,7 +100,17 @@ export function useCurrentCampaign() {
         fromUrl.value && realtimeCampaign.value !== fromUrl.value ? CAMPAIGN_ACCESS_CHECK_MS : (false as const),
     })),
   );
-  const campaign = computed(() => (campaignId.value && !query.isError.value ? (query.data.value ?? null) : null));
+  const loaded = computed(() => (campaignId.value && !query.isError.value ? (query.data.value ?? null) : null));
+  // An archived campaign is only current where its address is open; the remembered one is dropped.
+  const campaign = computed(() => (loaded.value?.archivedAt && !fromUrl.value ? null : loaded.value));
+
+  watch(
+    loaded,
+    (current) => {
+      if (current?.archivedAt && !fromUrl.value) rememberCampaign(null);
+    },
+    { immediate: true },
+  );
 
   watch(query.error, (error) => {
     // Only the remembered one: 403/404 mean it is gone for this account (network errors don't).

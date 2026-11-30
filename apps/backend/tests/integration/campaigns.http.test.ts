@@ -73,21 +73,23 @@ describe("campaigns HTTP routes", () => {
         payload: {
           name: "The Northern Reach",
           slug: "the-northern-reach",
-          description: "Icewind and intrigue",
+          description: "**Icewind** and intrigue <script>alert(1)</script>",
           rulesetId: "11111111-1111-4111-8111-111111111111",
-          settings: {
-            visibility: "private",
-          },
         },
       },
     );
 
     expect(createResponse.statusCode).toBe(201);
     const created = createResponse.json();
+    // The description is stored as typed and rendered safely.
+    expect(created.description).toBe("**Icewind** and intrigue <script>alert(1)</script>");
+    expect(created.descriptionHtml).toContain("<strong>Icewind</strong>");
+    expect(created.descriptionHtml).not.toContain("<script>");
     expect(created).toMatchObject({
       name: "The Northern Reach",
       slug: "the-northern-reach",
-      status: "DRAFT",
+      status: "PREPARING",
+      archivedAt: null,
     });
 
     const listResponse = await injectAs(
@@ -102,6 +104,10 @@ describe("campaigns HTTP routes", () => {
     expect(listResponse.json().data.some((item: { id: string }) => item.id === created.id)).toBe(
       true,
     );
+    // The game master is the only member of a new campaign.
+    expect(listResponse.json().data.find((item: { id: string }) => item.id === created.id)).toMatchObject({
+      memberCount: 1,
+    });
 
     const getResponse = await injectAs(
       { actorId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", systemRole: "USER" },
@@ -221,7 +227,9 @@ describe("campaigns HTTP routes", () => {
 
     const campaignRows = await db.select().from(campaigns);
     expect(campaignRows).toHaveLength(1);
-    expect(campaignRows[0]?.status).toBe("ARCHIVED");
+    expect(campaignRows[0]?.archivedAt).toEqual(expect.any(Date));
+    // Archiving leaves the game state alone.
+    expect(campaignRows[0]?.status).toBe("PREPARING");
 
   });
 
@@ -234,7 +242,6 @@ describe("campaigns HTTP routes", () => {
         payload: {
           name: "A",
           rulesetId: "11111111-1111-4111-8111-111111111111",
-          settings: {},
         },
       },
     );
@@ -301,7 +308,6 @@ describe("campaigns HTTP routes", () => {
           name: "Primary",
           slug: "duplicate-slug",
           rulesetId: "11111111-1111-4111-8111-111111111111",
-          settings: {},
         },
       },
     );
@@ -317,7 +323,6 @@ describe("campaigns HTTP routes", () => {
           name: "Secondary",
           slug: "duplicate-slug",
           rulesetId: "11111111-1111-4111-8111-111111111111",
-          settings: {},
         },
       },
     );
@@ -336,7 +341,6 @@ describe("campaigns HTTP routes", () => {
           slug: "foreign-owner-attempt",
           ownerUserId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
           rulesetId: "11111111-1111-4111-8111-111111111111",
-          settings: {},
         },
       },
     );
@@ -353,7 +357,6 @@ describe("campaigns HTTP routes", () => {
           slug: "admin-created-for-user",
           ownerUserId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
           rulesetId: "11111111-1111-4111-8111-111111111111",
-          settings: {},
         },
       },
     );
@@ -375,7 +378,6 @@ describe("campaigns HTTP routes", () => {
           name: "Admin Scope Campaign",
           slug: "admin-scope-campaign",
           rulesetId: "11111111-1111-4111-8111-111111111111",
-          settings: {},
         },
       },
     );
@@ -431,7 +433,6 @@ describe("campaigns HTTP routes", () => {
         name: "Role Report",
         slug: "role-report",
         rulesetId: "11111111-1111-4111-8111-111111111111",
-        settings: {},
       },
     });
     expect(createResponse.statusCode).toBe(201);
@@ -481,7 +482,6 @@ describe("campaigns HTTP routes", () => {
           name: "Membership Lifecycle",
           slug: "membership-lifecycle",
           rulesetId: "11111111-1111-4111-8111-111111111111",
-          settings: {},
         },
       },
     );
@@ -517,7 +517,8 @@ describe("campaigns HTTP routes", () => {
       ]),
     );
     expect(listResponse.json().data[0].email).toBeUndefined();
-    expect(listResponse.json().data.every((item: { userId?: string }) => item.userId === undefined)).toBe(
+    // Members are named by account (content names its authors and readers that way), never by address.
+    expect(listResponse.json().data.every((item: { userId?: string }) => typeof item.userId === "string")).toBe(
       true,
     );
 
@@ -535,6 +536,7 @@ describe("campaigns HTTP routes", () => {
       expect.arrayContaining([
         {
           id: membership?.id,
+          userId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
           userTag: expect.stringMatching(/^.+#[0-9]{6}$/),
           displayName: "Other",
           role: "PLAYER",
@@ -545,7 +547,7 @@ describe("campaigns HTTP routes", () => {
     expect(
       playerMemberRows.every(
         (item: Record<string, unknown>) =>
-          Object.keys(item).sort().join(",") === "displayName,id,isOwner,role,userTag",
+          Object.keys(item).sort().join(",") === "displayName,id,isOwner,role,userId,userTag",
       ),
     ).toBe(true);
 

@@ -11,7 +11,6 @@ describe("users permission definitions", () => {
       "users.read",
       "users.update",
       "users.delete",
-      "users.manageRole",
     ]);
   });
 
@@ -25,11 +24,5 @@ describe("users permission definitions", () => {
     expect(ROLE_PERMISSIONS.ADMIN).toContain("users.read");
     expect(ROLE_PERMISSIONS.ADMIN).toContain("users.update");
     expect(ROLE_PERMISSIONS.ADMIN).toContain("users.delete");
-  });
-
-  it("restricts users.manageRole to system maintainers", () => {
-    expect(ROLE_PERMISSIONS.USER).not.toContain("users.manageRole");
-    expect(ROLE_PERMISSIONS.ADMIN).not.toContain("users.manageRole");
-    expect(ROLE_PERMISSIONS.SYSTEM_MAINTAINER).toContain("users.manageRole");
   });
 });

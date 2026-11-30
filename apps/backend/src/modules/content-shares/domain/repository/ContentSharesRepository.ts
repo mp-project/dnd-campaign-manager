@@ -16,10 +16,14 @@ export type ReceivedShareRow = { share: ContentShareRow; revealedAt: Date };
 const notExpired = or(isNull(contentShares.expiresAt), sql`${contentShares.expiresAt} > now()`) as SQL;
 
 export class ContentSharesRepository {
-  async deleteExpired(db: AppDatabase, campaignId: string): Promise<void> {
-    await db
+  /** Returns the ids of the deleted shares (for their log line). */
+  async deleteExpired(db: AppDatabase, campaignId: string): Promise<string[]> {
+    const rows = await db
       .delete(contentShares)
-      .where(and(eq(contentShares.campaignId, campaignId), lte(contentShares.expiresAt, sql`now()`)));
+      .where(and(eq(contentShares.campaignId, campaignId), lte(contentShares.expiresAt, sql`now()`)))
+      .returning({ id: contentShares.id });
+
+    return rows.map((row) => row.id);
   }
 
   async findById(db: AppDatabase, shareId: string): Promise<ContentShareRow | null> {

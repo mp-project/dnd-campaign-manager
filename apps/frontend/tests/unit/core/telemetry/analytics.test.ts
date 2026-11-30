@@ -239,6 +239,30 @@ describe("analytics", () => {
     expect(Object.keys(events("custom")[0]!)).toContain("error_code");
   });
 
+  it("passes every event with the page to the other sinks, also without a container id", async () => {
+    vi.stubEnv("VITE_GTM_ID", "");
+    vi.resetModules();
+    const analytics = await import("@/core/telemetry/analytics");
+    const sink = vi.fn();
+    router = makeRouter();
+    uninstall = analytics.installAnalytics(router, [sink]);
+    await router.push("/");
+    await router.isReady();
+
+    grant(true);
+    document.body.innerHTML = '<button data-track="header.demo">Demo</button>';
+    document.querySelector("button")!.click();
+
+    expect(gtmScript()).toBeNull();
+    expect(window.dataLayer).toBeUndefined();
+    expect(sink).toHaveBeenCalledWith("page_view", {}, expect.objectContaining({ page_name: "landing" }));
+    expect(sink).toHaveBeenCalledWith(
+      "ui_click",
+      expect.objectContaining({ track_id: "header.demo" }),
+      expect.objectContaining({ page_path: "/" }),
+    );
+  });
+
   it("removes Google's cookies when statistics are declined", async () => {
     await start();
     document.cookie = "_ga=GA1.1.123; path=/";

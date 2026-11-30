@@ -26,10 +26,12 @@ import type { MediaQuotaService } from "#src/modules/media/service/MediaQuotaSer
 /** S3 needs at least 5 MiB except for the last part and allows 10000 parts: enough for 78 GiB. */
 const PART_SIZE_BYTES = 8 * 1024 * 1024;
 const UPLOAD_LIFETIME_MS = 24 * 60 * 60 * 1000;
-const VARIANT_MIME_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
+import { VARIANT_MIME_TYPES } from "#src/modules/media/domain/mediaVariantTypes";
 
 export type MediaUploadConfig = {
   allowedMimeTypes: ReadonlySet<string>;
+  /** With a virus scanner new files wait as `PENDING` until the media worker scanned them. */
+  scanUploads?: boolean;
 };
 
 /** Keeps names readable while removing what could break a header or a display. */
@@ -236,7 +238,7 @@ export class MediaUploadService {
           mimeType: inspection.contentType,
           sizeBytes: inspection.contentLength,
           sha256: inspection.sha256,
-          status: "READY",
+          status: this.config.scanUploads ? "PENDING" : "READY",
           uploadedBy: claimed.createdBy,
           title: claimed.title,
           altText: claimed.altText,

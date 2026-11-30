@@ -1,7 +1,8 @@
 import type { FastifyInstance, FastifyRequest, RouteOptions } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
-import { ForbiddenError } from "#core/error/http/index";
+import { ForbiddenError, NotFoundError } from "#core/error/http/index";
+import { markHiddenByRights } from "#core/http/accessEvents";
 import type { CampaignContext } from "#core/http/requestContext";
 
 export type RoutePermissionConfig = {
@@ -86,19 +87,24 @@ export function registerAuthorizationPlugin(
 
     const context = request.campaignContext ?? toGlobalContext(request);
 
-    permissionService.require(
-      permissionConfig.key,
-      context,
-      undefined,
-      permissionConfig.hideAsNotFoundForPlayers === undefined
-        ? {}
-        : { hideAsNotFoundForPlayers: permissionConfig.hideAsNotFoundForPlayers },
-    );
+    try {
+      permissionService.require(
+        permissionConfig.key,
+        context,
+        permissionConfig.hideAsNotFoundForPlayers === undefined
+          ? {}
+          : { hideAsNotFoundForPlayers: permissionConfig.hideAsNotFoundForPlayers },
+      );
 
-    // Campaign roles only apply when the campaign comes from the route itself; a client header
-    // on a global route must not change its rules.
-    if (request.campaignContext && hasCampaignRouteParam(request)) {
-      permissionService.requireCampaignRole(permissionConfig.key, request.campaignContext);
+      // Campaign roles only apply when the campaign comes from the route itself; a client header
+      // on a global route must not change its rules.
+      if (request.campaignContext && hasCampaignRouteParam(request)) {
+        permissionService.requireCampaignRole(permissionConfig.key, request.campaignContext);
+      }
+    } catch (error) {
+      // A target hidden as missing is still a refused access for the log (`security.accessDenied`).
+      if (error instanceof NotFoundError) markHiddenByRights(request);
+      throw error;
     }
   });
 }

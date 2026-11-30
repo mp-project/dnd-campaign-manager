@@ -1,3 +1,5 @@
+import { ACTION_EVENTS } from "#core/log/catalog/index";
+import { actionNames } from "#core/log/events/index";
 import type { AppDatabase } from "#core/db/pool";
 import { ConflictError } from "#core/error/http/index";
 import { campaignHistoryAccess } from "#core/history/campaignHistoryAccess";
@@ -9,15 +11,11 @@ import type { TagRow } from "#src/modules/tags/domain/repository/TagsRepository"
 
 export const TAG_ENTITY_TYPE = "tag";
 
-export const TAG_ACTIONS = {
-  create: "tag.create",
-  update: "tag.update",
-  delete: "tag.delete",
-} as const;
+export const TAG_ACTIONS = actionNames(ACTION_EVENTS.tag);
 
 /** Assignments are a list field of the asset, so they share its history and its rights. */
 export const ASSET_TAGS_FIELD = "tagIds";
-export const ASSET_TAGS_ACTION = "asset.updateTags";
+export const ASSET_TAGS_ACTION = ACTION_EVENTS.asset.updateTags.action;
 
 type TrackedTagDeps = {
   resolveRole(

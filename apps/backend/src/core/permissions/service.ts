@@ -12,22 +12,11 @@ import {
   isSysAdminRole,
   isElevatedSystemRole,
 } from "#core/permissions/roles";
-import {
-  activeMembershipPolicy,
-  allPolicies,
-  notDeletedResourcePolicy,
-  ownCharacterActiveAssignmentPolicy,
-  sameCampaignPolicy,
-  sharedAssetOrOutlinePolicy,
-  type PermissionPolicy,
-  type PermissionResource,
-} from "#core/permissions/policies";
 
 export type PermissionDefinition = {
   key: string;
   description: string;
   allowedSystemRoles?: readonly SystemRole[];
-  resourcePolicy?: PermissionPolicy;
   /**
    * Campaign roles that may use the key on a campaign route (`:campaignId`). Checked by the
    * authorization hook before the use case; system admins pass. Keys without it are not
@@ -117,18 +106,13 @@ export class PermissionService {
   }
 
   /**
-   * Evaluates whether a context is allowed to perform an action on an optional resource.
+   * Evaluates whether a context is allowed to perform an action.
    *
    * @param key Permission key.
    * @param context Resolved campaign context for the request actor.
-   * @param resource Optional resource facts for policy checks.
    * @returns True when the action is authorized.
    */
-  can(
-    key: string,
-    context: CampaignContext,
-    resource?: PermissionResource,
-  ): boolean {
+  can(key: string, context: CampaignContext): boolean {
     const definition = this.definitionsByKey.get(key);
 
     if (!definition) {
@@ -144,15 +128,7 @@ export class PermissionService {
     const hasSystemRolePermission =
       definition.allowedSystemRoles?.includes(context.systemRole) ?? false;
 
-    if (!hasRolePermission && !hasSystemRolePermission) {
-      return false;
-    }
-
-    if (!definition.resourcePolicy) {
-      return true;
-    }
-
-    return definition.resourcePolicy(context, resource);
+    return hasRolePermission || hasSystemRolePermission;
   }
 
   /**
@@ -160,20 +136,14 @@ export class PermissionService {
    *
    * @param key Permission key.
    * @param context Resolved campaign context.
-   * @param resource Optional resource facts for policy checks.
    * @param options Error-shaping options for player-facing behavior.
    */
-  require(
-    key: string,
-    context: CampaignContext,
-    resource?: PermissionResource,
-    options: RequireOptions = {},
-  ): void {
+  require(key: string, context: CampaignContext, options: RequireOptions = {}): void {
     if (!context.actorId) {
       throw new UnauthenticatedError();
     }
 
-    if (this.can(key, context, resource)) {
+    if (this.can(key, context)) {
       return;
     }
 
@@ -263,72 +233,12 @@ export class PermissionService {
   }
 }
 
-export const defaultPermissionDefinitions: readonly PermissionDefinition[] = [
-  {
-    key: "campaign.crud",
-    description: "Create, update and delete resources in own campaign",
-    resourcePolicy: allPolicies(
-      sameCampaignPolicy,
-      activeMembershipPolicy,
-      notDeletedResourcePolicy,
-    ),
-  },
-  {
-    key: "campaign.special",
-    description: "Execute special actions in own campaign",
-    resourcePolicy: allPolicies(
-      sameCampaignPolicy,
-      activeMembershipPolicy,
-      notDeletedResourcePolicy,
-    ),
-  },
-  {
-    key: "campaign.readShared",
-    description: "Read shared campaign resources",
-    resourcePolicy: allPolicies(
-      sameCampaignPolicy,
-      activeMembershipPolicy,
-      sharedAssetOrOutlinePolicy,
-      notDeletedResourcePolicy,
-    ),
-  },
-  {
-    key: "character.createOwn",
-    description: "Create own player character in active membership",
-    resourcePolicy: allPolicies(sameCampaignPolicy, activeMembershipPolicy),
-  },
-  {
-    key: "character.readOwn",
-    description: "Read own assigned player character",
-    resourcePolicy: allPolicies(
-      sameCampaignPolicy,
-      activeMembershipPolicy,
-      ownCharacterActiveAssignmentPolicy,
-      notDeletedResourcePolicy,
-    ),
-  },
-  {
-    key: "character.updateOwn",
-    description: "Update own assigned player character",
-    resourcePolicy: allPolicies(
-      sameCampaignPolicy,
-      activeMembershipPolicy,
-      ownCharacterActiveAssignmentPolicy,
-      notDeletedResourcePolicy,
-    ),
-  },
-];
 
 /**
- * Creates the default permission service preloaded with core definitions.
+ * Creates the permission service; every module registers its definitions in `Setup.ts`.
  *
  * @returns Initialized permission service.
  */
 export function createPermissionService(): PermissionService {
-  const service = new PermissionService();
-  service.registerDefinitions("core", defaultPermissionDefinitions);
-  service.registerSystemRolePermissions({
-    ADMIN: defaultPermissionDefinitions.map((definition) => definition.key),
-  });
-  return service;
+  return new PermissionService();
 }

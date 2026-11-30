@@ -1,3 +1,5 @@
+import { ACTION_EVENTS } from "#core/log/catalog/index";
+import { actionNames } from "#core/log/events/index";
 import type { AppDatabase } from "#core/db/pool";
 import { ValidationError } from "#core/error/http/index";
 import { campaignHistoryAccess } from "#core/history/campaignHistoryAccess";
@@ -18,12 +20,7 @@ import type { SubclassRow } from "#src/modules/subclasses/domain/repository/Subc
 
 export const SUBCLASS_ENTITY_TYPE = "subclass";
 
-export const SUBCLASS_ACTIONS = {
-  create: "subclass.create",
-  update: "subclass.update",
-  delete: "subclass.delete",
-  restore: "subclass.restore",
-} as const;
+export const SUBCLASS_ACTIONS = actionNames(ACTION_EVENTS.subclass);
 
 /** Actions that also change the asset; GMs may undo them there as well. */
 export const SUBCLASS_ASSET_ACTIONS: readonly string[] = [

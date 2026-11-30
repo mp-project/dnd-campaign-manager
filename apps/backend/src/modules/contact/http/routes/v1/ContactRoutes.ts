@@ -21,6 +21,8 @@ export function registerContactRoutes(app: FastifyInstance, controllers: Contact
     {
       config: {
         public: "JS challenge of the contact form for visitors without an account",
+        // Every task counts once: never from a cache.
+        cache: "private",
       },
       schema: {
         tags,
@@ -32,10 +34,7 @@ export function registerContactRoutes(app: FastifyInstance, controllers: Contact
       },
     },
     async (_request, reply) => {
-      const payload = await controllers.issueContactChallengeController.handle();
-
-      // Every task counts once: never from a cache.
-      return reply.header("cache-control", "no-store").send(payload);
+      return reply.send(await controllers.issueContactChallengeController.handle());
     },
   );
 

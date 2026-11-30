@@ -42,6 +42,7 @@ export function registerRulesetRoutes(
     "/ruleset",
     {
       config: {
+        cache: "static",
         permission: { key: RULESET_PERMISSIONS.read },
       },
       schema: {
@@ -63,6 +64,7 @@ export function registerRulesetRoutes(
     "/ruleset/:rulesetId",
     {
       config: {
+        cache: "static",
         permission: { key: RULESET_PERMISSIONS.read },
       },
       schema: {

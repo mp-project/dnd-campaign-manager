@@ -281,6 +281,90 @@
       "when": 1795277294027,
       "tag": "0039_auth_clerk",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1795795058614,
+      "tag": "0040_user_settings_appearance",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1795824468005,
+      "tag": "0041_event_outbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795826379429,
+      "tag": "0042_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1795853389302,
+      "tag": "0043_user_notification_channels",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1795863941675,
+      "tag": "0044_campaign_status_archive_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1795863946967,
+      "tag": "0045_drop_campaign_settings_column",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1795874256764,
+      "tag": "0046_search_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1795883787583,
+      "tag": "0047_search_summary_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1795886115791,
+      "tag": "0048_notes_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1795886124544,
+      "tag": "0049_drop_note_type",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1795975710120,
+      "tag": "0050_notification_campaign_deleted",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1795991543310,
+      "tag": "0051_media_scan",
+      "breakpoints": true
     }
   ]
 }

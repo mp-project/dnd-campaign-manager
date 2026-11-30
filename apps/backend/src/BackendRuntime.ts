@@ -1,20 +1,19 @@
+import { logEvent } from "#core/log/events/index";
+import { LOG_EVENTS } from "#core/log/catalog/index";
 import type { FastifyInstance } from "fastify";
 
 import { buildApp } from "#src/app";
 import { getEnv, type AppEnv } from "#core/env";
-import { getErrorReporter } from "#core/log/errorReporter";
 import { createLogger, loggerSettingsFromEnv, type AppLogger } from "#core/log/logger";
 import { installProcessErrorHandlers } from "#core/log/processErrors";
 import { reportError } from "#core/log/reportError";
 import { warnMissingIntegrations } from "#core/runtime/integrations";
 import { bootstrapS3Storage } from "#core/runtime/storageBootstrap";
-import { shutdownTelemetry } from "#core/telemetry/lifecycle";
+import { ProcessShutdown, shutdownDeadlineMs } from "#core/runtime/shutdown";
 import {
   logStartupInfo,
   shouldSuppressStartupInfo,
 } from "#core/runtime/startupInfo";
-
-type ShutdownReason = "SIGINT" | "SIGTERM" | "STARTUP_FAILURE";
 
 export class BackendRuntime {
   private readonly env: AppEnv;
@@ -23,13 +22,17 @@ export class BackendRuntime {
 
   private readonly app: FastifyInstance;
 
-  private isShuttingDown = false;
+  private readonly shutdown: ProcessShutdown;
 
   constructor(env: AppEnv = getEnv()) {
     this.env = env;
-    this.logger = createLogger(loggerSettingsFromEnv(env, "api"));
-    installProcessErrorHandlers(this.logger, () => this.app.close());
+    this.logger = createLogger(loggerSettingsFromEnv(env));
+    this.shutdown = new ProcessShutdown({ service: "api", logger: this.logger, deadlineMs: shutdownDeadlineMs(env.NODE_ENV) });
+    installProcessErrorHandlers(this.logger, this.shutdown);
+    this.shutdown.installSignalHandlers();
     this.app = buildApp({ env, logger: this.logger });
+    // Closes the server (running requests end, idle connections close) and the app's pool and Redis.
+    this.shutdown.add("api", () => this.app.close());
   }
 
   /**
@@ -62,38 +65,18 @@ export class BackendRuntime {
       }
 
       await logStartupInfo(this.app, this.env);
+      logEvent(
+        LOG_EVENTS.system.processStarted,
+        {
+          service: "api",
+          ...(this.env.SENTRY_RELEASE ? { release: this.env.SENTRY_RELEASE } : {}),
+          port: this.env.PORT,
+        },
+        { logger: this.logger },
+      );
     } catch (error) {
       reportError(this.logger, error, "Failed to start server", { task: "startup", fatal: true });
-      await this.shutdown("STARTUP_FAILURE");
-    }
-  }
-
-  /**
-   * Gracefully shuts down the application.
-   *
-   * @param reason Trigger of the shutdown sequence.
-   */
-  async shutdown(reason: ShutdownReason): Promise<void> {
-    if (this.isShuttingDown) {
-      return;
-    }
-
-    this.isShuttingDown = true;
-
-    if (reason !== "STARTUP_FAILURE") {
-      this.logger.info({ signal: reason }, "Shutting down server");
-    }
-
-    try {
-      await this.app.close();
-      await getErrorReporter().flush();
-      await shutdownTelemetry();
-      process.exit(reason === "STARTUP_FAILURE" ? 1 : 0);
-    } catch (error) {
-      reportError(this.logger, error, "Failed to close server gracefully", { task: "shutdown" });
-      await getErrorReporter().flush();
-      await shutdownTelemetry();
-      process.exit(1);
+      await this.shutdown.run("STARTUP_FAILURE", 1);
     }
   }
 }

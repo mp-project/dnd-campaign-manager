@@ -14,6 +14,8 @@ import { UserBaseSchema } from "#src/modules/users/domain/dto/BaseUsersDto";
 export const CampaignMembershipBaseSchema = z.strictObject({
   id: uuidDto,
   campaignId: uuidDto,
+  /** The member's account; content names its author and readers by it (notes). */
+  userId: uuidDto,
   userTag: UserBaseSchema.shape.userTag,
   displayName: z.string().min(1).max(120),
   role: z.enum(campaignMemberRoleEnum.enumValues),

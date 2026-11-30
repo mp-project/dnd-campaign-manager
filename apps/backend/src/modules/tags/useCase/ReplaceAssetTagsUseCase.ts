@@ -38,13 +38,14 @@ export class ReplaceAssetTagsUseCase extends MutationUseCase<
     db: AppDatabase,
   ): Promise<Authorization> {
     await this.assetsService.assertCanWrite(context, "EDIT", input.campaignId, db);
+    await this.assetsService.assertNotPrivateToOther(context.actorId, input.assetId, db);
 
     return authorized();
   }
 
   protected async perform(
     scope: ActionScope,
-    _context: RequestContext,
+    context: RequestContext,
     input: ReplaceAssetTagsInput,
   ): Promise<ResponseReplaceAssetTagsDto> {
     const { row, merged } = await this.tagsService.replaceAssignments(scope, {
@@ -58,6 +59,7 @@ export class ReplaceAssetTagsUseCase extends MutationUseCase<
     const usage = await repository.countUsages(
       scope.tx,
       tags.map((tag) => tag.id),
+      await this.assetsService.listHiddenAssetIdsFor(context.actorId, input.campaignId, scope.tx),
     );
 
     return {

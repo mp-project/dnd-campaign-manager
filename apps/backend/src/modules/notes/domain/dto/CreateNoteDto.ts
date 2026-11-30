@@ -10,9 +10,13 @@ import { NoteBaseSchema } from "#src/modules/notes/domain/dto/BaseNoteDto";
  */
 export const CreateNoteSchema = NoteBaseSchema.pick({
   name: true,
-  noteType: true,
   content: true,
 }).extend({
+  category: NoteBaseSchema.shape.category.default("NOTE"),
+  /** Without it: private for players, for the game master's eyes for game master and editors. */
+  visibility: NoteBaseSchema.shape.visibility.optional(),
+  visibleTo: NoteBaseSchema.shape.visibleTo.optional(),
+  pinned: NoteBaseSchema.shape.pinned.optional(),
   summary: NoteBaseSchema.shape.summary.optional(),
   status: AssetEditableStatusSchema.default("ACTIVE"),
   contentFormat: NoteBaseSchema.shape.contentFormat.default("MARKDOWN"),

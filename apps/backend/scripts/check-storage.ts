@@ -6,7 +6,7 @@ import { createStoragePortFromEnv } from "#core/storage/index";
 import { bootstrapS3Storage } from "#core/runtime/storageBootstrap";
 import { S3CompatibleStorage } from "#core/storage/s3Storage";
 
-const logger = createScriptLogger("storage-check");
+const logger = createScriptLogger();
 
 /** Checks the storage of the current environment, using the same settings as the server. */
 async function runCheck(): Promise<void> {

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { paginationDto, uuidDto } from "#core/http/dto";
+import { booleanQueryDto, paginationDto, uuidDto } from "#core/http/dto";
 import { NoteBaseSchema } from "#src/modules/notes/domain/dto/BaseNoteDto";
 
 export const RequestNotesParamsSchema = z.strictObject({
@@ -11,11 +11,18 @@ export const RequestNoteItemParamsSchema = RequestNotesParamsSchema.extend({
   noteId: uuidDto,
 });
 
-/** `status` only applies to GMs and editors; players always get active notes shared with them. */
-export const RequestNotesQuerySchema = NoteBaseSchema.pick({ noteType: true, status: true })
+/**
+ * `status` applies to the notes the viewer may change (all for GMs and editors, own ones for
+ * players); other notes players read are always active. `mine` lists only the viewer's own notes.
+ */
+export const RequestNotesQuerySchema = NoteBaseSchema.pick({ category: true, status: true, visibility: true })
   .partial()
   .extend({
+    pinned: booleanQueryDto.optional(),
+    mine: booleanQueryDto.optional(),
     tagId: uuidDto.optional(),
+    /** The note of this asset (a search hit names the asset). */
+    assetId: uuidDto.optional(),
     search: z.string().trim().min(1).max(200).optional(),
   })
   .extend(paginationDto.shape);

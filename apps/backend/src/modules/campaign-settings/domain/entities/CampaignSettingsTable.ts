@@ -1,0 +1,27 @@
+import { sql } from "drizzle-orm";
+import { jsonb, pgTable, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+
+import { baseColumns } from "../../../../core/db/schemaHelpers.js";
+import { campaigns } from "../../../campaigns/domain/entities/CampaignsTable.js";
+import type { PlayerRights } from "../PlayerRights.js";
+import type { TableRules } from "../TableRules.js";
+
+/**
+ * Settings of one campaign, one jsonb column per section, checked by the section's schema. A
+ * campaign without a row (or a section not stored yet) has the defaults. Sections come with the
+ * modules that use them; today only the table rules.
+ */
+export const campaignSettings = pgTable(
+  "campaign_settings",
+  {
+    ...baseColumns(),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    tableRules: jsonb("table_rules").$type<TableRules>().notNull().default(sql`'{}'::jsonb`),
+    playerRights: jsonb("player_rights").$type<Partial<PlayerRights>>().notNull().default(sql`'{}'::jsonb`),
+  },
+  (table) => [uniqueIndex("campaign_settings_campaign_id_unique_idx").on(table.campaignId)],
+);
+
+export type CampaignSettingsRow = typeof campaignSettings.$inferSelect;

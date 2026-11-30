@@ -9,7 +9,8 @@ import { CampaignsService } from "#src/modules/campaigns/service/CampaignsServic
 export type DeleteCampaignInput = { campaignId: string };
 
 /**
- * Archives the campaign; it stays readable with status ARCHIVED.
+ * Archives the campaign: it leaves the lists and is read-only until restored; its status (the
+ * game state) stays as it was.
  */
 export class DeleteCampaignUseCase extends MutationUseCase<DeleteCampaignInput, void> {
   protected readonly action = CAMPAIGN_ACTIONS.archive;
@@ -36,8 +37,9 @@ export class DeleteCampaignUseCase extends MutationUseCase<DeleteCampaignInput, 
   }
 
   protected async perform(scope: ActionScope, _context: RequestContext, input: DeleteCampaignInput) {
-    await scope.change(this.campaignsService.trackedCampaign, input.campaignId, () => ({
-      set: { status: "ARCHIVED" },
+    // Archiving again changes nothing (no entry, no new version).
+    await scope.change(this.campaignsService.trackedCampaign, input.campaignId, (current) => ({
+      set: { archivedAt: current.archivedAt ?? new Date() },
     }));
   }
 }

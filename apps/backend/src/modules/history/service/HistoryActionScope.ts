@@ -18,6 +18,7 @@ import {
   type CounterFieldRule,
   type EntityChangeInput,
   type FieldRule,
+  type HistoryChange,
   type HistoryEvent,
   type StoredFieldValue,
   type TouchedEntity,
@@ -49,7 +50,17 @@ export type ChangeOptions = {
   revertsEventId?: string;
   restoredFromVersion?: number;
   lifecycle?: boolean;
+  /** Set by `create`, for the event's `change`. */
+  created?: boolean;
 };
+
+/** The kind of change of one event, for its log line (`<entity>.<change>`). */
+function changeOf(options: ChangeOptions): HistoryChange {
+  if (options.created) return "created";
+  if (options.revertsEventId) return "reverted";
+  if (options.restoredFromVersion !== undefined) return "restored";
+  return options.lifecycle ? "deleted" : "updated";
+}
 
 export function fieldRuleOf(entity: TrackedEntity, field: string): FieldRule | undefined {
   return (entity.fields as Record<string, FieldRule>)[field] ?? entity.lists?.[field];
@@ -85,8 +96,8 @@ type PendingField = ChangeFieldInsert;
 
 export class HistoryActionScope implements ActionScope {
   readonly events: HistoryEvent[] = [];
-  /** New values per event for the `change` log line; see `HistoryEventValues`. */
-  readonly values = new Map<string, Record<string, unknown>>();
+  /** What the action's log line adds to its main row (`describe`). */
+  details: Record<string, unknown> | undefined;
   /** Every row the action created or changed, for the verifiers at its end. */
   readonly touched: TouchedEntity[] = [];
   /** Events of `emit`, published after the commit. */
@@ -144,7 +155,7 @@ export class HistoryActionScope implements ActionScope {
       row,
       row.version,
       baselineFields(erased, { ...row, ...listValues }),
-      {},
+      { created: true },
     );
 
     return row as T["$inferSelect"];
@@ -228,8 +239,13 @@ export class HistoryActionScope implements ActionScope {
       occurredAt: new Date(),
       campaignId: event.campaignId,
       actorId: this.actorId,
+      actionId: this.actionId,
       payload: event.payload,
     });
+  }
+
+  describe(details: Readonly<Record<string, unknown>>): void {
+    this.details = { ...this.details, ...details };
   }
 
   async softDelete<T extends TrackedTable>(
@@ -503,7 +519,10 @@ export class HistoryActionScope implements ActionScope {
     baseVersion: number,
   ) {
     const context = this.meta.context;
-    const admin = isSysAdminRole(context.systemRole);
+    // Administrators read every value, except of rows private to somebody else.
+    const admin =
+      isSysAdminRole(context.systemRole) &&
+      !((await entity.access.hiddenFrom?.(context, current, this.tx)) ?? false);
 
     return Promise.all(
       fields.map(async (field) => {
@@ -594,14 +613,6 @@ export class HistoryActionScope implements ActionScope {
       }
     }
 
-    this.values.set(
-      event.id,
-      Object.fromEntries(
-        fields
-          .filter((item) => item.kind !== "account" && item.kind !== "secret")
-          .map((item) => [item.field, item.newValue]),
-      ),
-    );
     this.events.push({
       eventId: event.id,
       actionId: this.actionId,
@@ -612,6 +623,7 @@ export class HistoryActionScope implements ActionScope {
       campaignId,
       actorId: this.actorId,
       fields: fields.map((item) => item.field),
+      change: changeOf(options),
     });
   }
 }

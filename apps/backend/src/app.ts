@@ -8,6 +8,7 @@ import type { Pool } from "pg";
 
 import {
   createAppContainer,
+  type AppContainer,
   type AppPublicPorts,
 } from "#core/app/container";
 import type { AppModule } from "#core/app/moduleSystem";
@@ -25,6 +26,7 @@ import { createLogger, loggerSettingsFromEnv, type AppLogger } from "#core/log/l
 import { registerRequestLogActor, registerRequestLogging } from "#core/log/requestLog";
 import { registerAuthorizationPlugin } from "#core/http/authorization";
 import { registerApiRoutes } from "#core/http/registerApiRoutes";
+import { registerHttpCache } from "#core/http/httpCache";
 import { registerOpenApi } from "#core/http/registerOpenApi";
 import {
   registerAuthPlugin,
@@ -56,9 +58,25 @@ type BuildAppOptions = {
   redis?: Redis | null;
 };
 
+const containers = new WeakMap<object, AppContainer>();
+
+/**
+ * The container of an app from `buildApp`, for processes that use the modules' wiring without
+ * serving requests (the worker runs the durable event handlers registered there).
+ */
+export function appContainerOf(app: FastifyInstance): AppContainer {
+  const container = containers.get(app);
+
+  if (!container) {
+    throw new Error("Not an app from buildApp");
+  }
+
+  return container;
+}
+
 export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   const env = options.env ?? getEnv();
-  const logger = options.logger ?? createLogger(loggerSettingsFromEnv(env, "api"));
+  const logger = options.logger ?? createLogger(loggerSettingsFromEnv(env));
   const baseApp = Fastify({
     // Typed as Fastify's base logger, so plugins and route files keep their default types.
     loggerInstance: logger as FastifyBaseLogger,
@@ -99,6 +117,8 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     ...(options.publicPorts ? { publicPorts: options.publicPorts } : {}),
   });
 
+  containers.set(app, container);
+
   registerRequestLogging(app, env);
   registerSecurityPlugins(app, env, redis);
   registerAuthPlugin(app, container);
@@ -106,6 +126,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   registerCampaignContextPlugin(app, container);
   registerRequestLogActor(app);
   registerAuthorizationPlugin(app, container, { protectedPrefix: API_BASE_PATH });
+  registerHttpCache(app, { prefix: API_BASE_PATH });
   registerErrorHandler(app, env, container.ports.errorReporter ?? getErrorReporter());
   registerOpenApi(app);
   registerHealthRoutes(app, readyProbe);

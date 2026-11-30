@@ -26,6 +26,7 @@ export class ListMediaLinksUseCase {
     const targets = await this.mediaService.resolveContentTargets(
       files,
       variantKindOf(input.command.variant),
+      { variantsOnly: !access.isFullView },
     );
 
     return {

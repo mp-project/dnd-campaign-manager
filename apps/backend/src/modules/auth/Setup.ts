@@ -38,7 +38,7 @@ async function registerAuthModule(app: FastifyInstance, container: AppContainer)
     new AccountRepository(),
     container.ports.identityPort,
     accountCache,
-    { bootstrapMaintainerEmail: config.BOOTSTRAP_MAINTAINER_EMAIL },
+    { bootstrapMaintainerEmail: config.BOOTSTRAP_MAINTAINER_EMAIL, events: container.ports.eventBus },
   );
 
   // Cache first: a client disconnected by the next handler connects again with the fresh account.

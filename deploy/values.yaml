@@ -18,7 +18,6 @@ backend:
   # left out, so the app's defaults apply.
   env:
     LOG_LEVEL: info
-    LOG_CHANGE_VALUES: "true"
     DEFAULT_RULESETS_ON_START: "true"
     # Mail (Plesk mailbox no-reply@questaria.de). The host is the server's own name: mail.questaria.de
     # points to the same server, but its certificate only covers *.webhosting.systems.
@@ -89,6 +88,16 @@ redis:
   resources:
     requests: {cpu: 10m, memory: 32Mi}
     limits: {memory: 96Mi}
+# Optional virus scan of uploads (clamd, config in files/clamav). Off: it needs about 1 GiB of
+# memory, more than the namespace budget leaves next to the app; switch on once the budget allows
+# it. Without it uploads are released unscanned (players still get only re-encoded image variants).
+# Tested in compose with the same user, read-only root file system and config.
+clamav:
+  enabled: false
+  image: clamav/clamav-debian:1.4
+  resources:
+    requests: {cpu: 100m, memory: 1Gi}
+    limits: {memory: 1536Mi}
 database:
   image: ghcr.io/cloudnative-pg/postgresql:18.6-minimal-trixie
   # Hetzner volumes: 10Gi minimum

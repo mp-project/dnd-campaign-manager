@@ -3,6 +3,7 @@ import "fastify";
 import type { ResolvedActor } from "#core/auth/identity";
 import type { CampaignContext, RequestContext } from "#core/http/requestContext";
 import type { RoutePermissionConfig } from "#core/http/authorization";
+import type { RouteCachePolicy } from "#core/http/httpCache";
 
 
 declare module "fastify" {
@@ -10,6 +11,8 @@ declare module "fastify" {
     permission?: RoutePermissionConfig;
     /** Reason an API route needs no permission; exactly one of the two must be set. */
     public?: string;
+    /** How the browser may keep a GET answer (`#core/http/httpCache`); default `revalidate`. */
+    cache?: RouteCachePolicy;
   }
 
   interface FastifyRequest {

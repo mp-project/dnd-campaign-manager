@@ -16,7 +16,7 @@ import {
   VersionConflictError,
 } from "#core/error/http/index";
 import type { RequestContext } from "#core/http/requestContext";
-import { auditHistoryEvents } from "#core/log/auditLog";
+import { logAction } from "#core/log/actionLog";
 import {
   VALUE_KINDS,
   type ActionMeta,
@@ -28,7 +28,6 @@ import {
   type FieldChangePage,
   type GetEntityVersionParams,
   type HistoryEvent,
-  type HistoryEventValues,
   type HistoryPort,
   type ListFieldChangesParams,
   type TrackedEntity,
@@ -135,7 +134,7 @@ export class HistoryService implements HistoryPort {
   ): Promise<{
     result: R;
     events: HistoryEvent[];
-    values: HistoryEventValues;
+    log?: NonNullable<ActionOutcome["log"]>;
     domainEvents: DomainEvent[];
   }> {
     const { actorId } = meta.context;
@@ -163,7 +162,6 @@ export class HistoryService implements HistoryPort {
         return {
           result: await meta.idempotency.onReplay(earlier),
           events: [],
-          values: new Map(),
           domainEvents: [],
         };
       }
@@ -179,21 +177,31 @@ export class HistoryService implements HistoryPort {
       }
     }
 
-    const publicReason = authorization.kind === "public" ? authorization.reason : null;
+    const { events } = scope;
+
+    // Durable handlers get their events through the outbox, written with the change itself.
+    const occurredAt = new Date();
+    await this.eventBus.record(tx, [
+      ...events.map((event) => toHistoryChangedEvent(event, occurredAt)),
+      ...scope.domainEvents,
+    ]);
 
     return {
       result,
-      values: scope.values,
+      log: {
+        action: meta.action,
+        actionId,
+        actorId,
+        ...(scope.details ? { details: scope.details } : {}),
+      },
       domainEvents: scope.domainEvents,
-      events: publicReason
-        ? scope.events.map((event) => ({ ...event, publicReason }))
-        : scope.events,
+      events,
     };
   }
 
   /** See `HistoryPort.publish`; handlers can't undo the change. */
-  async publish({ events, values, domainEvents = [] }: ActionOutcome): Promise<void> {
-    auditHistoryEvents(this.logger, events, values);
+  async publish({ events, log, domainEvents = [] }: ActionOutcome): Promise<void> {
+    if (log) logAction({ ...log, events }, this.logger);
 
     const occurredAt = new Date();
 
@@ -230,7 +238,17 @@ export class HistoryService implements HistoryPort {
     row: TrackedRow,
     db: AppDatabase,
   ): Promise<boolean> {
-    return isSysAdminRole(context.systemRole) || (await entity.access.read(context, row, db));
+    return (await this.passesAsAdmin(context, entity, row, db)) || (await entity.access.read(context, row, db));
+  }
+
+  /** Administrators pass every check, except for rows private to somebody else. */
+  private async passesAsAdmin(
+    context: RequestContext,
+    entity: TrackedEntity,
+    row: TrackedRow,
+    db: AppDatabase,
+  ): Promise<boolean> {
+    return isSysAdminRole(context.systemRole) && !((await entity.access.hiddenFrom?.(context, row, db)) ?? false);
   }
 
   private async canReadField(
@@ -240,9 +258,13 @@ export class HistoryService implements HistoryPort {
     field: string,
   ): Promise<boolean> {
     return (
-      isSysAdminRole(context.systemRole) ||
+      (await this.passesAsAdmin(context, entity, row, this.db)) ||
       ((await entity.access.readField?.(context, row, field, this.db)) ?? true)
     );
+  }
+
+  deleteCampaignHistory(tx: AppDatabase, campaignId: string): Promise<void> {
+    return this.repository.deleteCampaignHistory(tx, campaignId);
   }
 
   async listFieldChanges(
@@ -461,9 +483,8 @@ export class HistoryService implements HistoryPort {
     tx: AppDatabase,
   ): Promise<void> {
     const names = fields.map((item) => item.field);
-    const admin = isSysAdminRole(context.systemRole);
     const allowed =
-      admin ||
+      (await this.passesAsAdmin(context, entity, row, tx)) ||
       ((await entity.access.revert?.(
         context,
         row,
@@ -565,7 +586,7 @@ export class HistoryService implements HistoryPort {
               async (current) => {
                 const row = current as TrackedRow;
                 const allowed =
-                  isSysAdminRole(context.systemRole) ||
+                  (await this.passesAsAdmin(context, entity, row, tx)) ||
                   ((await entity.access.restore?.(context, row, tx)) ?? false);
 
                 if (!allowed) {

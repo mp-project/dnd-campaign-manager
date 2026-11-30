@@ -5,7 +5,7 @@
  * `#player-dock` holds the character bar (pages teleport it there); it sits above the bottom bar
  * instead of floating over the content.
  */
-import { ref, watch } from "vue";
+import { ref } from "vue";
 import { useRoute } from "vue-router";
 
 import Icon from "@/components/base/Icon.vue";
@@ -14,10 +14,12 @@ import AppSidebar from "@/components/layout/AppSidebar.vue";
 import BottomNav from "@/components/layout/BottomNav.vue";
 import MobileNavPanel from "@/components/layout/MobileNavPanel.vue";
 import ParchmentFrame from "@/components/layout/ParchmentFrame.vue";
+import ShellParts from "@/components/layout/ShellParts.vue";
 import UserMenu from "@/components/layout/UserMenu.vue";
 import { roleMessageKey, useRuleset } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { useNavigation } from "@/core/navigation/navigation";
+import { useScrollToTopOnNewPage } from "@/core/ui/pageScroll";
 import { useShellStore } from "@/core/ui/shell";
 
 const { t } = useAppI18n();
@@ -28,10 +30,7 @@ const campaign = nav.campaign;
 const ruleset = useRuleset(() => campaign.value?.rulesetId);
 
 const scroller = ref<HTMLElement>();
-watch(
-  () => route.path,
-  () => scroller.value?.scrollTo(0, 0),
-);
+useScrollToTopOnNewPage(scroller);
 </script>
 
 <template>
@@ -49,7 +48,7 @@ watch(
             @click="shell.openMobileNav()"
           />
           <template v-if="campaign">
-            <span class="flex min-w-0 items-center gap-2 text-[16px] md:text-[18px]">
+            <span class="flex min-w-0 items-center gap-2 text-[1rem] md:text-[1.125rem]">
               <Icon
                 name="nav-kampagne"
                 :size="20"
@@ -58,16 +57,17 @@ watch(
             </span>
             <span
               v-if="ruleset.data.value"
-              class="hidden rounded-full border border-gold-light/60 px-3 py-0.5 text-[13px] text-gold-light lg:inline"
+              class="hidden rounded-full border border-gold-light/60 px-3 py-0.5 text-[0.8125rem] text-gold-light lg:inline"
               :title="t('common.shell.ruleset')"
             >{{ ruleset.data.value.name }}</span>
             <span
               v-if="campaign.role"
-              class="hidden rounded-full border border-gold-light/60 px-3 py-0.5 text-[13px] text-gold-light sm:inline"
+              class="hidden rounded-full border border-gold-light/60 px-3 py-0.5 text-[0.8125rem] text-gold-light sm:inline"
               :title="t('common.shell.role')"
             >{{ t(roleMessageKey(campaign.role)) }}</span>
           </template>
-          <div class="ml-auto">
+          <div class="ml-auto flex items-center gap-1">
+            <ShellParts place="header" />
             <UserMenu
               compact
               :switch-to="nav.viewSwitch.value"
@@ -89,9 +89,10 @@ watch(
             <RouterView />
           </ParchmentFrame>
         </main>
+        <ShellParts place="surface" />
         <div
           id="overlay-host"
-          class="pointer-events-none absolute inset-0 z-30 *:pointer-events-auto"
+          class="pointer-events-none absolute inset-0 z-30 overflow-hidden *:pointer-events-auto"
         />
       </div>
 

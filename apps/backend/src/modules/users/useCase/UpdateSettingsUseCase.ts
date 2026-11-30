@@ -1,6 +1,7 @@
 import { NotFoundError } from "#core/error/http/index";
 import type { RequestContext } from "#core/http/requestContext";
-import { recordChange } from "#core/log/auditLog";
+import { LOG_EVENTS } from "#core/log/catalog/index";
+import { logEvent } from "#core/log/events/index";
 import {
   type ResponseMeDto,
   toMeResponse,
@@ -37,13 +38,7 @@ export class UpdateSettingsUseCase {
       return result;
     });
 
-    recordChange({
-      action: "users.updateSettings",
-      entities: [
-        { entityType: "userSettings", entityId: actorId, fields: Object.keys(input), values: input },
-      ],
-      actorId,
-    });
+    logEvent(LOG_EVENTS.account.settingsUpdated, { id: actorId, fields: Object.keys(input) });
 
     return toMeResponse(aggregate, this.usersService.listEffectiveGlobalPermissions(context));
   }

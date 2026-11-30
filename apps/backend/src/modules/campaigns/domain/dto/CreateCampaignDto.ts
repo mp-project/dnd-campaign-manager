@@ -7,14 +7,12 @@ export const CreateCampaignSchema = CampaignBaseSchema.pick({
   slug: true,
   description: true,
   rulesetId: true,
-  settings: true,
   ownerUserId: true,
 })
-  .partial({ slug: true, description: true, settings: true, ownerUserId: true })
+  .partial({ slug: true, description: true, ownerUserId: true })
   .transform((value) => ({
     ...value,
     description: value.description ?? null,
-    settings: value.settings ?? {},
   }));
 
 export type CreateCampaignDto = z.infer<typeof CreateCampaignSchema>;

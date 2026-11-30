@@ -1,3 +1,5 @@
+import { ACTION_EVENTS } from "#core/log/catalog/index";
+import { actionNames } from "#core/log/events/index";
 import type { AppDatabase } from "#core/db/pool";
 import { ValidationError } from "#core/error/http/index";
 import { campaignHistoryAccess } from "#core/history/campaignHistoryAccess";
@@ -15,12 +17,7 @@ import type { FeatureRow } from "#src/modules/features/domain/repository/Feature
 
 export const FEATURE_ENTITY_TYPE = "feature";
 
-export const FEATURE_ACTIONS = {
-  create: "feature.create",
-  update: "feature.update",
-  delete: "feature.delete",
-  restore: "feature.restore",
-} as const;
+export const FEATURE_ACTIONS = actionNames(ACTION_EVENTS.feature);
 
 /** Actions that also change the asset; GMs may undo them there as well. */
 export const FEATURE_ASSET_ACTIONS: readonly string[] = [

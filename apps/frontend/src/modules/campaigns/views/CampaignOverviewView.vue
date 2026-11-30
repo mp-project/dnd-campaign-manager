@@ -3,31 +3,100 @@
  * Start page of a campaign, for the game master and in the player view: banner with ruleset,
  * name and role, what it's about, the party (members), the campaign's state (game day, long
  * rests) and the next session (empty until sessions exist). Campaigns have no picture yet, so
- * the banner is the navy band with the compass rose.
+ * the banner is the navy band with the compass rose. The game master changes name and game state
+ * in the value editor and the description in place (`RichTextField`), not in the player view and
+ * not while archived.
  */
-import { useQuery } from "@tanstack/vue-query";
+import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed } from "vue";
+import { useRoute } from "vue-router";
 
 import Avatar from "@/components/base/Avatar.vue";
+import EditableValue from "@/components/base/EditableValue.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
-import ExpandableText from "@/components/content/ExpandableText.vue";
+import RichTextField from "@/components/editor/RichTextField.vue";
 import WingSeal from "@/components/layout/WingSeal.vue";
 import AppBreadcrumb from "@/components/page/AppBreadcrumb.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import SectionCard from "@/components/page/SectionCard.vue";
 import StatTile from "@/components/data/StatTile.vue";
 import { errorMessageKey } from "@/core/api/errors";
-import { useCurrentCampaign } from "@/core/campaign/campaign";
+import BaseButton from "@/components/base/BaseButton.vue";
+import { campaignQuery, myCampaignsQuery, useCurrentCampaign } from "@/core/campaign/campaign";
+import { editValues } from "@/core/ui/valueEditor";
+import { useCan } from "@/core/permissions/useCan";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
 
 import RoleBadge from "../components/RoleBadge.vue";
+import { type CampaignStatus, updateCampaign } from "../api";
 import { rulesetsQuery } from "../queries";
 
 const { t } = useAppI18n();
 const { date, number } = useFormat();
 const { campaign } = useCurrentCampaign();
+const route = useRoute();
+const { can } = useCan();
+/** Only the game master invites, and not from the player view. */
+const canInvite = computed(() => route.meta.area === "campaign" && can("campaignInvitations.create"));
+/** The game master edits in the campaign area; archived campaigns stay read-only. */
+const canEdit = computed(
+  () => route.meta.area === "campaign" && can("campaigns.update") && !!campaign.value && !campaign.value.archivedAt,
+);
+const queryClient = useQueryClient();
+
+const NAME_MAX = 120;
+const DESCRIPTION_MAX = 2000;
+const STATUSES: CampaignStatus[] = ["PREPARING", "ACTIVE", "PAUSED", "COMPLETED"];
+
+/** Sends one change with the version; a 412 stays in the editor with its message and reloads. */
+async function change(body: { name?: string; description?: string | null; status?: CampaignStatus }): Promise<void> {
+  const current = campaign.value;
+  if (!current) return;
+  try {
+    await updateCampaign(current.id, { ...body, expectedVersion: current.version });
+  } finally {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: campaignQuery(current.id).queryKey }),
+      queryClient.invalidateQueries({ queryKey: myCampaignsQuery.queryKey }),
+    ]);
+  }
+}
+
+function editName(anchor: HTMLElement): void {
+  editValues(anchor, {
+    title: t("campaigns.overview.edit.name"),
+    fields: [{ key: "name", label: t("campaigns.overview.edit.nameLabel"), type: "text", value: campaign.value?.name ?? "", required: true }],
+    onSave: (values) => {
+      const name = String(values.name).trim().slice(0, NAME_MAX);
+      return name && name !== campaign.value?.name ? change({ name }) : undefined;
+    },
+  });
+}
+
+function editStatus(anchor: HTMLElement): void {
+  editValues(anchor, {
+    title: t("campaigns.overview.edit.status"),
+    fields: [
+      {
+        key: "status",
+        label: t("campaigns.overview.edit.statusLabel"),
+        type: "select",
+        value: campaign.value?.status ?? "ACTIVE",
+        // i18n-dynamic: common.status.*
+        options: STATUSES.map((status) => ({ value: status, label: t(`common.status.${status}`) })),
+      },
+    ],
+    // i18n-dynamic: campaign-settings.general.statusHints.*
+    preview: (values) => t(`campaign-settings.general.statusHints.${values.status as CampaignStatus}`),
+    onSave: (values) => {
+      const status = values.status as CampaignStatus;
+      return status !== campaign.value?.status ? change({ status }) : undefined;
+    },
+  });
+}
+
 const rulesets = useQuery(rulesetsQuery);
 const members = useQuery(
   computed(() => ({ ...membersQuery(campaign.value?.id ?? ""), enabled: !!campaign.value })),
@@ -72,18 +141,35 @@ function initials(name: string): string {
           {{ t("campaigns.overview.eyebrow", { ruleset: rulesetName }) }}
         </p>
         <h1 class="page-title text-parchment-card! min-w-0 break-words">
-          {{ campaign.name }}
+          <EditableValue
+            :editable="canEdit"
+            :label="t('campaigns.overview.edit.name')"
+            @edit="editName"
+          >
+            {{ campaign.name }}
+          </EditableValue>
         </h1>
         <div class="flex flex-wrap items-center gap-2">
           <RoleBadge
             v-if="campaign.role"
             :role="campaign.role"
           />
+          <EditableValue
+            v-if="canEdit"
+            :label="t('campaigns.overview.edit.status')"
+            @edit="editStatus"
+          >
+            <StatusBadge :status="campaign.status" />
+          </EditableValue>
           <StatusBadge
-            v-if="campaign.status !== 'ACTIVE'"
+            v-else-if="campaign.status !== 'ACTIVE'"
             :status="campaign.status"
           />
-          <span class="text-[15px] text-parchment/80">{{ t("campaigns.overview.createdAt", { date: date(campaign.createdAt) }) }}</span>
+          <StatusBadge
+            v-if="campaign.archivedAt"
+            status="ARCHIVED"
+          />
+          <span class="text-[0.9375rem] text-parchment/80">{{ t("campaigns.overview.createdAt", { date: date(campaign.createdAt) }) }}</span>
         </div>
       </div>
     </section>
@@ -94,17 +180,16 @@ function initials(name: string): string {
           :title="t('campaigns.overview.about')"
           icon="nav-kampagne"
         >
-          <ExpandableText
-            v-if="campaign.description"
-            :text="campaign.description"
-            :lines="6"
+          <RichTextField
+            :value="campaign.description"
+            :html="campaign.descriptionHtml"
+            :editable="canEdit"
+            :label="t('campaigns.overview.about')"
+            :empty="canEdit ? t('campaigns.overview.edit.addDescription') : t('campaigns.overview.noDescription')"
+            :placeholder="t('campaigns.overview.edit.descriptionPlaceholder')"
+            :max-length="DESCRIPTION_MAX"
+            :save="(markdown) => change({ description: markdown || null })"
           />
-          <p
-            v-else
-            class="meta"
-          >
-            {{ t("campaigns.overview.noDescription") }}
-          </p>
         </SectionCard>
 
         <SectionCard
@@ -122,6 +207,18 @@ function initials(name: string): string {
           :title="t('campaigns.overview.group')"
           icon="nav-charaktere"
         >
+          <template
+            v-if="canInvite"
+            #header-actions
+          >
+            <BaseButton
+              size="sm"
+              icon="aktion-hinzufuegen"
+              :to="{ name: 'campaign-overview-invite' }"
+            >
+              {{ t("campaigns.overview.invite") }}
+            </BaseButton>
+          </template>
           <p
             v-if="members.isPending.value"
             class="meta"
@@ -182,4 +279,6 @@ function initials(name: string): string {
       </div>
     </div>
   </template>
+  <!-- The invite drawer (child route) lies over the overview. -->
+  <RouterView :key="$route.fullPath" />
 </template>

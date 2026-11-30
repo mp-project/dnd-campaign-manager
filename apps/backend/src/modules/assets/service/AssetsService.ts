@@ -171,7 +171,7 @@ export type ContentEditRoutes = (
 /**
  * How players get content of the type. `RULE` (features, classes, spells …): global content is
  * there for every campaign of a fitting ruleset, custom content once released to the players of
- * its campaign. `STORY` (notes, locations, NPCs …): revealed through content shares, so it needs a
+ * its campaign. `STORY` (locations, NPCs …): revealed through content shares, so it needs a
  * player view; `assertShareable` may refuse single assets.
  */
 export type ContentKind =
@@ -180,7 +180,27 @@ export type ContentKind =
       kind: "STORY";
       playerView: ContentPlayerView;
       assertShareable?(asset: AssetRow, db: AppDatabase): Promise<void>;
-    };
+    }
+  | { kind: "AUTHORED"; privacy: ContentPrivacy };
+
+/**
+ * Content members write themselves (notes): every member may create it, its author may change and
+ * archive it (game master and editors too, unless it is private to its author), and the content
+ * says itself who reads it, so it is never shared or released.
+ */
+export type ContentPrivacy = {
+  /** Ids of the type a player reads in the campaign: own content and what its visibility opens. */
+  readableBy(input: { campaignId: string; viewerId: string }, db: AppDatabase): Promise<string[]>;
+  /** Ids hidden from the viewer even in the full view: content private to somebody else. */
+  hiddenFrom(input: { campaignId: string; viewerId: string }, db: AppDatabase): Promise<string[]>;
+  /** The only account that may know the asset exists (its author, while private); null otherwise. */
+  privateOwner(asset: AssetRow, db: AppDatabase): Promise<string | null>;
+  /**
+   * The only account that reads the asset's history; null when the usual rights apply. Wider than
+   * `privateOwner`: a player's note keeps its history to its author also once it is shared.
+   */
+  historyOwner(asset: AssetRow, db: AppDatabase): Promise<string | null>;
+};
 
 export type ContentTypeDefinition = ContentKind & {
   assetType: AssetRow["assetType"];
@@ -226,6 +246,15 @@ export type ContentTypeDefinition = ContentKind & {
    * target. Without it the kernel runs `verify` for each source.
    */
   verifyDependents?(sources: readonly AssetRow[], db: AppDatabase): Promise<void>;
+  /**
+   * Groups within the type the search names and filters by (notes: their category, so "Lore" can be
+   * a section of its own). `of` names the group of each asset, `where` is the condition on `assets`
+   * for one group (false for an unknown one).
+   */
+  searchFacets?: {
+    of(assetIds: readonly string[], db: AppDatabase): Promise<ReadonlyMap<string, string>>;
+    where(facet: string): SQL;
+  };
 };
 
 /** An asset a definition (class, species …) refers to, with where and which types are allowed. */
@@ -269,6 +298,8 @@ export class AssetsService {
         campaignRoleOf(await campaignAccess.findCampaignRole(campaignId, actorId, tx)),
       campaignRevertibleActions: this.campaignRevertibleActions,
       isReleasable: (assetType) => this.releasableTypes.has(assetType),
+      isAuthored: (assetType) => this.isAuthored(assetType),
+      historyOwner: (asset, db) => this.historyOwnerOf(asset, db),
       onDeactivate: async (asset, db) => {
         for (const hook of this.deactivateHooks) {
           await hook.onDeactivate(asset, db);
@@ -452,6 +483,15 @@ export class AssetsService {
 
     if (type.kind === "RULE") {
       this.enableRelease(type.assetType);
+    }
+
+    if (type.kind === "AUTHORED") {
+      const { privacy } = type;
+      this.registerVisibilityProvider({
+        name: `authored:${type.assetType}`,
+        listVisibleAssetIds: (input, db) =>
+          privacy.readableBy({ campaignId: input.campaignId, viewerId: input.actorId }, db),
+      });
     }
 
     for (const action of type.revertibleActions ?? []) {
@@ -986,6 +1026,57 @@ export class AssetsService {
   }
 
   /**
+   * The write rule of authored content (`AUTHORED`, notes): every member may create it; its author
+   * may change and archive it, game master and editors too (`decideContentWrite`), but content
+   * private to somebody else is unknown to everybody else (404). Returns the actor id.
+   */
+  async assertCanWriteAuthored(
+    context: RequestContext,
+    action: "EDIT" | "CHANGE_LIFECYCLE",
+    target: { campaignId: string; asset?: AssetRow },
+    db: AppDatabase,
+    notFoundMessage = "Campaign not found",
+  ): Promise<string> {
+    const actorId = this.assertAuthenticated(context);
+    const isAdmin = isSysAdminRole(context.systemRole);
+    const campaign = await this.campaignAccess.findCampaignRole(target.campaignId, actorId, db);
+
+    if (!campaign) {
+      throw new NotFoundError("Campaign not found");
+    }
+
+    const campaignRole = campaignRoleOf(campaign);
+
+    if (!target.asset) {
+      if (campaignRole === null && !isAdmin) throw new NotFoundError("Campaign not found");
+      return actorId;
+    }
+
+    const owner = await this.privateOwnerOf(target.asset, db);
+
+    if (owner !== null && owner !== actorId) {
+      throw new NotFoundError(notFoundMessage);
+    }
+
+    if (target.asset.createdBy === actorId && (campaignRole !== null || isAdmin)) {
+      return actorId;
+    }
+
+    const decision = decideContentWrite({ isAdmin, campaignRole }, action, { campaignId: target.campaignId });
+
+    if (decision === "NOT_FOUND") throw new NotFoundError(notFoundMessage);
+
+    if (decision === "FORBIDDEN") {
+      // A player learns nothing about content they can't read (a note for the game master's eyes).
+      if (!(await this.isReadableBy(context, target.asset, db))) throw new NotFoundError(notFoundMessage);
+
+      throw new ForbiddenError("Insufficient permissions");
+    }
+
+    return actorId;
+  }
+
+  /**
    * Which of the assets that content refers to the viewer may see, to strip hidden references from
    * player views. In a campaign the access session decides (`READ`); outside of one (`access`
    * null) only active global assets count.
@@ -1033,7 +1124,100 @@ export class AssetsService {
   ): Promise<void> {
     const asset = await this.requireAsset(db, assetId);
 
-    await this.assertCanWrite(context, "CHANGE_LIFECYCLE", asset.campaignId, db, "Asset not found");
+    await this.assertNotPrivateToOther(context.actorId, asset, db);
+
+    try {
+      await this.assertCanWrite(context, "CHANGE_LIFECYCLE", asset.campaignId, db, "Asset not found");
+    } catch (error) {
+      // Members without the right learn nothing about content they can't read.
+      if (error instanceof ForbiddenError && !(await this.isReadableBy(context, asset, db))) {
+        throw new NotFoundError("Asset not found", undefined, { cause: error });
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * The write rule for changing an asset through the generic routes of other modules (links): an
+   * asset members write themselves follows `assertCanWriteAuthored` (its author, or game master and
+   * editors), everything else `assertCanWrite` of the campaign; private content of somebody else is
+   * missing (404).
+   */
+  async assertCanWriteAsset(
+    context: RequestContext,
+    action: "EDIT" | "CHANGE_LIFECYCLE",
+    target: { campaignId: string; assetId: string },
+    db: AppDatabase,
+  ): Promise<void> {
+    const asset = await this.repository.findById(db, target.assetId);
+
+    if (asset && asset.campaignId === target.campaignId && this.isAuthored(asset.assetType)) {
+      await this.assertCanWriteAuthored(context, action, { campaignId: target.campaignId, asset }, db, "Asset not found");
+      return;
+    }
+
+    await this.assertCanWrite(context, action, target.campaignId, db);
+    await this.assertNotPrivateToOther(context.actorId, asset ?? target.assetId, db);
+  }
+
+  /** Throws `NotFoundError` unless the actor reads the asset (`READ`), so a link can't reveal it. */
+  async assertReadableBy(
+    context: RequestContext,
+    assetId: string,
+    db: AppDatabase,
+    notFoundMessage = "Asset not found",
+  ): Promise<void> {
+    const asset = await this.repository.findById(db, assetId);
+
+    if (asset && !(await this.isReadableBy(context, asset, db))) {
+      throw new NotFoundError(notFoundMessage);
+    }
+  }
+
+  /** Whether the actor reads the asset (`READ`) in its campaign; global assets count as readable. */
+  private async isReadableBy(context: RequestContext, asset: AssetRow, db: AppDatabase): Promise<boolean> {
+    if (asset.campaignId === null || !context.actorId) return asset.campaignId === null;
+
+    const campaign = await this.campaignAccess.findCampaignRole(asset.campaignId, context.actorId, db);
+    const isAdmin = isSysAdminRole(context.systemRole);
+    const campaignRole = campaignRoleOf(campaign);
+
+    if (!campaign || (!campaignRole && !isAdmin)) return false;
+
+    const access = await this.accessFor(
+      {
+        actorId: context.actorId,
+        isAdmin,
+        campaignId: campaign.campaignId,
+        rulesetId: campaign.rulesetId,
+        campaignRole,
+        view: contentViewOf({ isAdmin, campaignRole }),
+      },
+      db,
+    );
+
+    return access.allows("READ", asset, db);
+  }
+
+  /**
+   * Content private to somebody else (a private note) doesn't exist for anybody else, also on the
+   * generic routes of assets (tags, links, media, lifecycle), administrators included: 404.
+   */
+  async assertNotPrivateToOther(
+    actorId: string | null,
+    asset: AssetRow | string,
+    db: AppDatabase,
+    notFoundMessage = "Asset not found",
+  ): Promise<void> {
+    const row = typeof asset === "string" ? await this.repository.findById(db, asset) : asset;
+
+    if (!row) return;
+
+    const owner = await this.privateOwnerOf(row, db);
+
+    if (owner !== null && owner !== actorId) {
+      throw new NotFoundError(notFoundMessage);
+    }
   }
 
 
@@ -1103,10 +1287,12 @@ export class AssetsService {
   async accessFor(viewer: ContentViewer, db: AppDatabase = this.db): Promise<ContentAccess> {
     // The session keeps the handle, so its later reads stay in the caller's transaction.
     const deps = { db, repository: this.repository };
-    const [visibleIds, uses] = await Promise.all([
+    const [visibleIds, uses, hiddenIds] = await Promise.all([
       viewer.view === "PLAYER" ? this.listVisibleAssetIds(viewer, db) : [],
       this.repository.listUses(db, viewer.campaignId, [...this.usingTypes()]),
+      this.listHiddenAssetIds(viewer, db),
     ]);
+    const authored = { hiddenAssetIds: new Set(hiddenIds), types: this.authoredTypes() };
     const visibleAssetIds = new Set(visibleIds);
     let readableUsers: ReadonlySet<string>;
 
@@ -1118,7 +1304,7 @@ export class AssetsService {
         ...new Set(uses.map(({ sourceAssetId }) => sourceAssetId)),
       ]);
 
-      readableUsers = await new ContentAccess(viewer, visibleAssetIds, new Set(), deps).readableIds(
+      readableUsers = await new ContentAccess(viewer, visibleAssetIds, new Set(), deps, authored).readableIds(
         "READ",
         users,
         db,
@@ -1131,7 +1317,75 @@ export class AssetsService {
         .map(({ targetAssetId }) => targetAssetId),
     );
 
-    return new ContentAccess(viewer, visibleAssetIds, inUseAssetIds, deps);
+    return new ContentAccess(viewer, visibleAssetIds, inUseAssetIds, deps, authored);
+  }
+
+  /** Content private to somebody else, which nobody else reads, administrators included. */
+  /**
+   * Assets of the campaign private to somebody else than the actor, for counts that must not
+   * include them (tag usages).
+   */
+  async listHiddenAssetIdsFor(actorId: string | null, campaignId: string, db: AppDatabase = this.db): Promise<string[]> {
+    return actorId ? this.listHiddenAssetIds({ actorId, campaignId }, db) : [];
+  }
+
+  private async listHiddenAssetIds(
+    viewer: Pick<ContentViewer, "actorId" | "campaignId">,
+    db: AppDatabase,
+  ): Promise<string[]> {
+    const lists = await Promise.all(
+      [...this.contentTypes.values()].map((type) =>
+        type.kind === "AUTHORED"
+          ? type.privacy.hiddenFrom({ campaignId: viewer.campaignId, viewerId: viewer.actorId }, db)
+          : [],
+      ),
+    );
+
+    return lists.flat();
+  }
+
+  private authoredTypes(): Set<AssetRow["assetType"]> {
+    return new Set([...this.contentTypes.values()].filter((type) => type.kind === "AUTHORED").map((type) => type.assetType));
+  }
+
+  /** The search group of each asset of the hits, for the types that have groups (`searchFacets`). */
+  async searchFacetsOf(
+    hits: readonly { id: string; assetType: AssetRow["assetType"] }[],
+    db: AppDatabase,
+  ): Promise<Map<string, string>> {
+    const facets = new Map<string, string>();
+
+    for (const [assetType, type] of this.contentTypes) {
+      const ids = hits.filter((hit) => hit.assetType === assetType).map((hit) => hit.id);
+
+      if (type.searchFacets && ids.length > 0) {
+        for (const [id, facet] of await type.searchFacets.of(ids, db)) facets.set(id, facet);
+      }
+    }
+
+    return facets;
+  }
+
+  /** The condition for one search group of a type; null when the type has no groups. */
+  searchFacetWhere(assetType: AssetRow["assetType"], facet: string): SQL | null {
+    return this.contentTypes.get(assetType)?.searchFacets?.where(facet) ?? null;
+  }
+
+  /** The type of the asset lets members write their own content of it (`AUTHORED`). */
+  isAuthored(assetType: AssetRow["assetType"]): boolean {
+    return this.contentTypes.get(assetType)?.kind === "AUTHORED";
+  }
+
+  /** The only account that may know the asset (a private note's author); null otherwise. */
+  /** The only account that reads the asset's history (`ContentPrivacy.historyOwner`); null otherwise. */
+  async historyOwnerOf(asset: AssetRow, db: AppDatabase): Promise<string | null> {
+    const type = this.contentTypes.get(asset.assetType);
+    return type?.kind === "AUTHORED" ? type.privacy.historyOwner(asset, db) : null;
+  }
+
+  async privateOwnerOf(asset: AssetRow, db: AppDatabase): Promise<string | null> {
+    const type = this.contentTypes.get(asset.assetType);
+    return type?.kind === "AUTHORED" ? type.privacy.privateOwner(asset, db) : null;
   }
 
 

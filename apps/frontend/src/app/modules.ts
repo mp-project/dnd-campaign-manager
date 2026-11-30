@@ -1,19 +1,29 @@
+import type { LetterKind } from "@/core/letters";
 import type { FrontendModule, NavItem } from "@/core/modules";
 import { CORE_REALTIME_HANDLERS, type RealtimeHandler } from "@/core/realtime/handlers";
+import { assetLinksModule } from "@/modules/asset-links";
 import { authModule } from "@/modules/auth";
 import { campaignInvitationsModule } from "@/modules/campaign-invitations";
 import { campaignMembershipsModule } from "@/modules/campaign-memberships";
+import { campaignSettingsModule } from "@/modules/campaign-settings";
 import { campaignsModule } from "@/modules/campaigns";
 import { contactModule } from "@/modules/contact";
 import { landingModule } from "@/modules/landing";
 import { legalModule } from "@/modules/legal";
+import { notesModule } from "@/modules/notes";
+import { notificationsModule } from "@/modules/notifications";
+import { searchModule } from "@/modules/search";
 import { usersModule } from "@/modules/users";
 
 /** Every frontend module of the app; router and navigation are built from this list. */
-export const frontendModules: readonly FrontendModule[] = [landingModule, authModule, legalModule, contactModule, campaignsModule, campaignMembershipsModule, campaignInvitationsModule, usersModule];
+export const frontendModules: readonly FrontendModule[] = [landingModule, authModule, legalModule, contactModule, campaignsModule, campaignMembershipsModule, campaignInvitationsModule, campaignSettingsModule, assetLinksModule, notesModule, usersModule, notificationsModule, searchModule];
 
 export function navItemsOf(modules: readonly FrontendModule[]): NavItem[] {
   return modules.flatMap((module) => module.nav ?? []);
+}
+
+export function letterKindsOf(modules: readonly FrontendModule[]): LetterKind[] {
+  return modules.flatMap((module) => module.letters ?? []);
 }
 
 export function realtimeHandlersOf(modules: readonly FrontendModule[]): RealtimeHandler[] {

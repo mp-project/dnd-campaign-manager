@@ -1,3 +1,4 @@
+import "#test/helpers/testActions";
 import Fastify from "fastify";
 import { and, eq, isNull, sql } from "drizzle-orm";
 
@@ -28,6 +29,7 @@ import { historyModule } from "#src/modules/history/index";
 import { campaignsModule } from "#src/modules/campaigns/index";
 import { rulesetModule } from "#src/modules/ruleset/index";
 import { systemModule } from "#src/modules/index";
+import { notificationsModule } from "#src/modules/notifications/index";
 import { usersModule } from "#src/modules/users/index";
 import { registerModules } from "#core/app/moduleSystem";
 import { createTestEnv } from "#test/helpers/testEnv";
@@ -93,6 +95,7 @@ describe("assets service port and persistence", () => {
       authModule,
       historyModule,
       usersModule,
+      notificationsModule,
       rulesetModule,
       campaignsModule,
       assetsModule,

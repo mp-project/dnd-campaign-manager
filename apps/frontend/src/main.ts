@@ -10,9 +10,12 @@ import { createApp } from "vue";
 import App from "./App.vue";
 import { watchCampaignAccess } from "./app/campaignAccess";
 import { handleSessionExpired, installGuards } from "./app/guards";
-import { frontendModules, navItemsOf, realtimeHandlersOf } from "./app/modules";
+import { frontendModules, letterKindsOf, navItemsOf, realtimeHandlersOf } from "./app/modules";
+import { installLetterKinds } from "./core/letters";
 import { installLocaleRoutes } from "./app/localeRoutes";
 import { applyProfileSettings } from "./app/profileSettings";
+import { watchPushDevice } from "./app/pushDevice";
+import { saveSidebarPreference } from "./app/sidebarPreference";
 import { router } from "./app/router";
 import { onSessionExpired } from "./core/api/client";
 import { clearSessionCache } from "./core/api/queryClient";
@@ -24,11 +27,14 @@ import { installErrorHandlers } from "./core/log/errorHandlers";
 import { installReducedMotion } from "./core/motion/reducedMotion";
 import { startRealtime } from "./core/realtime/connection";
 import { installAppHead } from "./core/seo/appHead";
+import { useShellStore } from "./core/ui/shell";
 import { NAV_ITEMS } from "./core/navigation/navigation";
+import { SEARCH_CONTENT_KINDS, SEARCH_ENTRIES, searchContentKindsOf, searchEntriesOf } from "./core/search/entries";
+import { SHELL_PARTS, shellPartsOf } from "./core/ui/shellParts";
 import { installAnalytics } from "./core/telemetry/analytics";
 import { installFaro } from "./core/telemetry/faro";
+import { installPostHog } from "./core/telemetry/posthog";
 import { installSentry } from "./core/telemetry/sentry";
-import { startPushNotifications } from "./services/pushNotifications";
 
 const app = createApp(App);
 const queryClient = createAppQueryClient();
@@ -48,18 +54,31 @@ watchCampaignAccess(router, queryClient);
 // Live updates once a page of the app is open; Socket.IO loads only then.
 startRealtime({ router, queryClient, handlers: realtimeHandlersOf(frontendModules) });
 installFaro(router, queryClient);
-installAnalytics(router);
+const postHog = installPostHog(queryClient);
+installAnalytics(router, postHog ? [postHog] : []);
 
-app.use(createPinia());
+const pinia = createPinia();
+app.use(pinia);
+const shell = useShellStore(pinia);
+saveSidebarPreference(shell, queryClient);
 app.use(router);
 app.provide(NAV_ITEMS, navItemsOf(frontendModules));
+app.provide(SHELL_PARTS, shellPartsOf(frontendModules));
+app.provide(SEARCH_ENTRIES, searchEntriesOf(frontendModules));
+app.provide(SEARCH_CONTENT_KINDS, searchContentKindsOf(frontendModules));
+installLetterKinds(letterKindsOf(frontendModules));
 app.use(VueQueryPlugin, { queryClient });
 app.use(i18n);
 
 // Mount once the language is loaded, so the first paint is already translated.
 const override = devLocaleOverride();
 const startLocale = setLocale(i18n, override ?? initialLocale(), { remember: !override });
-applyProfileSettings(queryClient, i18n, { keepLocale: override !== null, after: startLocale });
+applyProfileSettings(queryClient, i18n, {
+  keepLocale: override !== null,
+  after: startLocale,
+  setNavCollapsed: (collapsed) => shell.setNavCollapsed(collapsed),
+});
+watchPushDevice(queryClient);
 installLocaleRoutes(router, i18n, { keepLocale: override !== null, after: startLocale });
 void startLocale.finally(() => {
   app.mount("#app");
@@ -68,4 +87,3 @@ void startLocale.finally(() => {
   startConsent(i18n.global.locale.value);
 });
 
-void startPushNotifications();

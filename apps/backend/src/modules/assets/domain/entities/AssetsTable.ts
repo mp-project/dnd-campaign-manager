@@ -111,6 +111,12 @@ export const assets = pgTable(
       .where(sql`${table.deletedAt} is null and ${table.scope} = 'SYSTEM'`),
     index("assets_campaign_type_idx").on(table.campaignId, table.assetType),
     index("assets_scope_type_idx").on(table.scope, table.assetType),
+    // Search by name: case, accents and typos don't matter (pg_trgm on the unaccented lowercase title).
+    index("assets_title_search_idx").using("gin", sql`lower(immutable_unaccent(${table.title})) gin_trgm_ops`),
+    index("assets_summary_search_idx").using(
+      "gin",
+      sql`lower(immutable_unaccent(coalesce(${table.summary}, ''))) gin_trgm_ops`,
+    ),
     index("assets_family_idx").on(table.assetFamilyId),
     index("assets_campaign_released_idx")
       .on(table.campaignId)

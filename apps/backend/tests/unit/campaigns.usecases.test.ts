@@ -28,7 +28,7 @@ function buildCampaign(overrides: Partial<CampaignRow> = {}): CampaignRow {
     status: "ACTIVE",
     currentGameDay: 10,
     longRestCount: 2,
-    settings: {},
+    archivedAt: null,
     createdAt: new Date(),
     updatedAt: new Date(),
     deletedAt: null,
@@ -111,7 +111,7 @@ describe("campaign use cases", () => {
       const useCase = new ListCampaignsUseCase(service);
 
       const result = await useCase.execute(ownerContext, {
-        includeArchived: false,
+        archived: false,
         limit: 20,
       });
 
@@ -120,12 +120,12 @@ describe("campaign use cases", () => {
       expect(repository.listForActor).toHaveBeenCalledWith(
         service.db,
         OWNER_ID,
-        expect.objectContaining({ includeArchived: false, limit: 20 }),
+        expect.objectContaining({ archived: false, limit: 20 }),
       );
       expect(repository.countForActor).toHaveBeenCalledWith(
         service.db,
         OWNER_ID,
-        expect.objectContaining({ includeArchived: false, limit: 20 }),
+        expect.objectContaining({ archived: false, limit: 20 }),
       );
       expect(users.execute).toHaveBeenCalledWith({ userId: OWNER_ID });
     });
@@ -142,7 +142,7 @@ describe("campaign use cases", () => {
       const useCase = new ListCampaignsUseCase(service);
 
       const result = await useCase.execute(adminContext, {
-        includeArchived: false,
+        archived: false,
         limit: 20,
         userId: OWNER_ID,
       });
@@ -152,12 +152,12 @@ describe("campaign use cases", () => {
       expect(repository.listForActor).toHaveBeenCalledWith(
         service.db,
         OWNER_ID,
-        expect.objectContaining({ includeArchived: false, limit: 20 }),
+        expect.objectContaining({ archived: false, limit: 20 }),
       );
       expect(repository.countForActor).toHaveBeenCalledWith(
         service.db,
         OWNER_ID,
-        expect.objectContaining({ includeArchived: false, limit: 20 }),
+        expect.objectContaining({ archived: false, limit: 20 }),
       );
       expect(users.execute).toHaveBeenCalledWith({ userId: ADMIN_ID });
       expect(users.execute).toHaveBeenCalledWith({ userId: OWNER_ID });
@@ -174,7 +174,7 @@ describe("campaign use cases", () => {
 
       await expect(
         useCase.execute(ownerContext, {
-          includeArchived: false,
+          archived: false,
           limit: 20,
           userId: OTHER_ID,
         }),
@@ -201,7 +201,7 @@ describe("campaign use cases", () => {
       const useCase = new ListCampaignsUseCase(service);
 
       const result = await useCase.execute(ownerContext, {
-        includeArchived: false,
+        archived: false,
         limit: 20,
         userId: OWNER_ID,
       });
@@ -210,7 +210,7 @@ describe("campaign use cases", () => {
       expect(repository.listForActor).toHaveBeenCalledWith(
         service.db,
         OWNER_ID,
-        expect.objectContaining({ includeArchived: false, limit: 20 }),
+        expect.objectContaining({ archived: false, limit: 20 }),
       );
       expect(users.execute).toHaveBeenCalledTimes(2);
       expect(users.execute).toHaveBeenCalledWith({ userId: OWNER_ID });
@@ -228,7 +228,7 @@ describe("campaign use cases", () => {
             systemRole: "USER",
           },
           {
-            includeArchived: false,
+            archived: false,
             limit: 20,
           },
         ),
@@ -254,7 +254,7 @@ describe("campaign use cases", () => {
             systemRole: "ADMIN",
           },
           {
-            includeArchived: false,
+            archived: false,
             limit: 20,
           },
         ),
@@ -278,7 +278,7 @@ describe("campaign use cases", () => {
 
       await expect(
         useCase.execute(adminContext, {
-          includeArchived: false,
+          archived: false,
           limit: 20,
           userId: OWNER_ID,
         }),

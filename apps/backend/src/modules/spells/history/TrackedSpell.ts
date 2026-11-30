@@ -1,3 +1,5 @@
+import { ACTION_EVENTS } from "#core/log/catalog/index";
+import { actionNames } from "#core/log/events/index";
 import type { AppDatabase } from "#core/db/pool";
 import { ConflictError, ValidationError } from "#core/error/http/index";
 import { campaignHistoryAccess } from "#core/history/campaignHistoryAccess";
@@ -23,16 +25,7 @@ import { validateSpellDefinition } from "#src/modules/spells/domain/SpellDefinit
 export const SPELL_ENTITY_TYPE = "spell";
 export const SPELL_LIST_ENTITY_TYPE = "spellList";
 
-export const SPELL_ACTIONS = {
-  create: "spell.create",
-  update: "spell.update",
-  delete: "spell.delete",
-  restore: "spell.restore",
-  createList: "spellList.create",
-  updateList: "spellList.update",
-  deleteList: "spellList.delete",
-  restoreList: "spellList.restore",
-} as const;
+export const SPELL_ACTIONS = actionNames(ACTION_EVENTS.spell);
 
 /** Actions that also change the asset; GMs may undo them there as well. */
 export const SPELL_ASSET_ACTIONS: readonly string[] = [

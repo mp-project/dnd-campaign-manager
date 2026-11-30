@@ -1,7 +1,8 @@
 /**
- * Google Analytics through Google Tag Manager (`VITE_GTM_ID`), only with the consent for
- * "statistics": before it nothing is loaded, stored or queued, and a withdrawal reloads the page
- * without it (`consent`); every decline removes Google's cookies. Without the id it never loads.
+ * The app's analytics events, only with the consent for "statistics": before it nothing is loaded,
+ * stored or queued, and a withdrawal reloads the page without it (`consent`). Each event goes to
+ * every sink: Google Analytics through Google Tag Manager (`VITE_GTM_ID`; every decline removes
+ * Google's cookies) and the sinks passed in (PostHog, `posthog.ts`). Without any nothing loads.
  *
  * The app tells GTM what happened through `window.dataLayer`; the GA4 tag and its triggers live in
  * the GTM container (events and parameters: "Google Analytics" in CLAUDE.md). GA4 would add the
@@ -26,8 +27,15 @@ import { onStatisticsConsent, onStatisticsDeclined } from "@/core/consent/consen
 import { logger } from "@/core/log";
 import { publicPageOf } from "@/core/seo/publicPages";
 import { scrubAddress } from "@/core/telemetry/addressPrivacy";
+import { removeCookies } from "@/core/telemetry/cookies";
 
 export type AnalyticsParams = Record<string, string | number | boolean | undefined>;
+
+/**
+ * Receives every event while statistics are allowed, with the page shown (null before the first
+ * navigation rendered). Its parameters are already free of values, titles and slugs.
+ */
+export type AnalyticsSink = (event: string, params: AnalyticsParams, page: PageContext | null) => void;
 
 declare global {
   interface Window {
@@ -46,7 +54,7 @@ const EVENT_KEYS = ["track_id", "track_detail", "link_url", "outbound", "form_id
 /** The cookies Google Analytics sets (`_ga`, `_ga_<container>`, older `_gid`, `_gat…`). */
 const GOOGLE_COOKIE = /^_(ga|gid|gat)(_|$)/;
 
-type PageContext = {
+export type PageContext = {
   page_location: string;
   page_referrer: string | undefined;
   page_title: string;
@@ -59,6 +67,7 @@ type PageContext = {
 let active = false;
 /** The page shown, sent with every entry; null until the first navigation rendered. */
 let page: PageContext | null = null;
+let sinks: AnalyticsSink[] = [];
 
 export function gtmId(): string {
   return import.meta.env.VITE_GTM_ID?.trim() ?? "";
@@ -74,12 +83,16 @@ const gtag: (...args: unknown[]) => void = function () {
   push(arguments);
 };
 
-/** Reports `event` to Google Analytics; without consent nothing happens. */
+/** Reports `event` to every sink (Google Analytics, PostHog); without consent nothing happens. */
 export function track(event: string, params: AnalyticsParams = {}): void {
   if (!active) return;
-  const cleared = Object.fromEntries(EVENT_KEYS.map((key) => [key, undefined]));
-  push({ event, ...cleared, ...page, ...params });
+  for (const sink of sinks) sink(event, params, page);
 }
+
+const toDataLayer: AnalyticsSink = (event, params, context) => {
+  const cleared = Object.fromEntries(EVENT_KEYS.map((key) => [key, undefined]));
+  push({ event, ...cleared, ...context, ...params });
+};
 
 /** The end of a marked form, reported by the page: sent, refused by the checks, or failed. */
 export function trackFormResult(formId: string, result: "success" | "invalid" | "error", errorCode?: string): void {
@@ -146,19 +159,7 @@ function markedForm(target: EventTarget | null): string | null {
 
 /** Removes Google's cookies on this host and the domains above it (GA sets them on the top one). */
 export function forgetAnalyticsCookies(): void {
-  const names = document.cookie
-    .split(";")
-    .map((part) => part.split("=")[0]?.trim() ?? "")
-    .filter((name) => GOOGLE_COOKIE.test(name));
-  if (names.length === 0) return;
-
-  const labels = window.location.hostname.split(".");
-  const domains = [undefined, ...labels.slice(0, -1).map((_, index) => `.${labels.slice(index).join(".")}`)];
-  for (const name of names) {
-    for (const domain of domains) {
-      document.cookie = `${name}=; Max-Age=0; Path=/${domain ? `; Domain=${domain}` : ""}`;
-    }
-  }
+  removeCookies(GOOGLE_COOKIE);
 }
 
 function loadTagManager(id: string): void {
@@ -182,10 +183,14 @@ function loadTagManager(id: string): void {
   document.head.append(script);
 }
 
-/** Starts analytics for the app; returns what removes its page listeners again (tests). */
-export function installAnalytics(router: Router): () => void {
+/**
+ * Starts analytics for the app with Google Analytics (when configured) and `extraSinks`; returns
+ * what removes its page listeners again (tests).
+ */
+export function installAnalytics(router: Router, extraSinks: AnalyticsSink[] = []): () => void {
   const id = gtmId();
-  if (!id) return () => undefined;
+  sinks = [...(id ? [toDataLayer] : []), ...extraSinks];
+  if (sinks.length === 0) return () => undefined;
 
   let loaded = false;
 
@@ -216,14 +221,14 @@ export function installAnalytics(router: Router): () => void {
   document.addEventListener("focusin", trackFormStart);
   document.addEventListener("submit", trackSubmit, { capture: true });
 
-  onStatisticsDeclined(forgetAnalyticsCookies);
+  if (id) onStatisticsDeclined(forgetAnalyticsCookies);
 
   onStatisticsConsent((granted) => {
     active = granted;
     // A withdrawal reloads the page (`consent`); until then nothing is sent.
     if (!granted || loaded) return;
     loaded = true;
-    loadTagManager(id);
+    if (id) loadTagManager(id);
     // Before the first page rendered, its navigation reports it.
     if (page) track("page_view");
   });

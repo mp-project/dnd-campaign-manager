@@ -6,7 +6,7 @@ import { maskEmail } from "#core/log/mask";
 import { runScript } from "#core/log/processErrors";
 import { createScriptLogger } from "#core/log/scriptLogger";
 
-const logger = createScriptLogger("mail-check");
+const logger = createScriptLogger();
 
 /**
  * Sends a test mail with the settings of the current environment, like the server would:

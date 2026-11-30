@@ -19,6 +19,7 @@ const STATUS = {
   PLANNED: { tone: "info", icon: "ui-calendar" },
   IN_PROGRESS: { tone: "info", icon: "aktion-bearbeiten" },
   IN_PREPARATION: { tone: "info", icon: "aktion-bearbeiten" },
+  PREPARING: { tone: "info", icon: "aktion-bearbeiten" },
   // waiting for something
   PENDING: { tone: "warn", icon: "ui-hourglass" },
   IN_REVIEW: { tone: "warn", icon: "ui-hourglass" },
@@ -27,6 +28,7 @@ const STATUS = {
   // neutral
   DRAFT: { tone: "neutral", icon: "ui-file" },
   OPEN: { tone: "neutral", icon: "ui-flag" },
+  PAUSED: { tone: "neutral", icon: "ui-pause" },
   COMPLETED: { tone: "neutral", icon: "ui-check-circle" },
   DISCARDED: { tone: "neutral", icon: "aktion-schliessen" },
   DISCOVERED: { tone: "neutral", icon: "ui-eye" },

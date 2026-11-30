@@ -24,8 +24,9 @@ watch(open, async (isOpen) => {
     document.addEventListener("keydown", onKeydown);
     await nextTick();
     const field = dialog.value?.querySelector<HTMLElement>("input, select, textarea, [autofocus]");
-    if (field) field.focus();
-    else dialog.value?.focus();
+    // The dialog may still be moving in; focusing must not scroll the page behind it.
+    if (field) field.focus({ preventScroll: true });
+    else dialog.value?.focus({ preventScroll: true });
   } else {
     document.removeEventListener("keydown", onKeydown);
     returnFocus?.focus?.();
@@ -53,7 +54,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
           :style="{ maxWidth: width }"
         >
           <div class="mb-4 flex items-start gap-3">
-            <h2 class="section-title flex-1 text-[24px]!">{{ title }}</h2>
+            <h2 class="section-title flex-1 text-[1.5rem]!">{{ title }}</h2>
             <CloseButton
               :label="closeLabel"
               @click="open = false"

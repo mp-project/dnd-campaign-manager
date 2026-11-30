@@ -1,3 +1,5 @@
+export { eventOutbox } from "./eventOutbox.table.js";
+export type { EventOutboxRow } from "./eventOutbox.table.js";
 export {
   campaignRuntimeState,
   systemRuntimeState,
@@ -26,7 +28,6 @@ export {
   users,
   userStatusEnum,
   userSystemRoleEnum,
-  userThemeEnum,
 } from "../../../modules/users/domain/entities/UsersTable.js";
 
 export {
@@ -81,7 +82,8 @@ export {
 export {
   noteContentFormatEnum,
   notes,
-  noteTypeEnum,
+  noteCategoryEnum,
+  noteVisibilityEnum,
 } from "../../../modules/notes/domain/entities/NotesTable.js";
 
 export {
@@ -148,3 +150,10 @@ export {
   itemWeaponCombatTypeEnum,
   itemWeaponMasteryEnum,
 } from "../../../modules/items/domain/entities/ItemsTable.js";
+
+export {
+  notificationKindEnum,
+  notifications,
+} from "../../../modules/notifications/domain/entities/NotificationsTable.js";
+export type { NotificationRow } from "../../../modules/notifications/domain/entities/NotificationsTable.js";
+export { campaignSettings } from "../../../modules/campaign-settings/domain/entities/CampaignSettingsTable.js";

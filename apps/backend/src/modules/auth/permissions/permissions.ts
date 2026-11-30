@@ -13,6 +13,8 @@ import {
 import {
   CAMPAIGN_INVITATION_PERMISSION_KEYS,
 } from "#src/modules/campaign-invitations/permissions/CampaignInvitationsPermissions";
+import { NOTIFICATIONS_PERMISSION_KEYS } from "#src/modules/notifications/permissions/NotificationsPermissions";
+import { CAMPAIGN_SETTINGS_PERMISSION_KEYS } from "#src/modules/campaign-settings/permissions/CampaignSettingsPermissions";
 import {
   ASSETS_PERMISSION_KEYS,
   ASSETS_USER_PERMISSION_KEYS,
@@ -79,15 +81,6 @@ import {
   USERS_SELF_SERVICE_PERMISSION_KEYS,
 } from "#src/modules/users/permissions/UsersPermissions";
 
-export const CORE_PERMISSION_KEYS = [
-  "campaign.crud",
-  "campaign.special",
-  "campaign.readShared",
-  "character.createOwn",
-  "character.readOwn",
-  "character.updateOwn",
-] as const;
-
 export const APPLICATION_USER_PERMISSIONS: readonly Permission[] = [
   ...USERS_SELF_SERVICE_PERMISSION_KEYS,
   USERS_PERMISSIONS.read,
@@ -95,6 +88,8 @@ export const APPLICATION_USER_PERMISSIONS: readonly Permission[] = [
   ...CAMPAIGNS_USER_PERMISSION_KEYS,
   ...CAMPAIGN_MEMBERSHIP_USER_PERMISSION_KEYS,
   ...CAMPAIGN_INVITATION_PERMISSION_KEYS,
+  ...NOTIFICATIONS_PERMISSION_KEYS,
+  ...CAMPAIGN_SETTINGS_PERMISSION_KEYS,
   ...ASSETS_USER_PERMISSION_KEYS,
   ...ASSET_LINKS_USER_PERMISSION_KEYS,
   ...TAGS_USER_PERMISSION_KEYS,
@@ -113,10 +108,11 @@ export const APPLICATION_USER_PERMISSIONS: readonly Permission[] = [
 ];
 
 export const ALL_PERMISSIONS = [
-  ...CORE_PERMISSION_KEYS,
   ...CAMPAIGNS_PERMISSION_KEYS,
   ...CAMPAIGN_MEMBERSHIP_PERMISSION_KEYS,
   ...CAMPAIGN_INVITATION_PERMISSION_KEYS,
+  ...NOTIFICATIONS_PERMISSION_KEYS,
+  ...CAMPAIGN_SETTINGS_PERMISSION_KEYS,
   ...USERS_PERMISSION_KEYS,
   ...RULESET_PERMISSION_KEYS,
   ...ASSETS_PERMISSION_KEYS,

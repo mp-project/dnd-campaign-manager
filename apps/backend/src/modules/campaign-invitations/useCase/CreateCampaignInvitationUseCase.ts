@@ -1,3 +1,5 @@
+import { LOG_EVENTS } from "#core/log/catalog/index";
+import { logEvent } from "#core/log/events/index";
 import { ConflictError } from "#core/error/http/index";
 import type { RequestContext } from "#core/http/requestContext";
 import type { CreateCampaignInvitationDto } from "#src/modules/campaign-invitations/domain/dto/CreateCampaignInvitationDto";
@@ -10,8 +12,9 @@ import { CampaignInvitationsService } from "#src/modules/campaign-invitations/se
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Creates a pending invitation and emails a one-time token link; the token itself is never returned.
- * If the email cannot be delivered, the invitation is revoked again.
+ * Creates a pending invitation and emails a one-time token link in the reader's language; the token
+ * itself is never returned. If the email cannot be delivered, the invitation is revoked again. An
+ * account invited by user tag that switched invitation mails off gets only the letter.
  */
 export class CreateCampaignInvitationUseCase {
   constructor(private readonly invitationsService: CampaignInvitationsService) {}
@@ -21,13 +24,16 @@ export class CreateCampaignInvitationUseCase {
     campaignId: string,
     input: CreateCampaignInvitationDto,
   ): Promise<CampaignInvitationResponseDto> {
-    const { actorId, campaignName } = await this.invitationsService.assertOwnerOrSysAdmin(
-      context,
-      campaignId,
-    );
-    this.invitationsService.assertEmailAvailable();
-
+    const { actorId, actorEmail, campaignName } =
+      await this.invitationsService.assertOwnerOrSysAdmin(context, campaignId);
     const target = await this.invitationsService.resolveTarget(input);
+    this.invitationsService.assertNotSelf(target, { actorId, actorEmail });
+    const mail = await this.invitationsService.planInvitationMail(target, actorId);
+
+    if (mail.send) {
+      this.invitationsService.assertEmailAvailable();
+    }
+
     const now = new Date();
     const expiresAt = new Date(now.getTime() + input.expiresInDays * DAY_MS);
 
@@ -73,29 +79,31 @@ export class CreateCampaignInvitationUseCase {
       throw error;
     }
 
-    this.invitationsService.recordChange({
-      action: "campaignInvitations.create",
-      invitationId: invitation.id,
-      campaignId,
-      actorId,
-      values: {
+    logEvent(
+      LOG_EVENTS.campaignInvitation.created,
+      {
+        id: invitation.id,
         role: invitation.role,
-        status: invitation.status,
-        expiresAt: invitation.expiresAt,
         // By tag the account, by email only that it was one (the address stays out of the log).
+        via: invitation.targetUserId === null ? "EMAIL" : "TAG",
         targetUserId: invitation.targetUserId,
-        byEmail: invitation.targetUserId === null,
       },
-    });
+      { campaignId },
+    );
 
     try {
-      await this.invitationsService.sendInvitationEmail({
-        to: target.email,
-        campaignName,
-        role: input.role,
-        expiresAt,
-        token,
-      });
+      // An account that wants no invitation mails gets only the letter (by user tag only).
+      if (mail.send) {
+        await this.invitationsService.sendInvitationEmail({
+          to: target.email,
+          campaignName,
+          inviterName: mail.inviterName,
+          role: input.role,
+          expiresAt,
+          token,
+          audience: mail.audience,
+        });
+      }
     } catch (error) {
       // An invitation nobody received must not stay pending; the mail error is the answer.
       await this.invitationsService.transactionManager.inTransaction((tx) =>
@@ -107,16 +115,13 @@ export class CreateCampaignInvitationUseCase {
           now: new Date(),
         }),
       );
-      this.invitationsService.recordChange({
-        action: "campaignInvitations.revoke",
-        invitationId: invitation.id,
-        campaignId,
-        actorId,
-        values: { status: "REVOKED" },
-      });
+      this.invitationsService.logChange("revoked", { invitationId: invitation.id, campaignId, reason: "mailFailed" });
 
       throw error;
     }
+
+    // Only after the mail went out: an invitation taken back for a failed mail gets no letter.
+    await this.invitationsService.announceCreated(invitation, actorId);
 
     return toCampaignInvitationResponse(invitation, target.userTag);
   }

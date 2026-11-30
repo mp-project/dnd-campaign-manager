@@ -1,3 +1,5 @@
+import { ACTION_EVENTS } from "#core/log/catalog/index";
+import { actionNames } from "#core/log/events/index";
 import type { AppDatabase } from "#core/db/pool";
 import { campaignHistoryAccess } from "#core/history/campaignHistoryAccess";
 import { defineTrackedEntity, field } from "#core/history/defineTrackedEntity";
@@ -7,11 +9,7 @@ import type { CampaignMembershipRow } from "#src/modules/campaigns/domain/reposi
 
 export const CAMPAIGN_MEMBERSHIP_ENTITY_TYPE = "campaignMembership";
 
-export const CAMPAIGN_MEMBERSHIP_ACTIONS = {
-  join: "campaignMembership.join",
-  updateRole: "campaignMembership.updateRole",
-  revoke: "campaignMembership.revoke",
-} as const;
+export const CAMPAIGN_MEMBERSHIP_ACTIONS = actionNames(ACTION_EVENTS.campaignMembership);
 
 type TrackedCampaignMembershipDeps = {
   resolveRole(

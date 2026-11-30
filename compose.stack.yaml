@@ -65,6 +65,31 @@ services:
     volumes:
       - rustfs-data:/data
 
+  # Optional virus scan of uploads (clamd on 3310), set up like in the cluster: the image's user,
+  # read-only root file system, config from deploy/files/clamav. Own profile, because it needs
+  # ~1 GiB of memory and a few minutes to fetch its signatures (kept in a volume).
+  # Start with `npm run compose -- --profile scan up -d clamav`, then set COMPOSE_CLAMAV_HOST=clamav
+  # (containers) or CLAMAV_HOST=127.0.0.1 (npm run dev) in apps/backend/.env.
+  clamav:
+    image: clamav/clamav-debian:1.4
+    profiles: ["scan"]
+    restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /tmp:uid=1000,gid=1000
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        freshclam --stdout --config-file=/etc/clamav-custom/freshclam.conf &&
+        { freshclam --daemon --foreground --stdout --config-file=/etc/clamav-custom/freshclam.conf &
+        exec clamd --config-file=/etc/clamav-custom/clamd.conf; }
+    ports:
+      - "127.0.0.1:${CLAMAV_PORT:-3310}:3310"
+    volumes:
+      - clamav-data:/var/lib/clamav
+      - ./deploy/files/clamav:/etc/clamav-custom:ro
+
   mailpit:
     image: axllent/mailpit:latest
     profiles: ["development"]
@@ -101,7 +126,7 @@ services:
       CORS_ORIGIN: ${COMPOSE_FRONTEND_PUBLIC_URL:-https://app.localhost:8443}
       MAIL_DRIVER: smtp
       MAIL_FROM_ADDRESS: benachrichtigung@${FRONTEND_DOMAIN:-app.localhost}
-      # JSON lines on stdout; pino-pretty is not part of the production image.
+      # JSON lines on stdout (the readable terminal output is for development only).
       LOG_PRETTY: "false"
       MAIL_FROM_NAME: Questaria
       MAIL_SMTP_HOST: mailpit
@@ -119,6 +144,8 @@ services:
       STORAGE_S3_FORCE_PATH_STYLE: "true"
       STORAGE_S3_AUTO_BOOTSTRAP: "false"
       STORAGE_S3_BOOTSTRAP_CORS_ORIGINS: ${COMPOSE_FRONTEND_PUBLIC_URL:-https://app.localhost:8443},http://app.localhost:5173
+      # Empty = no virus scan (files are ready at once); `clamav` with the scan profile.
+      CLAMAV_HOST: ${COMPOSE_CLAMAV_HOST:-}
     depends_on:
       db:
         condition: service_healthy
@@ -141,7 +168,7 @@ services:
       CORS_ORIGIN: ${COMPOSE_FRONTEND_PUBLIC_URL:-https://app.localhost:8443}
       MAIL_DRIVER: smtp
       MAIL_FROM_ADDRESS: benachrichtigung@${FRONTEND_DOMAIN:-app.localhost}
-      # JSON lines on stdout; pino-pretty is not part of the production image.
+      # JSON lines on stdout (the readable terminal output is for development only).
       LOG_PRETTY: "false"
       # Name in Grafana; the OTLP endpoint and token come from apps/backend/.env.
       OTEL_SERVICE_NAME: questaria-api
@@ -170,7 +197,8 @@ services:
       redis:
         condition: service_healthy
 
-  # Generates image variants; start more of them if the queue gets long.
+  # Scans new files (with CLAMAV_HOST), generates image variants and runs the durable event handlers (outbox → BullMQ on Redis); start
+  # more of them if the queues get long.
   media-worker:
     build:
       context: .
@@ -195,6 +223,10 @@ services:
       STORAGE_S3_FORCE_PATH_STYLE: "true"
       STORAGE_S3_AUTO_BOOTSTRAP: "false"
       OTEL_SERVICE_NAME: questaria-media-worker
+      # Same as the backend: with a host the worker scans new files before they are released.
+      CLAMAV_HOST: ${COMPOSE_CLAMAV_HOST:-}
+      # The job queue of the durable event handlers.
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD in apps/backend/.env}@redis:6379/0
       SENTRY_RELEASE: ${APP_RELEASE:-}
     command: ["--enable-source-maps", "--import", "./dist/instrumentation.js", "dist/workers/mediaWorker.js"]
     healthcheck:
@@ -202,6 +234,8 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      redis:
+        condition: service_healthy
 
   # Realtime gateway (Socket.IO): holds the browsers' live connections, reachable through Caddy under
   # the API's host at /realtime. Same image as the backend, other start file.
@@ -253,6 +287,8 @@ services:
         # Consent banner (public id) and Grafana Faro, which starts only after consent.
         VITE_COOKIEBOT_ID: ${VITE_COOKIEBOT_ID:-}
         VITE_GTM_ID: ${VITE_GTM_ID:-}
+        VITE_POSTHOG_KEY: ${VITE_POSTHOG_KEY:-}
+        VITE_POSTHOG_HOST: ${VITE_POSTHOG_HOST:-}
         VITE_FARO_URL: ${VITE_FARO_URL:-}
         VITE_LOG_REMOTE_LEVEL: ${VITE_LOG_REMOTE_LEVEL:-info}
         # Errors always; Session Replay only after consent.
@@ -381,5 +417,6 @@ volumes:
   postgres-data:
   redis-data:
   rustfs-data:
+  clamav-data:
   caddy-data:
   caddy-config:

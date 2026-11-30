@@ -1,3 +1,5 @@
+import { ACTION_EVENTS } from "#core/log/catalog/index";
+import { actionNames } from "#core/log/events/index";
 import type { AppDatabase } from "#core/db/pool";
 import { ConflictError, ValidationError } from "#core/error/http/index";
 import { campaignHistoryAccess } from "#core/history/campaignHistoryAccess";
@@ -12,11 +14,7 @@ import type {
 
 export const ASSET_ENTITY_TYPE = "asset";
 
-export const ASSET_ACTIONS = {
-  update: "asset.update",
-  archive: "asset.archive",
-  restore: "asset.restore",
-} as const;
+export const ASSET_ACTIONS = actionNames(ACTION_EVENTS.asset);
 
 /** The only asset changes the campaign makes directly, so also the only ones it may undo. */
 export const CAMPAIGN_REVERTIBLE_ASSET_ACTIONS: readonly string[] = [
@@ -37,6 +35,10 @@ type TrackedAssetDeps = {
   campaignRevertibleActions: ReadonlySet<string>;
   /** Whether custom assets of this type may be released to players. */
   isReleasable(assetType: AssetRow["assetType"]): boolean;
+  /** Whether members write their own content of this type (notes): authors then read its history. */
+  isAuthored(assetType: AssetRow["assetType"]): boolean;
+  /** The only account that reads the asset's history (a player's note: its author); null otherwise. */
+  historyOwner(asset: AssetRow, db: AppDatabase): Promise<string | null>;
 };
 
 /**
@@ -50,6 +52,8 @@ export function createTrackedAsset(deps: TrackedAssetDeps) {
   const campaignAccess = campaignHistoryAccess<AssetRow>({
     campaignId: (row) => row.campaignId as string,
     resolveRole: deps.resolveRole,
+    ownedByPlayer: (row, actorId) => deps.isAuthored(row.assetType) && row.createdBy === actorId,
+    privateTo: (row, db) => deps.historyOwner(row, db),
   });
 
   return defineTrackedEntity({
@@ -59,6 +63,8 @@ export function createTrackedAsset(deps: TrackedAssetDeps) {
     campaignId: (row) => row.campaignId,
     groups: [["rulesetPolicy", "rulesetIds"]],
     access: {
+      hiddenFrom: async (context, row, db) =>
+        row.campaignId !== null && ((await campaignAccess.hiddenFrom?.(context, row, db)) ?? false),
       read: async (context, row, db) =>
         row.campaignId !== null && campaignAccess.read(context, row, db),
       readField: async (context, row, name, db) =>

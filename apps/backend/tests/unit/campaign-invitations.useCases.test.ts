@@ -2,6 +2,9 @@ import { createHash } from "node:crypto";
 
 import { ConflictError, ForbiddenError, NotFoundError } from "#core/error/http/index";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
+import { InProcessEventBus } from "#core/events/EventBus";
+import type { MessageAudience } from "#core/email/locale";
+import type { NotificationChannels } from "#src/modules/users/index";
 import type { ActionMeta, ActionScope, HistoryPort } from "#core/history/types";
 import type { CampaignInvitationsRepository } from "#src/modules/campaign-invitations/domain/repository/CampaignInvitationsRepository";
 import type { CampaignInvitationRow } from "#src/modules/campaign-invitations/domain/repository/CampaignInvitationsRepository";
@@ -59,6 +62,10 @@ function createHarness(input: {
   } | null;
   campaignOwnerId?: string;
   invitation?: CampaignInvitationRow;
+  /** Language of the account with the invited verified address, if there is one. */
+  addressAudience?: MessageAudience | null;
+  /** Mail and push choices of accounts by id (others: everything on, German). */
+  recipients?: Record<string, { audience: MessageAudience; channels: NotificationChannels }>;
 } = {}) {
   const db = {} as AppDatabase;
   const transactionManager: TransactionManager = {
@@ -93,6 +100,8 @@ function createHarness(input: {
 
         return null;
       }),
+      recipientOf: jest.fn(async (userId: string) => input.recipients?.[userId] ?? null),
+      audienceOfVerifiedAddress: jest.fn(async () => input.addressAudience ?? null),
       listPublicSummaries: jest.fn(async (ids: string[]) =>
         ids.includes(OWNER_ID) ? [{ id: OWNER_ID, userTag: "spielleitung#000001", displayName: "Mira Falkenstein" }] : [],
       ),
@@ -127,7 +136,7 @@ function createHarness(input: {
     runAction: async (meta: ActionMeta<unknown>, work: (scope: ActionScope) => Promise<unknown>) => {
       await meta.authorize(db);
 
-      return work({ tx: db } as ActionScope);
+      return work({ tx: db, describe: () => {} } as unknown as ActionScope);
     },
   } as unknown as HistoryPort;
   const service = new CampaignInvitationsService(
@@ -139,6 +148,8 @@ function createHarness(input: {
     usersDependencies,
     emailPort,
     "https://app.example.test",
+    // No durable handler registered, so recording touches no database.
+    new InProcessEventBus(),
   );
 
   return {
@@ -187,7 +198,66 @@ describe("campaign invitation use cases", () => {
     );
   });
 
-  it("doesn't look up an account for an invitation by email, so the answer reveals none", async () => {
+  it("writes the mail by email address in the language of the account with that verified address", async () => {
+    const { createUseCase, emailPort } = createHarness({
+      addressAudience: { locale: "en", timeZone: "Europe/London" },
+    });
+
+    await createUseCase.execute(ownerContext, CAMPAIGN_ID, {
+      email: "player@example.test",
+      role: "PLAYER",
+      expiresInDays: 7,
+    });
+
+    const message = emailPort.send.mock.calls[0]?.[0] as { subject: string; html?: string };
+    expect(message.subject).toBe("Mira Falkenstein has saved you a seat at the table");
+    expect(message.html).toContain('lang="en"');
+  });
+
+  it("writes the mail to an unknown address in the inviter's language", async () => {
+    const { createUseCase, emailPort } = createHarness({
+      recipients: {
+        [OWNER_ID]: {
+          audience: { locale: "en", timeZone: "Europe/Berlin" },
+          channels: { campaignInvitation: { email: true, push: true }, campaignDeleted: { email: true, push: true } },
+        },
+      },
+    });
+
+    await createUseCase.execute(ownerContext, CAMPAIGN_ID, {
+      email: "stranger@example.test",
+      role: "EDITOR",
+      expiresInDays: 7,
+    });
+
+    expect(emailPort.send.mock.calls[0]?.[0].subject).toBe(
+      "Mira Falkenstein has saved you a seat at the table",
+    );
+  });
+
+  it("sends no mail to an account invited by tag that wants only the letter", async () => {
+    const { createUseCase, repository, emailPort } = createHarness({
+      targetByTag: { id: PLAYER_ID, userTag: "jonas#000002", email: "player@example.test", displayName: "Jonas", status: "ACTIVE" },
+      recipients: {
+        [PLAYER_ID]: {
+          audience: { locale: "de", timeZone: "Europe/Berlin" },
+          channels: { campaignInvitation: { email: false, push: true }, campaignDeleted: { email: true, push: true } },
+        },
+      },
+    });
+    (repository.create as jest.Mock).mockResolvedValue(buildInvitation({ targetUserId: PLAYER_ID }));
+
+    const result = await createUseCase.execute(ownerContext, CAMPAIGN_ID, {
+      userTag: "jonas#000002",
+      role: "PLAYER",
+      expiresInDays: 7,
+    });
+
+    expect(emailPort.send).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ status: "PENDING" });
+  });
+
+  it("doesn't reveal in the answer whether an invited email address has an account", async () => {
     const { createUseCase, repository, usersDependencies, membershipsService } = createHarness();
 
     const result = await createUseCase.execute(ownerContext, CAMPAIGN_ID, {
@@ -285,6 +355,7 @@ describe("campaign invitation use cases", () => {
       campaignId: CAMPAIGN_ID,
       membershipId: MEMBERSHIP_ID,
       role: "PLAYER",
+      alreadyMember: false,
     });
   });
 
@@ -347,6 +418,7 @@ describe("campaign invitation use cases", () => {
         campaignId: CAMPAIGN_ID,
         membershipId: MEMBERSHIP_ID,
         role: "PLAYER",
+        alreadyMember: false,
       });
       expect(repository.findByIdForUpdate).toHaveBeenCalledWith(expect.anything(), INVITATION_ID);
       expect(membershipsService.createActiveFromInvitation).toHaveBeenCalledWith(
@@ -475,13 +547,13 @@ describe("campaign invitation use cases", () => {
       });
     });
 
-    it("ends an invitation a member accepts, without a new membership", async () => {
+    it("leads a member to the campaign and uses up the invitation, without a new membership", async () => {
       const { acceptMyUseCase, repository, membershipsService } = createHarness({ actor: player });
       (membershipsService.getActiveByUser as jest.Mock).mockResolvedValue({ id: MEMBERSHIP_ID, role: "PLAYER" });
 
-      await expect(acceptMyUseCase.execute(playerContext, INVITATION_ID)).rejects.toMatchObject({
-        statusCode: 409,
-        details: { reason: "member" },
+      await expect(acceptMyUseCase.execute(playerContext, INVITATION_ID)).resolves.toMatchObject({
+        membershipId: MEMBERSHIP_ID,
+        alreadyMember: true,
       });
       expect(repository.updateStatus).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ status: "REVOKED", invitationId: INVITATION_ID }));
       expect(membershipsService.createActiveFromInvitation).not.toHaveBeenCalled();

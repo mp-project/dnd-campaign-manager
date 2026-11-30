@@ -90,7 +90,9 @@
     "BLOCKED": "Gesperrt",
     "REJECTED": "Abgelehnt",
     "FAILED": "Gescheitert",
-    "ERROR": "Fehler"
+    "ERROR": "Fehler",
+    "PREPARING": "In Vorbereitung",
+    "PAUSED": "Pausiert"
   },
   "conflict": {
     "title": "Inzwischen geändert",
@@ -126,7 +128,25 @@
     "offline": "Offline"
   },
   "mention": {
-    "gone": "{name} (nicht mehr vorhanden)"
+    "gone": "{name} (nicht mehr vorhanden)",
+    "suggestions": "Vorschläge zum Erwähnen",
+    "member": "Mitglied",
+    "sections": {
+      "all": "Alle",
+      "members": "Spieler & SL"
+    },
+    "recent": "Zuletzt verwendet",
+    "others": "Andere Inhalte",
+    "sectionsLabel": "Bereiche",
+    "results": "Treffer",
+    "empty": "Nichts gefunden.",
+    "picker": "Inhalt oder Person erwähnen",
+    "open": "Öffnen",
+    "change": "Ändern",
+    "remove": "Entfernen",
+    "changeTitle": "Erwähnung ändern",
+    "recentBack": "Zurück in „Zuletzt verwendet“",
+    "recentForward": "Weiter in „Zuletzt verwendet“"
   },
   "valueEditor": {
     "dialog": "{title} bearbeiten",
@@ -138,7 +158,7 @@
     "required": "Bitte ausfüllen."
   },
   "nav": {
-    "account": "Dein Konto",
+    "account": "Meine Inhalte",
     "campaign": "Kampagne",
     "world": "Welt",
     "adventure": "Abenteuer",
@@ -241,5 +261,44 @@
   "signIn": {
     "loading": "Anmeldung wird geladen …",
     "unavailable": "Die Anmeldung ist gerade nicht erreichbar. Bitte lade die Seite neu oder versuche es später erneut."
+  },
+  "links": {
+    "title": "Verknüpfte Inhalte",
+    "add": "Verknüpfen",
+    "close": "Fertig",
+    "search": "Inhalte zum Verknüpfen suchen",
+    "placeholder": "Inhalt suchen …",
+    "hits": "Gefundene Inhalte",
+    "hint": "Mindestens zwei Buchstaben eingeben.",
+    "empty": "Nichts gefunden.",
+    "none": "Noch nichts verknüpft.",
+    "remove": "Verknüpfung mit {name} entfernen",
+    "afterSave": "Verknüpfen kannst du, sobald die Notiz gespeichert ist."
+  },
+  "richText": {
+    "toolbar": "Textformatierung",
+    "bold": "Fett",
+    "italic": "Kursiv",
+    "heading": "Zwischenüberschrift",
+    "bullets": "Aufzählung",
+    "numbers": "Nummerierte Liste",
+    "link": "Link",
+    "linkAdd": "Link einfügen",
+    "linkEdit": "Link bearbeiten",
+    "linkText": "Text",
+    "linkAddress": "Adresse",
+    "linkRemoveHint": "Leer lassen entfernt den Link, der Text bleibt.",
+    "linkRequired": "Gib eine Adresse ein.",
+    "linkInvalid": "Nur Webadressen (https://…) oder Seiten von Questaria (/…).",
+    "mention": "Inhalt oder Person erwähnen ({'@'})",
+    "tooLong": "Der Text ist zu lang (höchstens {max} Zeichen).",
+    "editLabel": "{label} bearbeiten"
+  },
+  "externalLink": {
+    "title": "Du verlässt Questaria",
+    "text": "Dieser Link führt zu einer anderen Website. Prüfe die Adresse, bevor du sie öffnest:",
+    "hint": "Für fremde Seiten ist Questaria nicht verantwortlich. Gib dort keine Zugangsdaten ein, die du hier verwendest.",
+    "open": "Seite öffnen",
+    "marker": "(externer Link)"
   }
 }

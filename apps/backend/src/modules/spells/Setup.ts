@@ -79,6 +79,7 @@ import { UpdateSpellListUseCase } from "#src/modules/spells/useCase/UpdateSpellL
 import { UpdateSpellUseCase } from "#src/modules/spells/useCase/UpdateSpellUseCase";
 import { ValidateSpellListUseCase } from "#src/modules/spells/useCase/ValidateSpellListUseCase";
 import { ValidateSpellUseCase } from "#src/modules/spells/useCase/ValidateSpellUseCase";
+import { purgeCampaignSpells } from "#src/modules/spells/purge/purgeCampaignSpells";
 
 export const SPELLS_MODULE_DEPENDENCIES = "spells.module.dependencies";
 
@@ -203,6 +204,8 @@ async function registerSpellsModule(app: FastifyInstance, container: AppContaine
     restoreSystemSpellList: new RestoreSpellListController(new RestoreSpellListUseCase(history, service.listWriter)),
     validateSystemSpellList: new ValidateSpellListController(new ValidateSpellListUseCase(service)),
   };
+
+  campaigns.purge.register({ module: "spells", purge: purgeCampaignSpells });
 
   app.register(async (spellsApp) => {
     registerSpellsRoutes(spellsApp, controllers);

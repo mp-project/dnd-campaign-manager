@@ -1,3 +1,7 @@
+import { LOG_EVENTS } from "#core/log/catalog/index";
+import { logEvent } from "#core/log/events/index";
+import { randomUUID } from "node:crypto";
+
 import type {
   AccountPort,
   ExternalIdentity,
@@ -6,13 +10,14 @@ import type {
   ResolvedActor,
 } from "#core/auth/identity";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
-import { recordChange } from "#core/log/auditLog";
+import type { EventBus } from "#core/events/EventBus";
 import { warnFallback } from "#core/log/warnFallback";
 import { SYSTEM_ROLE, type SystemRole } from "#core/permissions/roles";
 import {
   AccountRepository,
   type AccountRow,
 } from "#src/modules/auth/domain/repository/AccountRepository";
+import type { AccountAddressConfirmedEvent } from "#src/modules/auth/events/AccountAddressConfirmedEvent";
 import type { AccountCache } from "#src/modules/auth/service/AccountCache";
 import { generateUniqueUserTag, usernameFromDisplayName } from "#src/modules/auth/service/UserTag";
 import {
@@ -60,8 +65,28 @@ export class AccountService implements AccountPort {
     private readonly repository: AccountRepository,
     private readonly identityPort: IdentityPort | undefined,
     private readonly cache: AccountCache,
-    private readonly options: { bootstrapMaintainerEmail: string | undefined },
+    private readonly options: {
+      bootstrapMaintainerEmail: string | undefined;
+      /**
+       * Reports `auth.account.addressConfirmed` (outbox in the write's transaction, then published).
+       * The realtime gateway resolves accounts without one: the app's first request creates the
+       * account before the browser connects there.
+       */
+      events?: EventBus;
+    },
   ) {}
+
+  /** The event for an account that now has a verified address. */
+  private addressConfirmed(userId: string): AccountAddressConfirmedEvent {
+    return {
+      id: randomUUID(),
+      name: "auth.account.addressConfirmed",
+      occurredAt: new Date(),
+      campaignId: null,
+      actorId: userId,
+      payload: { userId },
+    };
+  }
 
   /** Identities that got no account, until when they are refused without asking the provider. */
   private readonly refusedUntil = new Map<string, number>();
@@ -138,15 +163,16 @@ export class AccountService implements AccountPort {
       return;
     }
 
-    await this.repository.update(this.db, known.id, {
-      email,
-      emailVerifiedAt: known.emailVerifiedAt ?? new Date(),
+    const confirmed = this.addressConfirmed(known.id);
+    await this.transactionManager.inTransaction(async (tx) => {
+      await this.repository.update(tx, known.id, {
+        email,
+        emailVerifiedAt: known.emailVerifiedAt ?? new Date(),
+      });
+      await this.options.events?.record(tx, [confirmed]);
     });
-    recordChange({
-      action: "auth.syncAccount",
-      entities: [{ entityType: "user", entityId: known.id, fields: ["email", "emailVerifiedAt"] }],
-      actorId: known.id,
-    });
+    await this.options.events?.publish([confirmed]);
+    logEvent(LOG_EVENTS.account.emailSynced, { id: known.id, fields: ["email", "emailVerifiedAt"] }, { actor: "webhook" });
   }
 
   /**
@@ -164,15 +190,13 @@ export class AccountService implements AccountPort {
 
     await this.repository.update(this.db, known.id, { status: "DISABLED", clerkUserId: null });
     await this.cache.invalidate(known.id);
-    recordChange({
-      action: "auth.deleteAccount",
-      entities: [{ entityType: "user", entityId: known.id, fields: ["status", "clerkUserId"] }],
-      actorId: known.id,
-      security: true,
-    });
+    logEvent(LOG_EVENTS.account.disabled, { id: known.id, fields: ["status", "clerkUserId"] }, { actor: "webhook" });
   }
 
-  /** `session.created`: remembers the sign-in. */
+  /**
+   * `session.created`: remembers when the account last signed in. The sign-in's log line comes
+   * from the first request of the session (`noteSignIn`), which also works where no webhook arrives.
+   */
   async recordSignIn(externalUserId: string): Promise<void> {
     const known = await this.repository.findByClerkUserId(this.db, externalUserId);
 
@@ -212,12 +236,25 @@ export class AccountService implements AccountPort {
     }
 
     const email = normalizeEmail(user.email);
-    const result = await this.transactionManager.inTransaction((tx) =>
-      this.provisionInTransaction(tx, user, email),
-    );
+    let confirmed: AccountAddressConfirmedEvent | null = null;
+    const result = await this.transactionManager.inTransaction(async (tx) => {
+      const provisioned = await this.provisionInTransaction(tx, user, email);
+
+      // A new or newly linked account with a verified address may have mail waiting for it.
+      if (provisioned?.change && provisioned.account.emailVerifiedAt) {
+        confirmed = this.addressConfirmed(provisioned.account.id);
+        await this.options.events?.record(tx, [confirmed]);
+      }
+
+      return provisioned;
+    });
 
     if (!result) {
       return null;
+    }
+
+    if (confirmed) {
+      await this.options.events?.publish([confirmed]);
     }
 
     // Neither row had an identity before, so no entry can name it; dropped anyway, so every direct
@@ -226,30 +263,21 @@ export class AccountService implements AccountPort {
 
     if (result.retiredUserId) {
       await this.cache.invalidate(result.retiredUserId);
-      recordChange({
-        action: "auth.retireUnverifiedAccount",
-        entities: [{ entityType: "user", entityId: result.retiredUserId, fields: ["status", "deletedAt"] }],
-        actorId: result.retiredUserId,
-        security: true,
-      });
+      logEvent(LOG_EVENTS.account.retired, { id: result.retiredUserId, fields: ["status", "deletedAt"] });
     }
 
     if (result.change) {
-      recordChange({
-        action: result.change === "created" ? "auth.createAccount" : "auth.linkAccount",
-        entities: [
-          {
-            entityType: "user",
-            entityId: result.account.id,
-            fields:
-              result.change === "created"
-                ? ["email", "displayName", "systemRole", "clerkUserId"]
-                : ["clerkUserId", "emailVerifiedAt", "systemRole"],
-          },
-        ],
-        actorId: result.account.id,
-        security: result.account.systemRole !== SYSTEM_ROLE.USER,
-      });
+      logEvent(
+        result.change === "created" ? LOG_EVENTS.account.created : LOG_EVENTS.account.linked,
+        {
+          id: result.account.id,
+          fields:
+            result.change === "created"
+              ? ["email", "displayName", "systemRole", "clerkUserId"]
+              : ["clerkUserId", "emailVerifiedAt", "systemRole"],
+        },
+        { actor: { id: result.account.id, role: result.account.systemRole } },
+      );
     }
 
     return result.account;

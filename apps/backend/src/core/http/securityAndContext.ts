@@ -1,5 +1,9 @@
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
+import { LOG_EVENTS } from "#core/log/catalog/index";
+import { logEvent } from "#core/log/events/index";
+import { warnFallback } from "#core/log/warnFallback";
+import { noteSignIn } from "#core/auth/signIns";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 
 import type { AppContainer, CampaignAccessFacts } from "#core/app/container";
@@ -134,17 +138,26 @@ export async function authenticate(
   const identity = await identityPort.verifyToken(token);
 
   if (!identity) {
+    logEvent(LOG_EVENTS.security.tokenRejected, { reason: "not_verified" }, { outcome: "denied" });
     return;
   }
 
   const actor = await accountPort.resolveActor(identity);
 
   if (!actor) {
+    logEvent(LOG_EVENTS.security.tokenRejected, { reason: "no_active_account" }, { outcome: "denied" });
     return;
   }
 
   request.authenticatedActor = actor;
   request.authSessionId = identity.sessionId;
+
+  try {
+    await noteSignIn(container.ports.cacheStore, identity, actor);
+  } catch (error) {
+    // Logging a sign-in must never refuse the request it came with.
+    warnFallback(error, "Could not note the sign-in");
+  }
 }
 
 /**

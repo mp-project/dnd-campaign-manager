@@ -33,6 +33,7 @@ export class GetMediaContentUseCase {
     const target = await this.mediaService.resolveContentTarget(
       file,
       variantKindOf(input.query.variant),
+      { variantsOnly: !access.isFullView },
     );
 
     if (this.mediaService.supportsDirectDownload) {

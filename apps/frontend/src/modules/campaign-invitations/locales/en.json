@@ -42,7 +42,8 @@
     "send": "Send invitation",
     "validation": {
       "email": "Please enter a valid email address.",
-      "userTag": "Please enter a user tag."
+      "userTag": "Please enter a user tag.",
+      "self": "You can't invite yourself."
     },
     "conflict": "This address has a pending invitation already, or the person is a member."
   },
@@ -54,7 +55,8 @@
     "until": "Valid until {date}",
     "accept": "Accept",
     "decline": "Decline",
-    "declined": "Invitation to {campaign} declined."
+    "declined": "Invitation to {campaign} declined.",
+    "none": "No open invitations."
   },
   "accept": {
     "title": "Accept invitation",
@@ -67,13 +69,25 @@
     "signIn": "Sign in",
     "register": "Create an account",
     "noToken": "This link is incomplete. Open the link from the invitation email again or look for your invitations on the dashboard.",
-    "switchAccount": "Sign in with another account"
+    "switchAccount": "Sign in with another account",
+    "joinedAlready": "You have already joined this campaign. Taking you there in a moment …",
+    "toCampaign": "Go to the campaign"
   },
   "errors": {
     "notFound": "This invitation no longer exists, or it is meant for another email address than your account's.",
     "expired": "This invitation has expired. Ask the game master for a new one.",
     "changed": "This invitation has just been answered or taken back.",
-    "unverified": "Confirm your account's email address first, then you can accept the invitation.",
-    "member": "You are a member of this campaign already, so the invitation is settled."
+    "unverified": "Confirm your account's email address first, then you can accept the invitation."
+  },
+  "letter": {
+    "eyebrow": "Open invitation",
+    "details": "As {role} · valid until {date}",
+    "declined": "You declined the invitation.",
+    "member": "You are a member of this campaign – the invitation is settled.",
+    "closed": "This invitation is no longer open: it was answered, has expired or was taken back."
+  },
+  "search": {
+    "invite": "Invite players",
+    "inviteKeywords": "invitation member add email user tag"
   }
 }

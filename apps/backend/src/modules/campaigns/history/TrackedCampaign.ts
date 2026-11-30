@@ -1,3 +1,5 @@
+import { ACTION_EVENTS } from "#core/log/catalog/index";
+import { actionNames } from "#core/log/events/index";
 import type { AppDatabase } from "#core/db/pool";
 import { ConflictError } from "#core/error/http/index";
 import { campaignHistoryAccess } from "#core/history/campaignHistoryAccess";
@@ -9,13 +11,7 @@ import type { CampaignRow } from "#src/modules/campaigns/domain/repository/Campa
 
 export const CAMPAIGN_ENTITY_TYPE = "campaign";
 
-export const CAMPAIGN_ACTIONS = {
-  create: "campaign.create",
-  update: "campaign.update",
-  archive: "campaign.archive",
-  advanceTime: "campaign.advanceTime",
-  correctTime: "campaign.correctTime",
-} as const;
+export const CAMPAIGN_ACTIONS = actionNames(ACTION_EVENTS.campaign);
 
 type TrackedCampaignDeps = {
   resolveRole(
@@ -45,7 +41,7 @@ export function createTrackedCampaign(deps: TrackedCampaignDeps) {
       slug: field.value(),
       description: field.value(),
       status: field.value(),
-      settings: field.value(),
+      archivedAt: field.value(),
       // The log of the campaign time, so it reaches back further than other fields.
       currentGameDay: field.counter({ min: 0, history: "high" }),
       longRestCount: field.counter({ min: 0, history: "high" }),
@@ -54,7 +50,8 @@ export function createTrackedCampaign(deps: TrackedCampaignDeps) {
       rulesetId: field.ignore(),
     },
     validate: (next, current) => {
-      if (current.status === "ARCHIVED" && next.status === "ARCHIVED") {
+      // An archived campaign only comes back (restore); nothing else changes meanwhile.
+      if (current.archivedAt && next.archivedAt) {
         throw new ConflictError("Archived campaigns cannot be modified");
       }
     },

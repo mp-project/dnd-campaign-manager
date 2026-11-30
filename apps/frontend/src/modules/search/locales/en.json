@@ -1,0 +1,20 @@
+{
+  "open": "Search",
+  "openShortcut": "Search (⌘K)",
+  "title": "Search",
+  "label": "Search term",
+  "placeholder": "Search a page, action, campaign or person …",
+  "hint": "Pages and actions right away, campaigns and people from two characters. Arrow keys choose, Enter opens.",
+  "results": "Results",
+  "empty": "Nothing found.",
+  "action": "Action",
+  "foundGameMaster": "Found by the game master {name}",
+  "foundMember": "Found by {name}",
+  "personIn": "{tag} · {campaigns}",
+  "groups": {
+    "pages": "Pages and actions",
+    "content": "Campaign content",
+    "campaigns": "Campaigns",
+    "people": "People"
+  }
+}

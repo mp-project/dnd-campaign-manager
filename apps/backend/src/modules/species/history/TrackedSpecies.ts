@@ -1,3 +1,5 @@
+import { ACTION_EVENTS } from "#core/log/catalog/index";
+import { actionNames } from "#core/log/events/index";
 import type { AppDatabase } from "#core/db/pool";
 import { ConflictError, ValidationError } from "#core/error/http/index";
 import { campaignHistoryAccess } from "#core/history/campaignHistoryAccess";
@@ -44,16 +46,7 @@ export const SPECIES_DEFINITION_GROUP = [
 ] as const;
 export const SPECIES_VARIANT_ENTITY_TYPE = "speciesVariant";
 
-export const SPECIES_ACTIONS = {
-  create: "species.create",
-  update: "species.update",
-  delete: "species.delete",
-  restore: "species.restore",
-  createVariant: "species.variant.create",
-  updateVariant: "species.variant.update",
-  deleteVariant: "species.variant.delete",
-  restoreVariant: "species.variant.restore",
-} as const;
+export const SPECIES_ACTIONS = actionNames(ACTION_EVENTS.species);
 
 /** Actions that also change the asset; GMs may undo them there as well. */
 export const SPECIES_ASSET_ACTIONS: readonly string[] = [

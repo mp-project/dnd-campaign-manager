@@ -70,6 +70,11 @@ https://{{ required "hosts.api is required" .Values.hosts.api }}
       key: REDIS_PASSWORD
 - name: REDIS_URL
   value: "redis://:$(REDIS_PASSWORD)@redis:6379/0"
+{{- if .Values.clamav.enabled }}
+# Virus scan of uploads; without it files are released unscanned.
+- name: CLAMAV_HOST
+  value: clamav
+{{- end }}
 {{- range $key, $value := .Values.backend.env }}
 {{- if ne (toString $value) "" }}
 - name: {{ $key }}

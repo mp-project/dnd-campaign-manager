@@ -10,7 +10,7 @@ import { createScriptLogger } from "#core/log/scriptLogger";
 import { seedBootstrapState } from "./seed/bootstrap.seed.js";
 import { ensureDefaultRulesets } from "#src/modules/ruleset/defaults/ensureDefaultRulesets";
 
-async function runSeed(logger = createScriptLogger("seed")): Promise<void> {
+async function runSeed(logger = createScriptLogger()): Promise<void> {
   const env = getEnv();
   const pool = createPgPool(env.DATABASE_URL);
 
@@ -35,7 +35,7 @@ const isInvokedDirectly = process.argv[1]
   : false;
 
 if (isInvokedDirectly) {
-  const logger = createScriptLogger("seed");
+  const logger = createScriptLogger();
 
   void runScript(logger, "seed", () => runSeed(logger));
 }

@@ -15,7 +15,6 @@ const STALE_AFTER_MS = 60 * 60 * 1000;
 
 export type MediaCleanupResult = {
   objectsOfDeletedFiles: number;
-  staleUploads: number;
   expiredUploads: number;
   orphanedObjects: number;
 };
@@ -57,12 +56,6 @@ export class MediaCleanupService {
     const staleBefore = new Date(now.getTime() - STALE_AFTER_MS);
     const deleted = await this.repository.listFilesWithObjectToDelete(this.db, BATCH_SIZE);
     const results = await Promise.all(deleted.map((file) => this.deleteObject(file)));
-    const stale = await this.repository.listStalePendingFiles(this.db, staleBefore, BATCH_SIZE);
-
-    for (const file of stale) {
-      await this.repository.updateFileStatus(this.db, file.id, "FAILED");
-    }
-
     const expired = await this.repository.listExpiredUploads(this.db, now, BATCH_SIZE);
 
     for (const upload of expired) {
@@ -87,7 +80,6 @@ export class MediaCleanupService {
 
     return {
       objectsOfDeletedFiles: results.filter(Boolean).length,
-      staleUploads: stale.length,
       expiredUploads: expired.length,
       orphanedObjects: unreferenced.deleted + temporary.deleted + variants.deleted,
     };

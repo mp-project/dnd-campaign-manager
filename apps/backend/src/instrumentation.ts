@@ -18,7 +18,7 @@ if (env.OTEL_EXPORTER_OTLP_ENDPOINT && !env.OTEL_SDK_DISABLED) {
     serviceName,
     environment: env.NODE_ENV,
     // stdout only (no export yet at this point, and never for the SDK's own diagnostics).
-    diagnostics: createLogger(loggerSettingsFromEnv(env, `${serviceName}-telemetry`)),
+    diagnostics: createLogger(loggerSettingsFromEnv(env)).child({ source: "telemetry", service: serviceName }),
   });
 }
 

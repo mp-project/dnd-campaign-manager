@@ -1,3 +1,5 @@
+import { logEvent } from "#core/log/events/index";
+import { LOG_EVENTS } from "#core/log/catalog/index";
 import { isProductionLikeNodeEnv, type AppEnv } from "#core/env";
 import type { AppLogger } from "#core/log/logger";
 import { missingS3Settings } from "#core/storage/factory";
@@ -62,6 +64,25 @@ export function missingIntegrations(env: AppEnv): MissingIntegration[] {
     });
   }
 
+  if (!env.PUSHER_BEAMS_INSTANCE_ID || !env.PUSHER_BEAMS_SECRET_KEY) {
+    result.push({
+      integration: "push",
+      missing: [
+        ...(env.PUSHER_BEAMS_INSTANCE_ID ? [] : ["PUSHER_BEAMS_INSTANCE_ID"]),
+        ...(env.PUSHER_BEAMS_SECRET_KEY ? [] : ["PUSHER_BEAMS_SECRET_KEY"]),
+      ],
+      effect: "no push messages are sent",
+    });
+  }
+
+  if (!env.CLAMAV_HOST) {
+    result.push({
+      integration: "scanner",
+      missing: ["CLAMAV_HOST"],
+      effect: "uploads are released without a virus scan",
+    });
+  }
+
   // Development and tests run without Redis on purpose.
   if (isProductionLikeNodeEnv(env.NODE_ENV) && !env.REDIS_URL) {
     result.push({
@@ -91,9 +112,10 @@ export function warnMissingIntegrations(
       continue;
     }
 
-    logger.warn(
-      { integration: entry.integration, missing: entry.missing },
-      `Integration not configured: ${entry.effect}`,
+    logEvent(
+      LOG_EVENTS.system.integrationMissing,
+      { name: entry.integration, missing: [...entry.missing], effect: entry.effect },
+      { logger, outcome: "failure" },
     );
   }
 }

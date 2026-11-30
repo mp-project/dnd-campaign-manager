@@ -1,3 +1,4 @@
+import { ASSETS_MODULE_DEPENDENCIES, type AssetsModuleDependencies } from "#src/modules/assets/index";
 import Fastify from "fastify";
 
 import { createAppContainer } from "#core/app/container";
@@ -31,7 +32,7 @@ async function withContainer(
 }
 
 describe("notes module dependency injection", () => {
-  it("publishes its port, tracks notes as children of assets and makes notes shareable", async () => {
+  it("publishes its port, tracks notes as children of assets and registers notes as authored content", async () => {
     await withContainer(async (app, container) => {
       await registerAppModules(app, container);
 
@@ -43,6 +44,7 @@ describe("notes module dependency injection", () => {
         "auth",
         "history",
         "campaigns",
+        "campaign-settings",
         "assets",
         "asset-links",
         "tags",
@@ -51,10 +53,16 @@ describe("notes module dependency injection", () => {
       const note = container.ports.history?.listEntities().find((item) => item.type === "note");
 
       expect(note?.table).toBeDefined();
+      // Each note says who reads it, so notes are no content shares.
       expect(
         container.dependencies
           .require<ContentSharesModuleDependencies>(CONTENT_SHARES_MODULE_DEPENDENCIES)
           .service.isShareable("NOTE"),
+      ).toBe(false);
+      expect(
+        container.dependencies
+          .require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES)
+          .service.isAuthored("NOTE"),
       ).toBe(true);
     });
   });

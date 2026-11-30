@@ -1,3 +1,5 @@
+import { LOG_EVENTS } from "#core/log/catalog/index";
+import { logEvent } from "#core/log/events/index";
 import { eq, isNull, and, sql } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
@@ -31,7 +33,8 @@ const STATE_KEY = "ruleset.defaults";
  * Returns how many rulesets were created.
  */
 export async function ensureDefaultRulesets(db: AppDatabase): Promise<number> {
-  return db.transaction(async (tx) => {
+  const createdIds: string[] = [];
+  const created = await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${STATE_KEY}))`);
 
     const [state] = await tx
@@ -75,6 +78,7 @@ export async function ensureDefaultRulesets(db: AppDatabase): Promise<number> {
         })),
       );
       created += 1;
+      createdIds.push(inserted.id);
     }
 
     const value = { version: DEFAULT_RULESETS_VERSION };
@@ -86,4 +90,10 @@ export async function ensureDefaultRulesets(db: AppDatabase): Promise<number> {
 
     return created;
   });
+
+  if (createdIds.length > 0) {
+    logEvent(LOG_EVENTS.system.defaultRulesetsCreated, { ids: createdIds }, { actor: "system" });
+  }
+
+  return created;
 }

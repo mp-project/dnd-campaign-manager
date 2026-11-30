@@ -97,6 +97,14 @@ const envSchema = z
     MAIL_SMTP_USER: optionalNonEmptyString,
     MAIL_SMTP_PASS: optionalNonEmptyString,
     MAILPIT_UI_URL: z.string().url().optional(),
+    // Web push through Pusher Beams ("Authenticated Users"); without both no push is sent and
+    // devices can't link (503). The instance id is public (the frontend has it as well).
+    PUSHER_BEAMS_INSTANCE_ID: optionalNonEmptyString,
+    PUSHER_BEAMS_SECRET_KEY: optionalNonEmptyString,
+    // Virus scan of uploads by ClamAV (clamd over TCP, own container); without the host files are
+    // released unscanned and only the other measures apply (variants for players, limits).
+    CLAMAV_HOST: optionalNonEmptyString,
+    CLAMAV_PORT: positiveInt.default(3310),
     // Where the contact form's messages go; without it the form answers 503.
     CONTACT_EMAIL_TO: optionalEmailString,
     // Signs the contact form's JS challenge; without it a random key per process (one instance only).
@@ -109,11 +117,10 @@ const envSchema = z
     LOG_LEVEL: z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
       .default("info"),
-    // New values in the `change` lines (account and secret fields never). On while the data is
-    // still being checked; switch off to log only ids and field names.
-    LOG_CHANGE_VALUES: booleanFromEnv.default(true),
-    // Readable single lines (pino-pretty) instead of JSON; only for development.
-    LOG_PRETTY: booleanFromEnv.default(false),
+    // Every answered request as a `request.completed` line; otherwise only slow ones are logged.
+    LOG_REQUESTS: booleanFromEnv.default(false),
+    // Readable events in the terminal instead of JSON lines; only for development.
+    LOG_PRETTY: booleanFromEnv.optional(),
     // Lowest level sent to Grafana (OpenTelemetry logs); only with an OTLP endpoint. Separate from
     // LOG_LEVEL so stdout and the export can be turned down independently.
     LOG_EXPORT_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),

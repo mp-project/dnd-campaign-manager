@@ -4,40 +4,37 @@ import { AsyncResource } from "node:async_hooks";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
 import type { AppEnv } from "#core/env";
+import { LOG_EVENTS } from "#core/log/catalog/index";
+import { logEvent } from "#core/log/events/index";
 import { runWithLogContext, type LogContext } from "#core/log/logContext";
 import type { LogLevel } from "#core/log/logger";
 
-/** Probes of the orchestration would fill the log; they are written on `debug`. */
+/** Probes of the orchestration; never logged. */
 const PROBE_ROUTES = new Set(["/health", "/ready", "/api/v1/ping"]);
 
-const USER_AGENT_MAX_LENGTH = 120;
+/** A request taking longer is logged as `request.slow`. */
+export const SLOW_REQUEST_MS = 1000;
 
 const errorCodes = new WeakMap<FastifyRequest, string>();
 const logContexts = new WeakMap<FastifyRequest, LogContext>();
 const asyncResources = new WeakMap<FastifyRequest, AsyncResource>();
 
-/** The code of the error envelope sent for this request, for its `request` line. */
+let hashIp: ((ip: string) => string) | undefined;
+
+/** The code of the error envelope sent for this request, for its request line. */
 export function markResponseError(request: FastifyRequest, code: string): void {
   errorCodes.set(request, code);
 }
 
-/** 401/403/404/409/412 are normal answers; 400/413/429 can point at a broken or abusive client. */
-export function requestLogLevel(statusCode: number, route: string | undefined): LogLevel {
-  const isProbe = route !== undefined && PROBE_ROUTES.has(route);
+/** The client address as a keyed hash (for refused accesses and rate limits); never the address. */
+export function clientIpHash(request: FastifyRequest): string | undefined {
+  return hashIp?.(request.ip);
+}
 
-  if (statusCode >= 500) {
-    // A probe that fails is the orchestration's business; the cause is logged where it happens.
-    return isProbe ? "warn" : "error";
-  }
-
-  if (statusCode === 400 || statusCode === 413 || statusCode === 429) {
-    return "warn";
-  }
-
-  if (isProbe) {
-    return "debug";
-  }
-
+/** 5xx is an error, 400/413/429 can point at a broken or abusive client; the rest is normal. */
+export function requestLogLevel(statusCode: number): LogLevel {
+  if (statusCode >= 500) return "error";
+  if (statusCode === 400 || statusCode === 413 || statusCode === 429) return "warn";
   return "info";
 }
 
@@ -49,27 +46,21 @@ function createIpHasher(secret: string | undefined): (ip: string) => string {
   return (ip) => createHmac("sha256", key).update(ip).digest("hex").slice(0, 16);
 }
 
-function pathWithoutQuery(url: string): string {
-  const index = url.indexOf("?");
-
-  return index === -1 ? url : url.slice(0, index);
-}
-
 /**
- * Request id and actor for every line written while a request runs, and one `request` line when
- * it is answered. Fastify's own request lines stay off.
+ * Request id and actor for every line written while a request runs. Requests themselves are not
+ * logged (traces and metrics show them): only a slow one (`request.slow`), and every one with
+ * `LOG_REQUESTS` (`request.completed`, local troubleshooting). Fastify's own request lines stay off.
  *
  * Register before the auth and context plugins: the context opens in the first `onRequest` hook,
  * and the actor and campaign are filled in after they are known.
  */
 export function registerRequestLogging(app: FastifyInstance, env: AppEnv): void {
-  const hashIp = createIpHasher(env.LOG_IP_HASH_SECRET);
+  hashIp = createIpHasher(env.LOG_IP_HASH_SECRET);
 
   app.addHook("onRequest", (request, _reply, done) => {
     const context: LogContext = {
       requestId: request.id,
       logger: app.log,
-      changeValues: env.LOG_CHANGE_VALUES,
     };
 
     logContexts.set(request, context);
@@ -93,32 +84,26 @@ export function registerRequestLogging(app: FastifyInstance, env: AppEnv): void 
 
   app.addHook("onResponse", async (request: FastifyRequest, reply: FastifyReply) => {
     const route = request.routeOptions.url;
-    const statusCode = reply.statusCode;
     const context = logContexts.get(request);
-    const contentLength = reply.getHeader("content-length");
-    const userAgent = request.headers["user-agent"];
+    const durationMs = Math.round(reply.elapsedTime);
+    const slow = durationMs > SLOW_REQUEST_MS;
 
-    request.log[requestLogLevel(statusCode, route)](
-      {
-        kind: "request",
-        requestId: request.id,
-        method: request.method,
-        route: route ?? null,
-        url: pathWithoutQuery(request.url),
-        statusCode,
-        durationMs: Math.round(reply.elapsedTime * 10) / 10,
-        ...(context?.userId ? { userId: context.userId } : {}),
-        ...(request.requestContext?.actorId ? { systemRole: request.requestContext.systemRole } : {}),
-        ...(context?.campaignId ? { campaignId: context.campaignId } : {}),
-        ...(request.campaignContext?.campaignRole
-          ? { campaignRole: request.campaignContext.campaignRole }
-          : {}),
-        ...(errorCodes.has(request) ? { errorCode: errorCodes.get(request) } : {}),
-        ipHash: hashIp(request.ip),
-        ...(userAgent ? { userAgent: userAgent.slice(0, USER_AGENT_MAX_LENGTH) } : {}),
-        ...(contentLength !== undefined ? { contentLength: Number(contentLength) } : {}),
-      },
-      "request",
+    if (!context || (route !== undefined && PROBE_ROUTES.has(route)) || (!slow && !env.LOG_REQUESTS)) return;
+
+    const errorCode = errorCodes.get(request);
+    const content = {
+      id: request.id,
+      method: request.method,
+      route: route ?? null,
+      status: reply.statusCode,
+      durationMs,
+      ...(errorCode ? { code: errorCode } : {}),
+    };
+
+    runWithLogContext(context, () =>
+      slow
+        ? logEvent(LOG_EVENTS.request.slow, content)
+        : logEvent(LOG_EVENTS.request.completed, content, { level: requestLogLevel(reply.statusCode) }),
     );
   });
 }
@@ -137,5 +122,7 @@ export function registerRequestLogActor(app: FastifyInstance): void {
 
     context.userId = request.requestContext?.actorId ?? null;
     context.campaignId = request.campaignContext?.campaignId ?? null;
+    context.systemRole = request.requestContext?.actorId ? request.requestContext.systemRole : null;
+    context.campaignRole = request.campaignContext?.campaignRole ?? null;
   });
 }

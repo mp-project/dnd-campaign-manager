@@ -1,3 +1,5 @@
+import { LOG_EVENTS } from "#core/log/catalog/index";
+import { logEvent } from "#core/log/events/index";
 import { randomUUID } from "node:crypto";
 
 import type { ContentViewer } from "#core/content/viewer";
@@ -77,6 +79,7 @@ export class ContentSharesService {
       payload: { shareId: params.shareId },
     };
 
+    logEvent(LOG_EVENTS.contentShare[change], { id: params.shareId }, { campaignId: params.campaignId });
     await this.eventBus.publish([event]);
   }
 
@@ -256,7 +259,11 @@ export class ContentSharesService {
    * request would roll the deletion back.
    */
   async deleteExpired(campaignId: string): Promise<void> {
-    await this.repository.deleteExpired(this.db, campaignId);
+    const expired = await this.repository.deleteExpired(this.db, campaignId);
+
+    if (expired.length > 0) {
+      logEvent(LOG_EVENTS.contentShare.expired, { ids: expired }, { campaignId });
+    }
   }
 
   /** One share per asset; a second one is a conflict, the existing one can be changed. */

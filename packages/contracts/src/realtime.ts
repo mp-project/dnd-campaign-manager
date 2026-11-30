@@ -18,8 +18,14 @@ export type RealtimeResource =
   | "campaign"
   /** The member list of a campaign (game master and editors). */
   | "campaign-memberships"
+  /** The settings of a campaign every member reads (table rules). */
+  | "campaign-settings"
   /** The content shares of a campaign. */
-  | "content-shares";
+  | "content-shares"
+  /** The notes of a campaign (without ids: who may read a note differs per member). */
+  | "notes"
+  /** The own letters (new, read, archived, deleted); sent to the account only. */
+  | "notifications";
 
 export type InvalidateMessage = {
   resource: RealtimeResource;

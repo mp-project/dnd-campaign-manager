@@ -17,6 +17,9 @@ import {
   users,
 } from "#core/db/schema";
 import { InMemoryStorage } from "#core/storage/index";
+import { type MalwareScanner, type ScanResult, ScannerUnavailableError } from "#core/scanner/index";
+import { MediaRepository } from "#src/modules/media/domain/repository/MediaRepository";
+import { MediaScanService, RELEASE_UNSCANNED_AFTER_MS } from "#src/modules/media/service/MediaScanService";
 import {
   ASSETS_MODULE_DEPENDENCIES,
   type AssetsModuleDependencies,
@@ -28,6 +31,7 @@ import {
   type MediaModuleDependencies,
 } from "#src/modules/media/index";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
+import { captureLogs } from "#test/helpers/logCapture";
 import { sendMediaUpload } from "#test/helpers/mediaUpload";
 
 const TEST_DB_URL =
@@ -801,6 +805,19 @@ describe("media", () => {
     });
   });
 
+  /** Makes a variant of a file ready, as the media worker would. */
+  const readyVariant = async (mediaId: string, kind: "THUMBNAIL" | "DISPLAY") => {
+    const webp = Buffer.from("RIFF0000WEBP");
+
+    await storage.put({ key: `variants/${mediaId}/${kind.toLowerCase()}.webp`, stream: Readable.from(webp), contentType: "image/webp" });
+    await db
+      .update(mediaVariants)
+      .set({ status: "READY", sizeBytes: webp.length })
+      .where(and(eq(mediaVariants.mediaId, mediaId), eq(mediaVariants.kind, kind)));
+
+    return webp;
+  };
+
   describe("links", () => {
     const link = (id: string, as: TestActor = GM, query = "") =>
       session.injectAs(as, { method: "GET", url: `${mediaUrl()}/${id}/link${query}` });
@@ -849,14 +866,7 @@ describe("media", () => {
 
     it("delivers a ready variant under its own type", async () => {
       const image = await uploadOk(png());
-      const webp = Buffer.from("RIFF0000WEBP");
-      const storageKey = `variants/${image.id}/thumbnail.webp`;
-
-      await storage.put({ key: storageKey, stream: Readable.from(webp), contentType: "image/webp" });
-      await db
-        .update(mediaVariants)
-        .set({ status: "READY", sizeBytes: webp.length })
-        .where(and(eq(mediaVariants.mediaId, image.id), eq(mediaVariants.kind, "THUMBNAIL")));
+      const webp = await readyVariant(image.id, "THUMBNAIL");
 
       const body = (await link(image.id, GM, "?variant=thumbnail")).json();
       const served = await anonymous(body.url);
@@ -948,14 +958,19 @@ describe("media", () => {
 
       const ids = [forPlayers.id, gmOnly.id, ID.foreignFile, ID.pendingFile, ID.unknown];
       const forGm = await links({ mediaIds: ids, variant: "display" });
-      const forPlayer = await links({ mediaIds: [...ids, forPlayers.id], variant: "thumbnail" }, PLAYER);
 
       expect(forGm.statusCode).toBe(200);
       expect(
         (forGm.json().data as { mediaId: string }[]).map((entry) => entry.mediaId).sort(),
       ).toEqual([forPlayers.id, gmOnly.id].sort());
+
+      // Players get images only as their re-encoded variant (no metadata), none before it exists.
+      expect((await links({ mediaIds: ids, variant: "thumbnail" }, PLAYER)).json().data).toEqual([]);
+      await readyVariant(forPlayers.id, "THUMBNAIL");
+      const forPlayer = await links({ mediaIds: [...ids, forPlayers.id], variant: "thumbnail" }, PLAYER);
+
       expect(forPlayer.json().data).toEqual([
-        expect.objectContaining({ mediaId: forPlayers.id, mimeType: "image/png" }),
+        expect.objectContaining({ mediaId: forPlayers.id, mimeType: "image/webp" }),
       ]);
       expect((await anonymous(forPlayer.json().data[0].url)).statusCode).toBe(200);
     });
@@ -967,6 +982,128 @@ describe("media", () => {
       ).toBe(400);
       expect((await links({ mediaIds: ["nope"] })).statusCode).toBe(400);
       expect((await links({ mediaIds: [ID.unknown] }, OUTSIDER)).statusCode).toBe(404);
+    });
+  });
+
+  describe("virus scan", () => {
+    let verdict: ScanResult | "UNAVAILABLE";
+    const scanned: string[] = [];
+    const scanner: MalwareScanner = {
+      scan: async (content) => {
+        const chunks: Buffer[] = [];
+        for await (const chunk of content) chunks.push(Buffer.from(chunk as Buffer));
+        scanned.push(Buffer.concat(chunks).toString("latin1").slice(0, 4));
+        if (verdict === "UNAVAILABLE") throw new ScannerUnavailableError("down");
+        return verdict;
+      },
+    };
+    let logs = captureLogs();
+    const reported: Array<{ error: unknown; context: Record<string, unknown> }> = [];
+    const scan = (now?: Date) =>
+      new MediaScanService(db, new MediaRepository(), storage, scanner, logs.logger, {
+        capture: (error, context) => {
+          reported.push({ error, context });
+        },
+        flush: async () => true,
+      }).processNext(now);
+    const link = (id: string, as: TestActor = GM) =>
+      session.injectAs(as, { method: "GET", url: `${mediaUrl()}/${id}/link` });
+
+    beforeEach(async () => {
+      verdict = { verdict: "CLEAN" };
+      scanned.length = 0;
+      reported.length = 0;
+      logs = captureLogs();
+      startSession({ CLAMAV_HOST: "clamav" });
+      // The seed's waiting file has no object; it would be scanned first.
+      await db.update(mediaFiles).set({ status: "FAILED" }).where(eq(mediaFiles.id, ID.pendingFile));
+    });
+
+    it("keeps a new file back until the scanner found it clean", async () => {
+      const image = await uploadOk(png());
+
+      expect((await fileRow(image.id)).status).toBe("PENDING");
+      expect((await link(image.id)).statusCode).toBe(404);
+      expect((await attach(ID.shared, { role: "GALLERY", mediaId: image.id, visibility: "GM_ONLY" })).statusCode).toBe(409);
+
+      expect(await scan()).toBe(true);
+      expect(scanned).toEqual([PNG.toString("latin1").slice(0, 4)]);
+      expect(await fileRow(image.id)).toMatchObject({ status: "READY", scanAttempts: 0, scanAfter: null });
+      expect((await fileRow(image.id)).scannedAt).not.toBeNull();
+      expect((await link(image.id)).statusCode).toBe(200);
+      expect(await scan()).toBe(false);
+    });
+
+    it("quarantines an infected file and deletes its object", async () => {
+      const image = await uploadOk(png());
+      const { storageKey } = await fileRow(image.id);
+      verdict = { verdict: "INFECTED", signature: "Win.Test.EICAR_HDB-1" };
+
+      await scan();
+
+      expect(await fileRow(image.id)).toMatchObject({ status: "QUARANTINED" });
+      expect((await fileRow(image.id)).objectDeletedAt).not.toBeNull();
+      expect(await storage.exists(storageKey)).toBe(false);
+      expect((await link(image.id)).statusCode).toBe(404);
+      const variants = await db.select().from(mediaVariants).where(eq(mediaVariants.mediaId, image.id));
+      expect(variants.map((variant) => variant.status)).toEqual(["FAILED", "FAILED"]);
+    });
+
+    it("tries again while the scanner is away and releases the file after an hour", async () => {
+      const image = await uploadOk(png());
+      verdict = "UNAVAILABLE";
+
+      await scan();
+      const waiting = await fileRow(image.id);
+
+      expect(waiting).toMatchObject({ status: "PENDING", scanAttempts: 1 });
+      expect(waiting.scanAfter!.getTime()).toBeGreaterThan(Date.now());
+      // Not due yet: nothing to do.
+      expect(await scan()).toBe(false);
+
+      expect(logs.find("media.scanDeferred")).toHaveLength(1);
+      expect(reported).toEqual([]);
+
+      await scan(new Date(waiting.createdAt.getTime() + RELEASE_UNSCANNED_AFTER_MS));
+
+      expect(await fileRow(image.id)).toMatchObject({ status: "READY", scanAttempts: 2, scannedAt: null });
+      // Marked for monitoring: an error-level event of its own and a Sentry issue per reason.
+      expect(logs.find("media.releasedUnscanned")).toEqual([
+        expect.objectContaining({
+          level: 50,
+          security: true,
+          file: expect.objectContaining({ id: image.id, reason: "SCANNER_UNAVAILABLE", attempts: 2 }),
+        }),
+      ]);
+      expect(reported).toEqual([
+        {
+          error: expect.objectContaining({ name: "UnscannedFileReleasedError", reason: "SCANNER_UNAVAILABLE" }),
+          context: expect.objectContaining({ task: "media.scan", mediaId: image.id }),
+        },
+      ]);
+    });
+
+    it("releases a file larger than the scanner reads at once, marked for monitoring", async () => {
+      const image = await uploadOk(png());
+      verdict = { verdict: "TOO_LARGE" };
+
+      await scan();
+
+      expect(await fileRow(image.id)).toMatchObject({ status: "READY", scannedAt: null });
+      expect(logs.find("media.releasedUnscanned")[0]).toMatchObject({
+        level: 50,
+        file: { id: image.id, reason: "TOO_LARGE" },
+      });
+      expect(reported.map((entry) => (entry.error as Error).message)).toEqual([
+        "File released without a virus scan (TOO_LARGE)",
+      ]);
+    });
+
+    it("makes files ready at once without a scanner", async () => {
+      startSession({ CLAMAV_HOST: undefined });
+      const image = await uploadOk(png());
+
+      expect((await fileRow(image.id)).status).toBe("READY");
     });
   });
 

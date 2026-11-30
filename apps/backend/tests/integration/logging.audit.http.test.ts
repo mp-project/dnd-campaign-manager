@@ -10,18 +10,11 @@ const TEST_DB_URL =
 const OWNER = { actorId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", systemRole: "USER" as const };
 const RULESET_ID = "11111111-1111-4111-8111-111111111111";
 
-describe("audit log of committed changes", () => {
+describe("log lines of committed actions", () => {
   const pool = createPgPool(TEST_DB_URL);
   const db = createDrizzleDb(pool);
   let logs: ReturnType<typeof captureLogs>;
   let session: ReturnType<typeof buildTestApp>;
-
-  /** Rebuilds the app with another setting; the database rows of `beforeEach` stay. */
-  async function useApp(changeValues: boolean) {
-    await session.app.close();
-    logs = captureLogs();
-    session = buildTestApp({ logger: logs.logger, env: { LOG_CHANGE_VALUES: changeValues } });
-  }
 
   beforeEach(async () => {
     logs = captureLogs();
@@ -65,41 +58,49 @@ describe("audit log of committed changes", () => {
         slug,
         description: "Geheime Notiz",
         rulesetId: RULESET_ID,
-        settings: { visibility: "private" },
       },
     });
 
-  it("writes one change line with ids, field names and the new values in the request", async () => {
+  type ActionLine = Record<string, unknown> & {
+    event: string;
+    actor: { id?: string; role?: string } | string;
+    eventId: string;
+    request?: string;
+    security?: boolean;
+  };
+  // A fresh app rebuilds the reference index once at start (`system.contentReindexed`); each
+  // session's first request is its sign-in. Both are covered elsewhere.
+  const events = () =>
+    logs
+      .lines()
+      .filter(
+        (line) => typeof line.event === "string" && !line.event.startsWith("system.") && line.event !== "account.signedIn",
+      ) as unknown as ActionLine[];
+  const line = (type: string) => events().find((entry) => entry.event === type);
+
+  it("writes one line per action, with the main row and no values", async () => {
     const response = await createCampaign("schatten-von-elaria");
 
     expect(response.statusCode).toBe(201);
 
-    const [request] = logs.find("request");
-    const changes = logs.find("change");
+    const campaign = (response.json() as { id: string }).id;
 
-    expect(changes).toHaveLength(1);
-    expect(changes[0]).toMatchObject({
-      kind: "change",
-      actorId: OWNER.actorId,
-      requestId: request?.requestId,
-      userId: OWNER.actorId,
+    // Creating the campaign also writes the game master's membership: still one line.
+    expect(events().map((entry) => entry.event)).toEqual(["campaign.created"]);
+    expect(line("campaign.created")).toEqual({
+      level: 30,
+      time: expect.any(String),
+      event: "campaign.created",
+      actor: { id: OWNER.actorId, role: "USER" },
+      eventId: expect.any(String),
+      campaign: { id: campaign, version: 1 },
+      request: expect.any(String),
     });
-
-    const entities = changes[0]?.entities as {
-      entityType: string;
-      fields: string[];
-      values?: Record<string, unknown>;
-    }[];
-    const campaign = entities.find((entity) => entity.entityType === "campaign");
-
-    expect(campaign?.fields).toContain("name");
-    expect(campaign?.values).toMatchObject({
-      name: "Die Schatten von Elaria",
-      description: "Geheime Notiz",
-    });
+    expect(JSON.stringify(logs.lines())).not.toContain("Die Schatten von Elaria");
+    expect(JSON.stringify(logs.lines())).not.toContain("Geheime Notiz");
   });
 
-  it("writes the restored values when a change is undone", async () => {
+  it("names the changed fields, and undoing as history.reverted of the row", async () => {
     const created = (await createCampaign("schatten-undo")).json() as { id: string; version: number };
     const renamed = await session.injectAs(OWNER, {
       method: "PATCH",
@@ -108,14 +109,16 @@ describe("audit log of committed changes", () => {
     });
 
     expect(renamed.statusCode).toBe(200);
+    expect(line("campaign.updated")).toMatchObject({ campaign: { id: created.id, version: 2, fields: ["name"] } });
 
     const history = await session.injectAs(OWNER, {
       method: "GET",
       url: `/api/v1/history/campaign/${created.id}?field=name`,
     });
-    const [latest] = history.json().data as { eventId: string; value: unknown }[];
+    const [latest] = history.json().data as { eventId: string; actionId: string; value: unknown }[];
 
-    expect(latest?.value).toBe("Neuer Name");
+    // The line's event id is the action's id in the history.
+    expect(latest?.actionId).toBe(line("campaign.updated")?.eventId);
 
     const undone = await session.injectAs(OWNER, {
       method: "POST",
@@ -124,30 +127,11 @@ describe("audit log of committed changes", () => {
     });
 
     expect(undone.statusCode).toBeLessThan(300);
-
-    const undoLine = logs.find("change").find((line) => line.action === "history.revert");
-    const entities = undoLine?.entities as { entityType: string; values?: Record<string, unknown> }[];
-
-    expect(entities.find((entity) => entity.entityType === "campaign")?.values).toMatchObject({
-      name: "Die Schatten von Elaria",
-    });
+    expect(line("history.reverted")).toMatchObject({ campaign: { id: created.id, fields: ["name"] } });
+    expect(JSON.stringify(line("history.reverted"))).not.toContain("Elaria");
   });
 
-  it("leaves the values out when LOG_CHANGE_VALUES is off", async () => {
-    await useApp(false);
-
-    expect((await createCampaign("ohne-werte")).statusCode).toBe(201);
-
-    const [change] = logs.find("change");
-
-    expect(change?.entities).toEqual(
-      expect.arrayContaining([expect.objectContaining({ entityType: "campaign" })]),
-    );
-    expect(JSON.stringify(change)).not.toContain("Die Schatten von Elaria");
-    expect(JSON.stringify(change)).not.toContain('"values"');
-  });
-
-  it("never logs the values of account and secret fields", async () => {
+  it("keeps account changes by an administrator as security events, without values", async () => {
     const admin = { actorId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", systemRole: "ADMIN" as const };
 
     await db.insert(users).values({
@@ -167,23 +151,44 @@ describe("audit log of committed changes", () => {
 
     expect(response.statusCode).toBe(200);
 
-    const [change] = logs.find("change");
-    const [user] = change?.entities as { fields: string[]; values: Record<string, unknown> }[];
+    const user = line("user.updated");
 
-    expect(change).toMatchObject({ security: true });
-    expect(user?.fields).toEqual(expect.arrayContaining(["displayName", "status"]));
-    expect(user?.values).toEqual({ status: "DISABLED" });
-    expect(JSON.stringify(change)).not.toContain("Geheimer Name");
+    expect(user).toMatchObject({ actor: { id: admin.actorId, role: "ADMIN" }, security: true });
+    expect((user?.user as { fields: string[] }).fields).toEqual(expect.arrayContaining(["displayName", "status"]));
+    expect(JSON.stringify(user)).not.toContain("Geheimer Name");
   });
 
-  it("writes no change line for a rejected request", async () => {
+  it("writes no line for a rejected request", async () => {
     expect((await createCampaign("doppelt")).statusCode).toBe(201);
-    const before = logs.find("change").length;
+    const before = events().length;
 
     const response = await createCampaign("doppelt");
 
     expect(response.statusCode).toBe(409);
-    expect(logs.find("change")).toHaveLength(before);
-    expect(logs.find("request").at(-1)).toMatchObject({ statusCode: 409, errorCode: "CONFLICT" });
+    expect(events()).toHaveLength(before);
+  });
+
+  it("logs a campaign hidden from a non-member as a refused access, answering 404", async () => {
+    const created = (await createCampaign("verborgen")).json() as { id: string };
+    const stranger = { actorId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", systemRole: "USER" as const };
+
+    await db.insert(users).values({
+      id: stranger.actorId,
+      email: "stranger@example.test",
+      displayName: "Stranger",
+      systemRole: "USER",
+      status: "ACTIVE",
+      emailVerifiedAt: new Date(),
+    });
+
+    const response = await session.injectAs(stranger, { method: "GET", url: `/api/v1/campaigns/${created.id}/notes` });
+
+    expect(response.statusCode).toBe(404);
+    expect(line("security.accessDenied")).toMatchObject({
+      actor: { id: stranger.actorId },
+      access: { status: 404, hidden: true, permission: "notes.read" },
+      outcome: "denied",
+      security: true,
+    });
   });
 });

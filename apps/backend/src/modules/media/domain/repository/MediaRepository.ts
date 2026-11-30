@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, exists, gt, gte, inArray, isNotNull, isNull, lt, lte, ne, or, sql, type SQL } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
 import { decodeStringCursor } from "#core/http/listResponse";
@@ -74,20 +74,6 @@ export class MediaRepository {
 
   async createFile(db: AppDatabase, values: typeof mediaFiles.$inferInsert): Promise<void> {
     await db.insert(mediaFiles).values(values);
-  }
-
-  async updateFileStatus(
-    db: AppDatabase,
-    mediaId: string,
-    status: MediaFileRow["status"],
-  ): Promise<MediaFileRow | null> {
-    const [row] = await db
-      .update(mediaFiles)
-      .set({ status, updatedAt: new Date() })
-      .where(eq(mediaFiles.id, mediaId))
-      .returning();
-
-    return row ?? null;
   }
 
   async deleteFile(db: AppDatabase, mediaId: string, actorId: string): Promise<void> {
@@ -371,6 +357,59 @@ export class MediaRepository {
    * Claims the open variants of one file, so the worker reads the original only once. Jobs of a
    * crashed worker become available again after `staleBefore`, until they used up their attempts.
    */
+  /**
+   * The oldest file waiting for its virus scan whose time has come, leased until `leaseUntil` so a
+   * second worker leaves it alone (a crashed scan is picked up again after the lease).
+   */
+  async claimNextScan(db: AppDatabase, params: { now: Date; leaseUntil: Date }): Promise<MediaFileRow | null> {
+    const [next] = await db
+      .select({ id: mediaFiles.id })
+      .from(mediaFiles)
+      .where(
+        and(
+          eq(mediaFiles.status, "PENDING"),
+          isNull(mediaFiles.deletedAt),
+          or(isNull(mediaFiles.scanAfter), lte(mediaFiles.scanAfter, params.now)),
+        ),
+      )
+      .orderBy(asc(mediaFiles.createdAt))
+      .limit(1)
+      .for("update", { skipLocked: true });
+
+    if (!next) return null;
+
+    const [row] = await db
+      .update(mediaFiles)
+      .set({ scanAfter: params.leaseUntil })
+      .where(eq(mediaFiles.id, next.id))
+      .returning();
+
+    return row ?? null;
+  }
+
+  /** Records the outcome of a scan on a file that is still waiting for it; false otherwise. */
+  async updateFileScan(
+    db: AppDatabase,
+    mediaId: string,
+    values: Partial<Pick<MediaFileRow, "status" | "scanAttempts" | "scanAfter" | "scannedAt" | "objectDeletedAt">>,
+  ): Promise<boolean> {
+    const rows = await db
+      .update(mediaFiles)
+      .set({ ...values, updatedAt: new Date() })
+      .where(and(eq(mediaFiles.id, mediaId), eq(mediaFiles.status, "PENDING")))
+      .returning({ id: mediaFiles.id });
+
+    return rows.length > 0;
+  }
+
+  /** Variants that will never be made (their file was refused). */
+  async updateVariantsOfFileFailed(db: AppDatabase, mediaId: string): Promise<void> {
+    await db
+      .update(mediaVariants)
+      .set({ status: "FAILED", updatedAt: new Date() })
+      .where(eq(mediaVariants.mediaId, mediaId));
+  }
+
   async claimNextVariants(
     db: AppDatabase,
     params: { now: Date; staleBefore: Date; maxAttempts: number },
@@ -382,10 +421,17 @@ export class MediaRepository {
         and(eq(mediaVariants.status, "PROCESSING"), lt(mediaVariants.lockedAt, params.staleBefore)),
       ),
     );
+    // Only files that passed the scan (or need none) are opened by the image library.
+    const ofReadyFile = exists(
+      db
+        .select({ id: mediaFiles.id })
+        .from(mediaFiles)
+        .where(and(eq(mediaFiles.id, mediaVariants.mediaId), eq(mediaFiles.status, "READY"))),
+    );
     const [next] = await db
       .select({ mediaId: mediaVariants.mediaId })
       .from(mediaVariants)
-      .where(claimable)
+      .where(and(claimable, ofReadyFile))
       .orderBy(asc(mediaVariants.createdAt))
       .limit(1)
       .for("update", { skipLocked: true });
@@ -452,23 +498,10 @@ export class MediaRepository {
     return db
       .select()
       .from(mediaFiles)
-      .where(and(isNotNull(mediaFiles.deletedAt), isNull(mediaFiles.objectDeletedAt)))
-      .limit(limit);
-  }
-
-  async listStalePendingFiles(
-    db: AppDatabase,
-    olderThan: Date,
-    limit: number,
-  ): Promise<MediaFileRow[]> {
-    return db
-      .select()
-      .from(mediaFiles)
       .where(
         and(
-          eq(mediaFiles.status, "PENDING"),
-          lt(mediaFiles.createdAt, olderThan),
-          isNull(mediaFiles.deletedAt),
+          or(isNotNull(mediaFiles.deletedAt), eq(mediaFiles.status, "QUARANTINED")),
+          isNull(mediaFiles.objectDeletedAt),
         ),
       )
       .limit(limit);

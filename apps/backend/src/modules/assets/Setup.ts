@@ -1,3 +1,5 @@
+import { logEvent } from "#core/log/events/index";
+import { LOG_EVENTS } from "#core/log/catalog/index";
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
@@ -18,6 +20,8 @@ import { ListCatalogUseCase } from "#src/modules/assets/useCase/ListCatalogUseCa
 import { UpdateAssetUseCase } from "#src/modules/assets/useCase/UpdateAssetUseCase";
 import { DeleteAssetUseCase } from "#src/modules/assets/useCase/DeleteAssetUseCase";
 import { RestoreAssetUseCase } from "#src/modules/assets/useCase/RestoreAssetUseCase";
+import { LookupCampaignAssetsController } from "#src/modules/assets/http/controller/LookupCampaignAssetsController";
+import { LookupCampaignAssetsUseCase } from "#src/modules/assets/useCase/LookupCampaignAssetsUseCase";
 import { ListCampaignAssetsController } from "#src/modules/assets/http/controller/ListCampaignAssetsController";
 import { GetAssetByIdController } from "#src/modules/assets/http/controller/GetAssetByIdController";
 import { ListCampaignCatalogController } from "#src/modules/assets/http/controller/ListCampaignCatalogController";
@@ -25,6 +29,7 @@ import { ListCatalogController } from "#src/modules/assets/http/controller/ListC
 import { UpdateAssetController } from "#src/modules/assets/http/controller/UpdateAssetController";
 import { DeleteAssetController } from "#src/modules/assets/http/controller/DeleteAssetController";
 import { RestoreAssetController } from "#src/modules/assets/http/controller/RestoreAssetController";
+import { purgeCampaignAssets } from "#src/modules/assets/purge/purgeCampaignAssets";
 
 export const ASSETS_MODULE_DEPENDENCIES = "assets.module.dependencies";
 
@@ -89,7 +94,7 @@ async function registerAssetsModule(
   const ensureReferenceIndex = async (): Promise<void> => {
     try {
       if (await service.ensureReferenceIndex()) {
-        app.log.info("Content reference index rebuilt");
+        logEvent(LOG_EVENTS.system.contentReindexed, {}, { logger: app.log });
       }
     } catch (err) {
       // Reported once; the retries only warn (see the default rulesets).
@@ -130,9 +135,12 @@ async function registerAssetsModule(
     },
   });
 
+  campaignsDependencies.purge.register({ module: "assets", purge: purgeCampaignAssets });
+
   app.register(async (assetsApp) => {
     registerAssetsRoutes(assetsApp, {
       listCampaignAssetsController: new ListCampaignAssetsController(listCampaignAssetsUseCase),
+      lookupCampaignAssetsController: new LookupCampaignAssetsController(new LookupCampaignAssetsUseCase(service)),
       getAssetByIdController: new GetAssetByIdController(getAssetByIdUseCase),
       listCampaignCatalogController: new ListCampaignCatalogController(
         listCampaignCatalogUseCase,

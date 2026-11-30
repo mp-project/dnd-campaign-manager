@@ -28,6 +28,7 @@ import {
   CAMPAIGNS_MODULE_DEPENDENCIES,
   type CampaignsModuleDependencies,
 } from "#src/modules/campaigns/index";
+import { purgeCampaignAssetLinks } from "#src/modules/asset-links/purge/purgeCampaignAssetLinks";
 
 export const ASSET_LINKS_MODULE_DEPENDENCIES = "asset-links.module.dependencies";
 
@@ -105,6 +106,8 @@ async function registerAssetLinksModule(
   const updateAssetLinkUseCase = new UpdateAssetLinkUseCase(history, service, assetsService);
   const deleteAssetLinkUseCase = new DeleteAssetLinkUseCase(history, service, assetsService);
   const getAssetUsagesUseCase = new GetAssetUsagesUseCase(service, assetsService);
+
+  campaignsDependencies.purge.register({ module: "asset-links", purge: purgeCampaignAssetLinks });
 
   app.register(async (assetLinksApp) => {
     registerAssetLinksRoutes(assetLinksApp, {

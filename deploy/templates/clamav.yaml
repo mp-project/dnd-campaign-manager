@@ -1,0 +1,91 @@
+{{- if .Values.clamav.enabled }}
+# Optional virus scanner (clamd on 3310) for uploads; the API and the media worker get
+# CLAMAV_HOST=clamav. Started like in compose (tested there): the image's user, read-only root file
+# system, config from files/clamav, freshclam beside clamd. Signatures live in an emptyDir and are
+# fetched again after a restart, so the pod needs a minute or two before it answers.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: clamav-config
+data:
+  clamd.conf: |
+    {{- .Files.Get "files/clamav/clamd.conf" | nindent 4 }}
+  freshclam.conf: |
+    {{- .Files.Get "files/clamav/freshclam.conf" | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: clamav
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: { app: clamav }
+  template:
+    metadata:
+      labels: { app: clamav }
+      annotations:
+        checksum/config: {{ printf "%s%s" (.Files.Get "files/clamav/clamd.conf") (.Files.Get "files/clamav/freshclam.conf") | sha256sum | quote }}
+    spec:
+      priorityClassName: low-priority
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        # The image's user "clamav"; the volumes belong to its group.
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: clamav
+          image: {{ .Values.clamav.image }}
+          command: ["sh", "-c"]
+          args:
+            - >-
+              freshclam --stdout --config-file=/etc/clamav-custom/freshclam.conf &&
+              { freshclam --daemon --foreground --stdout --config-file=/etc/clamav-custom/freshclam.conf &
+              exec clamd --config-file=/etc/clamav-custom/clamd.conf; }
+          {{- include "app.container" . | nindent 10 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: signatures, mountPath: /var/lib/clamav }
+            - { name: config, mountPath: /etc/clamav-custom, readOnly: true }
+          ports:
+            - name: clamd
+              containerPort: 3310
+          startupProbe:
+            tcpSocket: { port: clamd }
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket: { port: clamd }
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: clamd }
+            periodSeconds: 30
+          resources:
+            {{- toYaml .Values.clamav.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: signatures
+          emptyDir: {}
+        - name: config
+          configMap:
+            name: clamav-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: clamav
+spec:
+  selector: { app: clamav }
+  ports:
+    - name: clamd
+      port: 3310
+      targetPort: clamd
+{{- end }}

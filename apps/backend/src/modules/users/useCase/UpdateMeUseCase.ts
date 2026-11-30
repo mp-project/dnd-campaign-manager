@@ -1,6 +1,7 @@
 import { NotFoundError } from "#core/error/http/index";
 import type { RequestContext } from "#core/http/requestContext";
-import { recordChange } from "#core/log/auditLog";
+import { LOG_EVENTS } from "#core/log/catalog/index";
+import { logEvent } from "#core/log/events/index";
 import {
   type ResponseMeDto,
   toMeResponse,
@@ -41,13 +42,8 @@ export class UpdateMeUseCase {
       return result;
     });
 
-    // The own profile has no history (only changes by administrators do). The display name is an
-    // `account` field of the tracked user, so like there only its name is logged, not its value.
-    recordChange({
-      action: "users.updateMe",
-      entities: [{ entityType: "user", entityId: actorId, fields: Object.keys(input) }],
-      actorId,
-    });
+    // The own profile has no history (only changes by administrators do); only field names.
+    logEvent(LOG_EVENTS.account.profileUpdated, { id: actorId, fields: Object.keys(input) });
 
     return toMeResponse(aggregate, this.usersService.listEffectiveGlobalPermissions(context));
   }

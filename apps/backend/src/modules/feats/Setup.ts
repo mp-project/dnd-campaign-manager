@@ -59,6 +59,7 @@ import {
   RULESET_MODULE_DEPENDENCIES,
   type RulesetModuleDependencies,
 } from "#src/modules/ruleset/index";
+import { purgeCampaignFeats } from "#src/modules/feats/purge/purgeCampaignFeats";
 
 export const FEATS_MODULE_DEPENDENCIES = "feats.module.dependencies";
 
@@ -130,6 +131,8 @@ async function registerFeatsModule(app: FastifyInstance, container: AppContainer
 
   const listing = new FeatListing(service, assetsService);
   const reader = new FeatReader(service, assetsService);
+
+  campaigns.purge.register({ module: "feats", purge: purgeCampaignFeats });
 
   app.register(async (featsApp) => {
     registerFeatsRoutes(featsApp, {

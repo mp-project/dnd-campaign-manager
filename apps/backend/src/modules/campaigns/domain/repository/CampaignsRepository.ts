@@ -1,17 +1,33 @@
-import { and, asc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
+import { escapeLike } from "#core/db/escapeLike";
 import type { CampaignRole } from "#core/http/requestContext";
 import {
   campaigns,
   campaignMemberships,
 } from "#src/modules/campaigns/domain/entities/CampaignsTable";
 import type { RequestCampaignDto } from "#src/modules/campaigns/domain/dto/RequestCampaignDto";
+import { users } from "#src/modules/users/domain/entities/UsersTable";
 
 export type CampaignRow = typeof campaigns.$inferSelect;
 export type CampaignMembershipRow = typeof campaignMemberships.$inferSelect;
 
 export type CampaignListFilter = RequestCampaignDto["listQuery"];
+
+/** Somebody the actor plays with, and where (`searchPeopleOfActor`). */
+export type SharedPerson = {
+  userId: string;
+  displayName: string;
+  userTag: string;
+  campaigns: Array<{ id: string; name: string; slug: string; role: CampaignRole }>;
+};
+
+/** Why a campaign fits a search: its name, or a member (display name or user tag). */
+export type CampaignSearchMatch = {
+  field: "name" | "member";
+  member: { displayName: string; userTag: string; isOwner: boolean } | null;
+};
 
 export type CampaignAggregate = {
   campaign: CampaignRow;
@@ -20,6 +36,8 @@ export type CampaignAggregate = {
   /** The actor's role in the campaign; null for administrators without a membership. */
   role: CampaignRole | null;
   effectivePermissions: string[];
+  /** Active members with an active account, the game master included; only lists count them. */
+  memberCount?: number;
 };
 
 export class CampaignsRepository {
@@ -60,6 +78,21 @@ export class CampaignsRepository {
     return new Map(rows.map((row) => [row.id, row.rulesetId]));
   }
 
+  /**
+   * The campaign, share-locked until the transaction ends: for writes of content that may only
+   * happen while it isn't archived, so an archiving that runs at the same time waits for them.
+   */
+  async findByIdForShare(db: AppDatabase, campaignId: string): Promise<CampaignRow | null> {
+    const rows = await db
+      .select()
+      .from(campaigns)
+      .where(and(eq(campaigns.id, campaignId), isNull(campaigns.deletedAt)))
+      .limit(1)
+      .for("share");
+
+    return rows[0] ?? null;
+  }
+
   async findById(db: AppDatabase, campaignId: string): Promise<CampaignRow | null> {
     const rows = await db
       .select()
@@ -98,10 +131,17 @@ export class CampaignsRepository {
   ): Promise<CampaignAggregate[]> {
     const where = this.buildListWhere(filter);
 
+    const memberCount = sql<number>`(
+      select count(*)::int from ${campaignMemberships} as counted
+      join ${users} as member on member.id = counted.user_id
+      where counted.campaign_id = ${campaigns.id} and counted.status = 'ACTIVE' and counted.deleted_at is null
+        and member.status = 'ACTIVE' and member.deleted_at is null
+    )`;
     const rows = await db
       .select({
         campaign: campaigns,
         membership: campaignMemberships,
+        memberCount,
       })
       .from(campaigns)
       .leftJoin(
@@ -128,6 +168,7 @@ export class CampaignsRepository {
       isOwner: row.campaign.ownerUserId === actorId,
       role: null,
       effectivePermissions: [],
+      memberCount: Number(row.memberCount),
     }));
   }
 
@@ -224,21 +265,142 @@ export class CampaignsRepository {
 
     if (filter.status) {
       where.push(eq(campaigns.status, filter.status));
-    } else if (!filter.includeArchived) {
-      where.push(sql`${campaigns.status} <> 'ARCHIVED'`);
     }
 
-    if (filter.search) {
-      const searchCondition = or(
-        ilike(campaigns.name, `%${filter.search}%`),
-        ilike(campaigns.slug, `%${filter.search}%`),
-      );
+    where.push(filter.archived ? isNotNull(campaigns.archivedAt) : isNull(campaigns.archivedAt));
 
-      if (searchCondition) {
-        where.push(searchCondition);
-      }
+    if (filter.search) {
+      where.push(or(this.nameMatches(filter.search), this.memberMatches(filter.search)) as SQL);
     }
 
     return where;
+  }
+
+  /** Case- and accent-free "contains" for user input (`%` and `_` count as characters). */
+  private contains(search: string): SQL {
+    return sql`'%' || lower(immutable_unaccent(${escapeLike(search)})) || '%'`;
+  }
+
+  private nameMatches(search: string): SQL {
+    return sql`lower(immutable_unaccent(${campaigns.name})) like ${this.contains(search)}`;
+  }
+
+  /**
+   * An active member (the game master included) with an active account whose display name or user
+   * tag fits; the same people the general search finds (`searchPeopleOfActor`).
+   */
+  private memberMatches(search: string): SQL {
+    const pattern = this.contains(search);
+    return sql`exists (
+      select 1 from ${campaignMemberships} m
+      join ${users} u on u.id = m.user_id and u.status = 'ACTIVE' and u.deleted_at is null
+      where m.campaign_id = ${campaigns.id} and m.status = 'ACTIVE' and m.deleted_at is null
+        and (lower(immutable_unaccent(u.display_name)) like ${pattern} or lower(u.user_tag) like ${pattern})
+    )`;
+  }
+
+  /**
+   * People the actor plays with (active members of the actor's campaigns that aren't archived,
+   * active accounts, the actor left out) whose display name or user tag fits, each with the campaigns
+   * they share with the actor and their role there. Nobody outside shared campaigns is found.
+   */
+  async searchPeopleOfActor(
+    db: AppDatabase,
+    actorId: string,
+    search: string,
+    limit: number,
+  ): Promise<SharedPerson[]> {
+    const pattern = this.contains(search);
+    const rows = await db.execute<{
+      user_id: string;
+      display_name: string;
+      user_tag: string;
+      campaign_id: string;
+      campaign_name: string;
+      campaign_slug: string;
+      role: "EDITOR" | "PLAYER";
+      is_owner: boolean;
+    }>(sql`
+      select u.id as user_id, u.display_name, u.user_tag, c.id as campaign_id, c.name as campaign_name,
+        c.slug as campaign_slug, theirs.role, c.owner_user_id = u.id as is_owner
+      from ${campaignMemberships} mine
+      join ${campaigns} c on c.id = mine.campaign_id and c.deleted_at is null and c.archived_at is null
+      join ${campaignMemberships} theirs on theirs.campaign_id = c.id and theirs.status = 'ACTIVE' and theirs.deleted_at is null
+      join ${users} u on u.id = theirs.user_id and u.status = 'ACTIVE' and u.deleted_at is null
+      where mine.user_id = ${actorId} and mine.status = 'ACTIVE' and mine.deleted_at is null
+        and u.id <> ${actorId}
+        and (lower(immutable_unaccent(u.display_name)) like ${pattern} or lower(u.user_tag) like ${pattern})
+      order by u.display_name, u.id, c.name
+    `);
+
+    const people = new Map<string, SharedPerson>();
+    for (const row of rows.rows) {
+      let person = people.get(row.user_id);
+      if (!person) {
+        if (people.size >= limit) continue;
+        person = { userId: row.user_id, displayName: row.display_name, userTag: row.user_tag, campaigns: [] };
+        people.set(row.user_id, person);
+      }
+      person.campaigns.push({
+        id: row.campaign_id,
+        name: row.campaign_name,
+        slug: row.campaign_slug,
+        role: row.is_owner ? "OWNER" : row.role,
+      });
+    }
+    return [...people.values()];
+  }
+
+  /**
+   * Why each listed campaign fits a search: its name, or else the first fitting member (the game
+   * master first). Only the actor's own campaigns are asked, whose members the actor sees anyway.
+   */
+  async findSearchMatches(
+    db: AppDatabase,
+    campaignIds: readonly string[],
+    search: string,
+  ): Promise<Map<string, CampaignSearchMatch>> {
+    if (campaignIds.length === 0) return new Map();
+    const pattern = this.contains(search);
+    const rows = await db
+      .select({
+        campaignId: campaigns.id,
+        nameMatches: sql<boolean>`${this.nameMatches(search)}`,
+        displayName: users.displayName,
+        userTag: users.userTag,
+        isOwner: sql<boolean>`${users.id} = ${campaigns.ownerUserId}`,
+      })
+      .from(campaigns)
+      .leftJoin(
+        campaignMemberships,
+        and(
+          eq(campaignMemberships.campaignId, campaigns.id),
+          eq(campaignMemberships.status, "ACTIVE"),
+          isNull(campaignMemberships.deletedAt),
+        ),
+      )
+      .leftJoin(
+        users,
+        and(
+          eq(users.id, campaignMemberships.userId),
+          eq(users.status, "ACTIVE"),
+          isNull(users.deletedAt),
+          sql`(lower(immutable_unaccent(${users.displayName})) like ${pattern} or lower(${users.userTag}) like ${pattern})`,
+        ),
+      )
+      .where(inArray(campaigns.id, [...campaignIds]))
+      .orderBy(sql`${users.id} = ${campaigns.ownerUserId} desc nulls last`, asc(users.displayName));
+
+    const matches = new Map<string, CampaignSearchMatch>();
+    for (const row of rows) {
+      if (matches.has(row.campaignId)) continue;
+      if (row.nameMatches) matches.set(row.campaignId, { field: "name", member: null });
+      else if (row.displayName && row.userTag)
+        matches.set(row.campaignId, {
+          field: "member",
+          member: { displayName: row.displayName, userTag: row.userTag, isOwner: !!row.isOwner },
+        });
+    }
+    return matches;
   }
 }

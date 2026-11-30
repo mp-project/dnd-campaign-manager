@@ -19,12 +19,6 @@ export class DeleteCampaignInvitationUseCase {
       throw new NotFoundError("Pending campaign invitation not found");
     }
 
-    this.invitationsService.recordChange({
-      action: "campaignInvitations.revoke",
-      invitationId,
-      campaignId,
-      actorId,
-      values: { status: "REVOKED" },
-    });
+    this.invitationsService.logChange("revoked", { invitationId, campaignId, reason: "revoked" });
   }
 }

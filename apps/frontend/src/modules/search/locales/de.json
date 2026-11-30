@@ -1,0 +1,20 @@
+{
+  "open": "Suchen",
+  "openShortcut": "Suchen (⌘K)",
+  "title": "Suche",
+  "label": "Suchbegriff",
+  "placeholder": "Seite, Aktion, Kampagne oder Person suchen …",
+  "hint": "Seiten und Aktionen sofort, Kampagnen und Personen ab zwei Zeichen. Pfeiltasten wählen, Enter öffnet.",
+  "results": "Treffer",
+  "empty": "Nichts gefunden.",
+  "action": "Aktion",
+  "foundGameMaster": "Gefunden über die Spielleitung {name}",
+  "foundMember": "Gefunden über {name}",
+  "personIn": "{tag} · {campaigns}",
+  "groups": {
+    "pages": "Seiten und Aktionen",
+    "content": "Inhalte der Kampagne",
+    "campaigns": "Kampagnen",
+    "people": "Personen"
+  }
+}

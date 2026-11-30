@@ -29,6 +29,8 @@ let host: { app: App; router: Router; locale: () => string } | null = null;
 /** Clerk's start: resolves once it is loaded (however long that takes), or null when it can't start. */
 let loading: Promise<ClerkInstance | null> | null = null;
 const sessionListeners = new Set<SessionListener>();
+/** The browser's Clerk session once Clerk loaded; null before or without one. */
+let currentSession: string | null = null;
 
 export function clerkPublishableKey(): string | undefined {
   return import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || undefined;
@@ -45,6 +47,11 @@ export function isPrerendering(): boolean {
  */
 export function installClerk(app: App, router: Router, locale: () => string): void {
   host = { app, router, locale };
+}
+
+/** The id of the browser's current session (null before Clerk loaded or when signed out). */
+export function currentSessionId(): string | null {
+  return currentSession;
 }
 
 /** Called with the new session id whenever the browser's session changes (sign-in, sign-out). */
@@ -111,11 +118,11 @@ async function startClerk(): Promise<ClerkInstance | null> {
     );
   });
 
-  let sessionId = clerk.session?.id ?? null;
+  currentSession = clerk.session?.id ?? null;
   clerk.addListener(({ session }) => {
     const next = session?.id ?? null;
-    if (next === sessionId) return;
-    sessionId = next;
+    if (next === currentSession) return;
+    currentSession = next;
     sessionListeners.forEach((listener) => listener(next));
   });
 

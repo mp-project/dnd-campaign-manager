@@ -1,0 +1,120 @@
+{
+  "nav": {
+    "notes": "Notizen",
+    "lore": "Lore"
+  },
+  "title": "Notizen",
+  "subtitle": "Eigene und geteilte Notizen zur Kampagne",
+  "loreTitle": "Lore",
+  "loreSubtitle": "Weltwissen der Kampagne: Götter, Geschichte, Kulturen",
+  "playerSubtitle": "Eigene Gedanken und Aufzeichnungen, die mit dir geteilt wurden.",
+  "create": "Notiz erstellen",
+  "createLore": "Lore-Eintrag erstellen",
+  "search": {
+    "placeholder": "Notizen durchsuchen …",
+    "label": "Notizen durchsuchen",
+    "create": "Notiz erstellen",
+    "createKeywords": "neu Notiz schreiben Handout Hinweis Tagebuch",
+    "lore": "Lore",
+    "loreKeywords": "Welt Wissen Geschichte Götter Kulturen"
+  },
+  "filter": {
+    "label": "Notizen filtern",
+    "all": "Alle",
+    "mine": "Meine",
+    "private": "Privat",
+    "gm": "Nur SL",
+    "archived": "Archiviert",
+    "category": "Kategorie",
+    "allCategories": "Alle Kategorien"
+  },
+  "categories": {
+    "NOTE": "Notiz",
+    "HANDOUT": "Handout",
+    "LORE": "Lore",
+    "CLUE": "Hinweis",
+    "JOURNAL": "Tagebuch"
+  },
+  "count": "{count} Notiz | {count} Notizen",
+  "empty": "Noch keine Notizen. Halte fest, was du nicht vergessen willst.",
+  "emptyFilter": "Keine Notizen für diese Auswahl.",
+  "loadMore": "Weitere Notizen laden",
+  "card": {
+    "pinned": "Angeheftet",
+    "unknownAuthor": "Unbekannt",
+    "for": "Für {names}",
+    "actions": "Aktionen für {name}"
+  },
+  "actions": {
+    "edit": "Bearbeiten",
+    "pin": "Anheften",
+    "unpin": "Lösen",
+    "archive": "Archivieren",
+    "restore": "Wiederherstellen"
+  },
+  "archive": {
+    "title": "Notiz archivieren?",
+    "text": "„{name}“ verschwindet aus den Listen und kann unter „Archiviert“ wiederhergestellt werden.",
+    "confirm": "Notiz archivieren"
+  },
+  "gmOnlyInfo": "Notizen der Spielleitung mit „Nur SL“ sind für Spieler nicht sichtbar.",
+  "editor": {
+    "titleNew": "Neue Notiz",
+    "titleEdit": "Notiz bearbeiten",
+    "sections": {
+      "content": "Inhalt",
+      "contentHint": "Titel, Art und Text der Notiz",
+      "audience": "Sichtbarkeit",
+      "audienceHint": "Wer die Notiz lesen darf",
+      "gm": "SL-Notizen",
+      "gmHint": "Nur für Spielleitung und Editoren",
+      "links": "Verknüpfungen",
+      "linksHint": "Inhalte, zu denen die Notiz gehört"
+    },
+    "name": "Titel",
+    "namePlaceholder": "z. B. Hinweise aus dem Hafenkontor",
+    "nameRequired": "Bitte gib der Notiz einen Titel.",
+    "category": "Kategorie",
+    "status": "Status",
+    "statusHint": "Entwürfe sehen nur Spielleitung, Editoren und der Autor.",
+    "summary": "Kurzbeschreibung",
+    "summaryHint": "Erscheint in Listen und in der Suche.",
+    "content": "Text",
+    "contentHint": "Mit {'@'} erwähnst du Inhalte, Spieler und die Spielleitung.",
+    "contentPlaceholder": "Was möchtest du festhalten?",
+    "visibility": "Wer darf die Notiz lesen?",
+    "readers": "Spieler",
+    "readersHint": "Spielleitung und Editoren lesen sie immer mit.",
+    "readersRequired": "Wähle mindestens einen Spieler.",
+    "noPlayers": "In der Kampagne gibt es noch keine anderen Spieler.",
+    "pinned": "Anheften",
+    "pinnedHint": "Angeheftete Notizen stehen oben in der Liste – für alle, die sie lesen.",
+    "gmNotes": "SL-Notizen",
+    "gmNotesHint": "Sehen nur Spielleitung und Editoren, auch nicht der Autor.",
+    "sharingOff": "Die Spielleitung erlaubt gerade nicht, Notizen mit anderen Spielern zu teilen.",
+    "authorDecides": "Nur der Autor entscheidet, wer die Notiz liest.",
+    "save": "Notiz speichern",
+    "saved": "Notiz gespeichert.",
+    "discard": "Verwerfen",
+    "tooLong": "Höchstens {max} Zeichen."
+  },
+  "reader": {
+    "by": "Von {name}",
+    "readOnly": "Nur lesbar",
+    "updated": "Geändert {when}"
+  },
+  "player": {
+    "tabs": {
+      "label": "Notizbereiche",
+      "mine": "Meine Notizen",
+      "shared": "Mit mir geteilt"
+    },
+    "newNote": "Neue Notiz",
+    "pick": "Wähle links eine Notiz oder schreibe eine neue."
+  },
+  "errors": {
+    "shareNotesDisabled": "Die Spielleitung erlaubt gerade nicht, Notizen zu teilen.",
+    "notAuthor": "Nur der Autor entscheidet, wer die Notiz liest.",
+    "gmNotes": "Nur Spielleitung und Editoren schreiben SL-Notizen."
+  }
+}

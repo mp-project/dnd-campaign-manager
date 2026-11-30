@@ -2,10 +2,16 @@ import { z } from "zod";
 
 import { standardListResponseDto } from "#core/http/dto";
 import { createStandardListResponse } from "#core/http/listResponse";
+import { renderSafeMarkdown } from "#core/text/safeMarkdown";
 import { CampaignBaseSchema } from "#src/modules/campaigns/domain/dto/BaseCampaignDto";
-import type { CampaignAggregate } from "#src/modules/campaigns/domain/repository/CampaignsRepository";
+import type {
+  CampaignAggregate,
+  CampaignSearchMatch,
+} from "#src/modules/campaigns/domain/repository/CampaignsRepository";
 
 export const ResponseCampaignSchema = CampaignBaseSchema.extend({
+  /** The description (Markdown) rendered safely, for `SafeHtml`; null without a description. */
+  descriptionHtml: z.string().nullable(),
   isOwner: z.boolean(),
   /** The viewer's role in the campaign; null for administrators without a membership. */
   role: z.enum(["OWNER", "EDITOR", "PLAYER"]).nullable(),
@@ -13,7 +19,21 @@ export const ResponseCampaignSchema = CampaignBaseSchema.extend({
   effectivePermissions: z.array(z.string().min(1)),
 });
 
-export const ResponseCampaignListSchema = standardListResponseDto(ResponseCampaignSchema);
+/** Why a listed campaign fits the search (`search`): its name or a member; null without a search. */
+export const CampaignSearchMatchSchema = z.strictObject({
+  field: z.enum(["name", "member"]),
+  member: z
+    .strictObject({ displayName: z.string(), userTag: z.string(), isOwner: z.boolean() })
+    .nullable(),
+});
+
+export const ResponseCampaignListItemSchema = ResponseCampaignSchema.extend({
+  searchMatch: CampaignSearchMatchSchema.nullable(),
+  /** Active members with an active account, the game master included (dashboard cards). */
+  memberCount: z.number().int().min(0),
+});
+
+export const ResponseCampaignListSchema = standardListResponseDto(ResponseCampaignListItemSchema);
 
 /** `merged` lists fields that kept a newer value because somebody else changed them. */
 export const ResponseUpdateCampaignSchema = ResponseCampaignSchema.extend({
@@ -40,10 +60,11 @@ export function toCampaignResponse(aggregate: CampaignAggregate): ResponseCampai
     name: campaign.name,
     slug: campaign.slug,
     description: campaign.description,
+    descriptionHtml: campaign.description ? renderSafeMarkdown("MARKDOWN", campaign.description) : null,
     status: campaign.status,
+    archivedAt: campaign.archivedAt?.toISOString() ?? null,
     currentGameDay: campaign.currentGameDay,
     longRestCount: campaign.longRestCount,
-    settings: (campaign.settings ?? {}) as Record<string, unknown>,
     isOwner,
     role,
     effectivePermissions,
@@ -54,9 +75,14 @@ export function toCampaignListResponse(
   aggregates: CampaignAggregate[],
   limit: number,
   total: number,
+  matches: ReadonlyMap<string, CampaignSearchMatch> = new Map(),
 ): ResponseCampaignListDto {
   return createStandardListResponse({
-    data: aggregates.map(toCampaignResponse),
+    data: aggregates.map((aggregate) => ({
+      ...toCampaignResponse(aggregate),
+      searchMatch: matches.get(aggregate.campaign.id) ?? null,
+      memberCount: aggregate.memberCount ?? 0,
+    })),
     limit,
     nextCursor: null,
     total,

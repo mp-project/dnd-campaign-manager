@@ -12,6 +12,8 @@ import { usersModule } from "#src/modules/users/index";
 import { campaignsModule } from "#src/modules/campaigns/index";
 import { campaignMembershipsModule } from "#src/modules/campaign-memberships/index";
 import { campaignInvitationsModule } from "#src/modules/campaign-invitations/index";
+import { campaignSettingsModule } from "#src/modules/campaign-settings/index";
+import { searchModule } from "#src/modules/search/index";
 import { assetsModule } from "#src/modules/assets/index";
 import { assetLinksModule } from "#src/modules/asset-links/index";
 import { tagsModule } from "#src/modules/tags/index";
@@ -28,6 +30,7 @@ import { subclassesModule } from "#src/modules/subclasses/index";
 import { backgroundsModule } from "#src/modules/backgrounds/index";
 import { historyModule } from "#src/modules/history/index";
 import { contactModule } from "#src/modules/contact/index";
+import { notificationsModule } from "#src/modules/notifications/index";
 
 export const systemModule: AppModule = {
   name: "system",
@@ -46,7 +49,10 @@ export const defaultAppModules: readonly AppModule[] = [
   rulesetModule,
   campaignsModule,
   campaignMembershipsModule,
+  notificationsModule,
   campaignInvitationsModule,
+  campaignSettingsModule,
+  searchModule,
   assetsModule,
   assetLinksModule,
   tagsModule,
@@ -79,6 +85,8 @@ export { contentSharesModule } from "#src/modules/content-shares/index";
 export { campaignsModule } from "#src/modules/campaigns/index";
 export { campaignMembershipsModule } from "#src/modules/campaign-memberships/index";
 export { campaignInvitationsModule } from "#src/modules/campaign-invitations/index";
+export { campaignSettingsModule } from "#src/modules/campaign-settings/index";
+export { searchModule } from "#src/modules/search/index";
 export { rulesetModule } from "#src/modules/ruleset/index";
 export { mediaModule } from "#src/modules/media/index";
 export { featuresModule } from "#src/modules/features/index";

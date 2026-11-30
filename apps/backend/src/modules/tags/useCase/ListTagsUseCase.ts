@@ -46,6 +46,7 @@ export class ListTagsUseCase {
     const usage = await repository.countUsages(
       db,
       page.items.map((tag) => tag.id),
+      access.hiddenAssetIds,
     );
 
     return toTagListResponse({

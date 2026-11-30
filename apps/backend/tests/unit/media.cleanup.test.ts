@@ -14,9 +14,7 @@ const put = (storage: InMemoryStorage, key: string) =>
 function createRepository(overrides: Partial<MediaRepository> = {}): MediaRepository {
   return {
     listFilesWithObjectToDelete: async () => [],
-    listStalePendingFiles: async () => [],
     updateFileObjectDeleted: async () => undefined,
-    updateFileStatus: async () => null,
     isStorageKeyInUse: async () => false,
     isVariantKeyInUse: async () => false,
     listExpiredUploads: async () => [],
@@ -68,23 +66,6 @@ describe("media cleanup", () => {
 
     await cleanup.run(new Date(Date.now() + 2 * HOUR));
     await expect(storage.exists("tmp/old")).resolves.toBe(false);
-  });
-
-  it("gives up on uploads that never finished", async () => {
-    const updateFileStatus = jest.fn(async () => null);
-    const file = { id: "stale", storageKey: "media/c/stale.png" };
-    const result = await new MediaCleanupService(
-      {} as AppDatabase,
-      createRepository({
-        listStalePendingFiles: async () => [file] as never,
-        updateFileStatus,
-      }),
-      new InMemoryStorage(),
-      logger,
-    ).run();
-
-    expect(result.staleUploads).toBe(1);
-    expect(updateFileStatus).toHaveBeenCalledWith({}, "stale", "FAILED");
   });
 
   it("retries deleted objects and only marks them once they are gone", async () => {

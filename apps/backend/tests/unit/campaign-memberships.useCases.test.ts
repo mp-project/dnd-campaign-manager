@@ -61,6 +61,7 @@ function createUseCases(
       changed: true,
       merged: [],
     })),
+    describe: jest.fn(),
   } as unknown as ActionScope;
   const runAction = jest.fn(
     async (meta: ActionMeta<unknown>, work: (actionScope: ActionScope) => Promise<unknown>) => {
@@ -121,6 +122,7 @@ describe("campaign membership use cases", () => {
       data: [
         {
           id: MEMBERSHIP_ID,
+          userId: MEMBER_ID,
           userTag: "member#000001",
           displayName: "Member",
           role: "EDITOR",
@@ -160,6 +162,7 @@ describe("campaign membership use cases", () => {
       data: [
         {
           id: MEMBERSHIP_ID,
+          userId: MEMBER_ID,
           userTag: "member#000001",
           displayName: "Member",
           role: "PLAYER",

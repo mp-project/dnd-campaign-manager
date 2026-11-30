@@ -3,9 +3,14 @@ import { mount, type ComponentMountingOptions } from "@vue/test-utils";
 import type { Component } from "vue";
 import { createMemoryHistory, createRouter, type Router } from "vue-router";
 
-import { frontendModules, navItemsOf } from "@/app/modules";
+import { frontendModules, letterKindsOf, navItemsOf } from "@/app/modules";
+import { installLetterKinds } from "@/core/letters";
 import { type AppI18n, createAppI18n, setLocale } from "@/core/i18n";
 import { NAV_ITEMS } from "@/core/navigation/navigation";
+import { SEARCH_ENTRIES, searchEntriesOf } from "@/core/search/entries";
+
+// Like `main.ts`: the letters of every module are known.
+installLetterKinds(letterKindsOf(frontendModules));
 
 const i18nByLocale = new Map<string, Promise<AppI18n>>();
 
@@ -51,7 +56,11 @@ export async function mountWithApp<C extends Component>(
     global: {
       ...global,
       plugins: [i18n, router, ...queryPlugin, ...plugins],
-      provide: { [NAV_ITEMS as symbol]: navItemsOf(frontendModules), ...global?.provide },
+      provide: {
+        [NAV_ITEMS as symbol]: navItemsOf(frontendModules),
+        [SEARCH_ENTRIES as symbol]: searchEntriesOf(frontendModules),
+        ...global?.provide,
+      },
     },
   } as ComponentMountingOptions<C>);
   return { wrapper, router };

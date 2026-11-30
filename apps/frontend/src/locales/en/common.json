@@ -90,7 +90,9 @@
     "BLOCKED": "Blocked",
     "REJECTED": "Rejected",
     "FAILED": "Failed",
-    "ERROR": "Error"
+    "ERROR": "Error",
+    "PREPARING": "In preparation",
+    "PAUSED": "Paused"
   },
   "conflict": {
     "title": "Changed in the meantime",
@@ -126,7 +128,25 @@
     "offline": "Offline"
   },
   "mention": {
-    "gone": "{name} (no longer available)"
+    "gone": "{name} (no longer available)",
+    "suggestions": "Suggestions to mention",
+    "member": "Member",
+    "sections": {
+      "all": "All",
+      "members": "Players & GM"
+    },
+    "recent": "Recently used",
+    "others": "Other content",
+    "sectionsLabel": "Sections",
+    "results": "Results",
+    "empty": "Nothing found.",
+    "picker": "Mention content or a person",
+    "open": "Open",
+    "change": "Change",
+    "remove": "Remove",
+    "changeTitle": "Change mention",
+    "recentBack": "Back in “Recently used”",
+    "recentForward": "More in “Recently used”"
   },
   "valueEditor": {
     "dialog": "Edit {title}",
@@ -138,7 +158,7 @@
     "required": "Please fill in."
   },
   "nav": {
-    "account": "Your account",
+    "account": "My content",
     "campaign": "Campaign",
     "world": "World",
     "adventure": "Adventure",
@@ -241,5 +261,44 @@
   "signIn": {
     "loading": "Loading sign-in …",
     "unavailable": "Sign-in is not available right now. Please reload the page or try again later."
+  },
+  "links": {
+    "title": "Linked content",
+    "add": "Link",
+    "close": "Done",
+    "search": "Search content to link",
+    "placeholder": "Search content …",
+    "hits": "Content found",
+    "hint": "Type at least two letters.",
+    "empty": "Nothing found.",
+    "none": "Nothing linked yet.",
+    "remove": "Remove link to {name}",
+    "afterSave": "You can link once the note is saved."
+  },
+  "richText": {
+    "toolbar": "Text formatting",
+    "bold": "Bold",
+    "italic": "Italic",
+    "heading": "Subheading",
+    "bullets": "Bulleted list",
+    "numbers": "Numbered list",
+    "link": "Link",
+    "linkAdd": "Add link",
+    "linkEdit": "Edit link",
+    "linkText": "Text",
+    "linkAddress": "Address",
+    "linkRemoveHint": "Leave empty to remove the link; the text stays.",
+    "linkRequired": "Enter an address.",
+    "linkInvalid": "Only web addresses (https://…) or Questaria pages (/…).",
+    "mention": "Mention content or a person ({'@'})",
+    "tooLong": "The text is too long (at most {max} characters).",
+    "editLabel": "Edit {label}"
+  },
+  "externalLink": {
+    "title": "You are leaving Questaria",
+    "text": "This link leads to another website. Check the address before you open it:",
+    "hint": "Questaria is not responsible for other sites. Don't enter credentials you use here.",
+    "open": "Open page",
+    "marker": "(external link)"
   }
 }

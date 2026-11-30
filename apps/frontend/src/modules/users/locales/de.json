@@ -1,12 +1,16 @@
 {
   "account": {
     "title": "Profil & Konto",
-    "breadcrumb": "Dein Konto",
+    "breadcrumb": "Meine Inhalte",
     "tabs": "Kontobereiche",
     "profileTab": "Profil",
     "profileSubtitle": "Deine persönlichen Angaben",
     "securityTab": "Anmeldung & Sicherheit",
-    "securitySubtitle": "E-Mail, Passwort, Geräte und Sitzungen"
+    "securitySubtitle": "E-Mail, Passwort, Geräte und Sitzungen",
+    "appearanceTab": "Darstellung",
+    "appearanceSubtitle": "Textgröße und Seitenleiste",
+    "notificationsTab": "Benachrichtigungen",
+    "notificationsSubtitle": "E-Mail und Push zu deinen Briefen"
   },
   "profile": {
     "title": "Profil",
@@ -29,5 +33,54 @@
     "reducedMotionHint": "Animationen entfallen, Inhalte erscheinen sofort. Gilt zusätzlich zur Einstellung deines Geräts.",
     "save": "Profil speichern",
     "saved": "Dein Profil ist gespeichert."
+  },
+  "appearance": {
+    "title": "Darstellung",
+    "intro": "Passe die Lesbarkeit an. Die Einstellungen gelten auf allen Geräten, auf denen du angemeldet bist.",
+    "fontScale": "Textgröße",
+    "fontScaleHint": "Vergrößert oder verkleinert alle Texte der App; Abstände und Aufbau bleiben gleich.",
+    "previewTitle": "Vorschau",
+    "previewText": "Der Nebel über Grauhafen lichtet sich, als die Gruppe das Nordtor erreicht.",
+    "sidebarCollapsed": "Seitenleiste eingeklappt",
+    "sidebarCollapsedHint": "Gilt auf größeren Bildschirmen. Der Knopf unten in der Seitenleiste ändert das ebenfalls.",
+    "save": "Darstellung speichern",
+    "saved": "Deine Darstellung ist gespeichert."
+  },
+  "notifications": {
+    "title": "Benachrichtigungen",
+    "intro": "Jeder Brief landet in deinem Postfach. Zusätzlich kannst du ihn per E-Mail oder als Push-Nachricht bekommen.",
+    "letterAlways": "Brief im Postfach: immer",
+    "kinds": {
+      "campaignInvitation": "Einladungen zu Kampagnen",
+      "campaignInvitationHint": "Wenn dich jemand über deinen Benutzer-Tag an einen Spieltisch einlädt. Einladungen an deine E-Mail-Adresse kommen immer per E-Mail.",
+      "campaignDeleted": "Gelöschte Kampagnen",
+      "campaignDeletedHint": "Wenn eine Kampagne, in der du mitspielst, endgültig gelöscht wird. Den Brief im Postfach bekommst du immer."
+    },
+    "channels": {
+      "email": "E-Mail",
+      "push": "Push"
+    },
+    "device": {
+      "title": "Push auf diesem Gerät",
+      "intro": "Push-Nachrichten erscheinen wie Nachrichten anderer Apps, auch wenn Questaria gerade nicht offen ist. Jedes Gerät und jeder Browser fragt einzeln.",
+      "on": "Dieses Gerät erhält deine Push-Nachrichten.",
+      "off": "Dieses Gerät erhält noch keine Push-Nachrichten.",
+      "allow": "Push auf diesem Gerät erlauben",
+      "switchOff": "Auf diesem Gerät ausschalten",
+      "denied": "Benachrichtigungen sind für Questaria in diesem Browser blockiert. Erlaube sie in den Website-Einstellungen des Browsers, dann kannst du Push hier einschalten.",
+      "unsupported": "Dieser Browser kann keine Push-Nachrichten empfangen."
+    },
+    "save": "Benachrichtigungen speichern",
+    "saved": "Deine Benachrichtigungen sind gespeichert."
+  },
+  "search": {
+    "profile": "Konto: Profil",
+    "profileKeywords": "Anzeigename Sprache Zeitzone Benutzer-Tag",
+    "security": "Konto: Anmeldung & Sicherheit",
+    "securityKeywords": "Passwort E-Mail-Adresse Geräte Sitzungen Zwei-Faktor",
+    "appearance": "Konto: Darstellung",
+    "appearanceKeywords": "Textgröße Schrift Seitenleiste",
+    "notifications": "Konto: Benachrichtigungen",
+    "notificationsKeywords": "Push E-Mail Mitteilungen"
   }
 }

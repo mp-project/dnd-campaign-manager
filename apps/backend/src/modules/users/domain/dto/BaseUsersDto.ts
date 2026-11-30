@@ -1,10 +1,11 @@
 import { z } from "zod";
 
+import { NotificationChannelsSchema } from "#src/modules/users/domain/NotificationChannels";
+
 import { baseEntityResponseDto, isoDateTimeDto } from "#core/http/dto";
 import { SYSTEM_ROLES } from "#core/permissions/roles";
 import {
   userStatusEnum,
-  userThemeEnum,
 } from "#src/modules/users/domain/entities/UsersTable";
 
 function isValidIanaTimeZone(value: string): boolean {
@@ -60,13 +61,16 @@ export const UserSettingsBaseSchema = z.strictObject({
     .refine((value) => isValidIanaTimeZone(value), {
       message: "Invalid IANA timezone",
     }),
-  theme: z.enum(userThemeEnum.enumValues),
   reducedMotion: z.boolean(),
-  uiPreferences: z.record(z.string(), z.unknown()),
+  /** Text size of the app in percent. */
+  fontScale: z.number().int().min(90).max(125).multipleOf(5),
+  /** Whether the sidebar starts collapsed. */
+  sidebarCollapsed: z.boolean(),
+  /** Mail and push per kind of notification; the letter in the app always comes. Sent whole. */
+  notificationChannels: NotificationChannelsSchema,
 });
 
 export type UserBaseDto = z.infer<typeof UserBaseSchema>;
 export type UserStatus = UserBaseDto["status"];
 export type UserSystemRole = UserBaseDto["systemRole"];
 export type UserSettingsBaseDto = z.infer<typeof UserSettingsBaseSchema>;
-export type UserTheme = UserSettingsBaseDto["theme"];

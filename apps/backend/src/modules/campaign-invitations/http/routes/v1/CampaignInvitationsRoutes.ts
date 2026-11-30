@@ -167,7 +167,7 @@ export function registerCampaignInvitationsRoutes(
   app.get(
     "/me/invitations",
     {
-      config: { permission: { key: CAMPAIGN_INVITATION_PERMISSIONS.read } },
+      config: { cache: "private", permission: { key: CAMPAIGN_INVITATION_PERMISSIONS.read } },
       schema: {
         tags,
         operationId: "listMyCampaignInvitations",

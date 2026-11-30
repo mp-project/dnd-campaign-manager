@@ -1,8 +1,9 @@
+import { LOG_EVENTS } from "#core/log/catalog/index";
+import { logEvent } from "#core/log/events/index";
 import nodemailer from "nodemailer";
 
 import type { EmailPort } from "#core/email/port";
 import { ServiceUnavailableError } from "#core/error/http/index";
-import { contextLogger } from "#core/log/logContext";
 import { maskEmail } from "#core/log/mask";
 
 type SmtpEmailConfig = {
@@ -61,13 +62,11 @@ export function createSmtpEmailPort(config: SmtpEmailConfig): EmailPort {
 
         messageId = info.messageId;
       } catch (error) {
+        logEvent(LOG_EVENTS.message.emailFailed, { purpose: message.purpose, to: maskEmail(message.to) }, { outcome: "failure", error });
         throw new ServiceUnavailableError("Email could not be sent", undefined, { cause: error });
       }
 
-      contextLogger()?.info(
-        { kind: "mail", purpose: message.purpose, to: maskEmail(message.to), messageId },
-        "mail.sent",
-      );
+      logEvent(LOG_EVENTS.message.emailSent, { purpose: message.purpose, to: maskEmail(message.to), ...(messageId ? { messageId } : {}) });
     },
   };
 }

@@ -6,7 +6,8 @@ import {
   NOTE_CONTENT_FORMATS,
   NOTE_CONTENT_MAX_LENGTH,
   NOTE_GM_NOTES_MAX_LENGTH,
-  NOTE_TYPES,
+  NOTE_CATEGORIES,
+  NOTE_VISIBILITIES,
 } from "#src/modules/notes/domain/entities/NotesTable";
 
 /**
@@ -21,7 +22,16 @@ export const NoteBaseSchema = z.strictObject({
   name: AssetBaseSchema.shape.title,
   summary: AssetBaseSchema.shape.summary,
   status: AssetBaseSchema.shape.status,
-  noteType: z.enum(NOTE_TYPES),
+  category: z.enum(NOTE_CATEGORIES),
+  visibility: z.enum(NOTE_VISIBILITIES),
+  /** Players who read a `SELECTED` note; empty for every other visibility. */
+  visibleTo: z
+    .array(uuidDto)
+    .max(50)
+    .refine((ids) => new Set(ids).size === ids.length, { message: "Each player once" }),
+  pinned: z.boolean(),
+  /** Who wrote the note (game master, editor or player). */
+  authorId: uuidDto,
   contentFormat: z.enum(NOTE_CONTENT_FORMATS),
   /** Raw text, shown as text; only the rendered `contentHtml` of a response is HTML. */
   content: z.string().max(NOTE_CONTENT_MAX_LENGTH),
@@ -35,4 +45,5 @@ export const NoteBaseSchema = z.strictObject({
 });
 
 export type NoteBaseDto = z.infer<typeof NoteBaseSchema>;
-export type NoteType = NoteBaseDto["noteType"];
+export type NoteCategory = NoteBaseDto["category"];
+export type NoteVisibility = NoteBaseDto["visibility"];

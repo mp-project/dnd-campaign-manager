@@ -30,10 +30,17 @@ import {
   CAMPAIGNS_MODULE_DEPENDENCIES,
   type CampaignsModuleDependencies,
 } from "#src/modules/campaigns/index";
+import { NotifyConfirmedAddressHandler } from "#src/modules/campaign-invitations/events/NotifyConfirmedAddressHandler";
+import { NotifyInvitedAccountHandler } from "#src/modules/campaign-invitations/events/NotifyInvitedAccountHandler";
+import {
+  NOTIFICATIONS_MODULE_DEPENDENCIES,
+  type NotificationsModuleDependencies,
+} from "#src/modules/notifications/index";
 import {
   USERS_MODULE_DEPENDENCIES,
   type UsersModuleDependencies,
 } from "#src/modules/users/index";
+import { purgeCampaignInvitations } from "#src/modules/campaign-invitations/purge/purgeCampaignInvitations";
 
 export const CAMPAIGN_INVITATIONS_MODULE_DEPENDENCIES = "campaignInvitations.module.dependencies";
 
@@ -61,8 +68,12 @@ async function registerCampaignInvitationsModule(
     USERS_MODULE_DEPENDENCIES,
   );
 
-  if (!campaignsDependencies || !membershipsDependencies || !usersDependencies) {
-    throw new Error("Campaign, membership or users module dependencies are missing");
+  const notificationsDependencies = container.dependencies.get<NotificationsModuleDependencies>(
+    NOTIFICATIONS_MODULE_DEPENDENCIES,
+  );
+
+  if (!campaignsDependencies || !membershipsDependencies || !usersDependencies || !notificationsDependencies) {
+    throw new Error("Campaign, membership, users or notifications module dependencies are missing");
   }
 
   const history = container.ports.history;
@@ -81,12 +92,22 @@ async function registerCampaignInvitationsModule(
     usersDependencies,
     container.ports.emailPort,
     container.config.FRONTEND_ORIGIN,
+    container.ports.eventBus,
+  );
+
+  container.ports.eventBus.register(
+    new NotifyConfirmedAddressHandler(service, notificationsDependencies.service),
+  );
+  container.ports.eventBus.register(
+    new NotifyInvitedAccountHandler(service, notificationsDependencies.service),
   );
 
   container.dependencies.set<CampaignInvitationsModuleDependencies>(
     CAMPAIGN_INVITATIONS_MODULE_DEPENDENCIES,
     { repository, service },
   );
+
+  campaignsDependencies.purge.register({ module: "campaign-invitations", purge: purgeCampaignInvitations });
 
   app.register(async (campaignInvitationsApp) => {
     registerCampaignInvitationsRoutes(campaignInvitationsApp, {
@@ -120,6 +141,14 @@ async function registerCampaignInvitationsModule(
 
 export const campaignInvitationsModule: AppModule = {
   name: "campaign-invitations",
-  dependencies: ["system", "auth", "history", "users", "campaigns", "campaign-memberships"],
+  dependencies: [
+    "system",
+    "auth",
+    "history",
+    "users",
+    "campaigns",
+    "campaign-memberships",
+    "notifications",
+  ],
   register: registerCampaignInvitationsModule,
 };

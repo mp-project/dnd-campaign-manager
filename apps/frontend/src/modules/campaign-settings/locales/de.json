@@ -1,0 +1,112 @@
+{
+  "nav": {
+    "settings": "Einstellungen",
+    "tableRules": "Tischregeln"
+  },
+  "title": "Einstellungen",
+  "tabs": {
+    "label": "Bereiche der Einstellungen",
+    "general": "Allgemein",
+    "tableRules": "Tischregeln",
+    "playerRights": "Spielerrechte"
+  },
+  "general": {
+    "title": "Allgemein",
+    "subtitle": "Name, Beschreibung und Stand der Kampagne",
+    "intro": "So erscheint die Kampagne für alle Mitglieder. Der Status zeigt, wo eure Runde gerade steht.",
+    "name": "Name",
+    "nameRequired": "Bitte gib einen Namen ein.",
+    "description": "Beschreibung",
+    "descriptionHint": "Worum es geht – erscheint auf der Übersicht der Kampagne.",
+    "tooLong": "Höchstens {max} Zeichen.",
+    "status": "Status",
+    "statusHints": {
+      "PREPARING": "Die Welt entsteht noch, gespielt wird noch nicht.",
+      "ACTIVE": "Die Runde spielt regelmäßig.",
+      "PAUSED": "Die Runde macht eine Pause und geht später weiter.",
+      "COMPLETED": "Die Geschichte ist zu Ende erzählt."
+    },
+    "ruleset": "Regelwerk",
+    "rulesetHint": "Das Regelwerk steht fest, sobald die Kampagne angelegt ist.",
+    "save": "Allgemeines speichern",
+    "saved": "Die Kampagne ist gespeichert."
+  },
+  "archive": {
+    "title": "Archivieren",
+    "intro": "Eine archivierte Kampagne verschwindet aus den Listen und lässt sich nicht mehr ändern. Ihr Inhalt bleibt erhalten; im Dashboard holst du sie jederzeit zurück.",
+    "action": "Kampagne archivieren",
+    "confirmTitle": "Kampagne archivieren?",
+    "confirmText": "„{campaign}“ verschwindet aus den Listen aller Mitglieder und lässt sich bis zur Wiederherstellung nicht mehr ändern.",
+    "readOnly": "Diese Kampagne ist archiviert und lässt sich nicht ändern. Im Dashboard holst du sie zurück."
+  },
+  "danger": {
+    "title": "Gefahrenzone",
+    "intro": "Endgültiges Löschen entfernt die Kampagne mit allen Inhalten, Dateien, Mitgliedschaften und dem Verlauf, auch wenn sie archiviert ist.",
+    "irreversible": "Eine gelöschte Kampagne lässt sich nicht wiederherstellen.",
+    "action": "Kampagne endgültig löschen"
+  },
+  "tableRules": {
+    "title": "Tischregeln",
+    "subtitle": "Hausregeln, Grenzen und Sicherheitswerkzeuge eurer Runde",
+    "playerSubtitle": "Worauf sich eure Runde geeinigt hat",
+    "intro": "Was am Tisch gilt: eigene Regeln, Absprachen und alles, was neue Mitspieler wissen sollten. Alle Mitglieder können es lesen.",
+    "houseRules": "Hausregeln",
+    "houseRulesHint": "Formatiere mit der Werkzeugleiste: fett, kursiv, Überschriften, Listen.",
+    "notes": "Weitere Hinweise",
+    "linesAndVeils": "Grenzen",
+    "linesAndVeilsIntro": "Lines kommen im Spiel nicht vor. Veils passieren höchstens hinter dem Vorhang und werden nicht ausgespielt.",
+    "lines": "Lines",
+    "linesHint": "Kommt im Spiel nicht vor.",
+    "veils": "Veils",
+    "veilsHint": "Passiert nur abseits der Szene.",
+    "onePerLine": "Ein Eintrag pro Zeile",
+    "tooMany": "Höchstens {max} Einträge.",
+    "entryTooLong": "Jeder Eintrag höchstens {max} Zeichen.",
+    "safetyTools": "Sicherheitswerkzeuge",
+    "safetyToolsIntro": "Womit eure Runde sicherstellt, dass sich alle am Tisch wohlfühlen.",
+    "empty": "Für diese Runde sind noch keine Tischregeln festgehalten.",
+    "save": "Tischregeln speichern",
+    "saved": "Die Tischregeln sind gespeichert."
+  },
+  "safetyTools": {
+    "SESSION_ZERO": {
+      "label": "Session Zero",
+      "description": "Vor dem ersten Abenteuer klärt die Runde Erwartungen, Ton und Grenzen."
+    },
+    "X_CARD": {
+      "label": "X-Karte",
+      "description": "Wer die Karte antippt, lässt einen Inhalt ohne Erklärung aus dem Spiel streichen."
+    },
+    "OPEN_DOOR": {
+      "label": "Offene Tür",
+      "description": "Alle dürfen jederzeit eine Pause machen oder die Runde verlassen."
+    },
+    "SCRIPT_CHANGE": {
+      "label": "Script Change",
+      "description": "Zurückspulen, Vorspulen oder Pause – wie bei einem Film."
+    },
+    "CHECK_IN": {
+      "label": "Check-in",
+      "description": "Bei heiklen Szenen fragt die Spielleitung kurz nach, ob es für alle passt."
+    },
+    "STARS_AND_WISHES": {
+      "label": "Sterne und Wünsche",
+      "description": "Nach der Sitzung sagt jede Person, was gefallen hat und was sie sich wünscht."
+    }
+  },
+  "search": {
+    "tableRules": "Einstellungen: Tischregeln",
+    "tableRulesKeywords": "Hausregeln Lines Veils X-Karte Sicherheit",
+    "archive": "Kampagne archivieren",
+    "playerRights": "Spielerrechte",
+    "playerRightsKeywords": "Rechte Spieler teilen Notizen Berechtigungen"
+  },
+  "playerRights": {
+    "title": "Rechte der Spieler",
+    "subtitle": "Was Spieler über das Lesen hinaus dürfen.",
+    "intro": "Änderungen gelten sofort für alle Spieler der Kampagne. Bereits Geteiltes bleibt geteilt.",
+    "shareNotes": "Notizen mit der Gruppe teilen",
+    "shareNotesHint": "Spieler dürfen eigene Notizen für alle Mitglieder oder ausgewählte Spieler freigeben.",
+    "saved": "Gespeichert."
+  }
+}

@@ -8,7 +8,6 @@ export const UpdateCampaignSchema = CampaignBaseSchema.pick({
   slug: true,
   description: true,
   status: true,
-  settings: true,
 })
   .partial()
   .extend(expectedVersionDto.shape)

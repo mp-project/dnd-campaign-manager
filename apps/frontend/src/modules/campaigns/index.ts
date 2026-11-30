@@ -21,6 +21,15 @@ export const campaignsModule = defineFrontendModule({
         name: "campaign-overview",
         component: () => import("./views/CampaignOverviewView.vue"),
         meta: { nav: "campaign-overview" },
+        children: [
+          {
+            // Inviting right from the party card, without going to the sharing page.
+            path: "einladen",
+            name: "campaign-overview-invite",
+            component: () => import("@/modules/campaign-invitations/views/InviteView.vue"),
+            meta: { nav: "campaign-overview" },
+          },
+        ],
       },
     ],
     player: [
@@ -32,6 +41,19 @@ export const campaignsModule = defineFrontendModule({
       },
     ],
   },
+  search: [
+    {
+      id: "campaign-create",
+      kind: "action",
+      label: "campaigns.search.create",
+      keywords: "campaigns.search.createKeywords",
+      icon: "aktion-hinzufuegen",
+      route: "dashboard",
+      query: { neu: "1" },
+      area: "account",
+      permission: "campaigns.create",
+    },
+  ],
   nav: [
     { id: "dashboard", area: "account", label: "campaigns.nav.dashboard", icon: "nav-dashboard", route: "dashboard", order: 10 },
     {

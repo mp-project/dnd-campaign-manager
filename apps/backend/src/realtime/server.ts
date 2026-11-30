@@ -1,3 +1,5 @@
+import { logEvent } from "#core/log/events/index";
+import { LOG_EVENTS } from "#core/log/catalog/index";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { fileURLToPath } from "node:url";
 
@@ -7,14 +9,12 @@ import { Server } from "socket.io";
 import { createCacheStore } from "#core/cache/index";
 import { createDrizzleDb, createPgPool, createTransactionManager } from "#core/db/pool";
 import { getEnv } from "#core/env";
-import { getErrorReporter } from "#core/log/errorReporter";
 import { createLogger, loggerSettingsFromEnv } from "#core/log/logger";
 import { installProcessErrorHandlers } from "#core/log/processErrors";
-import { reportError } from "#core/log/reportError";
 import { REALTIME_PATH } from "#core/realtime/messages";
 import { closeRedisClient, createRedisClient } from "#core/redis/client";
 import { warnMissingIntegrations } from "#core/runtime/integrations";
-import { shutdownTelemetry } from "#core/telemetry/lifecycle";
+import { ProcessShutdown, shutdownDeadlineMs } from "#core/runtime/shutdown";
 import { AccountRepository } from "#src/modules/auth/domain/repository/AccountRepository";
 import { AccountCache } from "#src/modules/auth/service/AccountCache";
 import { AccountService } from "#src/modules/auth/service/AccountService";
@@ -48,7 +48,7 @@ function answerProbe(request: IncomingMessage, response: ServerResponse): void {
  */
 async function runGateway(): Promise<void> {
   const env = getEnv();
-  const logger = createLogger(loggerSettingsFromEnv(env, "realtime"));
+  const logger = createLogger(loggerSettingsFromEnv(env));
   const pool = createPgPool(env.DATABASE_URL);
   const db = createDrizzleDb(pool);
   const cacheRedis = env.REDIS_URL ? createRedisClient(env.REDIS_URL, logger, "realtime") : undefined;
@@ -78,7 +78,16 @@ async function runGateway(): Promise<void> {
     ...(adapterRedis ? { adapter: createAdapter(adapterRedis) } : {}),
   });
 
-  installProcessErrorHandlers(logger, () => pool.end());
+  const shutdown = new ProcessShutdown({ service: "realtime", logger, deadlineMs: shutdownDeadlineMs(env.NODE_ENV) });
+
+  installProcessErrorHandlers(logger, shutdown);
+  shutdown.installSignalHandlers();
+  // Steps run last registered first: sockets and server, then Redis, then the database.
+  shutdown.add("database", () => pool.end());
+  if (cacheRedis) shutdown.add("redis", () => closeRedisClient(cacheRedis));
+  if (adapterRedis) shutdown.add("redis-adapter", () => closeRedisClient(adapterRedis));
+  // Clients reconnect to another instance or to this one after the restart.
+  shutdown.add("sockets", () => io.close());
   warnMissingIntegrations(logger, env, ["clerk", "redis"]);
 
   // Named in every environment (the general Redis warning is only for stage and production):
@@ -100,33 +109,8 @@ async function runGateway(): Promise<void> {
     isAvailable: () => adapterRedis?.status === "ready",
   });
 
-  let stopping = false;
-
-  async function stop(signal: string): Promise<void> {
-    if (stopping) return;
-    stopping = true;
-    logger.info({ signal }, "Realtime gateway stopping");
-
-    try {
-      // Clients reconnect to another instance or to this one after the restart.
-      await io.close();
-      await pool.end();
-      if (cacheRedis) await closeRedisClient(cacheRedis);
-      if (adapterRedis) await closeRedisClient(adapterRedis);
-    } catch (error) {
-      reportError(logger, error, "Realtime gateway did not stop cleanly", { task: "shutdown" });
-    } finally {
-      await getErrorReporter().flush();
-      await shutdownTelemetry();
-      process.exit(0);
-    }
-  }
-
-  process.once("SIGTERM", () => void stop("SIGTERM"));
-  process.once("SIGINT", () => void stop("SIGINT"));
-
   httpServer.listen(env.REALTIME_PORT, env.HOST, () => {
-    logger.info({ port: env.REALTIME_PORT }, "Realtime gateway started");
+    logEvent(LOG_EVENTS.system.processStarted, { service: "realtime", port: env.REALTIME_PORT }, { logger });
   });
 }
 

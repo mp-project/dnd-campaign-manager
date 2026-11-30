@@ -1,14 +1,17 @@
 import { randomUUID } from "node:crypto";
 
 import type { AppModule } from "#core/app/moduleSystem";
-import { ConflictError, NotFoundError } from "#core/error/http/index";
-import { auditHistoryEvents, auditLog } from "#core/log/auditLog";
+import { ConflictError, ForbiddenError, NotFoundError } from "#core/error/http/index";
+import type { HistoryEvent } from "#core/history/types";
+import { logAction, UnknownActionError } from "#core/log/actionLog";
 import { runWithLogContext } from "#core/log/logContext";
 import type { ErrorReporter } from "#core/log/errorReporter";
 import { requestLogLevel } from "#core/log/requestLog";
 import { reportError } from "#core/log/reportError";
 import { buildTestApp } from "#test/helpers/buildTestApp";
 import { captureLogs, LOG_LEVEL_VALUES } from "#test/helpers/logCapture";
+
+let slowDelayMs = 0;
 
 const loggingModule: AppModule = {
   name: "logging-tests",
@@ -19,12 +22,21 @@ const loggingModule: AppModule = {
 
       return { ok: true };
     });
+    app.get("/logging/slow", { config: { public: "test probe" } }, async () => {
+      await new Promise((resolve) => setTimeout(resolve, slowDelayMs));
+
+      return { ok: true };
+    });
     app.get("/logging/missing/:id", { config: { public: "test probe" } }, async () => {
       throw new NotFoundError("Nothing here");
     });
     app.get("/logging/conflict", { config: { public: "test probe" } }, async () => {
       throw new ConflictError("Taken", null, { cause: new Error("unique violation") });
     });
+    app.get("/logging/forbidden", { config: { public: "test probe" } }, async () => {
+      throw new ForbiddenError("Not yours", { reason: "notAuthor" });
+    });
+    app.get("/logging/admin", { config: { permission: { key: "system.manage" } } }, async () => ({ ok: true }));
     app.get("/logging/broken", { config: { public: "test probe" } }, async () => {
       throw new Error("Sensitive stack details", { cause: new Error("root cause") });
     });
@@ -38,11 +50,11 @@ function createReporter() {
   return { capture, reporter };
 }
 
-function buildLoggingApp(nodeEnv: "test" | "production" = "test") {
+function buildLoggingApp(nodeEnv: "test" | "production" = "test", logRequests = false) {
   const logs = captureLogs();
   const { capture, reporter } = createReporter();
   const session = buildTestApp({
-    env: { NODE_ENV: nodeEnv },
+    env: { NODE_ENV: nodeEnv, LOG_REQUESTS: logRequests },
     modules: [loggingModule],
     publicPorts: { errorReporter: reporter },
     logger: logs.logger,
@@ -53,44 +65,86 @@ function buildLoggingApp(nodeEnv: "test" | "production" = "test") {
 
 const ACTOR = { actorId: randomUUID(), systemRole: "USER" as const };
 
-describe("request log", () => {
-  it("writes exactly one request line per request with route pattern, status and actor", async () => {
+describe("requests", () => {
+  it("writes no line for an ordinary request; lines inside it carry the request and the actor", async () => {
     const { app, injectAs, logs } = buildLoggingApp();
 
     await app.ready();
+    await injectAs(ACTOR, { method: "GET", url: "/api/v1/logging/ok" });
     const response = await injectAs(ACTOR, { method: "GET", url: "/api/v1/logging/ok?secret=1" });
 
     expect(response.statusCode).toBe(200);
+    // Only the session's first request says something: the sign-in.
+    expect(logs.lines().map((line) => line.event).filter(Boolean)).toEqual(["account.signedIn"]);
+    expect(logs.find("handler line")[0]).toMatchObject({ userId: ACTOR.actorId, step: "inside", requestId: expect.any(String) });
 
-    const requests = logs.find("request");
+    await app.close();
+  });
 
-    expect(requests).toHaveLength(1);
-    expect(requests[0]).toMatchObject({
-      kind: "request",
+  it("logs a sign-in once per session, also for parallel first requests", async () => {
+    const { app, injectAs, logs } = buildLoggingApp();
+    const other = { actorId: randomUUID(), systemRole: "USER" as const };
+
+    await app.ready();
+    await Promise.all([1, 2, 3].map(() => injectAs(ACTOR, { method: "GET", url: "/api/v1/logging/ok" })));
+    await injectAs(ACTOR, { method: "GET", url: "/api/v1/logging/ok" });
+    await injectAs(other, { method: "GET", url: "/api/v1/logging/ok" });
+
+    const signIns = logs.find("account.signedIn");
+
+    expect(signIns).toHaveLength(2);
+    expect(signIns[0]).toMatchObject({
       level: LOG_LEVEL_VALUES.info,
-      method: "GET",
-      route: "/api/v1/logging/ok",
-      url: "/api/v1/logging/ok",
-      statusCode: 200,
-      userId: ACTOR.actorId,
-      systemRole: "USER",
+      actor: { id: ACTOR.actorId, role: "USER" },
+      account: { id: ACTOR.actorId, session: expect.stringMatching(/^[0-9a-f]{16}$/) },
+      request: expect.any(String),
+      security: true,
     });
-    expect(typeof requests[0]?.requestId).toBe("string");
-    expect(typeof requests[0]?.durationMs).toBe("number");
-    expect(requests[0]?.ipHash).toMatch(/^[0-9a-f]{16}$/);
-    expect(JSON.stringify(requests[0])).not.toContain("authorization");
+    expect(JSON.stringify(signIns)).not.toContain("sess_");
+    expect(signIns[1]).toMatchObject({ account: { id: other.actorId } });
 
-    // Lines written inside the handler carry the same request id and the actor.
-    expect(logs.find("handler line")[0]).toMatchObject({
-      requestId: requests[0]?.requestId,
-      userId: ACTOR.actorId,
-      step: "inside",
+    await app.close();
+  });
+
+  it("writes every request as request.completed with LOG_REQUESTS, without query values", async () => {
+    const { app, injectAs, logs } = buildLoggingApp("test", true);
+
+    await app.ready();
+    await injectAs(ACTOR, { method: "GET", url: "/api/v1/logging/ok?secret=1" });
+    await app.inject({ method: "GET", url: "/api/v1/logging/conflict" });
+
+    const [ok, conflict] = logs.find("request.completed");
+
+    expect(ok).toMatchObject({
+      level: LOG_LEVEL_VALUES.info,
+      event: "request.completed",
+      actor: { id: ACTOR.actorId, role: "USER" },
+      request: { method: "GET", route: "/api/v1/logging/ok", status: 200 },
+    });
+    expect(Object.keys(ok ?? {}).slice(0, 5)).toEqual(["level", "time", "event", "actor", "eventId"]);
+    expect(JSON.stringify(ok)).not.toContain("secret");
+    expect(conflict).toMatchObject({ actor: "anonymous", request: { status: 409, code: "CONFLICT" } });
+
+    await app.close();
+  });
+
+  it("writes a slow request as request.slow", async () => {
+    const { app, logs } = buildLoggingApp();
+
+    slowDelayMs = 1100;
+    await app.ready();
+    await app.inject({ method: "GET", url: "/api/v1/logging/slow" });
+    slowDelayMs = 0;
+
+    expect(logs.find("request.slow")[0]).toMatchObject({
+      level: LOG_LEVEL_VALUES.warn,
+      request: { route: "/api/v1/logging/slow", status: 200, durationMs: expect.any(Number) },
     });
 
     await app.close();
   });
 
-  it("logs expected errors only through the request line and reports nothing", async () => {
+  it("logs expected errors not at all and reports nothing", async () => {
     const { app, logs, capture } = buildLoggingApp();
 
     await app.ready();
@@ -98,13 +152,31 @@ describe("request log", () => {
     await app.inject({ method: "GET", url: "/api/v1/logging/conflict" });
     await app.inject({ method: "GET", url: "/api/v1/unknown-route" });
 
-    expect(logs.find("request").map((line) => [line.route, line.statusCode, line.errorCode])).toEqual([
-      ["/api/v1/logging/missing/:id", 404, "NOT_FOUND"],
-      ["/api/v1/logging/conflict", 409, "CONFLICT"],
-      [null, 404, "NOT_FOUND"],
-    ]);
-    expect(logs.lines().filter((line) => line.level >= LOG_LEVEL_VALUES.warn)).toEqual([]);
+    expect(logs.lines()).toEqual([]);
     expect(capture).not.toHaveBeenCalled();
+
+    await app.close();
+  });
+
+  it("logs refused accesses as security events, keeping the answer", async () => {
+    const { app, injectAs, logs } = buildLoggingApp();
+
+    await app.ready();
+    expect((await injectAs(ACTOR, { method: "GET", url: "/api/v1/logging/forbidden" })).statusCode).toBe(403);
+    expect((await injectAs(ACTOR, { method: "GET", url: "/api/v1/logging/admin" })).statusCode).toBe(403);
+
+    const denied = logs.find("security.accessDenied");
+
+    expect(denied).toHaveLength(2);
+    expect(denied[0]).toMatchObject({
+      level: LOG_LEVEL_VALUES.warn,
+      actor: { id: ACTOR.actorId, role: "USER" },
+      access: { route: "/api/v1/logging/forbidden", status: 403, hidden: false, reason: "notAuthor", permission: null },
+      outcome: "denied",
+      security: true,
+    });
+    expect((denied[0]?.access as { ipHash: string }).ipHash).toMatch(/^[0-9a-f]{16}$/);
+    expect(denied[1]).toMatchObject({ access: { route: "/api/v1/logging/admin", permission: "system.manage" } });
 
     await app.close();
   });
@@ -121,34 +193,30 @@ describe("request log", () => {
     });
     expect(response.body).not.toContain("Sensitive");
 
-    const [failure] = logs.find("Request failed");
+    const [failure] = logs.find("error.unexpected");
 
     expect(failure).toMatchObject({
       level: LOG_LEVEL_VALUES.error,
-      route: "/api/v1/logging/broken",
-      errorCode: "INTERNAL_ERROR",
-      err: { message: expect.stringContaining("Sensitive stack details") },
+      actor: "anonymous",
+      context: { message: "Request failed", route: "GET /api/v1/logging/broken", status: 500, errorCode: "INTERNAL_ERROR" },
+      error: { message: expect.stringContaining("Sensitive stack details") },
+      outcome: "failure",
     });
-    expect(JSON.stringify(failure?.err)).toContain("root cause");
-    expect(logs.find("request")[0]).toMatchObject({ statusCode: 500, level: LOG_LEVEL_VALUES.error });
+    expect(Object.keys(failure ?? {})).toEqual(["level", "time", "event", "actor", "eventId", "context", "error", "request", "outcome"]);
+    expect(JSON.stringify(failure?.error)).toContain("root cause");
     expect(capture).toHaveBeenCalledTimes(1);
-    expect(capture.mock.calls[0]?.[1]).toMatchObject({
-      route: "/api/v1/logging/broken",
-      errorCode: "INTERNAL_ERROR",
-    });
+    expect(capture.mock.calls[0]?.[1]).toMatchObject({ route: "GET /api/v1/logging/broken", errorCode: "INTERNAL_ERROR" });
 
     await app.close();
   });
 
-  it("chooses the level by status and keeps probes quiet", () => {
-    expect(requestLogLevel(200, "/api/v1/notes")).toBe("info");
-    expect(requestLogLevel(404, "/api/v1/notes")).toBe("info");
-    expect(requestLogLevel(412, "/api/v1/notes")).toBe("info");
-    expect(requestLogLevel(400, "/api/v1/notes")).toBe("warn");
-    expect(requestLogLevel(429, "/api/v1/notes")).toBe("warn");
-    expect(requestLogLevel(500, "/api/v1/notes")).toBe("error");
-    expect(requestLogLevel(200, "/health")).toBe("debug");
-    expect(requestLogLevel(503, "/ready")).toBe("warn");
+  it("chooses the level by status", () => {
+    expect(requestLogLevel(200)).toBe("info");
+    expect(requestLogLevel(404)).toBe("info");
+    expect(requestLogLevel(412)).toBe("info");
+    expect(requestLogLevel(400)).toBe("warn");
+    expect(requestLogLevel(429)).toBe("warn");
+    expect(requestLogLevel(500)).toBe("error");
   });
 });
 
@@ -172,12 +240,17 @@ describe("logger", () => {
     }
   });
 
-  it("keeps error codes readable", () => {
+  it("keeps error codes readable and writes no service, pid or hostname", () => {
     const logs = captureLogs();
 
     logs.logger.warn({ err: new ConflictError("Taken") }, "conflict");
 
-    expect(logs.find("conflict")[0]).toMatchObject({ err: { code: "CONFLICT", statusCode: 409 } });
+    const [line] = logs.find("conflict");
+
+    expect(line).toMatchObject({ err: { code: "CONFLICT", statusCode: 409 } });
+    expect(line).not.toHaveProperty("service");
+    expect(line).not.toHaveProperty("pid");
+    expect(line?.time).toMatch(/^\d{4}-\d{2}-\d{2}T/);
   });
 });
 
@@ -189,11 +262,10 @@ describe("reportError", () => {
 
     reportError(logs.logger, error, "Job failed", { task: "media.variants", mediaId: "m" }, reporter);
 
-    expect(logs.find("Job failed")[0]).toMatchObject({
+    expect(logs.find("error.unexpected")[0]).toMatchObject({
       level: LOG_LEVEL_VALUES.error,
-      task: "media.variants",
-      mediaId: "m",
-      err: { message: "worker failed", stack: expect.any(String) },
+      context: { message: "Job failed", task: "media.variants", mediaId: "m" },
+      error: { message: "worker failed", stack: expect.any(String) },
     });
     expect(capture).toHaveBeenCalledWith(error, { task: "media.variants", mediaId: "m" });
   });
@@ -204,76 +276,99 @@ describe("reportError", () => {
 
     reportError(logs.logger, new Error("gone"), "Process failed", { fatal: true }, reporter);
 
-    expect(logs.find("Process failed")[0]?.level).toBe(LOG_LEVEL_VALUES.fatal);
+    expect(logs.find("error.unexpected")[0]).toMatchObject({ level: LOG_LEVEL_VALUES.fatal, context: { message: "Process failed" } });
   });
 });
 
-describe("audit log", () => {
-  const event = {
+describe("action lines", () => {
+  const base: HistoryEvent = {
     eventId: "e1",
     actionId: "a1",
-    action: "campaignMembers.updateRole",
+    action: "campaignMembership.updateRole",
     entityType: "campaignMembership",
     entityId: "m1",
     entityVersion: 3,
     campaignId: "c1",
     actorId: "u1",
     fields: ["role"],
+    change: "updated",
   };
 
-  it("writes one change line per action with field names and marks rights changes", () => {
+  it("writes one line per action, its id being the action's, with the main row as subject", () => {
     const logs = captureLogs();
 
-    auditHistoryEvents(logs.logger, [
-      event,
-      { ...event, eventId: "e2", entityType: "tag", entityId: "t1", fields: ["name"] },
-      { ...event, eventId: "e3", actionId: "a2", action: "notes.update", entityType: "note", fields: ["content"] },
-    ]);
+    runWithLogContext({ logger: logs.logger, userId: "u1", campaignRole: "OWNER", requestId: "req-1" }, () =>
+      logAction({
+        action: "campaignMembership.updateRole",
+        actionId: "a1",
+        actorId: "u1",
+        events: [base, { ...base, eventId: "e2", entityType: "tag", entityId: "t1", fields: ["name"] }],
+        details: { userId: "u2", from: "PLAYER", to: "EDITOR" },
+      }),
+    );
 
-    const changes = logs.find("change");
+    const lines = logs.lines();
 
-    expect(changes).toHaveLength(2);
-    expect(changes[0]).toMatchObject({
-      kind: "change",
-      action: "campaignMembers.updateRole",
-      campaignId: "c1",
-      actorId: "u1",
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toEqual({
+      level: LOG_LEVEL_VALUES.info,
+      time: expect.any(String),
+      event: "campaignMembership.roleChanged",
+      actor: { id: "u1", role: "OWNER" },
+      eventId: "a1",
+      campaignMembership: { id: "m1", version: 3, fields: ["role"], userId: "u2", from: "PLAYER", to: "EDITOR" },
+      campaign: "c1",
+      request: "req-1",
       security: true,
-      entities: [
-        { entityType: "campaignMembership", entityId: "m1", version: 3, fields: ["role"] },
-        { entityType: "tag", entityId: "t1", version: 3, fields: ["name"] },
-      ],
     });
-    expect(changes[1]).not.toHaveProperty("security");
   });
 
-  it("adds the new values only while the request asks for them", () => {
+  it("names created rows without fields, several rows by their ids, and the row itself for undo", () => {
     const logs = captureLogs();
-    const values = new Map([["e1", { role: "EDITOR" }]]);
 
-    runWithLogContext({ changeValues: true }, () => auditHistoryEvents(logs.logger, [event], values));
-    runWithLogContext({ changeValues: false }, () => auditHistoryEvents(logs.logger, [event], values));
-    auditHistoryEvents(logs.logger, [event], values);
+    logAction(
+      {
+        action: "note.create",
+        actionId: "a2",
+        actorId: null,
+        events: [
+          { ...base, action: "note.create", entityType: "asset", entityId: "as1", change: "created" },
+          { ...base, action: "note.create", entityType: "note", entityId: "n1", entityVersion: 1, change: "created", fields: ["content"] },
+        ],
+      },
+      logs.logger,
+    );
+    logAction(
+      {
+        action: "itemInstance.split",
+        actionId: "a3",
+        actorId: "u1",
+        events: [
+          { ...base, entityType: "itemInstance", entityId: "i1" },
+          { ...base, entityType: "itemInstance", entityId: "i2", change: "created" },
+        ],
+      },
+      logs.logger,
+    );
+    logAction(
+      { action: "history.revert", actionId: "a4", actorId: "u1", events: [{ ...base, entityType: "campaign", entityId: "c1", change: "reverted", fields: ["name"] }] },
+      logs.logger,
+    );
 
-    const [on, off, outside] = logs.find("change");
-
-    expect(on?.entities).toEqual([
-      expect.objectContaining({ fields: ["role"], values: { role: "EDITOR" } }),
-    ]);
-    expect(off?.entities).toEqual([expect.not.objectContaining({ values: expect.anything() })]);
-    expect(outside?.entities).toEqual([expect.not.objectContaining({ values: expect.anything() })]);
-    expect(JSON.stringify(on)).not.toContain("changeValues");
+    expect(logs.find("note.created")[0]).toMatchObject({ actor: "system", note: { id: "n1", version: 1 } });
+    expect(logs.find("note.created")[0]?.note).not.toHaveProperty("fields");
+    expect(logs.find("itemInstance.split")[0]).toMatchObject({ itemInstance: { id: "i1", ids: ["i1", "i2"] } });
+    expect(logs.find("history.reverted")[0]).toMatchObject({ actor: { id: "u1" }, campaign: { id: "c1", fields: ["name"] } });
   });
 
-  it("names the reason of a public action", () => {
+  it("writes nothing for an action that changed nothing, and refuses an action the catalog doesn't know", () => {
     const logs = captureLogs();
 
-    auditLog(logs.logger, {
-      action: "auth.register",
-      entities: [{ entityType: "user", entityId: "u2" }],
-      public: "registration",
-    });
+    logAction({ action: "note.update", actionId: "a5", actorId: "u1", events: [] }, logs.logger);
+    expect(logs.lines()).toEqual([]);
 
-    expect(logs.find("change")[0]).toMatchObject({ public: "registration" });
+    expect(() => logAction({ action: "note.teleport", actionId: "a6", actorId: "u1", events: [base] }, logs.logger)).toThrow(
+      UnknownActionError,
+    );
   });
 });

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 /**
- * Inviting to the campaign (child route of the invitations list, in the editor drawer): by email
+ * Inviting to the campaign (child route of the invitations list or of the campaign overview, in
+ * the editor drawer, returning to that page): by email
  * address or by user tag (checked against the accounts first), the role and how long the link
  * stays valid. The backend emails the link; afterwards the list shows the new invitation.
  */
 import { useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref, watch } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import FormField from "@/components/base/FormField.vue";
@@ -18,6 +19,7 @@ import EditorDrawer from "@/components/editor/EditorDrawer.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey, isApiError } from "@/core/api/errors";
 import { isEmail } from "@/core/auth/accountRules";
+import { useMe } from "@/core/auth/session";
 import { roleMessageKey, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 
@@ -30,8 +32,21 @@ const { t } = useAppI18n();
 const router = useRouter();
 const queryClient = useQueryClient();
 const { campaign, campaignId, segment } = useCurrentCampaign();
+const me = useMe();
 
-const list = computed(() => ({ name: "campaign-invitations", params: { campaign: segment.value ?? "" } }));
+/** The own address or user tag: nobody invites themselves (the backend refuses it too). */
+const isOwnEmail = (value: string) => value.trim().toLowerCase() === me.data.value?.email.toLowerCase();
+const isOwnTag = (value: string) => value.trim().toLowerCase() === me.data.value?.userTag.toLowerCase();
+const isSelfError = (error: unknown) =>
+  isApiError(error) && error.status === 400 && (error.details as { reason?: unknown } | undefined)?.reason === "self";
+
+// The drawer lies over the page it was opened from (its parent route: the invitations list or the
+// campaign overview) and returns there.
+const route = useRoute();
+const list = computed(() => ({
+  name: route.matched.at(-2)?.name ?? "campaign-invitations",
+  params: { campaign: segment.value ?? "" },
+}));
 const section = ref("invitation");
 const sections = computed(() => [
   {
@@ -74,20 +89,32 @@ async function check(): Promise<void> {
     errors.userTag = t("campaign-invitations.invite.validation.userTag");
     return;
   }
+  if (isOwnTag(userTag)) {
+    errors.userTag = t("campaign-invitations.invite.validation.self");
+    return;
+  }
   checking.value = true;
   try {
     found.value = (await lookupUserTag(campaignId.value, userTag)).displayName;
   } catch (error) {
-    errors.userTag =
-      isApiError(error) && error.status === 404 ? t("campaign-invitations.invite.notFound") : t(errorMessageKey(error));
+    if (isSelfError(error)) errors.userTag = t("campaign-invitations.invite.validation.self");
+    else errors.userTag = isApiError(error) && error.status === 404 ? t("campaign-invitations.invite.notFound") : t(errorMessageKey(error));
   } finally {
     checking.value = false;
   }
 }
 
 function validate(): boolean {
-  errors.email = form.mode === "email" && !isEmail(form.email) ? t("campaign-invitations.invite.validation.email") : "";
-  errors.userTag = form.mode === "tag" && !form.userTag.trim() ? t("campaign-invitations.invite.validation.userTag") : "";
+  errors.email = "";
+  errors.userTag = "";
+  if (form.mode === "email") {
+    if (!isEmail(form.email.trim())) errors.email = t("campaign-invitations.invite.validation.email");
+    else if (isOwnEmail(form.email)) errors.email = t("campaign-invitations.invite.validation.self");
+  } else if (!form.userTag.trim()) {
+    errors.userTag = t("campaign-invitations.invite.validation.userTag");
+  } else if (isOwnTag(form.userTag)) {
+    errors.userTag = t("campaign-invitations.invite.validation.self");
+  }
   return !errors.email && !errors.userTag;
 }
 
@@ -101,7 +128,10 @@ async function save(): Promise<void> {
     await queryClient.invalidateQueries({ queryKey: invitationsQuery(campaignId.value).queryKey });
     await router.push(list.value);
   } catch (error) {
-    if (isApiError(error) && error.status === 404 && form.mode === "tag") errors.userTag = t("campaign-invitations.invite.notFound");
+    if (isSelfError(error)) {
+      if (form.mode === "email") errors.email = t("campaign-invitations.invite.validation.self");
+      else errors.userTag = t("campaign-invitations.invite.validation.self");
+    } else if (isApiError(error) && error.status === 404 && form.mode === "tag") errors.userTag = t("campaign-invitations.invite.notFound");
     else failure.value = isApiError(error) && error.status === 409 ? t("campaign-invitations.invite.conflict") : t(errorMessageKey(error));
   } finally {
     busy.value = false;
@@ -185,7 +215,7 @@ async function save(): Promise<void> {
         </div>
         <p
           v-if="found"
-          class="flex items-center gap-1.5 text-[14px] text-ok"
+          class="flex items-center gap-1.5 text-[0.875rem] text-ok"
           role="status"
         >
           <Icon

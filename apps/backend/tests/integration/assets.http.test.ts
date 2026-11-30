@@ -448,7 +448,8 @@ describe("assets HTTP routes", () => {
       expect(archived.statusCode).toBe(200);
       expect(archived.json()).toMatchObject({ status: "ARCHIVED", version: 2, updatedBy: ID.gm });
 
-      expect((await restore(ID.campaignSpell, PLAYER, 2)).statusCode).toBe(403);
+      // Archived, so the player no longer reads it: refused like a missing asset.
+      expect((await restore(ID.campaignSpell, PLAYER, 2)).statusCode).toBe(404);
       expect((await restore(ID.systemArchived, GM, 1)).statusCode).toBe(403);
       // From before the archiving: a merge would keep it archived, so it is a conflict.
       expect((await restore(ID.campaignSpell, GM, 1)).statusCode).toBe(412);

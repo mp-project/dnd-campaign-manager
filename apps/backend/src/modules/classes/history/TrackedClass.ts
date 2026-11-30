@@ -1,3 +1,5 @@
+import { ACTION_EVENTS } from "#core/log/catalog/index";
+import { actionNames } from "#core/log/events/index";
 import type { AppDatabase } from "#core/db/pool";
 import { ValidationError } from "#core/error/http/index";
 import { campaignHistoryAccess } from "#core/history/campaignHistoryAccess";
@@ -18,12 +20,7 @@ import type { ClassRow } from "#src/modules/classes/domain/repository/ClassesRep
 
 export const CLASS_ENTITY_TYPE = "class";
 
-export const CLASS_ACTIONS = {
-  create: "class.create",
-  update: "class.update",
-  delete: "class.delete",
-  restore: "class.restore",
-} as const;
+export const CLASS_ACTIONS = actionNames(ACTION_EVENTS.class);
 
 /** Actions that also change the asset; GMs may undo them there as well. */
 export const CLASS_ASSET_ACTIONS: readonly string[] = [

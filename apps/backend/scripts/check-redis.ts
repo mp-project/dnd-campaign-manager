@@ -4,7 +4,7 @@ import { createScriptLogger } from "#core/log/scriptLogger";
 import { closeRedisClient, createRedisClient } from "#core/redis/client";
 import { checkRedisConnection } from "#core/redis/connectionCheck";
 
-const logger = createScriptLogger("redis-check");
+const logger = createScriptLogger();
 
 /** Checks the Redis of the current environment (`REDIS_URL`), like the server would use it. */
 async function runCheck(): Promise<void> {

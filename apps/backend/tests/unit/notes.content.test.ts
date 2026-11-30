@@ -30,7 +30,7 @@ describe("note content", () => {
     expect(html).not.toMatch(/<(a|img)\b/);
   });
 
-  it("renders Markdown with safe links and allowed images", () => {
+  it("renders Markdown with marked external links and pictures as links", () => {
     const html = renderSafeMarkdown(
       "MARKDOWN",
       "# Title\n\n**bold** [site](https://example.test) ![map](https://example.test/map.png)",
@@ -39,14 +39,47 @@ describe("note content", () => {
     expect(html).toContain("<h1>Title</h1>");
     expect(html).toContain("<strong>bold</strong>");
     expect(html).toContain(
-      '<a href="https://example.test" rel="noopener noreferrer nofollow" target="_blank">site</a>',
+      '<a href="https://example.test" rel="noopener noreferrer nofollow ugc" target="_blank" data-external="">site</a>',
     );
-    expect(html).toContain('<img src="https://example.test/map.png" alt="map">');
+    // No picture loads from another server; it becomes a link to it.
+    expect(html).not.toContain("<img");
+    expect(html).toContain(
+      '<a href="https://example.test/map.png" rel="noopener noreferrer nofollow ugc" target="_blank" data-external="">map</a>',
+    );
+  });
+
+  it("keeps app paths as plain links and mail and other schemes as text", () => {
+    const html = renderSafeMarkdown(
+      "MARKDOWN",
+      "[notes](/k/abc/notizen) [top](#top) [mail](mailto:gm@example.test) [ftp](ftp://example.test) [proto](//evil.test) ![inline](data:image/png;base64,AAAA)",
+    );
+
+    expect(html).toContain('<a href="/k/abc/notizen">notes</a>');
+    expect(html).toContain('<a href="#top">top</a>');
+    expect(html).not.toMatch(/href="(mailto:|ftp:|\/\/evil|data:)/);
+    expect(html).not.toContain("<img");
   });
 
   it("renders plain text as escaped paragraphs", () => {
     expect(renderSafeMarkdown("PLAIN_TEXT", "a < b\nnext\n\n<script>x</script>")).toBe(
       "<p>a &lt; b<br>\nnext</p>\n<p>&lt;script&gt;x&lt;/script&gt;</p>\n",
+    );
+  });
+
+  it("marks mentions for the client and leaves broken ones as text", () => {
+    const html = renderSafeMarkdown(
+      "MARKDOWN",
+      'Ask @[Captain <Rovan>](note:3f1c) about **it**. @[broken](x) @[x"y](note:a b) mail@example.com',
+    );
+
+    expect(html).toContain(
+      '<span class="mention" data-mention-type="note" data-mention-id="3f1c">Captain &lt;Rovan&gt;</span>',
+    );
+    expect(html).not.toContain('data-mention-id="x"');
+    expect(html).not.toContain("<script");
+    expect(html.match(/class="mention"/g)).toHaveLength(1);
+    expect(renderSafeMarkdown("PLAIN_TEXT", "a @[Rovan](note:abc) & @ b")).toBe(
+      '<p>a <span class="mention" data-mention-type="note" data-mention-id="abc">Rovan</span> &amp; @ b</p>\n',
     );
   });
 
@@ -63,7 +96,7 @@ describe("note content", () => {
   });
 
   it("accepts any text up to the limit and only what the client may set", () => {
-    const valid = { name: "Letter", noteType: "HANDOUT", content: "Hello" };
+    const valid = { name: "Letter", category: "HANDOUT", content: "Hello" };
 
     expect(CreateNoteSchema.parse(valid)).toMatchObject({
       contentFormat: "MARKDOWN",

@@ -7,7 +7,7 @@
     "title": "Dashboard",
     "subtitle": "Deine Kampagnen und nächsten Abenteuer im Blick.",
     "mobileSubtitle": "Deine Abenteuer im Blick.",
-    "breadcrumb": "Dein Konto",
+    "breadcrumb": "Meine Inhalte",
     "search": "Kampagnen durchsuchen …",
     "filter": "Kampagnen filtern",
     "filterAll": "Alle",
@@ -19,11 +19,16 @@
     "resetSearch": "Suche zurücksetzen",
     "welcomeTitle": "Willkommen bei Questaria",
     "welcomeText": "Du bist noch in keiner Kampagne. Lege deine erste an oder warte auf eine Einladung deiner Spielleitung.",
-    "error": "Deine Kampagnen konnten nicht geladen werden."
+    "error": "Deine Kampagnen konnten nicht geladen werden.",
+    "matchedGameMaster": "Gefunden über die Spielleitung {name}",
+    "matchedMember": "Gefunden über {name}",
+    "searchLabel": "Kampagne, Spieler oder Spielleitung suchen",
+    "count": "{count} Kampagne | {count} Kampagnen"
   },
   "card": {
     "open": "Öffnen",
-    "openLabel": "{name} öffnen"
+    "openLabel": "{name} öffnen",
+    "members": "{count} Mitglied | {count} Mitglieder"
   },
   "create": {
     "action": "Kampagne erstellen",
@@ -51,6 +56,39 @@
     "state": "Kampagnenstand",
     "gameDay": "Spieltag",
     "longRests": "Lange Rasten",
-    "createdAt": "Angelegt am {date}"
+    "createdAt": "Angelegt am {date}",
+    "invite": "Spieler einladen",
+    "edit": {
+      "name": "Name ändern",
+      "nameLabel": "Name der Kampagne",
+      "status": "Spielstand ändern",
+      "statusLabel": "Spielstand",
+      "addDescription": "Noch keine Beschreibung.",
+      "descriptionPlaceholder": "Worum geht es in der Kampagne? Schauplatz, Ton, worauf sich die Gruppe einlässt."
+    }
+  },
+  "archived": {
+    "title": "Eine archivierte Kampagne | Eine archivierte Kampagne | {count} archivierte Kampagnen",
+    "since": "Archiviert am {date}",
+    "restore": "Wiederherstellen"
+  },
+  "purge": {
+    "short": "Endgültig löschen",
+    "action": "Endgültig löschen",
+    "confirmTitle": "Kampagne endgültig löschen?",
+    "warning": "„{campaign}“ wird mit allen Inhalten, Dateien, Mitgliedschaften, Einladungen und dem Verlauf gelöscht. Alle Mitglieder verlieren sofort den Zugang und werden per Brief benachrichtigt. Das lässt sich nicht rückgängig machen.",
+    "typeName": "Gib zur Bestätigung den Namen der Kampagne ein: {campaign}",
+    "renamed": "Die Kampagne wurde inzwischen umbenannt. Gib bitte den aktuellen Namen ein."
+  },
+  "search": {
+    "create": "Kampagne erstellen",
+    "createKeywords": "neu anlegen Runde"
+  },
+  "table": {
+    "name": "Kampagne",
+    "role": "Deine Rolle",
+    "ruleset": "Regelwerk",
+    "status": "Spielstand",
+    "members": "Mitglieder"
   }
 }

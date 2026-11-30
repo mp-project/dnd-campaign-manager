@@ -1,3 +1,4 @@
+import "#test/helpers/testActions";
 import { eq } from "drizzle-orm";
 
 import type { AppModule } from "#core/app/moduleSystem";

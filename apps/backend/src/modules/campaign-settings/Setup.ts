@@ -1,0 +1,60 @@
+import type { FastifyInstance } from "fastify";
+
+import type { AppContainer } from "#core/app/container";
+import type { AppModule } from "#core/app/moduleSystem";
+import { CampaignSettingsRepository } from "#src/modules/campaign-settings/domain/repository/CampaignSettingsRepository";
+import { PublishSettingsChangesHandler } from "#src/modules/campaign-settings/events/PublishSettingsChangesHandler";
+import { GetCampaignSettingsController } from "#src/modules/campaign-settings/http/controller/GetCampaignSettingsController";
+import { UpdatePlayerRightsController } from "#src/modules/campaign-settings/http/controller/UpdatePlayerRightsController";
+import { UpdateTableRulesController } from "#src/modules/campaign-settings/http/controller/UpdateTableRulesController";
+import { registerCampaignSettingsRoutes } from "#src/modules/campaign-settings/http/routes/v1/CampaignSettingsRoutes";
+import { campaignSettingsPermissionDefinitions } from "#src/modules/campaign-settings/permissions/CampaignSettingsPermissions";
+import { CampaignSettingsService } from "#src/modules/campaign-settings/service/CampaignSettingsService";
+import { GetCampaignSettingsUseCase } from "#src/modules/campaign-settings/useCase/GetCampaignSettingsUseCase";
+import { UpdatePlayerRightsUseCase } from "#src/modules/campaign-settings/useCase/UpdatePlayerRightsUseCase";
+import { UpdateTableRulesUseCase } from "#src/modules/campaign-settings/useCase/UpdateTableRulesUseCase";
+import { CAMPAIGNS_MODULE_DEPENDENCIES, type CampaignsModuleDependencies } from "#src/modules/campaigns/index";
+
+export const CAMPAIGN_SETTINGS_MODULE_DEPENDENCIES = "campaign-settings.module.dependencies";
+
+/** For modules whose behaviour follows a setting (sections come with them). */
+export type CampaignSettingsModuleDependencies = {
+  service: CampaignSettingsService;
+};
+
+async function registerCampaignSettingsModule(app: FastifyInstance, container: AppContainer): Promise<void> {
+  container.ports.permissionService?.registerDefinitions(
+    "campaign-settings",
+    campaignSettingsPermissionDefinitions,
+  );
+
+  const history = container.ports.history;
+
+  if (!history) {
+    throw new Error("History port is missing");
+  }
+
+  const service = new CampaignSettingsService(
+    container.db,
+    new CampaignSettingsRepository(),
+    container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES),
+  );
+
+  history.register(service.trackedSettings);
+  container.ports.eventBus.register(new PublishSettingsChangesHandler(container.ports.realtime));
+  container.dependencies.set<CampaignSettingsModuleDependencies>(CAMPAIGN_SETTINGS_MODULE_DEPENDENCIES, { service });
+
+  app.register(async (settingsApp) => {
+    registerCampaignSettingsRoutes(settingsApp, {
+      getCampaignSettingsController: new GetCampaignSettingsController(new GetCampaignSettingsUseCase(service)),
+      updateTableRulesController: new UpdateTableRulesController(new UpdateTableRulesUseCase(history, service)),
+      updatePlayerRightsController: new UpdatePlayerRightsController(new UpdatePlayerRightsUseCase(history, service)),
+    });
+  });
+}
+
+export const campaignSettingsModule: AppModule = {
+  name: "campaign-settings",
+  dependencies: ["system", "auth", "history", "campaigns"],
+  register: registerCampaignSettingsModule,
+};

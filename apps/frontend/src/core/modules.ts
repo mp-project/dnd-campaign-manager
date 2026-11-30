@@ -1,9 +1,12 @@
 import type { Locale } from "@dnd/i18n";
+import type { Component } from "vue";
 import type { RouteRecordRaw } from "vue-router";
 
 import type { IconName } from "@/components/base/iconNames";
 import type { MessageKey } from "@/core/i18n/keys";
+import type { LetterKind } from "@/core/letters";
 import type { RealtimeHandler } from "@/core/realtime/handlers";
+import type { SearchAssetType } from "@/core/search/useSearch";
 
 /**
  * Where a route lives, which decides its shell and URL prefix:
@@ -49,7 +52,60 @@ export type FrontendModule = {
   nav?: NavItem[];
   /** What the module loads again when the realtime channel says one of its resources changed. */
   realtime?: RealtimeHandler[];
+  /**
+   * Parts the module adds to the shells of the signed-in areas (AppShell and PlayerShell):
+   * `header` sits in the top bars before the account menu, `surface` lies over the work surface
+   * (its own layer, absolutely placed, so it moves no content).
+   */
+  shell?: Partial<Record<ShellSlot, Component>>;
+  /** Kinds of letters (in-app notifications) the module sends; see `@/core/letters`. */
+  letters?: LetterKind[];
+  /**
+   * Pages and actions the general search offers besides the navigation entries (tabs of a page,
+   * "Kampagne erstellen" …). Shown only where their area fits and the viewer has `permission`.
+   */
+  search?: SearchEntry[];
+  /**
+   * Kinds of campaign content the general search finds once their pages exist: the palette asks
+   * the campaign search for these asset types and opens a hit through the route of the view.
+   */
+  content?: SearchContentKind[];
 };
+
+/** A kind of content of the general search (`FrontendModule.content`). */
+export type SearchContentKind = {
+  /** Unique; names the section of pickers ("lore"). */
+  id: string;
+  assetType: SearchAssetType;
+  /** A group of the type (`facet` of the search, e.g. the notes' category `LORE`); without it the kind takes the rest of the type. */
+  facet?: string;
+  label: MessageKey;
+  icon: IconName;
+  /**
+   * Route names by view, each taking the campaign and the hit's asset (`asset`, a ref segment)
+   * as parameters; the view without a route doesn't find the kind.
+   */
+  routes: Partial<Record<"campaign" | "player", string>>;
+};
+
+/** A page or action of the general search (`FrontendModule.search`). */
+export type SearchEntry = {
+  id: string;
+  kind: "page" | "action";
+  label: MessageKey;
+  /** Further words that find it (translated), e.g. "Passwort" for the sign-in tab. */
+  keywords?: MessageKey;
+  icon: IconName;
+  /** Route name; campaign and player routes get the current campaign as parameter. */
+  route: string;
+  query?: Record<string, string>;
+  /** `account` everywhere, `campaign`/`player` only with a current campaign in that view. */
+  area: "account" | "campaign" | "player";
+  /** Account entries check global permissions, campaign entries the campaign's. */
+  permission?: string;
+};
+
+export type ShellSlot = "header" | "surface";
 
 export function defineFrontendModule(module: FrontendModule): FrontendModule {
   return module;

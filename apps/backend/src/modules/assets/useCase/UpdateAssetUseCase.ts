@@ -1,3 +1,4 @@
+import type { AppDatabase } from "#core/db/pool";
 import { authorized, type Authorization } from "#core/history/authorization";
 import { MutationUseCase } from "#core/history/MutationUseCase";
 import type { ActionScope, HistoryPort } from "#core/history/types";
@@ -25,8 +26,13 @@ export class UpdateAssetUseCase extends MutationUseCase<UpdateAssetInput, Respon
     super(history);
   }
 
-  protected async authorize(context: RequestContext): Promise<Authorization> {
+  protected async authorize(
+    context: RequestContext,
+    input: UpdateAssetInput,
+    db: AppDatabase,
+  ): Promise<Authorization> {
     this.assetsService.assertCanManage(context);
+    await this.assetsService.assertNotPrivateToOther(context.actorId, input.assetId, db);
 
     return authorized();
   }

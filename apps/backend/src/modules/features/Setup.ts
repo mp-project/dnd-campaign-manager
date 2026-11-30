@@ -43,6 +43,7 @@ import { ResolveFeatureUseCase } from "#src/modules/features/useCase/ResolveFeat
 import { RestoreFeatureUseCase } from "#src/modules/features/useCase/RestoreFeatureUseCase";
 import { UpdateFeatureUseCase } from "#src/modules/features/useCase/UpdateFeatureUseCase";
 import { ValidateFeatureUseCase } from "#src/modules/features/useCase/ValidateFeatureUseCase";
+import { purgeCampaignFeatures } from "#src/modules/features/purge/purgeCampaignFeatures";
 
 export const FEATURES_MODULE_DEPENDENCIES = "features.module.dependencies";
 
@@ -122,6 +123,8 @@ async function registerFeaturesModule(
   });
 
   const listing = new FeatureListing(service, assetsService);
+
+  campaigns.purge.register({ module: "features", purge: purgeCampaignFeatures });
 
   app.register(async (featuresApp) => {
     registerFeaturesRoutes(featuresApp, {

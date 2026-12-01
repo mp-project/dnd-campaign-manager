@@ -1,8 +1,13 @@
+import { useQuery } from "@tanstack/vue-query";
 import { computed, type InjectionKey, type MaybeRefOrGetter, type Ref, ref, toValue, watch } from "vue";
 
 import type { IconName } from "@/components/base/iconNames";
+import { api, unwrap } from "@/core/api/client";
+import { cachePolicy } from "@/core/api/cachePolicy";
+import { campaignKey } from "@/core/api/queryClient";
+import { meQuery } from "@/core/auth/session";
+import { readRecentMentions, type StoredMention, writeRecentMentions } from "@/core/content/recentMentions";
 import { useAppI18n } from "@/core/i18n";
-import { logger } from "@/core/log";
 import { kindOfHit, useSearchContentKinds } from "@/core/search/entries";
 import { foldText } from "@/core/search/settledTerm";
 import { useSearch } from "@/core/search/useSearch";
@@ -45,19 +50,6 @@ export const MENTION_SOURCE: InjectionKey<MentionSource | null> = Symbol("mentio
 const RECENT_MAX = 6;
 const MEMBERS_MAX = 8;
 const RESULTS_MAX = 20;
-const recentKey = (campaignId: string) => `questaria.mentions.recent.${campaignId}`;
-
-function readRecent(campaignId: string | null): MentionItem[] {
-  if (!campaignId) return [];
-  try {
-    const stored: unknown = JSON.parse(localStorage.getItem(recentKey(campaignId)) ?? "[]");
-    return Array.isArray(stored) ? (stored as MentionItem[]).slice(0, RECENT_MAX) : [];
-  } catch (error) {
-    // A broken entry (another version, a full storage) only loses the list.
-    logger.warn("Recent mentions could not be read", { error });
-    return [];
-  }
-}
 
 /**
  * The mentions a member can make in a campaign, for the picker that opens at `@`: what they used
@@ -76,11 +68,17 @@ export function useMentionSource(options: {
   const kinds = useSearchContentKinds();
   const term = ref("");
   const section = ref("all");
-  const recentItems = ref<MentionItem[]>(readRecent(toValue(options.campaignId)));
+  // Only reads the profile the app loaded; never asks for it.
+  const me = useQuery({ ...meQuery, enabled: false });
+  const accountId = computed(() => me.data.value?.id ?? null);
+  const stored = ref<StoredMention[]>([]);
+  // Picked on this page: shown at once, before the lookup below answers.
+  const picked = new Map<string, MentionItem>();
 
   watch(
-    () => toValue(options.campaignId),
-    (campaignId) => (recentItems.value = readRecent(campaignId)),
+    [accountId, () => toValue(options.campaignId)],
+    ([account, campaignId]) => (stored.value = readRecentMentions(account, campaignId, RECENT_MAX)),
+    { immediate: true },
   );
 
   const preferred = computed(() => toValue(options.prefer));
@@ -153,18 +151,52 @@ export function useMentionSource(options: {
     return [...content, ...(term.value.trim() ? memberItems.value : [])];
   });
 
-  const recent = computed(() => recentItems.value.filter((item) => fits(item.name)));
+  const recentContentIds = computed(() => stored.value.filter((entry) => entry.type !== "user").map((entry) => entry.id));
+  const lookup = useQuery(
+    computed(() => {
+      const campaignId = toValue(options.campaignId) ?? "";
+      const ids = recentContentIds.value;
+      return {
+        queryKey: campaignKey(campaignId, "mentions", "recent", ids.join(",")),
+        queryFn: () =>
+          unwrap(api.POST("/api/v1/campaigns/{campaignId}/assets/lookup", { params: { path: { campaignId } }, body: { ids } })),
+        enabled: Boolean(campaignId) && ids.length > 0,
+        ...cachePolicy("content"),
+      };
+    }),
+  );
+
+  /** A stored reference as the viewer may see it now; null for what they can't (any longer). */
+  function resolveRecent(entry: StoredMention): MentionItem | null {
+    if (entry.type === "user") {
+      const member = toValue(options.members).find((candidate) => candidate.userId === entry.id);
+      return member
+        ? { id: member.userId, type: "user", name: member.displayName, detail: member.detail ?? t("common.mention.member"), icon: "ui-user", section: "members" }
+        : null;
+    }
+    const asset = lookup.data.value?.items.find((item) => item.id === entry.id);
+    if (!asset) return lookup.data.value ? null : (picked.get(entry.id) ?? null);
+    const kind = kindOfHit(kinds, asset);
+    if (!kind) return null;
+    return {
+      id: asset.id,
+      type: asset.assetType.toLowerCase(),
+      name: asset.name,
+      detail: t(kind.label),
+      icon: kind.icon,
+      summary: asset.summary,
+      section: kind.id,
+    };
+  }
+
+  const recent = computed(() =>
+    stored.value.flatMap((entry) => resolveRecent(entry) ?? []).filter((item) => fits(item.name)),
+  );
 
   function remember(item: MentionItem): void {
-    const campaignId = toValue(options.campaignId);
-    recentItems.value = [item, ...recentItems.value.filter((entry) => entry.id !== item.id)].slice(0, RECENT_MAX);
-    if (!campaignId) return;
-    try {
-      localStorage.setItem(recentKey(campaignId), JSON.stringify(recentItems.value));
-    } catch (error) {
-      // Without storage the list lasts for this page only.
-      logger.warn("Recent mentions could not be stored", { error });
-    }
+    picked.set(item.id, item);
+    stored.value = [{ id: item.id, type: item.type }, ...stored.value.filter((entry) => entry.id !== item.id)].slice(0, RECENT_MAX);
+    writeRecentMentions(accountId.value, toValue(options.campaignId), stored.value);
   }
 
   const select = (id: string) => {

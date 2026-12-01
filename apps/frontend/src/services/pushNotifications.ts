@@ -1,59 +1,49 @@
-// Pusher Beams web push for the signed-in account ("Authenticated Users"). The SDK comes from the
-// CDN script tag in index.html, the service worker from public/service-worker.js (served at
-// /service-worker.js). The backend sends to the account's id; this browser links its device to
-// the account with a token from the API, so nobody else can subscribe to the account's messages.
+// Pusher Beams web push for the signed-in account ("Authenticated Users"). The SDK
+// (`@pusher/push-notifications-web`) is a chunk of its own, loaded only when a signed-in browser
+// links its device or the person switches push on: public pages and visitors never contact Pusher.
+// The service worker comes from public/service-worker.js (served at /service-worker.js). The
+// backend sends to the account's id; this browser links its device to the account with a token
+// from the API, so nobody else can subscribe to the account's messages.
 
 import { api, unwrap } from "@/core/api/client";
-import { logger } from "@/core/log/logger";
 import { reportError } from "@/core/log/reportError";
 
-interface BeamsClient {
-  start(): Promise<BeamsClient>;
-  stop(): Promise<void>;
-  clearAllState(): Promise<void>;
-  getUserId(): Promise<string | null>;
-  setUserId(
-    userId: string,
-    tokenProvider: { fetchToken(userId: string): Promise<{ token: string }> },
-  ): Promise<void>;
-}
-
-declare global {
-  interface Window {
-    PusherPushNotifications?: {
-      Client: new (options: { instanceId: string }) => BeamsClient;
-    };
-  }
-}
+type BeamsClient = import("@pusher/push-notifications-web").Client;
 
 /** Asks the API for a token of the signed-in account; Beams calls it while linking. */
 const tokenProvider = {
   fetchToken: () => unwrap(api.GET("/api/v1/me/notifications/push-token")),
 };
 
-let client: BeamsClient | null = null;
+const instanceId = import.meta.env.VITE_PUSHER_BEAMS_INSTANCE_ID as string | undefined;
 
-/** The Beams client when push can work in this browser at all; logs once why not. */
-function beamsClient(): BeamsClient | null {
-  if (client) return client;
-
-  const instanceId = import.meta.env.VITE_PUSHER_BEAMS_INSTANCE_ID as string | undefined;
-  const sdk = window.PusherPushNotifications;
-
+/** Whether push can work in this browser at all, without loading the SDK. */
+function pushSupported(): boolean {
   // Beams is optional: without an instance id the app runs without push notifications.
-  if (!instanceId) {
-    return null;
-  }
-  if (!sdk) {
-    logger.warn("Pusher Beams: SDK script not loaded");
-    return null;
-  }
-  if (!("serviceWorker" in navigator) || !window.isSecureContext || !("Notification" in window)) {
-    logger.info("Pusher Beams: push needs service workers and notifications in a secure context");
-    return null;
-  }
+  return (
+    Boolean(instanceId) &&
+    "serviceWorker" in navigator &&
+    window.isSecureContext &&
+    "Notification" in window
+  );
+}
 
-  client = new sdk.Client({ instanceId });
+let client: Promise<BeamsClient | null> | null = null;
+
+/** The Beams client, loading the SDK on first use; null where push can't work. */
+function beamsClient(): Promise<BeamsClient | null> {
+  if (!instanceId || !pushSupported()) return Promise.resolve(null);
+
+  client ??= import("@pusher/push-notifications-web").then(
+    (sdk) => new sdk.Client({ instanceId }),
+    (error: unknown) => {
+      // A failed chunk load (offline, new deployment) leaves push off; the next try loads again.
+      client = null;
+      reportError(error, { source: "push" });
+      return null;
+    },
+  );
+
   return client;
 }
 
@@ -85,7 +75,7 @@ function rememberOffHere(off: boolean): void {
 export type PushState = "unsupported" | "denied" | "off" | "on";
 
 export function pushState(): PushState {
-  if (!beamsClient()) return "unsupported";
+  if (!pushSupported()) return "unsupported";
   if (Notification.permission === "denied") return "denied";
   return Notification.permission === "granted" && !offHere() ? "on" : "off";
 }
@@ -96,10 +86,10 @@ export function pushState(): PushState {
  * A device linked to another account (a shared browser) is cleared first.
  */
 export async function linkPushDevice(userId: string): Promise<void> {
-  const beams = beamsClient();
-  if (!beams || Notification.permission !== "granted" || offHere()) return;
+  if (!pushSupported() || Notification.permission !== "granted" || offHere()) return;
 
-  await link(beams, userId);
+  const beams = await beamsClient();
+  if (beams) await link(beams, userId);
 }
 
 /**
@@ -107,10 +97,15 @@ export async function linkPushDevice(userId: string): Promise<void> {
  * or the browser said no.
  */
 export async function enablePush(userId: string): Promise<boolean> {
-  const beams = beamsClient();
-  if (!beams) return false;
+  if (!pushSupported()) return false;
 
   rememberOffHere(false);
+  // Asked before the SDK loads: browsers only show the prompt while the click is still fresh.
+  if ((await Notification.requestPermission()) !== "granted") return false;
+
+  const beams = await beamsClient();
+  if (!beams) return false;
+
   await link(beams, userId);
   return Notification.permission === "granted";
 }
@@ -123,7 +118,8 @@ export async function disablePush(): Promise<void> {
 
 /** Ends push on this device (signing out, or the person switched it off for this browser). */
 export async function unlinkPushDevice(): Promise<void> {
-  const beams = client;
+  // Only a client this page started can be linked; never load the SDK just to find nothing.
+  const beams = await client;
   if (!beams) return;
 
   try {

@@ -29,9 +29,19 @@ const open = inject(MENTION_OPENER, null);
 const root = ref<HTMLElement>();
 const router = useRouter();
 
-const sanitized = computed(() =>
-  props.html ? DOMPurify.sanitize(props.html, { USE_PROFILES: { html: true }, FORBID_TAGS: ["style", "form"] }) : "",
-);
+/**
+ * Second line of defense behind the server's renderer: it never sends pictures (they become links),
+ * styles or forms, and links only to web addresses and the app's own paths; anything else is
+ * dropped here too, so a server regression can't load a tracking pixel or a foreign scheme.
+ */
+const SANITIZE = {
+  USE_PROFILES: { html: true },
+  FORBID_TAGS: ["img", "style", "form"],
+  // http(s), a path of the app (not `//host`, which leaves), or a fragment.
+  ALLOWED_URI_REGEXP: /^(?:https?:\/\/|\/(?!\/)|#)/i,
+};
+
+const sanitized = computed(() => (props.html ? DOMPurify.sanitize(props.html, SANITIZE) : ""));
 
 /** The mention a marked element stands for; the stored name is kept on the element. */
 function refOf(element: HTMLElement): MentionRef | null {
@@ -88,22 +98,26 @@ watchEffect(
   { flush: "post" },
 );
 
-/** Own paths stay in the app, other sites ask first (the server leaves no other kind of link). */
+/**
+ * Own paths stay in the app (a new tab when asked for one), other sites ask first, also on a
+ * middle click; anything else is no link to follow (the server leaves no other kind).
+ */
 function onClick(event: MouseEvent): void {
+  if (event.type === "auxclick" && event.button !== 1) return;
   const link = (event.target as HTMLElement | null)?.closest<HTMLAnchorElement>("a[href]");
   if (!link || event.defaultPrevented) return;
   const href = link.getAttribute("href") ?? "";
   // A path, or an address on our own origin (even when the server marked it as web address).
   const path = inAppPath(href);
   if (path !== null) {
+    const newTab = event.type === "auxclick" || event.ctrlKey || event.metaKey || event.shiftKey;
+    if (newTab) return;
     event.preventDefault();
     void router.push(path);
     return;
   }
-  if (isWebAddress(href)) {
-    event.preventDefault();
-    confirmExternalLink(href);
-  }
+  event.preventDefault();
+  if (isWebAddress(href)) confirmExternalLink(href);
 }
 
 // The card of the mention under the pointer or focus, placed below it.
@@ -163,6 +177,7 @@ onBeforeUnmount(() => {
     @focusout="hideSoon"
     @keydown="onKeydown"
     @click="onClick"
+    @auxclick="onClick"
     v-html="sanitized"
   />
   <!-- eslint-enable vue/no-v-html -->

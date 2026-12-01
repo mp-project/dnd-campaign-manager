@@ -20,6 +20,7 @@ import { router } from "./app/router";
 import { onSessionExpired } from "./core/api/client";
 import { clearSessionCache } from "./core/api/queryClient";
 import { installClerk, onClerkSessionChange } from "./core/auth/clerk";
+import { forgetRecentMentions } from "./core/content/recentMentions";
 import { startConsent } from "./core/consent/consent";
 import { createAppI18n, devLocaleOverride, initialLocale, setLocale } from "./core/i18n";
 import { createAppQueryClient } from "./core/api/queryClient";
@@ -44,9 +45,13 @@ installErrorHandlers(app, router);
 installSentry(queryClient);
 installReducedMotion();
 onSessionExpired(() => handleSessionExpired(router, queryClient));
-// Clerk loads only on the sign-in pages and in the app; a new or ended session clears the cache.
+// Clerk loads only on the sign-in pages and in the app; a new or ended session clears the cache
+// and what the last account left in this browser.
 installClerk(app, router, () => i18n.global.locale.value);
-onClerkSessionChange(() => clearSessionCache(queryClient));
+onClerkSessionChange(() => {
+  clearSessionCache(queryClient);
+  forgetRecentMentions();
+});
 
 installGuards(router, queryClient);
 installAppHead(router);

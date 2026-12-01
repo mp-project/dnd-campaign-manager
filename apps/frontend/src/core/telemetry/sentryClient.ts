@@ -17,7 +17,7 @@ import {
 } from "@sentry/vue";
 
 import type { LogContext, LogEntry } from "@/core/log";
-import { scrubAddress, scrubAddresses } from "@/core/telemetry/addressPrivacy";
+import { scrubAddress, scrubAddresses, scrubText } from "@/core/telemetry/addressPrivacy";
 import { toStringContext } from "@/core/telemetry/stringContext";
 
 type Replay = Awaited<ReturnType<typeof import("@/core/telemetry/sentryReplay").addReplay>>;
@@ -52,14 +52,9 @@ export function scrubSentryEvent<T extends ErrorEvent>(event: T): T {
   if (event.contexts) event.contexts = scrubAddresses(event.contexts);
   if (event.extra) event.extra = scrubAddresses(event.extra);
   for (const value of event.exception?.values ?? []) {
-    if (value.value) value.value = scrubMessage(value.value);
+    if (value.value) value.value = scrubText(value.value);
   }
   return event;
-}
-
-/** Addresses inside a text (an error message naming a URL). */
-function scrubMessage(text: string): string {
-  return text.replace(/(https?:\/\/|\/)[^\s"'<>]*/g, (address) => scrubAddress(address));
 }
 
 export function startSentryClient(settings: SentryClientSettings) {
@@ -75,7 +70,7 @@ export function startSentryClient(settings: SentryClientSettings) {
     beforeBreadcrumb: (breadcrumb) => scrubAddresses(breadcrumb),
     beforeSendLog: (log) => ({
       ...log,
-      message: scrubMessage(String(log.message)),
+      message: scrubText(String(log.message)),
       ...(log.attributes ? { attributes: scrubAddresses(log.attributes) } : {}),
     }),
   });

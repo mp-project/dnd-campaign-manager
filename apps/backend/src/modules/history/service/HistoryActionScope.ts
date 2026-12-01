@@ -27,10 +27,11 @@ import {
   type TrackedTable,
 } from "#core/history/types";
 import { isSysAdminRole } from "#core/permissions/roles";
-import type {
-  ChangeFieldInsert,
-  EntityRef,
-  HistoryRepository,
+import {
+  TRIM_BUFFER,
+  type ChangeFieldInsert,
+  type EntityRef,
+  type HistoryRepository,
 } from "#src/modules/history/domain/repository/HistoryRepository";
 import {
   applyGroups,
@@ -102,6 +103,8 @@ export class HistoryActionScope implements ActionScope {
   readonly touched: TouchedEntity[] = [];
   /** Events of `emit`, published after the commit. */
   readonly domainEvents: DomainEvent[] = [];
+  /** Rows of this action that already have entries (`ensureBaseline`). */
+  private readonly withEntries = new Set<string>();
 
   constructor(
     readonly tx: AppDatabase,
@@ -149,6 +152,7 @@ export class HistoryActionScope implements ActionScope {
     });
 
     await this.saveLists(erased, row.id, listValues);
+    this.withEntries.add(historyKey(erased, row.id));
     this.touch(erased, row, { created: true, fields: Object.keys(values) });
     await this.writeEvent(
       erased,
@@ -166,9 +170,17 @@ export class HistoryActionScope implements ActionScope {
    * version, otherwise the first change could never be undone or compared.
    */
   private async ensureBaseline(entity: TrackedEntity, state: TrackedRow): Promise<void> {
-    const ref: EntityRef = { entityType: entity.type, entityId: state.id };
+    const key = historyKey(entity, state.id);
 
-    if (await this.repository.hasEvents(this.tx, ref)) {
+    // Asked once per row and action: after the first answer (or a create) entries exist.
+    // The row version is no shortcut: direct writes (own profile) raise it without entries.
+    if (this.withEntries.has(key)) {
+      return;
+    }
+
+    this.withEntries.add(key);
+
+    if (await this.repository.hasEvents(this.tx, { entityType: entity.type, entityId: state.id })) {
       return;
     }
 
@@ -603,7 +615,9 @@ export class HistoryActionScope implements ActionScope {
     for (const item of fields) {
       const rule = fieldRuleOf(entity, item.field);
 
-      if (rule && !item.isBaseline) {
+      // One event per entity and version, so a field holds at most `version` entries: below
+      // `limit + TRIM_BUFFER` there is nothing to trim and no need to ask.
+      if (rule && !item.isBaseline && version >= limitOf(entity, rule) + TRIM_BUFFER) {
         await this.repository.deleteOldFieldChanges(
           this.tx,
           { entityType: entity.type, entityId: row.id },
@@ -626,6 +640,10 @@ export class HistoryActionScope implements ActionScope {
       change: changeOf(options),
     });
   }
+}
+
+function historyKey(entity: TrackedEntity, id: string): string {
+  return `${entity.type}:${id}`;
 }
 
 function baselineFields(entity: TrackedEntity, state: TrackedRow): PendingField[] {

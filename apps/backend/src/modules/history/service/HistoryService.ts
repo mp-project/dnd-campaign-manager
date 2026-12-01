@@ -341,22 +341,25 @@ export class HistoryService implements HistoryPort {
 
     const values: Record<string, unknown> = {};
     const incomplete: string[] = [];
+    const readable: string[] = [];
 
     for (const [field, rule] of allFieldRules(entity)) {
       if (
-        !VALUE_KINDS.includes(rule.kind) ||
-        !(await this.canReadField(context, entity, row, field))
+        VALUE_KINDS.includes(rule.kind) &&
+        (await this.canReadField(context, entity, row, field))
       ) {
-        continue;
+        readable.push(field);
       }
+    }
 
-      const state = await this.repository.findValueAt(
-        this.db,
-        { entityType: params.entityType, entityId: params.entityId },
-        field,
-        params.version,
-      );
+    const states = await this.repository.findValuesAt(
+      this.db,
+      { entityType: params.entityType, entityId: params.entityId },
+      readable,
+      params.version,
+    );
 
+    for (const [field, state] of states) {
       if (state.known) {
         values[field] = state.value;
       } else {
@@ -527,6 +530,7 @@ export class HistoryService implements HistoryPort {
     const set: Record<string, unknown> = {};
     const inc: Record<string, number> = {};
     const ref = { entityType: event.entityType, entityId: event.entityId };
+    const restored: string[] = [];
 
     for (const item of fields) {
       if (item.kind === "counter" && item.delta !== null) {
@@ -541,20 +545,21 @@ export class HistoryService implements HistoryPort {
         });
       }
 
-      const previous = await this.repository.findValueAt(
-        tx,
-        ref,
-        item.field,
-        item.entityVersion - 1,
-      );
+      restored.push(item.field);
+    }
 
-      if (!previous.known) {
-        throw new ConflictError("The previous value is no longer available", {
-          fields: [item.field],
-        });
+    // Every field of an event carries the event's version.
+    const previous = await this.repository.findValuesAt(tx, ref, restored, event.entityVersion - 1);
+    const gone = [...previous].filter(([, state]) => !state.known).map(([field]) => field);
+
+    if (gone.length > 0) {
+      throw new ConflictError("The previous value is no longer available", { fields: gone });
+    }
+
+    for (const [field, state] of previous) {
+      if (state.known) {
+        set[field] = fromStoredValue(entity, field, state.value);
       }
-
-      set[item.field] = fromStoredValue(entity, item.field, previous.value);
     }
 
     assertBaseSchema(entity, set);
@@ -625,18 +630,16 @@ export class HistoryService implements HistoryPort {
     const set: Record<string, unknown> = {};
     const incomplete: string[] = [];
 
-    for (const [field] of allFieldRules(entity)) {
-      if (!isRevertibleField(entity, field)) {
-        continue;
-      }
+    const states = await this.repository.findValuesAt(
+      tx,
+      { entityType: params.entityType, entityId: params.entityId },
+      allFieldRules(entity)
+        .map(([field]) => field)
+        .filter((field) => isRevertibleField(entity, field)),
+      params.version,
+    );
 
-      const state = await this.repository.findValueAt(
-        tx,
-        { entityType: params.entityType, entityId: params.entityId },
-        field,
-        params.version,
-      );
-
+    for (const [field, state] of states) {
       if (state.known) {
         set[field] = fromStoredValue(entity, field, state.value);
       } else {

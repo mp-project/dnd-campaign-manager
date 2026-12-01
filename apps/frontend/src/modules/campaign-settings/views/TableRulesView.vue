@@ -3,6 +3,8 @@
 import { useQuery } from "@tanstack/vue-query";
 import { computed } from "vue";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import FormSkeleton from "@/components/page/FormSkeleton.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import PageHeader from "@/components/page/PageHeader.vue";
 import { errorMessageKey } from "@/core/api/errors";
@@ -28,12 +30,18 @@ const breadcrumb = computed(() => [
     :subtitle="t('campaign-settings.tableRules.playerSubtitle')"
     :breadcrumb="breadcrumb"
   />
-  <p
+  <SkeletonSwitch
     v-if="settings.isPending.value"
-    class="meta"
+    loading
   >
-    {{ t("common.states.loading") }}
-  </p>
+    <template #skeleton>
+      <FormSkeleton
+        no-footer
+        textarea
+        :fields="3"
+      />
+    </template>
+  </SkeletonSwitch>
   <InfoNote
     v-else-if="settings.isError.value"
     tone="danger"

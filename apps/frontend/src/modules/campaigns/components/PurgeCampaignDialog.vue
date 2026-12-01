@@ -16,6 +16,7 @@ import { errorMessageKey, isApiError } from "@/core/api/errors";
 import { clearCampaignCache } from "@/core/api/queryClient";
 import { campaignQuery, lastCampaignId, myCampaignsQuery, rememberCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
+import { useToast } from "@/core/ui/toast";
 
 import { purgeCampaign } from "../api";
 import { archivedCampaignsQuery } from "../queries";
@@ -25,6 +26,7 @@ const emit = defineEmits<{ deleted: [campaignId: string] }>();
 const open = defineModel<boolean>({ required: true });
 
 const { t } = useAppI18n();
+const toast = useToast();
 const queryClient = useQueryClient();
 const typed = ref("");
 const busy = ref(false);
@@ -52,6 +54,7 @@ async function confirm(): Promise<void> {
     ]);
     open.value = false;
     emit("deleted", campaign.id);
+    toast.show(t("campaigns.purge.done", { name: campaign.name }));
   } catch (error) {
     if (isApiError(error) && (error.details as { reason?: unknown } | null)?.reason === "confirmName") {
       // Renamed meanwhile (an editor, another tab): load the current name to type.
@@ -117,7 +120,8 @@ async function confirm(): Promise<void> {
         type="submit"
         form="purge-campaign"
         icon="aktion-loeschen"
-        :disabled="!matches || busy"
+        :disabled="!matches"
+        :loading="busy"
       >
         {{ t("campaigns.purge.action") }}
       </BaseButton>

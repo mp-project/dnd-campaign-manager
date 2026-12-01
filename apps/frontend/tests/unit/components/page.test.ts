@@ -95,7 +95,7 @@ describe("pages", () => {
 });
 
 describe("form footer", () => {
-  it("saves as the form's submit button, reports discard, and blocks both while busy", async () => {
+  it("saves as the form's submit button, reports discard, and shows saving in progress", async () => {
     const { wrapper } = await mountWithApp(FormFooter, { props: { saveLabel: "Kampagne speichern" } });
     const [discard, save] = wrapper.findAll("button");
     expect(save!.attributes("type")).toBe("submit");
@@ -104,7 +104,8 @@ describe("form footer", () => {
     expect(wrapper.emitted("discard")).toHaveLength(1);
 
     await wrapper.setProps({ busy: true });
-    expect(wrapper.findAll("button").every((button) => button.attributes("disabled") !== undefined)).toBe(true);
+    expect(discard!.attributes("disabled")).toBeDefined();
+    expect(save!.attributes("aria-busy")).toBe("true");
     wrapper.unmount();
   });
 });

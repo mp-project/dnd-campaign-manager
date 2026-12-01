@@ -37,7 +37,9 @@
     "action": "Kampagne archivieren",
     "confirmTitle": "Kampagne archivieren?",
     "confirmText": "„{campaign}“ verschwindet aus den Listen aller Mitglieder und lässt sich bis zur Wiederherstellung nicht mehr ändern.",
-    "readOnly": "Diese Kampagne ist archiviert und lässt sich nicht ändern. Im Dashboard holst du sie zurück."
+    "readOnly": "Diese Kampagne ist archiviert und lässt sich nicht ändern. Im Dashboard holst du sie zurück.",
+    "done": "„{name}“ ist archiviert.",
+    "restored": "„{name}“ ist wiederhergestellt."
   },
   "danger": {
     "title": "Gefahrenzone",

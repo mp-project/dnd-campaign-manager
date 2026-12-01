@@ -8,6 +8,8 @@
 import { useQueryClient } from "@tanstack/vue-query";
 import { onMounted, ref } from "vue";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import FormSkeleton from "@/components/page/FormSkeleton.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import Icon from "@/components/base/Icon.vue";
 import type { IconName } from "@/components/base/iconNames";
@@ -239,12 +241,14 @@ async function offHere(): Promise<void> {
       @discard="editing.discard()"
     />
   </form>
-  <p
+  <SkeletonSwitch
     v-else-if="me.isPending.value"
-    class="text-ink-2"
+    loading
   >
-    {{ t("common.states.loading") }}
-  </p>
+    <template #skeleton>
+      <FormSkeleton :fields="3" />
+    </template>
+  </SkeletonSwitch>
   <InfoNote
     v-else
     tone="danger"

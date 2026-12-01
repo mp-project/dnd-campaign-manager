@@ -10,6 +10,8 @@ import { useQuery } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import FormSkeleton from "@/components/page/FormSkeleton.vue";
 import EditorDrawer from "@/components/editor/EditorDrawer.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import VersionConflictNote from "@/components/page/VersionConflictNote.vue";
@@ -109,12 +111,19 @@ async function save(): Promise<void> {
     @save="save"
   >
     <template #default="{ section: current }">
-      <p
+      <SkeletonSwitch
         v-if="noteId && loaded.isPending.value"
-        class="meta"
+        loading
       >
-        {{ t("common.states.loading") }}
-      </p>
+        <template #skeleton>
+          <FormSkeleton
+            bare
+            textarea
+            no-footer
+            :fields="4"
+          />
+        </template>
+      </SkeletonSwitch>
       <InfoNote
         v-else-if="noteId && loaded.isError.value"
         tone="danger"

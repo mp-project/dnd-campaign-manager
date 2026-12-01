@@ -8,6 +8,8 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import ListSkeleton from "@/components/data/ListSkeleton.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import PageHeader from "@/components/page/PageHeader.vue";
@@ -71,12 +73,18 @@ async function restore(letter: Letter): Promise<void> {
   />
 
   <section class="card mt-4 p-2 md:p-3">
-    <p
+    <SkeletonSwitch
       v-if="letters.isPending.value"
-      class="p-3 text-ink-2"
+      class="px-3"
+      loading
     >
-      {{ t("common.states.loading") }}
-    </p>
+      <template #skeleton>
+        <ListSkeleton
+          :rows="4"
+          no-chip
+        />
+      </template>
+    </SkeletonSwitch>
     <InfoNote
       v-else-if="letters.isError.value"
       tone="danger"

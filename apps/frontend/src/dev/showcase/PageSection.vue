@@ -13,6 +13,7 @@ import PaginationBar from "@/components/page/PaginationBar.vue";
 import ResultBar from "@/components/page/ResultBar.vue";
 import SectionCard from "@/components/page/SectionCard.vue";
 import SectionIntro from "@/components/page/SectionIntro.vue";
+import EmptyState from "@/components/page/EmptyState.vue";
 
 import ShowcaseComponent from "./ShowcaseComponent.vue";
 import ShowcaseSection from "./ShowcaseSection.vue";
@@ -263,6 +264,40 @@ const takeOver = [
           title="Mitglieder"
           subtitle="Wer in dieser Kampagne spielt und schreibt."
           icon="ui-users"
+        />
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="EmptyState"
+      description="Noch nichts da: Icon, Titel, was zu tun ist, und die passende Aktion; compact für leere Filter"
+    >
+      <ShowcaseVariant
+        label="Leere Liste mit Aktion"
+        wide
+      >
+        <EmptyState
+          class="w-full"
+          icon="nav-notizen"
+          title="Noch keine Notizen"
+          text="Halte fest, was du nicht vergessen willst."
+        >
+          <template #action>
+            <BaseButton icon="aktion-hinzufuegen">
+              Notiz erstellen
+            </BaseButton>
+          </template>
+        </EmptyState>
+      </ShowcaseVariant>
+      <ShowcaseVariant
+        label="compact: Filter ohne Treffer"
+        wide
+      >
+        <EmptyState
+          class="w-full"
+          compact
+          icon="aktion-suchen"
+          text="Keine Notizen für diese Auswahl."
         />
       </ShowcaseVariant>
     </ShowcaseComponent>

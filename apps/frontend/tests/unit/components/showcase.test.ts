@@ -13,6 +13,7 @@ function vueFiles(dir: string): string[] {
 const SHOWN_IN_SHELL = new Set([
   "AppSidebar",
   "AppTopbar",
+  "ConnectionStatus",
   "MobileHeader",
   "MobileNavPanel",
   "ShellNavigation",

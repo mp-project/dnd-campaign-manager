@@ -9,12 +9,14 @@ import { computed } from "vue";
 import { useRoute } from "vue-router";
 
 import Icon from "@/components/base/Icon.vue";
+import Skeleton from "@/components/base/Skeleton.vue";
 import { roleMessageKey } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { useHomePath } from "@/core/i18n/localizedRoutes";
 import { useNavigation } from "@/core/navigation/navigation";
 import { useShellStore } from "@/core/ui/shell";
 
+import ConnectionStatus from "./ConnectionStatus.vue";
 import ShellParts from "./ShellParts.vue";
 import UserMenu from "./UserMenu.vue";
 
@@ -60,6 +62,7 @@ const brandLogo = `${import.meta.env.BASE_URL}assets/brand/questaria-logo-hell.s
         >
       </RouterLink>
       <div class="ml-auto flex items-center gap-1">
+        <ConnectionStatus compact />
         <ShellParts place="header" />
         <UserMenu
           compact
@@ -68,7 +71,18 @@ const brandLogo = `${import.meta.env.BASE_URL}assets/brand/questaria-logo-hell.s
       </div>
     </div>
     <div
-      v-if="campaign"
+      v-if="route.meta.area === 'campaign' && !campaign && nav.campaignLoading.value"
+      class="px-3 pb-2"
+      aria-hidden="true"
+    >
+      <Skeleton
+        shape="chip"
+        tone="navy"
+        width="100%"
+      />
+    </div>
+    <div
+      v-else-if="campaign"
       class="px-3 pb-2"
     >
       <button

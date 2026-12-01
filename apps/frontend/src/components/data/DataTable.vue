@@ -6,13 +6,17 @@
  * - Slots: `cell-<key>` ({ row }) for a desktop cell, `mobile` ({ row }) for a mobile record
  *   (without it, label and value of every column), `actions` ({ row }) at the end of a row,
  *   `empty` when there are no rows.
+ * - `loading`: the rows are on their way; after a moment `skeletonRows` placeholder rows in the
+ *   table's shape (same rule as `SkeletonSwitch`), the header stays.
  * - `rowTo(row)` makes the row clickable as a shortcut; keep a real link in the row (e.g. the
  *   name) for the keyboard. Clicks on buttons, links and fields inside stay theirs.
  */
 import { type RouteLocationRaw, useRouter } from "vue-router";
 
 import Icon from "@/components/base/Icon.vue";
+import Skeleton from "@/components/base/Skeleton.vue";
 import { useAppI18n } from "@/core/i18n";
+import { useSkeletonPhase } from "@/core/ui/skeleton";
 
 export type TableColumn = { key: string; label: string; sortable?: boolean; class?: string; width?: string };
 export type TableSort = { key: string; direction: "asc" | "desc" } | null;
@@ -26,8 +30,10 @@ const props = withDefaults(
     rowTo?: (row: Row) => RouteLocationRaw;
     caption?: string;
     emptyText?: string;
+    loading?: boolean;
+    skeletonRows?: number;
   }>(),
-  { rowKey: "id", rowTo: undefined, caption: undefined, emptyText: undefined },
+  { rowKey: "id", rowTo: undefined, caption: undefined, emptyText: undefined, skeletonRows: 5 },
 );
 defineSlots<
   { [key: `cell-${string}`]: (props: { row: Row }) => unknown } & {
@@ -38,6 +44,7 @@ defineSlots<
 >();
 const { t } = useAppI18n();
 const router = useRouter();
+const phase = useSkeletonPhase(() => !!props.loading);
 
 function keyOf(row: Row): string {
   return String(row[props.rowKey]);
@@ -63,7 +70,66 @@ function ariaSort(column: TableColumn): "ascending" | "descending" | "none" | un
 </script>
 
 <template>
-  <div>
+  <div
+    v-if="phase !== 'content'"
+    :aria-busy="true"
+  >
+    <span
+      class="sr-only"
+      role="status"
+    >{{ t("common.states.loading") }}</span>
+    <template v-if="phase === 'skeleton'">
+      <div class="relative hidden overflow-hidden rounded-card border border-line bg-parchment-card/70 md:block">
+        <table class="table">
+          <thead>
+            <tr>
+              <th
+                v-for="column in columns"
+                :key="column.key"
+                :style="column.width ? { width: column.width } : undefined"
+              >
+                {{ column.label }}
+              </th>
+              <th v-if="$slots.actions" />
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="index in skeletonRows"
+              :key="index"
+            >
+              <td
+                v-for="(column, columnIndex) in columns"
+                :key="column.key"
+              >
+                <Skeleton :width="columnIndex === 0 ? '70%' : '50%'" />
+              </td>
+              <td v-if="$slots.actions">
+                <Skeleton
+                  shape="circle"
+                  size="1.75rem"
+                  class="ml-auto"
+                />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="-mx-4 border-t border-line md:hidden">
+        <li
+          v-for="index in skeletonRows"
+          :key="index"
+          class="border-b border-line px-4 py-3.5"
+        >
+          <Skeleton
+            :lines="2"
+            width="80%"
+          />
+        </li>
+      </ul>
+    </template>
+  </div>
+  <div v-else>
     <p
       v-if="rows.length === 0"
       class="rounded-card border border-line bg-parchment-card/70 px-4 py-6 text-center text-ink-2"

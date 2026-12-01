@@ -73,7 +73,7 @@ async function useOtherAccount(): Promise<void> {
       <BaseButton
         data-track="auth.login.useOtherAccount"
         variant="primary"
-        :disabled="busy"
+        :loading="busy"
         @click="useOtherAccount"
       >
         {{ t("auth.login.useOtherAccount") }}

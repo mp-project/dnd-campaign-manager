@@ -42,4 +42,10 @@ describe("theme contrast", () => {
       expect(contrast(token("line-strong"), token(surface)), `line-strong on ${surface}`).toBeGreaterThanOrEqual(3);
     }
   });
+
+  it("keeps the primary button's gold edge visible on navy (3:1)", () => {
+    for (const surface of ["navy-950", "navy-900"]) {
+      expect(contrast(token("gold"), token(surface)), `gold on ${surface}`).toBeGreaterThanOrEqual(3);
+    }
+  });
 });

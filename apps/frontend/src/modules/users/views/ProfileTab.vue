@@ -8,6 +8,8 @@ import { SUPPORTED_LOCALES } from "@dnd/i18n";
 import { useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import FormSkeleton from "@/components/page/FormSkeleton.vue";
 import Avatar from "@/components/base/Avatar.vue";
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -282,12 +284,14 @@ async function save(): Promise<void> {
       @discard="discard"
     />
   </form>
-  <p
+  <SkeletonSwitch
     v-else-if="me.isPending.value"
-    class="text-ink-2"
+    loading
   >
-    {{ t("common.states.loading") }}
-  </p>
+    <template #skeleton>
+      <FormSkeleton :fields="4" />
+    </template>
+  </SkeletonSwitch>
   <InfoNote
     v-else
     tone="danger"

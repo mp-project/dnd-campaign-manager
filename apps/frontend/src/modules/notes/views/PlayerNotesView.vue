@@ -10,6 +10,9 @@ import { useInfiniteQuery, useQuery } from "@tanstack/vue-query";
 import { computed, nextTick, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
+import NoteCardSkeleton from "../components/NoteCardSkeleton.vue";
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import FormSkeleton from "@/components/page/FormSkeleton.vue";
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import Icon from "@/components/base/Icon.vue";
@@ -175,12 +178,18 @@ const breadcrumb = computed(() => [
           :placeholder="t('notes.search.placeholder')"
         />
       </label>
-      <p
+      <SkeletonSwitch
         v-if="notes.isPending.value"
-        class="meta mt-4"
+        class="mt-4"
+        loading
       >
-        {{ t("common.states.loading") }}
-      </p>
+        <template #skeleton>
+          <NoteCardSkeleton
+            list
+            :count="4"
+          />
+        </template>
+      </SkeletonSwitch>
       <InfoNote
         v-else-if="notes.isError.value"
         tone="danger"
@@ -247,12 +256,18 @@ const breadcrumb = computed(() => [
       class="card scroll-mt-4 p-4 md:p-5"
       aria-labelledby="note-panel-title"
     >
-      <p
+      <SkeletonSwitch
         v-if="pickedId && detail.isPending.value"
-        class="meta"
+        loading
       >
-        {{ t("common.states.loading") }}
-      </p>
+        <template #skeleton>
+          <FormSkeleton
+            bare
+            textarea
+            :fields="3"
+          />
+        </template>
+      </SkeletonSwitch>
       <InfoNote
         v-else-if="pickedId && detail.isError.value"
         tone="danger"

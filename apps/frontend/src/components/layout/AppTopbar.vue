@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Desktop top bar (76 px). In a campaign: switcher, ruleset, role; on account pages the area.
+ * Desktop top bar (76 px). In a campaign: switcher, ruleset, role (skeleton chips while they load);
+ * on account pages the area.
  * Modules add their parts before the account menu (`FrontendModule.shell.header`: letters).
  */
 import { computed } from "vue";
@@ -8,10 +9,12 @@ import { useRoute } from "vue-router";
 
 import DropdownMenu, { type DropdownItem } from "@/components/base/DropdownMenu.vue";
 import Icon from "@/components/base/Icon.vue";
+import Skeleton from "@/components/base/Skeleton.vue";
 import { campaignHomePath, roleMessageKey, useMyCampaigns, useRuleset } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { useNavigation } from "@/core/navigation/navigation";
 
+import ConnectionStatus from "./ConnectionStatus.vue";
 import ShellParts from "./ShellParts.vue";
 import UserMenu from "./UserMenu.vue";
 
@@ -73,6 +76,12 @@ const campaignItems = computed<DropdownItem[]>(() => [
         :size="22"
         class="text-gold-light"
       />{{ ruleset.data.value.name }}</span>
+      <Skeleton
+        v-else-if="ruleset.isPending.value"
+        shape="chip"
+        tone="navy"
+        width="10rem"
+      />
       <span
         v-if="campaign.role"
         class="shell-chip"
@@ -83,6 +92,27 @@ const campaignItems = computed<DropdownItem[]>(() => [
         class="text-gold-light"
       />{{ t(roleMessageKey(campaign.role)) }}</span>
     </template>
+    <div
+      v-else-if="inCampaign && nav.campaignLoading.value"
+      class="flex items-center gap-3"
+      aria-hidden="true"
+    >
+      <Skeleton
+        shape="chip"
+        tone="navy"
+        width="15rem"
+      />
+      <Skeleton
+        shape="chip"
+        tone="navy"
+        width="10rem"
+      />
+      <Skeleton
+        shape="chip"
+        tone="navy"
+        width="8rem"
+      />
+    </div>
     <span
       v-else
       class="shell-chip"
@@ -93,6 +123,7 @@ const campaignItems = computed<DropdownItem[]>(() => [
     />{{ t("common.nav.account") }}</span>
 
     <div class="ml-auto flex items-center gap-2">
+      <ConnectionStatus />
       <ShellParts place="header" />
       <UserMenu :switch-to="nav.viewSwitch.value" />
     </div>

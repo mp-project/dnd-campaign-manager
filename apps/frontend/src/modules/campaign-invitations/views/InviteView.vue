@@ -23,6 +23,7 @@ import { useMe } from "@/core/auth/session";
 import { roleMessageKey, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
+import { useToast } from "@/core/ui/toast";
 
 import { createInvitation, type InvitationRole, lookupUserTag } from "../api";
 import { invitationsQuery } from "../queries";
@@ -30,6 +31,7 @@ import { invitationsQuery } from "../queries";
 type Mode = "email" | "tag";
 
 const { t } = useAppI18n();
+const toast = useToast();
 const router = useRouter();
 const queryClient = useQueryClient();
 const { campaign, campaignId, segment } = useCurrentCampaign();
@@ -131,6 +133,7 @@ async function save(): Promise<void> {
     const target = form.mode === "email" ? { email: form.email.trim() } : { userTag: form.userTag.trim() };
     await createInvitation(campaignId.value, { ...target, role: form.role, expiresInDays: form.days });
     await queryClient.invalidateQueries({ queryKey: invitationsQuery(campaignId.value).queryKey });
+    toast.show(t("campaign-invitations.invite.sent"));
     await router.push(list.value);
   } catch (error) {
     if (isSelfError(error)) {

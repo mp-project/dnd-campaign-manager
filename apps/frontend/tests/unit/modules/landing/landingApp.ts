@@ -39,5 +39,13 @@ export async function open(options: { url?: string; locale?: string; signedIn?: 
     global: { plugins: [[VueQueryPlugin, { queryClient }]] },
   });
   await flushPromises();
+  // The showcases load as their own chunks (`LazyShowcase`; jsdom has no IntersectionObserver, so at once).
+  await vi.waitFor(
+    () => {
+      if (wrapper.find(".skeleton").exists()) throw new Error("showcases still loading");
+    },
+    { timeout: 5000 },
+  );
+  await flushPromises();
   return { wrapper, router, fetchSpy };
 }

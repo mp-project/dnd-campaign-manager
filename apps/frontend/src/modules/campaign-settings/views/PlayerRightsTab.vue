@@ -7,6 +7,8 @@
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import FormSkeleton from "@/components/page/FormSkeleton.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import SectionCard from "@/components/page/SectionCard.vue";
@@ -58,12 +60,17 @@ async function change(right: Right, value: boolean): Promise<void> {
 </script>
 
 <template>
-  <p
+  <SkeletonSwitch
     v-if="settings.isPending.value"
-    class="meta"
+    loading
   >
-    {{ t("common.states.loading") }}
-  </p>
+    <template #skeleton>
+      <FormSkeleton
+        no-footer
+        :fields="2"
+      />
+    </template>
+  </SkeletonSwitch>
   <InfoNote
     v-else-if="settings.isError.value"
     tone="danger"

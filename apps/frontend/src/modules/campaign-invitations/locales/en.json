@@ -45,7 +45,8 @@
       "userTag": "Please enter a user tag.",
       "self": "You can't invite yourself."
     },
-    "conflict": "This address has a pending invitation already, or the person is a member."
+    "conflict": "This address has a pending invitation already, or the person is a member.",
+    "sent": "Invitation sent."
   },
   "mine": {
     "title": "Invitations",

@@ -7,6 +7,8 @@
 import { useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref, watch } from "vue";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import FormSkeleton from "@/components/page/FormSkeleton.vue";
 import RangeField from "@/components/base/RangeField.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import FormFooter from "@/components/page/FormFooter.vue";
@@ -158,12 +160,14 @@ async function save(): Promise<void> {
       @discard="reset(me.data.value); saved = false; failure = ''"
     />
   </form>
-  <p
+  <SkeletonSwitch
     v-else-if="me.isPending.value"
-    class="text-ink-2"
+    loading
   >
-    {{ t("common.states.loading") }}
-  </p>
+    <template #skeleton>
+      <FormSkeleton :fields="3" />
+    </template>
+  </SkeletonSwitch>
   <InfoNote
     v-else
     tone="danger"

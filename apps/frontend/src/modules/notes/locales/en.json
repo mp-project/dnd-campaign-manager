@@ -36,6 +36,7 @@
     "JOURNAL": "Journal"
   },
   "count": "{count} note | {count} notes",
+  "shown": "{count} note shown | {count} notes shown",
   "empty": "No notes yet. Write down what you don't want to forget.",
   "emptyFilter": "No notes for this selection.",
   "loadMore": "Load more notes",
@@ -116,5 +117,6 @@
     "shareNotesDisabled": "The game master doesn't let players share notes right now.",
     "notAuthor": "Only the author decides who reads the note.",
     "gmNotes": "Only the game master and editors write GM notes."
-  }
+  },
+  "archivedToast": "“{name}” is archived."
 }

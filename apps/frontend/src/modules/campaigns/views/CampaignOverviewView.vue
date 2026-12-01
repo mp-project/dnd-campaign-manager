@@ -11,6 +11,8 @@ import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import ListSkeleton from "@/components/data/ListSkeleton.vue";
 import Avatar from "@/components/base/Avatar.vue";
 import EditableValue from "@/components/base/EditableValue.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
@@ -219,12 +221,17 @@ function initials(name: string): string {
               {{ t("campaigns.overview.invite") }}
             </BaseButton>
           </template>
-          <p
+          <SkeletonSwitch
             v-if="members.isPending.value"
-            class="meta"
+            loading
           >
-            {{ t("common.states.loading") }}
-          </p>
+            <template #skeleton>
+              <ListSkeleton
+                :rows="3"
+                no-chip
+              />
+            </template>
+          </SkeletonSwitch>
           <InfoNote
             v-else-if="members.isError.value"
             tone="danger"

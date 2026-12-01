@@ -136,7 +136,7 @@ export function useNavigation() {
   const route = useRoute();
   const { t } = useAppI18n();
   const { canGlobally, canInCampaign } = useCan();
-  const { campaign, segment, role } = useCurrentCampaign();
+  const { campaign, segment, role, loading: campaignLoading } = useCurrentCampaign();
   // Account entries count with the account's permissions, campaign entries with the campaign's they lead to.
   const visible: Visible = (item) =>
     !item.permission || (item.area === "account" ? canGlobally(item.permission) : canInCampaign(item.permission));
@@ -147,6 +147,7 @@ export function useNavigation() {
 
   return {
     campaign,
+    campaignLoading,
     segment,
     campaignMode,
     activeId: computed(() => route.meta.nav),

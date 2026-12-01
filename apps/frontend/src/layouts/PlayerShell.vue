@@ -14,6 +14,7 @@ import AppSidebar from "@/components/layout/AppSidebar.vue";
 import BottomNav from "@/components/layout/BottomNav.vue";
 import MobileNavPanel from "@/components/layout/MobileNavPanel.vue";
 import ParchmentFrame from "@/components/layout/ParchmentFrame.vue";
+import ConnectionStatus from "@/components/layout/ConnectionStatus.vue";
 import ShellParts from "@/components/layout/ShellParts.vue";
 import UserMenu from "@/components/layout/UserMenu.vue";
 import { roleMessageKey, useRuleset } from "@/core/campaign/campaign";
@@ -67,6 +68,7 @@ useScrollToTopOnNewPage(scroller);
             >{{ t(roleMessageKey(campaign.role)) }}</span>
           </template>
           <div class="ml-auto flex items-center gap-1">
+            <ConnectionStatus compact />
             <ShellParts place="header" />
             <UserMenu
               compact

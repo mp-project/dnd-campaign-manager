@@ -27,10 +27,7 @@ import { usePageMeta } from "@/core/seo/pageMeta";
 import { siteUrl } from "@/core/seo/site";
 import { vReveal } from "@/core/motion/reveal";
 
-import CharacterSheetShowcase from "../components/CharacterSheetShowcase.vue";
 import FeatureRow, { type FeatureRowData } from "../components/FeatureRow.vue";
-import InventoryShowcase from "../components/InventoryShowcase.vue";
-import MarketplaceFan from "../components/MarketplaceFan.vue";
 import MoreSlider, { type MoreItem } from "../components/MoreSlider.vue";
 import compendiumArt from "../assets/more/compendium.webp";
 import encountersArt from "../assets/more/encounters.webp";
@@ -53,8 +50,8 @@ import riverTownScene from "../assets/deco/river-town.webp";
 import scrollArt from "../assets/deco/scroll.webp";
 import swordArt from "../assets/deco/sword.webp";
 import LandscapeEdge from "../components/LandscapeEdge.vue";
+import LazyShowcase from "../components/LazyShowcase.vue";
 import ScreenFrame from "../components/ScreenFrame.vue";
-import StorylineTour from "../components/StorylineTour.vue";
 import { type Screen, SCREENS } from "../screens";
 import { startPageStructuredData } from "../structuredData";
 
@@ -82,7 +79,16 @@ type Feature = FeatureRowData & {
   showcase?: "storylineTour" | "characterSheet";
 };
 
-const SHOWCASES = { storylineTour: StorylineTour, characterSheet: CharacterSheetShowcase } as const;
+/**
+ * The heavy showcases load only near the screen (own chunks, `LazyShowcase`); `height` is their
+ * rendered height (measured at 375 and 1280 px), so the skeleton before them holds the same room.
+ */
+const SHOWCASES = {
+  storylineTour: { load: () => import("../components/StorylineTour.vue"), height: { base: "37.5rem", md: "44.5rem" } },
+  characterSheet: { load: () => import("../components/CharacterSheetShowcase.vue"), height: { base: "37.5rem", md: "46.5rem" } },
+} as const;
+const INVENTORY = { load: () => import("../components/InventoryShowcase.vue"), height: { base: "38rem", md: "48.75rem" } };
+const MARKETPLACE = { load: () => import("../components/MarketplaceFan.vue"), height: { base: "24rem", md: "24rem" } };
 
 /**
  * Who it is for, each card with a figure leaning on it: the game master tossing dice over the left
@@ -398,9 +404,10 @@ const reputationPoints: MessageKey[] = [
           :key="feature.id"
           :feature="feature"
         >
-          <component
-            :is="SHOWCASES[feature.showcase]"
+          <LazyShowcase
             v-if="feature.showcase"
+            :load="SHOWCASES[feature.showcase].load"
+            :height="SHOWCASES[feature.showcase].height"
           />
           <ScreenFrame
             v-else
@@ -475,7 +482,10 @@ const reputationPoints: MessageKey[] = [
         aria-labelledby="landing-feature-inventory"
       >
         <FeatureRow :feature="inventory">
-          <InventoryShowcase />
+          <LazyShowcase
+            :load="INVENTORY.load"
+            :height="INVENTORY.height"
+          />
           <template #decor>
             <img
               :src="purseArt"
@@ -543,7 +553,10 @@ const reputationPoints: MessageKey[] = [
               {{ t("landing.marketplace.demo") }}
             </BaseButton>
           </div>
-          <MarketplaceFan />
+          <LazyShowcase
+            :load="MARKETPLACE.load"
+            :height="MARKETPLACE.height"
+          />
         </div>
       </section>
 

@@ -86,14 +86,8 @@ async function confirmRevoke(): Promise<void> {
     :invitations="invitations.data.value ? rows.length : null"
   />
 
-  <p
-    v-if="invitations.isPending.value"
-    class="text-ink-2"
-  >
-    {{ t("common.states.loading") }}
-  </p>
   <InfoNote
-    v-else-if="invitations.isError.value"
+    v-if="invitations.isError.value"
     tone="danger"
   >
     {{ t(errorMessageKey(invitations.error.value)) }}
@@ -104,6 +98,8 @@ async function confirmRevoke(): Promise<void> {
       :rows="rows"
       :caption="t('campaign-invitations.list.caption')"
       :empty-text="t('campaign-invitations.list.empty')"
+      :loading="invitations.isPending.value"
+      :skeleton-rows="3"
     >
       <template #cell-target="{ row }">
         <span class="inline-flex min-w-0 items-center gap-2">
@@ -184,7 +180,7 @@ async function confirmRevoke(): Promise<void> {
       <BaseButton
         variant="danger"
         icon="aktion-loeschen"
-        :disabled="revokeBusy"
+        :loading="revokeBusy"
         @click="confirmRevoke"
       >
         {{ t("campaign-invitations.list.revoke") }}

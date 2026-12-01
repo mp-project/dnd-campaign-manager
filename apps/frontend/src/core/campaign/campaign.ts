@@ -124,6 +124,8 @@ export function useCurrentCampaign() {
     campaign,
     role: computed<CampaignRole | null>(() => campaign.value?.role ?? null),
     inUrl: computed(() => fromUrl.value !== null),
+    /** The campaign is still on its way (the shell shows skeletons in its place). */
+    loading: computed(() => campaignId.value !== null && query.isPending.value),
     segment: computed(() => (campaign.value ? campaignSegment(campaign.value) : null)),
   };
 }

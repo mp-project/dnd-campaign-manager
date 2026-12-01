@@ -9,6 +9,8 @@
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import ListSkeleton from "@/components/data/ListSkeleton.vue";
 import Avatar from "@/components/base/Avatar.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import DropdownMenu, { type DropdownItem } from "@/components/base/DropdownMenu.vue";
@@ -142,12 +144,14 @@ async function confirmRemove(): Promise<void> {
 <template>
   <SharingHeader :members="members.data.value ? rows.length : null" />
 
-  <p
+  <SkeletonSwitch
     v-if="members.isPending.value"
-    class="text-ink-2"
+    loading
   >
-    {{ t("common.states.loading") }}
-  </p>
+    <template #skeleton>
+      <ListSkeleton :rows="4" />
+    </template>
+  </SkeletonSwitch>
   <InfoNote
     v-else-if="members.isError.value"
     tone="danger"
@@ -265,7 +269,7 @@ async function confirmRemove(): Promise<void> {
       <BaseButton
         variant="danger"
         icon="aktion-loeschen"
-        :disabled="removeBusy"
+        :loading="removeBusy"
         @click="confirmRemove"
       >
         {{ t("campaign-memberships.members.removeConfirm") }}

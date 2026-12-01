@@ -7,6 +7,8 @@
  */
 import { computed, onMounted, ref } from "vue";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import ListSkeleton from "@/components/data/ListSkeleton.vue";
 import Icon from "@/components/base/Icon.vue";
 import type { IconName } from "@/components/base/iconNames";
 import TextInput from "@/components/base/TextInput.vue";
@@ -113,13 +115,17 @@ function onKeydown(event: KeyboardEvent): void {
     >
       {{ t("common.links.hint") }}
     </p>
-    <p
+    <SkeletonSwitch
       v-else-if="searching && !hits.length"
-      class="meta"
-      aria-live="polite"
+      loading
     >
-      {{ t("common.states.loading") }}
-    </p>
+      <template #skeleton>
+        <ListSkeleton
+          :rows="2"
+          no-chip
+        />
+      </template>
+    </SkeletonSwitch>
     <p
       v-else-if="!hits.length"
       class="meta"

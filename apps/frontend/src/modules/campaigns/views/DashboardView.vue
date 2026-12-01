@@ -15,11 +15,13 @@ import { useRoute, useRouter } from "vue-router";
 import BaseButton from "@/components/base/BaseButton.vue";
 import Icon from "@/components/base/Icon.vue";
 import SelectInput from "@/components/base/SelectInput.vue";
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import type { Option } from "@/components/base/types";
 import InfoNote from "@/components/page/InfoNote.vue";
 import ResultBar from "@/components/page/ResultBar.vue";
 import PageHeader from "@/components/page/PageHeader.vue";
+import EmptyState from "@/components/page/EmptyState.vue";
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { errorMessageKey } from "@/core/api/errors";
 import { meKey } from "@/core/api/queryClient";
@@ -32,6 +34,7 @@ import { useSettledTerm } from "@/core/search/settledTerm";
 import MyInvitationsCard from "@/modules/campaign-invitations/components/MyInvitationsCard.vue";
 
 import ArchivedCampaignsCard from "../components/ArchivedCampaignsCard.vue";
+import CampaignCardSkeleton from "../components/CampaignCardSkeleton.vue";
 import CampaignCard from "../components/CampaignCard.vue";
 import CampaignTable from "../components/CampaignTable.vue";
 import { searchMyCampaigns } from "../api";
@@ -164,203 +167,198 @@ function reset(): void {
 
   <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21.25rem]">
     <div class="min-w-0">
-      <p
-        v-if="campaigns.isPending.value"
-        class="meta"
-      >
-        {{ t("common.states.loading") }}
-      </p>
-      <div
-        v-else-if="campaigns.isError.value"
-        class="flex flex-col items-start gap-3"
-      >
-        <InfoNote
-          tone="danger"
-          announce
-        >
-          {{ t("campaigns.dashboard.error") }} {{ t(errorMessageKey(campaigns.error.value)) }}
-        </InfoNote>
-        <BaseButton
-          size="sm"
-          icon="ui-refresh"
-          @click="campaigns.refetch()"
-        >
-          {{ t("common.actions.retry") }}
-        </BaseButton>
-      </div>
-
-      <section
-        v-else-if="all.length === 0"
-        class="card-sunk flex flex-col items-center gap-3 p-8 text-center"
-      >
-        <Icon
-          name="nav-kampagne"
-          :size="48"
-          class="text-ink-3"
-        />
-        <h2 class="section-title">
-          {{ t("campaigns.dashboard.welcomeTitle") }}
-        </h2>
-        <p class="max-w-xl text-ink-2">
-          {{ t("campaigns.dashboard.welcomeText") }}
-        </p>
-        <p
-          v-if="pendingInvitations > 0"
-          class="font-semibold text-heading"
-        >
-          {{ t("campaigns.dashboard.pendingInvitations", pendingInvitations, { count: pendingInvitations }) }}
-        </p>
-        <BaseButton
-          v-if="canCreate"
-          variant="primary"
-          icon="aktion-hinzufuegen"
-          @click="createOpen = true"
-        >
-          {{ t("campaigns.create.action") }}
-        </BaseButton>
-      </section>
-
-      <template v-else>
-        <div class="mb-5 flex flex-wrap items-center gap-3">
-          <div class="min-w-0 flex-1 md:max-w-xl">
-            <label
-              for="dashboard-search"
-              class="sr-only"
-            >{{ t("campaigns.dashboard.search") }}</label>
-            <TextInput
-              id="dashboard-search"
-              v-model="query"
-              type="search"
-              icon="aktion-suchen"
-              :placeholder="t('campaigns.dashboard.searchLabel')"
-            />
-          </div>
-          <div class="w-full sm:w-52">
-            <label
-              for="dashboard-filter"
-              class="sr-only"
-            >{{ t("campaigns.dashboard.filter") }}</label>
-            <SelectInput
-              id="dashboard-filter"
-              v-model="filter"
-              :options="filterOptions"
-            />
-          </div>
-        </div>
-
-        <ResultBar
-          v-model:view="view"
-          :text="t('campaigns.dashboard.count', filtered.length, { count: filtered.length })"
-          views
-        />
-
-        <section
-          v-if="owned.length > 0"
-          class="mb-7"
-          aria-labelledby="dashboard-owned"
-        >
-          <h2
-            id="dashboard-owned"
-            class="section-title mb-3 flex items-center gap-3"
-          >
-            <Icon
-              name="orig-krone"
-              :size="24"
-              class="text-gold"
-            /><span>{{ t("campaigns.dashboard.owned") }} <span class="num font-normal text-ink-2">({{ owned.length }})</span></span>
-          </h2>
-          <CampaignTable
-            v-if="view === 'list'"
-            :campaigns="owned"
-            :ruleset-names="rulesetNames"
-            :matches="matchOf"
-            :caption="t('campaigns.dashboard.owned')"
-          />
-          <ul
-            v-else
-            class="grid gap-3 md:grid-cols-2 md:gap-4"
-          >
-            <li
-              v-for="campaign in owned"
-              :key="campaign.id"
-            >
-              <CampaignCard
-                :campaign="campaign"
-                :ruleset-name="rulesetNames.get(campaign.rulesetId)"
-                :match="matchOf.get(campaign.id)"
-              />
-            </li>
-          </ul>
-        </section>
-
-        <section
-          v-if="joined.length > 0"
-          class="mb-7"
-          aria-labelledby="dashboard-joined"
-        >
-          <h2
-            id="dashboard-joined"
-            class="section-title mb-3 flex items-center gap-3"
-          >
-            <Icon
-              name="ui-users"
-              :size="24"
-              class="text-gold"
-            /><span>{{ t("campaigns.dashboard.joined") }} <span class="num font-normal text-ink-2">({{ joined.length }})</span></span>
-          </h2>
-          <CampaignTable
-            v-if="view === 'list'"
-            :campaigns="joined"
-            :ruleset-names="rulesetNames"
-            :matches="matchOf"
-            :caption="t('campaigns.dashboard.joined')"
-          />
-          <ul
-            v-else
-            class="grid gap-3 md:grid-cols-2 md:gap-4"
-          >
-            <li
-              v-for="campaign in joined"
-              :key="campaign.id"
-            >
-              <CampaignCard
-                :campaign="campaign"
-                :ruleset-name="rulesetNames.get(campaign.rulesetId)"
-                :match="matchOf.get(campaign.id)"
-              />
-            </li>
-          </ul>
-        </section>
-
-        <InfoNote
-          v-if="settled && searched.isError.value"
-          tone="danger"
-          announce
-        >
-          {{ t(errorMessageKey(searched.error.value)) }}
-        </InfoNote>
-        <p
-          v-else-if="searching && filtered.length === 0"
-          class="meta"
-          aria-live="polite"
-        >
-          {{ t("common.states.loading") }}
-        </p>
+      <SkeletonSwitch :loading="campaigns.isPending.value">
+        <template #skeleton>
+          <CampaignCardSkeleton />
+        </template>
         <div
-          v-else-if="filtered.length === 0"
-          class="card-sunk flex flex-col items-center gap-3 p-8 text-center"
+          v-if="campaigns.isError.value"
+          class="flex flex-col items-start gap-3"
         >
-          <Icon
-            name="nav-kampagne"
-            :size="40"
-            class="text-ink-3"
-          />
-          <p>{{ t("campaigns.dashboard.noMatch") }}</p>
-          <BaseButton @click="reset">
-            {{ t("campaigns.dashboard.resetSearch") }}
+          <InfoNote
+            tone="danger"
+            announce
+          >
+            {{ t("campaigns.dashboard.error") }} {{ t(errorMessageKey(campaigns.error.value)) }}
+          </InfoNote>
+          <BaseButton
+            size="sm"
+            icon="ui-refresh"
+            @click="campaigns.refetch()"
+          >
+            {{ t("common.actions.retry") }}
           </BaseButton>
         </div>
-      </template>
+
+        <EmptyState
+          v-else-if="all.length === 0"
+          icon="nav-kampagne"
+          :title="t('campaigns.dashboard.welcomeTitle')"
+          :text="t('campaigns.dashboard.welcomeText')"
+        >
+          <p
+            v-if="pendingInvitations > 0"
+            class="font-semibold text-heading"
+          >
+            {{ t("campaigns.dashboard.pendingInvitations", pendingInvitations, { count: pendingInvitations }) }}
+          </p>
+          <template
+            v-if="canCreate"
+            #action
+          >
+            <BaseButton
+              variant="primary"
+              icon="aktion-hinzufuegen"
+              @click="createOpen = true"
+            >
+              {{ t("campaigns.create.action") }}
+            </BaseButton>
+          </template>
+        </EmptyState>
+
+        <template v-else>
+          <div class="mb-5 flex flex-wrap items-center gap-3">
+            <div class="min-w-0 flex-1 md:max-w-xl">
+              <label
+                for="dashboard-search"
+                class="sr-only"
+              >{{ t("campaigns.dashboard.search") }}</label>
+              <TextInput
+                id="dashboard-search"
+                v-model="query"
+                type="search"
+                icon="aktion-suchen"
+                :placeholder="t('campaigns.dashboard.searchLabel')"
+              />
+            </div>
+            <div class="w-full sm:w-52">
+              <label
+                for="dashboard-filter"
+                class="sr-only"
+              >{{ t("campaigns.dashboard.filter") }}</label>
+              <SelectInput
+                id="dashboard-filter"
+                v-model="filter"
+                :options="filterOptions"
+              />
+            </div>
+          </div>
+
+          <ResultBar
+            v-model:view="view"
+            :text="t('campaigns.dashboard.count', filtered.length, { count: filtered.length })"
+            views
+          />
+
+          <section
+            v-if="owned.length > 0"
+            class="mb-7"
+            aria-labelledby="dashboard-owned"
+          >
+            <h2
+              id="dashboard-owned"
+              class="section-title mb-3 flex items-center gap-3"
+            >
+              <Icon
+                name="orig-krone"
+                :size="24"
+                class="text-gold"
+              /><span>{{ t("campaigns.dashboard.owned") }} <span class="num font-normal text-ink-2">({{ owned.length }})</span></span>
+            </h2>
+            <CampaignTable
+              v-if="view === 'list'"
+              :campaigns="owned"
+              :ruleset-names="rulesetNames"
+              :matches="matchOf"
+              :caption="t('campaigns.dashboard.owned')"
+            />
+            <ul
+              v-else
+              class="grid gap-3 md:grid-cols-2 md:gap-4"
+            >
+              <li
+                v-for="campaign in owned"
+                :key="campaign.id"
+              >
+                <CampaignCard
+                  :campaign="campaign"
+                  :ruleset-name="rulesetNames.get(campaign.rulesetId)"
+                  :match="matchOf.get(campaign.id)"
+                />
+              </li>
+            </ul>
+          </section>
+
+          <section
+            v-if="joined.length > 0"
+            class="mb-7"
+            aria-labelledby="dashboard-joined"
+          >
+            <h2
+              id="dashboard-joined"
+              class="section-title mb-3 flex items-center gap-3"
+            >
+              <Icon
+                name="ui-users"
+                :size="24"
+                class="text-gold"
+              /><span>{{ t("campaigns.dashboard.joined") }} <span class="num font-normal text-ink-2">({{ joined.length }})</span></span>
+            </h2>
+            <CampaignTable
+              v-if="view === 'list'"
+              :campaigns="joined"
+              :ruleset-names="rulesetNames"
+              :matches="matchOf"
+              :caption="t('campaigns.dashboard.joined')"
+            />
+            <ul
+              v-else
+              class="grid gap-3 md:grid-cols-2 md:gap-4"
+            >
+              <li
+                v-for="campaign in joined"
+                :key="campaign.id"
+              >
+                <CampaignCard
+                  :campaign="campaign"
+                  :ruleset-name="rulesetNames.get(campaign.rulesetId)"
+                  :match="matchOf.get(campaign.id)"
+                />
+              </li>
+            </ul>
+          </section>
+
+          <InfoNote
+            v-if="settled && searched.isError.value"
+            tone="danger"
+            announce
+          >
+            {{ t(errorMessageKey(searched.error.value)) }}
+          </InfoNote>
+          <div
+            v-else-if="searching && filtered.length === 0"
+            aria-busy="true"
+          >
+            <span
+              class="sr-only"
+              role="status"
+            >{{ t("common.states.loading") }}</span>
+            <CampaignCardSkeleton :count="2" />
+          </div>
+          <EmptyState
+            v-else-if="filtered.length === 0"
+            compact
+            icon="nav-kampagne"
+            :text="t('campaigns.dashboard.noMatch')"
+          >
+            <template #action>
+              <BaseButton @click="reset">
+                {{ t("campaigns.dashboard.resetSearch") }}
+              </BaseButton>
+            </template>
+          </EmptyState>
+        </template>
+      </SkeletonSwitch>
 
       <ArchivedCampaignsCard class="mt-7" />
     </div>

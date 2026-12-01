@@ -7,6 +7,7 @@ import { localizedPath } from "@/core/i18n/localizedRoutes";
 
 import { publicPageOf } from "./publicPages";
 import { absoluteUrl } from "./site";
+import { prerenderHoldsSettled } from "@/core/seo/prerenderHold";
 
 const MARK = "data-page-meta";
 
@@ -120,11 +121,14 @@ export function usePageMeta(options: {
 }
 
 /**
- * Once the page is rendered and its fonts are in, `<html data-prerendered="ready">` tells the
+ * Once the page is rendered (lazy parts included, `holdPrerender`) and its fonts are in, `<html data-prerendered="ready">` tells the
  * prerendering at build time (`scripts/prerender.ts`) that the page can be saved.
  */
 function usePrerenderReady(): void {
   onMounted(async () => {
+    await nextTick();
+    // Lazy parts (landing showcases) load at once while prerendering and hold until they are in.
+    await prerenderHoldsSettled();
     await nextTick();
     await document.fonts?.ready;
     document.documentElement.dataset.prerendered = "ready";

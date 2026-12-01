@@ -36,6 +36,7 @@
     "JOURNAL": "Tagebuch"
   },
   "count": "{count} Notiz | {count} Notizen",
+  "shown": "{count} Notiz angezeigt | {count} Notizen angezeigt",
   "empty": "Noch keine Notizen. Halte fest, was du nicht vergessen willst.",
   "emptyFilter": "Keine Notizen für diese Auswahl.",
   "loadMore": "Weitere Notizen laden",
@@ -116,5 +117,6 @@
     "shareNotesDisabled": "Die Spielleitung erlaubt gerade nicht, Notizen zu teilen.",
     "notAuthor": "Nur der Autor entscheidet, wer die Notiz liest.",
     "gmNotes": "Nur Spielleitung und Editoren schreiben SL-Notizen."
-  }
+  },
+  "archivedToast": "„{name}“ ist archiviert."
 }

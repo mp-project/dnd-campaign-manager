@@ -37,7 +37,9 @@
     "action": "Archive campaign",
     "confirmTitle": "Archive the campaign?",
     "confirmText": "“{campaign}” leaves the lists of all members and can't be changed until it is restored.",
-    "readOnly": "This campaign is archived and can't be changed. Bring it back from the dashboard."
+    "readOnly": "This campaign is archived and can't be changed. Bring it back from the dashboard.",
+    "done": "“{name}” is archived.",
+    "restored": "“{name}” is restored."
   },
   "danger": {
     "title": "Danger zone",

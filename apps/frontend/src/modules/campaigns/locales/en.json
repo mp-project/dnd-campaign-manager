@@ -79,7 +79,8 @@
     "confirmTitle": "Delete campaign for good?",
     "warning": "“{campaign}” is deleted with all its content, files, memberships, invitations and history. Every member loses access at once and is told by letter. This cannot be undone.",
     "typeName": "To confirm, type the campaign's name: {campaign}",
-    "renamed": "The campaign was renamed in the meantime. Please type its current name."
+    "renamed": "The campaign was renamed in the meantime. Please type its current name.",
+    "done": "“{name}” is deleted for good."
   },
   "search": {
     "create": "Create campaign",

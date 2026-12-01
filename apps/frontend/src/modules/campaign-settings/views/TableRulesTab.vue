@@ -7,6 +7,8 @@
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref } from "vue";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import FormSkeleton from "@/components/page/FormSkeleton.vue";
 import CheckBox from "@/components/base/CheckBox.vue";
 import FormField from "@/components/base/FormField.vue";
 import TextArea from "@/components/base/TextArea.vue";
@@ -116,12 +118,17 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <p
+  <SkeletonSwitch
     v-if="settings.isPending.value"
-    class="meta"
+    loading
   >
-    {{ t("common.states.loading") }}
-  </p>
+    <template #skeleton>
+      <FormSkeleton
+        textarea
+        :fields="3"
+      />
+    </template>
+  </SkeletonSwitch>
   <InfoNote
     v-else-if="settings.isError.value"
     tone="danger"

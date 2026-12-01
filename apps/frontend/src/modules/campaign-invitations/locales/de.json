@@ -45,7 +45,8 @@
       "userTag": "Bitte gib einen Benutzer-Tag an.",
       "self": "Dich selbst kannst du nicht einladen."
     },
-    "conflict": "Für diese Adresse gibt es schon eine offene Einladung, oder die Person ist bereits Mitglied."
+    "conflict": "Für diese Adresse gibt es schon eine offene Einladung, oder die Person ist bereits Mitglied.",
+    "sent": "Einladung gesendet."
   },
   "mine": {
     "title": "Einladungen",

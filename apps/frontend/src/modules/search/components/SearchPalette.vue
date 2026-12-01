@@ -11,6 +11,8 @@ import { keepPreviousData, useQuery } from "@tanstack/vue-query";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { type RouteLocationRaw, useRoute, useRouter } from "vue-router";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import ListSkeleton from "@/components/data/ListSkeleton.vue";
 import Icon from "@/components/base/Icon.vue";
 import type { IconName } from "@/components/base/iconNames";
 import TextInput from "@/components/base/TextInput.vue";
@@ -329,13 +331,18 @@ const groupLabel = (group: Group) => t(`search.groups.${group}`);
           </ul>
         </div>
       </div>
-      <p
+      <SkeletonSwitch
         v-if="loading"
-        class="meta mt-3"
-        aria-live="polite"
+        class="mt-3"
+        loading
       >
-        {{ t("common.states.loading") }}
-      </p>
+        <template #skeleton>
+          <ListSkeleton
+            :rows="3"
+            no-chip
+          />
+        </template>
+      </SkeletonSwitch>
       <p
         v-else-if="empty"
         class="py-4 text-center text-ink-2"

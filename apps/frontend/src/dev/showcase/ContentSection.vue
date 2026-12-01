@@ -4,6 +4,7 @@ import { provide, ref } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import TextInput from "@/components/base/TextInput.vue";
+import { useToast } from "@/core/ui/toast";
 import ExpandableText from "@/components/content/ExpandableText.vue";
 import MentionText from "@/components/content/MentionText.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
@@ -38,6 +39,7 @@ const story =
 const smallDialog = ref(false);
 const wideDialog = ref(false);
 const fullDialog = ref(false);
+const toast = useToast();
 const fullTerm = ref("");
 const busyDialog = ref(false);
 /** Stands in for `useLeaveGuard`, which needs a route. */
@@ -133,6 +135,23 @@ const { t } = useAppI18n();
     </ShowcaseComponent>
 
     <ShowcaseComponent
+      name="ToastHost"
+      description="Kurze Rückmeldung nach einer Aktion (useToast): unten mittig, auf Mobil über der Leiste; höflich vorgelesen; Hover/Fokus hält ihn; optional eine Aktion"
+    >
+      <ShowcaseVariant label="Erfolg, mit Aktion, Fehler">
+        <BaseButton @click="toast.show('Einladung gesendet.')">
+          Erfolg
+        </BaseButton>
+        <BaseButton @click="toast.show('„Notiz 02“ ist archiviert.', { action: { label: 'Rückgängig', run: () => toast.show('Wiederhergestellt.') } })">
+          Mit Rückgängig
+        </BaseButton>
+        <BaseButton @click="toast.show('Keine Verbindung zum Server.', { tone: 'danger' })">
+          Fehler
+        </BaseButton>
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
       name="ModalDialog"
       description="Mobil als Bottom-Sheet (oder mit fullOnMobile ganzseitig); Esc und Klick daneben schließen (nur das oberste Overlay), Tab bleibt im Dialog, die Seite dahinter ist inert; busy hält ihn offen"
     >
@@ -223,7 +242,7 @@ const { t } = useAppI18n();
             </BaseButton>
             <BaseButton
               variant="danger"
-              :disabled="busyRunning"
+              :loading="busyRunning"
               @click="runBusyDialog"
             >
               Endgültig löschen

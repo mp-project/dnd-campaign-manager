@@ -128,7 +128,7 @@ export default [
       // Props are typed (defineProps<…>()), so optional ones need no runtime default.
       "vue/require-default-prop": "off",
       // Base components keep the clickdummy's names.
-      "vue/multi-word-component-names": ["error", { ignores: ["Avatar", "Badge", "Icon"] }],
+      "vue/multi-word-component-names": ["error", { ignores: ["Avatar", "Badge", "Icon", "Skeleton"] }],
       "@intlify/vue-i18n/no-raw-text": [
         "error",
         { ignorePattern: "^[\\s\\d.,:;!?·…×+\\-–—/|()&%#*]+$" },

@@ -273,7 +273,7 @@ onBeforeUnmount(() => {
               icon="aktion-speichern"
               :icon-size="22"
               class="min-w-0 flex-1 md:flex-none"
-              :disabled="busy"
+              :loading="busy"
               @click="emit('save')"
             >
               {{ saveLabel ?? t("common.actions.save") }}

@@ -205,7 +205,7 @@ async function switchAccount(): Promise<void> {
           v-if="!used"
           variant="primary"
           icon="ui-check"
-          :disabled="busy"
+          :loading="busy"
           @click="accept"
         >
           {{ t("campaign-invitations.accept.submit") }}

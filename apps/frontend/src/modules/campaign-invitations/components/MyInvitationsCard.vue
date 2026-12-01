@@ -10,6 +10,8 @@
 import { useQuery } from "@tanstack/vue-query";
 import { computed, ref, watch } from "vue";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import ListSkeleton from "@/components/data/ListSkeleton.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import SectionCard from "@/components/page/SectionCard.vue";
@@ -87,6 +89,18 @@ async function decline(invitation: MyInvitation): Promise<void> {
         </div>
       </li>
     </ul>
+    <SkeletonSwitch
+      v-if="invitations.isPending.value"
+      loading
+    >
+      <template #skeleton>
+        <ListSkeleton
+          :rows="1"
+          no-avatar
+          no-chip
+        />
+      </template>
+    </SkeletonSwitch>
     <p
       v-if="!list.length && invitations.isSuccess.value"
       class="text-ink-2"

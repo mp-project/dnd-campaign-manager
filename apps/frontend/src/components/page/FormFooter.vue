@@ -30,7 +30,8 @@ const { t } = useAppI18n();
       :icon-size="22"
       class="flex-[1.4] md:min-w-56 md:flex-none"
       type="submit"
-      :disabled="busy || unchanged"
+      :disabled="unchanged"
+      :loading="busy"
     >
       {{ saveLabel ?? t("common.actions.save") }}
     </BaseButton>

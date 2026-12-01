@@ -8,6 +8,8 @@ import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import Skeleton from "@/components/base/Skeleton.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import FormField from "@/components/base/FormField.vue";
 import Icon from "@/components/base/Icon.vue";
@@ -115,12 +117,18 @@ async function submit(): Promise<void> {
             aria-hidden="true"
           >*</span>
         </legend>
-        <p
+        <SkeletonSwitch
           v-if="rulesets.isPending.value"
-          class="text-ink-2"
+          loading
         >
-          {{ t("common.states.loading") }}
-        </p>
+          <template #skeleton>
+            <Skeleton
+              shape="block"
+              height="2.875rem"
+              class="rounded-control!"
+            />
+          </template>
+        </SkeletonSwitch>
         <InfoNote
           v-else-if="rulesets.isError.value"
           tone="danger"
@@ -192,7 +200,7 @@ async function submit(): Promise<void> {
         icon="aktion-hinzufuegen"
         type="submit"
         form="create-campaign"
-        :disabled="busy"
+        :loading="busy"
       >
         {{ t("campaigns.create.action") }}
       </BaseButton>

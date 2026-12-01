@@ -19,7 +19,8 @@
     "reload": "Neu laden",
     "retry": "Erneut versuchen",
     "showMore": "Mehr anzeigen",
-    "showLess": "Weniger anzeigen"
+    "showLess": "Weniger anzeigen",
+    "undo": "Rückgängig"
   },
   "states": {
     "loading": "Wird geladen …",
@@ -308,5 +309,9 @@
     "hint": "Für fremde Seiten ist Questaria nicht verantwortlich. Gib dort keine Zugangsdaten ein, die du hier verwendest.",
     "open": "Seite öffnen",
     "marker": "(externer Link)"
+  },
+  "connection": {
+    "offline": "Offline",
+    "reconnecting": "Verbinde neu …"
   }
 }

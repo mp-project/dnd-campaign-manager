@@ -371,7 +371,7 @@ function writeAgain(): void {
             type="submit"
             icon="ui-mail"
             class="w-full md:w-auto"
-            :disabled="busy"
+            :loading="busy"
           >
             {{ t("contact.submit") }}
           </BaseButton>

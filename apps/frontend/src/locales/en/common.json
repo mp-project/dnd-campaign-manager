@@ -19,7 +19,8 @@
     "reload": "Reload",
     "retry": "Try again",
     "showMore": "Show more",
-    "showLess": "Show less"
+    "showLess": "Show less",
+    "undo": "Undo"
   },
   "states": {
     "loading": "Loading …",
@@ -308,5 +309,9 @@
     "hint": "Questaria is not responsible for other sites. Don't enter credentials you use here.",
     "open": "Open page",
     "marker": "(external link)"
+  },
+  "connection": {
+    "offline": "Offline",
+    "reconnecting": "Reconnecting …"
   }
 }

@@ -42,14 +42,17 @@ export class ListMediaUseCase {
       });
     }
 
+    const hiddenAssetIds = [...access.hiddenAssetIds];
     const page = await repository.listFilesPage(db, {
       campaignId: viewer.campaignId,
       limit,
       cursor,
+      hiddenAssetIds,
     });
     const usage = await repository.countAssignments(
       db,
       page.items.map((file) => file.id),
+      hiddenAssetIds,
     );
 
     return toMediaListResponse({

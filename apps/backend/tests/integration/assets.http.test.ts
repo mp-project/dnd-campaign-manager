@@ -253,6 +253,23 @@ describe("assets HTTP routes", () => {
       });
       expect(titles(npcs.json())).toEqual(["Mira"]);
     });
+
+    it("matches LIKE wildcards in the search literally and refuses a broken cursor", async () => {
+      for (const wildcard of ["_", "%"]) {
+        const search = await injectAs(GM, {
+          method: "GET",
+          url: `/api/v1/campaigns/${ID.campaignA}/assets?search=${encodeURIComponent(wildcard)}`,
+        });
+        expect(search.statusCode).toBe(200);
+        expect(titles(search.json())).toEqual([]);
+      }
+
+      const brokenCursor = await injectAs(GM, {
+        method: "GET",
+        url: `/api/v1/campaigns/${ID.campaignA}/assets?cursor=abc`,
+      });
+      expect(brokenCursor.statusCode).toBe(400);
+    });
   });
 
   describe("catalogs", () => {

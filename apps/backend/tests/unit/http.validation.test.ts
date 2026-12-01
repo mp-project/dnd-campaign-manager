@@ -16,7 +16,7 @@ import {
 } from "#core/http/dto";
 import {
   createStandardListResponse,
-  decodePaginationCursor,
+  decodeStringCursor,
   encodePaginationCursor,
 } from "#core/http/listResponse";
 import { createTestEnv } from "#test/helpers/testEnv";
@@ -296,9 +296,9 @@ describe("http validation and error contracts", () => {
     };
     expect(parsedBody.pageInfo.nextCursor).toBeTruthy();
 
-    const decodedCursor = decodePaginationCursor(parsedBody.pageInfo.nextCursor ?? "");
+    const decodedCursor = decodeStringCursor(parsedBody.pageInfo.nextCursor ?? "");
     expect(decodedCursor).toEqual({
-      sortValue: "createdAt:asc",
+      value: "createdAt:asc",
       id: "11111111-1111-4111-8111-111111111111",
     });
 

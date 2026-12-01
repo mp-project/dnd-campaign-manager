@@ -50,7 +50,7 @@ export function encodePaginationCursor(input: {
  * @param cursor Base64url encoded cursor.
  * @returns Parsed cursor payload.
  */
-export function decodePaginationCursor(cursor: string): CursorPayload {
+function decodePaginationCursor(cursor: string): CursorPayload {
   const decoded = Buffer.from(cursor, "base64url").toString("utf8");
   const parsed = JSON.parse(decoded) as unknown;
 

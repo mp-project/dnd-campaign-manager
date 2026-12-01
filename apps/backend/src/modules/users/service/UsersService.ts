@@ -188,14 +188,18 @@ export class UsersService {
   }
 
   /**
-   * Only system admins see every user; everyone else sees users with the USER role.
+   * Only system admins see every user; everyone else sees active users with the USER role (a
+   * locked or disabled account looks like no account at all).
    */
   canReadAllUsers(context: RequestContext): boolean {
     return isSysAdminRole(context.systemRole);
   }
 
   isVisibleToActor(context: RequestContext, user: UserRow): boolean {
-    return this.canReadAllUsers(context) || user.systemRole === SYSTEM_ROLE.USER;
+    return (
+      this.canReadAllUsers(context) ||
+      (user.systemRole === SYSTEM_ROLE.USER && user.status === "ACTIVE")
+    );
   }
 
   listEffectiveGlobalPermissions(context: RequestContext): string[] {

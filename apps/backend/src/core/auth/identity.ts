@@ -29,7 +29,8 @@ export type ExternalUser = {
 export type IdentityPort = {
   /**
    * Checks a session token (API requests: the bearer token; realtime: the handshake's token);
-   * null when it is not valid.
+   * null when it is not valid. Throws `ServiceUnavailableError` when the check itself can't run
+   * (provider's keys unreachable), so an outage isn't mistaken for signed-out users.
    */
   verifyToken(token: string): Promise<ExternalIdentity | null>;
   /** Loads the provider's account; null when it doesn't exist (any more). */

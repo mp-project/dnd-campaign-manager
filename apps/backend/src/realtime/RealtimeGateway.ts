@@ -23,6 +23,7 @@ import {
   campaignIdOfRoom,
   campaignMembersRoom,
   campaignRooms,
+  isUserRoom,
   userRoom,
 } from "#core/realtime/rooms";
 
@@ -261,7 +262,10 @@ export function attachRealtimeGateway(io: RealtimeServer, deps: RealtimeGatewayD
     });
 
     if (socket.recovered) {
-      await inOrder(() => recheckCampaignRooms(socket));
+      await inOrder(async () => {
+        await leaveOtherAccountRooms(socket);
+        await recheckCampaignRooms(socket);
+      });
     }
 
     await socket.join(userRoom(socket.data.actorId));
@@ -311,6 +315,18 @@ export function attachRealtimeGateway(io: RealtimeServer, deps: RealtimeGatewayD
     }
 
     return facts.campaignRole === "PLAYER" ? [campaignMembersRoom(campaignId)] : [];
+  }
+
+  /**
+   * A recovered socket gets the rooms of before the interruption back, but its handshake may have
+   * brought another account's token: only its own account's room stays.
+   */
+  async function leaveOtherAccountRooms(socket: RealtimeSocket): Promise<void> {
+    const own = userRoom(socket.data.actorId);
+
+    for (const room of [...socket.rooms]) {
+      if (room !== own && isUserRoom(room)) await socket.leave(room);
+    }
   }
 
   /** A recovered socket's rooms are from before the interruption; the role may have changed since. */

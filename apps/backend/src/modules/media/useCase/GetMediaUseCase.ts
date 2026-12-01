@@ -26,7 +26,7 @@ export class GetMediaUseCase {
     }
 
     const { db, repository } = this.mediaService;
-    const usage = await repository.countAssignments(db, [file.id]);
+    const usage = await repository.countAssignments(db, [file.id], [...access.hiddenAssetIds]);
 
     return toMediaFullResponse(file, viewer.campaignId, usage.get(file.id) ?? 0);
   }

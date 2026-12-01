@@ -8,6 +8,11 @@ export function userRoom(userId: string): string {
   return `user:${userId}`;
 }
 
+/** True for the room of an account (`userRoom`). */
+export function isUserRoom(room: string): boolean {
+  return room.startsWith("user:");
+}
+
 /** Game master and editors of a campaign (and administrators who opened it). */
 export function campaignEditorsRoom(campaignId: string): string {
   return `campaign:${campaignId}:editors`;

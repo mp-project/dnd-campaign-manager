@@ -1,5 +1,5 @@
 import { createClerkClient, verifyToken, type ClerkClient } from "@clerk/backend";
-import { isClerkAPIResponseError } from "@clerk/backend/errors";
+import { isClerkAPIResponseError, TokenVerificationErrorReason } from "@clerk/backend/errors";
 
 import type { ExternalIdentity, ExternalUser, IdentityPort } from "#core/auth/identity";
 import type { AppEnv } from "#core/env";
@@ -50,6 +50,34 @@ export function toExternalUser(user: ClerkUserJson): ExternalUser {
   };
 }
 
+/**
+ * Reasons that say nothing about the token: Clerk's keys couldn't be loaded (network, Clerk down)
+ * or the app's own key settings are wrong. Every other verification error is the token's fault.
+ */
+const UNAVAILABLE_REASONS = new Set<string>([
+  TokenVerificationErrorReason.RemoteJWKFailedToLoad,
+  TokenVerificationErrorReason.RemoteJWKInvalid,
+  TokenVerificationErrorReason.InvalidSecretKey,
+  TokenVerificationErrorReason.JWKFailedToResolve,
+  TokenVerificationErrorReason.LocalJWKMissing,
+]);
+
+const VERIFICATION_REASONS = new Set<string>(Object.values(TokenVerificationErrorReason));
+
+/**
+ * True when a failed token check is the token's fault (expired, bad signature, foreign `azp`,
+ * malformed …); false when the check itself couldn't run, which must not sign anybody out.
+ */
+export function isRejectedToken(error: unknown): boolean {
+  // Recognized by its reason, not `instanceof`: the CommonJS build of `@clerk/backend` bundles
+  // its own copy of `TokenVerificationError` per entry point, so the class check fails there.
+  const reason = error instanceof Error ? (error as { reason?: unknown }).reason : undefined;
+
+  return (
+    typeof reason === "string" && VERIFICATION_REASONS.has(reason) && !UNAVAILABLE_REASONS.has(reason)
+  );
+}
+
 function isNotFound(error: unknown): boolean {
   return isClerkAPIResponseError(error) && error.status === 404;
 }
@@ -93,9 +121,17 @@ export class ClerkIdentityPort implements IdentityPort {
         sessionId: payload.sid,
         expiresAt: typeof payload.exp === "number" ? new Date(payload.exp * 1000) : null,
       };
-    } catch {
-      // An invalid, expired or foreign token is no identity; routes that need one answer 401.
-      return null;
+    } catch (error) {
+      if (isRejectedToken(error)) {
+        // An invalid, expired or foreign token is no identity; routes that need one answer 401
+        // and the caller logs `security.tokenRejected`.
+        return null;
+      }
+
+      // Clerk's keys couldn't be loaded: answering 401 would send every user to the sign-in page.
+      throw new ServiceUnavailableError("Identity provider not reachable", undefined, {
+        cause: error,
+      });
     }
   }
 

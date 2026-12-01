@@ -15,9 +15,10 @@ import {
   type SQL,
 } from "drizzle-orm";
 
+import { escapeLike } from "#core/db/escapeLike";
 import type { AppDatabase } from "#core/db/pool";
 import { systemRuntimeState } from "#core/db/schemas/runtimeState.table";
-import { decodePaginationCursor } from "#core/http/listResponse";
+import { decodeStringCursor } from "#core/http/listResponse";
 import {
   assetFamilies,
   assetReferences,
@@ -59,10 +60,6 @@ export type AssetCatalogFilter = PageInput & {
   assetType: AssetType;
   rulesetId: string | null;
 };
-
-function containsPattern(search: string): string {
-  return `%${search.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
-}
 
 const REFERENCE_INDEX_STATE_KEY = "content.reference_index";
 
@@ -219,7 +216,7 @@ export class AssetsRepository {
           isNull(assets.deletedAt),
           filter.where,
           filter.assetType ? eq(assets.assetType, filter.assetType) : undefined,
-          filter.search ? ilike(assets.title, containsPattern(filter.search)) : undefined,
+          filter.search ? ilike(assets.title, `%${escapeLike(filter.search)}%`) : undefined,
         ),
       );
 
@@ -518,12 +515,12 @@ export class AssetsRepository {
     const where: (SQL | undefined)[] = [];
 
     if (input.search) {
-      where.push(ilike(assets.title, containsPattern(input.search)));
+      where.push(ilike(assets.title, `%${escapeLike(input.search)}%`));
     }
 
     if (input.cursor) {
-      const cursor = decodePaginationCursor(input.cursor);
-      const title = String(cursor.sortValue);
+      const cursor = decodeStringCursor(input.cursor);
+      const title = cursor.value;
 
       where.push(
         or(gt(assets.title, title), and(eq(assets.title, title), gt(assets.id, cursor.id))),

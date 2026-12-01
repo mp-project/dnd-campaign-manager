@@ -1,4 +1,4 @@
-import { and, asc, eq, exists, gt, gte, inArray, isNotNull, isNull, lt, lte, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, exists, gt, gte, inArray, isNotNull, isNull, lt, lte, ne, not, notInArray, or, sql, type SQL } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
 import { decodeStringCursor } from "#core/http/listResponse";
@@ -100,6 +100,8 @@ export class MediaRepository {
       limit: number;
       cursor?: string | undefined;
       onAssetIds?: readonly string[] | undefined;
+      /** Leaves out files attached only to these assets (content private to somebody else). */
+      hiddenAssetIds?: readonly string[] | undefined;
     },
   ): Promise<MediaFilePage> {
     if (filter.onAssetIds?.length === 0) {
@@ -115,6 +117,7 @@ export class MediaRepository {
           filter.onAssetIds
             ? and(eq(mediaFiles.status, "READY"), this.playerSeesOn(filter.onAssetIds))
             : eq(mediaFiles.campaignId, filter.campaignId),
+          filter.hiddenAssetIds?.length ? not(this.onlyOn(filter.hiddenAssetIds)) : undefined,
           this.buildCursorWhere(filter.cursor),
         ),
       )
@@ -124,9 +127,11 @@ export class MediaRepository {
     return { items: rows.slice(0, filter.limit), hasMore: rows.length > filter.limit };
   }
 
+  /** Active assignments per file; `excludeAssetIds` leaves out those on assets the viewer can't know. */
   async countAssignments(
     db: AppDatabase,
     mediaIds: readonly string[],
+    excludeAssetIds: readonly string[] = [],
   ): Promise<Map<string, number>> {
     if (mediaIds.length === 0) {
       return new Map();
@@ -135,10 +140,39 @@ export class MediaRepository {
     const rows = await db
       .select({ mediaId: assetMedia.mediaId, total: sql<number>`count(*)::int` })
       .from(assetMedia)
-      .where(and(inArray(assetMedia.mediaId, [...mediaIds]), isNull(assetMedia.deletedAt)))
+      .where(
+        and(
+          inArray(assetMedia.mediaId, [...mediaIds]),
+          isNull(assetMedia.deletedAt),
+          excludeAssetIds.length > 0 ? notInArray(assetMedia.assetId, [...excludeAssetIds]) : undefined,
+        ),
+      )
       .groupBy(assetMedia.mediaId);
 
     return new Map(rows.map((row) => [row.mediaId, row.total]));
+  }
+
+  /** Per file every asset it is actively attached to, whatever the assignment's visibility. */
+  async listAssetIdsOfFiles(
+    db: AppDatabase,
+    mediaIds: readonly string[],
+  ): Promise<Map<string, string[]>> {
+    const result = new Map<string, string[]>();
+
+    if (mediaIds.length === 0) {
+      return result;
+    }
+
+    const rows = await db
+      .select({ mediaId: assetMedia.mediaId, assetId: assetMedia.assetId })
+      .from(assetMedia)
+      .where(and(inArray(assetMedia.mediaId, [...mediaIds]), isNull(assetMedia.deletedAt)));
+
+    for (const row of rows) {
+      result.set(row.mediaId, [...(result.get(row.mediaId) ?? []), row.assetId]);
+    }
+
+    return result;
   }
 
   /** Per file the assets it is attached to for players. */
@@ -543,6 +577,20 @@ export class MediaRepository {
       .limit(1);
 
     return row !== undefined;
+  }
+
+  /** The file is attached, and only to these assets. */
+  private onlyOn(assetIds: readonly string[]): SQL {
+    const active = (onAssets: SQL) => sql`exists (select 1 from ${assetMedia} where ${and(
+      eq(assetMedia.mediaId, mediaFiles.id),
+      isNull(assetMedia.deletedAt),
+      onAssets,
+    )})`;
+
+    return and(
+      active(inArray(assetMedia.assetId, [...assetIds])),
+      not(active(notInArray(assetMedia.assetId, [...assetIds]))),
+    ) as SQL;
   }
 
   private playerSeesOn(assetIds: readonly string[]): SQL {

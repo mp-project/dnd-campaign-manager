@@ -96,6 +96,30 @@ describe("ruleset HTTP routes", () => {
     expect(invalid.statusCode).toBe(400);
   });
 
+  it("matches LIKE wildcards in the search literally", async () => {
+    const admin = { actorId: "a0000000-0000-4000-8000-000000000004", systemRole: "ADMIN" } as const;
+    const created = await injectAs(admin, {
+      method: "POST",
+      url: "/api/v1/ruleset",
+      payload: buildCreatePayload("DND_5E_SEARCH"),
+    });
+    expect(created.statusCode).toBe(201);
+
+    const search = async (term: string) => {
+      const response = await injectAs(admin, {
+        method: "GET",
+        url: `/api/v1/ruleset?search=${encodeURIComponent(term)}`,
+      });
+      expect(response.statusCode).toBe(200);
+
+      return response.json().data.map((item: { code: string }) => item.code);
+    };
+
+    expect(await search("%")).toEqual([]);
+    expect(await search("5E_SEARCH")).toEqual(["DND_5E_SEARCH"]);
+    expect(await search("5E-SEARCH")).toEqual([]);
+  });
+
   it("creates, reads, updates and soft-deletes a ruleset", async () => {
     const createResponse = await injectAs(
       { actorId: "a0000000-0000-4000-8000-000000000001", systemRole: "ADMIN" },

@@ -122,7 +122,9 @@ export class MediaService {
 
   /**
    * The files of `requireFileForViewer`, for many at once; those the viewer may not see (or that
-   * don't exist) are left out without a trace. Global files are visible to every campaign.
+   * don't exist) are left out without a trace. Global files are visible to every campaign. In the
+   * full view, a file attached only to content private to somebody else is as private as that
+   * content (administrators included); a file attached nowhere stays visible.
    */
   async listFilesForViewer(access: ContentAccess, mediaIds: string[]): Promise<MediaFileRow[]> {
     const { campaignId } = access.viewer;
@@ -131,7 +133,7 @@ export class MediaService {
     );
 
     if (access.isFullView) {
-      return files;
+      return this.withoutHiddenOnly(access, files);
     }
 
     const ready = files.filter((file) => file.status === "READY");
@@ -145,6 +147,28 @@ export class MediaService {
     return ready.filter((file) =>
       (assetIdsByFile.get(file.id) ?? []).some((assetId) => readable.has(assetId)),
     );
+  }
+
+  private async withoutHiddenOnly(
+    access: ContentAccess,
+    files: MediaFileRow[],
+  ): Promise<MediaFileRow[]> {
+    const hidden = access.hiddenAssetIds;
+
+    if (hidden.size === 0 || files.length === 0) {
+      return files;
+    }
+
+    const assetIdsByFile = await this.repository.listAssetIdsOfFiles(
+      this.db,
+      files.map((file) => file.id),
+    );
+
+    return files.filter((file) => {
+      const assetIds = assetIdsByFile.get(file.id) ?? [];
+
+      return assetIds.length === 0 || assetIds.some((assetId) => !hidden.has(assetId));
+    });
   }
 
   /** A variant that isn't ready yet, or doesn't exist for this type, falls back to the file. */

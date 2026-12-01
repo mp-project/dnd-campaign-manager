@@ -803,6 +803,46 @@ describe("media", () => {
           .statusCode,
       ).toBe(400);
     });
+
+    it("keeps files of private notes as private as the notes, also from administrators", async () => {
+      const created = await session.injectAs(GM, {
+        method: "POST",
+        url: `/api/v1/campaigns/${ID.campaign}/notes`,
+        payload: { name: "Secret plans", category: "NOTE", content: "Mine.", visibility: "PRIVATE" },
+      });
+      expect(created.statusCode).toBe(201);
+      const privateNote = (created.json() as { assetId: string }).assetId;
+
+      const onlyPrivate = await uploadOk(png("only-private.png"));
+      const alsoShared = await uploadOk(png("also-shared.png"));
+      const unattached = await uploadOk(png("unattached.png"));
+      await attachOk(privateNote, { mediaId: onlyPrivate.id });
+      await attachOk(privateNote, { mediaId: alsoShared.id });
+      await attachOk(ID.shared, { mediaId: alsoShared.id });
+
+      const listed = async (as: TestActor) =>
+        Object.fromEntries(
+          (await session.injectAs(as, { method: "GET", url: `${mediaUrl()}?limit=100` }))
+            .json()
+            .data.map((file: { id: string; usageCount: number }) => [file.id, file.usageCount]),
+        );
+
+      expect(await listed(GM)).toMatchObject({ [onlyPrivate.id]: 1, [alsoShared.id]: 2 });
+
+      for (const other of [EDITOR, ADMIN]) {
+        const files = await listed(other);
+        expect(files).not.toHaveProperty(onlyPrivate.id);
+        expect(files).toMatchObject({ [alsoShared.id]: 1, [unattached.id]: 0 });
+
+        const get = (id: string) =>
+          session.injectAs(other, { method: "GET", url: `${mediaUrl()}/${id}` });
+        expect((await get(onlyPrivate.id)).statusCode).toBe(404);
+        expect((await content(onlyPrivate.id, other)).statusCode).toBe(404);
+        expect((await get(alsoShared.id)).json()).toMatchObject({ usageCount: 1 });
+      }
+
+      expect((await content(onlyPrivate.id, GM)).statusCode).toBe(200);
+    });
   });
 
   /** Makes a variant of a file ready, as the media worker would. */

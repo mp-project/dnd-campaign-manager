@@ -26,6 +26,7 @@ export class SearchCampaignUseCase {
         ? (this.assets.service.searchFacetWhere(query.types[0]!, query.facet) ?? sql`false`)
         : undefined;
     const hits = await this.repository.search(this.db, {
+      campaignId,
       readable: access.searchWhere(this.db),
       q: query.q,
       types: query.types,

@@ -17,7 +17,7 @@ const folded = (value: SQL | typeof assets.title | typeof tags.name) => sql`lowe
 export class SearchRepository {
   async search(
     db: AppDatabase,
-    params: { readable: SQL; q: string; types?: string[] | undefined; facet?: SQL | undefined; limit: number },
+    params: { campaignId: string; readable: SQL; q: string; types?: string[] | undefined; facet?: SQL | undefined; limit: number },
   ): Promise<Omit<SearchResultDto, "facet">[]> {
     if (!params.q) {
       const rows = await db
@@ -49,12 +49,20 @@ export class SearchRepository {
     const inSummary = sql`${folded(sql`coalesce(${assets.summary}, '')`)} like ${contains}`;
     // The tagged ids as an array, so every part of the filter can use an index (name and summary:
     // trigram indexes, tags: the tag-name index, then the primary key) instead of a scan of all
-    // readable content.
+    // readable content. Tags belong to one campaign and only its assets carry them (global assets
+    // can't be tagged), so only this campaign's tags can match.
     const inTag = sql`${assets.id} = any(array(${db
       .select({ assetId: assetTags.assetId })
       .from(assetTags)
       .innerJoin(tags, eq(tags.id, assetTags.tagId))
-      .where(and(isNull(assetTags.deletedAt), isNull(tags.deletedAt), sql`${folded(tags.name)} like ${contains}`))}))`;
+      .where(
+        and(
+          eq(tags.campaignId, params.campaignId),
+          isNull(assetTags.deletedAt),
+          isNull(tags.deletedAt),
+          sql`${folded(tags.name)} like ${contains}`,
+        ),
+      )}))`;
     const rank = sql<number>`case when ${nameStart} then 0 when ${inName} then 1 when ${similar} then 2 when ${inTag} then 3 else 4 end`;
 
     const rows = await db

@@ -13,6 +13,8 @@ import { DeleteCampaignInvitationUseCase } from "#src/modules/campaign-invitatio
 import { AcceptCampaignInvitationUseCase } from "#src/modules/campaign-invitations/useCase/AcceptCampaignInvitationUseCase";
 import { ListMyCampaignInvitationsUseCase } from "#src/modules/campaign-invitations/useCase/ListMyCampaignInvitationsUseCase";
 import { AcceptMyCampaignInvitationUseCase } from "#src/modules/campaign-invitations/useCase/AcceptMyCampaignInvitationUseCase";
+import { DeclineCampaignInvitationUseCase } from "#src/modules/campaign-invitations/useCase/DeclineCampaignInvitationUseCase";
+import { PreviewCampaignInvitationUseCase } from "#src/modules/campaign-invitations/useCase/PreviewCampaignInvitationUseCase";
 import { DeclineMyCampaignInvitationUseCase } from "#src/modules/campaign-invitations/useCase/DeclineMyCampaignInvitationUseCase";
 import { CreateCampaignInvitationController } from "#src/modules/campaign-invitations/http/controller/CreateCampaignInvitationController";
 import { ListCampaignInvitationsController } from "#src/modules/campaign-invitations/http/controller/ListCampaignInvitationsController";
@@ -21,6 +23,8 @@ import { DeleteCampaignInvitationController } from "#src/modules/campaign-invita
 import { AcceptCampaignInvitationController } from "#src/modules/campaign-invitations/http/controller/AcceptCampaignInvitationController";
 import { ListMyCampaignInvitationsController } from "#src/modules/campaign-invitations/http/controller/ListMyCampaignInvitationsController";
 import { AcceptMyCampaignInvitationController } from "#src/modules/campaign-invitations/http/controller/AcceptMyCampaignInvitationController";
+import { DeclineCampaignInvitationController } from "#src/modules/campaign-invitations/http/controller/DeclineCampaignInvitationController";
+import { PreviewCampaignInvitationController } from "#src/modules/campaign-invitations/http/controller/PreviewCampaignInvitationController";
 import { DeclineMyCampaignInvitationController } from "#src/modules/campaign-invitations/http/controller/DeclineMyCampaignInvitationController";
 import {
   CAMPAIGN_MEMBERSHIPS_MODULE_DEPENDENCIES,
@@ -134,6 +138,12 @@ async function registerCampaignInvitationsModule(
       ),
       declineMyCampaignInvitationController: new DeclineMyCampaignInvitationController(
         new DeclineMyCampaignInvitationUseCase(service),
+      ),
+      previewCampaignInvitationController: new PreviewCampaignInvitationController(
+        new PreviewCampaignInvitationUseCase(service),
+      ),
+      declineCampaignInvitationController: new DeclineCampaignInvitationController(
+        new DeclineCampaignInvitationUseCase(service),
       ),
     });
   });

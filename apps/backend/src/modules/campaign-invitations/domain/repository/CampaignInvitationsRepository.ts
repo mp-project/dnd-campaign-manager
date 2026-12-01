@@ -37,6 +37,17 @@ export class CampaignInvitationsRepository {
     return invitation ?? null;
   }
 
+  /** The invitation of a token, unlocked (the public preview only reads it). */
+  async findByTokenHash(db: AppDatabase, tokenHash: string): Promise<CampaignInvitationRow | null> {
+    const [invitation] = await db
+      .select()
+      .from(campaignInvitations)
+      .where(and(eq(campaignInvitations.tokenHash, tokenHash), isNull(campaignInvitations.deletedAt)))
+      .limit(1);
+
+    return invitation ?? null;
+  }
+
   async findById(db: AppDatabase, invitationId: string): Promise<CampaignInvitationRow | null> {
     const [invitation] = await db
       .select()

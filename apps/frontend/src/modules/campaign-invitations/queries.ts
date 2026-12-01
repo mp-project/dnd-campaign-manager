@@ -1,9 +1,9 @@
 import { queryOptions } from "@tanstack/vue-query";
 
 import { cachePolicy } from "@/core/api/cachePolicy";
-import { campaignKey, meKey } from "@/core/api/queryClient";
+import { campaignKey, globalKey, meKey } from "@/core/api/queryClient";
 
-import { listInvitations, listMyInvitations } from "./api";
+import { listInvitations, listMyInvitations, previewInvitation } from "./api";
 
 /** The campaign's pending invitations (game master). */
 export function invitationsQuery(campaignId: string) {
@@ -20,3 +20,12 @@ export const myInvitationsQuery = queryOptions({
   queryFn: listMyInvitations,
   ...cachePolicy("private"),
 });
+
+/** The invitation behind an email's token (public preview). The token stays in memory, never in storage. */
+export function invitationPreviewQuery(token: string) {
+  return queryOptions({
+    queryKey: globalKey("invitation-preview", token),
+    queryFn: () => previewInvitation(token),
+    ...cachePolicy("private"),
+  });
+}

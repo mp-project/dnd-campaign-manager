@@ -18,6 +18,7 @@ const PUBLIC_API_ROUTES = [
   "GET /api/v1/media/links/:token",
   "GET /api/v1/ping",
   "POST /api/v1/contact",
+  "POST /api/v1/invitations/preview",
   "POST /api/v1/webhooks/clerk",
 ];
 

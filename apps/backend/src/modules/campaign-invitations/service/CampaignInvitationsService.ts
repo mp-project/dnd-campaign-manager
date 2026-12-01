@@ -41,7 +41,7 @@ export type CampaignInvitationTarget = {
   userTag: string | null;
 };
 
-/** Loads the invitation to accept, locked for the action (by token or by id). */
+/** Loads the invitation to accept or decline, locked for the action (by token or by id). */
 export type LockInvitation = (tx: AppDatabase) => Promise<CampaignInvitationRow | null>;
 
 /**
@@ -400,6 +400,71 @@ export class CampaignInvitationsService {
       membershipId: outcome.membership.id,
       role: outcome.membership.role,
       alreadyMember: outcome.alreadyMember,
+    };
+  }
+
+  /**
+   * Declines the invitation `lockInvitation` loads (by token or by id) for the authenticated user,
+   * if it is theirs (`isAddressedTo`). It ends like a revoked one (`REVOKED`, the invited account
+   * as `updatedBy`): the campaign's list shows only pending invitations, and the game master may
+   * invite again. Like accepting: a foreign or unknown invitation is 404 before anything else, an
+   * own one that can't be answered any more a 409 with `details.reason`.
+   */
+  async declineInvitation(context: RequestContext, lockInvitation: LockInvitation): Promise<void> {
+    const user = await this.requireAuthenticatedUser(context);
+    const now = new Date();
+
+    const outcome = await this.transactionManager.inTransaction(async (tx) => {
+      const invitation = await lockInvitation(tx);
+
+      if (!invitation || !this.isAddressedTo(invitation, user)) {
+        return "not_found" as const;
+      }
+
+      const closed = this.closedReason(invitation, now);
+      if (closed) return closed;
+
+      const declined = await this.repository.updateStatus(tx, {
+        status: "REVOKED",
+        campaignId: invitation.campaignId,
+        invitationId: invitation.id,
+        actorId: user.id,
+        now,
+      });
+      return declined ? { invitationId: invitation.id, campaignId: invitation.campaignId } : ("changed" as const);
+    });
+
+    if (outcome === "not_found") {
+      throw new NotFoundError("Campaign invitation not found");
+    }
+    if (typeof outcome === "string") {
+      throw this.closedError(outcome);
+    }
+
+    this.logChange("declined", outcome);
+  }
+
+  /**
+   * What the link of an invitation email shows before anybody signs in: campaign, who invited, role
+   * and until when, or only why it can't be answered any more. Unknown tokens (and invitations to a
+   * campaign that is gone) are null. Says nothing about accounts: the address it went to and
+   * whether an account has it stay out.
+   */
+  async previewByToken(token: string, now: Date) {
+    const invitation = await this.repository.findByTokenHash(this.db, this.hashToken(token));
+    if (!invitation) return null;
+
+    const closed = this.closedReason(invitation, now);
+    if (closed) return { state: "closed" as const, reason: closed };
+
+    const [described] = await this.describeForInvitee([invitation]);
+    if (!described) return null;
+    return {
+      state: "open" as const,
+      campaignName: described.campaignName,
+      invitedByName: described.invitedByName,
+      role: invitation.role,
+      expiresAt: invitation.expiresAt,
     };
   }
 

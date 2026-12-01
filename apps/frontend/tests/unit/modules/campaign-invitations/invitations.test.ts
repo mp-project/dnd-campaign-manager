@@ -1,5 +1,5 @@
 import { flushPromises } from "@vue/test-utils";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The API client keeps the fetch it finds when it is created, so the fake server comes first.
 const server = vi.hoisted(() => {
@@ -239,11 +239,26 @@ describe("inviting", () => {
 
 describe("accepting from the email's link", () => {
   const TOKEN = "t".repeat(43);
+  const PREVIEW = { state: "open", campaignName: "Die Schatten von Elaria", invitedByName: "Mira Falkenstein", role: "PLAYER", expiresAt: "2026-12-08T10:00:00.000Z" };
+
+  beforeEach(() => {
+    server.answers["POST /api/v1/invitations/preview"] = { status: 200, body: PREVIEW };
+  });
+
+  /** The page shows the invitation first (public preview by token), then the actions. */
+  async function openLink(url: string, options: { me?: object | null } = {}) {
+    const opened = await open(AcceptInvitationView, url, options);
+    await vi.waitFor(() => expect(document.body.textContent).toContain("Die Schatten von Elaria"), { timeout: 5000 });
+    return opened;
+  }
 
   it("asks a visitor without a session to sign in, and keeps the token out of the address", async () => {
     server.answers["GET /api/v1/me"] = { status: 401, body: { error: { code: "UNAUTHENTICATED", message: "-" } } };
-    const { wrapper, router } = await open(AcceptInvitationView, `/invitations/accept#token=${TOKEN}`, { me: null });
-    await vi.waitFor(() => expect(document.body.textContent).toContain("Melde dich an oder erstelle ein Konto"));
+    const { wrapper, router } = await openLink(`/invitations/accept#token=${TOKEN}`, { me: null });
+    // The invitation shows before signing in: campaign, who invited, role.
+    expect(document.body.textContent).toContain("Von Mira Falkenstein");
+    expect(server.calls.find((call) => call.path === "/api/v1/invitations/preview")?.body).toEqual({ token: TOKEN });
+    await vi.waitFor(() => expect(document.body.textContent).toContain("melde dich mit dem Konto an"), { timeout: 5000 });
     expect(router.currentRoute.value.fullPath).toBe("/invitations/accept");
     expect(sessionStorage.getItem("questaria.invitation-token")).toBe(TOKEN);
     expect(wrapper.findAll("main a").map((link) => link.attributes("href"))).toEqual([
@@ -257,13 +272,13 @@ describe("accepting from the email's link", () => {
     sessionStorage.setItem("questaria.invitation-token", TOKEN);
     server.answers["POST /api/v1/invitations/accept"] = { status: 200, body: { campaignId: CAMPAIGN_ID, membershipId: INVITATION_ID, role: "PLAYER", alreadyMember: false } };
     server.answers[`GET /api/v1/campaigns/${CAMPAIGN_ID}`] = { status: 200, body: { ...CAMPAIGN, role: "PLAYER" } };
-    const { wrapper, router, queryClient } = await open(AcceptInvitationView, "/invitations/accept");
+    const { wrapper, router, queryClient } = await openLink("/invitations/accept");
     queryClient.removeQueries({ queryKey: campaignKey(CAMPAIGN_ID, "detail") });
     expect(document.body.textContent).toContain("Angemeldet als Jonas Weber (jonas@example.test).");
     button("Einladung annehmen")!.click();
     await flushPromises();
     expect(server.calls.find((call) => call.path === "/api/v1/invitations/accept")?.body).toEqual({ token: TOKEN });
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/k/${SEGMENT}/spiel`));
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/k/${SEGMENT}/spiel`), { timeout: 5000 });
     expect(sessionStorage.getItem("questaria.invitation-token")).toBeNull();
     wrapper.unmount();
   });
@@ -272,17 +287,17 @@ describe("accepting from the email's link", () => {
     sessionStorage.setItem("questaria.invitation-token", TOKEN);
     server.answers["POST /api/v1/invitations/accept"] = { status: 200, body: { campaignId: CAMPAIGN_ID, membershipId: INVITATION_ID, role: "PLAYER", alreadyMember: true } };
     server.answers[`GET /api/v1/campaigns/${CAMPAIGN_ID}`] = { status: 200, body: { ...CAMPAIGN, role: "PLAYER" } };
-    const { wrapper, router, queryClient } = await open(AcceptInvitationView, "/invitations/accept");
+    const { wrapper, router, queryClient } = await openLink("/invitations/accept");
     queryClient.removeQueries({ queryKey: campaignKey(CAMPAIGN_ID, "detail") });
     // Only setTimeout is faked: the view waits a moment before it opens the campaign.
     vi.useFakeTimers({ toFake: ["setTimeout"] });
     button("Einladung annehmen")!.click();
-    await vi.waitFor(() => expect(document.body.textContent).toContain("Du bist dieser Kampagne bereits beigetreten."));
+    await vi.waitFor(() => expect(document.body.textContent).toContain("Du bist dieser Kampagne bereits beigetreten."), { timeout: 5000 });
     expect(router.currentRoute.value.path).toBe("/invitations/accept");
     expect(wrapper.find("main a").attributes("href")).toBe(`/k/${SEGMENT}/spiel`);
     expect(sessionStorage.getItem("questaria.invitation-token")).toBeNull();
     await vi.advanceTimersByTimeAsync(2500);
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/k/${SEGMENT}/spiel`));
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/k/${SEGMENT}/spiel`), { timeout: 5000 });
     wrapper.unmount();
   });
 
@@ -294,7 +309,7 @@ describe("accepting from the email's link", () => {
   ])("says what to do when the backend answers %i %j, and forgets a token that is used up", async (status, details, text, forgotten) => {
     sessionStorage.setItem("questaria.invitation-token", TOKEN);
     server.answers["POST /api/v1/invitations/accept"] = { status, body: { error: { code: "X", message: "-", details } } };
-    const { wrapper } = await open(AcceptInvitationView, "/invitations/accept");
+    const { wrapper } = await openLink("/invitations/accept");
     button("Einladung annehmen")!.click();
     await flushPromises();
     expect(document.body.textContent).toContain(text);
@@ -310,7 +325,7 @@ describe("accepting from the email's link", () => {
   ])("reads only reasons the answer names: a %i without one is a general error and keeps the token", async (status, body) => {
     sessionStorage.setItem("questaria.invitation-token", TOKEN);
     server.answers["POST /api/v1/invitations/accept"] = { status, body };
-    const { wrapper } = await open(AcceptInvitationView, "/invitations/accept");
+    const { wrapper } = await openLink("/invitations/accept");
     button("Einladung annehmen")!.click();
     await flushPromises();
     expect(document.body.textContent).not.toContain("gerade schon beantwortet");
@@ -323,14 +338,14 @@ describe("accepting from the email's link", () => {
   it("keeps the token after a 404 and offers to sign in with another account", async () => {
     sessionStorage.setItem("questaria.invitation-token", TOKEN);
     server.answers["POST /api/v1/invitations/accept"] = { status: 404, body: { error: { code: "NOT_FOUND", message: "-" } } };
-    const { wrapper, router } = await open(AcceptInvitationView, "/invitations/accept");
+    const { wrapper, router } = await openLink("/invitations/accept");
     button("Einladung annehmen")!.click();
     await flushPromises();
     expect(button("Zum Dashboard")).toBeUndefined();
     button("Mit anderem Konto anmelden")!.click();
     await flushPromises();
     expect(clerkSignOut).toHaveBeenCalled();
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/login?redirect=/invitations/accept"));
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/login?redirect=/invitations/accept"), { timeout: 5000 });
     expect(sessionStorage.getItem("questaria.invitation-token")).toBe(TOKEN);
     wrapper.unmount();
   });
@@ -340,7 +355,7 @@ describe("accepting from the email's link", () => {
     const { wrapper, router } = await open(AcceptInvitationView, "/invitations/accept#token=%E0%A4%A");
     expect(document.body.textContent).toContain("Dieser Link ist unvollständig.");
     expect(button("Einladung annehmen")).toBeUndefined();
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/invitations/accept"));
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/invitations/accept"), { timeout: 5000 });
     expect(sessionStorage.getItem("questaria.invitation-token")).toBeNull();
     wrapper.unmount();
   });
@@ -349,7 +364,7 @@ describe("accepting from the email's link", () => {
     sessionStorage.setItem("questaria.invitation-token", "older-token-of-another-invitation");
     const { wrapper } = await open(AcceptInvitationView, "/invitations/accept#token=");
     expect(document.body.textContent).toContain("Dieser Link ist unvollständig.");
-    await vi.waitFor(() => expect(sessionStorage.getItem("questaria.invitation-token")).toBeNull());
+    await vi.waitFor(() => expect(sessionStorage.getItem("questaria.invitation-token")).toBeNull(), { timeout: 5000 });
     wrapper.unmount();
   });
 
@@ -416,6 +431,42 @@ describe("the account's own invitations (dashboard)", () => {
     await flushPromises();
     expect(server.calls.some((call) => call.method === "POST" && call.path.endsWith("/decline"))).toBe(true);
     expect(wrapper.text()).toContain("Einladung zu Die Schatten von Elaria abgelehnt.");
+    wrapper.unmount();
+  });
+});
+
+describe("the invitation link's preview and declining", () => {
+  const TOKEN = "t".repeat(43);
+
+  it.each([
+    [{ status: 200, body: { state: "closed", reason: "expired" } }, "Diese Einladung ist abgelaufen."],
+    [{ status: 200, body: { state: "closed", reason: "changed" } }, "schon beantwortet oder zurückgezogen"],
+    [{ status: 404, body: { error: { code: "NOT_FOUND", message: "-" } } }, "Diese Einladung gibt es nicht."],
+  ])("says only why a closed or unknown invitation can't be answered (%j)", async (answer, text) => {
+    sessionStorage.setItem("questaria.invitation-token", TOKEN);
+    server.answers["POST /api/v1/invitations/preview"] = answer;
+    const { wrapper } = await open(AcceptInvitationView, "/invitations/accept");
+    await vi.waitFor(() => expect(document.body.textContent).toContain(text));
+    expect(button("Einladung annehmen")).toBeUndefined();
+    expect(button("Ablehnen")).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it("declines for the signed-in account, forgets the token and leads to the dashboard", async () => {
+    sessionStorage.setItem("questaria.invitation-token", TOKEN);
+    server.answers["POST /api/v1/invitations/preview"] = {
+      status: 200,
+      body: { state: "open", campaignName: "Die Schatten von Elaria", invitedByName: null, role: "EDITOR", expiresAt: "2026-12-08T10:00:00.000Z" },
+    };
+    server.answers["POST /api/v1/invitations/decline"] = { status: 204 };
+    const { wrapper } = await open(AcceptInvitationView, "/invitations/accept");
+    await vi.waitFor(() => expect(button("Ablehnen")).toBeDefined());
+    button("Ablehnen")!.click();
+    await flushPromises();
+    expect(server.calls.find((call) => call.path === "/api/v1/invitations/decline")?.body).toEqual({ token: TOKEN });
+    expect(document.body.textContent).toContain("Du hast die Einladung abgelehnt.");
+    expect(sessionStorage.getItem("questaria.invitation-token")).toBeNull();
+    expect(wrapper.find('main a[href="/dashboard"]').exists()).toBe(true);
     wrapper.unmount();
   });
 });

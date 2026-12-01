@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/vue-query";
+import { type QueryClient, useQueryClient } from "@tanstack/vue-query";
 import { ref } from "vue";
 import { useRouter } from "vue-router";
 
@@ -7,6 +7,18 @@ import { campaignHomePath, campaignQuery, myCampaignsQuery } from "@/core/campai
 import { acceptMyInvitation, declineMyInvitation } from "./api";
 import { isGoneInvitationError, useInvitationErrorText } from "./errors";
 import { myInvitationsQuery } from "./queries";
+
+/**
+ * After joining (by id or by the email's token): loads the account's campaigns and invitations
+ * again and returns where the campaign opens for its role. The one way in after accepting.
+ */
+export async function joinedCampaignPath(queryClient: QueryClient, campaignId: string): Promise<string> {
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: myInvitationsQuery.queryKey }),
+    queryClient.invalidateQueries({ queryKey: myCampaignsQuery.queryKey }),
+  ]);
+  return campaignHomePath(await queryClient.fetchQuery(campaignQuery(campaignId)));
+}
 
 /**
  * Accepting and declining an own invitation by id (dashboard card, letter): accepting opens the
@@ -46,8 +58,7 @@ export function useAnswerInvitation() {
   const accept = (invitationId: string) =>
     answer(invitationId, async () => {
       const { campaignId } = await acceptMyInvitation(invitationId);
-      await refresh();
-      await router.push(campaignHomePath(await queryClient.fetchQuery(campaignQuery(campaignId))));
+      await router.push(await joinedCampaignPath(queryClient, campaignId));
     });
 
   /** True once the invitation is declined. */

@@ -95,12 +95,12 @@ describe("pages", () => {
 });
 
 describe("form footer", () => {
-  it("reports save and discard once and blocks both while busy", async () => {
+  it("saves as the form's submit button, reports discard, and blocks both while busy", async () => {
     const { wrapper } = await mountWithApp(FormFooter, { props: { saveLabel: "Kampagne speichern" } });
     const [discard, save] = wrapper.findAll("button");
-    await save!.trigger("click");
+    expect(save!.attributes("type")).toBe("submit");
+    expect(discard!.attributes("type")).toBe("button");
     await discard!.trigger("click");
-    expect(wrapper.emitted("save")).toHaveLength(1);
     expect(wrapper.emitted("discard")).toHaveLength(1);
 
     await wrapper.setProps({ busy: true });

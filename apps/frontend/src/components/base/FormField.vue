@@ -1,7 +1,9 @@
 <script setup lang="ts">
 /**
  * Field wrapper: label outside the input, hint and error right at the field.
- * The slot gets `{ id, invalid, describedby }` for the aria wiring of the input.
+ * The slot gets `{ id, invalid, describedby, required }` for the aria wiring of the input: bind
+ * `required` as `aria-required` (not the native attribute, the form checks itself). Hint and error
+ * both stay, and both describe the input.
  * Conflict mark: somebody else changed this field while it was being typed in. A field with a `name`
  * inside a form using `useVersionedForm` marks itself when that name is among its `conflictFields`;
  * `conflict` sets it by hand. A ring in the conflict colour and a short tag on its top left edge,
@@ -25,7 +27,9 @@ const props = defineProps<{
   name?: string;
   conflict?: boolean;
 }>();
-defineSlots<{ default(props: { id: string; invalid: boolean; describedby: string | undefined }): unknown }>();
+defineSlots<{
+  default(props: { id: string; invalid: boolean; describedby: string | undefined; required: boolean }): unknown;
+}>();
 const id = useId();
 const { t } = useAppI18n();
 const versioned = inject(VERSIONED_FORM, null);
@@ -35,8 +39,9 @@ const inConflict = computed(
 
 const describedby = computed(
   () =>
-    [inConflict.value ? `${id}-conflict` : "", props.error || props.hint ? `${id}-desc` : ""].filter(Boolean).join(" ") ||
-    undefined,
+    [inConflict.value ? `${id}-conflict` : "", props.error ? `${id}-error` : "", props.hint ? `${id}-hint` : ""]
+      .filter(Boolean)
+      .join(" ") || undefined,
 );
 </script>
 <template>
@@ -69,11 +74,12 @@ const describedby = computed(
         :id="id"
         :invalid="!!error"
         :describedby="describedby"
+        :required="!!required"
       />
     </div>
     <p
       v-if="error"
-      :id="`${id}-desc`"
+      :id="`${id}-error`"
       class="flex items-center gap-1.5 text-[0.875rem] text-danger"
     >
       <Icon
@@ -82,8 +88,8 @@ const describedby = computed(
       />{{ error }}
     </p>
     <p
-      v-else-if="hint"
-      :id="`${id}-desc`"
+      v-if="hint"
+      :id="`${id}-hint`"
       class="meta"
     >
       {{ hint }}

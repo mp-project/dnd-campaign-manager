@@ -155,7 +155,6 @@ async function save(): Promise<void> {
     <FormFooter
       :save-label="t('users.appearance.save')"
       :busy="busy"
-      @save="save"
       @discard="reset(me.data.value); saved = false; failure = ''"
     />
   </form>

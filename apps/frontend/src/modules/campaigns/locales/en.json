@@ -19,6 +19,7 @@
     "resetSearch": "Reset search",
     "welcomeTitle": "Welcome to your chronicle",
     "welcomeText": "You aren't in a campaign yet. Create your first one or wait for an invitation from your game master.",
+    "pendingInvitations": "You have one open invitation. | You have one open invitation. | You have {count} open invitations.",
     "error": "Your campaigns couldn't be loaded.",
     "matchedGameMaster": "Found by the game master {name}",
     "matchedMember": "Found by {name}",

@@ -29,6 +29,7 @@
     "language": "Language",
     "timezone": "Time zone",
     "timezoneHint": "For dates and times in the app.",
+    "timezoneDevice": "{zone} (this device)",
     "reducedMotion": "Reduce motion",
     "reducedMotionHint": "Animations are skipped and content appears at once. Applies on top of your device setting.",
     "save": "Save profile",

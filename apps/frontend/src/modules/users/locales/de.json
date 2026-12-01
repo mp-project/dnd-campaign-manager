@@ -29,6 +29,7 @@
     "language": "Sprache",
     "timezone": "Zeitzone",
     "timezoneHint": "Für Termine und Zeitangaben in der App.",
+    "timezoneDevice": "{zone} (dieses Gerät)",
     "reducedMotion": "Bewegung reduzieren",
     "reducedMotionHint": "Animationen entfallen, Inhalte erscheinen sofort. Gilt zusätzlich zur Einstellung deines Geräts.",
     "save": "Profil speichern",

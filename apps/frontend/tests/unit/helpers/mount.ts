@@ -1,5 +1,6 @@
 import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { mount, type ComponentMountingOptions } from "@vue/test-utils";
+import { createPinia, type Pinia } from "pinia";
 import type { Component } from "vue";
 import { createMemoryHistory, createRouter, type Router } from "vue-router";
 
@@ -38,7 +39,8 @@ export function testRouter() {
 /**
  * Mounts a component the way the app runs it: German messages (or `locale`), a router (a
  * catch-all one, or `router` with real routes) and a query client (an empty one, unless the test
- * passes its own `VueQueryPlugin`) and the navigation entries of all modules, like `main.ts`.
+ * passes its own `VueQueryPlugin`), a fresh Pinia (unless the test passes one) and the navigation
+ * entries of all modules, like `main.ts`.
  * Attached to the document, so teleported content (menus, dialogs) can be found in `document.body`.
  */
 export async function mountWithApp<C extends Component>(
@@ -50,12 +52,14 @@ export async function mountWithApp<C extends Component>(
   const plugins = global?.plugins ?? [];
   const ownQueryClient = plugins.some((plugin) => (Array.isArray(plugin) ? plugin[0] : plugin) === VueQueryPlugin);
   const queryPlugin = ownQueryClient ? [] : [[VueQueryPlugin, { queryClient: new QueryClient() }]];
+  const ownPinia = plugins.some((plugin) => typeof plugin === "object" && plugin !== null && "_s" in (plugin as Pinia));
+  const piniaPlugin = ownPinia ? [] : [createPinia()];
   const wrapper = mount(component, {
     attachTo: document.body,
     ...rest,
     global: {
       ...global,
-      plugins: [i18n, router, ...queryPlugin, ...plugins],
+      plugins: [i18n, router, ...queryPlugin, ...piniaPlugin, ...plugins],
       provide: {
         [NAV_ITEMS as symbol]: navItemsOf(frontendModules),
         [SEARCH_ENTRIES as symbol]: searchEntriesOf(frontendModules),

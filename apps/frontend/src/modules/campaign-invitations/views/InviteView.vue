@@ -22,6 +22,7 @@ import { isEmail } from "@/core/auth/accountRules";
 import { useMe } from "@/core/auth/session";
 import { roleMessageKey, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
+import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 
 import { createInvitation, type InvitationRole, lookupUserTag } from "../api";
 import { invitationsQuery } from "../queries";
@@ -120,7 +121,11 @@ function validate(): boolean {
 
 async function save(): Promise<void> {
   failure.value = "";
-  if (!validate() || !campaignId.value) return;
+  if (!campaignId.value) return;
+  if (!validate()) {
+    void focusFirstInvalid();
+    return;
+  }
   busy.value = true;
   try {
     const target = form.mode === "email" ? { email: form.email.trim() } : { userTag: form.userTag.trim() };
@@ -182,6 +187,7 @@ async function save(): Promise<void> {
           placeholder="name@example.com"
           :invalid="field.invalid"
           :aria-describedby="field.describedby"
+          :aria-required="field.required || undefined"
         />
       </FormField>
       <FormField
@@ -204,6 +210,7 @@ async function save(): Promise<void> {
             class="min-w-0 flex-1"
             :invalid="field.invalid"
             :aria-describedby="field.describedby"
+            :aria-required="field.required || undefined"
           />
           <BaseButton
             size="md"
@@ -235,6 +242,7 @@ async function save(): Promise<void> {
           v-model="form.role"
           :options="roleOptions"
           :aria-describedby="field.describedby"
+          :aria-required="field.required || undefined"
         />
       </FormField>
 

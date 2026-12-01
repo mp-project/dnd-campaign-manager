@@ -22,12 +22,12 @@
   --color-parchment-card: #fbf8f1; /* inputs, light cards */
   --color-parchment-sunk: #f1ece4; /* table heads, set-off areas */
   --color-line: #d8cdbd; /* fine dividers on parchment */
-  --color-line-strong: #b9ae9c; /* input borders */
+  --color-line-strong: #8d8270; /* input borders (≥3:1 on every parchment) */
 
   /* Text */
   --color-ink: #132c44; /* body text, icons on parchment */
   --color-ink-2: #36516a; /* secondary text */
-  --color-ink-3: #718092; /* metadata, placeholders */
+  --color-ink-3: #5a6777; /* metadata, placeholders (≥4.5:1 on every parchment) */
   --color-heading: #101419; /* headings */
 
   /* Burgundy */
@@ -612,10 +612,6 @@
     pointer-events: none;
   }
 
-  .safe-bottom {
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-
   /* App shell on navy: navigation entries (sidebar, mobile menu), context chips, bottom bars */
   .nav-item {
     position: relative;
@@ -669,6 +665,12 @@
   }
   .nav-compact .nav-label {
     @apply sr-only;
+  }
+  /* Clerk's own heading repeats the page title (BrandLayout) on the first step of sign-in and sign-up;
+     later steps keep it, there it names the step ("Code eingeben"). */
+  .cl-signIn-start .cl-header,
+  .cl-signUp-start .cl-header {
+    display: none;
   }
   .shell-chip {
     display: inline-flex;

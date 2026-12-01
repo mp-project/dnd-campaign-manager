@@ -86,6 +86,8 @@ function toggleReader(userId: string, on: boolean): void {
           v-model="form.name"
           :placeholder="t('notes.editor.namePlaceholder')"
           :invalid="f.invalid"
+          :aria-describedby="f.describedby"
+          :aria-required="f.required || undefined"
         />
       </FormField>
       <div class="grid gap-4 md:grid-cols-2">

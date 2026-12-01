@@ -236,7 +236,6 @@ async function offHere(): Promise<void> {
       :save-label="t('users.notifications.save')"
       :busy="busy"
       :unchanged="!editing.dirty.value"
-      @save="save"
       @discard="editing.discard()"
     />
   </form>

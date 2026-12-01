@@ -22,6 +22,7 @@ import { membersQuery } from "@/modules/campaign-memberships/queries";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
 import { settingsQuery } from "@/modules/campaign-settings/queries";
 import { provideContentMentions } from "@/core/content/contentMentions";
+import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 
 import type { FullNote, NoteCategory } from "../api";
 import NoteFields, { type Reader } from "../components/NoteFields.vue";
@@ -86,8 +87,11 @@ const list = computed(() => ({ name: route.matched.at(-2)?.name ?? "campaign-not
 
 async function save(): Promise<void> {
   if (await editing.save()) await router.push(list.value);
-  else if (editing.errors.name || editing.errors.summary) section.value = "content";
-  else if (editing.errors.visibleTo) section.value = "audience";
+  else if (editing.errors.name || editing.errors.summary || editing.errors.visibleTo) {
+    section.value = editing.errors.name || editing.errors.summary ? "content" : "audience";
+    // The drawer makes the page behind inert, so the first invalid field in the document is its own.
+    void focusFirstInvalid();
+  }
 }
 </script>
 

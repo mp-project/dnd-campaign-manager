@@ -29,6 +29,8 @@ import { useFormat } from "@/core/i18n/format";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
 import { provideContentMentions } from "@/core/content/contentMentions";
+import { focusFirstInvalid } from "@/core/ui/focusInvalid";
+import { useReducedMotion } from "@/core/motion/reducedMotion";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
 import { settingsQuery } from "@/modules/campaign-settings/queries";
 
@@ -112,15 +114,24 @@ const editing = useNoteEditing({
 const leaveGuard = useLeaveGuard(() => editing.unsaved.value);
 
 const panel = ref<HTMLElement>();
+const reducedMotion = useReducedMotion();
+/**
+ * Mobile shows list and note one below the other: picking a note is a step forward there (history
+ * entry, so "back" returns to the list) and scrolls to the note. Desktop shows both side by side and
+ * only swaps the note.
+ */
 async function pick(value: string): Promise<void> {
-  await router.replace({ query: { ...route.query, notiz: value } });
+  const mobile = !!window.matchMedia?.("(max-width: 767px)").matches;
+  const to = { query: { ...route.query, notiz: value } };
+  await (mobile ? router.push(to) : router.replace(to));
   await nextTick();
-  if (window.matchMedia?.("(max-width: 767px)").matches) panel.value?.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (mobile) panel.value?.scrollIntoView({ behavior: reducedMotion.value ? "auto" : "smooth", block: "start" });
 }
 
 async function save(): Promise<void> {
   const stored = await editing.save();
   if (stored && picked.value === "new") await router.replace({ query: { notiz: toRefSegment(stored.id) } });
+  else if (!stored && (editing.errors.name || editing.errors.summary)) void focusFirstInvalid(panel.value);
 }
 
 const breadcrumb = computed(() => [

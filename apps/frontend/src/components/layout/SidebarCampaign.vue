@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * The campaign card in the navigation: which campaign the entries below belong to, and the switch
- * to the other campaigns of the account. Without a campaign it lists them right away.
+ * to the other campaigns of the account. Without a campaign it lists them right away. In the mobile
+ * menu opened from the header's campaign chip it starts unfolded (`mobileNavFocus` `campaigns`).
  */
 import { computed, ref } from "vue";
 
@@ -23,7 +24,7 @@ const { t } = useAppI18n();
 const shell = useShellStore();
 const campaigns = useMyCampaigns();
 const ruleset = useRuleset(() => props.campaign?.rulesetId);
-const choosing = ref(false);
+const choosing = ref(!props.compact && shell.mobileNavOpen && shell.mobileNavFocus === "campaigns");
 
 const list = computed(() => campaigns.data.value?.data ?? []);
 const subline = computed(() => {
@@ -89,6 +90,7 @@ function picked(): void {
     </button>
     <ul
       v-if="choosing || !campaign"
+      data-campaign-switch
       class="mt-1 flex flex-col gap-0.5"
     >
       <li
@@ -97,7 +99,7 @@ function picked(): void {
       >
         <RouterLink
           :to="campaignHomePath(entry)"
-          class="flex w-full items-center gap-2.5 rounded-control px-3 py-1.5 text-[0.9375rem] text-parchment hover:bg-navy-800"
+          class="flex min-h-11 w-full items-center gap-2.5 rounded-control px-3 py-1.5 text-[0.9375rem] text-parchment hover:bg-navy-800"
           :class="entry.id === campaign?.id && 'text-gold-light'"
           :aria-current="entry.id === campaign?.id ? 'true' : undefined"
           @click="picked"
@@ -117,7 +119,7 @@ function picked(): void {
       <li>
         <RouterLink
           to="/dashboard"
-          class="flex w-full items-center gap-2.5 rounded-control px-3 py-1.5 text-[0.9375rem] text-parchment/80 hover:bg-navy-800"
+          class="flex min-h-11 w-full items-center gap-2.5 rounded-control px-3 py-1.5 text-[0.9375rem] text-parchment/80 hover:bg-navy-800"
           @click="picked"
         >
           <Icon

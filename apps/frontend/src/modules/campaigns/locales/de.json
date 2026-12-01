@@ -19,6 +19,7 @@
     "resetSearch": "Suche zurücksetzen",
     "welcomeTitle": "Willkommen bei Questaria",
     "welcomeText": "Du bist noch in keiner Kampagne. Lege deine erste an oder warte auf eine Einladung deiner Spielleitung.",
+    "pendingInvitations": "Du hast eine offene Einladung. | Du hast eine offene Einladung. | Du hast {count} offene Einladungen.",
     "error": "Deine Kampagnen konnten nicht geladen werden.",
     "matchedGameMaster": "Gefunden über die Spielleitung {name}",
     "matchedMember": "Gefunden über {name}",

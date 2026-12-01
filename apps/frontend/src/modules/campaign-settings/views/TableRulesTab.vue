@@ -5,7 +5,7 @@
  * players in their view under "Tischregeln".
  */
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
-import { computed, reactive } from "vue";
+import { computed, reactive, ref } from "vue";
 
 import CheckBox from "@/components/base/CheckBox.vue";
 import FormField from "@/components/base/FormField.vue";
@@ -20,6 +20,7 @@ import { useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { useLeaveGuard } from "@/core/ui/leaveGuard";
 import { useVersionedForm } from "@/core/ui/versionedForm";
+import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 
 import { type SafetyTool, type TableRules, updateTableRules } from "../api";
 import { settingsQuery } from "../queries";
@@ -29,6 +30,7 @@ const ENTRY_MAX = 200;
 const ENTRIES_MAX = 50;
 
 const { t } = useAppI18n();
+const formEl = ref<HTMLFormElement>();
 const queryClient = useQueryClient();
 const { campaign, campaignId } = useCurrentCampaign();
 /** Archived campaigns are read-only until restored from the dashboard. */
@@ -81,7 +83,11 @@ async function save(): Promise<void> {
   failure.value = "";
   errors.lines = entriesError(form.lines);
   errors.veils = entriesError(form.veils);
-  if (!loaded || !id || errors.lines || errors.veils) return;
+  if (errors.lines || errors.veils) {
+    void focusFirstInvalid(formEl.value);
+    return;
+  }
+  if (!loaded || !id) return;
 
   const current = loaded.tableRules;
   const next = {
@@ -124,6 +130,7 @@ async function save(): Promise<void> {
   </InfoNote>
   <form
     v-else
+    ref="formEl"
     novalidate
     class="flex flex-col gap-4"
     @submit.prevent="save"
@@ -267,7 +274,6 @@ async function save(): Promise<void> {
       :save-label="t('campaign-settings.tableRules.save')"
       :busy="busy"
       :unchanged="!editing.dirty.value"
-      @save="save"
       @discard="editing.discard()"
     />
   </form>

@@ -5,17 +5,20 @@
  * and goes back afterwards. It joins the overlay stack (`useOverlay`): Escape closes only the top
  * overlay, and the page behind is inert. While `busy` (its action runs) nothing closes it, so the
  * result or error of the action stays in view.
+ * `fullOnMobile`: on mobile a full-screen page anchored at the top instead of a bottom sheet, as tall
+ * as the room above the on-screen keyboard (search palette).
  */
-import { nextTick, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 
 import CloseButton from "@/components/base/CloseButton.vue";
 import { useOverlay } from "@/core/ui/overlayStack";
+import { useVisualViewportHeight } from "@/core/ui/visualViewport";
 
 const open = defineModel<boolean>({ default: false });
-const props = withDefaults(defineProps<{ title: string; width?: string; closeLabel?: string; busy?: boolean }>(), {
-  width: "560px",
-  closeLabel: undefined,
-});
+const props = withDefaults(
+  defineProps<{ title: string; width?: string; closeLabel?: string; busy?: boolean; fullOnMobile?: boolean }>(),
+  { width: "560px", closeLabel: undefined },
+);
 defineSlots<{ default(): unknown; footer?(): unknown }>();
 
 const dialog = ref<HTMLElement>();
@@ -26,6 +29,12 @@ function close(): void {
 }
 
 useOverlay({ element: () => dialog.value, onEscape: close, open: () => open.value });
+
+const viewportHeight = useVisualViewportHeight(() => open.value && props.fullOnMobile);
+const dialogStyle = computed(() => ({
+  maxWidth: props.width,
+  ...(props.fullOnMobile ? { "--modal-height": viewportHeight.value ? `${viewportHeight.value}px` : "100dvh" } : {}),
+}));
 
 watch(open, async (isOpen) => {
   if (isOpen) {
@@ -46,7 +55,8 @@ watch(open, async (isOpen) => {
     <Transition name="fade">
       <div
         v-if="open"
-        class="fixed inset-0 z-70 flex items-end justify-center bg-navy-950/60 p-0 md:items-center md:p-6"
+        class="fixed inset-0 z-70 flex justify-center bg-navy-950/60 p-0 md:items-center md:p-6"
+        :class="fullOnMobile ? 'items-start' : 'items-end'"
         @click.self="close"
       >
         <div
@@ -56,8 +66,9 @@ watch(open, async (isOpen) => {
           :aria-label="title"
           :aria-busy="busy || undefined"
           tabindex="-1"
-          class="parchment on-parchment frame-double max-h-[92dvh] w-full overflow-y-auto rounded-t-card p-5 md:rounded-card md:p-6"
-          :style="{ maxWidth: width }"
+          class="parchment on-parchment frame-double w-full overflow-y-auto p-5 md:max-h-[92dvh] md:rounded-card md:p-6"
+          :class="fullOnMobile ? 'h-(--modal-height) md:h-auto' : 'max-h-[92dvh] rounded-t-card'"
+          :style="dialogStyle"
         >
           <div class="mb-4 flex items-start gap-3">
             <h2 class="section-title flex-1 text-[1.5rem]!">{{ title }}</h2>

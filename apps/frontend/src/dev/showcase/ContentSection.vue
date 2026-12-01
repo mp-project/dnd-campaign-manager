@@ -3,6 +3,7 @@ import { useAppI18n } from "@/core/i18n";
 import { provide, ref } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
+import TextInput from "@/components/base/TextInput.vue";
 import ExpandableText from "@/components/content/ExpandableText.vue";
 import MentionText from "@/components/content/MentionText.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
@@ -36,6 +37,8 @@ const story =
 
 const smallDialog = ref(false);
 const wideDialog = ref(false);
+const fullDialog = ref(false);
+const fullTerm = ref("");
 const busyDialog = ref(false);
 /** Stands in for `useLeaveGuard`, which needs a route. */
 const unsavedChoice = ref("");
@@ -131,7 +134,7 @@ const { t } = useAppI18n();
 
     <ShowcaseComponent
       name="ModalDialog"
-      description="Mobil als Bottom-Sheet; Esc und Klick daneben schließen (nur das oberste Overlay), Tab bleibt im Dialog, die Seite dahinter ist inert; busy hält ihn offen"
+      description="Mobil als Bottom-Sheet (oder mit fullOnMobile ganzseitig); Esc und Klick daneben schließen (nur das oberste Overlay), Tab bleibt im Dialog, die Seite dahinter ist inert; busy hält ihn offen"
     >
       <ShowcaseVariant label="Bestätigung mit Footer">
         <BaseButton @click="smallDialog = true">
@@ -172,6 +175,31 @@ const { t } = useAppI18n();
             class="mb-3"
           >
             Ein Rettungswurf stellt den Versuch dar, einem Zauber, einer Falle, einem Gift, einer Krankheit oder einer ähnlichen Bedrohung zu widerstehen.
+          </p>
+        </ModalDialog>
+      </ShowcaseVariant>
+      <ShowcaseVariant label="fullOnMobile: mobil ganzseitig, oben verankert, so hoch wie der Platz über der Tastatur">
+        <BaseButton @click="fullDialog = true">
+          Suche öffnen
+        </BaseButton>
+        <ModalDialog
+          v-model="fullDialog"
+          title="Suchen"
+          width="640px"
+          full-on-mobile
+        >
+          <TextInput
+            v-model="fullTerm"
+            type="search"
+            icon="aktion-suchen"
+            placeholder="Orte, Personen, Notizen …"
+          />
+          <p
+            v-for="n in 15"
+            :key="n"
+            class="mt-3"
+          >
+            Treffer {{ n }}
           </p>
         </ModalDialog>
       </ShowcaseVariant>

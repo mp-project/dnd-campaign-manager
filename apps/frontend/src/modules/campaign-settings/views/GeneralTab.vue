@@ -25,6 +25,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useLeaveGuard } from "@/core/ui/leaveGuard";
 import { useVersionedForm } from "@/core/ui/versionedForm";
 import { useCan } from "@/core/permissions/useCan";
+import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { archiveCampaign, type CampaignStatus, updateCampaign } from "@/modules/campaigns/api";
 import PurgeCampaignDialog from "@/modules/campaigns/components/PurgeCampaignDialog.vue";
 import { archivedCampaignsQuery, rulesetsQuery } from "@/modules/campaigns/queries";
@@ -34,6 +35,7 @@ const NAME_MAX = 160;
 const DESCRIPTION_MAX = 4000;
 
 const { t } = useAppI18n();
+const formEl = ref<HTMLFormElement>();
 const router = useRouter();
 const queryClient = useQueryClient();
 const { campaign } = useCurrentCampaign();
@@ -90,7 +92,11 @@ async function save(): Promise<void> {
   const current = campaign.value;
   saved.value = false;
   failure.value = "";
-  if (!current || !validate()) return;
+  if (!current) return;
+  if (!validate()) {
+    void focusFirstInvalid(formEl.value);
+    return;
+  }
 
   const description = form.description.trim() || null;
   const changes = {
@@ -146,6 +152,7 @@ const confirmPurge = ref(false);
 <template>
   <form
     v-if="campaign"
+    ref="formEl"
     novalidate
     class="flex flex-col gap-4"
     @submit.prevent="save"
@@ -174,6 +181,8 @@ const confirmPurge = ref(false);
             :id="field.id"
             v-model="form.name"
             :invalid="!!errors.name"
+            :aria-describedby="field.describedby"
+            :aria-required="field.required || undefined"
             :maxlength="NAME_MAX"
           />
         </FormField>
@@ -290,7 +299,6 @@ const confirmPurge = ref(false);
       :save-label="t('campaign-settings.general.save')"
       :busy="busy"
       :unchanged="!editing.dirty.value"
-      @save="save"
       @discard="editing.discard()"
     />
   </form>

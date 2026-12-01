@@ -269,7 +269,7 @@ const takeOver = [
 
     <ShowcaseComponent
       name="FormFooter"
-      description="Verwerfen zuerst, objektbezogenes Speichern rechts; busy während des Speicherns; unchanged sperrt beide, solange nichts geändert ist"
+      description="Verwerfen zuerst, objektbezogenes Speichern rechts als Submit des Formulars (Enter speichert); busy während des Speicherns; unchanged sperrt beide, solange nichts geändert ist"
     >
       <ShowcaseVariant
         label="Formularseite"
@@ -277,7 +277,7 @@ const takeOver = [
       >
         <form
           class="w-full"
-          @submit.prevent
+          @submit.prevent="footerEvent = 'gespeichert'"
         >
           <FormField
             v-slot="field"
@@ -291,7 +291,6 @@ const takeOver = [
           <FormFooter
             save-label="Kampagne speichern"
             :unchanged="name === 'Zum Kupferkrug'"
-            @save="footerEvent = 'gespeichert'"
             @discard="footerEvent = 'verworfen'"
           />
           <p class="meta mt-2">

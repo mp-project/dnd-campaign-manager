@@ -19,12 +19,14 @@ import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { campaignHomePath, myCampaignsQuery } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
+import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 
 import { createCampaign } from "../api";
 import { rulesetsQuery } from "../queries";
 
 const open = defineModel<boolean>({ default: false });
 const { t } = useAppI18n();
+const formEl = ref<HTMLFormElement>();
 const router = useRouter();
 const queryClient = useQueryClient();
 const rulesets = useQuery(rulesetsQuery);
@@ -54,7 +56,10 @@ async function submit(): Promise<void> {
   const name = form.name.trim();
   errors.name = name.length >= 1 && name.length <= 160 ? "" : t("campaigns.create.nameRequired");
   errors.rulesetId = form.rulesetId ? "" : t("campaigns.create.rulesetRequired");
-  if (errors.name || errors.rulesetId) return;
+  if (errors.name || errors.rulesetId) {
+    void focusFirstInvalid(formEl.value);
+    return;
+  }
 
   busy.value = true;
   try {
@@ -81,6 +86,7 @@ async function submit(): Promise<void> {
   >
     <form
       id="create-campaign"
+      ref="formEl"
       class="flex flex-col gap-5"
       novalidate
       @submit.prevent="submit"
@@ -98,6 +104,7 @@ async function submit(): Promise<void> {
           :placeholder="t('campaigns.create.namePlaceholder')"
           :invalid="field.invalid"
           :aria-describedby="field.describedby"
+          :aria-required="field.required || undefined"
         />
       </FormField>
 

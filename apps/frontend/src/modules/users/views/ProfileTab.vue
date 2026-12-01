@@ -26,10 +26,12 @@ import { useAppI18n } from "@/core/i18n";
 import { useLeaveGuard } from "@/core/ui/leaveGuard";
 import { useVersionedForm } from "@/core/ui/versionedForm";
 import type { MessageKey } from "@/core/i18n/keys";
+import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 
 import { updateProfile, updateSettings } from "../api";
 
 const { t } = useAppI18n();
+const formEl = ref<HTMLFormElement>();
 const queryClient = useQueryClient();
 const me = useMe();
 
@@ -74,7 +76,14 @@ const timezones = computed<Option[]>(() => {
   const zones = Intl.supportedValuesOf("timeZone");
   // A stored zone the browser doesn't list stays selectable.
   const all = form.timezone && !zones.includes(form.timezone) ? [form.timezone, ...zones] : zones;
-  return all.map((zone) => ({ value: zone, label: zone.replaceAll("_", " ") }));
+  const label = (zone: string) => zone.replaceAll("_", " ");
+  // This device's zone first, so the usual choice needs no scrolling through ~400 zones.
+  const device = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (!device || !all.includes(device)) return all.map((zone) => ({ value: zone, label: label(zone) }));
+  return [
+    { value: device, label: t("users.profile.timezoneDevice", { zone: label(device) }) },
+    ...all.filter((zone) => zone !== device).map((zone) => ({ value: zone, label: label(zone) })),
+  ];
 });
 
 async function save(): Promise<void> {
@@ -84,7 +93,10 @@ async function save(): Promise<void> {
   failure.value = "";
   const displayName = form.displayName.trim();
   nameError.value = isDisplayName(displayName) ? "" : t("users.profile.displayNameRequired");
-  if (nameError.value) return;
+  if (nameError.value) {
+    void focusFirstInvalid(formEl.value);
+    return;
+  }
 
   const settings = {
     ...(form.locale !== profile.settings.locale ? { locale: form.locale } : {}),
@@ -111,6 +123,7 @@ async function save(): Promise<void> {
 <template>
   <form
     v-if="me.data.value"
+    ref="formEl"
     novalidate
     @submit.prevent="save"
   >
@@ -162,6 +175,7 @@ async function save(): Promise<void> {
             maxlength="120"
             :invalid="field.invalid"
             :aria-describedby="field.describedby"
+            :aria-required="field.required || undefined"
           />
         </FormField>
         <FormField
@@ -175,6 +189,7 @@ async function save(): Promise<void> {
             icon="nav-benutzer"
             readonly
             :aria-describedby="field.describedby"
+            :aria-required="field.required || undefined"
           />
         </FormField>
         <FormField
@@ -192,6 +207,7 @@ async function save(): Promise<void> {
                 readonly
                 class="[&_input]:pr-36"
                 :aria-describedby="field.describedby"
+                :aria-required="field.required || undefined"
               />
               <Badge
                 :tone="me.data.value.emailVerificationRequiredCode ? 'warn' : 'ok'"
@@ -230,6 +246,7 @@ async function save(): Promise<void> {
               v-model="form.timezone"
               :options="timezones"
               :aria-describedby="field.describedby"
+              :aria-required="field.required || undefined"
             />
           </FormField>
         </div>
@@ -262,7 +279,6 @@ async function save(): Promise<void> {
       :save-label="t('users.profile.save')"
       :busy="busy"
       :unchanged="!editing.dirty.value"
-      @save="save"
       @discard="discard"
     />
   </form>

@@ -4,10 +4,11 @@
  * and until when; accept opens the campaign, decline drops the invitation. One that was taken
  * back or expired meanwhile says so and leaves the list. It sits in the dashboard's side column, so
  * it says so when there is none (as in the clickdummy). Accept and decline sit below the campaign,
- * which fits the narrow column.
+ * which fits the narrow column. Emits `count` (pending invitations), so the dashboard can put the
+ * card first on narrow screens while something waits.
  */
 import { useQuery } from "@tanstack/vue-query";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
@@ -24,6 +25,8 @@ const { t } = useAppI18n();
 const { date } = useFormat();
 const invitations = useQuery(myInvitationsQuery);
 const list = computed(() => invitations.data.value?.data ?? []);
+const emit = defineEmits<{ count: [count: number] }>();
+watch(() => list.value.length, (count) => emit("count", count), { immediate: true });
 const { busy, failure, accept: acceptInvitation, decline: declineInvitation } = useAnswerInvitation();
 const notice = ref("");
 

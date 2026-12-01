@@ -2,7 +2,8 @@
 /**
  * Shell of the account pages and of the campaign area (game master, editors).
  * Desktop: sidebar 276 px, top bar 76 px, parchment work surface scrolling on its own.
- * Mobile (< 768 px): top bar with the campaign context, content, bottom bar in a campaign.
+ * Mobile (< 768 px): top bar with the campaign context, content, bottom bar in a campaign; both
+ * bars give way while an editor drawer is open.
  * Drawers and mobile editor pages teleport to `#overlay-host` above the work surface.
  */
 import { computed, ref } from "vue";
@@ -56,14 +57,15 @@ useScrollToTopOnNewPage(scroller);
           </ParchmentFrame>
         </main>
         <ShellParts place="surface" />
-        <!-- Drawers and mobile editor pages lie above the work surface; header and navigation stay visible. -->
+        <!-- Drawers and mobile editor pages lie above the work surface. On mobile the top and bottom
+             bars give way to an open editor (room above the keyboard). -->
         <div
           id="overlay-host"
           class="pointer-events-none absolute inset-0 z-30 overflow-hidden *:pointer-events-auto"
         />
       </div>
       <BottomNav
-        v-if="inCampaign && nav.campaignBottom.value.length > 0"
+        v-if="inCampaign && !shell.editorOpen && nav.campaignBottom.value.length > 0"
         :targets="nav.campaignBottom.value"
         :active="activeBottom"
         :label="t('common.shell.campaignNavigation')"

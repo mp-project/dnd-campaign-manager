@@ -252,24 +252,28 @@ const groupLabel = (group: Group) => t(`search.groups.${group}`);
     v-model="store.open"
     :title="t('search.title')"
     width="640px"
+    full-on-mobile
   >
     <div @keydown="onKeydown">
-      <label
-        for="search-palette-input"
-        class="sr-only"
-      >{{ t("search.label") }}</label>
-      <TextInput
-        id="search-palette-input"
-        v-model="term"
-        type="search"
-        icon="aktion-suchen"
-        :placeholder="t('search.placeholder')"
-        role="combobox"
-        aria-controls="search-palette-results"
-        :aria-expanded="items.length > 0"
-        :aria-activedescendant="items[active] ? `search-item-${active}` : undefined"
-        autocomplete="off"
-      />
+      <!-- Stays in view while the results scroll beneath it (mobile: the page is as tall as the room above the keyboard). -->
+      <div class="sticky -top-5 z-10 -mx-5 bg-parchment px-5 py-2 md:static md:mx-0 md:bg-transparent md:p-0">
+        <label
+          for="search-palette-input"
+          class="sr-only"
+        >{{ t("search.label") }}</label>
+        <TextInput
+          id="search-palette-input"
+          v-model="term"
+          type="search"
+          icon="aktion-suchen"
+          :placeholder="t('search.placeholder')"
+          role="combobox"
+          aria-controls="search-palette-results"
+          :aria-expanded="items.length > 0"
+          :aria-activedescendant="items[active] ? `search-item-${active}` : undefined"
+          autocomplete="off"
+        />
+      </div>
       <p
         v-if="!term.trim()"
         class="meta mt-3"

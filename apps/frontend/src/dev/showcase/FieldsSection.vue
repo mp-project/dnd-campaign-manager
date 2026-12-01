@@ -65,6 +65,7 @@ const codeFour = ref(["", "", "", ""]);
             :id="field.id"
             v-model="name"
             :aria-describedby="field.describedby"
+            :aria-required="field.required || undefined"
           />
         </FormField>
       </ShowcaseVariant>
@@ -80,6 +81,7 @@ const codeFour = ref(["", "", "", ""]);
             v-model="empty"
             placeholder="Ein Satz genügt"
             :aria-describedby="field.describedby"
+            :aria-required="field.required || undefined"
           />
         </FormField>
       </ShowcaseVariant>
@@ -99,6 +101,7 @@ const codeFour = ref(["", "", "", ""]);
             icon="ui-mail"
             :invalid="field.invalid"
             :aria-describedby="field.describedby"
+            :aria-required="field.required || undefined"
           />
         </FormField>
       </ShowcaseVariant>

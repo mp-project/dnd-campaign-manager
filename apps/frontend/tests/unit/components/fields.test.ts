@@ -38,7 +38,7 @@ describe("form fields", () => {
     // Same element: focus and cursor survive when the mark appears while typing.
     expect(wrapper.find("input").element).toBe(input);
     // Read out with the field, together with the hint.
-    expect(input.getAttribute("aria-describedby")?.split(" ")).toEqual([tag.attributes("id"), expect.stringMatching(/-desc$/)]);
+    expect(input.getAttribute("aria-describedby")?.split(" ")).toEqual([tag.attributes("id"), expect.stringMatching(/-hint$/)]);
   });
 
   it("connects label, input and error through FormField", async () => {
@@ -55,6 +55,28 @@ describe("form fields", () => {
     expect(wrapper.find("label").attributes("for")).toBe(input.attributes("id"));
     expect(input.attributes("aria-invalid")).toBe("true");
     expect(wrapper.find(`#${input.attributes("aria-describedby")}`).text()).toBe("Bitte ausfüllen.");
+  });
+
+  it("marks required fields and keeps hint and error both describing the input", async () => {
+    const Field = defineComponent({
+      setup: () => () =>
+        h(FormField, { label: "Name", hint: "So heißt du am Tisch.", error: "Bitte ausfüllen.", required: true }, {
+          default: (field: { id: string; invalid: boolean; describedby?: string; required: boolean }) =>
+            h(TextInput, {
+              id: field.id,
+              invalid: field.invalid,
+              "aria-describedby": field.describedby,
+              "aria-required": field.required || undefined,
+            }),
+        }),
+    });
+    const { wrapper } = await mountWithApp(Field);
+    const input = wrapper.find("input");
+
+    expect(input.attributes("aria-required")).toBe("true");
+    expect(input.attributes("required")).toBeUndefined();
+    const described = input.attributes("aria-describedby")!.split(" ").map((id) => wrapper.find(`#${id}`).text());
+    expect(described).toEqual(["Bitte ausfüllen.", "So heißt du am Tisch."]);
   });
 
   it("puts class on the wrapper and other attributes on the input", async () => {

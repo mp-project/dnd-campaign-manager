@@ -3,7 +3,8 @@
  * Start page after signing in: the account's campaigns, split into those it leads (game master)
  * and those it joined, with search and a filter; "Kampagne erstellen" for accounts allowed to.
  * Owned campaigns open the game master's area, joined ones as player the player view. Pending
- * invitations show in the side column (`MyInvitationsCard` of `campaign-invitations`), archived
+ * invitations show in the side column (`MyInvitationsCard` of `campaign-invitations`; below `lg` first
+ * while any wait, and the welcome text points to them), archived
  * campaigns at the end to restore them (`ArchivedCampaignsCard`). Cards (as in the clickdummy) or a
  * list (`CampaignTable`); the choice is remembered in this browser.
  */
@@ -47,6 +48,8 @@ const rulesets = useQuery(rulesetsQuery);
 const query = ref("");
 const filter = ref<Filter>("all");
 const createOpen = ref(false);
+/** Pending invitations (reported by `MyInvitationsCard`): they come first on narrow screens. */
+const pendingInvitations = ref(0);
 const canCreate = computed(() => canGlobally("campaigns.create"));
 
 // `?neu=1` (the action "Kampagne erstellen" of the general search) opens the dialog once, decided
@@ -200,6 +203,12 @@ function reset(): void {
         </h2>
         <p class="max-w-xl text-ink-2">
           {{ t("campaigns.dashboard.welcomeText") }}
+        </p>
+        <p
+          v-if="pendingInvitations > 0"
+          class="font-semibold text-heading"
+        >
+          {{ t("campaigns.dashboard.pendingInvitations", pendingInvitations, { count: pendingInvitations }) }}
         </p>
         <BaseButton
           v-if="canCreate"
@@ -355,8 +364,11 @@ function reset(): void {
 
       <ArchivedCampaignsCard class="mt-7" />
     </div>
-    <aside class="flex min-w-0 flex-col gap-5 lg:order-none">
-      <MyInvitationsCard />
+    <aside
+      class="flex min-w-0 flex-col gap-5 lg:order-none"
+      :class="pendingInvitations > 0 && 'order-first'"
+    >
+      <MyInvitationsCard @count="pendingInvitations = $event" />
     </aside>
   </div>
 

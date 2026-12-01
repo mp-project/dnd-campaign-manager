@@ -4,12 +4,14 @@
  * the primary action ("Kampagne speichern"); on mobile both side by side. `busy` while saving;
  * `unchanged` (nothing typed yet) disables both, so it is visible whether there is anything to save.
  * Messages after saving are the caller's (toast, field errors).
+ * It sits inside the page's `<form @submit.prevent>`: save is the form's submit button, so Enter in a
+ * field saves too; the form's submit handler does the saving.
  */
 import BaseButton from "@/components/base/BaseButton.vue";
 import { useAppI18n } from "@/core/i18n";
 
 defineProps<{ saveLabel?: string; discardLabel?: string; busy?: boolean; unchanged?: boolean }>();
-const emit = defineEmits<{ save: []; discard: [] }>();
+const emit = defineEmits<{ discard: [] }>();
 const { t } = useAppI18n();
 </script>
 
@@ -27,8 +29,8 @@ const { t } = useAppI18n();
       icon="aktion-speichern"
       :icon-size="22"
       class="flex-[1.4] md:min-w-56 md:flex-none"
+      type="submit"
       :disabled="busy || unchanged"
-      @click="emit('save')"
     >
       {{ saveLabel ?? t("common.actions.save") }}
     </BaseButton>

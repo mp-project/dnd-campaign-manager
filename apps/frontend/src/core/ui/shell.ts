@@ -1,7 +1,9 @@
 import { defineStore } from "pinia";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 
 const COLLAPSED_KEY = "questaria.navCollapsed";
+
+export type MobileNavFocus = "content" | "campaigns" | null;
 
 function readCollapsed(): boolean {
   try {
@@ -12,15 +14,22 @@ function readCollapsed(): boolean {
 }
 
 /**
- * State of the app shell: collapsed sidebar and the mobile menu. The sidebar starts as this browser
+ * State of the app shell: collapsed sidebar, the mobile menu, and whether an editor drawer is open
+ * (mobile shells then give it the room of the campaign context and the bottom bar). The sidebar starts as this browser
  * left it; once the profile is loaded, the account's setting applies, and the toggle button saves to
  * it (`toggleNavCollapsed`, see `app/sidebarPreference`), so it follows the account to every device.
  */
 export const useShellStore = defineStore("shell", () => {
   const navCollapsed = ref(readCollapsed());
   const mobileNavOpen = ref(false);
-  /** `content` opens the mobile menu at the content groups (world, adventure, compendium). */
-  const mobileNavFocus = ref<"content" | null>(null);
+  /**
+   * `content` opens the mobile menu at the content groups (world, adventure, compendium),
+   * `campaigns` with the campaign switch unfolded.
+   */
+  const mobileNavFocus = ref<MobileNavFocus>(null);
+  /** Open editor drawers (counted, so a drawer replacing another never shows the bars in between). */
+  const openEditors = ref(0);
+  const editorOpen = computed(() => openEditors.value > 0);
 
   function setNavCollapsed(collapsed: boolean): void {
     navCollapsed.value = collapsed;
@@ -36,7 +45,15 @@ export const useShellStore = defineStore("shell", () => {
     setNavCollapsed(!navCollapsed.value);
   }
 
-  function openMobileNav(focus: "content" | null = null): void {
+  function editorOpened(): void {
+    openEditors.value += 1;
+  }
+
+  function editorClosed(): void {
+    openEditors.value = Math.max(0, openEditors.value - 1);
+  }
+
+  function openMobileNav(focus: MobileNavFocus = null): void {
     mobileNavFocus.value = focus;
     mobileNavOpen.value = true;
   }
@@ -49,6 +66,9 @@ export const useShellStore = defineStore("shell", () => {
     navCollapsed,
     mobileNavOpen,
     mobileNavFocus,
+    editorOpen,
+    editorOpened,
+    editorClosed,
     setNavCollapsed,
     toggleNavCollapsed,
     openMobileNav,

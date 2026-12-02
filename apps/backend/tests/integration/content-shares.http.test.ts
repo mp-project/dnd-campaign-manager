@@ -602,11 +602,21 @@ describe("content shares", () => {
           for each row execute function share_test_fail();
       `));
 
-      const failed = await patch(created.id, {
-        audience: "SELECTED_PLAYERS",
-        recipientMemberIds: [ID.otherPlayerMember],
-        expectedVersion: 1,
-      });
+      let failed: Awaited<ReturnType<typeof patch>>;
+
+      try {
+        failed = await patch(created.id, {
+          audience: "SELECTED_PLAYERS",
+          recipientMemberIds: [ID.otherPlayerMember],
+          expectedVersion: 1,
+        });
+      } finally {
+        // The schema outlives the test (tables are only emptied between tests).
+        await db.execute(sql.raw(`
+          drop trigger share_test_fail on content_share_recipients;
+          drop function share_test_fail();
+        `));
+      }
 
       expect(failed.statusCode).toBe(500);
 

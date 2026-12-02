@@ -209,7 +209,7 @@ const testEntitiesModule: AppModule = {
 };
 
 const CREATE_TEST_TABLES = `
-  CREATE TABLE history_test_items (
+  CREATE TABLE IF NOT EXISTS history_test_items (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     version integer NOT NULL DEFAULT 1,
     created_at timestamptz NOT NULL DEFAULT now(),
@@ -234,7 +234,7 @@ const CREATE_TEST_TABLES = `
     scope text,
     last_seen_at timestamptz
   );
-  CREATE TABLE history_test_children (
+  CREATE TABLE IF NOT EXISTS history_test_children (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     version integer NOT NULL DEFAULT 1,
     created_at timestamptz NOT NULL DEFAULT now(),

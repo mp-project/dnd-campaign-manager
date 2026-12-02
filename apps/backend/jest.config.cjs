@@ -49,6 +49,8 @@ module.exports = {
         "^#src/(.*)$": "<rootDir>/src/$1",
         "^#test/(.*)$": "<rootDir>/tests/$1",
       },
+      // Builds the schema once per run; each test only empties the tables.
+      globalSetup: "<rootDir>/tests/setup/integrationGlobal.ts",
       setupFiles: ["<rootDir>/tests/setup/env.ts"],
       setupFilesAfterEnv: ["<rootDir>/tests/setup/integration.ts"],
     },

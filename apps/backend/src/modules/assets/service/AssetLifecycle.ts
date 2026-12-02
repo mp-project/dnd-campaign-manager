@@ -1,0 +1,302 @@
+import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
+import { findPgErrorCode } from "#core/db/findPgErrorCode";
+import type { AppDatabase } from "#core/db/pool";
+import { ConflictError, NotFoundError, ValidationError, VersionConflictError } from "#core/error/http/index";
+import type { ActionScope, ChangeResult, ListFieldRule } from "#core/history/types";
+import { type CreateAssetBaseDto, CreateAssetBaseSchema } from "#src/modules/assets/domain/dto/CreateAssetDto";
+import type { UpdateAssetMetadataDto } from "#src/modules/assets/domain/dto/UpdateAssetDto";
+import type { AssetRecord, AssetRow, AssetsRepository } from "#src/modules/assets/domain/repository/AssetsRepository";
+import { slugify } from "#src/modules/assets/domain/slugify";
+import { assertReleasable, type TrackedAsset } from "#src/modules/assets/history/TrackedAsset";
+import type { ContentTypeRegistry } from "#src/modules/assets/service/ContentTypeRegistry";
+
+export type AssetCommandInput = {
+  assetId: string;
+  expectedVersion: number;
+};
+
+/**
+ * Writes of the shared asset row through the history: creating it for a module's new content,
+ * changing its metadata, archiving and restoring it, and the lists other modules keep as fields
+ * of the asset. Called inside the caller's action; rights are the caller's.
+ */
+export class AssetLifecycle {
+  constructor(
+    private readonly repository: AssetsRepository,
+    private readonly trackedAsset: TrackedAsset,
+    private readonly campaignAccess: CampaignAccessPort,
+    private readonly types: ContentTypeRegistry,
+  ) {}
+
+  registerTrackedList(field: string, rule: ListFieldRule, action: string): void {
+    const lists = this.trackedAsset.lists as Record<string, ListFieldRule>;
+
+    if (lists[field]) {
+      throw new Error(`Tracked asset list '${field}' is already registered`);
+    }
+
+    lists[field] = rule;
+    this.types.campaignRevertibleActions.add(action);
+  }
+
+  async updateTrackedList(
+    scope: ActionScope,
+    params: {
+      assetId: string;
+      field: string;
+      build(current: readonly string[]): readonly string[];
+      baseVersion?: number;
+    },
+  ): Promise<ChangeResult<AssetRow>> {
+    return scope.change(this.trackedAsset, params.assetId, (current) => ({
+      set: { [params.field]: params.build(current[params.field] as readonly string[]) },
+      ...(params.baseVersion !== undefined ? { baseVersion: params.baseVersion } : {}),
+    }));
+  }
+
+  async createBase(
+    scope: ActionScope,
+    params: { actorId: string; campaignId: string | null },
+    input: CreateAssetBaseDto,
+  ): Promise<AssetRecord> {
+    const db = scope.tx;
+    const data = CreateAssetBaseSchema.parse(input);
+    const isSystem = params.campaignId === null;
+    let rulesetIds: string[] = [];
+
+    if (data.rulesetPolicy === "NEUTRAL" && data.rulesetIds?.length) {
+      throw new ValidationError("Neutral assets cannot be restricted to rulesets");
+    }
+
+    if (isSystem) {
+      rulesetIds = data.rulesetPolicy === "RESTRICTED" ? [...new Set(data.rulesetIds ?? [])] : [];
+    } else {
+      if (data.rulesetIds !== undefined) {
+        throw new ValidationError("Campaign assets always use the campaign ruleset");
+      }
+
+      const campaign = await this.requireCampaign(db, params.campaignId as string, params.actorId);
+      rulesetIds = data.rulesetPolicy === "RESTRICTED" ? [campaign.rulesetId] : [];
+    }
+
+    if (data.rulesetPolicy === "RESTRICTED" && rulesetIds.length === 0) {
+      throw new ValidationError("Restricted assets require at least one ruleset");
+    }
+
+    if (data.assetFamilyId) {
+      await this.assertFamilyMatches(db, data.assetFamilyId, data.assetType);
+    }
+
+    if (data.releasedToPlayers) {
+      assertReleasable(
+        { scope: isSystem ? "SYSTEM" : "CAMPAIGN", assetType: data.assetType },
+        (assetType) => this.types.isReleasable(assetType),
+      );
+    }
+
+    const slug = data.slug ?? slugify(data.title);
+
+    if (!slug) {
+      throw new ValidationError("Asset slug cannot be derived from title");
+    }
+
+    const asset = await this.withConstraintErrors(() =>
+      scope.create(this.trackedAsset, {
+        assetType: data.assetType,
+        title: data.title,
+        slug,
+        summary: data.summary ?? null,
+        status: data.status,
+        scope: isSystem ? "SYSTEM" : "CAMPAIGN",
+        origin: isSystem ? "DEFAULT" : "CUSTOM",
+        campaignId: params.campaignId,
+        assetFamilyId: data.assetFamilyId ?? null,
+        rulesetPolicy: data.rulesetPolicy,
+        sourceReference: data.sourceReference ?? null,
+        releasedToPlayers: data.releasedToPlayers,
+        rulesetIds,
+      }),
+    );
+
+    return { asset, rulesetIds };
+  }
+
+  async updateMetadata(
+    scope: ActionScope,
+    params: AssetCommandInput & {
+      actorId: string;
+      patch: Omit<UpdateAssetMetadataDto, "expectedVersion">;
+    },
+  ): Promise<AssetRecord & Pick<ChangeResult<AssetRow>, "merged">> {
+    const db = scope.tx;
+    const { rulesetIds, ...fields } = params.patch;
+
+    const { row, merged } = await this.withConstraintErrors(() =>
+      scope.change(this.trackedAsset, params.assetId, async (current) => {
+        if (current.status === "ARCHIVED") {
+          throw new ConflictError("Archived assets cannot be modified");
+        }
+
+        if (fields.assetFamilyId) {
+          await this.assertFamilyMatches(db, fields.assetFamilyId, current.assetType);
+        }
+
+        if (current.scope === "CAMPAIGN" && rulesetIds !== undefined) {
+          throw new ValidationError("Campaign assets always use the campaign ruleset");
+        }
+
+        const nextPolicy = fields.rulesetPolicy ?? current.rulesetPolicy;
+
+        if (nextPolicy === "NEUTRAL" && rulesetIds?.length) {
+          throw new ValidationError("Neutral assets cannot be restricted to rulesets");
+        }
+
+        const nextRulesetIds = await this.resolveRulesetIdsForUpdate(db, {
+          current,
+          nextPolicy,
+          rulesetIds,
+          actorId: params.actorId,
+        });
+        const set: Record<string, unknown> = Object.fromEntries(
+          Object.entries(fields).filter(([, value]) => value !== undefined),
+        );
+
+        if (nextRulesetIds) {
+          set.rulesetIds = nextRulesetIds;
+        }
+
+        return { set, baseVersion: params.expectedVersion };
+      }),
+    );
+
+    return { ...(await this.toRecord(db, row)), merged };
+  }
+
+  async archiveBase(scope: ActionScope, params: AssetCommandInput): Promise<AssetRecord> {
+    const { row } = await scope.change(this.trackedAsset, params.assetId, (current) => {
+      if (current.status === "ARCHIVED") {
+        throw new ConflictError("Asset is already archived");
+      }
+
+      return { set: { status: "ARCHIVED" }, baseVersion: params.expectedVersion };
+    });
+
+    return this.toRecord(scope.tx, row);
+  }
+
+  async restoreBase(scope: ActionScope, params: AssetCommandInput): Promise<AssetRecord> {
+    const { row } = await scope.change(this.trackedAsset, params.assetId, async (current) => {
+      if (current.status !== "ARCHIVED") {
+        throw new ConflictError("Only archived assets can be restored");
+      }
+
+      // From a version before the archiving, the merge would keep the old status and answer as if
+      // the asset had been restored.
+      if (params.expectedVersion < current.version) {
+        throw new VersionConflictError("The asset was changed by someone else", {
+          currentVersion: current.version,
+          conflicts: [],
+        });
+      }
+
+      // Archived assets cannot change, so archiving is always the newest version.
+      const before = await scope.valueAt(
+        this.trackedAsset,
+        params.assetId,
+        "status",
+        current.version - 1,
+      );
+      const status = before.known && before.value !== "ARCHIVED" ? before.value : "ACTIVE";
+
+      return { set: { status }, baseVersion: params.expectedVersion };
+    });
+
+    return this.toRecord(scope.tx, row);
+  }
+
+  async toRecord(db: AppDatabase, asset: AssetRow): Promise<AssetRecord> {
+    const rulesetIds = await this.repository.listRulesetIds(db, [asset.id]);
+
+    return { asset, rulesetIds: rulesetIds.get(asset.id) ?? [] };
+  }
+
+  private async requireCampaign(db: AppDatabase, campaignId: string, actorId: string) {
+    const campaign = await this.campaignAccess.findCampaignRole(campaignId, actorId, db);
+
+    if (!campaign) {
+      throw new NotFoundError("Campaign not found");
+    }
+
+    return campaign;
+  }
+
+  private async assertFamilyMatches(
+    db: AppDatabase,
+    assetFamilyId: string,
+    assetType: AssetRow["assetType"],
+  ): Promise<void> {
+    const family = await this.repository.findFamilyById(db, assetFamilyId);
+
+    if (!family) {
+      throw new NotFoundError("Asset family not found");
+    }
+
+    if (family.assetType !== assetType) {
+      throw new ConflictError("Asset family belongs to a different asset type", {
+        assetFamilyId,
+        familyAssetType: family.assetType,
+        assetType,
+      });
+    }
+  }
+
+  private async resolveRulesetIdsForUpdate(
+    db: AppDatabase,
+    input: {
+      current: AssetRow;
+      nextPolicy: AssetRow["rulesetPolicy"];
+      rulesetIds: string[] | undefined;
+      actorId: string;
+    },
+  ): Promise<string[] | null> {
+    const policyChanged = input.nextPolicy !== input.current.rulesetPolicy;
+
+    if (input.nextPolicy === "NEUTRAL") {
+      return policyChanged || input.rulesetIds !== undefined ? [] : null;
+    }
+
+    if (input.current.scope === "SYSTEM") {
+      return input.rulesetIds ?? null;
+    }
+
+    if (!policyChanged) {
+      return null;
+    }
+
+    const campaign = await this.requireCampaign(
+      db,
+      input.current.campaignId as string,
+      input.actorId,
+    );
+
+    return [campaign.rulesetId];
+  }
+
+  private async withConstraintErrors<T>(work: () => Promise<T>): Promise<T> {
+    try {
+      return await work();
+    } catch (error) {
+      const code = findPgErrorCode(error);
+
+      if (code === "23505") {
+        throw new ConflictError("Asset slug is already in use");
+      }
+
+      if (code === "23503") {
+        throw new NotFoundError("Referenced ruleset, campaign or asset family not found");
+      }
+
+      throw error;
+    }
+  }
+}

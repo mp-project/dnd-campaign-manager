@@ -28,18 +28,20 @@ export {
 } from "#src/modules/assets/domain/dto/BaseAssetDto";
 export {
   AssetsService,
-  type AssetArchiveGuard,
-  type AssetDeactivateHook,
   type AssetReference,
   type AssetReferenceIssue,
-  type ContentEditRoutes,
-  type ContentKind,
-  type ContentPlayerView,
-  type ContentProperty,
-  type ContentReference,
-  type ContentTypeDefinition,
-  type AssetVisibilityProvider,
 } from "#src/modules/assets/service/AssetsService";
+export type {
+  AssetArchiveGuard,
+  AssetDeactivateHook,
+  AssetVisibilityProvider,
+  ContentEditRoutes,
+  ContentKind,
+  ContentPlayerView,
+  ContentProperty,
+  ContentReference,
+  ContentTypeDefinition,
+} from "#src/modules/assets/service/ContentTypeRegistry";
 export { ASSET_ENTITY_TYPE } from "#src/modules/assets/history/TrackedAsset";
 export { ContentAccess } from "#src/modules/assets/service/ContentAccess";
 export { slugify } from "#src/modules/assets/domain/slugify";

@@ -126,9 +126,13 @@ async function startClerk(): Promise<ClerkInstance | null> {
     sessionListeners.forEach((listener) => listener(next));
   });
 
-  // The page's language changes Clerk's texts too.
-  watch(locale, async (next) => {
-    clerkVue.updateClerkOptions({ localization: await LOCALIZATIONS[clerkLocale(next)]() });
+  // The page's language changes Clerk's texts too. Texts load on demand; when the language changes
+  // again before they arrive, only the newest ones are applied.
+  watch(locale, async (next, _previous, onCleanup) => {
+    let outdated = false;
+    onCleanup(() => (outdated = true));
+    const localization = await LOCALIZATIONS[clerkLocale(next)]();
+    if (!outdated) clerkVue.updateClerkOptions({ localization });
   });
 
   return clerk;

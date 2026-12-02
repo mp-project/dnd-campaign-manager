@@ -54,13 +54,17 @@ export const campaignInvitationsModule = defineFrontendModule({
     {
       kind: "CAMPAIGN_INVITATION",
       // The letter shows once the own invitations (and memberships) are loaded after it arrived,
-      // so it never says "no longer open" about an invitation the list doesn't know yet. One request
-      // for all letters at once; the dashboard card gets the fresh list too.
-      prepare: (_letter, queryClient) =>
-        Promise.all([
-          queryClient.fetchQuery({ ...myInvitationsQuery, staleTime: 0 }),
-          queryClient.fetchQuery({ ...myCampaignsQuery, staleTime: 0 }),
-        ]),
+      // so it never says "no longer open" about an invitation the list doesn't know yet: both are
+      // marked stale (refetched at once where shown, so the dashboard card gets the fresh list too),
+      // then read; a fetch already running is shared. One request each for all letters at once.
+      prepare: async (_letter, queryClient) => {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: myInvitationsQuery.queryKey }),
+          queryClient.invalidateQueries({ queryKey: myCampaignsQuery.queryKey }),
+        ]);
+
+        return Promise.all([queryClient.fetchQuery(myInvitationsQuery), queryClient.fetchQuery(myCampaignsQuery)]);
+      },
       component: defineAsyncComponent(() => import("./components/InvitationLetter.vue")),
     },
   ],

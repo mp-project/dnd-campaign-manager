@@ -45,19 +45,6 @@ function codeOfStatus(status: number): ApiErrorCode {
 /** `NETWORK_ERROR`: no answer at all (offline, server down); `UNKNOWN_ERROR`: an answer without the error envelope. */
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number] | "NETWORK_ERROR" | "UNKNOWN_ERROR";
 
-/** One field the server refused to merge on a 412 (history conflict). */
-type VersionConflictField = {
-  field: string;
-  changedBy?: string | null;
-  yours?: unknown;
-  current?: unknown;
-};
-
-export type VersionConflictDetails = {
-  currentVersion: number | null;
-  conflicts: VersionConflictField[];
-};
-
 export class ApiError extends Error {
   readonly status: number;
   readonly code: ApiErrorCode;
@@ -147,18 +134,6 @@ export function isVersionConflict(
   error: unknown,
 ): error is ApiError & { code: "VERSION_CONFLICT" } {
   return isApiError(error) && error.code === "VERSION_CONFLICT";
-}
-
-/**
- * What the editor needs to offer "reload" or "keep my change": the current version and the
- * fields that conflict. Plain optimistic-lock conflicts carry no field list.
- */
-export function versionConflictDetails(error: ApiError): VersionConflictDetails {
-  const details = (error.details ?? {}) as Partial<VersionConflictDetails>;
-  return {
-    currentVersion: typeof details.currentVersion === "number" ? details.currentVersion : null,
-    conflicts: Array.isArray(details.conflicts) ? details.conflicts : [],
-  };
 }
 
 /**

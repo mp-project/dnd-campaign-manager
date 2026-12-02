@@ -11,7 +11,7 @@ import { useRoute } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
-import Icon from "@/components/base/Icon.vue";
+import IconButton from "@/components/base/IconButton.vue";
 import LinkPicker, { type LinkCandidate } from "@/components/editor/LinkPicker.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
@@ -102,19 +102,16 @@ const remove = (linkId: string) => change(() => unlinkAssets(props.campaignId, p
             class="hover:text-brand hover:underline"
           >{{ item.label }}</RouterLink>
           <template v-else>{{ item.label }}</template>
-          <button
+          <IconButton
             v-if="editable"
-            type="button"
-            class="-mr-1.5 ml-0.5 flex size-6 items-center justify-center rounded-full hover:bg-parchment-sunk"
-            :aria-label="t('common.links.remove', { name: item.label ?? '' })"
+            icon="aktion-schliessen"
+            :label="t('common.links.remove', { name: item.label ?? '' })"
+            size="xs"
+            :icon-size="12"
+            class="-mr-1.5 ml-0.5 rounded-full"
             :disabled="busy"
             @click="remove(item.id)"
-          >
-            <Icon
-              name="aktion-schliessen"
-              :size="12"
-            />
-          </button>
+          />
         </Badge>
       </span>
       <span

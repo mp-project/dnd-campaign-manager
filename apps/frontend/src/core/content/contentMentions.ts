@@ -1,5 +1,5 @@
 import { toRefSegment } from "@dnd/contracts";
-import { type MaybeRefOrGetter, provide, shallowReactive, toValue, watch } from "vue";
+import { type MaybeRefOrGetter, onScopeDispose, provide, shallowReactive, toValue, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { api, unwrap } from "@/core/api/client";
@@ -40,6 +40,10 @@ export function provideContentMentions(
     () => toValue(campaignId),
     () => found.clear(),
   );
+  // A lookup still planned when the page goes would answer nobody.
+  onScopeDispose(() => {
+    if (timer) clearTimeout(timer);
+  });
 
   async function lookup(): Promise<void> {
     timer = null;
@@ -53,13 +57,15 @@ export function provideContentMentions(
         const answer = await unwrap(
           api.POST("/api/v1/campaigns/{campaignId}/assets/lookup", { params: { path: { campaignId: id } }, body: { ids: chunk } }),
         );
+        // The page moved to another campaign meanwhile: these names belong to the old one.
+        if (toValue(campaignId) !== id) return;
         const named = new Map(answer.items.map((item) => [item.id, item]));
         for (const asset of chunk) {
           const item = named.get(asset);
           found.set(asset, item ? { name: item.name, assetType: item.assetType, summary: item.summary, facet: item.facet } : null);
         }
       } catch (error) {
-        // The stored names stay; a later render asks again.
+        // The stored names stay; the ids are no longer waiting, so the next render asks again.
         logger.warn("Mentions could not be resolved", { error });
       }
     }

@@ -76,9 +76,9 @@ async function resolveCampaign(
 
 /**
  * Every page with an area needs a session: Clerk is loaded first, then the account (`/me`, which
- * creates the local account on the first visit). Without a session (or a
- * 401 after a fresh token) the sign-in follows and comes back afterwards. Pages without an area
- * (old scaffold pages, development) and bare pages are open.
+ * creates the local account on the first visit). Without a session (or a 401 after a fresh token)
+ * the sign-in follows and comes back afterwards. Bare pages (start page, public pages, sign-in) and
+ * pages without an area (development pages such as the showcase) are open.
  */
 export function installGuards(router: Router, queryClient: QueryClient): void {
   router.beforeEach(async (to): Promise<GuardResult> => {

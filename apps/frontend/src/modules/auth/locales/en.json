@@ -8,7 +8,9 @@
       "deeds": "“Deeds speak so much louder than words.”",
       "nextAdventure": "“Your next adventure is already waiting.”",
       "newStories": "“New stories are waiting to be told.”"
-    }
+    },
+    "pauseQuotes": "Pause the quotes",
+    "resumeQuotes": "Resume the quotes"
   },
   "login": {
     "title": "Sign in",

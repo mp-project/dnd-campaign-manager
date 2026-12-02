@@ -57,7 +57,6 @@ function activate(ref: MentionRef, gone: boolean): void {
   >
     <Avatar
       v-if="part.target.round"
-      :src="part.target.image"
       :initials="part.target.name.slice(0, 2)"
       :size="40"
     />
@@ -65,14 +64,7 @@ function activate(ref: MentionRef, gone: boolean): void {
       v-else
       class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line bg-parchment-sunk text-earth"
     >
-      <img
-        v-if="part.target.image"
-        :src="part.target.image"
-        alt=""
-        class="size-full object-cover"
-      >
       <Icon
-        v-else
         :name="part.target.icon ?? 'ui-link'"
         :size="20"
       />

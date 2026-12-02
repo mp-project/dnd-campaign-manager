@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { apiOrigin, createApiClient, unwrap } from "@/core/api/client";
-import { ApiError, isVersionConflict, versionConflictDetails } from "@/core/api/errors";
+import { ApiError, isVersionConflict } from "@/core/api/errors";
 
 function errorResponse(status: number, code: string, details: unknown = null, headers: HeadersInit = {}) {
   return new Response(
@@ -49,7 +49,8 @@ describe("api client", () => {
     expect(error).toMatchObject({ status: 429, code: "RATE_LIMITED", requestId: "req-1", retryAfterSeconds: 30 });
   });
 
-  it("describes a 412 with the current version and the conflicting fields", async () => {
+
+  it("recognizes a 412 as a version conflict", async () => {
     const { api } = clientAnswering(() =>
       errorResponse(412, "VERSION_CONFLICT", {
         currentVersion: 7,
@@ -60,10 +61,6 @@ describe("api client", () => {
     const error = await unwrap(api.GET("/api/v1/ping")).catch((caught: unknown) => caught);
 
     expect(isVersionConflict(error)).toBe(true);
-    expect(versionConflictDetails(error as ApiError)).toEqual({
-      currentVersion: 7,
-      conflicts: [{ field: "name", changedBy: "user-2", yours: "Kupferkrug", current: "Zum Kupferkrug" }],
-    });
   });
 
   it("turns a missing answer into NETWORK_ERROR and an unknown body into UNKNOWN_ERROR", async () => {

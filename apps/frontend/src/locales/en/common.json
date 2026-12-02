@@ -114,17 +114,9 @@
     "de": "Deutsch",
     "en": "English"
   },
-  "password": {
-    "placeholder": "Password",
-    "show": "Show password",
-    "hide": "Hide password"
-  },
   "stepper": {
     "decrease": "Decrease {label}",
     "increase": "Increase {label}"
-  },
-  "code": {
-    "digit": "Digit {index} of {total}"
   },
   "menu": {
     "more": "More actions"

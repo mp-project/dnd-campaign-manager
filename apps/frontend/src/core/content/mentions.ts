@@ -31,7 +31,6 @@ export type MentionTarget = {
   typeLabel: string;
   summary?: string;
   icon?: IconName;
-  image?: string;
   /** Persons and characters show a round picture. */
   round?: boolean;
   gmOnly?: boolean;

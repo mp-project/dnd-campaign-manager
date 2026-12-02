@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { ref } from "vue";
 
-import CodeInput from "@/components/base/CodeInput.vue";
 import FormField from "@/components/base/FormField.vue";
 import IconButton from "@/components/base/IconButton.vue";
-import PasswordInput from "@/components/base/PasswordInput.vue";
 import SelectInput from "@/components/base/SelectInput.vue";
 import TextArea from "@/components/base/TextArea.vue";
 import TextInput from "@/components/base/TextInput.vue";
@@ -15,7 +13,6 @@ import ShowcaseVariant from "./ShowcaseVariant.vue";
 
 const name = ref("Zum Kupferkrug");
 const empty = ref("");
-const password = ref("");
 const description = ref("Ein verrauchtes Gasthaus am Hafen von Grauhafen, Treffpunkt der Schmuggler.");
 const kind = ref<"" | "city" | "tavern" | "dungeon">("");
 const kindSet = ref<"" | "city" | "tavern" | "dungeon">("tavern");
@@ -24,9 +21,6 @@ const kinds = [
   { value: "tavern" as const, label: "Gasthaus" },
   { value: "dungeon" as const, label: "Gewölbe", disabled: true },
 ];
-const code = ref(["4", "8", "2", "", "", ""]);
-const codeInvalid = ref(["4", "8", "", "", "", ""]);
-const codeFour = ref(["", "", "", ""]);
 </script>
 
 <template>
@@ -174,23 +168,6 @@ const codeFour = ref(["", "", "", ""]);
       </ShowcaseVariant>
     </ShowcaseComponent>
 
-    <ShowcaseComponent name="PasswordInput">
-      <ShowcaseVariant label="Standard (Ein-/Ausblenden)">
-        <PasswordInput
-          v-model="password"
-          class="w-full"
-        />
-      </ShowcaseVariant>
-      <ShowcaseVariant label="new-password + invalid">
-        <PasswordInput
-          model-value="kurz"
-          autocomplete="new-password"
-          placeholder="Mindestens 12 Zeichen"
-          invalid
-          class="w-full"
-        />
-      </ShowcaseVariant>
-    </ShowcaseComponent>
 
     <ShowcaseComponent
       name="SelectInput"
@@ -244,29 +221,6 @@ const codeFour = ref(["", "", "", ""]);
           placeholder="Notiz"
           invalid
           class="w-full"
-        />
-      </ShowcaseVariant>
-    </ShowcaseComponent>
-
-    <ShowcaseComponent
-      name="CodeInput"
-      description="Einfügen eines Codes wird verteilt"
-    >
-      <ShowcaseVariant label="6 Ziffern">
-        <CodeInput
-          v-model="code"
-          class="w-full max-w-sm"
-        />
-      </ShowcaseVariant>
-      <ShowcaseVariant label="invalid / 4 Ziffern">
-        <CodeInput
-          v-model="codeInvalid"
-          invalid
-          class="w-full max-w-sm"
-        />
-        <CodeInput
-          v-model="codeFour"
-          class="w-full max-w-60"
         />
       </ShowcaseVariant>
     </ShowcaseComponent>

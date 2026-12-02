@@ -1,10 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { defineComponent, h, nextTick, ref } from "vue";
 
-import CodeInput from "@/components/base/CodeInput.vue";
 import FormField from "@/components/base/FormField.vue";
 import NumberStepper from "@/components/base/NumberStepper.vue";
-import PasswordInput from "@/components/base/PasswordInput.vue";
 import SegmentedControl from "@/components/base/SegmentedControl.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
@@ -91,48 +89,8 @@ describe("form fields", () => {
     expect(wrapper.text()).toContain("kg");
   });
 
-  it("shows and hides the password", async () => {
-    const { wrapper } = await mountWithApp(PasswordInput, { props: { modelValue: "geheim" } });
-    const toggle = wrapper.find("button");
 
-    expect(wrapper.find("input").attributes("type")).toBe("password");
-    expect(toggle.attributes("aria-label")).toBe("Passwort anzeigen");
-    await toggle.trigger("click");
-    expect(wrapper.find("input").attributes("type")).toBe("text");
-    expect(toggle.attributes("aria-label")).toBe("Passwort verbergen");
-  });
 
-  it("spreads a pasted code over the boxes", async () => {
-    const digits = ref(["", "", "", "", "", ""]);
-    const Code = defineComponent({
-      setup: () => () => h(CodeInput, { modelValue: digits.value, "onUpdate:modelValue": (value: string[]) => (digits.value = value) }),
-    });
-    const { wrapper } = await mountWithApp(Code);
-    const boxes = wrapper.findAll("input");
-
-    await boxes[1]!.setValue("4821");
-    expect(digits.value).toEqual(["", "4", "8", "2", "1", ""]);
-    expect(boxes[0]!.attributes("aria-label")).toBe("Ziffer 1 von 6");
-  });
-
-  it("replaces the digit when typing into a filled box", async () => {
-    const digits = ref(["3", "7", "", "", "", ""]);
-    const Code = defineComponent({
-      setup: () => () => h(CodeInput, { modelValue: digits.value, "onUpdate:modelValue": (value: string[]) => (digits.value = value) }),
-    });
-    const { wrapper } = await mountWithApp(Code);
-    const box = wrapper.findAll("input")[0]!.element as HTMLInputElement;
-
-    box.value = "35";
-    box.dispatchEvent(new InputEvent("input", { inputType: "insertText", data: "5" }));
-    await nextTick();
-    expect(digits.value).toEqual(["5", "7", "", "", "", ""]);
-
-    box.value = "abc";
-    box.dispatchEvent(new InputEvent("input", { inputType: "insertText", data: "c" }));
-    await nextTick();
-    expect(digits.value[0]).toBe("");
-  });
 
   it("keeps the stepper within its bounds", async () => {
     const value = ref(2);

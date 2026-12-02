@@ -130,8 +130,9 @@ export class SpellsRepository {
    * and the spells that name such a list. Read straight from the stored json, so one list that no
    * longer parses can't break what players see elsewhere.
    */
-  async listReleasedEntryIds(db: AppDatabase, campaignId: string): Promise<string[]> {
-    const rows = await db.execute<{ id: string }>(sql`
+  /** Released content's references as a select of text `id` (for `AssetsService.campaignAssetsAmong`). */
+  releasedEntryIdsQuery(campaignId: string): SQL {
+    return sql`
       with released as (
         select ${spellLists.assetId} as asset_id, ${spellLists.spellIds} as spell_ids
         from ${spellLists}
@@ -152,9 +153,7 @@ export class SpellsRepository {
       join released on ${spells.spellListIds} @> jsonb_build_array(released.asset_id::text)
       where ${spells.deletedAt} is null
         and ${spells.campaignId} = ${campaignId}
-    `);
-
-    return rows.rows.map((row) => row.id);
+    `;
   }
 
   private membershipWhere(list: SpellListMembership | null): SQL {

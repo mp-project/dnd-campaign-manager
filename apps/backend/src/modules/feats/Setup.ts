@@ -111,7 +111,7 @@ async function registerFeatsModule(app: FastifyInstance, container: AppContainer
   // Custom features of a released feat become visible with it.
   assetsService.registerVisibilityProvider({
     name: "feat-features",
-    listVisibleAssetIds: (input, db) => service.listReleasedFeatureIds(input, db),
+    visibleIds: (input) => service.releasedFeatureIds(input),
   });
   // Custom feats reach players through a release, not through content shares.
   assetsService.registerContentType({

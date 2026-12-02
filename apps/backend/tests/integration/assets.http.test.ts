@@ -15,6 +15,7 @@ import {
 } from "#src/modules/assets/index";
 import { defaultAppModules } from "#src/modules/index";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
+import { visibleIds } from "#test/helpers/visibleIds";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
@@ -57,10 +58,10 @@ const testVisibilityModule: AppModule = {
       .require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES)
       .service.registerVisibilityProvider({
         name: "test-shares",
-        listVisibleAssetIds: async ({ campaignId, actorId }) =>
-          campaignId === ID.campaignA && actorId === ID.player
-            ? [ID.campaignSpell, ID.campaignDraft]
-            : [],
+        visibleIds: ({ campaignId, actorId }) =>
+          visibleIds(
+            campaignId === ID.campaignA && actorId === ID.player ? [ID.campaignSpell, ID.campaignDraft] : [],
+          ),
       });
   },
 };

@@ -117,7 +117,7 @@ async function registerBackgroundsModule(app: FastifyInstance, container: AppCon
   // Custom features, feats and items of a released background become visible with it.
   assetsService.registerVisibilityProvider({
     name: "background-content",
-    listVisibleAssetIds: (input, db) => service.listReleasedContentIds(input, db),
+    visibleIds: (input) => service.releasedContentIds(input),
   });
   // Custom backgrounds reach players through a release, not through content shares.
   assetsService.registerContentType({

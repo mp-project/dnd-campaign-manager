@@ -128,7 +128,7 @@ async function registerSpellsModule(app: FastifyInstance, container: AppContaine
   // Custom spells of a released list become visible with it.
   assetsService.registerVisibilityProvider({
     name: "spell-list-entries",
-    listVisibleAssetIds: (input, db) => service.listReleasedEntryIds(input, db),
+    visibleIds: (input) => service.releasedEntryIds(input),
   });
   // Custom spells and lists reach players through a release, not through content shares.
   assetsService.registerContentType({

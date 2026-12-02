@@ -5,6 +5,20 @@ export type { SystemRole } from "#core/permissions/roles";
 export type RequestContext = {
   actorId: string | null;
   systemRole: SystemRole;
+  /**
+   * The request's campaign (`:campaignId` or `x-campaign-id`) as the campaign context hook found
+   * it, so use cases don't look it up again; absent outside campaign routes and for campaigns that
+   * don't exist.
+   */
+  campaign?: RequestCampaign;
+};
+
+/** The campaign of a request and the actor's role in it, resolved once per request. */
+export type RequestCampaign = {
+  campaignId: string;
+  rulesetId: string;
+  /** Null when the actor is neither owner nor active member. */
+  campaignRole: CampaignRole | null;
 };
 
 /**

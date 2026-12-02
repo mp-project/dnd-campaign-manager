@@ -124,8 +124,8 @@ async function registerNotesModule(app: FastifyInstance, container: AppContainer
           : sql`false`,
     },
     privacy: {
-      readableBy: (input, db) => service.listReadableAssetIds(input, db),
-      hiddenFrom: (input, db) => service.listHiddenAssetIds(input, db),
+      readableBy: (input) => service.readableAssetIds(input),
+      hiddenFrom: (input) => service.hiddenAssetIds(input),
       privateOwner: (asset, db) => service.privateOwnerOf(asset, db),
       historyOwner: (asset, db) => service.historyOwnerOfAsset(asset, db),
     },

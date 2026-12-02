@@ -1,4 +1,5 @@
 import { Readable } from "node:stream";
+import { visibleIds } from "#test/helpers/visibleIds";
 
 import { and, eq } from "drizzle-orm";
 
@@ -92,7 +93,7 @@ const visibilityModule: AppModule = {
       .require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES)
       .service.registerVisibilityProvider({
         name: "test-shares",
-        listVisibleAssetIds: async ({ actorId }) => (actorId === ID.player ? [ID.shared] : []),
+        visibleIds: ({ actorId }) => visibleIds(actorId === ID.player ? [ID.shared] : []),
       });
   },
 };

@@ -1,3 +1,5 @@
+import type { SQL } from "drizzle-orm";
+
 import { LOG_EVENTS } from "#core/log/catalog/index";
 import { logEvent } from "#core/log/events/index";
 import { randomUUID } from "node:crypto";
@@ -13,10 +15,11 @@ import {
   VersionConflictError,
 } from "#core/error/http/index";
 import type { AssetUsageItemDto } from "#src/modules/asset-links/index";
-import type {
-  AssetRow,
-  AssetsService,
-  AssetType,
+import {
+  ASSET_TYPES,
+  type AssetRow,
+  type AssetsService,
+  type AssetType,
 } from "#src/modules/assets/index";
 import type { CreateContentShareDto } from "#src/modules/content-shares/domain/dto/CreateContentShareDto";
 import type { UpdateContentShareDto } from "#src/modules/content-shares/domain/dto/UpdateContentShareDto";
@@ -106,19 +109,11 @@ export class ContentSharesService {
    * Assets shared with this actor as an active player. Types that are no longer shareable grant
    * nothing, so a module stays in control of its content.
    */
-  async listVisibleAssetIds(
-    input: { campaignId: string; actorId: string },
-    db: AppDatabase = this.db,
-  ): Promise<string[]> {
-    const received = await this.listReceived(input, db);
-    const assets = await this.assets.findMany(
-      received.map(({ share }) => share.assetId),
-      db,
-    );
-
-    return [...assets.values()]
-      .filter((asset) => this.isShareable(asset.assetType))
-      .map((asset) => asset.id);
+  visibleAssetIds(input: { campaignId: string; actorId: string }): SQL {
+    return this.repository.receivedAssetIdsQuery({
+      ...input,
+      types: ASSET_TYPES.filter((assetType) => this.isShareable(assetType)),
+    });
   }
 
   /** Shares reaching the actor; empty unless the actor is an active player. */

@@ -1,3 +1,5 @@
+import type { SQL } from "drizzle-orm";
+
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
@@ -32,7 +34,6 @@ import {
   FEAT_CATEGORY_EDITION_YEAR,
   prerequisiteFeatIds,
   referencedAssetIds,
-  staticBindingValues,
 } from "#src/modules/feats/domain/FeatDefinition";
 import type {
   FeatRecord,
@@ -256,13 +257,12 @@ export class FeatsService {
    * campaign may see them through the feat; global features are visible anyway. Read without
    * parsing the definitions, so one stored definition that no longer parses cannot break it.
    */
-  async listReleasedFeatureIds(input: { campaignId: string }, db: AppDatabase): Promise<string[]> {
-    const ids = await this.repository.listReleasedReferencedIds(db, input.campaignId);
-    const found = await this.assets.findMany(ids, db);
-
-    return [...found.values()]
-      .filter((asset) => asset.assetType === "FEATURE" && asset.campaignId === input.campaignId)
-      .map((asset) => asset.id);
+  /** Custom features released content of the campaign grants, as a select of `id` (visibility provider). */
+  releasedFeatureIds(input: { campaignId: string }): SQL {
+    return this.assets.campaignAssetsAmong(this.repository.releasedReferencedIdsQuery(input.campaignId), {
+      campaignId: input.campaignId,
+      types: ["FEATURE"],
+    });
   }
 
   /**
@@ -293,25 +293,13 @@ export class FeatsService {
   }
 
   /**
-   * What these feats grant, upgrade, offer as options or bind, for content that makes the feats
-   * visible to players without a release of their own (a released background granting a custom
-   * feat). Feats whose stored definition no longer parses give nothing.
+   * What these feats (a select of `id`) grant, upgrade, offer as options or bind, as a select of
+   * text `id`, for content that makes the feats visible to players without a release of their own
+   * (a released background granting a custom feat). Read straight from the stored json, so a
+   * definition that no longer parses can't break reads.
    */
-  async listGrantedContentIds(db: AppDatabase, featAssetIds: readonly string[]): Promise<string[]> {
-    const found = await this.repository.findByAssetIds(db, featAssetIds);
-
-    return [...found.values()].flatMap(({ feat }) => {
-      const definition = tryParseFeatDefinition(feat);
-
-      return definition === null
-        ? []
-        : [
-            ...collectGrantReferences(definition.featureGrants),
-            ...collectChoiceReferences(definition.choices),
-          ]
-            .map((reference) => reference.assetId)
-            .concat(staticBindingValues(definition.featureGrants));
-    });
+  grantedContentIdsQuery(featAssetIds: SQL): SQL {
+    return this.repository.grantedReferencesQuery(featAssetIds);
   }
 
   /** Edit routes for asset-links, for all custom feats of one request in one query. */

@@ -160,7 +160,8 @@ export class SpeciesRepository {
    * reach variants through their species. Read straight from the stored json, so a definition that
    * no longer parses cannot break what players see elsewhere.
    */
-  async listReleasedReferencedIds(db: AppDatabase, campaignId: string): Promise<string[]> {
+  /** Released content's references as a select of text `id` (for `AssetsService.campaignAssetsAmong`). */
+  releasedReferencedIdsQuery(campaignId: string): SQL {
     const referencedIds = (column: AnyColumn) => sql`
       cross join lateral (
         select jsonb_path_query(${column}, '$[*].featureAssetId') #>> '{}'
@@ -171,7 +172,7 @@ export class SpeciesRepository {
     const released = (asset: { deletedAt: AnyColumn; status: AnyColumn; releasedToPlayers: AnyColumn }) =>
       sql`${asset.deletedAt} is null and ${asset.status} = 'ACTIVE' and ${asset.releasedToPlayers} = true`;
     const speciesAsset = alias(assets, "species_asset");
-    const rows = await db.execute<{ id: string }>(sql`
+    return sql`
       select ids.id
       from ${species}
       join ${assets} on ${assets.id} = ${species.assetId}
@@ -192,9 +193,7 @@ export class SpeciesRepository {
         and ${released(assets)}
         and ${released(speciesAsset)}
         and ids.id is not null
-    `);
-
-    return rows.rows.map((row) => row.id);
+    `;
   }
 
   private selectWithAsset(db: AppDatabase) {

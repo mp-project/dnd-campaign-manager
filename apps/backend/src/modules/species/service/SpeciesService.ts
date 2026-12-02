@@ -1,3 +1,5 @@
+import type { SQL } from "drizzle-orm";
+
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
@@ -271,13 +273,12 @@ export class SpeciesService {
    * see them through it; global features are visible anyway. Read without parsing the
    * definitions, so one stored definition that no longer parses cannot break player reads.
    */
-  async listReleasedFeatureIds(input: { campaignId: string }, db: AppDatabase): Promise<string[]> {
-    const ids = await this.repository.listReleasedReferencedIds(db, input.campaignId);
-    const found = await this.assets.findMany(ids, db);
-
-    return [...found.values()]
-      .filter((asset) => asset.assetType === "FEATURE" && asset.campaignId === input.campaignId)
-      .map((asset) => asset.id);
+  /** Custom features released content of the campaign grants, as a select of `id` (visibility provider). */
+  releasedFeatureIds(input: { campaignId: string }): SQL {
+    return this.assets.campaignAssetsAmong(this.repository.releasedReferencedIdsQuery(input.campaignId), {
+      campaignId: input.campaignId,
+      types: ["FEATURE"],
+    });
   }
 
   /** Edit routes for asset-links, for all custom species of one request in one query. */

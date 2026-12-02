@@ -122,8 +122,9 @@ export class FeatsRepository {
    * options. Read straight from the stored json, so a definition that no longer parses cannot
    * break what players see elsewhere.
    */
-  async listReleasedReferencedIds(db: AppDatabase, campaignId: string): Promise<string[]> {
-    const rows = await db.execute<{ id: string }>(sql`
+  /** Released content's references as a select of text `id` (for `AssetsService.campaignAssetsAmong`). */
+  releasedReferencedIdsQuery(campaignId: string): SQL {
+    return sql`
       select distinct ids.id
       from ${feats}
       join ${assets} on ${assets.id} = ${feats.assetId} and ${assets.deletedAt} is null
@@ -139,9 +140,33 @@ export class FeatsRepository {
         and ${assets.status} = 'ACTIVE'
         and ${assets.releasedToPlayers} = true
         and ids.id is not null
-    `);
+    `;
+  }
 
-    return rows.rows.map((row) => row.id);
+  /**
+   * What the feats among `featAssetIds` (a select of `id`) grant, upgrade, offer as options or bind,
+   * as a select of text `id`, like `releasedReferencedIdsQuery`.
+   */
+  grantedReferencesQuery(featAssetIds: SQL): SQL {
+    return sql`
+      select ids.id
+      from ${feats}
+      cross join lateral (
+        select jsonb_path_query(${feats.featureGrants}, '$[*].featureAssetId') #>> '{}'
+        union all
+        select jsonb_path_query(${feats.featureGrants}, '$[*].targetFeatureAssetId') #>> '{}'
+        union all
+        select jsonb_path_query(${feats.choices}, '$[*].options[*].linkedAssetId') #>> '{}'
+        union all
+        select jsonb_path_query(
+          ${feats.featureGrants},
+          '$[*].bindings[*] ? (@.bindingSource == "STATIC" && @.staticValue.type() == "string").staticValue'
+        ) #>> '{}'
+      ) as ids(id)
+      where ${feats.deletedAt} is null
+        and ${feats.assetId} in (${featAssetIds})
+        and ids.id is not null
+    `;
   }
 
   private selectWithAsset(db: AppDatabase) {

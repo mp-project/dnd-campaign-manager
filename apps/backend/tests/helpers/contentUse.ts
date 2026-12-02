@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { z } from "zod";
 
 import type { AppModule } from "#core/app/moduleSystem";
@@ -35,15 +35,10 @@ export function createContentUse(db: AppDatabase) {
       });
       service.registerVisibilityProvider({
         name: "test-content-use",
-        listVisibleAssetIds: async ({ campaignId }, tx) =>
-          shownToPlayers
-            ? (
-                await tx
-                  .select({ id: assets.id })
-                  .from(assets)
-                  .where(and(eq(assets.campaignId, campaignId), eq(assets.assetType, "NPC")))
-              ).map((row) => row.id)
-            : [],
+        // Asked per request, so a test can switch it between requests.
+        visibleIds: ({ campaignId }) =>
+          sql`select ${assets.id} as id from ${assets}
+            where ${assets.campaignId} = ${campaignId} and ${assets.assetType} = 'NPC' and ${shownToPlayers}`,
       });
     },
   };

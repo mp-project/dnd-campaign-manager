@@ -1,3 +1,5 @@
+import type { SQL } from "drizzle-orm";
+
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
@@ -119,13 +121,13 @@ export class NotesService {
   // ---------------------------------------------------------------------------
 
   /** Notes a player reads: own ones and those shared with everybody or with them. */
-  listReadableAssetIds(input: { campaignId: string; viewerId: string }, db: AppDatabase): Promise<string[]> {
-    return this.repository.listReadableAssetIds(db, input.campaignId, input.viewerId);
+  readableAssetIds(input: { campaignId: string; viewerId: string }): SQL {
+    return this.repository.readableAssetIdsQuery(input.campaignId, input.viewerId);
   }
 
   /** Notes private to somebody else: nobody but their author knows them, game master included. */
-  listHiddenAssetIds(input: { campaignId: string; viewerId: string }, db: AppDatabase): Promise<string[]> {
-    return this.repository.listPrivateAssetIdsOfOthers(db, input.campaignId, input.viewerId);
+  hiddenAssetIds(input: { campaignId: string; viewerId: string }): SQL {
+    return this.repository.privateAssetIdsOfOthersQuery(input.campaignId, input.viewerId);
   }
 
   /**

@@ -106,8 +106,9 @@ export class BackgroundsRepository {
    * feats, tool and equipment items. Read straight from the stored json, so a definition that no
    * longer parses cannot break what players see elsewhere.
    */
-  async listReleasedReferencedIds(db: AppDatabase, campaignId: string): Promise<string[]> {
-    const rows = await db.execute<{ id: string }>(sql`
+  /** Released content's references as a select of text `id` (for `AssetsService.campaignAssetsAmong`). */
+  releasedReferencedIdsQuery(campaignId: string): SQL {
+    return sql`
       select distinct ids.id
       from ${backgrounds}
       join ${assets} on ${assets.id} = ${backgrounds.assetId} and ${assets.deletedAt} is null
@@ -138,9 +139,7 @@ export class BackgroundsRepository {
         and ids.id is not null
         -- Bound values may be free text; only ids can be assets.
         and ids.id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-    `);
-
-    return rows.rows.map((row) => row.id);
+    `;
   }
 
   private selectWithAsset(db: AppDatabase) {

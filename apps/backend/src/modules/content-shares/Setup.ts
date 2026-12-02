@@ -97,7 +97,7 @@ async function registerContentSharesModule(
 
   assetsService.registerVisibilityProvider({
     name: "content-shares",
-    listVisibleAssetIds: (input, db) => service.listVisibleAssetIds(input, db),
+    visibleIds: (input) => service.visibleAssetIds(input),
   });
 
   // Content that leaves ACTIVE (draft or archive, on every path) ends its shares for good.

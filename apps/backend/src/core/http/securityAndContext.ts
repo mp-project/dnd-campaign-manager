@@ -26,7 +26,8 @@ function extractBearerToken(request: FastifyRequest): string | null {
 }
 
 /**
- * Resolves campaign access facts from the campaign fact port with a safe fallback.
+ * Resolves campaign access facts from the campaign fact port; null when the campaign doesn't exist
+ * (or no port is installed).
  *
  * @param container Application container with optional campaign fact port.
  * @param campaignId Target campaign id.
@@ -37,23 +38,13 @@ async function resolveCampaignAccessFacts(
   container: AppContainer,
   campaignId: string,
   actorId: string | null,
-): Promise<CampaignAccessFacts> {
-  const facts = await container.ports.campaignFactPort?.resolveCampaignAccess({
-    campaignId,
-    actorId,
-  });
-
-  if (facts) {
-    return facts;
-  }
-
-  return {
-    campaignId,
-    rulesetId: "ruleset-default",
-    campaignMemberId: null,
-    membershipActive: false,
-    campaignRole: null,
-  };
+): Promise<CampaignAccessFacts | null> {
+  return (
+    (await container.ports.campaignFactPort?.resolveCampaignAccess({
+      campaignId,
+      actorId,
+    })) ?? null
+  );
 }
 
 /**
@@ -227,11 +218,26 @@ export async function resolveCampaignContext(
   }
 
   const baseContext = request.requestContext;
-  const accessFacts = await resolveCampaignAccessFacts(
-    container,
+  const found = await resolveCampaignAccessFacts(container, campaignId, baseContext.actorId);
+  const accessFacts: CampaignAccessFacts = found ?? {
     campaignId,
-    baseContext.actorId,
-  );
+    rulesetId: "ruleset-default",
+    campaignMemberId: null,
+    membershipActive: false,
+    campaignRole: null,
+  };
+
+  if (found) {
+    // Use cases read the campaign from here instead of looking it up again.
+    request.requestContext = {
+      ...baseContext,
+      campaign: {
+        campaignId: found.campaignId,
+        rulesetId: found.rulesetId,
+        campaignRole: found.membershipActive ? found.campaignRole : null,
+      },
+    };
+  }
 
   const campaignContext: CampaignContext = {
     actorId: baseContext.actorId,

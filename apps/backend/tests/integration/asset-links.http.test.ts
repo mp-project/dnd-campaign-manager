@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
+import { visibleIds } from "#test/helpers/visibleIds";
 
 import type { AppModule } from "#core/app/moduleSystem";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
@@ -91,8 +92,7 @@ const testModule: AppModule = {
 
     assetsService.registerVisibilityProvider({
       name: "test-shares",
-      listVisibleAssetIds: async ({ actorId }) =>
-        actorId === ID.player ? [ID.location, ID.sharedNote] : [],
+      visibleIds: ({ actorId }) => visibleIds(actorId === ID.player ? [ID.location, ID.sharedNote] : []),
     });
 
     const { service } = container.dependencies.require<AssetLinksModuleDependencies>(

@@ -30,6 +30,9 @@ import type {
   AssetType,
 } from "#src/modules/assets/domain/dto/BaseAssetDto";
 
+/** `UUID_PATTERN` for a Postgres regular expression (`~*`). */
+const UUID_SQL_PATTERN = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$";
+
 export type AssetRow = typeof assets.$inferSelect;
 export type AssetFamilyRow = typeof assetFamilies.$inferSelect;
 
@@ -299,20 +302,66 @@ export class AssetsRepository {
   }
 
   /** Active custom assets released to the players of the campaign. */
-  async listReleasedIds(db: AppDatabase, campaignId: string): Promise<string[]> {
-    const rows = await db
-      .select({ id: assets.id })
-      .from(assets)
-      .where(
-        and(
-          eq(assets.campaignId, campaignId),
-          eq(assets.releasedToPlayers, true),
-          eq(assets.status, "ACTIVE"),
-          isNull(assets.deletedAt),
-        ),
-      );
+  /** Released active content of the campaign, as a select of `id` (see `listVisibility`). */
+  releasedIdsQuery(campaignId: string): SQL {
+    return sql`select ${assets.id} as id from ${assets}
+      where ${assets.campaignId} = ${campaignId}
+        and ${assets.releasedToPlayers} = true
+        and ${assets.status} = 'ACTIVE'
+        and ${assets.deletedAt} is null`;
+  }
 
-    return rows.map((row) => row.id);
+  /**
+   * The campaign's assets among ids read from stored JSON, as a select of `id`. The ids stay text
+   * until they look like one, so free text or a damaged definition matches nothing instead of
+   * failing the cast (and with it every read of the campaign).
+   */
+  campaignAssetsAmongQuery(
+    ids: SQL,
+    filter: { campaignId: string; types?: readonly AssetType[] | undefined },
+  ): SQL {
+    const types =
+      filter.types === undefined
+        ? sql``
+        : sql` and ${assets.assetType} in (${sql.join(
+            filter.types.map((type) => sql`${type}`),
+            sql`, `,
+          )})`;
+
+    return sql`select ${assets.id} as id from ${assets}
+      where ${assets.campaignId} = ${filter.campaignId}
+        and ${assets.deletedAt} is null${types}
+        and ${assets.id} in (
+          select case when listed.id ~* ${UUID_SQL_PATTERN} then listed.id::uuid end
+          from (${ids}) as listed(id)
+        )`;
+  }
+
+  /**
+   * Runs the parts of a viewer's access in one query: each part is a select of one column `id`,
+   * `visible` what a player may read, `hidden` what is private to somebody else.
+   */
+  async listVisibility(
+    db: AppDatabase,
+    parts: { visible: readonly SQL[]; hidden: readonly SQL[] },
+  ): Promise<{ visibleIds: string[]; hiddenIds: string[] }> {
+    const tagged = [
+      ...parts.visible.map((part) => sql`select 'visible' as kind, part.id::text as id from (${part}) as part(id)`),
+      ...parts.hidden.map((part) => sql`select 'hidden' as kind, part.id::text as id from (${part}) as part(id)`),
+    ];
+
+    if (tagged.length === 0) {
+      return { visibleIds: [], hiddenIds: [] };
+    }
+
+    const rows = await db.execute<{ kind: "visible" | "hidden"; id: string }>(
+      sql`select distinct kind, id from (${sql.join(tagged, sql` union all `)}) as access`,
+    );
+
+    return {
+      visibleIds: rows.rows.filter((row) => row.kind === "visible").map((row) => row.id),
+      hiddenIds: rows.rows.filter((row) => row.kind === "hidden").map((row) => row.id),
+    };
   }
 
   /** Adds what the stored content of the asset refers to, in the order the module reported it. */

@@ -1,3 +1,5 @@
+import { sql } from "drizzle-orm";
+
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import type { ActionScope } from "#core/history/types";
 import {
@@ -228,19 +230,29 @@ describe("AssetsService", () => {
     ).not.toThrow();
   });
 
-  it("merges visibility providers and rejects duplicate provider names", async () => {
-    const service = new AssetsService(db, transactionManager, createFakeRepository().repository, createCampaignAccess("PLAYER"));
+  it("asks every visibility provider in one query and rejects duplicate provider names", async () => {
+    const repository = {
+      listVisibility: jest.fn(async () => ({ visibleIds: ["a", "b", "c"], hiddenIds: [] })),
+    };
+    const service = new AssetsService(
+      db,
+      transactionManager,
+      repository as unknown as AssetsRepository,
+      createCampaignAccess("PLAYER"),
+    );
     const viewer = { actorId: ACTOR_ID, campaignId: CAMPAIGN_ID, rulesetId: RULESET_ID, view: "PLAYER" as const };
+    const shares = sql`select 'a'`;
+    const own = sql`select 'b'`;
 
-    expect(await service.listVisibleAssetIds(viewer)).toEqual([]);
+    service.registerVisibilityProvider({ name: "shares", visibleIds: () => shares });
+    service.registerVisibilityProvider({ name: "own", visibleIds: () => own });
 
-    service.registerVisibilityProvider({ name: "shares", listVisibleAssetIds: async () => ["a", "b"] });
-    service.registerVisibilityProvider({ name: "own", listVisibleAssetIds: async () => ["b", "c"] });
-
-    expect((await service.listVisibleAssetIds(viewer)).sort()).toEqual(["a", "b", "c"]);
-    expect(() =>
-      service.registerVisibilityProvider({ name: "shares", listVisibleAssetIds: async () => [] }),
-    ).toThrow("already registered");
+    expect(await service.listVisibleAssetIds(viewer)).toEqual(["a", "b", "c"]);
+    expect(repository.listVisibility).toHaveBeenCalledTimes(1);
+    expect(repository.listVisibility).toHaveBeenCalledWith(db, { visible: [shares, own], hidden: [] });
+    expect(() => service.registerVisibilityProvider({ name: "shares", visibleIds: () => shares })).toThrow(
+      "already registered",
+    );
   });
 });
 

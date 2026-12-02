@@ -1,3 +1,5 @@
+import type { SQL } from "drizzle-orm";
+
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
@@ -280,13 +282,12 @@ export class SpellsService {
   }
 
   /** Custom spells that released custom lists of the campaign contain; players see them too. */
-  async listReleasedEntryIds(input: { campaignId: string }, db: AppDatabase): Promise<string[]> {
-    const ids = await this.repository.listReleasedEntryIds(db, input.campaignId);
-    const found = await this.assets.findMany(ids, db);
-
-    return [...found.values()]
-      .filter((asset) => asset.assetType === "SPELL" && asset.campaignId === input.campaignId)
-      .map((asset) => asset.id);
+  /** Custom spells of released spell lists, as a select of `id` (visibility provider). */
+  releasedEntryIds(input: { campaignId: string }): SQL {
+    return this.assets.campaignAssetsAmong(this.repository.releasedEntryIdsQuery(input.campaignId), {
+      campaignId: input.campaignId,
+      types: ["SPELL"],
+    });
   }
 
   /** Edit routes for asset-links, for all custom spells of one request in one query. */

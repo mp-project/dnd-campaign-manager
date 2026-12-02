@@ -107,8 +107,9 @@ export class ClassesRepository {
    * options. Read straight from the stored json, so a definition that no longer parses cannot break
    * what players see elsewhere.
    */
-  async listReleasedReferencedIds(db: AppDatabase, campaignId: string): Promise<string[]> {
-    const rows = await db.execute<{ id: string }>(sql`
+  /** Released content's references as a select of text `id` (for `AssetsService.campaignAssetsAmong`). */
+  releasedReferencedIdsQuery(campaignId: string): SQL {
+    return sql`
       select distinct ids.id
       from ${classes}
       join ${assets} on ${assets.id} = ${classes.assetId} and ${assets.deletedAt} is null
@@ -124,9 +125,7 @@ export class ClassesRepository {
         and ${assets.status} = 'ACTIVE'
         and ${assets.releasedToPlayers} = true
         and ids.id is not null
-    `);
-
-    return rows.rows.map((row) => row.id);
+    `;
   }
 
   private selectWithAsset(db: AppDatabase) {

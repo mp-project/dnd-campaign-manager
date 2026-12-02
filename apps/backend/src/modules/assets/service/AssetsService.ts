@@ -24,7 +24,7 @@ import type {
   ListFieldRule,
   TouchedEntity,
 } from "#core/history/types";
-import type { CampaignRole, RequestContext } from "#core/http/requestContext";
+import type { CampaignRole, RequestCampaign, RequestContext } from "#core/http/requestContext";
 import { isSysAdminRole } from "#core/permissions/roles";
 import {
   type CreateAssetBaseDto,
@@ -66,14 +66,18 @@ export type AssetCampaignAccessPort = {
 /**
  * Supplies asset ids a player may see in a campaign (e.g. content shares, own characters).
  * Players see nothing unless at least one provider grants visibility.
+ *
+ * `visibleIds` is a select of one column `id` (uuid or text). It runs nothing itself: every
+ * provider becomes part of one query per request (`accessFor`). Ids read from stored JSON go
+ * through `AssetsService.campaignAssetsAmong`, so a damaged definition matches nothing instead of
+ * breaking reads.
  */
 export type AssetVisibilityProvider = {
   name: string;
-  listVisibleAssetIds(
-    input: { campaignId: string; actorId: string },
-    db: AppDatabase,
-  ): Promise<string[]>;
+  visibleIds(input: VisibilityInput): SQL;
 };
+
+export type VisibilityInput = { campaignId: string; actorId: string };
 
 /**
  * Lets other modules forbid archiving, for example while an asset is still in use. Runs at the end
@@ -189,10 +193,16 @@ export type ContentKind =
  * says itself who reads it, so it is never shared or released.
  */
 export type ContentPrivacy = {
-  /** Ids of the type a player reads in the campaign: own content and what its visibility opens. */
-  readableBy(input: { campaignId: string; viewerId: string }, db: AppDatabase): Promise<string[]>;
-  /** Ids hidden from the viewer even in the full view: content private to somebody else. */
-  hiddenFrom(input: { campaignId: string; viewerId: string }, db: AppDatabase): Promise<string[]>;
+  /**
+   * Asset ids of the type a player reads in the campaign: own content and what its visibility
+   * opens. A select of `id`, run as part of the viewer's one access query.
+   */
+  readableBy(input: { campaignId: string; viewerId: string }): SQL;
+  /**
+   * Asset ids hidden from the viewer even in the full view: content private to somebody else. A
+   * select of `id`, like `readableBy`.
+   */
+  hiddenFrom(input: { campaignId: string; viewerId: string }): SQL;
   /** The only account that may know the asset exists (its author, while private); null otherwise. */
   privateOwner(asset: AssetRow, db: AppDatabase): Promise<string | null>;
   /**
@@ -313,8 +323,7 @@ export class AssetsService {
     if (this.releasableTypes.size === 0) {
       this.registerVisibilityProvider({
         name: "released",
-        listVisibleAssetIds: (input, db) =>
-          this.repository.listReleasedIds(db, input.campaignId),
+        visibleIds: (input) => this.repository.releasedIdsQuery(input.campaignId),
       });
     }
 
@@ -489,8 +498,7 @@ export class AssetsService {
       const { privacy } = type;
       this.registerVisibilityProvider({
         name: `authored:${type.assetType}`,
-        listVisibleAssetIds: (input, db) =>
-          privacy.readableBy({ campaignId: input.campaignId, viewerId: input.actorId }, db),
+        visibleIds: (input) => privacy.readableBy({ campaignId: input.campaignId, viewerId: input.actorId }),
       });
     }
 
@@ -1178,9 +1186,9 @@ export class AssetsService {
   private async isReadableBy(context: RequestContext, asset: AssetRow, db: AppDatabase): Promise<boolean> {
     if (asset.campaignId === null || !context.actorId) return asset.campaignId === null;
 
-    const campaign = await this.campaignAccess.findCampaignRole(asset.campaignId, context.actorId, db);
+    const campaign = await this.campaignOf(context, asset.campaignId, context.actorId, db);
     const isAdmin = isSysAdminRole(context.systemRole);
-    const campaignRole = campaignRoleOf(campaign);
+    const campaignRole = campaign?.campaignRole ?? null;
 
     if (!campaign || (!campaignRole && !isAdmin)) return false;
 
@@ -1228,9 +1236,9 @@ export class AssetsService {
    */
   async resolveCampaignViewer(context: RequestContext, campaignId: string): Promise<ContentViewer> {
     const actorId = this.assertAuthenticated(context);
-    const campaign = await this.campaignAccess.findCampaignRole(campaignId, actorId, this.db);
+    const campaign = await this.campaignOf(context, campaignId, actorId, this.db);
     const isAdmin = isSysAdminRole(context.systemRole);
-    const campaignRole = campaignRoleOf(campaign);
+    const campaignRole = campaign?.campaignRole ?? null;
 
     if (!campaign || (!campaignRole && !isAdmin)) {
       throw new NotFoundError("Campaign not found");
@@ -1244,6 +1252,23 @@ export class AssetsService {
       campaignRole,
       view: contentViewOf({ isAdmin, campaignRole }),
     };
+  }
+
+  /**
+   * The campaign and the actor's role in it: from the request when its campaign hook already found
+   * it (`RequestContext.campaign`), else looked up. Null when the campaign doesn't exist.
+   */
+  private async campaignOf(
+    context: RequestContext,
+    campaignId: string,
+    actorId: string,
+    db: AppDatabase,
+  ): Promise<RequestCampaign | null> {
+    if (context.campaign?.campaignId === campaignId) return context.campaign;
+
+    const found = await this.campaignAccess.findCampaignRole(campaignId, actorId, db);
+
+    return found && { campaignId: found.campaignId, rulesetId: found.rulesetId, campaignRole: campaignRoleOf(found) };
   }
 
   /**
@@ -1287,11 +1312,13 @@ export class AssetsService {
   async accessFor(viewer: ContentViewer, db: AppDatabase = this.db): Promise<ContentAccess> {
     // The session keeps the handle, so its later reads stay in the caller's transaction.
     const deps = { db, repository: this.repository };
-    const [visibleIds, uses, hiddenIds] = await Promise.all([
-      viewer.view === "PLAYER" ? this.listVisibleAssetIds(viewer, db) : [],
-      this.repository.listUses(db, viewer.campaignId, [...this.usingTypes()]),
-      this.listHiddenAssetIds(viewer, db),
-    ]);
+    // One query for what providers grant and what is private to others, one for what is in use
+    // (none while no type uses content); one after the other, so a request holds one connection.
+    const { visibleIds, hiddenIds } = await this.repository.listVisibility(db, {
+      visible: viewer.view === "PLAYER" ? this.visibilityParts(viewer) : [],
+      hidden: this.hiddenParts(viewer),
+    });
+    const uses = await this.repository.listUses(db, viewer.campaignId, [...this.usingTypes()]);
     const authored = { hiddenAssetIds: new Set(hiddenIds), types: this.authoredTypes() };
     const visibleAssetIds = new Set(visibleIds);
     let readableUsers: ReadonlySet<string>;
@@ -1333,15 +1360,32 @@ export class AssetsService {
     viewer: Pick<ContentViewer, "actorId" | "campaignId">,
     db: AppDatabase,
   ): Promise<string[]> {
-    const lists = await Promise.all(
-      [...this.contentTypes.values()].map((type) =>
-        type.kind === "AUTHORED"
-          ? type.privacy.hiddenFrom({ campaignId: viewer.campaignId, viewerId: viewer.actorId }, db)
-          : [],
-      ),
-    );
+    return (await this.repository.listVisibility(db, { visible: [], hidden: this.hiddenParts(viewer) })).hiddenIds;
+  }
 
-    return lists.flat();
+  private hiddenParts(viewer: Pick<ContentViewer, "actorId" | "campaignId">): SQL[] {
+    return [...this.contentTypes.values()].flatMap((type) =>
+      type.kind === "AUTHORED"
+        ? [type.privacy.hiddenFrom({ campaignId: viewer.campaignId, viewerId: viewer.actorId })]
+        : [],
+    );
+  }
+
+  private visibilityParts(viewer: Pick<ContentViewer, "campaignId" | "actorId">): SQL[] {
+    return this.visibilityProviders.map((provider) =>
+      provider.visibleIds({ campaignId: viewer.campaignId, actorId: viewer.actorId }),
+    );
+  }
+
+  /**
+   * For visibility providers: the campaign's assets (of the given types) among ids read from
+   * stored JSON, as a select of `id`. Ids that are no uuid match nothing.
+   */
+  campaignAssetsAmong(
+    ids: SQL,
+    filter: { campaignId: string; types?: readonly AssetRow["assetType"][] | undefined },
+  ): SQL {
+    return this.repository.campaignAssetsAmongQuery(ids, filter);
   }
 
   private authoredTypes(): Set<AssetRow["assetType"]> {
@@ -1400,16 +1444,8 @@ export class AssetsService {
     viewer: Pick<ContentViewer, "campaignId" | "actorId">,
     db: AppDatabase = this.db,
   ): Promise<string[]> {
-    const results = await Promise.all(
-      this.visibilityProviders.map((provider) =>
-        provider.listVisibleAssetIds(
-          { campaignId: viewer.campaignId, actorId: viewer.actorId },
-          db,
-        ),
-      ),
-    );
-
-    return [...new Set(results.flat())];
+    return (await this.repository.listVisibility(db, { visible: this.visibilityParts(viewer), hidden: [] }))
+      .visibleIds;
   }
 
   async requireAsset(db: AppDatabase, assetId: string): Promise<AssetRow> {

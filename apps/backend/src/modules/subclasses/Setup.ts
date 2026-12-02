@@ -142,7 +142,7 @@ async function registerSubclassesModule(
   // Custom features and spells of a released subclass become visible with it.
   assetsService.registerVisibilityProvider({
     name: "subclass-content",
-    listVisibleAssetIds: (input, db) => service.listReleasedContentIds(input, db),
+    visibleIds: (input) => service.releasedContentIds(input),
   });
   // Custom subclasses reach players through a release, not through content shares.
   assetsService.registerContentType({

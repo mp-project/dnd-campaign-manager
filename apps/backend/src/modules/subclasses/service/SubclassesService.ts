@@ -1,3 +1,5 @@
+import type { SQL } from "drizzle-orm";
+
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
@@ -303,17 +305,12 @@ export class SubclassesService {
    * definitions: this runs for every player request in every module, so one stored definition
    * that no longer parses must not break it.
    */
-  async listReleasedContentIds(input: { campaignId: string }, db: AppDatabase): Promise<string[]> {
-    const ids = await this.repository.listReleasedReferencedIds(db, input.campaignId);
-    const found = await this.assets.findMany(ids, db);
-
-    return [...found.values()]
-      .filter(
-        (asset) =>
-          ["FEATURE", "SPELL", "SPELL_LIST"].includes(asset.assetType) &&
-          asset.campaignId === input.campaignId,
-      )
-      .map((asset) => asset.id);
+  /** Custom features, spells and spell lists released subclasses refer to, as a select of `id` (visibility provider). */
+  releasedContentIds(input: { campaignId: string }): SQL {
+    return this.assets.campaignAssetsAmong(this.repository.releasedReferencedIdsQuery(input.campaignId), {
+      campaignId: input.campaignId,
+      types: ["FEATURE", "SPELL", "SPELL_LIST"],
+    });
   }
 
   /** Edit routes for asset-links, for all custom subclasses of one request in one query. */

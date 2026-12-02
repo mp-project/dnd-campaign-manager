@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, ilike, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, gt, ilike, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { escapeLike } from "#core/db/escapeLike";
 
 import type { AppDatabase } from "#core/db/pool";
@@ -124,24 +124,17 @@ export class NotesRepository {
    * Note assets of the campaign a player reads besides their own: shared with everybody or with
    * them. Status is the access session's (players read active ones).
    */
-  async listReadableAssetIds(db: AppDatabase, campaignId: string, viewerId: string): Promise<string[]> {
-    const rows = await db
-      .select({ assetId: notes.assetId })
-      .from(notes)
-      .innerJoin(assets, eq(assets.id, notes.assetId))
-      .where(
-        and(
-          eq(notes.campaignId, campaignId),
-          isNull(notes.deletedAt),
-          or(
-            eq(assets.createdBy, viewerId),
-            eq(notes.visibility, "ALL"),
-            and(eq(notes.visibility, "SELECTED"), sql`${notes.visibleTo} ? ${viewerId}`),
-          ),
-        ),
-      );
-
-    return rows.map((row) => row.assetId);
+  /** Note assets the viewer reads (own, opened to everybody or to the viewer), as a select of `id`. */
+  readableAssetIdsQuery(campaignId: string, viewerId: string): SQL {
+    return sql`select ${notes.assetId} as id from ${notes}
+      join ${assets} on ${assets.id} = ${notes.assetId}
+      where ${notes.campaignId} = ${campaignId}
+        and ${notes.deletedAt} is null
+        and (
+          ${assets.createdBy} = ${viewerId}
+          or ${notes.visibility} = 'ALL'
+          or (${notes.visibility} = 'SELECTED' and ${notes.visibleTo} ? ${viewerId})
+        )`;
   }
 
   /** The category of each note asset, for the search groups. */
@@ -157,20 +150,13 @@ export class NotesRepository {
   }
 
   /** Note assets of the campaign private to somebody else than the viewer. */
-  async listPrivateAssetIdsOfOthers(db: AppDatabase, campaignId: string, viewerId: string): Promise<string[]> {
-    const rows = await db
-      .select({ assetId: notes.assetId })
-      .from(notes)
-      .innerJoin(assets, eq(assets.id, notes.assetId))
-      .where(
-        and(
-          eq(notes.campaignId, campaignId),
-          isNull(notes.deletedAt),
-          eq(notes.visibility, "PRIVATE"),
-          ne(assets.createdBy, viewerId),
-        ),
-      );
-
-    return rows.map((row) => row.assetId);
+  /** Private notes of other authors, as a select of `id`. */
+  privateAssetIdsOfOthersQuery(campaignId: string, viewerId: string): SQL {
+    return sql`select ${notes.assetId} as id from ${notes}
+      join ${assets} on ${assets.id} = ${notes.assetId}
+      where ${notes.campaignId} = ${campaignId}
+        and ${notes.deletedAt} is null
+        and ${notes.visibility} = 'PRIVATE'
+        and ${assets.createdBy} <> ${viewerId}`;
   }
 }

@@ -1,7 +1,8 @@
+import { sql, type SQL } from "drizzle-orm";
+
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
-import { UUID_PATTERN } from "#core/uuid";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError, ValidationError } from "#core/error/http/index";
 import type { ActionScope } from "#core/history/types";
@@ -13,6 +14,7 @@ import {
   type AssetReference,
   type AssetRow,
   type AssetsService,
+  type AssetType,
   type ContentAccess,
   type ContentReference,
   type ContentWriter,
@@ -273,24 +275,22 @@ export class BackgroundsService {
    * campaign may see them through the background; global ones are visible anyway. Read without
    * parsing the definitions, so one stored definition that no longer parses cannot break it.
    */
-  async listReleasedContentIds(input: { campaignId: string }, db: AppDatabase): Promise<string[]> {
-    const ids = (await this.repository.listReleasedReferencedIds(db, input.campaignId)).filter((id) =>
-      UUID_PATTERN.test(id),
-    );
-    const own = [...(await this.assets.findMany(ids, db)).values()].filter(
-      (asset) => asset.campaignId === input.campaignId,
-    );
-    // A custom feat visible through the background shows what it grants and offers as well, as if
-    // it were released itself.
-    const featContent = await this.feats.listGrantedContentIds(
-      db,
-      own.filter((asset) => asset.assetType === "FEAT").map((asset) => asset.id),
-    );
-    const viaFeats = [...(await this.assets.findMany(featContent, db)).values()].filter(
-      (asset) => asset.campaignId === input.campaignId,
-    );
+  /**
+   * Custom content released backgrounds refer to, as a select of `id` (visibility provider). A
+   * custom feat visible through a background shows what it grants and offers as well, as if it
+   * were released itself.
+   */
+  releasedContentIds(input: { campaignId: string }): SQL {
+    const own = (types?: readonly AssetType[]) =>
+      this.assets.campaignAssetsAmong(this.repository.releasedReferencedIdsQuery(input.campaignId), {
+        campaignId: input.campaignId,
+        types,
+      });
+    const viaFeats = this.assets.campaignAssetsAmong(this.feats.grantedContentIdsQuery(own(["FEAT"])), {
+      campaignId: input.campaignId,
+    });
 
-    return [...new Set([...own, ...viaFeats].map((asset) => asset.id))];
+    return sql`${own()} union ${viaFeats}`;
   }
 
   /** Edit routes for asset-links, for all custom backgrounds of one request in one query. */

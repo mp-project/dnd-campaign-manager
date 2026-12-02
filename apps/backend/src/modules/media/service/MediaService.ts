@@ -1,5 +1,6 @@
 import type { Readable } from "node:stream";
 
+import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import { API_BASE_PATH } from "#core/config/constants";
 import { campaignRoleOf } from "#core/content/viewer";
@@ -67,7 +68,7 @@ export class MediaService {
     public readonly transactionManager: TransactionManager,
     public readonly repository: MediaRepository,
     private readonly storage: StoragePort,
-    private readonly assets: AssetsService,
+    private readonly assets: PublicService<AssetsService>,
     campaignAccess: CampaignAccessPort,
     private readonly cleanup: MediaCleanupService,
     public readonly config: MediaDeliveryConfig,

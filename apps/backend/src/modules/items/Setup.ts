@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
@@ -96,8 +97,8 @@ export const ITEMS_MODULE_DEPENDENCIES = "items.module.dependencies";
  * `spendCharge` …); the character modules pass a character asset as owner of type `ACTOR`.
  */
 export type ItemsModuleDependencies = {
-  service: ItemsService;
-  instances: ItemInstancesService;
+  service: PublicService<ItemsService>;
+  instances: PublicService<ItemInstancesService>;
 };
 
 async function registerItemsModule(app: FastifyInstance, container: AppContainer): Promise<void> {

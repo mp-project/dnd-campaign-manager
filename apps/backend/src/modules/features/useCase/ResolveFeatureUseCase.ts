@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
 import type { AssetsService } from "#src/modules/assets/index";
 import type { ResolveFeatureDto } from "#src/modules/features/domain/dto/RequestFeatureDto";
@@ -14,7 +15,7 @@ import { FeaturesService } from "#src/modules/features/service/FeaturesService";
 export class ResolveFeatureUseCase {
   constructor(
     private readonly featuresService: FeaturesService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {}
 
   async execute(

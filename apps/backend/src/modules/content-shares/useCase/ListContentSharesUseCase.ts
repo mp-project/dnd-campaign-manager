@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import { ValidationError } from "#core/error/http/index";
 import { decodeStringCursor } from "#core/http/listResponse";
 import type { RequestContext } from "#core/http/requestContext";
@@ -18,7 +19,7 @@ import { ContentSharesService } from "#src/modules/content-shares/service/Conten
 export class ListContentSharesUseCase {
   constructor(
     private readonly sharesService: ContentSharesService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {}
 
   async execute(

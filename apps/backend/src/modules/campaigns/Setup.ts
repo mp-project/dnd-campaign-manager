@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { AppModule } from "#core/app/moduleSystem";
 import { PublishCampaignChangesHandler } from "#src/modules/campaigns/events/PublishCampaignChangesHandler";
@@ -48,7 +49,7 @@ export const CAMPAIGNS_MODULE_DEPENDENCIES = "campaigns.module.dependencies";
 export type CampaignsModuleDependencies = {
   /** Campaign and role lookups for other modules' access rules. */
   access: CampaignAccessPort;
-  service: CampaignsService;
+  service: PublicService<CampaignsService>;
   /** Every module with rows of a campaign registers how to delete them for good. */
   purge: CampaignPurge;
 };

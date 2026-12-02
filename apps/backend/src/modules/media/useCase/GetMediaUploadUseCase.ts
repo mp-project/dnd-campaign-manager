@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
 import type { AssetsService } from "#src/modules/assets/index";
 import {
@@ -10,7 +11,7 @@ import { MediaUploadService } from "#src/modules/media/service/MediaUploadServic
 export class GetMediaUploadUseCase {
   constructor(
     private readonly uploadService: MediaUploadService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {}
 
   async execute(

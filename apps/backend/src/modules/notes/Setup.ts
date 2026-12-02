@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
@@ -48,7 +49,7 @@ export const NOTES_MODULE_DEPENDENCIES = "notes.module.dependencies";
 
 /** Public port of the notes module; other modules read notes through `service`. */
 export type NotesModuleDependencies = {
-  service: NotesService;
+  service: PublicService<NotesService>;
 };
 
 async function registerNotesModule(app: FastifyInstance, container: AppContainer): Promise<void> {

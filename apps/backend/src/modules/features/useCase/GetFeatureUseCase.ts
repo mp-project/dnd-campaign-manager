@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
 import {
   type AssetsService,
@@ -23,7 +24,7 @@ export type FeatureReadMode = ContentReadMode;
 export class GetFeatureUseCase {
   constructor(
     private readonly featuresService: FeaturesService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
     private readonly mode: FeatureReadMode,
   ) {}
 

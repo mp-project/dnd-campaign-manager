@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import { ForbiddenError } from "#core/error/http/index";
 import type { RequestContext } from "#core/http/requestContext";
 import { isSysAdminRole } from "#core/permissions/roles";
@@ -12,7 +13,7 @@ import { MediaService } from "#src/modules/media/service/MediaService";
 export class DeleteMediaUseCase {
   constructor(
     private readonly mediaService: MediaService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
     private readonly quota: MediaQuotaService,
   ) {}
 

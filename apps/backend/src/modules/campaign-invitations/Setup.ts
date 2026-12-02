@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { CampaignInvitationsRepository } from "#src/modules/campaign-invitations/domain/repository/CampaignInvitationsRepository";
 import { registerCampaignInvitationsRoutes } from "#src/modules/campaign-invitations/http/routes/v1/CampaignInvitationsRoutes";
@@ -49,7 +50,7 @@ import { purgeCampaignInvitations } from "#src/modules/campaign-invitations/purg
 export const CAMPAIGN_INVITATIONS_MODULE_DEPENDENCIES = "campaignInvitations.module.dependencies";
 
 export type CampaignInvitationsModuleDependencies = {
-  service: CampaignInvitationsService;
+  service: PublicService<CampaignInvitationsService>;
 };
 
 async function registerCampaignInvitationsModule(

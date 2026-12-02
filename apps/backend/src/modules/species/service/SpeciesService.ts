@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 
+import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
@@ -117,9 +118,9 @@ export class SpeciesService {
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
     public readonly repository: SpeciesRepository,
-    public readonly assets: AssetsService,
-    private readonly links: AssetLinksService,
-    public readonly features: FeaturesService,
+    public readonly assets: PublicService<AssetsService>,
+    private readonly links: PublicService<AssetLinksService>,
+    public readonly features: PublicService<FeaturesService>,
     private readonly campaignAccess: CampaignAccessPort,
     private readonly rulesetEditions: RulesetEditionPort,
   ) {
@@ -233,7 +234,7 @@ export class SpeciesService {
   }
 
   async loadRecords(db: AppDatabase, items: readonly SpeciesWithAsset[]): Promise<SpeciesRecord[]> {
-    const rulesetIds = await this.assets.repository.listRulesetIds(
+    const rulesetIds = await this.assets.listRulesetIds(
       db,
       items.map(({ asset }) => asset.id),
     );
@@ -741,7 +742,7 @@ export class SpeciesService {
     }
 
     const own = await this.assets.ownRulesets(db, row.assetId);
-    const otherRulesets = await this.assets.repository.listRulesetIds(
+    const otherRulesets = await this.assets.listRulesetIds(
       db,
       others.map(({ asset }) => asset.id),
     );
@@ -901,7 +902,7 @@ export class SpeciesService {
 
     const globalIds = owners.filter((owner) => owner.campaignId === null).map((owner) => owner.assetId);
     const globalAssets = await this.assets.findMany(globalIds, db);
-    const globalRulesets = await this.assets.repository.listRulesetIds(db, globalIds);
+    const globalRulesets = await this.assets.listRulesetIds(db, globalIds);
     // null: neutral, used with every ruleset.
     const rulesetsOf = (owner: GrantOwner): readonly string[] | null => {
       if (owner.campaignId !== null) {
@@ -947,7 +948,7 @@ export class SpeciesService {
     }
 
     const variantAsset = await this.assets.requireAsset(db, variantAssetId);
-    const rulesets = await this.assets.repository.listRulesetIds(db, [
+    const rulesets = await this.assets.listRulesetIds(db, [
       speciesAsset.id,
       variantAssetId,
     ]);
@@ -974,7 +975,7 @@ export class SpeciesService {
     }
 
     const speciesAsset = await this.assets.requireAsset(db, speciesAssetId);
-    const rulesets = await this.assets.repository.listRulesetIds(db, [
+    const rulesets = await this.assets.listRulesetIds(db, [
       speciesAssetId,
       ...variants.map(({ asset }) => asset.id),
     ]);

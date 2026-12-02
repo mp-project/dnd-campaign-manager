@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import { campaignRoleOf } from "#core/content/viewer";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
@@ -78,7 +79,7 @@ export class ItemInstancesService {
     public readonly transactionManager: TransactionManager,
     public readonly repository: ItemInstancesRepository,
     private readonly items: ItemsService,
-    private readonly assets: AssetsService,
+    private readonly assets: PublicService<AssetsService>,
     private readonly campaignAccess: CampaignAccessPort,
   ) {
     const resolveRole = async (campaignId: string, actorId: string, tx: AppDatabase) =>

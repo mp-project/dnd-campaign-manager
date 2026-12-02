@@ -74,7 +74,7 @@ export class SpeciesVariantsService {
     db: AppDatabase,
     items: readonly SpeciesVariantWithAsset[],
   ): Promise<SpeciesVariantRecord[]> {
-    const rulesetIds = await this.speciesService.assets.repository.listRulesetIds(
+    const rulesetIds = await this.speciesService.assets.listRulesetIds(
       db,
       items.map(({ asset }) => asset.id),
     );

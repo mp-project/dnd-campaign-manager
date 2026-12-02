@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 
+import type { PublicService } from "#core/app/publicService";
 import { LOG_EVENTS } from "#core/log/catalog/index";
 import { logEvent } from "#core/log/events/index";
 import { randomUUID } from "node:crypto";
@@ -64,7 +65,7 @@ export class ContentSharesService {
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
     public readonly repository: ContentSharesRepository,
-    private readonly assets: AssetsService,
+    private readonly assets: PublicService<AssetsService>,
     private readonly memberships: ShareMembershipPort,
     private readonly eventBus: EventBus,
   ) {}

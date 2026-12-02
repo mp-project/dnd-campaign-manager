@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import { campaignRoleOf } from "#core/content/viewer";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
@@ -31,7 +32,7 @@ export class TagsService {
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
     public readonly repository: TagsRepository,
-    private readonly assets: AssetsService,
+    private readonly assets: PublicService<AssetsService>,
     campaignAccess: CampaignAccessPort,
   ) {
     this.trackedTag = createTrackedTag({
@@ -47,6 +48,21 @@ export class TagsService {
       }),
       ASSET_TAGS_ACTION,
     );
+  }
+
+  /** Tags of the asset. */
+  listIdsForAsset(db: AppDatabase, assetId: string): Promise<string[]> {
+    return this.repository.listIdsForAsset(db, assetId);
+  }
+
+  /** Tags of each asset in one query; assets without tags get an empty list. */
+  listIdsForAssets(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, string[]>> {
+    return this.repository.listIdsForAssets(db, assetIds);
+  }
+
+  /** Assets carrying the tag. */
+  listAssetIdsOfTag(db: AppDatabase, tagId: string): Promise<string[]> {
+    return this.repository.listAssetIdsOfTag(db, tagId);
   }
 
   async createTag(

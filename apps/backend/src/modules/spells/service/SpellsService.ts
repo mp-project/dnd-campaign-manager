@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 
+import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
@@ -107,8 +108,8 @@ export class SpellsService {
     public readonly transactionManager: TransactionManager,
     public readonly repository: SpellsRepository,
     public readonly listRepository: SpellListsRepository,
-    public readonly assets: AssetsService,
-    private readonly links: AssetLinksService,
+    public readonly assets: PublicService<AssetsService>,
+    private readonly links: PublicService<AssetLinksService>,
     private readonly campaignAccess: CampaignAccessPort,
   ) {
     const deps = {
@@ -142,6 +143,11 @@ export class SpellsService {
   // ---------------------------------------------------------------------------
   // Reading spells
   // ---------------------------------------------------------------------------
+
+  /** The spells of these assets (deleted ones missing), for modules that build on them. */
+  findByAssetIds(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, SpellWithAsset>> {
+    return this.repository.findByAssetIds(db, assetIds);
+  }
 
   async requireSpell(db: AppDatabase, spellId: string): Promise<SpellWithAsset> {
     const found = await this.repository.findById(db, spellId);
@@ -832,7 +838,7 @@ export class SpellsService {
     asset: AssetRow,
   ): Promise<{ assetId: string; assetType: string; name: string; path: string; message: string }[]> {
     const kind = asset.assetType === "SPELL" ? "ENTRY" : "LIST";
-    const referrers = (await this.assets.repository.listReferencing(db, asset.id)).filter(
+    const referrers = (await this.assets.listReferencing(db, asset.id)).filter(
       ({ source, reference }) => source.status !== "ARCHIVED" && reference.kind === kind,
     );
     const result: { assetId: string; assetType: string; name: string; path: string; message: string }[] = [];
@@ -896,7 +902,7 @@ export class SpellsService {
     }
 
     const own = await this.assets.ownRulesets(db, row.assetId);
-    const otherRulesets = await this.assets.repository.listRulesetIds(
+    const otherRulesets = await this.assets.listRulesetIds(
       db,
       others.map((asset) => asset.id),
     );
@@ -946,7 +952,7 @@ export class SpellsService {
     db: AppDatabase,
     items: readonly T[],
   ): Promise<(T & { rulesetIds: readonly string[] })[]> {
-    const rulesetIds = await this.assets.repository.listRulesetIds(
+    const rulesetIds = await this.assets.listRulesetIds(
       db,
       items.map(({ asset }) => asset.id),
     );

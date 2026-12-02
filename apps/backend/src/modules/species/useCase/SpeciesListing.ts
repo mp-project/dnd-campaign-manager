@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 
+import type { PublicService } from "#core/app/publicService";
 import { type AssetsService, ContentListing } from "#src/modules/assets/index";
 import type {
   RequestCampaignSpeciesQueryDto,
@@ -32,7 +33,7 @@ type SpeciesListTypes = {
 export class SpeciesListing extends ContentListing<SpeciesListTypes> {
   constructor(
     private readonly speciesService: SpeciesService,
-    assetsService: AssetsService,
+    assetsService: PublicService<AssetsService>,
   ) {
     super(assetsService);
   }

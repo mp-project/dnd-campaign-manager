@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { AppDatabase } from "#core/db/pool";
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
@@ -86,7 +87,7 @@ export type ContentWriterParts<T extends ContentTypes> = Pick<
  * from the content kernel (`AssetsService`), the module adds loading and its own writes.
  */
 export function assetContentWriter<T extends ContentTypes>(
-  assets: AssetsService,
+  assets: PublicService<AssetsService>,
   parts: ContentWriterParts<T>,
 ): ContentWriter<T> {
   return {

@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
@@ -91,7 +92,7 @@ export const SPELLS_MODULE_DEPENDENCIES = "spells.module.dependencies";
  * slots and concentration themselves, in their own transaction, and pass its handle as `db`.
  */
 export type SpellsModuleDependencies = {
-  service: SpellsService;
+  service: PublicService<SpellsService>;
 };
 
 async function registerSpellsModule(app: FastifyInstance, container: AppContainer): Promise<void> {

@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
@@ -87,9 +88,9 @@ export const SPECIES_MODULE_DEPENDENCIES = "species.module.dependencies";
  * out entirely and is only a preview. This module changes no actor.
  */
 export type SpeciesModuleDependencies = {
-  service: SpeciesService;
-  variants: SpeciesVariantsService;
-  selection: SpeciesSelectionService;
+  service: PublicService<SpeciesService>;
+  variants: PublicService<SpeciesVariantsService>;
+  selection: PublicService<SpeciesSelectionService>;
 };
 
 const READ_MODES: readonly SpeciesReadMode[] = ["campaign", "catalog", "system"];
@@ -123,7 +124,7 @@ async function registerSpeciesModule(app: FastifyInstance, container: AppContain
     rulesets.service,
   );
   const variants = new SpeciesVariantsService(service);
-  const selection = new SpeciesSelectionService(features.service);
+  const selection = new SpeciesSelectionService(container.db, features.service);
 
   history.register(service.trackedSpecies);
   history.register(service.trackedVariant);

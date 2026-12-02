@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
 import { LOG_EVENTS } from "#core/log/catalog/index";
 import { logEvent } from "#core/log/events/index";
@@ -13,7 +14,7 @@ import { MediaUploadService } from "#src/modules/media/service/MediaUploadServic
 export class CreateMediaUploadUseCase {
   constructor(
     private readonly uploadService: MediaUploadService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
     private readonly quota: MediaQuotaService,
   ) {}
 

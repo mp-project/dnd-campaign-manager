@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { PublishShareChangesHandler } from "#src/modules/content-shares/events/PublishShareChangesHandler";
 import {
@@ -39,7 +40,7 @@ export const CONTENT_SHARES_MODULE_DEPENDENCIES = "content-shares.module.depende
  * `AssetsService.registerContentType`, with their player view) can be shared; nothing else.
  */
 export type ContentSharesModuleDependencies = {
-  service: ContentSharesService;
+  service: PublicService<ContentSharesService>;
 };
 
 async function registerContentSharesModule(

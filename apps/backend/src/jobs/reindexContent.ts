@@ -2,6 +2,7 @@ import { LOG_EVENTS } from "#core/log/catalog/index";
 import { logEvent } from "#core/log/events/index";
 import { fileURLToPath } from "node:url";
 
+import type { PublicService } from "#core/app/publicService";
 import { getEnv } from "#core/env";
 import { runScript } from "#core/log/processErrors";
 import { createScriptLogger } from "#core/log/scriptLogger";
@@ -23,7 +24,7 @@ const logger = createScriptLogger();
  */
 async function runReindex(): Promise<void> {
   const force = process.argv.includes("--force");
-  let assets: AssetsService | undefined;
+  let assets: PublicService<AssetsService> | undefined;
   const app = buildApp({
     env: { ...getEnv(), CONTENT_REINDEX_ON_START: false, DEFAULT_RULESETS_ON_START: false },
     logger,
@@ -38,7 +39,7 @@ async function runReindex(): Promise<void> {
   try {
     await app.ready();
 
-    const service = assets as AssetsService;
+    const service = assets as PublicService<AssetsService>;
 
     if (force) {
       logger.info({ count: await service.rebuildReferences() }, "Content references rebuilt");

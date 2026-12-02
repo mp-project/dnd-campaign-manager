@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { ContentReadPurpose } from "#core/content/access";
 import type { ContentView } from "#core/content/viewer";
 import { NotFoundError } from "#core/error/http/index";
@@ -40,7 +41,7 @@ export function contentReadPurposeOf(mode: ContentReadMode): ContentReadPurpose 
  * content; anything else is a 404.
  */
 export async function readContent<Found extends { asset: { status: string } }>(
-  assets: AssetsService,
+  assets: PublicService<AssetsService>,
   context: RequestContext,
   mode: ContentReadMode,
   campaignId: string | undefined,

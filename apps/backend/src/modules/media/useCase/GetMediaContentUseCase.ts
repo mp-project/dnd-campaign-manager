@@ -1,5 +1,6 @@
 import type { Readable } from "node:stream";
 
+import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
 import type { AssetsService } from "#src/modules/assets/index";
 import type { RequestMediaContentQueryDto } from "#src/modules/media/domain/dto/RequestMediaDto";
@@ -22,7 +23,7 @@ export type MediaContent =
 export class GetMediaContentUseCase {
   constructor(
     private readonly mediaService: MediaService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {}
 
   async execute(

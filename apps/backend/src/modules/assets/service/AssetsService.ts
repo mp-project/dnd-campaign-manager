@@ -989,6 +989,25 @@ export class AssetsService {
     return { missing, issues };
   }
 
+  /** Rulesets of each asset; a neutral asset has none. For modules that show or compare them. */
+  listRulesetIds(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, string[]>> {
+    return this.repository.listRulesetIds(db, assetIds);
+  }
+
+  /** Whether the asset may be used with the ruleset (neutral, or restricted to it). */
+  isCompatible(db: AppDatabase, assetId: string, rulesetId: string): Promise<boolean> {
+    return this.repository.isCompatible(db, assetId, rulesetId);
+  }
+
+  /** The assets whose stored references point at the target, with the reference. */
+  listReferencing(
+    db: AppDatabase,
+    targetAssetId: string,
+    filter: { campaignId?: string | undefined } = {},
+  ): Promise<{ source: AssetRow; reference: StoredAssetReference }[]> {
+    return this.repository.listReferencing(db, targetAssetId, filter);
+  }
+
   /** Rulesets of an asset; null for a neutral one, which fits every ruleset. */
   async ownRulesets(db: AppDatabase, assetId: string): Promise<string[] | null> {
     const asset = await this.requireAsset(db, assetId);

@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
@@ -107,8 +108,8 @@ export class FeaturesService {
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
     public readonly repository: FeaturesRepository,
-    private readonly assets: AssetsService,
-    private readonly links: AssetLinksService,
+    private readonly assets: PublicService<AssetsService>,
+    private readonly links: PublicService<AssetLinksService>,
     private readonly campaignAccess: CampaignAccessPort,
   ) {
     this.trackedFeature = createTrackedFeature({
@@ -133,6 +134,15 @@ export class FeaturesService {
   // ---------------------------------------------------------------------------
   // Reading
   // ---------------------------------------------------------------------------
+
+  /** The features of these assets (deleted ones missing), for modules that build on them. */
+  findByAssetIds(
+    db: AppDatabase,
+    assetIds: readonly string[],
+    options: { lock?: "share" } = {},
+  ): Promise<Map<string, FeatureWithAsset>> {
+    return this.repository.findByAssetIds(db, assetIds, options);
+  }
 
   async requireFeature(db: AppDatabase, featureId: string): Promise<FeatureWithAsset> {
     const found = await this.repository.findById(db, featureId);
@@ -192,7 +202,7 @@ export class FeaturesService {
   }
 
   async loadRecords(db: AppDatabase, items: readonly FeatureWithAsset[]): Promise<FeatureRecord[]> {
-    const rulesetIds = await this.assets.repository.listRulesetIds(
+    const rulesetIds = await this.assets.listRulesetIds(
       db,
       items.map(({ asset }) => asset.id),
     );
@@ -685,7 +695,7 @@ export class FeaturesService {
         continue;
       }
 
-      if (rulesetId && !(await this.assets.repository.isCompatible(db, target.id, rulesetId))) {
+      if (rulesetId && !(await this.assets.isCompatible(db, target.id, rulesetId))) {
         issues.push({ path: reference.path, message: "The asset is not available for the campaign ruleset" });
       }
     }
@@ -707,7 +717,7 @@ export class FeaturesService {
       return null;
     }
 
-    return (await this.assets.repository.listRulesetIds(db, [assetId])).get(assetId) ?? [];
+    return (await this.assets.listRulesetIds(db, [assetId])).get(assetId) ?? [];
   }
 
   /** A neutral target fits everything; a restricted one must cover every ruleset of the feature. */
@@ -725,7 +735,7 @@ export class FeaturesService {
     }
 
     const targetRulesets = new Set(
-      (await this.assets.repository.listRulesetIds(db, [target.id])).get(target.id) ?? [],
+      (await this.assets.listRulesetIds(db, [target.id])).get(target.id) ?? [],
     );
 
     return rulesets.every((rulesetId) => targetRulesets.has(rulesetId));

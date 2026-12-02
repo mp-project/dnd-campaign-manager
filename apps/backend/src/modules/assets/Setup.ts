@@ -3,6 +3,7 @@ import { LOG_EVENTS } from "#core/log/catalog/index";
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { reportError } from "#core/log/reportError";
 import {
@@ -41,7 +42,7 @@ const REFERENCE_INDEX_RETRY_MS = 30_000;
  * their own actions and may register visibility providers.
  */
 export type AssetsModuleDependencies = {
-  service: AssetsService;
+  service: PublicService<AssetsService>;
   useCases: {
     listCampaignAssets: ListCampaignAssetsUseCase;
     getAssetById: GetAssetByIdUseCase;

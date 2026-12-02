@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 
+import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
@@ -123,10 +124,10 @@ export class SubclassesService {
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
     public readonly repository: SubclassesRepository,
-    private readonly assets: AssetsService,
-    private readonly links: AssetLinksService,
-    private readonly features: FeaturesService,
-    private readonly classes: ClassesService,
+    private readonly assets: PublicService<AssetsService>,
+    private readonly links: PublicService<AssetLinksService>,
+    private readonly features: PublicService<FeaturesService>,
+    private readonly classes: PublicService<ClassesService>,
     private readonly campaignAccess: CampaignAccessPort,
   ) {
     this.trackedSubclass = createTrackedSubclass({
@@ -255,7 +256,7 @@ export class SubclassesService {
   }
 
   async loadRecords(db: AppDatabase, items: readonly SubclassWithAsset[]): Promise<SubclassRecord[]> {
-    const rulesetIds = await this.assets.repository.listRulesetIds(
+    const rulesetIds = await this.assets.listRulesetIds(
       db,
       items.map(({ asset }) => asset.id),
     );
@@ -713,7 +714,7 @@ export class SubclassesService {
     const empty = { classMissing: [], classIssues: [], missing: [], issues: [] };
     const base = options.lock
       ? await this.classes.lockForDependent(db, subclass.classId)
-      : await this.classes.repository.findById(db, subclass.classId);
+      : await this.classes.findById(db, subclass.classId);
     const definition = parseSubclassDefinition(subclass);
 
     if (!base || !this.mayBuildOn(subclass.campaignId, base)) {
@@ -767,7 +768,7 @@ export class SubclassesService {
       byClass.set(item.subclass.classId, [...(byClass.get(item.subclass.classId) ?? []), item]);
     }
 
-    const rulesets = await this.assets.repository.listRulesetIds(
+    const rulesets = await this.assets.listRulesetIds(
       db,
       found.map(({ asset }) => asset.id),
     );
@@ -895,7 +896,7 @@ export class SubclassesService {
         if (!check.compatible.has(campaignRulesetId)) {
           check.compatible.set(
             campaignRulesetId,
-            await this.assets.repository.isCompatible(db, classAsset.id, campaignRulesetId),
+            await this.assets.isCompatible(db, classAsset.id, campaignRulesetId),
           );
         }
 
@@ -936,7 +937,7 @@ export class SubclassesService {
     campaignId: string | null,
     classId: string,
   ): Promise<ClassWithAsset> {
-    const base = await this.classes.repository.findById(db, classId);
+    const base = await this.classes.findById(db, classId);
 
     if (!base || !this.mayBuildOn(campaignId, base)) {
       throw new NotFoundError("Class not found");

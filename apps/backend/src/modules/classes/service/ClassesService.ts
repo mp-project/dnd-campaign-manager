@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 
+import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
@@ -93,9 +94,9 @@ export class ClassesService {
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
     public readonly repository: ClassesRepository,
-    private readonly assets: AssetsService,
-    private readonly links: AssetLinksService,
-    private readonly features: FeaturesService,
+    private readonly assets: PublicService<AssetsService>,
+    private readonly links: PublicService<AssetLinksService>,
+    private readonly features: PublicService<FeaturesService>,
     private readonly campaignAccess: CampaignAccessPort,
   ) {
     this.trackedClass = createTrackedClass({
@@ -120,6 +121,11 @@ export class ClassesService {
   // ---------------------------------------------------------------------------
   // Reading
   // ---------------------------------------------------------------------------
+
+  /** The class, or null when it doesn't exist (any scope and status). */
+  findById(db: AppDatabase, classId: string): Promise<ClassWithAsset | null> {
+    return this.repository.findById(db, classId);
+  }
 
   async requireClass(db: AppDatabase, classId: string): Promise<ClassWithAsset> {
     const found = await this.repository.findById(db, classId);
@@ -230,7 +236,7 @@ export class ClassesService {
   }
 
   async loadRecords(db: AppDatabase, items: readonly ClassWithAsset[]): Promise<ClassRecord[]> {
-    const rulesetIds = await this.assets.repository.listRulesetIds(
+    const rulesetIds = await this.assets.listRulesetIds(
       db,
       items.map(({ asset }) => asset.id),
     );
@@ -553,7 +559,7 @@ export class ClassesService {
     }
 
     const own = await this.assets.ownRulesets(db, row.assetId);
-    const otherRulesets = await this.assets.repository.listRulesetIds(
+    const otherRulesets = await this.assets.listRulesetIds(
       db,
       others.map(({ asset }) => asset.id),
     );

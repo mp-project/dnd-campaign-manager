@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { ContentViewer } from "#core/content/viewer";
 import type { ActionScope, HistoryPort } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
@@ -22,7 +23,7 @@ export class ForkItemUseCase extends ContentMutation<ItemContent, ForkInput, Res
     history: HistoryPort,
     writer: ContentWriter<ItemContent>,
     private readonly itemsService: ItemsService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {
     super(history, writer);
   }

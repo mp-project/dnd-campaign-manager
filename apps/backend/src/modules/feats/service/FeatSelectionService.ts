@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { AppDatabase } from "#core/db/pool";
 import { ConflictError } from "#core/error/http/index";
 import type { AssetsService, ContentAccess } from "#src/modules/assets/index";
@@ -83,8 +84,9 @@ function bindingParameters(
  */
 export class FeatSelectionService {
   constructor(
-    private readonly assets: AssetsService,
-    private readonly features: FeaturesService,
+    private readonly db: AppDatabase,
+    private readonly assets: PublicService<AssetsService>,
+    private readonly features: PublicService<FeaturesService>,
   ) {}
 
   /**
@@ -156,7 +158,7 @@ export class FeatSelectionService {
       db?: AppDatabase | undefined;
     },
   ): Promise<Omit<ResponseFeatResolutionDto, Header>> {
-    const db = input.db ?? this.features.db;
+    const db = input.db ?? this.db;
     const { command } = input;
     const choices = toPlayerChoices(input.definition.choices, input.isVisible);
     const issues = validateFeatChoices(choices, command.choices);
@@ -199,7 +201,7 @@ export class FeatSelectionService {
       characterLevel: command.characterLevel,
       sourceLevel: command.characterLevel,
     };
-    const featureRows = await this.features.repository.findByAssetIds(
+    const featureRows = await this.features.findByAssetIds(
       db,
       grants.map((grant) => grant.featureAssetId),
     );

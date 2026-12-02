@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { ContentView } from "#core/content/viewer";
 import type { RequestContext } from "#core/http/requestContext";
 import { type AssetsService, type ContentReadMode, readContent } from "#src/modules/assets/index";
@@ -24,7 +25,7 @@ export type ReadableSubclass = {
 export class SubclassReader {
   constructor(
     private readonly subclassesService: SubclassesService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {}
 
   async read(

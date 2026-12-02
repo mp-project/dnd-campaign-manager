@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { AppDatabase } from "#core/db/pool";
 import { NotFoundError } from "#core/error/http/index";
 import type { AssetsService, ContentAccess } from "#src/modules/assets/index";
@@ -25,7 +26,7 @@ export class ItemInstancePresenter {
   constructor(
     private readonly instances: ItemInstancesService,
     private readonly itemsService: ItemsService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {}
 
   async present(

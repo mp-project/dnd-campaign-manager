@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
@@ -59,7 +60,7 @@ export const CLASSES_MODULE_DEPENDENCIES = "classes.module.dependencies";
  * decisions itself.
  */
 export type ClassesModuleDependencies = {
-  service: ClassesService;
+  service: PublicService<ClassesService>;
 };
 
 async function registerClassesModule(

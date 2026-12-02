@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
 import { isSysAdminRole } from "#core/permissions/roles";
 import type { AssetsService } from "#src/modules/assets/index";
@@ -21,8 +22,8 @@ import type { SubclassesService } from "#src/modules/subclasses/service/Subclass
 export class SubclassListing {
   constructor(
     private readonly subclassesService: SubclassesService,
-    private readonly classesService: ClassesService,
-    private readonly assetsService: AssetsService,
+    private readonly classesService: PublicService<ClassesService>,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {}
 
   /**

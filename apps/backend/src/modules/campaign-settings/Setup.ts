@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { CampaignSettingsRepository } from "#src/modules/campaign-settings/domain/repository/CampaignSettingsRepository";
 import { PublishSettingsChangesHandler } from "#src/modules/campaign-settings/events/PublishSettingsChangesHandler";
@@ -19,7 +20,7 @@ export const CAMPAIGN_SETTINGS_MODULE_DEPENDENCIES = "campaign-settings.module.d
 
 /** For modules whose behaviour follows a setting (sections come with them). */
 export type CampaignSettingsModuleDependencies = {
-  service: CampaignSettingsService;
+  service: PublicService<CampaignSettingsService>;
 };
 
 async function registerCampaignSettingsModule(app: FastifyInstance, container: AppContainer): Promise<void> {

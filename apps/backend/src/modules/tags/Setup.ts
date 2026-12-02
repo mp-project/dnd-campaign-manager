@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import {
   ASSETS_MODULE_DEPENDENCIES,
@@ -35,7 +36,7 @@ export const TAGS_MODULE_DEPENDENCIES = "tags.module.dependencies";
  * `getUsageCount`) inside their own actions; `repository.listForAsset` reads the tags of an asset.
  */
 export type TagsModuleDependencies = {
-  service: TagsService;
+  service: PublicService<TagsService>;
 };
 
 async function registerTagsModule(

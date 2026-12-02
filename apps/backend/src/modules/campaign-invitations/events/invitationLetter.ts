@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import { nameBasedUuid } from "#core/uuid";
 import { campaignInvitationPush } from "#src/modules/campaign-invitations/email/CampaignInvitationEmailTemplate";
 import type { CampaignInvitationsService } from "#src/modules/campaign-invitations/service/CampaignInvitationsService";
@@ -17,7 +18,7 @@ type InvitationLetter = NonNullable<Awaited<ReturnType<CampaignInvitationsServic
  * already, or registered with it later; handling an event twice changes nothing.
  */
 export function deliverInvitationLetter(
-  notifications: NotificationsService,
+  notifications: PublicService<NotificationsService>,
   letter: InvitationLetter,
 ): Promise<unknown> {
   return notifications.deliver({

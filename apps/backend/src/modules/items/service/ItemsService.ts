@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
@@ -103,10 +104,10 @@ export class ItemsService {
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
     public readonly repository: ItemsRepository,
-    public readonly assets: AssetsService,
-    private readonly links: AssetLinksService,
-    private readonly features: FeaturesService,
-    private readonly spells: SpellsService,
+    public readonly assets: PublicService<AssetsService>,
+    private readonly links: PublicService<AssetLinksService>,
+    private readonly features: PublicService<FeaturesService>,
+    private readonly spells: PublicService<SpellsService>,
     private readonly campaignAccess: CampaignAccessPort,
   ) {
     this.trackedItem = createTrackedItem({
@@ -131,6 +132,15 @@ export class ItemsService {
   // ---------------------------------------------------------------------------
   // Reading
   // ---------------------------------------------------------------------------
+
+  /** The items of these assets (deleted ones missing), for modules that build on them. */
+  findByAssetIds(
+    db: AppDatabase,
+    assetIds: readonly string[],
+    options: { lock?: "share" } = {},
+  ): Promise<Map<string, ItemWithAsset>> {
+    return this.repository.findByAssetIds(db, assetIds, options);
+  }
 
   async requireItem(db: AppDatabase, itemId: string): Promise<ItemWithAsset> {
     const found = await this.repository.findById(db, itemId);
@@ -185,7 +195,7 @@ export class ItemsService {
   }
 
   async loadRecords(db: AppDatabase, found: readonly ItemWithAsset[]): Promise<ItemRecord[]> {
-    const rulesetIds = await this.assets.repository.listRulesetIds(
+    const rulesetIds = await this.assets.listRulesetIds(
       db,
       found.map(({ asset }) => asset.id),
     );
@@ -603,7 +613,7 @@ export class ItemsService {
       { assetId: item.assetId, campaignId: item.campaignId, campaignRulesetId },
       references,
     );
-    const spellRows = await this.spells.repository.findByAssetIds(
+    const spellRows = await this.spells.findByAssetIds(
       db,
       definition.spells.map((spell) => spell.spellAssetId),
     );
@@ -716,7 +726,7 @@ export class ItemsService {
     }
 
     const own = await this.assets.ownRulesets(db, item.assetId);
-    const otherRulesets = await this.assets.repository.listRulesetIds(
+    const otherRulesets = await this.assets.listRulesetIds(
       db,
       others.map((asset) => asset.id),
     );
@@ -768,7 +778,7 @@ export class ItemsService {
     );
     const grants = new Map(visible.featureGrants.map((grant) => [grant.key, grant]));
     const active = resolved.featureGrants.filter((grant) => grant.active);
-    const featureRows = await this.features.repository.findByAssetIds(
+    const featureRows = await this.features.findByAssetIds(
       db,
       active.map((grant) => grant.featureAssetId),
     );

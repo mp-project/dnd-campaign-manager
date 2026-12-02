@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
 import type { RequestAssetLinksQueryDto } from "#src/modules/asset-links/domain/dto/RequestAssetLinkDto";
 import {
@@ -23,7 +24,7 @@ export type ListAssetLinksInput = {
 export class ListAssetLinksUseCase {
   constructor(
     private readonly linksService: AssetLinksService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {}
 
   async execute(

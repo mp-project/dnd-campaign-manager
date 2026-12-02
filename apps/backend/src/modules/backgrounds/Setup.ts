@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
@@ -74,8 +75,8 @@ export const BACKGROUNDS_MODULE_DEPENDENCIES = "backgrounds.module.dependencies"
  * `db`), each value with the background as its source.
  */
 export type BackgroundsModuleDependencies = {
-  service: BackgroundsService;
-  selection: BackgroundSelectionService;
+  service: PublicService<BackgroundsService>;
+  selection: PublicService<BackgroundSelectionService>;
 };
 
 async function registerBackgroundsModule(app: FastifyInstance, container: AppContainer): Promise<void> {

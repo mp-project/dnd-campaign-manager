@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { AssetLinksRepository } from "#src/modules/asset-links/domain/repository/AssetLinksRepository";
 import { CreateAssetLinkController } from "#src/modules/asset-links/http/controller/CreateAssetLinkController";
@@ -38,7 +39,7 @@ export const ASSET_LINKS_MODULE_DEPENDENCIES = "asset-links.module.dependencies"
  * `updateLink` and `removeLink` inside their own actions.
  */
 export type AssetLinksModuleDependencies = {
-  service: AssetLinksService;
+  service: PublicService<AssetLinksService>;
 };
 
 async function registerAssetLinksModule(

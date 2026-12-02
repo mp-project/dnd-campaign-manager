@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { reportError } from "#core/log/reportError";
 import { rulesetPermissionDefinitions } from "#src/modules/ruleset/permissions/RulesetPermissions";
@@ -27,7 +28,7 @@ export const RULESET_MODULE_DEPENDENCIES = "ruleset.module.dependencies";
 const DEFAULT_RULESETS_RETRY_MS = 30_000;
 
 export type RulesetModuleDependencies = {
-  service: RulesetService;
+  service: PublicService<RulesetService>;
 };
 
 async function registerRulesetModule(

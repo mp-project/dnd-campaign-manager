@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { ContentReadPurpose } from "#core/content/access";
 import type { RequestContext } from "#core/http/requestContext";
 import { isSysAdminRole } from "#core/permissions/roles";
@@ -43,7 +44,7 @@ type SpellsQuery = RequestCampaignSpellsQueryDto & Partial<Pick<RequestSpellCata
 export class SpellListing {
   constructor(
     private readonly spellsService: SpellsService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
     private readonly classSpellList: ClassSpellListPort,
   ) {}
 

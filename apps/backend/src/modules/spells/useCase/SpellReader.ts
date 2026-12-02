@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
 import {
   type AssetsService,
@@ -38,7 +39,7 @@ export const readableSpellHeader = (readable: ReadableSpell) => ({
 export class SpellReader {
   constructor(
     private readonly spellsService: SpellsService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {}
 
   async read(

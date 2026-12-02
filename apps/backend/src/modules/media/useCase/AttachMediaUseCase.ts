@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { AppDatabase } from "#core/db/pool";
 import { authorized, type Authorization } from "#core/history/authorization";
 import { MutationUseCase } from "#core/history/MutationUseCase";
@@ -24,7 +25,7 @@ export class AttachMediaUseCase extends MutationUseCase<AttachMediaInput, Respon
   constructor(
     history: HistoryPort,
     private readonly mediaService: MediaService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {
     super(history);
   }

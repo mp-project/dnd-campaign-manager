@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { PublishMembershipChangesHandler } from "#src/modules/campaign-memberships/events/PublishMembershipChangesHandler";
 import { CampaignMembershipsRepository } from "#src/modules/campaign-memberships/domain/repository/CampaignMembershipsRepository";
@@ -27,7 +28,7 @@ import {
 export const CAMPAIGN_MEMBERSHIPS_MODULE_DEPENDENCIES = "campaignMemberships.module.dependencies";
 
 export type CampaignMembershipsModuleDependencies = {
-  service: CampaignMembershipsService;
+  service: PublicService<CampaignMembershipsService>;
 };
 
 async function registerCampaignMembershipsModule(

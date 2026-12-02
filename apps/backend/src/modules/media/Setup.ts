@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { parseMimeAllowlist } from "#core/storage/index";
 import {
@@ -59,8 +60,8 @@ export const MEDIA_MODULE_DEPENDENCIES = "media.module.dependencies";
  * `detach`) inside their own actions. `quota` lets a module replace the limits per campaign.
  */
 export type MediaModuleDependencies = {
-  service: MediaService;
-  quota: MediaQuotaService;
+  service: PublicService<MediaService>;
+  quota: PublicService<MediaQuotaService>;
 };
 
 async function registerMediaModule(

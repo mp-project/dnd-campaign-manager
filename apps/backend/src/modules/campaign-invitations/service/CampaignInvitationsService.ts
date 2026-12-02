@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 
+import type { PublicService } from "#core/app/publicService";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { authorized } from "#core/history/authorization";
 import type { ActionScope, HistoryPort } from "#core/history/types";
@@ -59,8 +60,8 @@ export class CampaignInvitationsService {
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
     public readonly repository: CampaignInvitationsRepository,
-    private readonly campaignsService: CampaignsService,
-    private readonly membershipsService: CampaignMembershipsService,
+    private readonly campaignsService: PublicService<CampaignsService>,
+    private readonly membershipsService: PublicService<CampaignMembershipsService>,
     private readonly usersDependencies: UsersModuleDependencies,
     private readonly emailPort: EmailPort | undefined,
     private readonly frontendOrigin: string,

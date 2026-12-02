@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { ContentView } from "#core/content/viewer";
 import type { RequestContext } from "#core/http/requestContext";
 import {
@@ -32,7 +33,7 @@ export type ReadableBackground = {
 export class BackgroundReader {
   constructor(
     private readonly backgroundsService: BackgroundsService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {}
 
   async read(

@@ -220,7 +220,7 @@ export class BackgroundSelectionService {
       category: feat.category,
       repeatabilityMode: repeatabilityOf(feat)?.mode ?? "ONCE",
     });
-    const fixedRows = await feats.repository.findByAssetIds(db, fixedIds);
+    const fixedRows = await feats.findByAssetIds(db, fixedIds);
 
     const result: ResponseBackgroundFeatOptionsDto["grants"] = [];
 
@@ -269,7 +269,7 @@ export class BackgroundSelectionService {
     const { feats } = this.backgrounds;
 
     if (filter.featAssetIds.length > 0) {
-      const rows = [...(await feats.repository.findByAssetIds(db, filter.featAssetIds)).values()].filter(
+      const rows = [...(await feats.findByAssetIds(db, filter.featAssetIds)).values()].filter(
         (row) => row.asset.status === "ACTIVE" && filter.categories.includes(row.feat.category),
       );
       const readable = await access.readableIds("CATALOG", rows.map((row) => row.asset), db);
@@ -284,7 +284,7 @@ export class BackgroundSelectionService {
     let truncated = false;
 
     for (const category of filter.categories) {
-      const page = await feats.repository.listPage(db, {
+      const page = await feats.listPage(db, {
         limit: FEAT_OPTION_LIMIT,
         category,
         where: access.listWhere("CATALOG", { scope: undefined, status: "ACTIVE" }),
@@ -356,7 +356,7 @@ export class BackgroundSelectionService {
   ): Promise<Map<string, string>> {
     const { issues } = report;
     const ids = selection.feats.map((feat) => feat.featAssetId);
-    const rows = await this.backgrounds.feats.repository.findByAssetIds(db, ids);
+    const rows = await this.backgrounds.feats.findByAssetIds(db, ids);
     const readable = await access.readableIds("CATALOG", [...rows.values()].map(({ asset }) => asset), db);
     // Fixed feats first, so a choice that repeats one of them is the one refused.
     const ordered = [...selection.feats].sort((a, b) => Number(a.chosen) - Number(b.chosen));
@@ -427,7 +427,7 @@ export class BackgroundSelectionService {
     const tools = selection.proficiencies.filter((proficiency) => proficiency.assetId !== null);
     const equipment = selection.equipment?.items ?? [];
     const ids = [...tools.map((tool) => tool.assetId as string), ...equipment.map((item) => item.itemAssetId)];
-    const rows = await this.backgrounds.items.repository.findByAssetIds(db, ids);
+    const rows = await this.backgrounds.items.findByAssetIds(db, ids);
     const readable = await access.readableIds("CATALOG", [...rows.values()].map(({ asset }) => asset), db);
     const usable = (assetId: string): { category: string; toolCategory: string | null; asset: AssetRow } | null => {
       const row = rows.get(assetId);
@@ -474,7 +474,7 @@ export class BackgroundSelectionService {
     grants: Omit<ResponseBackgroundResolutionDto["features"][number], "sourceAssetId">[];
   }> {
     const { features } = this.backgrounds;
-    const featureRows = await features.repository.findByAssetIds(
+    const featureRows = await features.findByAssetIds(
       db,
       grants.map((grant) => grant.featureAssetId),
     );

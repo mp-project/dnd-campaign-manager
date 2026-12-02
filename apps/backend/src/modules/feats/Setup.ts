@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
@@ -71,8 +72,8 @@ export const FEATS_MODULE_DEPENDENCIES = "feats.module.dependencies";
  * transaction, and pass its handle as `db`.
  */
 export type FeatsModuleDependencies = {
-  service: FeatsService;
-  selection: FeatSelectionService;
+  service: PublicService<FeatsService>;
+  selection: PublicService<FeatSelectionService>;
 };
 
 async function registerFeatsModule(app: FastifyInstance, container: AppContainer): Promise<void> {
@@ -96,7 +97,7 @@ async function registerFeatsModule(app: FastifyInstance, container: AppContainer
     campaigns.access,
     rulesets.service,
   );
-  const selection = new FeatSelectionService(assetsService, features.service);
+  const selection = new FeatSelectionService(container.db, assetsService, features.service);
 
   history.register(service.trackedFeat);
   // Custom features of a released feat become visible with it.

@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 
+import type { PublicService } from "#core/app/publicService";
 import type { ContentReadPurpose } from "#core/content/access";
 import type { RequestContext } from "#core/http/requestContext";
 import { isSysAdminRole } from "#core/permissions/roles";
@@ -39,7 +40,7 @@ export type ContentListTypes = {
  * definitions; those come with the detail view.
  */
 export abstract class ContentListing<T extends ContentListTypes> {
-  constructor(protected readonly assets: AssetsService) {}
+  constructor(protected readonly assets: PublicService<AssetsService>) {}
 
   /** The module's own filters of a query (search, category, level …) and the paging. */
   protected abstract filterOf(query: T["campaignQuery"] | T["catalogQuery"] | T["systemQuery"]): T["filter"];

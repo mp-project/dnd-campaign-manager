@@ -1,5 +1,6 @@
 import { sql, type SQL } from "drizzle-orm";
 
+import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
@@ -95,11 +96,11 @@ export class BackgroundsService {
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
     public readonly repository: BackgroundsRepository,
-    public readonly assets: AssetsService,
-    private readonly links: AssetLinksService,
-    public readonly features: FeaturesService,
-    public readonly feats: FeatsService,
-    public readonly items: ItemsService,
+    public readonly assets: PublicService<AssetsService>,
+    private readonly links: PublicService<AssetLinksService>,
+    public readonly features: PublicService<FeaturesService>,
+    public readonly feats: PublicService<FeatsService>,
+    public readonly items: PublicService<ItemsService>,
     private readonly campaignAccess: CampaignAccessPort,
     private readonly rulesetEditions: RulesetEditionPort,
   ) {
@@ -230,7 +231,7 @@ export class BackgroundsService {
   }
 
   async loadRecords(db: AppDatabase, items: readonly BackgroundWithAsset[]): Promise<BackgroundRecord[]> {
-    const rulesetIds = await this.assets.repository.listRulesetIds(
+    const rulesetIds = await this.assets.listRulesetIds(
       db,
       items.map(({ asset }) => asset.id),
     );
@@ -619,7 +620,7 @@ export class BackgroundsService {
     }
 
     const own = await this.assets.ownRulesets(db, row.assetId);
-    const otherRulesets = await this.assets.repository.listRulesetIds(
+    const otherRulesets = await this.assets.listRulesetIds(
       db,
       others.map(({ asset }) => asset.id),
     );

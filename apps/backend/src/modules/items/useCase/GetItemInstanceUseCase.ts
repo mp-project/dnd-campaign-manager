@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
 import type { AssetsService } from "#src/modules/assets/index";
 import type { ResponseItemInstanceDto } from "#src/modules/items/domain/dto/ResponseItemDto";
@@ -8,7 +9,7 @@ import type { ItemInstancePresenter } from "#src/modules/items/useCase/ItemInsta
 export class GetItemInstanceUseCase {
   constructor(
     private readonly instances: ItemInstancesService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
     private readonly presenter: ItemInstancePresenter,
   ) {}
 

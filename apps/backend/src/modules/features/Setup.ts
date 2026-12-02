@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { InvalidateFeatureResolutionsHandler } from "#src/modules/features/events/InvalidateFeatureResolutionsHandler";
 import {
@@ -53,7 +54,7 @@ export const FEATURES_MODULE_DEPENDENCIES = "features.module.dependencies";
  * grants and bindings themselves.
  */
 export type FeaturesModuleDependencies = {
-  service: FeaturesService;
+  service: PublicService<FeaturesService>;
 };
 
 async function registerFeaturesModule(

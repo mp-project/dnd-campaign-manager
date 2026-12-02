@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import { NotFoundError, UnauthenticatedError } from "#core/error/http/index";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import type { ActionScope } from "#core/history/types";
@@ -27,7 +28,7 @@ export class CampaignMembershipsService {
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
     public readonly repository: CampaignMembershipsRepository,
-    private readonly campaignsService: CampaignsService,
+    private readonly campaignsService: PublicService<CampaignsService>,
     private readonly usersDependencies: UsersModuleDependencies,
   ) {}
 

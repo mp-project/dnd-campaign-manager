@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { AppDatabase } from "#core/db/pool";
 import { ConflictError } from "#core/error/http/index";
 import {
@@ -63,7 +64,10 @@ function contextValue(key: string, actor: ActorSnapshot): number | undefined {
  * The character modules resolve with everything visible.
  */
 export class SpeciesSelectionService {
-  constructor(private readonly features: FeaturesService) {}
+  constructor(
+    private readonly db: AppDatabase,
+    private readonly features: PublicService<FeaturesService>,
+  ) {}
 
   /**
    * Variants as offered for a selection, with grants a player may not see left out. Grants already
@@ -152,7 +156,7 @@ export class SpeciesSelectionService {
     },
   ): Promise<Omit<ResponseSpeciesSelectionDto, "speciesId" | "assetId" | "view">> {
     const { selection } = input;
-    const db = input.db ?? this.features.db;
+    const db = input.db ?? this.db;
     const { issues, size, chosen, definition } = this.validateSpeciesSelection(
       found,
       input.offered,
@@ -173,7 +177,7 @@ export class SpeciesSelectionService {
       characterLevel: selection.characterLevel,
       sourceLevel: selection.characterLevel,
     };
-    const featureRows = await this.features.repository.findByAssetIds(
+    const featureRows = await this.features.findByAssetIds(
       db,
       statuses.map(({ grant }) => grant.featureAssetId),
     );

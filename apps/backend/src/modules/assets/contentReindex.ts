@@ -1,4 +1,5 @@
 import type { AppModule } from "#core/app/moduleSystem";
+import type { PublicService } from "#core/app/publicService";
 import {
   ASSETS_MODULE_DEPENDENCIES,
   type AssetsModuleDependencies,
@@ -11,7 +12,7 @@ import type { AssetsService } from "#src/modules/assets/service/AssetsService";
  */
 export function createContentReindexModule(
   modules: readonly AppModule[],
-  onReady: (service: AssetsService) => void,
+  onReady: (service: PublicService<AssetsService>) => void,
 ): AppModule {
   return {
     name: "content-reindex",

@@ -1,5 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 
+import type { PublicService } from "#core/app/publicService";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import {
   assets,
@@ -58,7 +59,7 @@ const OUTSIDER = actor(ID.outsider);
 const FOREIGN_GM = actor(ID.foreignGm);
 const ADMIN = actor(ID.admin, "ADMIN");
 
-let services: { assets: AssetsService; classes: ClassesService };
+let services: { assets: PublicService<AssetsService>; classes: PublicService<ClassesService> };
 
 /** Hands out the services, for the port the character modules will use. */
 const servicesModule: AppModule = {

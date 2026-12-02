@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 
+import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
@@ -38,6 +39,8 @@ import {
   referencedAssetIds,
 } from "#src/modules/feats/domain/FeatDefinition";
 import type {
+  FeatListFilter,
+  FeatPage,
   FeatRecord,
   FeatRow,
   FeatsRepository,
@@ -95,9 +98,9 @@ export class FeatsService {
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
     public readonly repository: FeatsRepository,
-    public readonly assets: AssetsService,
-    private readonly links: AssetLinksService,
-    public readonly features: FeaturesService,
+    public readonly assets: PublicService<AssetsService>,
+    private readonly links: PublicService<AssetLinksService>,
+    public readonly features: PublicService<FeaturesService>,
     private readonly campaignAccess: CampaignAccessPort,
     private readonly rulesetEditions: RulesetEditionPort,
   ) {
@@ -123,6 +126,20 @@ export class FeatsService {
   // ---------------------------------------------------------------------------
   // Reading
   // ---------------------------------------------------------------------------
+
+  /** The feats of these assets (deleted ones missing), for modules that build on them. */
+  findByAssetIds(
+    db: AppDatabase,
+    assetIds: readonly string[],
+    options: { lock?: "share" } = {},
+  ): Promise<Map<string, FeatWithAsset>> {
+    return this.repository.findByAssetIds(db, assetIds, options);
+  }
+
+  /** One page of feats; `where` decides what the caller may see (`ContentAccess.listWhere`). */
+  listPage(db: AppDatabase, filter: FeatListFilter): Promise<FeatPage> {
+    return this.repository.listPage(db, filter);
+  }
 
   async requireFeat(db: AppDatabase, featId: string): Promise<FeatWithAsset> {
     const found = await this.repository.findById(db, featId);
@@ -223,7 +240,7 @@ export class FeatsService {
   }
 
   async loadRecords(db: AppDatabase, items: readonly FeatWithAsset[]): Promise<FeatRecord[]> {
-    const rulesetIds = await this.assets.repository.listRulesetIds(
+    const rulesetIds = await this.assets.listRulesetIds(
       db,
       items.map(({ asset }) => asset.id),
     );
@@ -634,7 +651,7 @@ export class FeatsService {
     }
 
     const own = await this.assets.ownRulesets(db, row.assetId);
-    const otherRulesets = await this.assets.repository.listRulesetIds(
+    const otherRulesets = await this.assets.listRulesetIds(
       db,
       others.map(({ asset }) => asset.id),
     );

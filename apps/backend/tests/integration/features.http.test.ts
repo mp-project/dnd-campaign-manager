@@ -1,6 +1,7 @@
 import "#test/helpers/testActions";
 import { eq } from "drizzle-orm";
 
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import {
@@ -30,8 +31,8 @@ import { authorized } from "#core/history/authorization";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { createContentUse } from "#test/helpers/contentUse";
 
-let assetsService: AssetsService;
-let featuresService: FeaturesService;
+let assetsService: PublicService<AssetsService>;
+let featuresService: PublicService<FeaturesService>;
 let history: HistoryPort;
 
 /** Hands out services, for the reference index and for actions no route makes. */

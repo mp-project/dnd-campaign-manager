@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
@@ -68,7 +69,7 @@ export const SUBCLASSES_MODULE_DEPENDENCIES = "subclasses.module.dependencies";
  * chosen subclass on the assignment itself, one per assignment.
  */
 export type SubclassesModuleDependencies = {
-  service: SubclassesService;
+  service: PublicService<SubclassesService>;
 };
 
 async function registerSubclassesModule(

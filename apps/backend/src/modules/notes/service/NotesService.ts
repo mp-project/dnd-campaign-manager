@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 
+import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort, CampaignRoleFacts } from "#core/campaign/campaignAccess";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
@@ -68,9 +69,9 @@ export class NotesService {
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
     public readonly repository: NotesRepository,
-    private readonly assets: AssetsService,
-    private readonly tags: TagsService,
-    private readonly links: AssetLinksService,
+    private readonly assets: PublicService<AssetsService>,
+    private readonly tags: PublicService<TagsService>,
+    private readonly links: PublicService<AssetLinksService>,
     private readonly campaignAccess: CampaignAccessPort,
     private readonly rights: NotePlayerRightsPort,
   ) {
@@ -164,11 +165,11 @@ export class NotesService {
   }
 
   async loadRecord(db: AppDatabase, found: NoteWithAsset): Promise<NoteRecord> {
-    return { ...found, tagIds: await this.tags.repository.listIdsForAsset(db, found.asset.id) };
+    return { ...found, tagIds: await this.tags.listIdsForAsset(db, found.asset.id) };
   }
 
   async loadRecords(db: AppDatabase, items: readonly NoteWithAsset[]): Promise<NoteRecord[]> {
-    const tagIds = await this.tags.repository.listIdsForAssets(
+    const tagIds = await this.tags.listIdsForAssets(
       db,
       items.map(({ asset }) => asset.id),
     );

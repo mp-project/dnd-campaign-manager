@@ -1,5 +1,6 @@
 import type { FastifyBaseLogger } from "fastify";
 
+import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import { campaignRoleOf, type ContentViewer } from "#core/content/viewer";
 import { decideContentWrite } from "#core/content/writeAccess";
@@ -80,7 +81,7 @@ export class AssetLinksService {
     public readonly transactionManager: TransactionManager,
     public readonly repository: AssetLinksRepository,
     public readonly relations: AssetRelationRegistry,
-    private readonly assets: AssetsService,
+    private readonly assets: PublicService<AssetsService>,
     private readonly campaignAccess: CampaignAccessPort,
     private readonly logger: FastifyBaseLogger,
   ) {
@@ -370,7 +371,7 @@ export class AssetLinksService {
   ): Promise<AssetUsageItemDto[]> {
     const firstKind = new Map<string, { source: AssetRow; kind: string }>();
 
-    const rows = await this.assets.repository.listReferencing(db, assetId, {
+    const rows = await this.assets.listReferencing(db, assetId, {
       campaignId: options.campaignId,
     });
 

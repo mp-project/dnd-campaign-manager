@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { ContentView } from "#core/content/viewer";
 import type { RequestContext } from "#core/http/requestContext";
 import { type AssetsService, type ContentReadMode, readContent } from "#src/modules/assets/index";
@@ -22,7 +23,7 @@ export type ReadableClass = {
 export class ClassReader {
   constructor(
     private readonly classesService: ClassesService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {}
 
   async read(

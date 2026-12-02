@@ -520,7 +520,7 @@ describe("review fixes", () => {
       ...elf(),
     };
     const found = { species: row, asset: { id: SPECIES_ASSET, status: "ACTIVE" } } as never;
-    const service = new SpeciesSelectionService({} as never);
+    const service = new SpeciesSelectionService({} as never, {} as never);
     const answer = (grantKey: string) =>
       service.validateSpeciesSelection(
         found,
@@ -535,7 +535,7 @@ describe("review fixes", () => {
   });
 
   it("drops variants whose stored grants no longer parse from the offer", () => {
-    const service = new SpeciesSelectionService({} as never);
+    const service = new SpeciesSelectionService({} as never, {} as never);
     const variant = (code: string, featureGrants: unknown) =>
       ({
         variant: { id: code, code, variantGroupCode: "lineage", displayOrder: 0, featureGrants },

@@ -1,7 +1,9 @@
-import { and, asc, count, desc, eq, gt, ilike, inArray, isNull, lt, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNull, lt, ne, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
+import { lockForKey } from "#core/db/advisoryLock";
 import { escapeLike } from "#core/db/escapeLike";
+import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { ValidationError } from "#core/error/http/index";
 import { decodeStringCursor } from "#core/http/listResponse";
@@ -98,7 +100,7 @@ export class ItemsRepository {
                 ilike(items.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          this.buildCursorWhere(filter.cursor),
+          ascendingAfter(filter.cursor, decodeStringCursor, items.code, items.id),
         ),
       )
       .orderBy(asc(items.code), asc(items.id))
@@ -112,16 +114,6 @@ export class ItemsRepository {
       .select({ item: items, asset: assets })
       .from(items)
       .innerJoin(assets, and(eq(assets.id, items.assetId), isNull(assets.deletedAt)));
-  }
-
-  private buildCursorWhere(cursor: string | undefined): SQL | undefined {
-    if (!cursor) {
-      return undefined;
-    }
-
-    const { value, id } = decodeStringCursor(cursor);
-
-    return or(gt(items.code, value), and(eq(items.code, value), gt(items.id, id)));
   }
 }
 
@@ -259,12 +251,12 @@ export class ItemInstancesRepository {
 
   /** Keeps two actions from attuning one actor to more items than allowed at the same time. */
   async lockOwner(db: AppDatabase, ownerAssetId: string): Promise<void> {
-    await db.execute(sql`select pg_advisory_xact_lock(hashtext(${`item-instances.owner:${ownerAssetId}`}))`);
+    await lockForKey(db, `item-instances.owner:${ownerAssetId}`);
   }
 
   /** Keeps two actions from writing the first knowledge entry of a player at the same time. */
   async lockKnowledge(db: AppDatabase, instanceId: string): Promise<void> {
-    await db.execute(sql`select pg_advisory_xact_lock(hashtext(${`item-instances.knowledge:${instanceId}`}))`);
+    await lockForKey(db, `item-instances.knowledge:${instanceId}`);
   }
 
   private knownNameMatches(userId: string, search: string): SQL {
@@ -305,5 +297,5 @@ export class ItemInstancesRepository {
 
 /** Keeps two transactions from giving global items the same code at the same time. */
 export async function lockSystemCode(db: AppDatabase, code: string) {
-  await db.execute(sql`select pg_advisory_xact_lock(hashtext(${`items.code:${code}`}))`);
+  await lockForKey(db, `items.code:${code}`);
 }

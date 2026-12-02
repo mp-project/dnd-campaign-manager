@@ -1,5 +1,6 @@
 import { and, asc, eq, exists, gt, gte, inArray, isNotNull, isNull, lt, lte, ne, not, notInArray, or, sql, type SQL } from "drizzle-orm";
 
+import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeStringCursor } from "#core/http/listResponse";
 import { campaigns } from "#src/modules/campaigns/domain/entities/CampaignsTable";
@@ -118,7 +119,7 @@ export class MediaRepository {
             ? and(eq(mediaFiles.status, "READY"), this.playerSeesOn(filter.onAssetIds))
             : eq(mediaFiles.campaignId, filter.campaignId),
           filter.hiddenAssetIds?.length ? not(this.onlyOn(filter.hiddenAssetIds)) : undefined,
-          this.buildCursorWhere(filter.cursor),
+          ascendingAfter(filter.cursor, decodeStringCursor, mediaFiles.originalName, mediaFiles.id),
         ),
       )
       .orderBy(asc(mediaFiles.originalName), asc(mediaFiles.id))
@@ -600,18 +601,5 @@ export class MediaRepository {
       eq(assetMedia.visibility, WITH_ASSET),
       isNull(assetMedia.deletedAt),
     )})`;
-  }
-
-  private buildCursorWhere(cursor: string | undefined): SQL | undefined {
-    if (!cursor) {
-      return undefined;
-    }
-
-    const { value, id } = decodeStringCursor(cursor);
-
-    return or(
-      gt(mediaFiles.originalName, value),
-      and(eq(mediaFiles.originalName, value), gt(mediaFiles.id, id)),
-    );
   }
 }

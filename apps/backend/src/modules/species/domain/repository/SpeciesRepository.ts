@@ -1,7 +1,9 @@
-import { and, type AnyColumn, asc, eq, gt, ilike, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, type AnyColumn, asc, eq, ilike, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
+import { lockForKey } from "#core/db/advisoryLock";
 import { escapeLike } from "#core/db/escapeLike";
+import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeStringCursor } from "#core/http/listResponse";
 import { assets, type AssetRow } from "#src/modules/assets/index";
@@ -92,7 +94,7 @@ export class SpeciesRepository {
 
   /** Keeps two transactions from giving global species the same code at the same time. */
   async lockSystemCode(db: AppDatabase, code: string): Promise<void> {
-    await db.execute(sql`select pg_advisory_xact_lock(hashtext(${`species.code:${code}`}))`);
+    await lockForKey(db, `species.code:${code}`);
   }
 
   async listPage(db: AppDatabase, filter: SpeciesListFilter): Promise<SpeciesPage> {
@@ -111,7 +113,7 @@ export class SpeciesRepository {
                 ilike(species.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          this.buildCursorWhere(filter.cursor),
+          ascendingAfter(filter.cursor, decodeStringCursor, species.code, species.id),
         ),
       )
       .orderBy(asc(species.code), asc(species.id))
@@ -209,15 +211,5 @@ export class SpeciesRepository {
       .from(speciesVariants)
       .innerJoin(assets, and(eq(assets.id, speciesVariants.assetId), isNull(assets.deletedAt)))
       .innerJoin(species, eq(species.id, speciesVariants.speciesId));
-  }
-
-  private buildCursorWhere(cursor: string | undefined): SQL | undefined {
-    if (!cursor) {
-      return undefined;
-    }
-
-    const { value, id } = decodeStringCursor(cursor);
-
-    return or(gt(species.code, value), and(eq(species.code, value), gt(species.id, id)));
   }
 }

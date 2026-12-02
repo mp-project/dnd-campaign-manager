@@ -123,6 +123,7 @@ npm run content:reindex --workspace @dnd/backend    # rebuild asset_references b
 - **Inside `inTransaction`, only run queries on `tx`.** Anything using its own `db` (another module's service/use case) needs a second pool connection and can block the whole API under a row lock (`tests/integration/campaign-memberships.concurrency.test.ts`); do such lookups before the transaction.
 - Campaign-scoped updates use optimistic locking (`src/core/db/optimisticLock.ts`, `version` column, `VersionConflictError` → 412).
 - User input in `ilike` goes through `escapeLike` (`#core/db/escapeLike`).
+- Shared query and route helpers: keyset paging ascending by (value, id) through `ascendingAfter` (`#core/db/keyset`, with `decodeStringCursor`/`decodeNumberCursor`), transaction advisory locks through `lockForKey` (`#core/db/advisoryLock`), error parts of route `response` schemas through `errorResponses(400, 401, …)` (`#core/http/errorResponses`).
 
 ### Auth, permissions, campaign context
 

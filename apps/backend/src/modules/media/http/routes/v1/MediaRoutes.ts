@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
 import { errorResponseDto } from "#core/http/dto";
+import { errorResponses } from "#core/http/errorResponses";
 import { MEDIA_READ_ROUTE_RATE_LIMIT } from "#core/http/rateLimit";
 import {
   ListMediaLinksSchema,
@@ -74,18 +75,9 @@ export type MediaRouteControllers = {
 const security = [{ bearerAuth: [] }] as const;
 const tags = ["Media"];
 
-const readErrorResponses = {
-  401: errorResponseDto,
-  403: errorResponseDto,
-  404: errorResponseDto,
-} as const;
+const readErrorResponses = errorResponses(401, 403, 404);
 
-const writeErrorResponses = {
-  400: errorResponseDto,
-  ...readErrorResponses,
-  409: errorResponseDto,
-  412: errorResponseDto,
-} as const;
+const writeErrorResponses = errorResponses(400, 401, 403, 404, 409, 412);
 
 export function registerMediaRoutes(
   app: FastifyInstance,

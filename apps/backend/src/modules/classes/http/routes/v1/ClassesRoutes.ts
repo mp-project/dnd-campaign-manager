@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 
-import { errorResponseDto } from "#core/http/dto";
+import { errorResponses } from "#core/http/errorResponses";
 import { sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseAssetUsagesSchema } from "#src/modules/asset-links/index";
 import { CreateClassSchema } from "#src/modules/classes/domain/dto/CreateClassDto";
@@ -59,18 +59,9 @@ export type ClassesRouteControllers = {
 const security = [{ bearerAuth: [] }] as const;
 const tags = ["Classes"];
 
-const readErrorResponses = {
-  400: errorResponseDto,
-  401: errorResponseDto,
-  403: errorResponseDto,
-  404: errorResponseDto,
-} as const;
+const readErrorResponses = errorResponses(400, 401, 403, 404);
 
-const writeErrorResponses = {
-  ...readErrorResponses,
-  409: errorResponseDto,
-  412: errorResponseDto,
-} as const;
+const writeErrorResponses = errorResponses(400, 401, 403, 404, 409, 412);
 
 const campaignRead = { key: CLASSES_PERMISSIONS.read, hideAsNotFoundForPlayers: true };
 const campaignUsages = { key: CLASSES_PERMISSIONS.readUsages, hideAsNotFoundForPlayers: true };

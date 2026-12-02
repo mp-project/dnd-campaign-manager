@@ -1,6 +1,8 @@
-import { and, asc, eq, gt, ilike, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 
+import { lockForKey } from "#core/db/advisoryLock";
 import { escapeLike } from "#core/db/escapeLike";
+import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeStringCursor } from "#core/http/listResponse";
 import { assets, type AssetRow } from "#src/modules/assets/index";
@@ -70,7 +72,7 @@ export class BackgroundsRepository {
 
   /** Keeps two transactions from giving global backgrounds the same code at the same time. */
   async lockSystemCode(db: AppDatabase, code: string): Promise<void> {
-    await db.execute(sql`select pg_advisory_xact_lock(hashtext(${`backgrounds.code:${code}`}))`);
+    await lockForKey(db, `backgrounds.code:${code}`);
   }
 
   async listPage(db: AppDatabase, filter: BackgroundListFilter): Promise<BackgroundPage> {
@@ -92,7 +94,7 @@ export class BackgroundsRepository {
                 ilike(backgrounds.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          this.buildCursorWhere(filter.cursor),
+          ascendingAfter(filter.cursor, decodeStringCursor, backgrounds.code, backgrounds.id),
         ),
       )
       .orderBy(asc(backgrounds.code), asc(backgrounds.id))
@@ -147,15 +149,5 @@ export class BackgroundsRepository {
       .select({ background: backgrounds, asset: assets })
       .from(backgrounds)
       .innerJoin(assets, and(eq(assets.id, backgrounds.assetId), isNull(assets.deletedAt)));
-  }
-
-  private buildCursorWhere(cursor: string | undefined): SQL | undefined {
-    if (!cursor) {
-      return undefined;
-    }
-
-    const { value, id } = decodeStringCursor(cursor);
-
-    return or(gt(backgrounds.code, value), and(eq(backgrounds.code, value), gt(backgrounds.id, id)));
   }
 }

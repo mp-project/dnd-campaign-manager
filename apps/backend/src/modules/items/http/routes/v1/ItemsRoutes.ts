@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z, type ZodType } from "zod";
 
-import { errorResponseDto } from "#core/http/dto";
+import { errorResponses } from "#core/http/errorResponses";
 import { type IHttpResponse, sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseAssetUsagesSchema } from "#src/modules/asset-links/index";
 import { CreateItemSchema, ForkItemSchema } from "#src/modules/items/domain/dto/CreateItemDto";
@@ -95,16 +95,11 @@ export type ItemsRouteControllers = Record<(typeof ITEM_ROUTE_IDS)[number], Hand
 
 const security = [{ bearerAuth: [] }] as const;
 
-const readErrors = {
-  400: errorResponseDto,
-  401: errorResponseDto,
-  403: errorResponseDto,
-  404: errorResponseDto,
-} as const;
+const readErrors = errorResponses(400, 401, 403, 404);
 
 /** Reads answer 409 when the stored definition no longer parses. */
-const definitionReadErrors = { ...readErrors, 409: errorResponseDto } as const;
-const writeErrors = { ...readErrors, 409: errorResponseDto, 412: errorResponseDto } as const;
+const definitionReadErrors = errorResponses(400, 401, 403, 404, 409);
+const writeErrors = errorResponses(400, 401, 403, 404, 409, 412);
 
 const P = ITEMS_PERMISSIONS;
 const IP = ITEM_INSTANCES_PERMISSIONS;

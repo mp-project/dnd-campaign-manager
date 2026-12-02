@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { ZodType } from "zod";
 
-import { errorResponseDto } from "#core/http/dto";
+import { errorResponses } from "#core/http/errorResponses";
 import { type IHttpResponse, sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseAssetUsagesSchema } from "#src/modules/asset-links/index";
 import { CreateSpellListSchema, CreateSpellSchema } from "#src/modules/spells/domain/dto/CreateSpellDto";
@@ -89,21 +89,12 @@ export type SpellsRouteControllers = Record<
 
 const security = [{ bearerAuth: [] }] as const;
 
-const readErrorResponses = {
-  400: errorResponseDto,
-  401: errorResponseDto,
-  403: errorResponseDto,
-  404: errorResponseDto,
-} as const;
+const readErrorResponses = errorResponses(400, 401, 403, 404);
 
 /** Reads answer 409 when the stored definition no longer parses. */
-const definitionReadErrorResponses = { ...readErrorResponses, 409: errorResponseDto } as const;
+const definitionReadErrorResponses = errorResponses(400, 401, 403, 404, 409);
 
-const writeErrorResponses = {
-  ...readErrorResponses,
-  409: errorResponseDto,
-  412: errorResponseDto,
-} as const;
+const writeErrorResponses = errorResponses(400, 401, 403, 404, 409, 412);
 
 const P = SPELLS_PERMISSIONS;
 const campaignRead = { key: P.read, hideAsNotFoundForPlayers: true };

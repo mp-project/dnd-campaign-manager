@@ -1,6 +1,8 @@
-import { and, asc, eq, gt, ilike, inArray, isNull, lte, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, isNull, lte, ne, or, type SQL, sql } from "drizzle-orm";
 
+import { lockForKey } from "#core/db/advisoryLock";
 import { escapeLike } from "#core/db/escapeLike";
+import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeStringCursor } from "#core/http/listResponse";
 import { assets, type AssetRow } from "#src/modules/assets/index";
@@ -76,7 +78,7 @@ export class FeatsRepository {
 
   /** Keeps two transactions from giving global feats the same code at the same time. */
   async lockSystemCode(db: AppDatabase, code: string): Promise<void> {
-    await db.execute(sql`select pg_advisory_xact_lock(hashtext(${`feats.code:${code}`}))`);
+    await lockForKey(db, `feats.code:${code}`);
   }
 
   /**
@@ -84,7 +86,7 @@ export class FeatsRepository {
    * other at the same time; each sees the other's change before checking for cycles.
    */
   async lockPrerequisiteGraph(db: AppDatabase): Promise<void> {
-    await db.execute(sql`select pg_advisory_xact_lock(hashtext('feats.prerequisites'))`);
+    await lockForKey(db, "feats.prerequisites");
   }
 
   async listPage(db: AppDatabase, filter: FeatListFilter): Promise<FeatPage> {
@@ -108,7 +110,7 @@ export class FeatsRepository {
                 ilike(feats.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          this.buildCursorWhere(filter.cursor),
+          ascendingAfter(filter.cursor, decodeStringCursor, feats.code, feats.id),
         ),
       )
       .orderBy(asc(feats.code), asc(feats.id))
@@ -174,15 +176,5 @@ export class FeatsRepository {
       .select({ feat: feats, asset: assets })
       .from(feats)
       .innerJoin(assets, and(eq(assets.id, feats.assetId), isNull(assets.deletedAt)));
-  }
-
-  private buildCursorWhere(cursor: string | undefined): SQL | undefined {
-    if (!cursor) {
-      return undefined;
-    }
-
-    const { value, id } = decodeStringCursor(cursor);
-
-    return or(gt(feats.code, value), and(eq(feats.code, value), gt(feats.id, id)));
   }
 }

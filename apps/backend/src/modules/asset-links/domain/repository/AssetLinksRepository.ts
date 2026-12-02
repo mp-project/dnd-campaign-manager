@@ -1,5 +1,6 @@
-import { and, asc, eq, gt, inArray, isNull, or, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
 
+import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeNumberCursor } from "#core/http/listResponse";
 import { assetLinks } from "#src/modules/asset-links/domain/entities/AssetLinksTable";
@@ -38,7 +39,7 @@ export class AssetLinksRepository {
     const rows = await db
       .select()
       .from(assetLinks)
-      .where(and(...this.buildWhere(filter), this.buildCursorWhere(filter.cursor)))
+      .where(and(...this.buildWhere(filter), ascendingAfter(filter.cursor, decodeNumberCursor, assetLinks.sortOrder, assetLinks.id)))
       .orderBy(asc(assetLinks.sortOrder), asc(assetLinks.id))
       .limit(filter.limit + 1);
 
@@ -90,18 +91,5 @@ export class AssetLinksRepository {
           : or(outgoing, incoming),
       filter.relationType ? eq(assetLinks.relationType, filter.relationType) : undefined,
     ];
-  }
-
-  private buildCursorWhere(cursor: string | undefined): SQL | undefined {
-    if (!cursor) {
-      return undefined;
-    }
-
-    const { value, id } = decodeNumberCursor(cursor);
-
-    return or(
-      gt(assetLinks.sortOrder, value),
-      and(eq(assetLinks.sortOrder, value), gt(assetLinks.id, id)),
-    );
   }
 }

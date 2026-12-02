@@ -1,6 +1,8 @@
 import { and, asc, eq, gt, ilike, inArray, isNull, lte, ne, or, type SQL, sql } from "drizzle-orm";
 
+import { lockForKey } from "#core/db/advisoryLock";
 import { escapeLike } from "#core/db/escapeLike";
+import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { ValidationError } from "#core/error/http/index";
 import { decodeStringCursor } from "#core/http/listResponse";
@@ -262,7 +264,7 @@ export class SpellListsRepository {
                 ilike(spellLists.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          this.buildCursorWhere(filter.cursor),
+          ascendingAfter(filter.cursor, decodeStringCursor, spellLists.code, spellLists.id),
         ),
       )
       .orderBy(asc(spellLists.code), asc(spellLists.id))
@@ -277,19 +279,9 @@ export class SpellListsRepository {
       .from(spellLists)
       .innerJoin(assets, and(eq(assets.id, spellLists.assetId), isNull(assets.deletedAt)));
   }
-
-  private buildCursorWhere(cursor: string | undefined): SQL | undefined {
-    if (!cursor) {
-      return undefined;
-    }
-
-    const { value, id } = decodeStringCursor(cursor);
-
-    return or(gt(spellLists.code, value), and(eq(spellLists.code, value), gt(spellLists.id, id)));
-  }
 }
 
 /** Keeps two transactions from giving global content of one kind the same code at the same time. */
 export async function lockSystemCode(db: AppDatabase, kind: "spells" | "spell-lists", code: string) {
-  await db.execute(sql`select pg_advisory_xact_lock(hashtext(${`${kind}.code:${code}`}))`);
+  await lockForKey(db, `${kind}.code:${code}`);
 }

@@ -1,6 +1,8 @@
-import { and, asc, eq, gt, ilike, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 
+import { lockForKey } from "#core/db/advisoryLock";
 import { escapeLike } from "#core/db/escapeLike";
+import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeStringCursor } from "#core/http/listResponse";
 import { assets, type AssetRow } from "#src/modules/assets/index";
@@ -69,7 +71,7 @@ export class ClassesRepository {
 
   /** Keeps two transactions from giving global classes the same code at the same time. */
   async lockSystemCode(db: AppDatabase, code: string): Promise<void> {
-    await db.execute(sql`select pg_advisory_xact_lock(hashtext(${`classes.code:${code}`}))`);
+    await lockForKey(db, `classes.code:${code}`);
   }
 
   /** Keeps the class row from changing until the transaction ends; other share locks still pass. */
@@ -93,7 +95,7 @@ export class ClassesRepository {
                 ilike(classes.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          this.buildCursorWhere(filter.cursor),
+          ascendingAfter(filter.cursor, decodeStringCursor, classes.code, classes.id),
         ),
       )
       .orderBy(asc(classes.code), asc(classes.id))
@@ -133,15 +135,5 @@ export class ClassesRepository {
       .select({ characterClass: classes, asset: assets })
       .from(classes)
       .innerJoin(assets, and(eq(assets.id, classes.assetId), isNull(assets.deletedAt)));
-  }
-
-  private buildCursorWhere(cursor: string | undefined): SQL | undefined {
-    if (!cursor) {
-      return undefined;
-    }
-
-    const { value, id } = decodeStringCursor(cursor);
-
-    return or(gt(classes.code, value), and(eq(classes.code, value), gt(classes.id, id)));
   }
 }

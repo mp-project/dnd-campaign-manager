@@ -1,6 +1,7 @@
-import { and, asc, eq, gt, ilike, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { escapeLike } from "#core/db/escapeLike";
 
+import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeNumberCursor } from "#core/http/listResponse";
 import { assets, type AssetRow } from "#src/modules/assets/index";
@@ -94,7 +95,7 @@ export class NotesRepository {
           filter.authorId ? eq(assets.createdBy, filter.authorId) : undefined,
           filter.assetIds ? inArray(notes.assetId, [...filter.assetIds]) : undefined,
           filter.search ? ilike(assets.title, `%${escapeLike(filter.search)}%`) : undefined,
-          this.buildCursorWhere(filter.cursor),
+          ascendingAfter(filter.cursor, decodeNumberCursor, LIST_POSITION, notes.id),
         ),
       )
       .orderBy(asc(LIST_POSITION), asc(notes.id))
@@ -108,16 +109,6 @@ export class NotesRepository {
       .select({ note: notes, asset: assets })
       .from(notes)
       .innerJoin(assets, and(eq(assets.id, notes.assetId), isNull(assets.deletedAt)));
-  }
-
-  private buildCursorWhere(cursor: string | undefined): SQL | undefined {
-    if (!cursor) {
-      return undefined;
-    }
-
-    const { value, id } = decodeNumberCursor(cursor);
-
-    return or(gt(LIST_POSITION, value), and(eq(LIST_POSITION, value), gt(notes.id, id)));
   }
 
   /**

@@ -1,6 +1,7 @@
-import { and, asc, eq, gt, ilike, inArray, isNull, or, type SQL } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, isNull, or, type SQL } from "drizzle-orm";
 import { escapeLike } from "#core/db/escapeLike";
 
+import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeStringCursor } from "#core/http/listResponse";
 import { assets, type AssetRow } from "#src/modules/assets/index";
@@ -78,7 +79,7 @@ export class FeaturesRepository {
                 ilike(features.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          this.buildCursorWhere(filter.cursor),
+          ascendingAfter(filter.cursor, decodeStringCursor, features.code, features.id),
         ),
       )
       .orderBy(asc(features.code), asc(features.id))
@@ -92,15 +93,5 @@ export class FeaturesRepository {
       .select({ feature: features, asset: assets })
       .from(features)
       .innerJoin(assets, and(eq(assets.id, features.assetId), isNull(assets.deletedAt)));
-  }
-
-  private buildCursorWhere(cursor: string | undefined): SQL | undefined {
-    if (!cursor) {
-      return undefined;
-    }
-
-    const { value, id } = decodeStringCursor(cursor);
-
-    return or(gt(features.code, value), and(eq(features.code, value), gt(features.id, id)));
   }
 }

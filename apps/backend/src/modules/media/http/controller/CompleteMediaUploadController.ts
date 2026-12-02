@@ -12,6 +12,6 @@ export class CompleteMediaUploadController extends AbstractController {
     this.execute(async () => {
       const params = RequestMediaUploadParamsSchema.parse(request.params);
 
-      return this.useCase.execute(request.requestContext, params);
+      return this.created(await this.useCase.execute(request.requestContext, params));
     });
 }

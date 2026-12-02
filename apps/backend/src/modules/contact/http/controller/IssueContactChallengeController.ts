@@ -6,5 +6,5 @@ export class IssueContactChallengeController extends AbstractController {
     super();
   }
 
-  handle = async () => this.execute(async () => this.issueContactChallengeUseCase.execute());
+  handle = async () => this.execute(async () => this.ok(await this.issueContactChallengeUseCase.execute()));
 }

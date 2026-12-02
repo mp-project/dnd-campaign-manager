@@ -13,5 +13,7 @@ export class DeclineCampaignInvitationController extends AbstractController {
       const body = AcceptCampaignInvitationSchema.parse(request.body);
 
       await this.declineCampaignInvitationUseCase.execute(request.requestContext, body.token);
+
+      return this.noContent();
     });
 }

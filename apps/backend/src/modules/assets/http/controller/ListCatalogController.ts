@@ -20,10 +20,10 @@ export class ListCatalogController extends AbstractController {
       const params = RequestCatalogParamsSchema.parse(request.params);
       const query = RequestCatalogQuerySchema.parse(request.query);
 
-      return this.listCatalogUseCase.execute(
+      return this.ok(await this.listCatalogUseCase.execute(
         request.requestContext,
         params.assetType,
         query,
-      );
+      ));
     });
 }

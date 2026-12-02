@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { errorResponseDto } from "#core/http/dto";
 import { errorResponses } from "#core/http/errorResponses";
+import { sendHttpResponse } from "#core/http/httpResponse";
 import { CreateTagSchema } from "#src/modules/tags/domain/dto/CreateTagDto";
 import {
   RequestAssetTagsParamsSchema,
@@ -69,7 +70,7 @@ export function registerTagsRoutes(
         },
       },
     },
-    controllers.listTagsController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listTagsController.handle(request)),
   );
 
   app.post(
@@ -90,11 +91,7 @@ export function registerTagsRoutes(
         },
       },
     },
-    async (request, reply) => {
-      const created = await controllers.createTagController.handle(request);
-
-      return reply.code(201).send(created);
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.createTagController.handle(request)),
   );
 
   app.patch(
@@ -115,7 +112,7 @@ export function registerTagsRoutes(
         },
       },
     },
-    controllers.updateTagController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.updateTagController.handle(request)),
   );
 
   app.delete(
@@ -138,11 +135,7 @@ export function registerTagsRoutes(
         },
       },
     },
-    async (request, reply) => {
-      await controllers.deleteTagController.handle(request);
-
-      return reply.code(204).send();
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.deleteTagController.handle(request)),
   );
 
   app.get(
@@ -162,7 +155,7 @@ export function registerTagsRoutes(
         },
       },
     },
-    controllers.listAssetTagsController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listAssetTagsController.handle(request)),
   );
 
   app.put(
@@ -183,6 +176,6 @@ export function registerTagsRoutes(
         },
       },
     },
-    controllers.replaceAssetTagsController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.replaceAssetTagsController.handle(request)),
   );
 }

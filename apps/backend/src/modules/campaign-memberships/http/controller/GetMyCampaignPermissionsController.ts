@@ -12,9 +12,9 @@ export class GetMyCampaignPermissionsController extends AbstractController {
     this.execute(async () => {
       const params = CampaignMembershipParamsSchema.parse(request.params);
 
-      return this.getMyCampaignPermissionsUseCase.execute(
+      return this.ok(await this.getMyCampaignPermissionsUseCase.execute(
         request.requestContext,
         params.campaignId,
-      );
+      ));
     });
 }

@@ -18,6 +18,6 @@ export class UpdateUserController extends AbstractController {
       const params = RequestUserParamsSchema.parse(request.params);
       const body = UpdateUserSchema.parse(request.body);
 
-      return this.updateUserUseCase.execute(request.requestContext, params.userId, body);
+      return this.ok(await this.updateUserUseCase.execute(request.requestContext, params.userId, body));
     });
 }

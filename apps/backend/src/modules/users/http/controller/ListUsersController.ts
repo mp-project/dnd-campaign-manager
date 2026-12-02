@@ -12,6 +12,6 @@ export class ListUsersController extends AbstractController {
     this.execute(async () => {
       const query = RequestUsersListQuerySchema.parse(request.query);
 
-      return this.listUsersUseCase.execute(request.requestContext, query);
+      return this.ok(await this.listUsersUseCase.execute(request.requestContext, query));
     });
 }

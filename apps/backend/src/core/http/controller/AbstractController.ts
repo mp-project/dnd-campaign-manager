@@ -31,6 +31,11 @@ export abstract class AbstractController {
     return new HttpResponse(204, undefined);
   }
 
+  /** A temporary redirect (302) to `location`, e.g. a signed storage link. */
+  protected found(location: string): HttpResponse<undefined> {
+    return new HttpResponse(302, undefined, { location });
+  }
+
   /**
    * Executes controller logic and normalizes unexpected errors.
    */

@@ -86,7 +86,7 @@ export function registerAssetsRoutes(
         },
       },
     },
-    controllers.listCampaignAssetsController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listCampaignAssetsController.handle(request)),
   );
 
   app.post(
@@ -134,7 +134,7 @@ export function registerAssetsRoutes(
         },
       },
     },
-    controllers.listCampaignCatalogController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listCampaignCatalogController.handle(request)),
   );
 
   app.get(
@@ -156,7 +156,7 @@ export function registerAssetsRoutes(
         },
       },
     },
-    controllers.getAssetByIdController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.getAssetByIdController.handle(request)),
   );
 
   app.get(
@@ -181,7 +181,7 @@ export function registerAssetsRoutes(
         },
       },
     },
-    controllers.listCatalogController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listCatalogController.handle(request)),
   );
 
   app.patch(
@@ -204,7 +204,7 @@ export function registerAssetsRoutes(
         },
       },
     },
-    controllers.updateAssetController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.updateAssetController.handle(request)),
   );
 
   app.delete(
@@ -227,7 +227,7 @@ export function registerAssetsRoutes(
         },
       },
     },
-    controllers.deleteAssetController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.deleteAssetController.handle(request)),
   );
 
   app.post(
@@ -250,6 +250,6 @@ export function registerAssetsRoutes(
         },
       },
     },
-    controllers.restoreAssetController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.restoreAssetController.handle(request)),
   );
 }

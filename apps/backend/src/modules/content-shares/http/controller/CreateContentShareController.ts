@@ -18,6 +18,6 @@ export class CreateContentShareController extends AbstractController {
       const params = RequestContentSharesParamsSchema.parse(request.params);
       const command = CreateContentShareSchema.parse(request.body);
 
-      return this.createContentShareUseCase.execute(request.requestContext, { ...params, command });
+      return this.created(await this.createContentShareUseCase.execute(request.requestContext, { ...params, command }));
     });
 }

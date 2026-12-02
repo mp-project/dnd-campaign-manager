@@ -13,6 +13,6 @@ export class RestoreHistoryVersionController extends AbstractController {
       const params = RequestHistoryVersionParamsSchema.parse(request.params);
       const body = RestoreHistoryVersionSchema.parse(request.body);
 
-      return this.useCase.execute(request.requestContext, params, body);
+      return this.ok(await this.useCase.execute(request.requestContext, params, body));
     });
 }

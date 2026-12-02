@@ -12,9 +12,9 @@ export class ListCampaignInvitationsController extends AbstractController {
     this.execute(async () => {
       const params = CampaignInvitationParamsSchema.parse(request.params);
 
-      return this.listCampaignInvitationsUseCase.execute(
+      return this.ok(await this.listCampaignInvitationsUseCase.execute(
         request.requestContext,
         params.campaignId,
-      );
+      ));
     });
 }

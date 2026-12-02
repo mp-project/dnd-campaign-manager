@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { errorResponseDto } from "#core/http/dto";
 import { errorResponses } from "#core/http/errorResponses";
+import { sendHttpResponse } from "#core/http/httpResponse";
 import { CreateAssetLinkSchema } from "#src/modules/asset-links/domain/dto/CreateAssetLinkDto";
 import {
   RequestAssetLinkItemParamsSchema,
@@ -64,7 +65,7 @@ export function registerAssetLinksRoutes(
         },
       },
     },
-    controllers.listAssetLinksController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listAssetLinksController.handle(request)),
   );
 
   app.post(
@@ -85,11 +86,7 @@ export function registerAssetLinksRoutes(
         },
       },
     },
-    async (request, reply) => {
-      const created = await controllers.createAssetLinkController.handle(request);
-
-      return reply.code(201).send(created);
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.createAssetLinkController.handle(request)),
   );
 
   app.patch(
@@ -110,7 +107,7 @@ export function registerAssetLinksRoutes(
         },
       },
     },
-    controllers.updateAssetLinkController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.updateAssetLinkController.handle(request)),
   );
 
   app.delete(
@@ -130,11 +127,7 @@ export function registerAssetLinksRoutes(
         },
       },
     },
-    async (request, reply) => {
-      await controllers.deleteAssetLinkController.handle(request);
-
-      return reply.code(204).send();
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.deleteAssetLinkController.handle(request)),
   );
 
   app.get(
@@ -157,6 +150,6 @@ export function registerAssetLinksRoutes(
         },
       },
     },
-    controllers.getAssetUsagesController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.getAssetUsagesController.handle(request)),
   );
 }

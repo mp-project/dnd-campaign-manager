@@ -16,6 +16,6 @@ export class AttachMediaController extends AbstractController {
       const params = RequestAssetMediaParamsSchema.parse(request.params);
       const command = AttachMediaSchema.parse(request.body);
 
-      return this.useCase.execute(request.requestContext, { ...params, command });
+      return this.created(await this.useCase.execute(request.requestContext, { ...params, command }));
     });
 }

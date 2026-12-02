@@ -12,6 +12,6 @@ export class ListAssetTagsController extends AbstractController {
     this.execute(async () => {
       const params = RequestAssetTagsParamsSchema.parse(request.params);
 
-      return this.listAssetTagsUseCase.execute(request.requestContext, params);
+      return this.ok(await this.listAssetTagsUseCase.execute(request.requestContext, params));
     });
 }

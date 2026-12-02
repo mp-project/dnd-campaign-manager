@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { errorResponseDto } from "#core/http/dto";
 import { errorResponses } from "#core/http/errorResponses";
+import { sendHttpResponse } from "#core/http/httpResponse";
 import { MEDIA_READ_ROUTE_RATE_LIMIT } from "#core/http/rateLimit";
 import {
   ListMediaLinksSchema,
@@ -99,7 +100,7 @@ export function registerMediaRoutes(
         response: { 200: ResponseMediaListSchema, 400: errorResponseDto, ...readErrorResponses },
       },
     },
-    controllers.listMediaController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listMediaController.handle(request)),
   );
 
   app.post(
@@ -123,11 +124,7 @@ export function registerMediaRoutes(
         },
       },
     },
-    async (request, reply) => {
-      const created = await controllers.createMediaUploadController.handle(request);
-
-      return reply.code(201).send(created);
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.createMediaUploadController.handle(request)),
   );
 
   app.get(
@@ -143,7 +140,7 @@ export function registerMediaRoutes(
         response: { 200: ResponseMediaUploadSchema, ...readErrorResponses },
       },
     },
-    controllers.getMediaUploadController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.getMediaUploadController.handle(request)),
   );
 
   app.put(
@@ -161,7 +158,7 @@ export function registerMediaRoutes(
         response: { 200: ResponseMediaUploadPartSchema, ...writeErrorResponses },
       },
     },
-    controllers.uploadMediaPartController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.uploadMediaPartController.handle(request)),
   );
 
   app.post(
@@ -182,11 +179,7 @@ export function registerMediaRoutes(
         },
       },
     },
-    async (request, reply) => {
-      const created = await controllers.completeMediaUploadController.handle(request);
-
-      return reply.code(201).send(created);
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.completeMediaUploadController.handle(request)),
   );
 
   app.delete(
@@ -201,7 +194,7 @@ export function registerMediaRoutes(
         response: { 200: ResponseMediaRemovedSchema, ...readErrorResponses, 409: errorResponseDto },
       },
     },
-    controllers.abortMediaUploadController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.abortMediaUploadController.handle(request)),
   );
 
   app.get(
@@ -219,7 +212,7 @@ export function registerMediaRoutes(
         response: { 200: ResponseMediaSchema, ...readErrorResponses },
       },
     },
-    controllers.getMediaController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.getMediaController.handle(request)),
   );
 
   app.get(
@@ -241,13 +234,7 @@ export function registerMediaRoutes(
         response: readErrorResponses,
       },
     },
-    async (request, reply) => {
-      const content = await controllers.getMediaContentController.handle(request);
-
-      return "redirectUrl" in content
-        ? reply.redirect(content.redirectUrl, 302)
-        : reply.headers(content.headers).send(content.stream);
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.getMediaContentController.handle(request)),
   );
 
   app.get(
@@ -269,7 +256,7 @@ export function registerMediaRoutes(
         response: { 200: ResponseMediaLinkSchema, ...readErrorResponses },
       },
     },
-    controllers.getMediaLinkController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.getMediaLinkController.handle(request)),
   );
 
   app.post(
@@ -291,7 +278,7 @@ export function registerMediaRoutes(
         response: { 200: ResponseMediaLinkListSchema, 400: errorResponseDto, ...readErrorResponses },
       },
     },
-    controllers.listMediaLinksController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listMediaLinksController.handle(request)),
   );
 
   app.get(
@@ -311,11 +298,7 @@ export function registerMediaRoutes(
         response: { 404: errorResponseDto },
       },
     },
-    async (request, reply) => {
-      const content = await controllers.getMediaLinkContentController.handle(request);
-
-      return reply.headers(content.headers).send(content.stream);
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.getMediaLinkContentController.handle(request)),
   );
 
   app.delete(
@@ -330,7 +313,7 @@ export function registerMediaRoutes(
         response: { 200: ResponseMediaRemovedSchema, ...readErrorResponses, 409: errorResponseDto },
       },
     },
-    controllers.deleteMediaController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.deleteMediaController.handle(request)),
   );
 
   app.get(
@@ -348,7 +331,7 @@ export function registerMediaRoutes(
         response: { 200: ResponseAssetMediaListSchema, ...readErrorResponses },
       },
     },
-    controllers.listAssetMediaController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listAssetMediaController.handle(request)),
   );
 
   app.post(
@@ -364,11 +347,7 @@ export function registerMediaRoutes(
         response: { 201: ResponseAssetMediaFullSchema, ...writeErrorResponses },
       },
     },
-    async (request, reply) => {
-      const created = await controllers.attachMediaController.handle(request);
-
-      return reply.code(201).send(created);
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.attachMediaController.handle(request)),
   );
 
   app.patch(
@@ -384,7 +363,7 @@ export function registerMediaRoutes(
         response: { 200: ResponseUpdateAssetMediaSchema, ...writeErrorResponses },
       },
     },
-    controllers.updateAssetMediaController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.updateAssetMediaController.handle(request)),
   );
 
   app.delete(
@@ -399,10 +378,6 @@ export function registerMediaRoutes(
         response: { 204: z.null(), ...readErrorResponses },
       },
     },
-    async (request, reply) => {
-      await controllers.detachMediaController.handle(request);
-
-      return reply.code(204).send();
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.detachMediaController.handle(request)),
   );
 }

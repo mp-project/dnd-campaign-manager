@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 
 import { errorResponseDto } from "#core/http/dto";
+import { sendHttpResponse } from "#core/http/httpResponse";
 import { SENSITIVE_ROUTE_RATE_LIMIT } from "#core/http/rateLimit";
 import { CreateCampaignInvitationSchema } from "#src/modules/campaign-invitations/domain/dto/CreateCampaignInvitationDto";
 import {
@@ -77,8 +78,7 @@ export function registerCampaignInvitationsRoutes(
         },
       },
     },
-    async (request, reply) =>
-      reply.code(201).send(await controllers.createCampaignInvitationController.handle(request)),
+    async (request, reply) => sendHttpResponse(reply, await controllers.createCampaignInvitationController.handle(request)),
   );
 
   app.get(
@@ -98,7 +98,7 @@ export function registerCampaignInvitationsRoutes(
         },
       },
     },
-    controllers.listCampaignInvitationsController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listCampaignInvitationsController.handle(request)),
   );
 
   app.get(
@@ -121,7 +121,7 @@ export function registerCampaignInvitationsRoutes(
         },
       },
     },
-    controllers.lookupCampaignInvitationTargetController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.lookupCampaignInvitationTargetController.handle(request)),
   );
 
   app.delete(
@@ -141,10 +141,7 @@ export function registerCampaignInvitationsRoutes(
         },
       },
     },
-    async (request, reply) => {
-      await controllers.deleteCampaignInvitationController.handle(request);
-      return reply.code(204).send();
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.deleteCampaignInvitationController.handle(request)),
   );
 
   app.post(
@@ -169,7 +166,7 @@ export function registerCampaignInvitationsRoutes(
         },
       },
     },
-    controllers.acceptCampaignInvitationController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.acceptCampaignInvitationController.handle(request)),
   );
 
   app.post(
@@ -190,7 +187,7 @@ export function registerCampaignInvitationsRoutes(
         },
       },
     },
-    controllers.previewCampaignInvitationController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.previewCampaignInvitationController.handle(request)),
   );
 
   app.post(
@@ -215,10 +212,7 @@ export function registerCampaignInvitationsRoutes(
         },
       },
     },
-    async (request, reply) => {
-      await controllers.declineCampaignInvitationController.handle(request);
-      return reply.code(204).send();
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.declineCampaignInvitationController.handle(request)),
   );
 
   app.get(
@@ -235,7 +229,7 @@ export function registerCampaignInvitationsRoutes(
         },
       },
     },
-    controllers.listMyCampaignInvitationsController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listMyCampaignInvitationsController.handle(request)),
   );
 
   app.post(
@@ -257,7 +251,7 @@ export function registerCampaignInvitationsRoutes(
         },
       },
     },
-    controllers.acceptMyCampaignInvitationController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.acceptMyCampaignInvitationController.handle(request)),
   );
 
   app.post(
@@ -279,9 +273,6 @@ export function registerCampaignInvitationsRoutes(
         },
       },
     },
-    async (request, reply) => {
-      await controllers.declineMyCampaignInvitationController.handle(request);
-      return reply.code(204).send();
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.declineMyCampaignInvitationController.handle(request)),
   );
 }

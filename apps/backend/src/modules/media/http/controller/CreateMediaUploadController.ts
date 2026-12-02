@@ -16,6 +16,6 @@ export class CreateMediaUploadController extends AbstractController {
       const params = RequestMediaParamsSchema.parse(request.params);
       const command = CreateMediaUploadSchema.parse(request.body);
 
-      return this.useCase.execute(request.requestContext, { ...params, command });
+      return this.created(await this.useCase.execute(request.requestContext, { ...params, command }));
     });
 }

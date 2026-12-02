@@ -12,6 +12,6 @@ export class UpdateSettingsController extends AbstractController {
     this.execute(async () => {
       const body = UpdateSettingsSchema.parse(request.body);
 
-      return this.updateSettingsUseCase.execute(request.requestContext, body);
+      return this.ok(await this.updateSettingsUseCase.execute(request.requestContext, body));
     });
 }

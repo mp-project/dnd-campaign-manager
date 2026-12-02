@@ -12,6 +12,6 @@ export class GetUserByIdController extends AbstractController {
     this.execute(async () => {
       const params = RequestUserParamsSchema.parse(request.params);
 
-      return this.getUserByIdUseCase.execute(request.requestContext, params.userId);
+      return this.ok(await this.getUserByIdUseCase.execute(request.requestContext, params.userId));
     });
 }

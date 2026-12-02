@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import { errorResponseDto } from "#core/http/dto";
+import { sendHttpResponse } from "#core/http/httpResponse";
 import { SENSITIVE_ROUTE_RATE_LIMIT } from "#core/http/rateLimit";
 import { ContactChallengeSchema } from "#src/modules/contact/domain/dto/ContactChallengeDto";
 import { CreateContactMessageSchema } from "#src/modules/contact/domain/dto/CreateContactMessageDto";
@@ -33,9 +34,7 @@ export function registerContactRoutes(app: FastifyInstance, controllers: Contact
         },
       },
     },
-    async (_request, reply) => {
-      return reply.send(await controllers.issueContactChallengeController.handle());
-    },
+    async (_request, reply) => sendHttpResponse(reply, await controllers.issueContactChallengeController.handle()),
   );
 
   app.post(
@@ -58,10 +57,6 @@ export function registerContactRoutes(app: FastifyInstance, controllers: Contact
         },
       },
     },
-    async (request, reply) => {
-      const payload = await controllers.sendContactMessageController.handle(request);
-
-      return reply.code(202).send(payload);
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.sendContactMessageController.handle(request)),
   );
 }

@@ -16,6 +16,6 @@ export class ListMediaController extends AbstractController {
       const params = RequestMediaParamsSchema.parse(request.params);
       const query = RequestMediaQuerySchema.parse(request.query);
 
-      return this.useCase.execute(request.requestContext, { ...params, query });
+      return this.ok(await this.useCase.execute(request.requestContext, { ...params, query }));
     });
 }

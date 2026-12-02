@@ -18,10 +18,10 @@ export class CreateCampaignInvitationController extends AbstractController {
       const params = CampaignInvitationParamsSchema.parse(request.params);
       const body = CreateCampaignInvitationSchema.parse(request.body);
 
-      return this.createCampaignInvitationUseCase.execute(
+      return this.created(await this.createCampaignInvitationUseCase.execute(
         request.requestContext,
         params.campaignId,
         body,
-      );
+      ));
     });
 }

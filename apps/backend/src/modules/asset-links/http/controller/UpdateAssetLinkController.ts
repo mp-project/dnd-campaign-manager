@@ -18,6 +18,6 @@ export class UpdateAssetLinkController extends AbstractController {
       const params = RequestAssetLinkItemParamsSchema.parse(request.params);
       const command = UpdateAssetLinkSchema.parse(request.body);
 
-      return this.updateAssetLinkUseCase.execute(request.requestContext, { ...params, command });
+      return this.ok(await this.updateAssetLinkUseCase.execute(request.requestContext, { ...params, command }));
     });
 }

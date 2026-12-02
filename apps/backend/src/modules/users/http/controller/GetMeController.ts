@@ -8,5 +8,5 @@ export class GetMeController extends AbstractController {
   }
 
   handle = async (request: { requestContext: RequestContext }) =>
-    this.execute(async () => this.getMeUseCase.execute(request.requestContext));
+    this.execute(async () => this.ok(await this.getMeUseCase.execute(request.requestContext)));
 }

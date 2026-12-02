@@ -13,5 +13,7 @@ export class DeclineMyCampaignInvitationController extends AbstractController {
       const { invitationId } = MyCampaignInvitationParamsSchema.parse(request.params);
 
       await this.declineMyCampaignInvitationUseCase.execute(request.requestContext, invitationId);
+
+      return this.noContent();
     });
 }

@@ -12,6 +12,8 @@ export class DeleteAssetLinkController extends AbstractController {
     this.execute(async () => {
       const params = RequestAssetLinkItemParamsSchema.parse(request.params);
 
-      return this.deleteAssetLinkUseCase.execute(request.requestContext, params);
+      await this.deleteAssetLinkUseCase.execute(request.requestContext, params);
+
+      return this.noContent();
     });
 }

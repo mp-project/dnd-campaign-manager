@@ -20,6 +20,6 @@ export class ListTagsController extends AbstractController {
       const params = RequestTagsParamsSchema.parse(request.params);
       const query = RequestTagsQuerySchema.parse(request.query);
 
-      return this.listTagsUseCase.execute(request.requestContext, { ...params, query });
+      return this.ok(await this.listTagsUseCase.execute(request.requestContext, { ...params, query }));
     });
 }

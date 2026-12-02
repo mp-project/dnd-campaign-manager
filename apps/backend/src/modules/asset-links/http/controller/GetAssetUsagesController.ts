@@ -12,6 +12,6 @@ export class GetAssetUsagesController extends AbstractController {
     this.execute(async () => {
       const params = RequestAssetLinksParamsSchema.parse(request.params);
 
-      return this.getAssetUsagesUseCase.execute(request.requestContext, params);
+      return this.ok(await this.getAssetUsagesUseCase.execute(request.requestContext, params));
     });
 }

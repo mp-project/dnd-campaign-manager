@@ -8,5 +8,5 @@ export class ListMyCampaignInvitationsController extends AbstractController {
   }
 
   handle = async (request: { requestContext: RequestContext }) =>
-    this.execute(async () => this.listMyCampaignInvitationsUseCase.execute(request.requestContext));
+    this.execute(async () => this.ok(await this.listMyCampaignInvitationsUseCase.execute(request.requestContext)));
 }

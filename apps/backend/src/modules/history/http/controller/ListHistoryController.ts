@@ -13,12 +13,12 @@ export class ListHistoryController extends AbstractController {
       const params = RequestHistoryEntityParamsSchema.parse(request.params);
       const query = RequestHistoryListQuerySchema.parse(request.query);
 
-      return this.useCase.execute(request.requestContext, {
+      return this.ok(await this.useCase.execute(request.requestContext, {
         ...params,
         limit: query.limit,
         includeChildren: query.includeChildren,
         ...(query.field ? { field: query.field } : {}),
         ...(query.before !== undefined ? { before: query.before } : {}),
-      });
+      }));
     });
 }

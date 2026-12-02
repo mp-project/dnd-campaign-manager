@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { errorResponseDto } from "#core/http/dto";
 import { errorResponses } from "#core/http/errorResponses";
+import { sendHttpResponse } from "#core/http/httpResponse";
 import { CreateContentShareSchema } from "#src/modules/content-shares/domain/dto/CreateContentShareDto";
 import {
   RequestContentShareItemParamsSchema,
@@ -63,7 +64,7 @@ export function registerContentSharesRoutes(
         },
       },
     },
-    controllers.listContentSharesController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listContentSharesController.handle(request)),
   );
 
   app.post(
@@ -84,11 +85,7 @@ export function registerContentSharesRoutes(
         },
       },
     },
-    async (request, reply) => {
-      const created = await controllers.createContentShareController.handle(request);
-
-      return reply.code(201).send(created);
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.createContentShareController.handle(request)),
   );
 
   app.get(
@@ -109,7 +106,7 @@ export function registerContentSharesRoutes(
         },
       },
     },
-    controllers.getContentShareController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.getContentShareController.handle(request)),
   );
 
   app.get(
@@ -132,7 +129,7 @@ export function registerContentSharesRoutes(
         },
       },
     },
-    controllers.getSharedContentController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.getSharedContentController.handle(request)),
   );
 
   app.patch(
@@ -153,7 +150,7 @@ export function registerContentSharesRoutes(
         },
       },
     },
-    controllers.updateContentShareController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.updateContentShareController.handle(request)),
   );
 
   app.delete(
@@ -174,10 +171,6 @@ export function registerContentSharesRoutes(
         },
       },
     },
-    async (request, reply) => {
-      await controllers.revokeContentShareController.handle(request);
-
-      return reply.code(204).send();
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.revokeContentShareController.handle(request)),
   );
 }

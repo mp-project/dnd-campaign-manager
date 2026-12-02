@@ -12,6 +12,6 @@ export class CreateCampaignController extends AbstractController {
     this.execute(async () => {
       const body = CreateCampaignSchema.parse(request.body);
 
-      return this.createCampaignUseCase.execute(request.requestContext, body);
+      return this.created(await this.createCampaignUseCase.execute(request.requestContext, body));
     });
 }

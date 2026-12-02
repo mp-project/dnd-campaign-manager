@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 
 import { errorResponseDto } from "#core/http/dto";
+import { sendHttpResponse } from "#core/http/httpResponse";
 import {
   RequestUserParamsSchema,
   RequestUsersListQuerySchema,
@@ -61,7 +62,7 @@ export function registerUsersRoutes(
         },
       },
     },
-    controllers.getMeController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.getMeController.handle(request)),
   );
 
   app.patch(
@@ -83,7 +84,7 @@ export function registerUsersRoutes(
         },
       },
     },
-    controllers.updateMeController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.updateMeController.handle(request)),
   );
 
   app.patch(
@@ -104,7 +105,7 @@ export function registerUsersRoutes(
         },
       },
     },
-    controllers.updateSettingsController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.updateSettingsController.handle(request)),
   );
 
   app.get(
@@ -124,7 +125,7 @@ export function registerUsersRoutes(
         },
       },
     },
-    controllers.getMyCampaignOverviewController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.getMyCampaignOverviewController.handle(request)),
   );
 
   app.get(
@@ -145,7 +146,7 @@ export function registerUsersRoutes(
         },
       },
     },
-    controllers.listUsersController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listUsersController.handle(request)),
   );
 
   app.get(
@@ -167,7 +168,7 @@ export function registerUsersRoutes(
         },
       },
     },
-    controllers.getUserByIdController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.getUserByIdController.handle(request)),
   );
 
   app.patch(
@@ -193,7 +194,7 @@ export function registerUsersRoutes(
         },
       },
     },
-    controllers.updateUserController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.updateUserController.handle(request)),
   );
 
   app.delete(
@@ -217,9 +218,6 @@ export function registerUsersRoutes(
         },
       },
     },
-    async (request, reply) => {
-      await controllers.deleteUserController.handle(request);
-      return reply.code(204).send();
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.deleteUserController.handle(request)),
   );
 }

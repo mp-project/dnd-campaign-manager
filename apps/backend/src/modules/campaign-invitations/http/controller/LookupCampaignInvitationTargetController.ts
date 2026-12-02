@@ -22,10 +22,10 @@ export class LookupCampaignInvitationTargetController extends AbstractController
       const params = CampaignInvitationParamsSchema.parse(request.params);
       const query = CampaignInvitationLookupQuerySchema.parse(request.query);
 
-      return this.lookupCampaignInvitationTargetUseCase.execute(
+      return this.ok(await this.lookupCampaignInvitationTargetUseCase.execute(
         request.requestContext,
         params.campaignId,
         query.userTag,
-      );
+      ));
     });
 }

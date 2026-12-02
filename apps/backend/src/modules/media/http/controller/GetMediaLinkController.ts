@@ -16,6 +16,6 @@ export class GetMediaLinkController extends AbstractController {
       const params = RequestMediaItemParamsSchema.parse(request.params);
       const query = RequestMediaContentQuerySchema.parse(request.query);
 
-      return this.useCase.execute(request.requestContext, { ...params, query });
+      return this.ok(await this.useCase.execute(request.requestContext, { ...params, query }));
     });
 }

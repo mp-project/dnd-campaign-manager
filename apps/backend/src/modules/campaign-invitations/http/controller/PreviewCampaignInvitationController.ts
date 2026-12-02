@@ -11,6 +11,6 @@ export class PreviewCampaignInvitationController extends AbstractController {
     this.execute(async () => {
       const body = PreviewCampaignInvitationSchema.parse(request.body);
 
-      return this.previewCampaignInvitationUseCase.execute(body.token);
+      return this.ok(await this.previewCampaignInvitationUseCase.execute(body.token));
     });
 }

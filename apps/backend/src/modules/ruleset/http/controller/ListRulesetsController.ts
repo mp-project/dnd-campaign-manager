@@ -12,6 +12,6 @@ export class ListRulesetsController extends AbstractController {
     this.execute(async () => {
       const query = RequestRulesetListQuerySchema.parse(request.query);
 
-      return this.listRulesetsUseCase.execute(request.requestContext, query);
+      return this.ok(await this.listRulesetsUseCase.execute(request.requestContext, query));
     });
 }

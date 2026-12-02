@@ -18,6 +18,6 @@ export class CreateAssetLinkController extends AbstractController {
       const params = RequestAssetLinksParamsSchema.parse(request.params);
       const command = CreateAssetLinkSchema.parse(request.body);
 
-      return this.createAssetLinkUseCase.execute(request.requestContext, { ...params, command });
+      return this.created(await this.createAssetLinkUseCase.execute(request.requestContext, { ...params, command }));
     });
 }

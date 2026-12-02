@@ -20,6 +20,6 @@ export class ListAssetLinksController extends AbstractController {
       const params = RequestAssetLinksParamsSchema.parse(request.params);
       const query = RequestAssetLinksQuerySchema.parse(request.query);
 
-      return this.listAssetLinksUseCase.execute(request.requestContext, { ...params, query });
+      return this.ok(await this.listAssetLinksUseCase.execute(request.requestContext, { ...params, query }));
     });
 }

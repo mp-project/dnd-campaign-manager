@@ -20,10 +20,10 @@ export class ListCampaignAssetsController extends AbstractController {
       const params = RequestCampaignAssetsParamsSchema.parse(request.params);
       const query = RequestCampaignAssetsQuerySchema.parse(request.query);
 
-      return this.listCampaignAssetsUseCase.execute(
+      return this.ok(await this.listCampaignAssetsUseCase.execute(
         request.requestContext,
         params.campaignId,
         query,
-      );
+      ));
     });
 }

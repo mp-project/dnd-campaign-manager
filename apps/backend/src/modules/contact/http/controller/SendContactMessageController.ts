@@ -13,6 +13,6 @@ export class SendContactMessageController extends AbstractController {
     this.execute(async () => {
       const body = CreateContactMessageSchema.parse(request.body);
 
-      return this.sendContactMessageUseCase.execute(body);
+      return this.accepted(await this.sendContactMessageUseCase.execute(body));
     });
 }

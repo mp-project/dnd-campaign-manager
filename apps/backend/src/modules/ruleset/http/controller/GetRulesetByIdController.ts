@@ -12,6 +12,6 @@ export class GetRulesetByIdController extends AbstractController {
     this.execute(async () => {
       const params = RequestRulesetParamsSchema.parse(request.params);
 
-      return this.getRulesetByIdUseCase.execute(request.requestContext, params.rulesetId);
+      return this.ok(await this.getRulesetByIdUseCase.execute(request.requestContext, params.rulesetId));
     });
 }

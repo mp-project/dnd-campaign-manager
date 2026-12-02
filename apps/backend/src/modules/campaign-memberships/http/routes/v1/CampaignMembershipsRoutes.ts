@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 
 import { errorResponseDto } from "#core/http/dto";
+import { sendHttpResponse } from "#core/http/httpResponse";
 import { CAMPAIGN_MEMBERSHIP_PERMISSIONS } from "#src/modules/campaign-memberships/permissions/CampaignMembershipsPermissions";
 import {
   CampaignMemberListResponseSchema,
@@ -51,7 +52,7 @@ export function registerCampaignMembershipsRoutes(
         },
       },
     },
-    controllers.listCampaignMembersController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listCampaignMembersController.handle(request)),
   );
 
   app.patch(
@@ -77,7 +78,7 @@ export function registerCampaignMembershipsRoutes(
         },
       },
     },
-    controllers.updateCampaignMemberController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.updateCampaignMemberController.handle(request)),
   );
 
   app.delete(
@@ -101,10 +102,7 @@ export function registerCampaignMembershipsRoutes(
         },
       },
     },
-    async (request, reply) => {
-      await controllers.deleteCampaignMemberController.handle(request);
-      return reply.code(204).send();
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.deleteCampaignMemberController.handle(request)),
   );
 
   app.get(
@@ -126,6 +124,6 @@ export function registerCampaignMembershipsRoutes(
         },
       },
     },
-    controllers.getMyCampaignPermissionsController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.getMyCampaignPermissionsController.handle(request)),
   );
 }

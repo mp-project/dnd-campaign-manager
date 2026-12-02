@@ -12,6 +12,6 @@ export class ListCampaignsController extends AbstractController {
     this.execute(async () => {
       const query = RequestCampaignListQuerySchema.parse(request.query);
 
-      return this.listCampaignsUseCase.execute(request.requestContext, query);
+      return this.ok(await this.listCampaignsUseCase.execute(request.requestContext, query));
     });
 }

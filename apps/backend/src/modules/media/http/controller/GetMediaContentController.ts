@@ -16,6 +16,8 @@ export class GetMediaContentController extends AbstractController {
       const params = RequestMediaItemParamsSchema.parse(request.params);
       const query = RequestMediaContentQuerySchema.parse(request.query);
 
-      return this.useCase.execute(request.requestContext, { ...params, query });
+      const content = await this.useCase.execute(request.requestContext, { ...params, query });
+
+      return "redirectUrl" in content ? this.found(content.redirectUrl) : this.ok(content.stream, content.headers);
     });
 }

@@ -65,7 +65,7 @@ export function registerCampaignsRoutes(
         },
       },
     },
-    controllers.listCampaignsController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listCampaignsController.handle(request)),
   );
 
   app.get(
@@ -87,7 +87,7 @@ export function registerCampaignsRoutes(
         },
       },
     },
-    controllers.getCampaignByIdController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.getCampaignByIdController.handle(request)),
   );
 
   app.post(
@@ -111,10 +111,7 @@ export function registerCampaignsRoutes(
         },
       },
     },
-    async (request, reply) => {
-      const created = await controllers.createCampaignController.handle(request);
-      return reply.code(201).send(created);
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.createCampaignController.handle(request)),
   );
 
   app.patch(
@@ -140,7 +137,7 @@ export function registerCampaignsRoutes(
         },
       },
     },
-    controllers.updateCampaignController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.updateCampaignController.handle(request)),
   );
 
   app.delete(
@@ -163,10 +160,7 @@ export function registerCampaignsRoutes(
         },
       },
     },
-    async (request, reply) => {
-      await controllers.deleteCampaignController.handle(request);
-      return reply.code(204).send();
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.deleteCampaignController.handle(request)),
   );
 
   app.post(
@@ -243,7 +237,7 @@ export function registerCampaignsRoutes(
         },
       },
     },
-    controllers.advanceCampaignTimeController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.advanceCampaignTimeController.handle(request)),
   );
 
   app.post(
@@ -269,6 +263,6 @@ export function registerCampaignsRoutes(
         },
       },
     },
-    controllers.correctCampaignTimeController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.correctCampaignTimeController.handle(request)),
   );
 }

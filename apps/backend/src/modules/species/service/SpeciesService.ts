@@ -8,6 +8,7 @@ import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError, ValidationError } from "#core/error/http/index";
+import { withBaseGroup } from "#core/history/baseGroup";
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
 import { warnFallback } from "#core/log/warnFallback";
@@ -22,7 +23,9 @@ import {
   type ContentAccess,
   type ContentReference,
   type ContentWriter,
+  RuleContentRules,
   slugify,
+  UniqueSystemCodes,
 } from "#src/modules/assets/index";
 import {
   checkTypedValue,
@@ -112,6 +115,9 @@ export type SpeciesContent = {
 export class SpeciesService {
   public readonly trackedSpecies: TrackedSpecies;
   public readonly trackedVariant: TrackedSpeciesVariant;
+  /** Finding, records and edit routes as in the other rule content modules. */
+  private readonly content: RuleContentRules<SpeciesWithAsset, SpeciesRow>;
+  private readonly codes: UniqueSystemCodes<SpeciesWithAsset>;
   /** Loading and writing for the shared write use cases. */
   public readonly writer: ContentWriter<SpeciesContent>;
 
@@ -125,6 +131,18 @@ export class SpeciesService {
     private readonly campaignAccess: CampaignAccessPort,
     private readonly rulesetEditions: RulesetEditionPort,
   ) {
+    this.content = new RuleContentRules({
+      label: "Species",
+      routeSegment: "species",
+      rowOf: (found) => found.species,
+      repository,
+      assets,
+    });
+    this.codes = new UniqueSystemCodes({
+      conflictMessage: "Species code is already used for one of these rulesets",
+      repository,
+      assets,
+    });
     const deps = {
       resolveRole: async (campaignId: string, actorId: string, tx: AppDatabase) =>
         campaignRoleOf(await campaignAccess.findCampaignRole(campaignId, actorId, tx)),
@@ -165,13 +183,7 @@ export class SpeciesService {
   // ---------------------------------------------------------------------------
 
   async requireSpecies(db: AppDatabase, speciesId: string): Promise<SpeciesWithAsset> {
-    const found = await this.repository.findById(db, speciesId);
-
-    if (!found) {
-      throw new NotFoundError("Species not found");
-    }
-
-    return found;
+    return this.content.require(db, speciesId);
   }
 
   /** A custom species of the campaign; global species and those of other campaigns are 404. */
@@ -179,24 +191,12 @@ export class SpeciesService {
     db: AppDatabase,
     path: { campaignId: string; speciesId: string },
   ): Promise<SpeciesWithAsset> {
-    const found = await this.requireSpecies(db, path.speciesId);
-
-    if (found.species.campaignId !== path.campaignId) {
-      throw new NotFoundError("Species not found");
-    }
-
-    return found;
+    return this.content.requireIn(db, path.campaignId, path.speciesId);
   }
 
   /** A global species; custom species are 404 here. */
   async requireSystemSpecies(db: AppDatabase, speciesId: string): Promise<SpeciesWithAsset> {
-    const found = await this.requireSpecies(db, speciesId);
-
-    if (found.species.campaignId !== null) {
-      throw new NotFoundError("Species not found");
-    }
-
-    return found;
+    return this.content.requireIn(db, null, speciesId);
   }
 
   /** The species of a write route: a custom one of the campaign, or a global one without it. */
@@ -204,9 +204,7 @@ export class SpeciesService {
     db: AppDatabase,
     path: { campaignId: string | null; speciesId: string },
   ): Promise<SpeciesWithAsset> {
-    return path.campaignId === null
-      ? this.requireSystemSpecies(db, path.speciesId)
-      : this.requireCampaignSpecies(db, { campaignId: path.campaignId, speciesId: path.speciesId });
+    return this.content.requireIn(db, path.campaignId, path.speciesId);
   }
 
   /**
@@ -221,26 +219,15 @@ export class SpeciesService {
     purpose: ContentReadPurpose,
     db: AppDatabase = this.db,
   ): Promise<SpeciesWithAsset> {
-    const found = await this.requireSpecies(db, speciesId);
-
-    await access.require(purpose, found.asset, "Species not found", db);
-
-    return found;
+    return this.content.requireReadable(access, speciesId, purpose, db);
   }
 
   async loadRecord(db: AppDatabase, found: SpeciesWithAsset): Promise<SpeciesRecord> {
-    const [record] = await this.loadRecords(db, [found]);
-
-    return record as SpeciesRecord;
+    return this.content.loadRecord(db, found);
   }
 
   async loadRecords(db: AppDatabase, items: readonly SpeciesWithAsset[]): Promise<SpeciesRecord[]> {
-    const rulesetIds = await this.assets.listRulesetIds(
-      db,
-      items.map(({ asset }) => asset.id),
-    );
-
-    return items.map((item) => ({ ...item, rulesetIds: rulesetIds.get(item.asset.id) ?? [] }));
+    return this.content.loadRecords(db, items);
   }
 
   /**
@@ -277,16 +264,7 @@ export class SpeciesService {
     input: { campaignId: string | null; assetIds: readonly string[] },
     db: AppDatabase,
   ): Promise<Map<string, string>> {
-    const found = await this.repository.findByAssetIds(db, input.assetIds);
-
-    return new Map(
-      [...found]
-        .filter(([, item]) => item.species.campaignId === input.campaignId)
-        .map(([assetId, item]) => [
-          assetId,
-          `${editRoutePrefix(input.campaignId)}/species/${item.species.id}`,
-        ]),
-    );
+    return this.content.findEditRoutes(input, db);
   }
 
   /** Edit routes of custom variants, for asset-links. */
@@ -403,7 +381,7 @@ export class SpeciesService {
     if (Object.keys(set).length > 0) {
       const result = await this.withConstraintErrors(() =>
         scope.change(this.trackedSpecies, row.id, async (current) => ({
-          set: await this.withBaseDefinition(scope, current, set, expectedVersion),
+          set: await withBaseGroup(scope, this.trackedSpecies, current, SPECIES_DEFINITION_GROUP, set, expectedVersion),
           baseVersion: expectedVersion,
         })),
       );
@@ -422,33 +400,6 @@ export class SpeciesService {
    * somebody else changed one of them in the meantime, the group makes that a conflict (412)
    * instead of a mix of two versions. Like `ClassesService`.
    */
-  private async withBaseDefinition(
-    scope: ActionScope,
-    current: SpeciesRow,
-    set: Record<string, unknown>,
-    baseVersion: number,
-  ): Promise<Record<string, unknown>> {
-    const group: readonly string[] = SPECIES_DEFINITION_GROUP;
-
-    if (baseVersion >= current.version || !Object.keys(set).some((key) => group.includes(key))) {
-      return set;
-    }
-
-    const completed = { ...set };
-
-    for (const part of SPECIES_DEFINITION_GROUP) {
-      if (completed[part] === undefined) {
-        const stored = await scope.valueAt(this.trackedSpecies, current.id, part, baseVersion);
-
-        if (stored.known) {
-          completed[part] = stored.value;
-        }
-      }
-    }
-
-    return completed;
-  }
-
   /** Asset fields of a species or variant update; returns the merged field names. */
   async updateAssetFields(
     scope: ActionScope,
@@ -723,43 +674,7 @@ export class SpeciesService {
     row: Pick<SpeciesRow, "assetId" | "campaignId" | "code"> & { id: string | null },
     options: { lock: boolean } = { lock: true },
   ): Promise<void> {
-    if (row.campaignId !== null) {
-      return;
-    }
-
-    if (options.lock) {
-      await this.repository.lockSystemCode(db, row.code);
-    }
-
-    const others = (
-      await this.repository.listSystemByCode(db, {
-        code: row.code,
-        exceptSpeciesId: row.id ?? "00000000-0000-0000-0000-000000000000",
-      })
-    ).filter(({ asset }) => asset.status !== "ARCHIVED" && asset.id !== row.assetId);
-
-    if (others.length === 0) {
-      return;
-    }
-
-    const own = await this.assets.ownRulesets(db, row.assetId);
-    const otherRulesets = await this.assets.listRulesetIds(
-      db,
-      others.map(({ asset }) => asset.id),
-    );
-
-    for (const { asset } of others) {
-      const theirs = asset.rulesetPolicy === "NEUTRAL" ? null : (otherRulesets.get(asset.id) ?? []);
-      const overlaps =
-        own === null || theirs === null || own.some((rulesetId) => theirs.includes(rulesetId));
-
-      if (overlaps) {
-        throw new ConflictError("Species code is already used for one of these rulesets", {
-          code: row.code,
-          assetId: asset.id,
-        });
-      }
-    }
+    await this.codes.assertFree(db, row, options);
   }
 
   /**

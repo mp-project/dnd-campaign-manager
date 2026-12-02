@@ -94,7 +94,7 @@ describe("UniqueSystemCodes", () => {
       lockSystemCode,
       listSystemByCode,
       codes: new UniqueSystemCodes<Found>({
-        label: "Thing",
+        conflictMessage: "Thing code is already used for one of these rulesets",
         repository: { lockSystemCode, listSystemByCode },
         assets: assetsWith(rulesets),
       }),

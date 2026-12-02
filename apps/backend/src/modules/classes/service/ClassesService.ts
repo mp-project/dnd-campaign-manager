@@ -112,7 +112,11 @@ export class ClassesService {
       repository,
       assets,
     });
-    this.codes = new UniqueSystemCodes({ label: "Class", repository, assets });
+    this.codes = new UniqueSystemCodes({
+      conflictMessage: "Class code is already used for one of these rulesets",
+      repository,
+      assets,
+    });
     this.trackedClass = createTrackedClass({
       resolveRole: async (campaignId, actorId, tx) =>
         campaignRoleOf(await campaignAccess.findCampaignRole(campaignId, actorId, tx)),

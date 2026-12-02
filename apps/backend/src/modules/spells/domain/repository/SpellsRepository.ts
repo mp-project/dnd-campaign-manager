@@ -77,17 +77,22 @@ export class SpellsRepository {
   /** Other global spells with this code, with their assets; for the code check per ruleset. */
   async listSystemByCode(
     db: AppDatabase,
-    input: { code: string; exceptSpellId: string },
+    input: { code: string; exceptId: string },
   ): Promise<SpellWithAsset[]> {
     return this.selectWithAsset(db).where(
       and(
         isNull(spells.deletedAt),
         isNull(spells.campaignId),
         eq(spells.code, input.code),
-        ne(spells.id, input.exceptSpellId),
+        ne(spells.id, input.exceptId),
       ),
     );
   }
+  /** Keeps two transactions from giving global spells the same code at the same time. */
+  async lockSystemCode(db: AppDatabase, code: string): Promise<void> {
+    await lockForKey(db, `spells.code:${code}`);
+  }
+
 
   async listPage(db: AppDatabase, filter: SpellListFilter): Promise<SpellPage> {
     const componentColumn = {
@@ -225,17 +230,22 @@ export class SpellListsRepository {
 
   async listSystemByCode(
     db: AppDatabase,
-    input: { code: string; exceptSpellListId: string },
+    input: { code: string; exceptId: string },
   ): Promise<SpellListWithAsset[]> {
     return this.selectWithAsset(db).where(
       and(
         isNull(spellLists.deletedAt),
         isNull(spellLists.campaignId),
         eq(spellLists.code, input.code),
-        ne(spellLists.id, input.exceptSpellListId),
+        ne(spellLists.id, input.exceptId),
       ),
     );
   }
+  /** Keeps two transactions from giving global spell-lists the same code at the same time. */
+  async lockSystemCode(db: AppDatabase, code: string): Promise<void> {
+    await lockForKey(db, `spell-lists.code:${code}`);
+  }
+
 
   /** Lists that hold the spell as one of their own entries. */
   async listContaining(db: AppDatabase, spellAssetId: string): Promise<SpellListWithAsset[]> {
@@ -279,9 +289,4 @@ export class SpellListsRepository {
       .from(spellLists)
       .innerJoin(assets, and(eq(assets.id, spellLists.assetId), isNull(assets.deletedAt)));
   }
-}
-
-/** Keeps two transactions from giving global content of one kind the same code at the same time. */
-export async function lockSystemCode(db: AppDatabase, kind: "spells" | "spell-lists", code: string) {
-  await lockForKey(db, `${kind}.code:${code}`);
 }

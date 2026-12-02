@@ -132,8 +132,8 @@ export class RuleContentRules<Found extends { asset: AssetRow }, Row extends Rul
 export class UniqueSystemCodes<Found extends { asset: AssetRow }> {
   constructor(
     private readonly options: {
-      /** Names the kind in the 409: `"Class"` → "Class code is already used …". */
-      label: string;
+      /** The 409's message: `"Class code is already used for one of these rulesets"`. */
+      conflictMessage: string;
       repository: SystemCodeRepository<Found>;
       assets: PublicService<AssetsService>;
     },
@@ -177,7 +177,7 @@ export class UniqueSystemCodes<Found extends { asset: AssetRow }> {
       const overlaps = own === null || theirs === null || own.some((rulesetId) => theirs.includes(rulesetId));
 
       if (overlaps) {
-        throw new ConflictError(`${this.options.label} code is already used for one of these rulesets`, {
+        throw new ConflictError(this.options.conflictMessage, {
           code: row.code,
           assetId: asset.id,
         });

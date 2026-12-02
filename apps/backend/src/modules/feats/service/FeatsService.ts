@@ -3,11 +3,11 @@ import type { SQL } from "drizzle-orm";
 import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
-import { editRoutePrefix } from "#core/content/editRoutes";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError, ValidationError } from "#core/error/http/index";
+import { withBaseGroup } from "#core/history/baseGroup";
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
 import type { RulesetEditionPort } from "#core/ruleset/rulesetEditions";
@@ -22,7 +22,9 @@ import {
   type ContentProperty,
   type ContentReference,
   type ContentWriter,
+  RuleContentRules,
   slugify,
+  UniqueSystemCodes,
 } from "#src/modules/assets/index";
 import { checkTypedValue, type FeaturesService } from "#src/modules/features/index";
 import type { CreateFeatDto } from "#src/modules/feats/domain/dto/CreateFeatDto";
@@ -92,6 +94,9 @@ export type FeatContent = {
  */
 export class FeatsService {
   public readonly trackedFeat: TrackedFeat;
+  /** Finding, records and edit routes as in the other rule content modules. */
+  private readonly content: RuleContentRules<FeatWithAsset, FeatRow>;
+  private readonly codes: UniqueSystemCodes<FeatWithAsset>;
   /** Loading and writing for the shared write use cases. */
   public readonly writer: ContentWriter<FeatContent>;
 
@@ -105,6 +110,18 @@ export class FeatsService {
     private readonly campaignAccess: CampaignAccessPort,
     private readonly rulesetEditions: RulesetEditionPort,
   ) {
+    this.content = new RuleContentRules({
+      label: "Feat",
+      routeSegment: "feats",
+      rowOf: (found) => found.feat,
+      repository,
+      assets,
+    });
+    this.codes = new UniqueSystemCodes({
+      conflictMessage: "Feat code is already used for one of these rulesets",
+      repository,
+      assets,
+    });
     this.trackedFeat = createTrackedFeat({
       resolveRole: async (campaignId, actorId, tx) =>
         campaignRoleOf(await campaignAccess.findCampaignRole(campaignId, actorId, tx)),
@@ -143,13 +160,7 @@ export class FeatsService {
   }
 
   async requireFeat(db: AppDatabase, featId: string): Promise<FeatWithAsset> {
-    const found = await this.repository.findById(db, featId);
-
-    if (!found) {
-      throw new NotFoundError("Feat not found");
-    }
-
-    return found;
+    return this.content.require(db, featId);
   }
 
   /** A custom feat of the campaign; global feats and those of other campaigns are 404. */
@@ -157,24 +168,12 @@ export class FeatsService {
     db: AppDatabase,
     path: { campaignId: string; featId: string },
   ): Promise<FeatWithAsset> {
-    const found = await this.requireFeat(db, path.featId);
-
-    if (found.feat.campaignId !== path.campaignId) {
-      throw new NotFoundError("Feat not found");
-    }
-
-    return found;
+    return this.content.requireIn(db, path.campaignId, path.featId);
   }
 
   /** A global feat; custom feats are 404 here. */
   async requireSystemFeat(db: AppDatabase, featId: string): Promise<FeatWithAsset> {
-    const found = await this.requireFeat(db, featId);
-
-    if (found.feat.campaignId !== null) {
-      throw new NotFoundError("Feat not found");
-    }
-
-    return found;
+    return this.content.requireIn(db, null, featId);
   }
 
   /** The feat of a write route: a custom one of the campaign, or a global one without it. */
@@ -182,9 +181,7 @@ export class FeatsService {
     db: AppDatabase,
     path: { campaignId: string | null; featId: string },
   ): Promise<FeatWithAsset> {
-    return path.campaignId === null
-      ? this.requireSystemFeat(db, path.featId)
-      : this.requireCampaignFeat(db, { campaignId: path.campaignId, featId: path.featId });
+    return this.content.requireIn(db, path.campaignId, path.featId);
   }
 
   /**
@@ -199,11 +196,7 @@ export class FeatsService {
     purpose: ContentReadPurpose,
     db: AppDatabase = this.db,
   ): Promise<FeatWithAsset> {
-    const found = await this.requireFeat(db, featId);
-
-    await access.require(purpose, found.asset, "Feat not found", db);
-
-    return found;
+    return this.content.requireReadable(access, featId, purpose, db);
   }
 
   /**
@@ -235,18 +228,11 @@ export class FeatsService {
   }
 
   async loadRecord(db: AppDatabase, found: FeatWithAsset): Promise<FeatRecord> {
-    const [record] = await this.loadRecords(db, [found]);
-
-    return record as FeatRecord;
+    return this.content.loadRecord(db, found);
   }
 
   async loadRecords(db: AppDatabase, items: readonly FeatWithAsset[]): Promise<FeatRecord[]> {
-    const rulesetIds = await this.assets.listRulesetIds(
-      db,
-      items.map(({ asset }) => asset.id),
-    );
-
-    return items.map((item) => ({ ...item, rulesetIds: rulesetIds.get(item.asset.id) ?? [] }));
+    return this.content.loadRecords(db, items);
   }
 
   /**
@@ -316,16 +302,7 @@ export class FeatsService {
     input: { campaignId: string | null; assetIds: readonly string[] },
     db: AppDatabase,
   ): Promise<Map<string, string>> {
-    const found = await this.repository.findByAssetIds(db, input.assetIds);
-
-    return new Map(
-      [...found]
-        .filter(([, item]) => item.feat.campaignId === input.campaignId)
-        .map(([assetId, item]) => [
-          assetId,
-          `${editRoutePrefix(input.campaignId)}/feats/${item.feat.id}`,
-        ]),
-    );
+    return this.content.findEditRoutes(input, db);
   }
 
   /** The categories feats of the campaign may have, by the edition of its ruleset. */
@@ -453,7 +430,7 @@ export class FeatsService {
     if (Object.keys(set).length > 0) {
       const result = await this.withConstraintErrors(() =>
         scope.change(this.trackedFeat, row.id, async (current) => ({
-          set: await this.withBaseDefinition(scope, current, set, expectedVersion),
+          set: await withBaseGroup(scope, this.trackedFeat, current, FEAT_DEFINITION_GROUP, set, expectedVersion),
           baseVersion: expectedVersion,
         })),
       );
@@ -472,33 +449,6 @@ export class FeatsService {
    * somebody else changed one of them in the meantime, the group makes that a conflict (412)
    * instead of a mix of two versions. Like `ClassesService`.
    */
-  private async withBaseDefinition(
-    scope: ActionScope,
-    current: FeatRow,
-    set: Record<string, unknown>,
-    baseVersion: number,
-  ): Promise<Record<string, unknown>> {
-    const group: readonly string[] = FEAT_DEFINITION_GROUP;
-
-    if (baseVersion >= current.version || !Object.keys(set).some((key) => group.includes(key))) {
-      return set;
-    }
-
-    const completed = { ...set };
-
-    for (const part of FEAT_DEFINITION_GROUP) {
-      if (completed[part] === undefined) {
-        const stored = await scope.valueAt(this.trackedFeat, current.id, part, baseVersion);
-
-        if (stored.known) {
-          completed[part] = stored.value;
-        }
-      }
-    }
-
-    return completed;
-  }
-
   // ---------------------------------------------------------------------------
   // Content kernel
   // ---------------------------------------------------------------------------
@@ -635,40 +585,7 @@ export class FeatsService {
     row: Pick<FeatRow, "id" | "assetId" | "campaignId" | "code">,
     options: { lock: boolean } = { lock: true },
   ): Promise<void> {
-    if (row.campaignId !== null) {
-      return;
-    }
-
-    if (options.lock) {
-      await this.repository.lockSystemCode(db, row.code);
-    }
-
-    const others = (
-      await this.repository.listSystemByCode(db, { code: row.code, exceptFeatId: row.id })
-    ).filter(({ asset }) => asset.status !== "ARCHIVED" && asset.id !== row.assetId);
-
-    if (others.length === 0) {
-      return;
-    }
-
-    const own = await this.assets.ownRulesets(db, row.assetId);
-    const otherRulesets = await this.assets.listRulesetIds(
-      db,
-      others.map(({ asset }) => asset.id),
-    );
-
-    for (const { asset } of others) {
-      const theirs = asset.rulesetPolicy === "NEUTRAL" ? null : (otherRulesets.get(asset.id) ?? []);
-      const overlaps =
-        own === null || theirs === null || own.some((rulesetId) => theirs.includes(rulesetId));
-
-      if (overlaps) {
-        throw new ConflictError("Feat code is already used for one of these rulesets", {
-          code: row.code,
-          assetId: asset.id,
-        });
-      }
-    }
+    await this.codes.assertFree(db, row, options);
   }
 
   /**

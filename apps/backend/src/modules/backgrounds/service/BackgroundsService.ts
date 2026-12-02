@@ -3,11 +3,11 @@ import { sql, type SQL } from "drizzle-orm";
 import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
-import { editRoutePrefix } from "#core/content/editRoutes";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError, ValidationError } from "#core/error/http/index";
+import { withBaseGroup } from "#core/history/baseGroup";
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
 import type { RulesetEditionPort } from "#core/ruleset/rulesetEditions";
@@ -22,7 +22,9 @@ import {
   type ContentAccess,
   type ContentReference,
   type ContentWriter,
+  RuleContentRules,
   slugify,
+  UniqueSystemCodes,
 } from "#src/modules/assets/index";
 import {
   BACKGROUND_2024_EDITION_YEAR,
@@ -90,6 +92,9 @@ export type BackgroundContent = {
  */
 export class BackgroundsService {
   public readonly trackedBackground: TrackedBackground;
+  /** Finding, records and edit routes as in the other rule content modules. */
+  private readonly content: RuleContentRules<BackgroundWithAsset, BackgroundRow>;
+  private readonly codes: UniqueSystemCodes<BackgroundWithAsset>;
   /** Loading and writing for the shared write use cases. */
   public readonly writer: ContentWriter<BackgroundContent>;
 
@@ -105,6 +110,18 @@ export class BackgroundsService {
     private readonly campaignAccess: CampaignAccessPort,
     private readonly rulesetEditions: RulesetEditionPort,
   ) {
+    this.content = new RuleContentRules({
+      label: "Background",
+      routeSegment: "backgrounds",
+      rowOf: (found) => found.background,
+      repository,
+      assets,
+    });
+    this.codes = new UniqueSystemCodes({
+      conflictMessage: "Background code is already used for one of these rulesets",
+      repository,
+      assets,
+    });
     this.trackedBackground = createTrackedBackground({
       resolveRole: async (campaignId, actorId, tx) =>
         campaignRoleOf(await campaignAccess.findCampaignRole(campaignId, actorId, tx)),
@@ -129,13 +146,7 @@ export class BackgroundsService {
   // ---------------------------------------------------------------------------
 
   async requireBackground(db: AppDatabase, backgroundId: string): Promise<BackgroundWithAsset> {
-    const found = await this.repository.findById(db, backgroundId);
-
-    if (!found) {
-      throw new NotFoundError("Background not found");
-    }
-
-    return found;
+    return this.content.require(db, backgroundId);
   }
 
   /** A custom background of the campaign; global ones and those of other campaigns are 404. */
@@ -143,24 +154,12 @@ export class BackgroundsService {
     db: AppDatabase,
     path: { campaignId: string; backgroundId: string },
   ): Promise<BackgroundWithAsset> {
-    const found = await this.requireBackground(db, path.backgroundId);
-
-    if (found.background.campaignId !== path.campaignId) {
-      throw new NotFoundError("Background not found");
-    }
-
-    return found;
+    return this.content.requireIn(db, path.campaignId, path.backgroundId);
   }
 
   /** A global background; custom ones are 404 here. */
   async requireSystemBackground(db: AppDatabase, backgroundId: string): Promise<BackgroundWithAsset> {
-    const found = await this.requireBackground(db, backgroundId);
-
-    if (found.background.campaignId !== null) {
-      throw new NotFoundError("Background not found");
-    }
-
-    return found;
+    return this.content.requireIn(db, null, backgroundId);
   }
 
   /** The background of a write route: a custom one of the campaign, or a global one without it. */
@@ -168,9 +167,7 @@ export class BackgroundsService {
     db: AppDatabase,
     path: { campaignId: string | null; backgroundId: string },
   ): Promise<BackgroundWithAsset> {
-    return path.campaignId === null
-      ? this.requireSystemBackground(db, path.backgroundId)
-      : this.requireCampaignBackground(db, { campaignId: path.campaignId, backgroundId: path.backgroundId });
+    return this.content.requireIn(db, path.campaignId, path.backgroundId);
   }
 
   /**
@@ -184,11 +181,7 @@ export class BackgroundsService {
     purpose: ContentReadPurpose,
     db: AppDatabase = this.db,
   ): Promise<BackgroundWithAsset> {
-    const found = await this.requireBackground(db, backgroundId);
-
-    await access.require(purpose, found.asset, "Background not found", db);
-
-    return found;
+    return this.content.requireReadable(access, backgroundId, purpose, db);
   }
 
   /**
@@ -226,18 +219,11 @@ export class BackgroundsService {
   }
 
   async loadRecord(db: AppDatabase, found: BackgroundWithAsset): Promise<BackgroundRecord> {
-    const [record] = await this.loadRecords(db, [found]);
-
-    return record as BackgroundRecord;
+    return this.content.loadRecord(db, found);
   }
 
   async loadRecords(db: AppDatabase, items: readonly BackgroundWithAsset[]): Promise<BackgroundRecord[]> {
-    const rulesetIds = await this.assets.listRulesetIds(
-      db,
-      items.map(({ asset }) => asset.id),
-    );
-
-    return items.map((item) => ({ ...item, rulesetIds: rulesetIds.get(item.asset.id) ?? [] }));
+    return this.content.loadRecords(db, items);
   }
 
   /**
@@ -291,16 +277,7 @@ export class BackgroundsService {
     input: { campaignId: string | null; assetIds: readonly string[] },
     db: AppDatabase,
   ): Promise<Map<string, string>> {
-    const found = await this.repository.findByAssetIds(db, input.assetIds);
-
-    return new Map(
-      [...found]
-        .filter(([, item]) => item.background.campaignId === input.campaignId)
-        .map(([assetId, item]) => [
-          assetId,
-          `${editRoutePrefix(input.campaignId)}/backgrounds/${item.background.id}`,
-        ]),
-    );
+    return this.content.findEditRoutes(input, db);
   }
 
   // ---------------------------------------------------------------------------
@@ -409,7 +386,7 @@ export class BackgroundsService {
     if (Object.keys(set).length > 0) {
       const result = await this.withConstraintErrors(() =>
         scope.change(this.trackedBackground, row.id, async (current) => ({
-          set: await this.withBaseDefinition(scope, current, set, expectedVersion),
+          set: await withBaseGroup(scope, this.trackedBackground, current, BACKGROUND_DEFINITION_GROUP, set, expectedVersion),
           baseVersion: expectedVersion,
         })),
       );
@@ -428,33 +405,6 @@ export class BackgroundsService {
    * somebody else changed one of them in the meantime, the group makes that a conflict (412)
    * instead of a mix of two versions. Like `FeatsService`.
    */
-  private async withBaseDefinition(
-    scope: ActionScope,
-    current: BackgroundRow,
-    set: Record<string, unknown>,
-    baseVersion: number,
-  ): Promise<Record<string, unknown>> {
-    const group: readonly string[] = BACKGROUND_DEFINITION_GROUP;
-
-    if (baseVersion >= current.version || !Object.keys(set).some((key) => group.includes(key))) {
-      return set;
-    }
-
-    const completed = { ...set };
-
-    for (const part of BACKGROUND_DEFINITION_GROUP) {
-      if (completed[part] === undefined) {
-        const stored = await scope.valueAt(this.trackedBackground, current.id, part, baseVersion);
-
-        if (stored.known) {
-          completed[part] = stored.value;
-        }
-      }
-    }
-
-    return completed;
-  }
-
   // ---------------------------------------------------------------------------
   // Content kernel
   // ---------------------------------------------------------------------------
@@ -604,39 +554,7 @@ export class BackgroundsService {
     row: Pick<BackgroundRow, "id" | "assetId" | "campaignId" | "code">,
     options: { lock: boolean } = { lock: true },
   ): Promise<void> {
-    if (row.campaignId !== null) {
-      return;
-    }
-
-    if (options.lock) {
-      await this.repository.lockSystemCode(db, row.code);
-    }
-
-    const others = (
-      await this.repository.listSystemByCode(db, { code: row.code, exceptBackgroundId: row.id })
-    ).filter(({ asset }) => asset.status !== "ARCHIVED" && asset.id !== row.assetId);
-
-    if (others.length === 0) {
-      return;
-    }
-
-    const own = await this.assets.ownRulesets(db, row.assetId);
-    const otherRulesets = await this.assets.listRulesetIds(
-      db,
-      others.map(({ asset }) => asset.id),
-    );
-
-    for (const { asset } of others) {
-      const theirs = asset.rulesetPolicy === "NEUTRAL" ? null : (otherRulesets.get(asset.id) ?? []);
-      const overlaps = own === null || theirs === null || own.some((rulesetId) => theirs.includes(rulesetId));
-
-      if (overlaps) {
-        throw new ConflictError("Background code is already used for one of these rulesets", {
-          code: row.code,
-          assetId: asset.id,
-        });
-      }
-    }
+    await this.codes.assertFree(db, row, options);
   }
 
   /**

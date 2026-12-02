@@ -1,11 +1,11 @@
 import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
-import { editRoutePrefix } from "#core/content/editRoutes";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError, ValidationError } from "#core/error/http/index";
+import { withBaseGroup } from "#core/history/baseGroup";
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
 import type { AssetLinksService } from "#src/modules/asset-links/index";
@@ -19,7 +19,9 @@ import {
   type ContentProperty,
   type ContentReference,
   type ContentWriter,
+  RuleContentRules,
   slugify,
+  UniqueSystemCodes,
 } from "#src/modules/assets/index";
 import {
   type ActorSnapshot,
@@ -41,7 +43,6 @@ import {
   type ItemRow,
   type ItemsRepository,
   type ItemWithAsset,
-  lockSystemCode,
 } from "#src/modules/items/domain/repository/ItemsRepository";
 import {
   createTrackedItem,
@@ -98,6 +99,9 @@ export type ItemContent = {
  */
 export class ItemsService {
   public readonly trackedItem: TrackedItem;
+  /** Finding, records and edit routes as in the other rule content modules. */
+  private readonly content: RuleContentRules<ItemWithAsset, ItemRow>;
+  private readonly codes: UniqueSystemCodes<ItemWithAsset>;
   /** Loading and writing for the shared write use cases. */
   public readonly writer: ContentWriter<ItemContent>;
 
@@ -111,6 +115,18 @@ export class ItemsService {
     private readonly spells: PublicService<SpellsService>,
     private readonly campaignAccess: CampaignAccessPort,
   ) {
+    this.content = new RuleContentRules({
+      label: "Item",
+      routeSegment: "items",
+      rowOf: (found) => found.item,
+      repository,
+      assets,
+    });
+    this.codes = new UniqueSystemCodes({
+      conflictMessage: "The item code is already used for one of these rulesets",
+      repository,
+      assets,
+    });
     this.trackedItem = createTrackedItem({
       resolveRole: async (campaignId, actorId, tx) =>
         campaignRoleOf(await campaignAccess.findCampaignRole(campaignId, actorId, tx)),
@@ -144,13 +160,7 @@ export class ItemsService {
   }
 
   async requireItem(db: AppDatabase, itemId: string): Promise<ItemWithAsset> {
-    const found = await this.repository.findById(db, itemId);
-
-    if (!found) {
-      throw new NotFoundError("Item not found");
-    }
-
-    return found;
+    return this.content.require(db, itemId);
   }
 
   /**
@@ -158,13 +168,7 @@ export class ItemsService {
    * item; everything else is 404.
    */
   async requireScopedItem(db: AppDatabase, path: { campaignId: string | null; itemId: string }): Promise<ItemWithAsset> {
-    const found = await this.requireItem(db, path.itemId);
-
-    if (found.item.campaignId !== path.campaignId) {
-      throw new NotFoundError("Item not found");
-    }
-
-    return found;
+    return this.content.requireIn(db, path.campaignId, path.itemId);
   }
 
   /**
@@ -177,11 +181,7 @@ export class ItemsService {
     purpose: ContentReadPurpose,
     db: AppDatabase = this.db,
   ): Promise<ItemWithAsset> {
-    const found = await this.requireItem(db, itemId);
-
-    await access.require(purpose, found.asset, "Item not found", db);
-
-    return found;
+    return this.content.requireReadable(access, itemId, purpose, db);
   }
 
   /** The definition behind an item asset, regardless of its status; null if there is none. */
@@ -190,18 +190,11 @@ export class ItemsService {
   }
 
   async loadRecord(db: AppDatabase, found: ItemWithAsset): Promise<ItemRecord> {
-    const [record] = await this.loadRecords(db, [found]);
-
-    return record as ItemRecord;
+    return this.content.loadRecord(db, found);
   }
 
   async loadRecords(db: AppDatabase, found: readonly ItemWithAsset[]): Promise<ItemRecord[]> {
-    const rulesetIds = await this.assets.listRulesetIds(
-      db,
-      found.map(({ asset }) => asset.id),
-    );
-
-    return found.map((item) => ({ ...item, rulesetIds: rulesetIds.get(item.asset.id) ?? [] }));
+    return this.content.loadRecords(db, found);
   }
 
   /**
@@ -238,13 +231,7 @@ export class ItemsService {
     input: { campaignId: string | null; assetIds: readonly string[] },
     db: AppDatabase,
   ): Promise<Map<string, string>> {
-    const found = await this.repository.findByAssetIds(db, input.assetIds);
-
-    return new Map(
-      [...found]
-        .filter(([, entry]) => entry.item.campaignId === input.campaignId)
-        .map(([assetId, entry]) => [assetId, `${editRoutePrefix(input.campaignId)}/items/${entry.item.id}`]),
-    );
+    return this.content.findEditRoutes(input, db);
   }
 
   // ---------------------------------------------------------------------------
@@ -383,7 +370,7 @@ export class ItemsService {
     if (Object.keys(set).length > 0) {
       const result = await this.withConstraintErrors(() =>
         scope.change(this.trackedItem, params.found.item.id, async (current) => ({
-          set: await this.withBaseDefinition(scope, current, set, expectedVersion),
+          set: await withBaseGroup(scope, this.trackedItem, current, ITEM_DEFINITION_GROUP, set, expectedVersion),
           baseVersion: expectedVersion,
         })),
       );
@@ -436,33 +423,6 @@ export class ItemsService {
    * its base version: when somebody else changed one of them in the meantime, the group makes that
    * a conflict (412) instead of a mix of two versions. Like `SpellsService`.
    */
-  private async withBaseDefinition(
-    scope: ActionScope,
-    current: ItemRow,
-    set: Record<string, unknown>,
-    baseVersion: number,
-  ): Promise<Record<string, unknown>> {
-    const group: readonly string[] = ITEM_DEFINITION_GROUP;
-
-    if (baseVersion >= current.version || !Object.keys(set).some((key) => group.includes(key))) {
-      return set;
-    }
-
-    const completed = { ...set };
-
-    for (const part of ITEM_DEFINITION_GROUP) {
-      if (completed[part] === undefined) {
-        const stored = await scope.valueAt(this.trackedItem, current.id, part, baseVersion);
-
-        if (stored.known) {
-          completed[part] = stored.value;
-        }
-      }
-    }
-
-    return completed;
-  }
-
   // ---------------------------------------------------------------------------
   // Content kernel
   // ---------------------------------------------------------------------------
@@ -710,39 +670,7 @@ export class ItemsService {
    * all of them. Custom items are kept unique per campaign by an index.
    */
   private async assertSystemCodeFree(db: AppDatabase, item: ItemRow, options: { lock: boolean } = { lock: true }) {
-    if (item.campaignId !== null) {
-      return;
-    }
-
-    if (options.lock) {
-      await lockSystemCode(db, item.code);
-    }
-
-    const others = (await this.repository.listSystemByCode(db, { code: item.code, exceptItemId: item.id }))
-      .map(({ asset }) => asset)
-      .filter((asset) => asset.status !== "ARCHIVED" && asset.id !== item.assetId);
-
-    if (others.length === 0) {
-      return;
-    }
-
-    const own = await this.assets.ownRulesets(db, item.assetId);
-    const otherRulesets = await this.assets.listRulesetIds(
-      db,
-      others.map((asset) => asset.id),
-    );
-
-    for (const asset of others) {
-      const theirs = asset.rulesetPolicy === "NEUTRAL" ? null : (otherRulesets.get(asset.id) ?? []);
-      const overlaps = own === null || theirs === null || own.some((rulesetId) => theirs.includes(rulesetId));
-
-      if (overlaps) {
-        throw new ConflictError("The item code is already used for one of these rulesets", {
-          code: item.code,
-          assetId: asset.id,
-        });
-      }
-    }
+    await this.codes.assertFree(db, item, options);
   }
 
   // ---------------------------------------------------------------------------

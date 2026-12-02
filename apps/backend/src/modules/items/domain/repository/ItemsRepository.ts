@@ -74,12 +74,17 @@ export class ItemsRepository {
   /** Other global items with this code, with their assets; for the code check per ruleset. */
   async listSystemByCode(
     db: AppDatabase,
-    input: { code: string; exceptItemId: string },
+    input: { code: string; exceptId: string },
   ): Promise<ItemWithAsset[]> {
     return this.selectWithAsset(db).where(
-      and(isNull(items.deletedAt), isNull(items.campaignId), eq(items.code, input.code), ne(items.id, input.exceptItemId)),
+      and(isNull(items.deletedAt), isNull(items.campaignId), eq(items.code, input.code), ne(items.id, input.exceptId)),
     );
   }
+  /** Keeps two transactions from giving global items the same code at the same time. */
+  async lockSystemCode(db: AppDatabase, code: string): Promise<void> {
+    await lockForKey(db, `items.code:${code}`);
+  }
+
 
   async listPage(db: AppDatabase, filter: ItemListFilter): Promise<ItemPage> {
     const rows = await this.selectWithAsset(db)
@@ -293,9 +298,4 @@ export class ItemInstancesRepository {
 
     return or(lt(createdAtMs, createdAt), and(eq(createdAtMs, createdAt), lt(itemInstances.id, id)));
   }
-}
-
-/** Keeps two transactions from giving global items the same code at the same time. */
-export async function lockSystemCode(db: AppDatabase, code: string) {
-  await lockForKey(db, `items.code:${code}`);
 }

@@ -3,11 +3,11 @@ import type { SQL } from "drizzle-orm";
 import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
-import { editRoutePrefix } from "#core/content/editRoutes";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError, ValidationError } from "#core/error/http/index";
+import { withBaseGroup } from "#core/history/baseGroup";
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
 import { warnFallback } from "#core/log/warnFallback";
@@ -19,6 +19,7 @@ import {
   type ContentAccess,
   type ContentReference,
   type ContentWriter,
+  RuleContentRules,
   slugify,
 } from "#src/modules/assets/index";
 import {
@@ -118,6 +119,8 @@ export type SubclassContent = {
  */
 export class SubclassesService {
   public readonly trackedSubclass: TrackedSubclass;
+  /** Finding, records and edit routes as in the other rule content modules. */
+  private readonly content: RuleContentRules<SubclassWithAsset, SubclassRow>;
   /** Loading and writing for the shared write use cases. */
   public readonly writer: ContentWriter<SubclassContent>;
 
@@ -131,6 +134,13 @@ export class SubclassesService {
     private readonly classes: PublicService<ClassesService>,
     private readonly campaignAccess: CampaignAccessPort,
   ) {
+    this.content = new RuleContentRules({
+      label: "Subclass",
+      routeSegment: "subclasses",
+      rowOf: (found) => found.subclass,
+      repository,
+      assets,
+    });
     this.trackedSubclass = createTrackedSubclass({
       resolveRole: async (campaignId, actorId, tx) =>
         campaignRoleOf(await campaignAccess.findCampaignRole(campaignId, actorId, tx)),
@@ -155,13 +165,7 @@ export class SubclassesService {
   // ---------------------------------------------------------------------------
 
   async requireSubclass(db: AppDatabase, subclassId: string): Promise<SubclassWithAsset> {
-    const found = await this.repository.findById(db, subclassId);
-
-    if (!found) {
-      throw new NotFoundError("Subclass not found");
-    }
-
-    return found;
+    return this.content.require(db, subclassId);
   }
 
   /** A subclass of a write route: a custom one of the campaign, or a global one without it. */
@@ -251,18 +255,11 @@ export class SubclassesService {
   }
 
   async loadRecord(db: AppDatabase, found: SubclassWithAsset): Promise<SubclassRecord> {
-    const [record] = await this.loadRecords(db, [found]);
-
-    return record as SubclassRecord;
+    return this.content.loadRecord(db, found);
   }
 
   async loadRecords(db: AppDatabase, items: readonly SubclassWithAsset[]): Promise<SubclassRecord[]> {
-    const rulesetIds = await this.assets.listRulesetIds(
-      db,
-      items.map(({ asset }) => asset.id),
-    );
-
-    return items.map((item) => ({ ...item, rulesetIds: rulesetIds.get(item.asset.id) ?? [] }));
+    return this.content.loadRecords(db, items);
   }
 
   /**
@@ -311,16 +308,7 @@ export class SubclassesService {
     input: { campaignId: string | null; assetIds: readonly string[] },
     db: AppDatabase,
   ): Promise<Map<string, string>> {
-    const found = await this.repository.findByAssetIds(db, input.assetIds);
-
-    return new Map(
-      [...found]
-        .filter(([, { subclass }]) => subclass.campaignId === input.campaignId)
-        .map(([assetId, { subclass }]) => [
-          assetId,
-          `${editRoutePrefix(input.campaignId)}/subclasses/${subclass.id}`,
-        ]),
-    );
+    return this.content.findEditRoutes(input, db);
   }
 
   // ---------------------------------------------------------------------------
@@ -531,7 +519,7 @@ export class SubclassesService {
     if (Object.keys(set).length > 0) {
       const result = await this.withConstraintErrors(() =>
         scope.change(this.trackedSubclass, subclass.id, async (current) => ({
-          set: await this.withBaseDefinition(scope, current, set, expectedVersion),
+          set: await withBaseGroup(scope, this.trackedSubclass, current, SUBCLASS_DEFINITION_GROUP, set, expectedVersion),
           baseVersion: expectedVersion,
         })),
       );
@@ -549,33 +537,6 @@ export class SubclassesService {
    * their value at the client's base version, so a concurrent change to any of them is a conflict
    * instead of a mix of two versions (like classes).
    */
-  private async withBaseDefinition(
-    scope: ActionScope,
-    current: SubclassRow,
-    set: Record<string, unknown>,
-    baseVersion: number,
-  ): Promise<Record<string, unknown>> {
-    const group: readonly string[] = SUBCLASS_DEFINITION_GROUP;
-
-    if (baseVersion >= current.version || !Object.keys(set).some((key) => group.includes(key))) {
-      return set;
-    }
-
-    const completed = { ...set };
-
-    for (const part of SUBCLASS_DEFINITION_GROUP) {
-      if (completed[part] === undefined) {
-        const stored = await scope.valueAt(this.trackedSubclass, current.id, part, baseVersion);
-
-        if (stored.known) {
-          completed[part] = stored.value;
-        }
-      }
-    }
-
-    return completed;
-  }
-
   // ---------------------------------------------------------------------------
   // Content kernel
   // ---------------------------------------------------------------------------

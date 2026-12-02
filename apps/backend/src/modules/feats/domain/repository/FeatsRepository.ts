@@ -64,14 +64,14 @@ export class FeatsRepository {
   /** Other global feats with this code, with their assets; for the code check per ruleset. */
   async listSystemByCode(
     db: AppDatabase,
-    input: { code: string; exceptFeatId: string },
+    input: { code: string; exceptId: string },
   ): Promise<FeatWithAsset[]> {
     return this.selectWithAsset(db).where(
       and(
         isNull(feats.deletedAt),
         isNull(feats.campaignId),
         eq(feats.code, input.code),
-        ne(feats.id, input.exceptFeatId),
+        ne(feats.id, input.exceptId),
       ),
     );
   }

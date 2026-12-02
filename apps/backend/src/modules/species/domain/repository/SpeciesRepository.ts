@@ -70,14 +70,14 @@ export class SpeciesRepository {
   /** Other global species with this code, with their assets; for the code check per ruleset. */
   async listSystemByCode(
     db: AppDatabase,
-    input: { code: string; exceptSpeciesId: string },
+    input: { code: string; exceptId: string },
   ): Promise<SpeciesWithAsset[]> {
     return this.selectWithAsset(db).where(
       and(
         isNull(species.deletedAt),
         isNull(species.campaignId),
         eq(species.code, input.code),
-        ne(species.id, input.exceptSpeciesId),
+        ne(species.id, input.exceptId),
       ),
     );
   }

@@ -58,14 +58,14 @@ export class BackgroundsRepository {
   /** Other global backgrounds with this code, with their assets; for the code check per ruleset. */
   async listSystemByCode(
     db: AppDatabase,
-    input: { code: string; exceptBackgroundId: string },
+    input: { code: string; exceptId: string },
   ): Promise<BackgroundWithAsset[]> {
     return this.selectWithAsset(db).where(
       and(
         isNull(backgrounds.deletedAt),
         isNull(backgrounds.campaignId),
         eq(backgrounds.code, input.code),
-        ne(backgrounds.id, input.exceptBackgroundId),
+        ne(backgrounds.id, input.exceptId),
       ),
     );
   }

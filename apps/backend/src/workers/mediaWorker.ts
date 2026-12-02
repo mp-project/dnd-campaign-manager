@@ -8,6 +8,7 @@ import type { Pool } from "pg";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import { type AppEnv, getEnv } from "#core/env";
 import { eventQueue, pruneOutbox, relayOutbox, startEventWorker } from "#core/events/jobs";
+import { OutboxSignal } from "#core/events/outboxSignal";
 import { runWithLogContext } from "#core/log/logContext";
 import { type AppLogger, createLogger, loggerSettingsFromEnv } from "#core/log/logger";
 import { installProcessErrorHandlers } from "#core/log/processErrors";
@@ -23,11 +24,18 @@ import { MediaScanService } from "#src/modules/media/service/MediaScanService";
 import { createMalwareScannerFromEnv } from "#core/scanner/index";
 
 const IDLE_DELAY_MS = 3000;
-const RELAY_IDLE_DELAY_MS = 1000;
+/**
+ * The relay sleeps until an action writes to the outbox (`OutboxSignal`); it still looks this
+ * often for rows to relay again, the hourly pruning and notifications it may have missed.
+ */
+const RELAY_IDLE_DELAY_MS = 30_000;
+/** Without the listener (connection lost) the relay asks this often, as it always did. */
+const RELAY_FALLBACK_DELAY_MS = 1000;
 const PRUNE_INTERVAL_MS = 3600 * 1000;
 
 /**
- * Runs `step` until the signal stops it, waiting `idleMs` whenever it found nothing to do. A
+ * Runs `step` until the signal stops it, waiting `idle` (a pause in ms, or a function that waits)
+ * whenever it found nothing to do. A
  * failure (usually the database) is reported once per series, then a warning until a step
  * succeeds again; the loop waits and tries again instead of ending.
  */
@@ -35,7 +43,7 @@ async function poll(
   logger: AppLogger,
   task: string,
   signal: AbortSignal,
-  idleMs: number,
+  idle: number | ((signal: AbortSignal) => Promise<void>),
   step: () => Promise<boolean>,
 ): Promise<void> {
   let failing = false;
@@ -59,7 +67,9 @@ async function poll(
 
     if (!worked) {
       // Aborting the wait is how the loop stops; there is nothing to handle.
-      await sleep(idleMs, undefined, { signal }).catch(() => undefined);
+      await (typeof idle === "number"
+        ? sleep(idle, undefined, { signal }).catch(() => undefined)
+        : idle(signal));
     }
   }
 }
@@ -92,8 +102,13 @@ async function startDurableEvents(
     logger: app.log,
   });
   let prunedAt = 0;
+  const outboxSignal = new OutboxSignal(pool, logger);
 
-  const loop = poll(logger, "events.relay", signal, RELAY_IDLE_DELAY_MS, async () => {
+  outboxSignal.start();
+
+  const idle = (stop: AbortSignal) =>
+    outboxSignal.wait(RELAY_IDLE_DELAY_MS, RELAY_FALLBACK_DELAY_MS, stop);
+  const loop = poll(logger, "events.relay", signal, idle, async () => {
     if (Date.now() - prunedAt > PRUNE_INTERVAL_MS) {
       const deleted = await pruneOutbox(container.db);
       if (deleted > 0) logEvent(LOG_EVENTS.job.outboxPruned, { deleted }, { logger });
@@ -106,6 +121,7 @@ async function startDurableEvents(
   return {
     loop,
     close: async () => {
+      await outboxSignal.close();
       await worker.close();
       await queue.close();
       await closeRedisClient(workerConnection);

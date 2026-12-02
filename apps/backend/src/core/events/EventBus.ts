@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import type { FastifyBaseLogger } from "fastify";
 
 import type { AppDatabase } from "#core/db/pool";
@@ -5,6 +6,7 @@ import { eventOutbox } from "#core/db/schemas/eventOutbox.table";
 import type { AbstractEventHandler } from "#core/events/AbstractEventHandler";
 import type { DomainEvent } from "#core/events/DomainEvent";
 import { eventHandlerInfoOf } from "#core/events/EventHandler";
+import { OUTBOX_CHANNEL } from "#core/events/outboxSignal";
 import type { ErrorReporter } from "#core/log/errorReporter";
 import { reportError, reportErrorInContext } from "#core/log/reportError";
 
@@ -15,7 +17,7 @@ export interface EventBus {
   /**
    * Inside the action's transaction, before the commit: writes the events that have a durable
    * handler to the outbox, so the worker handles them even if this process ends right after the
-   * commit. Events without one write nothing.
+   * commit, and notifies the worker (delivered at the commit). Events without one write nothing.
    */
   record(db: AppDatabase, events: readonly DomainEvent[]): Promise<void>;
   /**
@@ -101,6 +103,8 @@ export class InProcessEventBus implements EventBus {
         })),
       )
       .onConflictDoNothing();
+    // Wakes the relay (`OutboxSignal`) once the transaction commits.
+    await db.execute(sql`select pg_notify(${OUTBOX_CHANNEL}, '')`);
   }
 
   async publish(events: readonly DomainEvent[]): Promise<void> {

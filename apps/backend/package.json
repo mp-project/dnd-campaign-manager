@@ -35,7 +35,7 @@
     "db:migrate:prod": "node --enable-source-maps dist/jobs/migrate.js",
     "db:seed": "NODE_OPTIONS=--conditions=development tsx scripts/seed.ts",
     "media:cleanup": "NODE_OPTIONS=--conditions=development tsx src/jobs/cleanupMedia.ts",
-    "content:reindex": "NODE_OPTIONS=--conditions=development tsx scripts/reindex-content.ts",
+    "content:reindex": "NODE_OPTIONS=--conditions=development tsx src/jobs/reindexContent.ts --force",
     "media:worker": "OTEL_SERVICE_NAME=questaria-media-worker NODE_OPTIONS=--conditions=development tsx --import ./src/instrumentation.ts src/workers/mediaWorker.ts",
     "media:worker:dev": "OTEL_SERVICE_NAME=questaria-media-worker NODE_OPTIONS=--conditions=development tsx watch --import ./src/instrumentation.ts src/workers/mediaWorker.ts",
     "realtime": "OTEL_SERVICE_NAME=questaria-realtime NODE_OPTIONS=--conditions=development tsx --import ./src/instrumentation.ts src/realtime/server.ts",

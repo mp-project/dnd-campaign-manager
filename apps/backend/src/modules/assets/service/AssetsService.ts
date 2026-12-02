@@ -37,6 +37,7 @@ import type {
   AssetRecord,
   AssetRow,
   AssetsRepository,
+  StoredAssetReference,
 } from "#src/modules/assets/domain/repository/AssetsRepository";
 import {
   ASSET_ENTITY_TYPE,
@@ -125,9 +126,35 @@ function contentChangeOf(item: TouchedEntity): string[] {
 
 /**
  * Version of the rules behind `asset_references`. Raise it when a content type changes what it
- * reports as references; the app then rebuilds the index once when it starts.
+ * reports as references; the deploy job (and locally the app at start) then rebuilds the index once.
  */
 export const CONTENT_REFERENCE_INDEX_VERSION = 2;
+
+/** Assets per transaction when the reference index is rebuilt. */
+const REFERENCE_REBUILD_BATCH = 200;
+
+/** Whether two lists of references are the same, order included (the first one names a usage). */
+function sameReferences(
+  a: readonly StoredAssetReference[],
+  b: readonly StoredAssetReference[],
+): boolean {
+  return (
+    a.length === b.length &&
+    a.every((left, index) => {
+      const right = b[index];
+
+      return (
+        right !== undefined &&
+        left.targetAssetId === right.targetAssetId &&
+        left.path === right.path &&
+        left.kind === right.kind &&
+        left.dependent === right.dependent &&
+        left.forbids.length === right.forbids.length &&
+        left.forbids.every((code, at) => right.forbids[at] === code)
+      );
+    })
+  );
+}
 
 /** A place in stored content that refers to another asset. */
 export type ContentReference = {
@@ -294,6 +321,8 @@ export class AssetsService {
   private readonly contentTypes = new Map<AssetRow["assetType"], ContentTypeDefinition>();
   private readonly campaignRevertibleActions = new Set<string>(CAMPAIGN_REVERTIBLE_ASSET_ACTIONS);
   private readonly releasableTypes = new Set<AssetRow["assetType"]>();
+  /** The rebuild of the reference index running in this process, if any. */
+  private referenceIndexRun: Promise<boolean> | undefined;
   public readonly trackedAsset: TrackedAsset;
 
   constructor(
@@ -360,63 +389,89 @@ export class AssetsService {
 
   /**
    * Builds `asset_references` again from the stored content of every registered type, e.g. to
-   * repair it. Each asset is locked while its references are rebuilt, so an action that changes
-   * it meanwhile can't be overwritten with older references. Returns how many assets were read.
+   * repair it. Works in batches of `REFERENCE_REBUILD_BATCH` assets, each in its own transaction
+   * with its assets locked, so an action that changes one meanwhile waits for its batch and can't
+   * be overwritten with older references, and no single transaction holds the whole catalog.
+   * Returns how many assets were read.
    */
-  async rebuildReferences(): Promise<number> {
-    return this.transactionManager.inTransaction((tx) => this.rebuildReferencesIn(tx));
-  }
-
-  /**
-   * Run once when the app starts: rebuilds the reference index when the stored index version is
-   * older than `CONTENT_REFERENCE_INDEX_VERSION`, e.g. after the migration that added it or after
-   * the rules of a type's references changed. An advisory lock keeps several app instances from
-   * doing it at the same time; the others wait and then find the version current.
-   */
-  async ensureReferenceIndex(): Promise<boolean> {
-    return this.transactionManager.inTransaction(async (tx) => {
-      await this.repository.lockReferenceIndex(tx);
-
-      if ((await this.repository.findReferenceIndexVersion(tx)) === CONTENT_REFERENCE_INDEX_VERSION) {
-        return false;
-      }
-
-      await this.rebuildReferencesIn(tx);
-      await this.repository.updateReferenceIndexVersion(tx, CONTENT_REFERENCE_INDEX_VERSION);
-
-      return true;
-    });
-  }
-
-  private async rebuildReferencesIn(tx: AppDatabase): Promise<number> {
+  async rebuildReferences(options: { batchSize?: number } = {}): Promise<number> {
+    const batchSize = options.batchSize ?? REFERENCE_REBUILD_BATCH;
     const assetTypes = [...this.contentTypes.values()]
       .filter((type) => type.references)
       .map((type) => type.assetType);
-    const ids = await this.repository.listIdsOfTypes(tx, assetTypes);
+    let after: string | null = null;
+    let count = 0;
 
-    for (const id of ids) {
-      const asset = await this.repository.findByIdForUpdate(tx, id);
+    for (;;) {
+      const ids = await this.repository.listIdsOfTypes(this.db, assetTypes, {
+        after,
+        limit: batchSize,
+      });
 
-      if (asset) {
-        await this.storeReferences(asset, tx);
+      if (ids.length === 0) {
+        return count;
+      }
+
+      await this.transactionManager.inTransaction(async (tx) =>
+        this.storeReferences(await this.repository.findByIdsForUpdate(tx, ids), tx),
+      );
+
+      count += ids.length;
+      after = ids[ids.length - 1] ?? null;
+
+      if (ids.length < batchSize) {
+        return count;
       }
     }
+  }
 
-    return ids.length;
+  /**
+   * Rebuilds the reference index when the stored index version is older than
+   * `CONTENT_REFERENCE_INDEX_VERSION`, e.g. after the migration that added it or after the rules
+   * of a type's references changed; the version is stored only after the last batch, so a run that
+   * stops halfway starts again. Run by the deploy job (`dist/jobs/reindexContent.js`) before the
+   * API starts and, in the background, by the API itself (local development). A second call while
+   * one runs in this process joins it; runs in several processes only repeat each other's work.
+   */
+  ensureReferenceIndex(): Promise<boolean> {
+    this.referenceIndexRun ??= this.bringReferenceIndexUpToDate().finally(() => {
+      this.referenceIndexRun = undefined;
+    });
+
+    return this.referenceIndexRun;
+  }
+
+  private async bringReferenceIndexUpToDate(): Promise<boolean> {
+    if ((await this.repository.findReferenceIndexVersion(this.db)) === CONTENT_REFERENCE_INDEX_VERSION) {
+      return false;
+    }
+
+    await this.rebuildReferences();
+    await this.repository.updateReferenceIndexVersion(this.db, CONTENT_REFERENCE_INDEX_VERSION);
+
+    return true;
   }
 
   /**
    * Refuses a state of the asset that non-archived content referring to it forbids, e.g. a feature
    * that starts raising ability scores while a 2024 species grants it.
    */
-  private async assertAllowedByReferrers(asset: AssetRow, db: AppDatabase): Promise<void> {
+  private async assertAllowedByReferrers(
+    asset: AssetRow,
+    referrers: readonly { source: AssetRow; reference: StoredAssetReference }[],
+    db: AppDatabase,
+  ): Promise<void> {
+    if (referrers.length === 0) {
+      return;
+    }
+
     const properties = (await this.contentTypes.get(asset.assetType)?.properties?.(asset, db)) ?? [];
 
     if (properties.length === 0) {
       return;
     }
 
-    const issues = (await this.repository.listReferencing(db, asset.id)).flatMap(
+    const issues = referrers.flatMap(
       ({ source, reference }) =>
         source.status === "ARCHIVED"
           ? []
@@ -448,32 +503,48 @@ export class AssetsService {
     }
   }
 
-  private async storeReferences(asset: AssetRow, db: AppDatabase): Promise<void> {
-    const type = this.contentTypes.get(asset.assetType);
+  /**
+   * Stores what the content of the assets refers to (types without `references` have nothing). Only
+   * assets whose references differ from the stored ones are written, together in one delete and
+   * one insert; most changes (text, numbers) leave the references as they were.
+   */
+  private async storeReferences(changed: readonly AssetRow[], db: AppDatabase): Promise<void> {
+    const computed: { sourceAssetId: string; references: StoredAssetReference[] }[] = [];
 
-    if (!type?.references) {
-      return;
+    for (const asset of changed) {
+      const references = await this.contentTypes.get(asset.assetType)?.references?.(asset, db);
+
+      // No references for the type, or a stored definition that no longer parses: keep what the
+      // index knew instead of losing it.
+      if (references === undefined || references === null) {
+        continue;
+      }
+
+      computed.push({
+        sourceAssetId: asset.id,
+        references: references.map((reference) => ({
+          targetAssetId: reference.assetId,
+          path: reference.path.join("."),
+          kind: reference.kind,
+          forbids: reference.forbids ?? [],
+          dependent: reference.dependent ?? false,
+        })),
+      });
     }
 
-    const references = await type.references(asset, db);
-
-    // A stored definition that no longer parses: keep what the index knew instead of losing it.
-    if (references === null) {
-      return;
-    }
-
-    await this.repository.deleteReferences(db, [asset.id]);
-    await this.repository.createReferences(
+    const stored = await this.repository.listReferencesOf(
       db,
-      asset.id,
-      references.map((reference) => ({
-        targetAssetId: reference.assetId,
-        path: reference.path.join("."),
-        kind: reference.kind,
-        forbids: reference.forbids ?? [],
-        dependent: reference.dependent ?? false,
-      })),
+      computed.map((entry) => entry.sourceAssetId),
     );
+    const differing = computed.filter(
+      (entry) => !sameReferences(stored.get(entry.sourceAssetId) ?? [], entry.references),
+    );
+
+    await this.repository.deleteReferences(
+      db,
+      differing.map((entry) => entry.sourceAssetId),
+    );
+    await this.repository.createReferences(db, differing);
   }
 
   /**
@@ -531,9 +602,16 @@ export class AssetsService {
 
       // All references first, so every check below sees the state the action leaves behind,
       // also of the other assets it changed.
-      for (const asset of changed) {
-        await this.storeReferences(asset, db);
-      }
+      await this.storeReferences(changed, db);
+
+      // Who refers to the changed assets, for all of them at once (only types that report
+      // properties a referrer may forbid).
+      const referrers = await this.repository.listReferencingMany(
+        db,
+        changed
+          .filter((asset) => asset.status !== "ARCHIVED" && this.contentTypes.get(asset.assetType)?.properties)
+          .map((asset) => asset.id),
+      );
 
       const archived = new Set(
         touched
@@ -546,7 +624,7 @@ export class AssetsService {
       for (const asset of changed) {
         if (asset.status !== "ARCHIVED") {
           await this.contentTypes.get(asset.assetType)?.verify?.(asset, db);
-          await this.assertAllowedByReferrers(asset, db);
+          await this.assertAllowedByReferrers(asset, referrers.get(asset.id) ?? [], db);
         } else if (archived.has(asset.id)) {
           // Archived by this action (an archived asset can't change otherwise): nothing that is
           // still active may need it, judged on the final state of everything the action changed.
@@ -584,10 +662,6 @@ export class AssetsService {
       }
     },
   };
-
-
-
-
 
   /**
    * Adds a list that another module stores for each asset, tracked as a field of the asset. GMs may

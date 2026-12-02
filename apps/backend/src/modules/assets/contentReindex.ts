@@ -7,7 +7,7 @@ import type { AssetsService } from "#src/modules/assets/service/AssetsService";
 
 /**
  * A module that only hands out the assets service once every other module has registered its
- * content types, for the reindex script (`npm run content:reindex`) and its test.
+ * content types, for the reindex job (`src/jobs/reindexContent.ts`).
  */
 export function createContentReindexModule(
   modules: readonly AppModule[],

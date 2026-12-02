@@ -544,11 +544,23 @@ describe("features", () => {
         `${improved.assetId}>${base.assetId}@supersedes.0.targetAssetId:SUPERSEDES`,
       ]);
 
-      // Built again from the stored content, the index is the same.
+      // Built again from the stored content, the index is the same, also one asset per batch.
       await db.delete(assetReferences);
-      await assetsService.rebuildReferences();
+      const read = await assetsService.rebuildReferences();
 
       expect(await stored()).toEqual(maintained);
+
+      await db.delete(assetReferences);
+      expect(await assetsService.rebuildReferences({ batchSize: 1 })).toBe(read);
+      expect(await stored()).toEqual(maintained);
+
+      // References that stay the same are not written again.
+      const [before] = await db.select().from(assetReferences);
+      const described = await update(improved, { description: "Same references" });
+
+      expect(described.statusCode).toBe(200);
+      expect((await db.select().from(assetReferences))[0]?.createdAt).toEqual(before?.createdAt);
+      Object.assign(improved, described.json());
 
       // At startup the app builds it once when the stored index version is missing or older.
       await db.delete(assetReferences);

@@ -36,7 +36,7 @@ describe("event log of a campaign's first steps", () => {
 
     // Only what changed; reading the own invitations writes nothing. Every line is an event.
     expect(logs.lines().every((line) => typeof line.event === "string")).toBe(true);
-    // A fresh app rebuilds the reference index once at start (`system.contentReindexed`).
+    // Start-up lines (`system.*`) are covered elsewhere.
     expect(logs.lines().map((line) => line.event).filter((type) => type !== "email.skipped" && !type?.startsWith("system."))).toEqual([
       "account.signedIn",
       "campaign.created",

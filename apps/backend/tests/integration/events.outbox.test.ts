@@ -16,6 +16,7 @@ import {
   relayOutbox,
   startEventWorker,
 } from "#core/events/jobs";
+import { OutboxSignal } from "#core/events/outboxSignal";
 import { createRedisClient } from "#core/redis/client";
 import { HistoryRepository } from "#src/modules/history/domain/repository/HistoryRepository";
 import { HistoryService } from "#src/modules/history/service/HistoryService";
@@ -117,6 +118,50 @@ describe("durable events through the outbox", () => {
     ).rejects.toThrow();
 
     expect(await db.select().from(eventOutbox)).toEqual([]);
+  });
+
+  it("wakes the relay when an action writes to the outbox, not when it rolls back", async () => {
+    const outboxSignal = new OutboxSignal(pool, silentLogger());
+    const running = new AbortController().signal;
+
+    outboxSignal.start();
+
+    try {
+      for (let i = 0; i < 100 && !outboxSignal.listening; i++) {
+        await sleep(20);
+      }
+
+      expect(outboxSignal.listening).toBe(true);
+      // Starting to listen counts as a wake-up: something may have been written before.
+      await outboxSignal.wait(5_000, 5_000, running);
+
+      const started = Date.now();
+      const woken = outboxSignal.wait(5_000, 5_000, running);
+
+      await createRuleset.execute(ADMIN, rulesetInput("OUTBOX_SIGNAL"));
+      await woken;
+
+      expect(Date.now() - started).toBeLessThan(4_000);
+
+      // A rollback notifies nothing: the wait runs its full time.
+      await expect(
+        createRuleset.execute(
+          ADMIN,
+          rulesetInput("OUTBOX_SIGNAL_ROLLBACK", [
+            { casterLevel: 1, slotLevel: 1, slotCount: 2 },
+            { casterLevel: 1, slotLevel: 1, slotCount: 3 },
+          ]),
+        ),
+      ).rejects.toThrow();
+
+      const quiet = Date.now();
+
+      await outboxSignal.wait(300, 300, running);
+
+      expect(Date.now() - quiet).toBeGreaterThanOrEqual(250);
+    } finally {
+      await outboxSignal.close();
+    }
   });
 
   it("relays the outbox into the queue, again when Redis lost the job, and handles it once", async () => {

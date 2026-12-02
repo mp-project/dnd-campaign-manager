@@ -68,8 +68,8 @@ describe("log lines of committed actions", () => {
     request?: string;
     security?: boolean;
   };
-  // A fresh app rebuilds the reference index once at start (`system.contentReindexed`); each
-  // session's first request is its sign-in. Both are covered elsewhere.
+  // Start-up lines (`system.*`) and each session's first request, its sign-in, are covered
+  // elsewhere.
   const events = () =>
     logs
       .lines()

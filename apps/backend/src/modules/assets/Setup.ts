@@ -86,17 +86,22 @@ async function registerAssetsModule(
 
   history.register(service.trackedAsset);
   history.registerVerifier(service.contentVerifier);
-  // Once all modules registered their content types: bring the reference index up to date. A
-  // database that isn't reachable or migrated yet must not stop the app from starting (`/ready`
-  // reports it), so a failed attempt is logged and tried again until it succeeds.
+  // Once all modules registered their content types: bring the reference index up to date, in the
+  // background so the app answers meanwhile (deployments do it before the start, in the `reindex`
+  // init container). A database that isn't reachable or migrated yet must not stop the app, so a
+  // failed attempt is logged and tried again until it succeeds.
   let retry: NodeJS.Timeout | undefined;
   let failures = 0;
+  let closed = false;
   const ensureReferenceIndex = async (): Promise<void> => {
     try {
       if (await service.ensureReferenceIndex()) {
         logEvent(LOG_EVENTS.system.contentReindexed, {}, { logger: app.log });
       }
     } catch (err) {
+      // A run the shutdown cut off (pool closed) is no failure; the next start finishes it.
+      if (closed) return;
+
       // Reported once; the retries only warn (see the default rulesets).
       if (failures === 0) {
         reportError(app.log, err, "Content reference index could not be built; trying again", {
@@ -112,10 +117,15 @@ async function registerAssetsModule(
     }
   };
 
-  app.addHook("onReady", ensureReferenceIndex);
-  app.addHook("onClose", async () => {
-    clearTimeout(retry);
-  });
+  if (container.config.CONTENT_REINDEX_ON_START) {
+    app.addHook("onReady", async () => {
+      void ensureReferenceIndex();
+    });
+    app.addHook("onClose", async () => {
+      closed = true;
+      clearTimeout(retry);
+    });
+  }
 
   const listCampaignAssetsUseCase = new ListCampaignAssetsUseCase(service);
   const getAssetByIdUseCase = new GetAssetByIdUseCase(service);

@@ -114,6 +114,9 @@ const envSchema = z
     ),
     // Create the default rulesets at start (once per version); off in tests, which start empty.
     DEFAULT_RULESETS_ON_START: booleanFromEnv.default(true),
+    // Bring the content reference index up to date in the background after start (local
+    // development); deployments do it in the `reindex` init container and switch this off.
+    CONTENT_REINDEX_ON_START: booleanFromEnv.default(true),
     LOG_LEVEL: z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
       .default("info"),

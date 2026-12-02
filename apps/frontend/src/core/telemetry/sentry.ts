@@ -21,7 +21,7 @@ function sampleRate(value: string | undefined, fallback: number): number {
   return value !== undefined && value !== "" && rate >= 0 && rate <= 1 ? rate : fallback;
 }
 
-export function sentryDsn(): string {
+function sentryDsn(): string {
   return import.meta.env.VITE_SENTRY_DSN?.trim() ?? "";
 }
 

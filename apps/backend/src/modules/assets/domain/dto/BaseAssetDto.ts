@@ -44,7 +44,6 @@ export const AssetEditableStatusSchema = AssetBaseSchema.shape.status.extract([
   "ACTIVE",
 ]);
 
-export type AssetBaseDto = z.infer<typeof AssetBaseSchema>;
+type AssetBaseDto = z.infer<typeof AssetBaseSchema>;
 export type AssetType = AssetBaseDto["assetType"];
 export type AssetStatus = AssetBaseDto["status"];
-export type AssetRulesetPolicy = AssetBaseDto["rulesetPolicy"];

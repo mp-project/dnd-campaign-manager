@@ -104,7 +104,7 @@ export const ResponseUpdateBackgroundSchema = ResponseBackgroundFullSchema.exten
  * release flag, no GM-only sections, and no options, feats, grants or items of assets the player
  * may not see.
  */
-export const ResponseBackgroundPlayerSchema = BackgroundBaseSchema.pick({
+const ResponseBackgroundPlayerSchema = BackgroundBaseSchema.pick({
   id: true,
   assetId: true,
   scope: true,
@@ -126,7 +126,7 @@ const listSummaryShape = {
 };
 
 /** List entry for GMs and editors: everything to sort and pick a background, but no definition. */
-export const ResponseBackgroundListItemFullSchema = ResponseBackgroundFullSchema.pick({
+const ResponseBackgroundListItemFullSchema = ResponseBackgroundFullSchema.pick({
   id: true,
   version: true,
   createdAt: true,
@@ -152,7 +152,7 @@ export const ResponseBackgroundListItemFullSchema = ResponseBackgroundFullSchema
   selectable: true,
 }).extend(listSummaryShape);
 
-export const ResponseBackgroundListItemPlayerSchema = ResponseBackgroundPlayerSchema.pick({
+const ResponseBackgroundListItemPlayerSchema = ResponseBackgroundPlayerSchema.pick({
   id: true,
   view: true,
   assetId: true,
@@ -327,12 +327,11 @@ export const ResponseBackgroundFeatOptionsSchema = z.strictObject({
 });
 
 export type ResponseBackgroundFullDto = z.infer<typeof ResponseBackgroundFullSchema>;
-export type ResponseUpdateBackgroundDto = z.infer<typeof ResponseUpdateBackgroundSchema>;
-export type ResponseBackgroundPlayerDto = z.infer<typeof ResponseBackgroundPlayerSchema>;
+type ResponseBackgroundPlayerDto = z.infer<typeof ResponseBackgroundPlayerSchema>;
 export type ResponseBackgroundDto = z.infer<typeof ResponseBackgroundSchema>;
 export type ResponseBackgroundListDto = z.infer<typeof ResponseBackgroundListSchema>;
-export type ResponseBackgroundListItemFullDto = z.infer<typeof ResponseBackgroundListItemFullSchema>;
-export type ResponseBackgroundListItemPlayerDto = z.infer<typeof ResponseBackgroundListItemPlayerSchema>;
+type ResponseBackgroundListItemFullDto = z.infer<typeof ResponseBackgroundListItemFullSchema>;
+type ResponseBackgroundListItemPlayerDto = z.infer<typeof ResponseBackgroundListItemPlayerSchema>;
 export type ResponseBackgroundValidationDto = z.infer<typeof ResponseBackgroundValidationSchema>;
 export type ResponseBackgroundResolutionDto = z.infer<typeof ResponseBackgroundResolutionSchema>;
 export type ResponseBackgroundFeatOptionsDto = z.infer<typeof ResponseBackgroundFeatOptionsSchema>;

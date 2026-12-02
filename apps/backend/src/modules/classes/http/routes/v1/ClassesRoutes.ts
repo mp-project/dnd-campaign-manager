@@ -39,7 +39,7 @@ import type { UpdateClassController } from "#src/modules/classes/http/controller
 import type { ValidateClassController } from "#src/modules/classes/http/controller/ValidateClassController";
 import { CLASSES_PERMISSIONS } from "#src/modules/classes/permissions/ClassesPermissions";
 
-export type ClassesRouteControllers = {
+type ClassesRouteControllers = {
   listCampaignClassesController: ListCampaignClassesController;
   listClassCatalogController: ListClassCatalogController;
   listSystemClassesController: ListSystemClassesController;

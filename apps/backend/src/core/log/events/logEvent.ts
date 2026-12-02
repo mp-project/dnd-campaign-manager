@@ -9,7 +9,7 @@ import type { LogEventContent, LogEventDefinition, LogEventOutcome } from "#core
 /** Who did it: an account with its role (campaign role in a campaign, else system role), or what ran. */
 export type LogEventActor = { id: string; role?: string } | "system" | "job" | "webhook" | "anonymous";
 
-export type LogEventOptions = {
+type LogEventOptions = {
   outcome?: LogEventOutcome;
   /** The event's id when it has one already (the action's id); else a new one. */
   id?: string;

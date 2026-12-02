@@ -64,6 +64,5 @@ export const SpeciesVariantBaseSchema = z.strictObject({
   featureGrants: SpeciesFeatureGrantsSchema,
 });
 
-export type SpeciesBaseDto = z.infer<typeof SpeciesBaseSchema>;
-export type SpeciesVariantBaseDto = z.infer<typeof SpeciesVariantBaseSchema>;
+type SpeciesBaseDto = z.infer<typeof SpeciesBaseSchema>;
 export type CreatureType = SpeciesBaseDto["creatureType"];

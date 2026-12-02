@@ -7,4 +7,4 @@ type Leaves<T, Prefix extends string = ""> = {
 
 export type MessageKey = Leaves<MessageSchema>;
 
-export type { MessageSchema };
+;

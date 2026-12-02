@@ -33,7 +33,7 @@ import { ListCampaignCatalogController } from "#src/modules/assets/http/controll
 import { ListCatalogController } from "#src/modules/assets/http/controller/ListCatalogController";
 import { ASSETS_PERMISSIONS } from "#src/modules/assets/permissions/AssetsPermissions";
 
-export type AssetsRouteControllers = {
+type AssetsRouteControllers = {
   listCampaignAssetsController: ListCampaignAssetsController;
   lookupCampaignAssetsController: LookupCampaignAssetsController;
   getAssetByIdController: GetAssetByIdController;
@@ -45,7 +45,6 @@ export type AssetsRouteControllers = {
 };
 
 const security = [{ bearerAuth: [] }] as const;
-
 
 const readErrorResponses = {
   401: errorResponseDto,

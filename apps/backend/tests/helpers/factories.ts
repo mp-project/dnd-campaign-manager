@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { CampaignContext, RequestContext } from "#core/http/requestContext";
 import type { SystemRole } from "#core/permissions/roles";
 
-export type UserFactoryInput = {
+type UserFactoryInput = {
   id?: string;
   email?: string;
   displayName?: string;
@@ -11,7 +11,7 @@ export type UserFactoryInput = {
   status?: "ACTIVE" | "LOCKED" | "DISABLED";
 };
 
-export type CampaignFactoryInput = {
+type CampaignFactoryInput = {
   id?: string;
   ownerUserId?: string;
   rulesetId?: string;
@@ -20,7 +20,7 @@ export type CampaignFactoryInput = {
   status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
 };
 
-export type MembershipFactoryInput = {
+type MembershipFactoryInput = {
   id?: string;
   campaignId?: string;
   userId?: string;
@@ -28,7 +28,7 @@ export type MembershipFactoryInput = {
   status?: "PENDING" | "ACTIVE" | "REVOKED";
 };
 
-export type AssetFactoryInput = {
+type AssetFactoryInput = {
   id?: string;
   campaignId?: string;
   assetType?: string;

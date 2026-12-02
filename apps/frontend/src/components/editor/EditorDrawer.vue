@@ -31,7 +31,7 @@ import { useLeaveGuard } from "@/core/ui/leaveGuard";
 import { useOverlay } from "@/core/ui/overlayStack";
 import { useShellStore } from "@/core/ui/shell";
 
-export type EditorSection = { id: string; label: string; mobileLabel?: string; icon?: IconName; description?: string };
+type EditorSection = { id: string; label: string; mobileLabel?: string; icon?: IconName; description?: string };
 
 const active = defineModel<string>();
 const props = withDefaults(

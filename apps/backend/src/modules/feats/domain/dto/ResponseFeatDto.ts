@@ -96,7 +96,7 @@ export const ResponseUpdateFeatSchema = ResponseFeatFullSchema.extend({
  * release flag, no grants or options of assets the player may not see, and hidden prerequisites
  * without their asset.
  */
-export const ResponseFeatPlayerSchema = FeatBaseSchema.pick({
+const ResponseFeatPlayerSchema = FeatBaseSchema.pick({
   id: true,
   assetId: true,
   scope: true,
@@ -124,7 +124,7 @@ const listSummaryShape = {
 };
 
 /** List entry for GMs and editors: everything to sort and pick a feat, but no definition. */
-export const ResponseFeatListItemFullSchema = ResponseFeatFullSchema.pick({
+const ResponseFeatListItemFullSchema = ResponseFeatFullSchema.pick({
   id: true,
   version: true,
   createdAt: true,
@@ -151,7 +151,7 @@ export const ResponseFeatListItemFullSchema = ResponseFeatFullSchema.pick({
   selectable: true,
 }).extend(listSummaryShape);
 
-export const ResponseFeatListItemPlayerSchema = ResponseFeatPlayerSchema.pick({
+const ResponseFeatListItemPlayerSchema = ResponseFeatPlayerSchema.pick({
   id: true,
   view: true,
   assetId: true,
@@ -269,12 +269,11 @@ export const ResponseFeatResolutionSchema = z.strictObject({
 });
 
 export type ResponseFeatFullDto = z.infer<typeof ResponseFeatFullSchema>;
-export type ResponseUpdateFeatDto = z.infer<typeof ResponseUpdateFeatSchema>;
-export type ResponseFeatPlayerDto = z.infer<typeof ResponseFeatPlayerSchema>;
+type ResponseFeatPlayerDto = z.infer<typeof ResponseFeatPlayerSchema>;
 export type ResponseFeatDto = z.infer<typeof ResponseFeatSchema>;
 export type ResponseFeatListDto = z.infer<typeof ResponseFeatListSchema>;
-export type ResponseFeatListItemFullDto = z.infer<typeof ResponseFeatListItemFullSchema>;
-export type ResponseFeatListItemPlayerDto = z.infer<typeof ResponseFeatListItemPlayerSchema>;
+type ResponseFeatListItemFullDto = z.infer<typeof ResponseFeatListItemFullSchema>;
+type ResponseFeatListItemPlayerDto = z.infer<typeof ResponseFeatListItemPlayerSchema>;
 export type ResponseFeatValidationDto = z.infer<typeof ResponseFeatValidationSchema>;
 export type ResponseFeatCategoriesDto = z.infer<typeof ResponseFeatCategoriesSchema>;
 export type ResponseFeatPrerequisitesDto = z.infer<typeof ResponseFeatPrerequisitesSchema>;

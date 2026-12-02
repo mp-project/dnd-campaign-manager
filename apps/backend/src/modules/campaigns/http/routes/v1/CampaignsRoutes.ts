@@ -28,7 +28,7 @@ import { PurgeCampaignController } from "#src/modules/campaigns/http/controller/
 import { AdvanceCampaignTimeController } from "#src/modules/campaigns/http/controller/AdvanceCampaignTimeController";
 import { CorrectCampaignTimeController } from "#src/modules/campaigns/http/controller/CorrectCampaignTimeController";
 
-export type CampaignsRouteControllers = {
+type CampaignsRouteControllers = {
   listCampaignsController: ListCampaignsController;
   getCampaignByIdController: GetCampaignByIdController;
   createCampaignController: CreateCampaignController;

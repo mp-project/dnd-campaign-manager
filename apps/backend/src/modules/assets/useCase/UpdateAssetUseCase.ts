@@ -11,7 +11,7 @@ import {
 import { ASSET_ACTIONS } from "#src/modules/assets/history/TrackedAsset";
 import { AssetsService } from "#src/modules/assets/service/AssetsService";
 
-export type UpdateAssetInput = {
+type UpdateAssetInput = {
   assetId: string;
   command: UpdateAssetMetadataDto;
 };

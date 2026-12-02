@@ -10,7 +10,7 @@ import {
   variantKindOf,
 } from "#src/modules/media/service/MediaService";
 
-export type MediaContent =
+type MediaContent =
   | { redirectUrl: string }
   | { stream: Readable; headers: Record<string, string> };
 

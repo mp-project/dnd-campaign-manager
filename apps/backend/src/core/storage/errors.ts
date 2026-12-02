@@ -1,6 +1,6 @@
 import { AppError } from "#core/error/AppError";
 
-export type StorageErrorCode =
+type StorageErrorCode =
   | "INVALID_KEY"
   | "NOT_FOUND"
   | "UNSUPPORTED_CONTENT_TYPE"

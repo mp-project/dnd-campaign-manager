@@ -8,13 +8,13 @@ import {
 } from "#src/modules/assets/domain/entities/AssetsTable";
 
 /** Where the search term was found, best first. */
-export const SEARCH_MATCHES = ["name", "tag", "summary"] as const;
+const SEARCH_MATCHES = ["name", "tag", "summary"] as const;
 
 /**
  * One hit: enough to show it in a list and open it (`assetType` + `id`); the page loads the rest
  * through its own route, where the rights are decided again.
  */
-export const SearchResultSchema = z.strictObject({
+const SearchResultSchema = z.strictObject({
   id: uuidDto,
   assetType: z.enum(ASSET_TYPES),
   name: z.string(),

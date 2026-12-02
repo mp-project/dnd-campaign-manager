@@ -3,7 +3,7 @@ import { actionNames } from "#core/log/events/index";
 import { defineTrackedEntity, field } from "#core/history/defineTrackedEntity";
 import { users } from "#src/modules/users/domain/entities/UsersTable";
 
-export const USER_ENTITY_TYPE = "user";
+const USER_ENTITY_TYPE = "user";
 
 export const USER_ACTIONS = actionNames(ACTION_EVENTS.user);
 

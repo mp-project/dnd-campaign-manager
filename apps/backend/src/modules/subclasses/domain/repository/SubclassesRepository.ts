@@ -24,7 +24,7 @@ export type SubclassRecord = SubclassWithAsset & { rulesetIds: readonly string[]
 
 export type SubclassPage = { items: SubclassWithAsset[]; hasMore: boolean };
 
-export type SubclassListFilter = {
+type SubclassListFilter = {
   limit: number;
   cursor?: string | undefined;
   classId?: string | undefined;

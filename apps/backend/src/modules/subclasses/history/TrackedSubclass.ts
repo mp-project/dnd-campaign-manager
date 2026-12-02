@@ -18,7 +18,7 @@ import {
 } from "#src/modules/subclasses/domain/entities/SubclassesTable";
 import type { SubclassRow } from "#src/modules/subclasses/domain/repository/SubclassesRepository";
 
-export const SUBCLASS_ENTITY_TYPE = "subclass";
+const SUBCLASS_ENTITY_TYPE = "subclass";
 
 export const SUBCLASS_ACTIONS = actionNames(ACTION_EVENTS.subclass);
 

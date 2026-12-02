@@ -61,7 +61,7 @@ const proficiencyValueDto = z.string().trim().min(1).max(100);
  * optionally the feature of another background the campaign may use instead of this one's. Only
  * for backgrounds with `customizationMode: RULESET_CUSTOMIZABLE`.
  */
-export const BackgroundCustomizationSchema = z.strictObject({
+const BackgroundCustomizationSchema = z.strictObject({
   skills: z.array(proficiencyValueDto).max(2),
   toolsAndLanguages: z
     .array(z.strictObject({ type: z.enum(["TOOL", "LANGUAGE"]), value: proficiencyValueDto }))
@@ -70,7 +70,7 @@ export const BackgroundCustomizationSchema = z.strictObject({
   featureBackgroundAssetId: uuidDto.nullable().default(null),
 });
 
-export const PromptSelectionSchema = z
+const PromptSelectionSchema = z
   .strictObject({
     tableKey: featureKeyDto,
     /** A rolled result of the table's die. */
@@ -138,7 +138,5 @@ export const BackgroundFeatOptionsSchema = ResolveBackgroundSchema.pick({ existi
 export type RequestCampaignBackgroundsQueryDto = z.infer<typeof RequestCampaignBackgroundsQuerySchema>;
 export type RequestBackgroundCatalogQueryDto = z.infer<typeof RequestBackgroundCatalogQuerySchema>;
 export type RequestSystemBackgroundsQueryDto = z.infer<typeof RequestSystemBackgroundsQuerySchema>;
-export type BackgroundCustomizationDto = z.infer<typeof BackgroundCustomizationSchema>;
-export type PromptSelectionDto = z.infer<typeof PromptSelectionSchema>;
 export type ResolveBackgroundDto = z.infer<typeof ResolveBackgroundSchema>;
 export type BackgroundFeatOptionsDto = z.infer<typeof BackgroundFeatOptionsSchema>;

@@ -16,7 +16,7 @@ export type AssetMediaRow = typeof assetMedia.$inferSelect;
 export type MediaUploadRow = typeof mediaUploads.$inferSelect;
 export type MediaVariantRow = typeof mediaVariants.$inferSelect;
 export type CampaignOwner = { ownerUserId: string };
-export type AssetMediaWithFile = { assignment: AssetMediaRow; file: MediaFileRow };
+type AssetMediaWithFile = { assignment: AssetMediaRow; file: MediaFileRow };
 
 export type MediaFilePage = {
   items: MediaFileRow[];

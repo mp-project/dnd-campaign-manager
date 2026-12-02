@@ -70,7 +70,7 @@ const ASSET_FIELDS = [
 const MAX_SUPERSEDE_CHAIN = 200;
 
 /** See `FeaturesService.inspectFeatures`. */
-export type FeatureInspection =
+type FeatureInspection =
   | {
       valid: true;
       parameters: FeatureGraph["parameters"];

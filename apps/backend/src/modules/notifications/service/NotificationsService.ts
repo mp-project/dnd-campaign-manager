@@ -29,13 +29,13 @@ const PREFERENCE_OF_KIND: Record<NotificationKind, NotificationPreferenceKind> =
 /** Where a push message leads: the letters of the account. */
 const INBOX_PATH = "/konto/postfach";
 
-export type DeliverNotificationInput = CreateNotificationInput & {
+type DeliverNotificationInput = CreateNotificationInput & {
   /** Title and text of the push message in the recipient's language; without it no push. */
   push?: (locale: MessageLocale) => { title: string; body: string };
 };
 
 /** What happened to a letter, by the log event of its type (`letter.read` …). */
-export type LetterChange = keyof typeof LOG_EVENTS.letter;
+type LetterChange = keyof typeof LOG_EVENTS.letter;
 
 export class NotificationsService {
   constructor(

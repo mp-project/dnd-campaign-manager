@@ -22,7 +22,7 @@ export const ContentShareBaseSchema = z.strictObject({
   expiresAt: isoDateTimeDto.nullable(),
 });
 
-export type ContentShareBaseDto = z.infer<typeof ContentShareBaseSchema>;
+type ContentShareBaseDto = z.infer<typeof ContentShareBaseSchema>;
 
 type AudienceInput = {
   audience?: ContentShareBaseDto["audience"] | undefined;

@@ -45,7 +45,7 @@ import type { UpdateBackgroundController } from "#src/modules/backgrounds/http/c
 import type { ValidateBackgroundController } from "#src/modules/backgrounds/http/controller/ValidateBackgroundController";
 import { BACKGROUNDS_PERMISSIONS } from "#src/modules/backgrounds/permissions/BackgroundsPermissions";
 
-export type BackgroundsRouteControllers = {
+type BackgroundsRouteControllers = {
   listCampaignBackgroundsController: ListCampaignBackgroundsController;
   listBackgroundCatalogController: ListBackgroundCatalogController;
   listSystemBackgroundsController: ListSystemBackgroundsController;

@@ -44,4 +44,3 @@ export const UpdateSubclassSchema = SubclassBaseSchema.pick({
 export const SubclassLifecycleCommandSchema = expectedAssetVersionDto;
 
 export type UpdateSubclassDto = z.infer<typeof UpdateSubclassSchema>;
-export type SubclassLifecycleCommandDto = z.infer<typeof SubclassLifecycleCommandSchema>;

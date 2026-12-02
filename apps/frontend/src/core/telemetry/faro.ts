@@ -35,7 +35,7 @@ export function remoteLogLevel(value: string | undefined): LogLevel {
   return LEVEL_ORDER.includes(value as LogLevel) ? (value as LogLevel) : "info";
 }
 
-export function faroUrl(): string {
+function faroUrl(): string {
   return import.meta.env.VITE_FARO_URL?.trim() ?? "";
 }
 

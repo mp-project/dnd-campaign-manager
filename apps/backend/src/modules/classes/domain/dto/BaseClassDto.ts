@@ -48,5 +48,5 @@ export const ClassBaseSchema = z
   })
   .extend(ClassDefinitionSchema.shape);
 
-export type ClassBaseDto = z.infer<typeof ClassBaseSchema>;
+type ClassBaseDto = z.infer<typeof ClassBaseSchema>;
 export type ClassHitDie = ClassBaseDto["hitDie"];

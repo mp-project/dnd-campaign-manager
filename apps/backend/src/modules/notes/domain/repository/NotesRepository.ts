@@ -36,7 +36,7 @@ export type NoteListFilter = {
 };
 
 /** Pinned notes first, then by `sortOrder` (at most 1 000 000), as one number for the cursor. */
-export const UNPINNED_OFFSET = 2_000_000;
+const UNPINNED_OFFSET = 2_000_000;
 const LIST_POSITION = sql<number>`(case when ${notes.pinned} then ${notes.sortOrder} else ${notes.sortOrder} + ${sql.raw(String(UNPINNED_OFFSET))} end)`;
 
 /** Where a note stands in the lists; the cursor's sort value. */

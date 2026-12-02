@@ -8,7 +8,7 @@ import { ASSET_LINK_ACTIONS } from "#src/modules/asset-links/history/TrackedAsse
 import { AssetLinksService } from "#src/modules/asset-links/service/AssetLinksService";
 import type { AssetsService } from "#src/modules/assets/index";
 
-export type DeleteAssetLinkInput = {
+type DeleteAssetLinkInput = {
   campaignId: string;
   assetId: string;
   linkId: string;

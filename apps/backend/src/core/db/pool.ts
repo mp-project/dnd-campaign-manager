@@ -11,7 +11,7 @@ import { warnFallback } from "#core/log/warnFallback";
 
 export { assertSafeTestDatabaseUrl };
 
-export const DRIZZLE_MIGRATIONS_TABLE = "__drizzle_migrations";
+const DRIZZLE_MIGRATIONS_TABLE = "__drizzle_migrations";
 const backendRootDir = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../../..",

@@ -125,9 +125,6 @@ export const itemOwnerTypeEnum = pgEnum("item_owner_type", ITEM_OWNER_TYPES);
 export const itemConditionEnum = pgEnum("item_condition", ITEM_CONDITIONS);
 export const itemKnowledgeLevelEnum = pgEnum("item_knowledge_level", ITEM_KNOWLEDGE_LEVELS);
 
-/** Parts of the definition stored as one jsonb value each and validated by the DTOs. */
-export const ITEM_DEFINITION_PARTS = ["weaponProperties", "effects", "featureGrants", "spells"] as const;
-
 const max = (value: number) => sql.raw(String(value));
 
 /**

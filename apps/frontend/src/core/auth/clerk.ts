@@ -32,7 +32,7 @@ const sessionListeners = new Set<SessionListener>();
 /** The browser's Clerk session once Clerk loaded; null before or without one. */
 let currentSession: string | null = null;
 
-export function clerkPublishableKey(): string | undefined {
+function clerkPublishableKey(): string | undefined {
   return import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || undefined;
 }
 

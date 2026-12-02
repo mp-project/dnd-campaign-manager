@@ -5,7 +5,7 @@ import { AssetEditableStatusSchema } from "#src/modules/assets/index";
 import { BackgroundBaseSchema } from "#src/modules/backgrounds/domain/dto/BaseBackgroundDto";
 
 /** `expectedAssetVersion` is the version of the asset, which holds name, summary, status and rulesets. */
-export const expectedAssetVersionDto = z.strictObject({
+const expectedAssetVersionDto = z.strictObject({
   expectedAssetVersion: z.coerce.number().int().positive(),
 });
 
@@ -52,4 +52,3 @@ export const UpdateBackgroundSchema = BackgroundBaseSchema.pick({
 export const BackgroundLifecycleCommandSchema = expectedAssetVersionDto;
 
 export type UpdateBackgroundDto = z.infer<typeof UpdateBackgroundSchema>;
-export type BackgroundLifecycleCommandDto = z.infer<typeof BackgroundLifecycleCommandSchema>;

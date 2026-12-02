@@ -6,7 +6,7 @@ export type Toast = { id: number; message: string; tone: ToastTone; action?: Toa
 
 /** How long a toast stays: longer with an action (time to reach "Rückgängig"). */
 export const TOAST_DURATION_MS = 5000;
-export const TOAST_ACTION_DURATION_MS = 8000;
+const TOAST_ACTION_DURATION_MS = 8000;
 /** At most this many at once; the oldest goes first. */
 const MAX_TOASTS = 3;
 

@@ -5,7 +5,7 @@ import { actionEventOf, logEvent, type LogEventActor } from "#core/log/events/in
 import { contextLogger, currentLogContext } from "#core/log/logContext";
 
 /** What a committed action hands to its log line. */
-export type ActionLogEntry = {
+type ActionLogEntry = {
   action: string;
   actionId: string;
   actorId: string | null;

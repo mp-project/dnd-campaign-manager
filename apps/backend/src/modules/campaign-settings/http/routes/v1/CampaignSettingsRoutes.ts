@@ -11,7 +11,7 @@ import type { UpdatePlayerRightsController } from "#src/modules/campaign-setting
 import type { UpdateTableRulesController } from "#src/modules/campaign-settings/http/controller/UpdateTableRulesController";
 import { CAMPAIGN_SETTINGS_PERMISSIONS } from "#src/modules/campaign-settings/permissions/CampaignSettingsPermissions";
 
-export type CampaignSettingsRouteControllers = {
+type CampaignSettingsRouteControllers = {
   getCampaignSettingsController: GetCampaignSettingsController;
   updateTableRulesController: UpdateTableRulesController;
   updatePlayerRightsController: UpdatePlayerRightsController;

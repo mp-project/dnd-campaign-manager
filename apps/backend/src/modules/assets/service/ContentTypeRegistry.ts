@@ -19,7 +19,7 @@ export type AssetVisibilityProvider = {
   visibleIds(input: VisibilityInput): SQL;
 };
 
-export type VisibilityInput = { campaignId: string; actorId: string };
+type VisibilityInput = { campaignId: string; actorId: string };
 
 /**
  * Lets other modules forbid archiving, for example while an asset is still in use. Runs at the end
@@ -67,7 +67,7 @@ export type ContentProperty = {
 };
 
 /** How a module shows its content to players: for shares and previews. */
-export type ContentPlayerView = {
+type ContentPlayerView = {
   /** Player response of the module; use `z.object` to drop extra fields, `z.strictObject` to fail. */
   schema: ZodType;
   load(
@@ -92,7 +92,7 @@ export type ContentEditRoutes = (
  * its campaign. `STORY` (locations, NPCs …): revealed through content shares, so it needs a
  * player view; `assertShareable` may refuse single assets.
  */
-export type ContentKind =
+type ContentKind =
   | { kind: "RULE"; playerView?: ContentPlayerView }
   | {
       kind: "STORY";
@@ -106,7 +106,7 @@ export type ContentKind =
  * archive it (game master and editors too, unless it is private to its author), and the content
  * says itself who reads it, so it is never shared or released.
  */
-export type ContentPrivacy = {
+type ContentPrivacy = {
   /**
    * Asset ids of the type a player reads in the campaign: own content and what its visibility
    * opens. A select of `id`, run as part of the viewer's one access query.

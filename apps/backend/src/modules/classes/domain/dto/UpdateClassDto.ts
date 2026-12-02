@@ -57,4 +57,3 @@ export const UpdateClassSchema = ClassBaseSchema.pick({
 export const ClassLifecycleCommandSchema = expectedAssetVersionDto;
 
 export type UpdateClassDto = z.infer<typeof UpdateClassSchema>;
-export type ClassLifecycleCommandDto = z.infer<typeof ClassLifecycleCommandSchema>;

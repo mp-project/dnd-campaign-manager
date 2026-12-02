@@ -12,12 +12,12 @@ import { SPELL_LIST_MAX_ENTRIES } from "#src/modules/spells/domain/entities/Spel
  * scaling not below the spell level …) are checked by `validateSpellDefinition`.
  */
 
-export const REQUIREMENT_TYPES = ["FOCUS", "FREE_HAND", "SPECIAL"] as const;
-export const CURRENCY_CODES = ["CP", "SP", "EP", "GP", "PP"] as const;
-export const TARGET_TYPES = ["SELF", "CREATURE", "OBJECT", "POINT", "AREA"] as const;
-export const AREA_SHAPES = ["CONE", "CUBE", "CYLINDER", "EMANATION", "LINE", "SPHERE"] as const;
-export const AREA_UNITS = ["FEET", "METERS"] as const;
-export const SPELL_CHOICE_TYPES = ["OPTION", "DAMAGE_TYPE", "ASSET", "OTHER"] as const;
+const REQUIREMENT_TYPES = ["FOCUS", "FREE_HAND", "SPECIAL"] as const;
+const CURRENCY_CODES = ["CP", "SP", "EP", "GP", "PP"] as const;
+const TARGET_TYPES = ["SELF", "CREATURE", "OBJECT", "POINT", "AREA"] as const;
+const AREA_SHAPES = ["CONE", "CUBE", "CYLINDER", "EMANATION", "LINE", "SPHERE"] as const;
+const AREA_UNITS = ["FEET", "METERS"] as const;
+const SPELL_CHOICE_TYPES = ["OPTION", "DAMAGE_TYPE", "ASSET", "OTHER"] as const;
 export const SPELL_SCALE_BY = ["CHARACTER_LEVEL", "SLOT_LEVEL"] as const;
 export const SPELL_SCALING_VALUE_TYPES = ["INTEGER", "DECIMAL", "DIE", "DISTANCE", "TEXT"] as const;
 export const EFFECT_RESOLUTIONS = [
@@ -29,12 +29,10 @@ export const EFFECT_RESOLUTIONS = [
 export const SAVE_OUTCOMES = ["NO_EFFECT", "HALF", "PARTIAL"] as const;
 
 /** Maximum entries per part; together with the expression limits this bounds a definition. */
-export const SPELL_PART_MAX_ITEMS = 50;
-export const SPELL_SECTION_CONTENT_MAX_LENGTH = 20_000;
+const SPELL_PART_MAX_ITEMS = 50;
+const SPELL_SECTION_CONTENT_MAX_LENGTH = 20_000;
 /** Character levels for `CHARACTER_LEVEL` scaling. */
 export const SPELL_MAX_CHARACTER_LEVEL = 20;
-
-export type SpellScalingValueType = (typeof SPELL_SCALING_VALUE_TYPES)[number];
 
 const labelDto = z.string().trim().min(1).max(160);
 const displayOrderDto = z.number().int().min(0).max(1_000);
@@ -43,7 +41,7 @@ const detailDto = z.string().trim().min(1).max(500);
 const uniqueBy = <T>(items: readonly T[], keyOf: (item: T) => string) =>
   new Set(items.map(keyOf)).size === items.length;
 
-export const SpellSectionSchema = z.strictObject({
+const SpellSectionSchema = z.strictObject({
   key: featureKeyDto,
   title: labelDto,
   /** Markdown, rendered safely into `contentHtml` of the response. */
@@ -82,7 +80,7 @@ export const SpellMaterialSchema = z
   });
 
 /** Requirements besides the V/S/M components, such as a free hand or a specific focus. */
-export const SpellRequirementSchema = z
+const SpellRequirementSchema = z
   .strictObject({
     type: z.enum(REQUIREMENT_TYPES),
     details: detailDto.nullable().default(null),
@@ -149,7 +147,7 @@ export const SpellTargetSchema = z
     }
   });
 
-export const SpellChoiceOptionSchema = z.strictObject({
+const SpellChoiceOptionSchema = z.strictObject({
   code: featureKeyDto,
   label: labelDto,
   linkedAssetId: uuidDto.nullable().default(null),
@@ -176,7 +174,7 @@ const spellChoiceShape = {
  */
 export const SpellChoiceViewSchema = z.strictObject(spellChoiceShape);
 
-export const SpellChoiceSchema = z.strictObject(spellChoiceShape).superRefine((choice, ctx) => {
+const SpellChoiceSchema = z.strictObject(spellChoiceShape).superRefine((choice, ctx) => {
   if (choice.minimumSelections > choice.maximumSelections) {
     ctx.addIssue({ code: "custom", path: ["minimumSelections"], message: "The minimum cannot exceed the maximum" });
   }
@@ -198,7 +196,7 @@ export const SpellChoiceSchema = z.strictObject(spellChoiceShape).superRefine((c
   }
 });
 
-export const SpellScalingValueSchema = z.strictObject({
+const SpellScalingValueSchema = z.strictObject({
   /** Character level or slot level from which the value applies. */
   minimumLevel: z.number().int().min(1).max(SPELL_MAX_CHARACTER_LEVEL),
   value: jsonValueDto,
@@ -290,10 +288,6 @@ export const SpellListEntriesSchema = z
   .max(SPELL_LIST_MAX_ENTRIES)
   .refine((ids) => uniqueBy(ids, (id) => id), { message: "Spells must be unique" });
 
-export type SpellSection = z.infer<typeof SpellSectionSchema>;
-export type SpellMaterial = z.infer<typeof SpellMaterialSchema>;
-export type SpellRequirement = z.infer<typeof SpellRequirementSchema>;
-export type SpellTarget = z.infer<typeof SpellTargetSchema>;
 export type SpellChoice = z.infer<typeof SpellChoiceSchema>;
 export type SpellScalingTrack = z.infer<typeof SpellScalingTrackSchema>;
 export type SpellEffect = z.infer<typeof SpellEffectSchema>;

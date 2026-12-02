@@ -38,7 +38,7 @@ import type { UpdateFeatureController } from "#src/modules/features/http/control
 import type { ValidateFeatureController } from "#src/modules/features/http/controller/ValidateFeatureController";
 import { FEATURES_PERMISSIONS } from "#src/modules/features/permissions/FeaturesPermissions";
 
-export type FeaturesRouteControllers = {
+type FeaturesRouteControllers = {
   listCampaignFeaturesController: ListCampaignFeaturesController;
   listFeatureCatalogController: ListFeatureCatalogController;
   listSystemFeaturesController: ListSystemFeaturesController;

@@ -14,7 +14,7 @@ import type { MediaFileRow } from "#src/modules/media/domain/repository/MediaRep
 import { ASSET_MEDIA_ACTIONS } from "#src/modules/media/history/TrackedAssetMedia";
 import { MediaService } from "#src/modules/media/service/MediaService";
 
-export type UpdateAssetMediaInput = {
+type UpdateAssetMediaInput = {
   campaignId: string;
   assetId: string;
   assignmentId: string;

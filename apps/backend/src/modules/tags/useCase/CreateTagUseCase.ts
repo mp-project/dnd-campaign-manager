@@ -13,7 +13,7 @@ import {
 import { TAG_ACTIONS } from "#src/modules/tags/history/TrackedTag";
 import { TagsService } from "#src/modules/tags/service/TagsService";
 
-export type CreateTagInput = { campaignId: string; command: CreateTagDto };
+type CreateTagInput = { campaignId: string; command: CreateTagDto };
 
 export class CreateTagUseCase extends MutationUseCase<CreateTagInput, ResponseTagFullDto> {
   protected readonly action = TAG_ACTIONS.create;

@@ -7,7 +7,7 @@ import {
 import type { ItemsService } from "#src/modules/items/service/ItemsService";
 import type { ItemReader, ItemReadMode } from "#src/modules/items/useCase/ItemReader";
 
-export type GetItemInput = { campaignId?: string | undefined; itemId: string };
+type GetItemInput = { campaignId?: string | undefined; itemId: string };
 
 /** The whole item; the view depends on who reads it, see `ItemReader`. */
 export class GetItemUseCase {

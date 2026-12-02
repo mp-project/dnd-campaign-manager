@@ -10,7 +10,7 @@ import { AssetMediaBaseSchema } from "#src/modules/media/domain/dto/BaseMediaDto
 import { assetMedia } from "#src/modules/media/domain/entities/MediaTable";
 import type { AssetMediaRow } from "#src/modules/media/domain/repository/MediaRepository";
 
-export const ASSET_MEDIA_ENTITY_TYPE = "assetMedia";
+const ASSET_MEDIA_ENTITY_TYPE = "assetMedia";
 
 export const ASSET_MEDIA_ACTIONS = actionNames(ACTION_EVENTS.assetMedia);
 

@@ -1,7 +1,7 @@
 const MIB = 1024 * 1024;
 const GIB = 1024 * MIB;
 
-export type MediaCategory = "image" | "document" | "audio" | "video" | "text";
+type MediaCategory = "image" | "document" | "audio" | "video" | "text";
 
 export type MediaLimits = {
   /** Largest single file per category. */
@@ -25,7 +25,7 @@ export type MediaLimitsProvider = {
   findOverrides(campaignId: string): Promise<MediaLimitOverrides | null>;
 };
 
-export const MEDIA_DEFAULT_LIMITS: MediaLimits = {
+const MEDIA_DEFAULT_LIMITS: MediaLimits = {
   maxFileBytes: {
     image: 50 * MIB,
     document: 50 * MIB,

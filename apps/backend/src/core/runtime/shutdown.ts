@@ -6,7 +6,7 @@ import { reportError } from "#core/log/reportError";
 import { LOG_EVENTS } from "#core/log/catalog/index";
 import { shutdownTelemetry } from "#core/telemetry/lifecycle";
 
-export type ShutdownReason = "SIGINT" | "SIGTERM" | "STARTUP_FAILURE" | "FATAL";
+type ShutdownReason = "SIGINT" | "SIGTERM" | "STARTUP_FAILURE" | "FATAL";
 
 type ShutdownStep = { name: string; run: () => Promise<void> | void };
 

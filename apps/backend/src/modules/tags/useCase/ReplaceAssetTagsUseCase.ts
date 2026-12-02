@@ -13,7 +13,7 @@ import type { ReplaceAssetTagsDto } from "#src/modules/tags/domain/dto/UpdateTag
 import { ASSET_TAGS_ACTION } from "#src/modules/tags/history/TrackedTag";
 import { TagsService } from "#src/modules/tags/service/TagsService";
 
-export type ReplaceAssetTagsInput = {
+type ReplaceAssetTagsInput = {
   campaignId: string;
   assetId: string;
   command: ReplaceAssetTagsDto;

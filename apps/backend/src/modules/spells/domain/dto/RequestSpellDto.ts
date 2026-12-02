@@ -8,7 +8,7 @@ import { SpellBaseSchema } from "#src/modules/spells/domain/dto/BaseSpellDto";
 import { SPELL_MAX_CHARACTER_LEVEL } from "#src/modules/spells/domain/dto/SpellDefinitionDto";
 import { SPELL_MAX_LEVEL } from "#src/modules/spells/domain/entities/SpellsTable";
 
-export const SPELL_COMPONENTS = ["VERBAL", "SOMATIC", "MATERIAL"] as const;
+const SPELL_COMPONENTS = ["VERBAL", "SOMATIC", "MATERIAL"] as const;
 
 export const RequestCampaignParamsSchema = z.strictObject({
   campaignId: uuidDto,

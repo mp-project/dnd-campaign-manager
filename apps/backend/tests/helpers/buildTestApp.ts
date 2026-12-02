@@ -17,7 +17,7 @@ export type TestActor = {
   systemRole: SystemRole;
 };
 
-export type BuildTestAppOptions = {
+type BuildTestAppOptions = {
   env?: Partial<AppEnv>;
   modules?: readonly AppModule[];
   readyProbe?: () => Promise<{ database: boolean; migrations: boolean }>;
@@ -34,7 +34,7 @@ export type BuildTestAppOptions = {
   redis?: Redis;
 };
 
-export type TestInjectRequest = InjectOptions;
+type TestInjectRequest = InjectOptions;
 
 /** How to reset each open app built in this test file; an app leaves the set when it closes. */
 const openTestApps = new Set<() => void>();

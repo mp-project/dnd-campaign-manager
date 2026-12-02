@@ -13,7 +13,7 @@ import type { CampaignsService } from "#src/modules/campaigns/service/CampaignsS
 import type { UsersModuleDependencies } from "#src/modules/users/index";
 import type { CampaignAccessFacts } from "#core/app/container";
 
-export type CreateCampaignMembershipInput = {
+type CreateCampaignMembershipInput = {
   campaignId: string;
   userId: string;
   role: CampaignMembershipRow["role"];

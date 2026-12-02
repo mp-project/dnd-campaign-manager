@@ -11,7 +11,7 @@ import type { UpdateRulesetDto } from "#src/modules/ruleset/domain/dto/UpdateRul
 import { RULESET_ACTIONS, trackedRuleset } from "#src/modules/ruleset/history/TrackedRuleset";
 import { RulesetService } from "#src/modules/ruleset/service/RulesetService";
 
-export type UpdateRulesetInput = {
+type UpdateRulesetInput = {
   rulesetId: string;
   command: UpdateRulesetDto;
 };

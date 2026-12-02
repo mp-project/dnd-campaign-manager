@@ -45,5 +45,3 @@ export function createTrackedCampaignSettings(deps: {
     },
   });
 }
-
-export type TrackedCampaignSettings = ReturnType<typeof createTrackedCampaignSettings>;

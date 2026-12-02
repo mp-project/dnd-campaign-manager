@@ -25,7 +25,7 @@ export type PublicNavLink = NavLink & { active: boolean };
 type Translate = (key: MessageKey) => string;
 type PublicItem = Extract<NavItem, { area: "public" }>;
 
-export function publicLinks(items: readonly NavItem[], t: Translate, locale: Locale, current: string | undefined): PublicNavLink[] {
+function publicLinks(items: readonly NavItem[], t: Translate, locale: Locale, current: string | undefined): PublicNavLink[] {
   return items
     .filter((item): item is PublicItem => item.area === "public")
     .sort((a, b) => a.order - b.order)

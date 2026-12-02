@@ -23,7 +23,7 @@ import { ListRulesetsController } from "#src/modules/ruleset/http/controller/Lis
 import { UpdateRulesetController } from "#src/modules/ruleset/http/controller/UpdateRulesetController";
 import { ValidateRulesetController } from "#src/modules/ruleset/http/controller/ValidateRulesetController";
 
-export type RulesetRouteControllers = {
+type RulesetRouteControllers = {
   listRulesetsController: ListRulesetsController;
   getRulesetByIdController: GetRulesetByIdController;
   createRulesetController: CreateRulesetController;

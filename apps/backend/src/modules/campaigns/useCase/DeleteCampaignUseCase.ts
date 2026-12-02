@@ -6,7 +6,7 @@ import type { RequestContext } from "#core/http/requestContext";
 import { CAMPAIGN_ACTIONS } from "#src/modules/campaigns/history/TrackedCampaign";
 import { CampaignsService } from "#src/modules/campaigns/service/CampaignsService";
 
-export type DeleteCampaignInput = { campaignId: string };
+type DeleteCampaignInput = { campaignId: string };
 
 /**
  * Archives the campaign: it leaves the lists and is read-only until restored; its status (the

@@ -12,7 +12,7 @@ import { SPECIES_ACTIONS } from "#src/modules/species/history/TrackedSpecies";
 import type { SpeciesService } from "#src/modules/species/service/SpeciesService";
 import type { SpeciesVariantsService } from "#src/modules/species/service/SpeciesVariantsService";
 
-export type DeleteSpeciesVariantInput = {
+type DeleteSpeciesVariantInput = {
   campaignId: string | null;
   speciesId: string;
   variantId: string;

@@ -25,7 +25,7 @@ export type SpellListPage = { items: SpellListWithAsset[]; hasMore: boolean };
 /** Spells of one list in a campaign: the list's own entries and the spells that name it. */
 export type SpellListMembership = { listAssetId: string; entryIds: readonly string[] };
 
-export type SpellListFilter = {
+type SpellListFilter = {
   limit: number;
   cursor?: string | undefined;
   level?: number | undefined;
@@ -92,7 +92,6 @@ export class SpellsRepository {
   async lockSystemCode(db: AppDatabase, code: string): Promise<void> {
     await lockForKey(db, `spells.code:${code}`);
   }
-
 
   async listPage(db: AppDatabase, filter: SpellListFilter): Promise<SpellPage> {
     const componentColumn = {
@@ -245,7 +244,6 @@ export class SpellListsRepository {
   async lockSystemCode(db: AppDatabase, code: string): Promise<void> {
     await lockForKey(db, `spell-lists.code:${code}`);
   }
-
 
   /** Lists that hold the spell as one of their own entries. */
   async listContaining(db: AppDatabase, spellAssetId: string): Promise<SpellListWithAsset[]> {

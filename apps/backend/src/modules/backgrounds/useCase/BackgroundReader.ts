@@ -14,7 +14,7 @@ import type { BackgroundsService } from "#src/modules/backgrounds/service/Backgr
 
 export type BackgroundReadMode = ContentReadMode;
 
-export type ReadableBackground = {
+type ReadableBackground = {
   found: BackgroundWithAsset;
   view: ContentView;
   /** Null outside a campaign. */

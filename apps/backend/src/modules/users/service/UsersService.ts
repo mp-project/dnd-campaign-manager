@@ -27,7 +27,7 @@ import {
   messageAudienceOf,
 } from "#core/email/locale";
 
-export type MessageRecipient = {
+type MessageRecipient = {
   userId: string;
   email: string;
   emailVerified: boolean;

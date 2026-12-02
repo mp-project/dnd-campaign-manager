@@ -32,6 +32,7 @@ jobs:
               - package-lock.json
               - tsconfig.json
               - eslint.config.js
+              - knip.json
               - .github/workflows/ci.yml
               - .github/actions/**
             backend:
@@ -78,6 +79,11 @@ jobs:
           restore-keys: tsc-backend-${{ runner.os }}-
       - run: npx eslint apps/backend
       - run: npm run typecheck --workspace @dnd/backend
+      # Unused code with tsr (tsconfig.tsr.json), unused or unlisted dependencies with knip.
+      - name: No unused code or dependencies
+        run: |
+          npm run lint:unused --workspace @dnd/backend
+          npx knip --workspace @dnd/backend
       - run: npm run test:unit --workspace @dnd/backend
       - run: npm run build --workspace @dnd/backend
 
@@ -173,6 +179,8 @@ jobs:
           npm run typecheck --workspace @dnd/test-utils
       - name: Messages complete in every language
         run: npm run i18n:check --workspace @dnd/frontend
+      - name: No unused files, exports or dependencies
+        run: npx knip --workspace . --workspace @dnd/frontend --workspace "./packages/*"
       - run: npm run test:unit --workspace @dnd/contracts
       - run: npm run test:unit --workspace @dnd/frontend
       # The frontend build prerenders the public pages in Chromium. The browser is cached per

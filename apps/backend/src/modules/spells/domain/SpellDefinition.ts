@@ -17,7 +17,7 @@ import { SPELL_MAX_LEVEL } from "#src/modules/spells/domain/entities/SpellsTable
 export type DefinitionIssue = { path: (string | number)[]; message: string };
 
 /** The fields of a spell the rules look at besides its definition parts. */
-export type SpellCore = {
+type SpellCore = {
   level: number;
   description: string | null;
   isRitual: boolean;
@@ -34,10 +34,10 @@ export type SpellCore = {
   componentMaterial: boolean;
 };
 
-export type SpellState = SpellCore & SpellDefinition;
+type SpellState = SpellCore & SpellDefinition;
 
 /** Values a resolution may provide; missing ones make results unknown, not invalid. */
-export const SPELL_CONTEXT_VALUE_KEYS: readonly string[] = [
+const SPELL_CONTEXT_VALUE_KEYS: readonly string[] = [
   "level.character",
   "level.spell",
   "caster.modifier",
@@ -47,7 +47,7 @@ export const SPELL_CONTEXT_VALUE_KEYS: readonly string[] = [
 ];
 
 /** Only spells cast with a slot know these; cantrips don't use slots. */
-export const SLOT_VALUE_KEYS: readonly string[] = ["slot.level", "slot.above"];
+const SLOT_VALUE_KEYS: readonly string[] = ["slot.level", "slot.above"];
 
 const NUMERIC_SCALING_TYPES = new Set(["INTEGER", "DECIMAL", "DISTANCE"]);
 

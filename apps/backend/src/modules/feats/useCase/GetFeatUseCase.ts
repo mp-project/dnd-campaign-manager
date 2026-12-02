@@ -7,7 +7,7 @@ import {
 import type { FeatsService } from "#src/modules/feats/service/FeatsService";
 import type { FeatReader, FeatReadMode } from "#src/modules/feats/useCase/FeatReader";
 
-export type GetFeatInput = { campaignId?: string | undefined; featId: string };
+type GetFeatInput = { campaignId?: string | undefined; featId: string };
 
 /** The whole feat; the view depends on who reads it, see `FeatReader`. */
 export class GetFeatUseCase {

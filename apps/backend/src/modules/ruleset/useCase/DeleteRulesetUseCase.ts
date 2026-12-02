@@ -5,7 +5,7 @@ import type { RequestContext } from "#core/http/requestContext";
 import { RULESET_ACTIONS, trackedRuleset } from "#src/modules/ruleset/history/TrackedRuleset";
 import { RulesetService } from "#src/modules/ruleset/service/RulesetService";
 
-export type DeleteRulesetInput = {
+type DeleteRulesetInput = {
   rulesetId: string;
 };
 

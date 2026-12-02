@@ -16,7 +16,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
  */
 export type RouteCachePolicy = "revalidate" | "static" | "private" | "signedLink";
 
-export type HttpCacheOptions = {
+type HttpCacheOptions = {
   /** Only answers under this path get a header. */
   prefix: string;
   /** How long a signed media link works, in seconds. */

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import type { ResolvedFeatureGraph } from "#src/modules/features/domain/FeatureResolver";
 
-export type FeatureResolutionKey = {
+type FeatureResolutionKey = {
   featureId: string;
   assetId: string;
   /** Version of the feature row and of its asset; a change of either is a new entry. */

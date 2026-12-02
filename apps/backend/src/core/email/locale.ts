@@ -4,7 +4,7 @@ import { warnFallback } from "#core/log/warnFallback";
  * Languages the app writes mails and push messages in; German is the reference and the fallback.
  * Keep in step with the frontend's languages (`@dnd/i18n`).
  */
-export const MESSAGE_LOCALES = ["de", "en"] as const;
+const MESSAGE_LOCALES = ["de", "en"] as const;
 
 export type MessageLocale = (typeof MESSAGE_LOCALES)[number];
 

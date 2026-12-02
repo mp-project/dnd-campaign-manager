@@ -1,6 +1,6 @@
 import { api, type ApiData, unwrap } from "@/core/api/client";
 
-export type CampaignSettings = ApiData<"getCampaignSettings">;
+type CampaignSettings = ApiData<"getCampaignSettings">;
 export type TableRules = CampaignSettings["tableRules"];
 export type SafetyTool = TableRules["safetyTools"][number];
 export type PlayerRights = CampaignSettings["playerRights"];

@@ -5,7 +5,7 @@ import type { MediaVariantRow } from "#src/modules/media/domain/repository/Media
 type VariantKind = MediaVariantRow["kind"];
 
 /** What a signed link names; the rights were checked when it was handed out. */
-export type SignedMediaLink = {
+type SignedMediaLink = {
   mediaId: string;
   kind: VariantKind | null;
   /** Epoch milliseconds, whole seconds. */

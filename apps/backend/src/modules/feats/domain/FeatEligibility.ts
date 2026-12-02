@@ -11,16 +11,16 @@ import type {
 import type { FeatCategory } from "#src/modules/feats/domain/FeatDefinition";
 
 /** Three-valued result: a prerequisite whose facts are missing is neither met nor failed. */
-export type Truth = "TRUE" | "FALSE" | "UNKNOWN";
+type Truth = "TRUE" | "FALSE" | "UNKNOWN";
 
-export type EligibilityReasonCode =
+type EligibilityReasonCode =
   | "PREREQUISITE"
   | "MINIMUM_LEVEL"
   | "CATEGORY"
   | "REPEATABILITY"
   | "STATUS";
 
-export type EligibilityReason = {
+type EligibilityReason = {
   code: EligibilityReasonCode;
   nodeType: PrerequisiteNodeType | null;
   path: (string | number)[];
@@ -29,7 +29,7 @@ export type EligibilityReason = {
   assetId: string | null;
 };
 
-export type AllowedChoice = Pick<
+type AllowedChoice = Pick<
   FeatChoice,
   | "key"
   | "label"
@@ -44,7 +44,7 @@ export type AllowedChoice = Pick<
   excludedValues: string[];
 };
 
-export type EligibilityResult = {
+type EligibilityResult = {
   outcome: "ELIGIBLE" | "INELIGIBLE" | "UNKNOWN";
   eligible: boolean;
   reasons: EligibilityReason[];

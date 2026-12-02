@@ -8,23 +8,23 @@ import type { AssetsService } from "#src/modules/assets/service/AssetsService";
 import type { ContentAccess } from "#src/modules/assets/service/ContentAccess";
 
 /** The row of one kind of rule content: global (`campaignId` null) or custom content of a campaign. */
-export type RuleContentRow = { id: string; assetId: string; campaignId: string | null; code: string };
+type RuleContentRow = { id: string; assetId: string; campaignId: string | null; code: string };
 
 /** The lookups every rule content repository answers. */
-export type RuleContentRepository<Found> = {
+type RuleContentRepository<Found> = {
   findById(db: AppDatabase, id: string): Promise<Found | null>;
   findByAssetIds(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, Found>>;
 };
 
 /** For kinds whose global codes are unique per ruleset (custom ones are kept unique by an index). */
-export type SystemCodeRepository<Found> = {
+type SystemCodeRepository<Found> = {
   /** Holds a lock on the code until the transaction ends, so two writes check one after the other. */
   lockSystemCode(db: AppDatabase, code: string): Promise<void>;
   /** Global content with the code, except the given row. */
   listSystemByCode(db: AppDatabase, input: { code: string; exceptId: string }): Promise<Found[]>;
 };
 
-export type RuleContentOptions<Found extends { asset: AssetRow }, Row extends RuleContentRow> = {
+type RuleContentOptions<Found extends { asset: AssetRow }, Row extends RuleContentRow> = {
   /** Names the kind in messages: `"Class"` → "Class not found". */
   label: string;
   /** Path segment of its edit routes: `"classes"` → `/campaigns/:campaignId/classes/:id`. */
@@ -35,7 +35,7 @@ export type RuleContentOptions<Found extends { asset: AssetRow }, Row extends Ru
   assets: PublicService<AssetsService>;
 };
 
-export type WithRulesets<Found> = Found & { rulesetIds: readonly string[] };
+type WithRulesets<Found> = Found & { rulesetIds: readonly string[] };
 
 /** Stands in for "no row to leave out" while content is being created. */
 const NO_ROW_ID = "00000000-0000-0000-0000-000000000000";

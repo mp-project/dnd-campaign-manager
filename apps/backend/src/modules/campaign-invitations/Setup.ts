@@ -47,9 +47,9 @@ import {
 } from "#src/modules/users/index";
 import { purgeCampaignInvitations } from "#src/modules/campaign-invitations/purge/purgeCampaignInvitations";
 
-export const CAMPAIGN_INVITATIONS_MODULE_DEPENDENCIES = "campaignInvitations.module.dependencies";
+const CAMPAIGN_INVITATIONS_MODULE_DEPENDENCIES = "campaignInvitations.module.dependencies";
 
-export type CampaignInvitationsModuleDependencies = {
+type CampaignInvitationsModuleDependencies = {
   service: PublicService<CampaignInvitationsService>;
 };
 
@@ -67,7 +67,6 @@ async function registerCampaignInvitationsModule(
   const usersDependencies = container.dependencies.require<UsersModuleDependencies>(USERS_MODULE_DEPENDENCIES);
 
   const notificationsDependencies = container.dependencies.require<NotificationsModuleDependencies>(NOTIFICATIONS_MODULE_DEPENDENCIES);
-
 
   const history = container.requirePort("history");
 

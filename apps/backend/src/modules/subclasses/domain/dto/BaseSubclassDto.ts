@@ -41,5 +41,3 @@ export const SubclassBaseSchema = z
     releasedToPlayers: AssetBaseSchema.shape.releasedToPlayers,
   })
   .extend(SubclassDefinitionSchema.shape);
-
-export type SubclassBaseDto = z.infer<typeof SubclassBaseSchema>;

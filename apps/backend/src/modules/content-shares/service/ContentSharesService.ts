@@ -37,7 +37,7 @@ import type {
 } from "#src/modules/content-shares/events/ContentShareChangedEvent";
 
 /** Memberships of a campaign; provided by the campaign-memberships module. */
-export type ShareMembershipPort = {
+type ShareMembershipPort = {
   getById(
     campaignId: string,
     membershipId: string,

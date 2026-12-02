@@ -13,7 +13,7 @@ import type {
 import { buildSpellVocabulary, scalingVariable } from "#src/modules/spells/domain/SpellDefinition";
 import type { SpellRow } from "#src/modules/spells/domain/repository/SpellsRepository";
 
-export type SpellCastInput = {
+type SpellCastInput = {
   characterLevel: number;
   slotLevel: number | null;
   caster: {
@@ -25,7 +25,7 @@ export type SpellCastInput = {
   choices: Record<string, string[]>;
 };
 
-export type ResolvedScalingValue = {
+type ResolvedScalingValue = {
   key: string;
   scaleBy: SpellScalingTrack["scaleBy"];
   valueType: SpellScalingTrack["valueType"];
@@ -34,7 +34,7 @@ export type ResolvedScalingValue = {
   value: unknown;
 };
 
-export type ResolvedSpellEffect = {
+type ResolvedSpellEffect = {
   key: string;
   targetKey: string | null;
   resolution: string;
@@ -78,7 +78,7 @@ export function resolveSlotLevel(level: number, requested: number | null): numbe
 }
 
 /** The value of a track at a level: the last step reached, or null below the first one. */
-export function scalingValueAt(track: SpellScalingTrack, level: number): unknown {
+function scalingValueAt(track: SpellScalingTrack, level: number): unknown {
   let value: unknown = null;
 
   for (const step of track.values) {

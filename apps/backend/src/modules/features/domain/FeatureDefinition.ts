@@ -83,7 +83,7 @@ export const scalingVariable = (key: string) => `scale.${key}`;
 export const resourceVariable = (key: string) => `resource.${key}.max`;
 
 /** Variables and dice an expression of this feature may use. */
-export type FeatureVocabulary = {
+type FeatureVocabulary = {
   /** For resource maximums, which cannot refer to resources. */
   baseValueKeys: Set<string>;
   /** For activations and effects. */
@@ -252,7 +252,7 @@ function checkExpression(
 }
 
 /** Assets the definition refers to, with where; checked against the database by the service. */
-export type AssetReference = {
+type AssetReference = {
   assetId: string;
   path: (string | number)[];
   kind: "SUPERSEDES" | "CHOICE_OPTION" | "PARAMETER_DEFAULT";

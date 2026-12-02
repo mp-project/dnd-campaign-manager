@@ -27,7 +27,7 @@ import { GetUserByIdController } from "#src/modules/users/http/controller/GetUse
 import { UpdateUserController } from "#src/modules/users/http/controller/UpdateUserController";
 import { DeleteUserController } from "#src/modules/users/http/controller/DeleteUserController";
 
-export type UsersRouteControllers = {
+type UsersRouteControllers = {
   getMeController: GetMeController;
   updateMeController: UpdateMeController;
   updateSettingsController: UpdateSettingsController;

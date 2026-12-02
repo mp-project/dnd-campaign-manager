@@ -19,7 +19,7 @@ import {
 } from "./DefaultRulesetData.js";
 
 /** Raise when DEFAULT_RULESETS gains a ruleset, so existing installations get it at the next start. */
-export const DEFAULT_RULESETS_VERSION = 1;
+const DEFAULT_RULESETS_VERSION = 1;
 
 const STATE_KEY = "ruleset.defaults";
 

@@ -10,9 +10,9 @@ import type { ResolveBackgroundDto } from "#src/modules/backgrounds/domain/dto/R
 import type { CustomizationMode, DefinitionIssue } from "#src/modules/backgrounds/domain/BackgroundDefinition";
 
 /** `STANDARD`: as written; `RULESET_CUSTOMIZED`: with the 2014 customization. */
-export type BackgroundSelectionMode = "STANDARD" | "RULESET_CUSTOMIZED";
+type BackgroundSelectionMode = "STANDARD" | "RULESET_CUSTOMIZED";
 
-export type SelectedProficiency = {
+type SelectedProficiency = {
   type: ProficiencyGrantType;
   code: string | null;
   assetId: string | null;
@@ -22,10 +22,10 @@ export type SelectedProficiency = {
   grantKey: string | null;
 };
 
-export type SelectedFeat = { grantKey: string; featAssetId: string; chosen: boolean };
+type SelectedFeat = { grantKey: string; featAssetId: string; chosen: boolean };
 
 /** An entry of the chosen equipment option; `itemAssetId` is the fixed or the chosen item. */
-export type SelectedEquipmentItem = {
+type SelectedEquipmentItem = {
   entryKey: string;
   itemAssetId: string;
   quantity: number;
@@ -33,7 +33,7 @@ export type SelectedEquipmentItem = {
   choiceFilter: EquipmentEntry["choiceFilter"];
 };
 
-export type SelectedPrompt = {
+type SelectedPrompt = {
   tableKey: string;
   promptType: string;
   text: string;
@@ -85,7 +85,7 @@ export function canTakeFeatAgain(repeatability: FeatRepeatability | null, timesT
 
 const CODE_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-export function proficiencyKeyOf(type: ProficiencyGrantType, value: { code: string | null; assetId: string | null }) {
+function proficiencyKeyOf(type: ProficiencyGrantType, value: { code: string | null; assetId: string | null }) {
   return `${type.toLowerCase()}.${value.code ?? value.assetId}`;
 }
 

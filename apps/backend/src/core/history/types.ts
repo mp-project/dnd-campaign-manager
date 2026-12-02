@@ -13,7 +13,7 @@ export const HISTORY_LIMITS = {
   high: 200,
 } as const;
 
-export type HistoryLimit = keyof typeof HISTORY_LIMITS;
+type HistoryLimit = keyof typeof HISTORY_LIMITS;
 
 export const DEFAULT_HISTORY_LIMIT: HistoryLimit = "standard";
 
@@ -31,7 +31,7 @@ export const BASE_COLUMN_KEYS = [
   "updatedBy",
 ] as const;
 
-export type BaseColumnKey = (typeof BASE_COLUMN_KEYS)[number];
+type BaseColumnKey = (typeof BASE_COLUMN_KEYS)[number];
 
 export type TrackedTable = AnyPgTable & {
   id: AnyPgColumn;
@@ -74,7 +74,7 @@ export type ListFieldRule = RuleOptions & {
   save(db: AppDatabase, id: string, values: readonly string[], actorId: string): Promise<void>;
 };
 
-export type ColumnFieldRule =
+type ColumnFieldRule =
   | ValueFieldRule
   | CounterFieldRule
   | PositionFieldRule
@@ -84,13 +84,13 @@ export type ColumnFieldRule =
 
 export type FieldRule = ColumnFieldRule | ListFieldRule;
 
-export type FieldKind = FieldRule["kind"];
+type FieldKind = FieldRule["kind"];
 
 /** Kinds that keep a readable value in the history. */
 export const VALUE_KINDS: readonly FieldKind[] = ["value", "counter", "position", "list"];
 
 /** Change data handed to `access.revert`. */
-export type RevertRequestInfo = {
+type RevertRequestInfo = {
   actorId: string | null;
   action: string;
   fields: readonly string[];
@@ -256,7 +256,7 @@ export type HistoryEvent = {
 export type HistoryChange = "created" | "updated" | "deleted" | "reverted" | "restored";
 
 /** What the log line of an action needs besides its history events. */
-export type ActionLog = {
+type ActionLog = {
   action: string;
   actionId: string;
   actorId: string | null;

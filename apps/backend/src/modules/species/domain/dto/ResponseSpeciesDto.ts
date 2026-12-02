@@ -96,7 +96,7 @@ export const ResponseUpdateSpeciesSchema = ResponseSpeciesFullSchema.extend({
  * View for players. Strict, so nothing else can leave the server: no audit data, rulesets or
  * release flag, and no grants of features the player may not see.
  */
-export const ResponseSpeciesPlayerSchema = SpeciesBaseSchema.pick({
+const ResponseSpeciesPlayerSchema = SpeciesBaseSchema.pick({
   id: true,
   assetId: true,
   scope: true,
@@ -123,7 +123,7 @@ const listSummaryShape = {
 };
 
 /** List entry for GMs and editors: everything to sort and pick a species, but no definition. */
-export const ResponseSpeciesListItemFullSchema = ResponseSpeciesFullSchema.pick({
+const ResponseSpeciesListItemFullSchema = ResponseSpeciesFullSchema.pick({
   id: true,
   version: true,
   createdAt: true,
@@ -149,7 +149,7 @@ export const ResponseSpeciesListItemFullSchema = ResponseSpeciesFullSchema.pick(
   selectable: true,
 }).extend(listSummaryShape);
 
-export const ResponseSpeciesListItemPlayerSchema = ResponseSpeciesPlayerSchema.pick({
+const ResponseSpeciesListItemPlayerSchema = ResponseSpeciesPlayerSchema.pick({
   id: true,
   view: true,
   assetId: true,
@@ -265,12 +265,11 @@ export const ResponseSpeciesSelectionSchema = z.strictObject({
 });
 
 export type ResponseSpeciesFullDto = z.infer<typeof ResponseSpeciesFullSchema>;
-export type ResponseUpdateSpeciesDto = z.infer<typeof ResponseUpdateSpeciesSchema>;
-export type ResponseSpeciesPlayerDto = z.infer<typeof ResponseSpeciesPlayerSchema>;
+type ResponseSpeciesPlayerDto = z.infer<typeof ResponseSpeciesPlayerSchema>;
 export type ResponseSpeciesDto = z.infer<typeof ResponseSpeciesSchema>;
 export type ResponseSpeciesListDto = z.infer<typeof ResponseSpeciesListSchema>;
-export type ResponseSpeciesListItemFullDto = z.infer<typeof ResponseSpeciesListItemFullSchema>;
-export type ResponseSpeciesListItemPlayerDto = z.infer<typeof ResponseSpeciesListItemPlayerSchema>;
+type ResponseSpeciesListItemFullDto = z.infer<typeof ResponseSpeciesListItemFullSchema>;
+type ResponseSpeciesListItemPlayerDto = z.infer<typeof ResponseSpeciesListItemPlayerSchema>;
 export type ResponseValidationDto = z.infer<typeof ResponseValidationSchema>;
 export type ResponseSpeciesFeaturesDto = z.infer<typeof ResponseSpeciesFeaturesSchema>;
 export type ResponseSpeciesCreationOptionsDto = z.infer<typeof ResponseSpeciesCreationOptionsSchema>;

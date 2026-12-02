@@ -11,12 +11,10 @@ import type { CreateRulesetDto } from "#src/modules/ruleset/domain/dto/CreateRul
 import type { RequestRulesetDto } from "#src/modules/ruleset/domain/dto/RequestRulesetDto";
 import { toAuditActorId } from "#core/db/auditActor";
 
-export type RulesetRow = typeof rulesets.$inferSelect;
-export type RulesetLevelProgressionRow = typeof rulesetLevelProgressions.$inferSelect;
-export type RulesetSpellSlotProgressionRow =
+type RulesetRow = typeof rulesets.$inferSelect;
+type RulesetLevelProgressionRow = typeof rulesetLevelProgressions.$inferSelect;
+type RulesetSpellSlotProgressionRow =
   typeof rulesetSpellSlotProgressions.$inferSelect;
-
-export type RulesetStatus = RulesetRow["status"];
 
 export type RulesetAggregate = {
   ruleset: RulesetRow;
@@ -24,7 +22,7 @@ export type RulesetAggregate = {
   spellSlotProgressions: RulesetSpellSlotProgressionRow[];
 };
 
-export type RulesetListFilter = RequestRulesetDto["query"];
+type RulesetListFilter = RequestRulesetDto["query"];
 type RulesetWhereClause = NonNullable<Parameters<typeof and>[number]>;
 
 export class RulesetRepository {

@@ -9,7 +9,7 @@ import { assetLinks } from "#src/modules/asset-links/domain/entities/AssetLinksT
 import type { AssetLinkRow } from "#src/modules/asset-links/domain/repository/AssetLinksRepository";
 import { ASSET_ENTITY_TYPE } from "#src/modules/assets/index";
 
-export const ASSET_LINK_ENTITY_TYPE = "assetLink";
+const ASSET_LINK_ENTITY_TYPE = "assetLink";
 
 export const ASSET_LINK_ACTIONS = actionNames(ACTION_EVENTS.assetLink);
 

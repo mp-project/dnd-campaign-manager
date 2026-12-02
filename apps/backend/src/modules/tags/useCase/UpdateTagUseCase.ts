@@ -13,7 +13,7 @@ import type { UpdateTagDto } from "#src/modules/tags/domain/dto/UpdateTagDto";
 import { TAG_ACTIONS } from "#src/modules/tags/history/TrackedTag";
 import { TagsService } from "#src/modules/tags/service/TagsService";
 
-export type UpdateTagInput = { campaignId: string; tagId: string; command: UpdateTagDto };
+type UpdateTagInput = { campaignId: string; tagId: string; command: UpdateTagDto };
 
 export class UpdateTagUseCase extends MutationUseCase<UpdateTagInput, ResponseUpdateTagDto> {
   protected readonly action = TAG_ACTIONS.update;

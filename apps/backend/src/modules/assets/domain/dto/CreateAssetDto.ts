@@ -34,4 +34,3 @@ export const CreateAssetBaseSchema = AssetBaseSchema.pick({
   });
 
 export type CreateAssetBaseDto = z.input<typeof CreateAssetBaseSchema>;
-export type CreateAssetBaseParsedDto = z.infer<typeof CreateAssetBaseSchema>;

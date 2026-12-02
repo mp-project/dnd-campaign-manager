@@ -13,7 +13,7 @@ import type { SpeciesService } from "#src/modules/species/service/SpeciesService
 import type { SpeciesVariantsService } from "#src/modules/species/service/SpeciesVariantsService";
 
 /** The variant takes the scope of its species: global for global species, else the campaign. */
-export type CreateSpeciesVariantInput = {
+type CreateSpeciesVariantInput = {
   campaignId: string | null;
   speciesId: string;
   command: CreateSpeciesVariantDto;

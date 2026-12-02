@@ -110,7 +110,7 @@ const TEXT: Record<
   },
 };
 
-export type CampaignInvitationMessageInput = {
+type CampaignInvitationMessageInput = {
   campaignName: string;
   /** Display name of the inviting account; null when it is gone. */
   inviterName: string | null;

@@ -5,7 +5,7 @@ import { AssetEditableStatusSchema } from "#src/modules/assets/index";
 import { SpellBaseSchema, SpellListBaseSchema } from "#src/modules/spells/domain/dto/BaseSpellDto";
 
 /** `expectedAssetVersion` is the version of the asset, which holds name, summary, status and rulesets. */
-export const expectedAssetVersionDto = z.strictObject({
+const expectedAssetVersionDto = z.strictObject({
   expectedAssetVersion: z.coerce.number().int().positive(),
 });
 
@@ -54,4 +54,3 @@ export const SpellLifecycleCommandSchema = expectedAssetVersionDto;
 
 export type UpdateSpellDto = z.infer<typeof UpdateSpellSchema>;
 export type UpdateSpellListDto = z.infer<typeof UpdateSpellListSchema>;
-export type SpellLifecycleCommandDto = z.infer<typeof SpellLifecycleCommandSchema>;

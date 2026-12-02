@@ -20,5 +20,3 @@ export const AssetLinkBaseSchema = z.strictObject({
   sortOrder: z.number().int().min(0).max(1_000_000),
   metadata: z.record(z.string(), z.unknown()),
 });
-
-export type AssetLinkBaseDto = z.infer<typeof AssetLinkBaseSchema>;

@@ -3,10 +3,6 @@ import { fileURLToPath } from "node:url";
 
 import type { AppEnv } from "#core/env";
 import { LocalStorage } from "#core/storage/localStorage";
-import {
-  defaultAllowedMimeTypes,
-  parseMimeAllowlist,
-} from "#core/storage/mime";
 import type { StoragePort } from "#core/storage/port";
 import { S3CompatibleStorage } from "#core/storage/s3Storage";
 import { UnavailableStorage } from "#core/storage/unavailableStorage";
@@ -87,23 +83,4 @@ export function createStoragePortFromEnv(env: AppEnv): StoragePort {
     rootDirectory: localRoot,
     downloadBaseUrl: env.BACKEND_PUBLIC_BASE_URL,
   });
-}
-
-/**
- * Parses the configured MIME allowlist into normalized MIME types.
- *
- * @param env Validated backend environment values.
- * @returns Set of accepted MIME types.
- */
-export function createStorageMimeAllowlist(env: AppEnv): ReadonlySet<string> {
-  return parseMimeAllowlist(env.STORAGE_ALLOWED_MIME_TYPES);
-}
-
-/**
- * Returns the built-in MIME allowlist used when env parsing is not involved.
- *
- * @returns Default MIME allowlist.
- */
-export function createDefaultStorageMimeAllowlist(): ReadonlySet<string> {
-  return new Set(defaultAllowedMimeTypes);
 }

@@ -11,10 +11,10 @@ import { CONTEXT_VALUE_KEYS } from "#src/modules/features/index";
 export type DefinitionIssue = { path: (string | number)[]; message: string };
 
 /** Level settings that the definition parts depend on. */
-export type ClassLevelSettings = { maximumLevel: number; subclassSelectionLevel: number };
+type ClassLevelSettings = { maximumLevel: number; subclassSelectionLevel: number };
 
 /** A grant with the level it belongs to and where it is in the definition. */
-export type LocatedGrant = { level: number; levelIndex: number; grantIndex: number; grant: FeatureGrant };
+type LocatedGrant = { level: number; levelIndex: number; grantIndex: number; grant: FeatureGrant };
 
 export function listGrants(definition: Pick<ClassDefinition, "levels">): LocatedGrant[] {
   return definition.levels.flatMap((entry, levelIndex) =>
@@ -244,7 +244,7 @@ export function collectClassReferences(definition: ClassDefinition): AssetRefere
  * Whether a binding's value is an asset id: a static value that looks like one. Bound values of any
  * type count, so they are hidden like references; free text is no asset.
  */
-export function isBoundAssetId(binding: FeatureGrant["bindings"][number]): binding is FeatureGrant["bindings"][number] & { staticValue: string } {
+function isBoundAssetId(binding: FeatureGrant["bindings"][number]): binding is FeatureGrant["bindings"][number] & { staticValue: string } {
   return (
     binding.bindingSource === "STATIC" &&
     typeof binding.staticValue === "string" &&

@@ -77,17 +77,17 @@ const MAGIC_BONUS_CATEGORIES = new Set(["WEAPON", "ARMOR", "SHIELD"]);
  * Values a resolution may provide: the actor's level, proficiency bonus and abilities, the item's
  * magic bonus and, for items with charges, the charges. Missing ones make results unknown.
  */
-export const ITEM_CONTEXT_VALUE_KEYS: readonly string[] = [
+const ITEM_CONTEXT_VALUE_KEYS: readonly string[] = [
   "level.character",
   "proficiencyBonus",
   ...ABILITIES.flatMap((ability) => [`ability.${ability}`, `ability.${ability}.modifier`]),
   "item.magicBonus",
 ];
 
-export const CHARGE_VALUE_KEYS: readonly string[] = ["charges.current", "charges.maximum"];
+const CHARGE_VALUE_KEYS: readonly string[] = ["charges.current", "charges.maximum"];
 
 /** Actor values a context binding of a granted feature may read. */
-export const ITEM_BINDING_CONTEXT_KEYS: readonly string[] = [
+const ITEM_BINDING_CONTEXT_KEYS: readonly string[] = [
   "level.character",
   "proficiencyBonus",
   ...ABILITIES.flatMap((ability) => [`ability.${ability}`, `ability.${ability}.modifier`]),

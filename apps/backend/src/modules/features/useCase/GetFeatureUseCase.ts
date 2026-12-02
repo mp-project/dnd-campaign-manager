@@ -14,7 +14,7 @@ import {
 import type { FeatureWithAsset } from "#src/modules/features/domain/repository/FeaturesRepository";
 import { FeaturesService } from "#src/modules/features/service/FeaturesService";
 
-export type FeatureReadMode = ContentReadMode;
+type FeatureReadMode = ContentReadMode;
 
 /**
  * GMs and editors get the full view of what the campaign may use, players the player view of active

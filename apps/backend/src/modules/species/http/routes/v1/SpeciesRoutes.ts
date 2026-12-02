@@ -64,7 +64,7 @@ import { SPECIES_PERMISSIONS } from "#src/modules/species/permissions/SpeciesPer
 /** Controllers that exist once per read mode: custom (`campaign`), `catalog` and global (`system`). */
 type PerMode<T> = { campaign: T; catalog: T; system: T };
 
-export type SpeciesRouteControllers = {
+type SpeciesRouteControllers = {
   listCampaignSpeciesController: ListCampaignSpeciesController;
   listSpeciesCatalogController: ListSpeciesCatalogController;
   listSystemSpeciesController: ListSystemSpeciesController;

@@ -16,17 +16,6 @@ type CoreRow = Pick<
 const byDisplayOrder = <T extends { displayOrder: number }>(items: readonly T[]) =>
   [...items].sort((left, right) => left.displayOrder - right.displayOrder);
 
-export function getCoreTraits(row: CoreRow, definition: ClassDefinition) {
-  return {
-    hitDie: row.hitDie,
-    maximumLevel: row.maximumLevel,
-    firstLevelHitPoints: row.firstLevelHitPoints,
-    fixedHitPointsPerLevel: row.fixedHitPointsPerLevel,
-    subclassSelectionLevel: row.subclassSelectionLevel,
-    primaryAbilities: definition.primaryAbilities,
-  };
-}
-
 /** The class table: one row per level with the track values, grants and choices of that level. */
 export function getProgression(row: CoreRow, definition: ClassDefinition) {
   const tracks = byDisplayOrder(definition.progressionTracks);

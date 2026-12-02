@@ -3,7 +3,6 @@ import { api, type ApiData, unwrap } from "@/core/api/client";
 export type CampaignInvitation = ApiData<"listCampaignInvitations">["data"][number];
 export type MyInvitation = ApiData<"listMyCampaignInvitations">["data"][number];
 export type InvitationRole = CampaignInvitation["role"];
-export type InvitationPreview = ApiData<"previewCampaignInvitation">;
 
 /** The campaign's pending invitations (game master). */
 export function listInvitations(campaignId: string) {

@@ -25,7 +25,7 @@ import { RevokeContentShareController } from "#src/modules/content-shares/http/c
 import { UpdateContentShareController } from "#src/modules/content-shares/http/controller/UpdateContentShareController";
 import { CONTENT_SHARES_PERMISSIONS } from "#src/modules/content-shares/permissions/ContentSharesPermissions";
 
-export type ContentSharesRouteControllers = {
+type ContentSharesRouteControllers = {
   listContentSharesController: ListContentSharesController;
   getContentShareController: GetContentShareController;
   getSharedContentController: GetSharedContentController;

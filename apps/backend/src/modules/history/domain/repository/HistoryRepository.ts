@@ -24,7 +24,7 @@ import {
 
 export type ChangeEventRow = typeof entityChangeEvents.$inferSelect;
 export type ChangeFieldRow = typeof entityChangeFields.$inferSelect;
-export type ChangeEventInsert = typeof entityChangeEvents.$inferInsert;
+type ChangeEventInsert = typeof entityChangeEvents.$inferInsert;
 export type ChangeFieldInsert = Omit<
   typeof entityChangeFields.$inferInsert,
   "eventId" | "entityType" | "entityId" | "entityVersion"
@@ -32,7 +32,7 @@ export type ChangeFieldInsert = Omit<
 
 export type EntityRef = { entityType: string; entityId: string };
 
-export type FieldValueAt = { known: true; value: unknown } | { known: false };
+type FieldValueAt = { known: true; value: unknown } | { known: false };
 
 /** Keep this many entries beyond the limit before deleting, so not every write has to delete. */
 export const TRIM_BUFFER = 20;

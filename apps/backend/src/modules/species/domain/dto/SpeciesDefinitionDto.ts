@@ -11,22 +11,20 @@ import { featureKeyDto } from "#src/modules/features/index";
  */
 
 export const SPECIES_SIZES = ["TINY", "SMALL", "MEDIUM", "LARGE"] as const;
-export const MOVEMENT_MODES = ["WALK", "CLIMB", "FLY", "SWIM", "BURROW"] as const;
+const MOVEMENT_MODES = ["WALK", "CLIMB", "FLY", "SWIM", "BURROW"] as const;
 export const GRANT_OPERATIONS = ["GRANT", "UPGRADE", "REPLACE"] as const;
 /** Species have no class table or choices of their own, so parameters are fixed or come from the actor. */
-export const BINDING_SOURCES = ["STATIC", "CONTEXT"] as const;
+const BINDING_SOURCES = ["STATIC", "CONTEXT"] as const;
 
 export type SpeciesSize = (typeof SPECIES_SIZES)[number];
-export type MovementMode = (typeof MOVEMENT_MODES)[number];
-export type GrantOperation = (typeof GRANT_OPERATIONS)[number];
 
 /** Highest character level a grant can wait for. */
 export const SPECIES_MAX_CHARACTER_LEVEL = 20;
 
 /** Maximum entries per list part. */
-export const SPECIES_PART_MAX_ITEMS = 50;
+const SPECIES_PART_MAX_ITEMS = 50;
 
-export const SPECIES_TEXT_SECTION_MAX_LENGTH = 20_000;
+const SPECIES_TEXT_SECTION_MAX_LENGTH = 20_000;
 
 const displayOrderDto = z.number().int().min(0).max(1_000);
 const labelDto = z.string().trim().min(1).max(160);
@@ -100,7 +98,7 @@ export const AgeProfileSchema = z
   });
 
 /** Formulas as printed, such as `4'8" + 2d10`; the character modules roll them if they want to. */
-export const PhysicalProfileSchema = z
+const PhysicalProfileSchema = z
   .strictObject({
     heightFormula: optionalTextDto(100),
     weightFormula: optionalTextDto(100),
@@ -111,7 +109,7 @@ export const PhysicalProfileSchema = z
   });
 
 /** A text block of the description, such as traits or names; Markdown, rendered on reading. */
-export const TextSectionSchema = z.strictObject({
+const TextSectionSchema = z.strictObject({
   key: featureKeyDto,
   title: labelDto,
   content: z.string().trim().min(1).max(SPECIES_TEXT_SECTION_MAX_LENGTH),
@@ -249,12 +247,5 @@ export const SpeciesDefinitionSchema = z.strictObject({
   featureGrants: SpeciesFeatureGrantsSchema,
 });
 
-export type SizeOption = z.infer<typeof SizeOptionSchema>;
-export type SpeciesMovementMode = z.infer<typeof MovementModeSchema>;
-export type AgeProfile = z.infer<typeof AgeProfileSchema>;
-export type PhysicalProfile = z.infer<typeof PhysicalProfileSchema>;
-export type TextSection = z.infer<typeof TextSectionSchema>;
-export type VariantGroup = z.infer<typeof VariantGroupSchema>;
-export type SpeciesFeatureBinding = z.infer<typeof SpeciesFeatureBindingSchema>;
 export type SpeciesFeatureGrant = z.infer<typeof SpeciesFeatureGrantSchema>;
 export type SpeciesDefinition = z.infer<typeof SpeciesDefinitionSchema>;

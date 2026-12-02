@@ -67,7 +67,7 @@ export const ActorSnapshotSchema = z.strictObject({
   facts: z.record(z.string().min(1).max(100), z.enum(campaignFactValues)).optional(),
 });
 
-export const FeatureBindingsSchema = z.strictObject({
+const FeatureBindingsSchema = z.strictObject({
   parameters: z.record(featureKeyDto, jsonValueDto).optional(),
   choices: z
     .record(featureKeyDto, z.array(z.string().min(1).max(100)).max(50))

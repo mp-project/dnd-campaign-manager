@@ -1,4 +1,4 @@
-export type ErrorPayload = {
+type ErrorPayload = {
   error: {
     code: string;
     message: string;

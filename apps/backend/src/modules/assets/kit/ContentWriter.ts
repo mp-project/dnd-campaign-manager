@@ -22,24 +22,24 @@ export type ContentTypes = {
  * Who creates content and where: `campaignId` null creates global content. Content that only exists
  * in a campaign (notes) names `string` as the campaign of its path, so null never reaches it.
  */
-export type ContentOwner<CampaignId extends string | null = string | null> = {
+type ContentOwner<CampaignId extends string | null = string | null> = {
   actorId: string;
   campaignId: CampaignId;
 };
 
-export type ContentLifecycleChange<T extends ContentTypes> = {
+type ContentLifecycleChange<T extends ContentTypes> = {
   found: T["found"];
   expectedAssetVersion: number;
 };
 
-export type ContentUpdate<T extends ContentTypes> = {
+type ContentUpdate<T extends ContentTypes> = {
   found: T["found"];
   actorId: string;
   command: T["update"];
 };
 
 /** `merged` names the fields that kept a newer value from somebody else. */
-export type ContentUpdateResult<T extends ContentTypes> = { record: T["record"]; merged: string[] };
+type ContentUpdateResult<T extends ContentTypes> = { record: T["record"]; merged: string[] };
 
 /**
  * What the shared write use cases (`CreateContentUseCase` …) need from a module: the write rule,
@@ -74,7 +74,7 @@ export interface ContentWriter<T extends ContentTypes> {
 }
 
 /** The parts of a writer only the module knows; `assetContentWriter` adds the rest. */
-export type ContentWriterParts<T extends ContentTypes> = Pick<
+type ContentWriterParts<T extends ContentTypes> = Pick<
   ContentWriter<T>,
   "requireForWrite" | "create" | "update"
 > & {

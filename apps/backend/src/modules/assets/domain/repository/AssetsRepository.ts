@@ -34,7 +34,7 @@ import type {
 const UUID_SQL_PATTERN = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$";
 
 export type AssetRow = typeof assets.$inferSelect;
-export type AssetFamilyRow = typeof assetFamilies.$inferSelect;
+type AssetFamilyRow = typeof assetFamilies.$inferSelect;
 
 export type AssetRecord = {
   asset: AssetRow;
@@ -52,14 +52,14 @@ type PageInput = {
   search?: string | undefined;
 };
 
-export type AssetListFilter = PageInput & {
+type AssetListFilter = PageInput & {
   assetType?: AssetType | undefined;
   /** Which assets, e.g. `ContentAccess.listWhere`. */
   where: SQL;
 };
 
 /** Active global assets of a type, for the catalog outside a campaign. */
-export type AssetCatalogFilter = PageInput & {
+type AssetCatalogFilter = PageInput & {
   assetType: AssetType;
   rulesetId: string | null;
 };
@@ -229,7 +229,6 @@ export class AssetsRepository {
 
     return row?.total ?? 0;
   }
-
 
   /**
    * Lists selectable definitions: active system assets plus (optionally) assets of one campaign,
@@ -538,7 +537,6 @@ export class AssetsRepository {
         ),
       );
   }
-
 
   async findReferenceIndexVersion(db: AppDatabase): Promise<number | null> {
     const [row] = await db

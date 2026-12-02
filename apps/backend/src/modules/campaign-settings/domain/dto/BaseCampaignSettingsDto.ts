@@ -14,5 +14,3 @@ export const CampaignSettingsBaseSchema = z.strictObject({
   tableRules: TableRulesSchema,
   playerRights: PlayerRightsSchema,
 });
-
-export type CampaignSettingsBaseDto = z.infer<typeof CampaignSettingsBaseSchema>;

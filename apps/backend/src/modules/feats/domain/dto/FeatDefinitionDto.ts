@@ -14,9 +14,9 @@ import { FEAT_MAX_CHARACTER_LEVEL } from "#src/modules/feats/domain/entities/Fea
 export const REPEATABILITY_MODES = ["ONCE", "LIMITED", "UNLIMITED", "DISTINCT_BY_CHOICE"] as const;
 export const GRANT_OPERATIONS = ["GRANT", "UPGRADE", "REPLACE"] as const;
 /** Parameters of a granted feature are fixed, come from the actor or from a choice of the feat. */
-export const BINDING_SOURCES = ["STATIC", "CONTEXT", "FEAT_CHOICE"] as const;
+const BINDING_SOURCES = ["STATIC", "CONTEXT", "FEAT_CHOICE"] as const;
 
-export const FEAT_CHOICE_TYPES = [
+const FEAT_CHOICE_TYPES = [
   "ABILITY_SCORE",
   "SAVING_THROW",
   "SKILL_PROFICIENCY",
@@ -31,9 +31,7 @@ export const FEAT_CHOICE_TYPES = [
   "CUSTOM",
 ] as const;
 
-export type FeatChoiceType = (typeof FEAT_CHOICE_TYPES)[number];
-export type RepeatabilityMode = (typeof REPEATABILITY_MODES)[number];
-export type GrantOperation = (typeof GRANT_OPERATIONS)[number];
+type FeatChoiceType = (typeof FEAT_CHOICE_TYPES)[number];
 
 /**
  * Asset types a choice of this type may offer, as linked options or through its filter. Empty
@@ -59,7 +57,7 @@ export const PREREQUISITE_MAX_DEPTH = 6;
 export const PREREQUISITE_MAX_NODES = 50;
 
 /** Maximum entries per list part. */
-export const FEAT_PART_MAX_ITEMS = 20;
+const FEAT_PART_MAX_ITEMS = 20;
 
 const displayOrderDto = z.number().int().min(0).max(1_000);
 const labelDto = z.string().trim().min(1).max(160);
@@ -146,7 +144,7 @@ function prerequisiteNodeSchema<Ref extends string | null>(
   return node;
 }
 
-export const PrerequisiteNodeSchema = prerequisiteNodeSchema(uuidDto);
+const PrerequisiteNodeSchema = prerequisiteNodeSchema(uuidDto);
 
 /** The tree as players see it: references to assets they may not see are null. */
 export const PrerequisiteNodeViewSchema = prerequisiteNodeSchema(uuidDto.nullable());
@@ -210,7 +208,7 @@ const criterionValueDto = z.union([
  * `criteria` narrow them further (e.g. `{ level: 1, school: ["divination", "enchantment"] }`) and
  * are applied by the module that owns the asset type once it exists.
  */
-export const FeatChoiceFilterSchema = z.strictObject({
+const FeatChoiceFilterSchema = z.strictObject({
   assetTypes: z.array(AssetBaseSchema.shape.assetType).min(1).max(5),
   criteria: z.record(featureKeyDto, criterionValueDto).default({}),
 });
@@ -234,7 +232,7 @@ const featChoiceShape = {
  */
 export const FeatChoiceViewSchema = z.strictObject(featChoiceShape);
 
-export const FeatChoiceSchema = z.strictObject(featChoiceShape).superRefine((choice, ctx) => {
+const FeatChoiceSchema = z.strictObject(featChoiceShape).superRefine((choice, ctx) => {
   const allowed = FEAT_CHOICE_ASSET_TYPES[choice.choiceType];
 
   if (choice.minimumSelections > choice.maximumSelections) {
@@ -291,7 +289,7 @@ export const FeatChoiceSchema = z.strictObject(featChoiceShape).superRefine((cho
 // ---------------------------------------------------------------------------
 
 /** Where the value of a feature parameter comes from when the feat grants the feature. */
-export const FeatFeatureBindingSchema = z
+const FeatFeatureBindingSchema = z
   .strictObject({
     parameterKey: featureKeyDto,
     bindingSource: z.enum(BINDING_SOURCES),
@@ -333,7 +331,7 @@ export const FeatFeatureGrantViewSchema = z.strictObject({
   bindings: z.array(z.strictObject(FeatFeatureBindingSchema.shape)),
 });
 
-export const FeatFeatureGrantSchema = z.strictObject(featureGrantShape).superRefine((grant, ctx) => {
+const FeatFeatureGrantSchema = z.strictObject(featureGrantShape).superRefine((grant, ctx) => {
   if (grant.operation === "GRANT" && grant.targetFeatureAssetId !== null) {
     ctx.addIssue({
       code: "custom",
@@ -374,9 +372,6 @@ export const FeatDefinitionSchema = z.strictObject({
   featureGrants: z.array(FeatFeatureGrantSchema).max(FEAT_PART_MAX_ITEMS),
 });
 
-export type Repeatability = z.infer<typeof RepeatabilitySchema>;
-export type FeatChoiceOption = z.infer<typeof FeatChoiceOptionSchema>;
 export type FeatChoice = z.infer<typeof FeatChoiceSchema>;
-export type FeatFeatureBinding = z.infer<typeof FeatFeatureBindingSchema>;
 export type FeatFeatureGrant = z.infer<typeof FeatFeatureGrantSchema>;
 export type FeatDefinition = z.infer<typeof FeatDefinitionSchema>;

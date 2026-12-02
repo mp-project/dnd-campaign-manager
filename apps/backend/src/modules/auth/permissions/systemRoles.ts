@@ -14,12 +14,6 @@ export const SYSTEM_ROLES = [
 
 export type SystemRole = (typeof SYSTEM_ROLES)[number];
 
-export const SYS_ADMIN_ROLES = [
-  SYSTEM_ROLE.SYSTEM,
-  SYSTEM_ROLE.SYSTEM_MAINTAINER,
-  SYSTEM_ROLE.ADMIN,
-] as const;
-
 export function isElevatedSystemRole(role: SystemRole): boolean {
   return role === SYSTEM_ROLE.SYSTEM || role === SYSTEM_ROLE.SYSTEM_MAINTAINER;
 }

@@ -13,7 +13,7 @@ import { reportError } from "#core/log/reportError";
 import type { Redis } from "#core/redis/client";
 
 /** The queue of durable event handlers: one job per outbox row of a handler. */
-export const EVENT_QUEUE = "events";
+const EVENT_QUEUE = "events";
 
 /**
  * Ten tries with growing pauses (10 s, 20 s, … about 85 minutes for the last), so a mail server
@@ -21,7 +21,7 @@ export const EVENT_QUEUE = "events";
  * failed ones a month: while a job exists, its id keeps another relay of the row from adding it
  * again.
  */
-export const EVENT_JOB_OPTIONS = {
+const EVENT_JOB_OPTIONS = {
   attempts: 10,
   backoff: { type: "exponential", delay: 10_000 },
   removeOnComplete: { age: 7 * 24 * 3600 },
@@ -32,13 +32,13 @@ export const EVENT_JOB_OPTIONS = {
  * A row still open this long after its relay is handed to the queue again: Redis may have lost
  * the job (in the cluster it keeps no disk). A job that still exists is not added twice.
  */
-export const OUTBOX_RELAY_AGAIN_MS = 10 * 60 * 1000;
+const OUTBOX_RELAY_AGAIN_MS = 10 * 60 * 1000;
 
 /** Finished rows (completed or given up) are kept a day for looking into, then deleted. */
 export const OUTBOX_RETENTION_MS = 24 * 3600 * 1000;
 
 /** The event as it travels in a job: JSON, so the time is a string. */
-export type EventJobData = {
+type EventJobData = {
   outboxId: string;
   event: Omit<DomainEvent, "occurredAt"> & { occurredAt: string };
 };

@@ -48,7 +48,7 @@ export type StatusDefinition =
   | { known: true; tone: BadgeTone; icon: IconName; labelKey: `common.status.${StatusCode}` }
   | { known: false; tone: BadgeTone; icon: undefined; labelKey: undefined };
 
-export function isStatusCode(value: string): value is StatusCode {
+function isStatusCode(value: string): value is StatusCode {
   return Object.hasOwn(STATUS, value);
 }
 

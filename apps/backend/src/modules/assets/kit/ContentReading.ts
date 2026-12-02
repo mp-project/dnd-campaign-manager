@@ -21,7 +21,7 @@ export type ReadableContent<Found> = {
 };
 
 /** How a module finds one piece of its content, globally or in a campaign. */
-export type ContentLookups<Found> = {
+type ContentLookups<Found> = {
   global(): Promise<Found>;
   readable(access: ContentAccess, purpose: ContentReadPurpose): Promise<Found>;
   /** The message of the 404 for global content a non-administrator may not see. */

@@ -39,5 +39,3 @@ export const BackgroundBaseSchema = z
     releasedToPlayers: AssetBaseSchema.shape.releasedToPlayers,
   })
   .extend(BackgroundDefinitionSchema.shape);
-
-export type BackgroundBaseDto = z.infer<typeof BackgroundBaseSchema>;

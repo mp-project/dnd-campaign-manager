@@ -46,7 +46,7 @@ import type { UpdateFeatController } from "#src/modules/feats/http/controller/Up
 import type { ValidateFeatController } from "#src/modules/feats/http/controller/ValidateFeatController";
 import { FEATS_PERMISSIONS } from "#src/modules/feats/permissions/FeatsPermissions";
 
-export type FeatsRouteControllers = {
+type FeatsRouteControllers = {
   listCampaignFeatsController: ListCampaignFeatsController;
   listFeatCatalogController: ListFeatCatalogController;
   listSystemFeatsController: ListSystemFeatsController;

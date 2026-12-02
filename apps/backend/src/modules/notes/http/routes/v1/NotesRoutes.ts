@@ -29,7 +29,7 @@ import { RestoreNoteController } from "#src/modules/notes/http/controller/Restor
 import { UpdateNoteController } from "#src/modules/notes/http/controller/UpdateNoteController";
 import { NOTES_PERMISSIONS } from "#src/modules/notes/permissions/NotesPermissions";
 
-export type NotesRouteControllers = {
+type NotesRouteControllers = {
   listNotesController: ListNotesController;
   getNoteController: GetNoteController;
   getNoteUsagesController: GetNoteUsagesController;

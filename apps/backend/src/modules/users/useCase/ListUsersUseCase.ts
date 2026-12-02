@@ -8,7 +8,7 @@ import {
 import { UsersService } from "#src/modules/users/service/UsersService";
 
 /** Shortest search term for people who aren't system admins. */
-export const MIN_USER_SEARCH_LENGTH = 2;
+const MIN_USER_SEARCH_LENGTH = 2;
 
 /**
  * System admins get the full view of every user; everyone else the reduced view of active USER

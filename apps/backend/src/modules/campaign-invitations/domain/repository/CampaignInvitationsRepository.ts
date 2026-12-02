@@ -5,7 +5,7 @@ import { campaignInvitations } from "#src/modules/campaign-invitations/domain/en
 
 export type CampaignInvitationRow = typeof campaignInvitations.$inferSelect;
 
-export type CreateCampaignInvitationInput = {
+type CreateCampaignInvitationInput = {
   campaignId: string;
   email: string;
   targetUserId: string | null;
@@ -18,7 +18,7 @@ export type CreateCampaignInvitationInput = {
 /**
  * Pending invitations move to `ACCEPTED` (only while unexpired) or `REVOKED` (scoped to the campaign).
  */
-export type UpdateCampaignInvitationStatusInput =
+type UpdateCampaignInvitationStatusInput =
   | { status: "ACCEPTED"; invitationId: string; actorId: string; now: Date }
   | { status: "REVOKED"; campaignId: string; invitationId: string; actorId: string; now: Date };
 

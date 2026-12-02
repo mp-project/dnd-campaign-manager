@@ -21,7 +21,7 @@ export type CampaignRole = NonNullable<Campaign["role"]>;
  * How often the open campaign is checked for a changed role or a lost membership while the realtime
  * channel has not joined it (once joined, it reports those changes itself).
  */
-export const CAMPAIGN_ACCESS_CHECK_MS = 60_000;
+const CAMPAIGN_ACCESS_CHECK_MS = 60_000;
 
 /** The campaign with the viewer's role and permissions: role-dependent, so kept briefly. */
 export function campaignQuery(campaignId: string) {
@@ -130,10 +130,10 @@ export function useCurrentCampaign() {
   };
 }
 
-export type Ruleset = ApiData<"getRulesetById">;
+type Ruleset = ApiData<"getRulesetById">;
 
 /** A ruleset rarely changes; the shell shows the campaign's by name. */
-export function rulesetQuery(rulesetId: string) {
+function rulesetQuery(rulesetId: string) {
   return queryOptions({
     queryKey: globalKey("rulesets", rulesetId),
     queryFn: (): Promise<Ruleset> =>

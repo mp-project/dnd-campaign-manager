@@ -5,7 +5,7 @@ import type { ResponseClerkWebhookDto } from "#src/modules/auth/domain/dto/Respo
 import type { AccountService } from "#src/modules/auth/service/AccountService";
 import { toExternalUser } from "#src/modules/auth/service/ClerkIdentityPort";
 
-export type ClerkWebhookRequest = {
+type ClerkWebhookRequest = {
   rawBody: string;
   headers: Record<string, string | string[] | undefined>;
 };

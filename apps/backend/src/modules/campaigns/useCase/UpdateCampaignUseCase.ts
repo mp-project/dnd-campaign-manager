@@ -11,7 +11,7 @@ import type { UpdateCampaignDto } from "#src/modules/campaigns/domain/dto/Update
 import { CAMPAIGN_ACTIONS } from "#src/modules/campaigns/history/TrackedCampaign";
 import { CampaignsService } from "#src/modules/campaigns/service/CampaignsService";
 
-export type UpdateCampaignInput = {
+type UpdateCampaignInput = {
   campaignId: string;
   command: UpdateCampaignDto;
 };

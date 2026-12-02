@@ -85,7 +85,6 @@ export class ItemsRepository {
     await lockForKey(db, `items.code:${code}`);
   }
 
-
   async listPage(db: AppDatabase, filter: ItemListFilter): Promise<ItemPage> {
     const rows = await this.selectWithAsset(db)
       .where(
@@ -122,7 +121,7 @@ export class ItemsRepository {
   }
 }
 
-export type ItemInstanceListFilter = {
+type ItemInstanceListFilter = {
   campaignId: string;
   limit: number;
   cursor?: string | undefined;

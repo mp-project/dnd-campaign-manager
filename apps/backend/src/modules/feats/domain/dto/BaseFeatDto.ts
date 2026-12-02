@@ -44,5 +44,3 @@ export const FeatBaseSchema = z
     releasedToPlayers: AssetBaseSchema.shape.releasedToPlayers,
   })
   .extend(FeatDefinitionSchema.shape);
-
-export type FeatBaseDto = z.infer<typeof FeatBaseSchema>;

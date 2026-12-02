@@ -24,7 +24,7 @@ import { ListAssetLinksController } from "#src/modules/asset-links/http/controll
 import { UpdateAssetLinkController } from "#src/modules/asset-links/http/controller/UpdateAssetLinkController";
 import { ASSET_LINKS_PERMISSIONS } from "#src/modules/asset-links/permissions/AssetLinksPermissions";
 
-export type AssetLinksRouteControllers = {
+type AssetLinksRouteControllers = {
   listAssetLinksController: ListAssetLinksController;
   createAssetLinkController: CreateAssetLinkController;
   updateAssetLinkController: UpdateAssetLinkController;

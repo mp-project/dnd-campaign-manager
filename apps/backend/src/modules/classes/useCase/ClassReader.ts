@@ -7,7 +7,7 @@ import { ClassesService } from "#src/modules/classes/service/ClassesService";
 
 export type ClassReadMode = ContentReadMode;
 
-export type ReadableClass = {
+type ReadableClass = {
   found: ClassWithAsset;
   view: ContentView;
   /** For the player view; always true for GMs. */

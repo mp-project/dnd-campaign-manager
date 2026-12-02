@@ -19,7 +19,7 @@ import { GetMyCampaignPermissionsController } from "#src/modules/campaign-member
 import { ListCampaignMembersController } from "#src/modules/campaign-memberships/http/controller/ListCampaignMembersController";
 import { UpdateCampaignMemberController } from "#src/modules/campaign-memberships/http/controller/UpdateCampaignMemberController";
 
-export type CampaignMembershipsRouteControllers = {
+type CampaignMembershipsRouteControllers = {
   listCampaignMembersController: ListCampaignMembersController;
   updateCampaignMemberController: UpdateCampaignMemberController;
   deleteCampaignMemberController: DeleteCampaignMemberController;

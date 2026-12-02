@@ -25,7 +25,7 @@ export type MentionItem = {
   section: string;
 };
 
-export type MentionSection = { id: string; label: string; icon: IconName };
+type MentionSection = { id: string; label: string; icon: IconName };
 
 export type MentionMember = { userId: string; displayName: string; detail?: string };
 

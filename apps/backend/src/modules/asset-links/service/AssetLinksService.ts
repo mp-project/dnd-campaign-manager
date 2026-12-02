@@ -33,12 +33,10 @@ import type {
   ContentEditRoutes,
 } from "#src/modules/assets/index";
 
-export const ASSET_USAGE_GROUPS = ["outlinePlacements", "shares", "typedUsages"] as const;
-
-export type AssetUsageGroup = (typeof ASSET_USAGE_GROUPS)[number];
+type AssetUsageGroup = "outlinePlacements" | "shares" | "typedUsages";
 
 /** Reports where other modules use an asset, such as outline entries or shares. */
-export type AssetUsageProvider = {
+type AssetUsageProvider = {
   name: string;
   group: AssetUsageGroup;
   /** Every usage in the campaign. Players only get items whose `assetId` they may see. */
@@ -511,6 +509,6 @@ function editRouteKey(campaignId: string | null, assetId: string): string {
   return `${campaignId ?? "global"}:${assetId}`;
 }
 
-export function otherEndOf(link: AssetLinkRow, assetId: string): string {
+function otherEndOf(link: AssetLinkRow, assetId: string): string {
   return link.sourceAssetId === assetId ? link.targetAssetId : link.sourceAssetId;
 }

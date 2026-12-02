@@ -5,7 +5,7 @@ import { AssetEditableStatusSchema } from "#src/modules/assets/index";
 import { FeatBaseSchema } from "#src/modules/feats/domain/dto/BaseFeatDto";
 
 /** `expectedAssetVersion` is the version of the asset, which holds name, summary, status and rulesets. */
-export const expectedAssetVersionDto = z.strictObject({
+const expectedAssetVersionDto = z.strictObject({
   expectedAssetVersion: z.coerce.number().int().positive(),
 });
 
@@ -51,4 +51,3 @@ export const UpdateFeatSchema = FeatBaseSchema.pick({
 export const FeatLifecycleCommandSchema = expectedAssetVersionDto;
 
 export type UpdateFeatDto = z.infer<typeof UpdateFeatSchema>;
-export type FeatLifecycleCommandDto = z.infer<typeof FeatLifecycleCommandSchema>;

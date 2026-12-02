@@ -13,7 +13,7 @@ import type { FeatsService } from "#src/modules/feats/service/FeatsService";
 
 export type FeatReadMode = ContentReadMode;
 
-export type ReadableFeat = ReadableContent<FeatWithAsset>;
+type ReadableFeat = ReadableContent<FeatWithAsset>;
 
 /** A feat in the catalog of a campaign; the input of the catalog sections. */
 export type FeatCatalogInput = { campaignId: string; featId: string };

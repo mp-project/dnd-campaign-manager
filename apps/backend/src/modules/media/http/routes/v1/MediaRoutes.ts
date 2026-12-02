@@ -54,7 +54,7 @@ import { UpdateAssetMediaController } from "#src/modules/media/http/controller/U
 import { UploadMediaPartController } from "#src/modules/media/http/controller/UploadMediaPartController";
 import { MEDIA_PERMISSIONS } from "#src/modules/media/permissions/MediaPermissions";
 
-export type MediaRouteControllers = {
+type MediaRouteControllers = {
   listMediaController: ListMediaController;
   createMediaUploadController: CreateMediaUploadController;
   getMediaUploadController: GetMediaUploadController;

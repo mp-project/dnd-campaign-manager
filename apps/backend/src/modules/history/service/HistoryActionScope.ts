@@ -42,12 +42,12 @@ import {
 } from "#src/modules/history/service/HistoryMerge";
 
 /** Marks the soft-delete entry. It stays on record, but a deleted row stays deleted. */
-export const LIFECYCLE_FIELD = "deletedAt";
+const LIFECYCLE_FIELD = "deletedAt";
 
 const BASELINE_ACTION = "history.baseline";
 
 /** Internal options of `change`, used by revert and restore. */
-export type ChangeOptions = {
+type ChangeOptions = {
   revertsEventId?: string;
   restoredFromVersion?: number;
   lifecycle?: boolean;

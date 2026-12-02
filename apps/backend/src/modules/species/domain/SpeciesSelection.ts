@@ -24,7 +24,7 @@ export type OfferedVariant = {
   featureGrants: readonly SpeciesFeatureGrant[];
 };
 
-export type SpeciesSelection = {
+type SpeciesSelection = {
   variantAssetIds: readonly string[];
   size?: SpeciesSize | undefined;
   characterLevel: number;
@@ -32,9 +32,9 @@ export type SpeciesSelection = {
   choices: readonly { grantKey: string; choiceKey: string; values: readonly string[] }[];
 };
 
-export type GrantSource = "SPECIES" | "SPECIES_VARIANT";
+type GrantSource = "SPECIES" | "SPECIES_VARIANT";
 
-export type SourcedGrant = {
+type SourcedGrant = {
   sourceType: GrantSource;
   sourceAssetId: string;
   grant: SpeciesFeatureGrant;
@@ -45,13 +45,13 @@ export type SourcedGrant = {
  * feature. `UPGRADED`: another one upgrades it; it keeps its choices and resources, but not its
  * effects.
  */
-export type GrantStatus = "APPLIED" | "UPGRADED" | "REPLACED" | "LOCKED";
+type GrantStatus = "APPLIED" | "UPGRADED" | "REPLACED" | "LOCKED";
 
 const byDisplayOrder = <T extends { displayOrder: number }>(items: readonly T[]) =>
   [...items].sort((left, right) => left.displayOrder - right.displayOrder);
 
 /** The size taken without a choice: the default, or the only one offered. */
-export function defaultSize(definition: Pick<SpeciesDefinition, "sizeOptions">): SpeciesSize | null {
+function defaultSize(definition: Pick<SpeciesDefinition, "sizeOptions">): SpeciesSize | null {
   const fallback = definition.sizeOptions.length === 1 ? definition.sizeOptions[0] : undefined;
 
   return (definition.sizeOptions.find((option) => option.isDefault) ?? fallback)?.size ?? null;

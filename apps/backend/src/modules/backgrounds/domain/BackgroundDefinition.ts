@@ -193,7 +193,7 @@ export function validateBackgroundEdition(
 // ---------------------------------------------------------------------------
 
 /** Tool items the proficiency grants name. */
-export function collectProficiencyReferences(grants: readonly ProficiencyGrant[]): AssetReference[] {
+function collectProficiencyReferences(grants: readonly ProficiencyGrant[]): AssetReference[] {
   return grants.flatMap((grant, grantIndex) =>
     grant.options.flatMap((option, optionIndex) =>
       option.assetId === null
@@ -210,7 +210,7 @@ export function collectProficiencyReferences(grants: readonly ProficiencyGrant[]
 }
 
 /** Granted feats and feats a choice is limited to. */
-export function collectFeatReferences(grants: readonly FeatGrant[]): AssetReference[] {
+function collectFeatReferences(grants: readonly FeatGrant[]): AssetReference[] {
   return grants.flatMap((grant, grantIndex) => [
     ...(grant.featAssetId === null
       ? []
@@ -224,7 +224,7 @@ export function collectFeatReferences(grants: readonly FeatGrant[]): AssetRefere
 }
 
 /** Granted and targeted features. */
-export function collectGrantReferences(grants: readonly BackgroundFeatureGrant[]): AssetReference[] {
+function collectGrantReferences(grants: readonly BackgroundFeatureGrant[]): AssetReference[] {
   return grants.flatMap((grant, index) => [
     {
       assetId: grant.featureAssetId,
@@ -244,7 +244,7 @@ export function collectGrantReferences(grants: readonly BackgroundFeatureGrant[]
 }
 
 /** Fixed items of the equipment and items a choice is limited to. */
-export function collectEquipmentReferences(options: readonly EquipmentOption[]): AssetReference[] {
+function collectEquipmentReferences(options: readonly EquipmentOption[]): AssetReference[] {
   return options.flatMap((option, optionIndex) =>
     option.entries.flatMap((entry, entryIndex) => {
       const path = ["equipmentOptions", optionIndex, "entries", entryIndex];
@@ -264,7 +264,7 @@ export function collectEquipmentReferences(options: readonly EquipmentOption[]):
 }
 
 /** Every reference of the definition with the asset types each place allows. */
-export function collectDefinitionReferences(definition: BackgroundDefinition): AssetReference[] {
+function collectDefinitionReferences(definition: BackgroundDefinition): AssetReference[] {
   return [
     ...collectProficiencyReferences(definition.proficiencyGrants),
     ...collectFeatReferences(definition.featGrants),
@@ -351,7 +351,7 @@ const isBoundAssetId = (value: unknown): value is string =>
  * Bound values that may be asset ids; hidden from players like references. Free text is left out,
  * because it is no asset.
  */
-export function staticBindingValues(grants: readonly BackgroundFeatureGrant[]): string[] {
+function staticBindingValues(grants: readonly BackgroundFeatureGrant[]): string[] {
   return grants.flatMap((grant) =>
     grant.bindings.flatMap((binding) =>
       binding.bindingSource === "STATIC" && isBoundAssetId(binding.staticValue) ? [binding.staticValue] : [],

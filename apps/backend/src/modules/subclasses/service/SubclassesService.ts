@@ -55,7 +55,7 @@ import {
 } from "#src/modules/subclasses/history/TrackedSubclass";
 
 /** Kind of the reference from a subclass to its class; usages show it as `SUBCLASS_BASE_CLASS`. */
-export const BASE_CLASS_REFERENCE_KIND = "BASE_CLASS";
+const BASE_CLASS_REFERENCE_KIND = "BASE_CLASS";
 
 const ASSET_FIELD_NAMES: Record<string, string> = { title: "name" };
 const ASSET_FIELDS = [
@@ -82,9 +82,9 @@ type ClassCheck = {
 };
 
 /** Why a class assignment can't take a subclass; see `validateSelection`. */
-export type SubclassSelectionIssue = { code: string; message: string };
+type SubclassSelectionIssue = { code: string; message: string };
 
-export type SubclassSelectionInput = {
+type SubclassSelectionInput = {
   subclassId: string;
   /** The class of the assignment that takes the subclass. */
   classId: string;
@@ -93,7 +93,7 @@ export type SubclassSelectionInput = {
   currentSubclassId: string | null;
 };
 
-export type SubclassSelectionResult = {
+type SubclassSelectionResult = {
   found: SubclassWithAsset;
   definition: SubclassDefinition;
   valid: boolean;

@@ -5,7 +5,7 @@ import { sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseClerkWebhookSchema } from "#src/modules/auth/domain/dto/ResponseClerkWebhookDto";
 import type { HandleClerkWebhookController } from "#src/modules/auth/http/controller/HandleClerkWebhookController";
 
-export type AuthRouteControllers = {
+type AuthRouteControllers = {
   handleClerkWebhookController: HandleClerkWebhookController;
 };
 

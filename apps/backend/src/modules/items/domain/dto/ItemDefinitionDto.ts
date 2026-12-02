@@ -23,13 +23,13 @@ export const ITEM_ACTIVATIONS = ["CARRIED", "EQUIPPED", "ATTUNED", "ON_USE"] as 
 export const PASSIVE_ACTIVATIONS = ["CARRIED", "EQUIPPED", "ATTUNED"] as const;
 export const GRANT_OPERATIONS = ["GRANT", "UPGRADE", "REPLACE"] as const;
 /** Parameters of a granted feature are fixed or come from the actor. */
-export const BINDING_SOURCES = ["STATIC", "CONTEXT"] as const;
-export const RECHARGE_TIMINGS = ["DAWN", "DUSK", "SHORT_REST", "LONG_REST", "SPECIAL"] as const;
+const BINDING_SOURCES = ["STATIC", "CONTEXT"] as const;
+const RECHARGE_TIMINGS = ["DAWN", "DUSK", "SHORT_REST", "LONG_REST", "SPECIAL"] as const;
 
 export type ItemActivation = (typeof ITEM_ACTIVATIONS)[number];
 
 /** Maximum entries per list part. */
-export const ITEM_PART_MAX_ITEMS = 30;
+const ITEM_PART_MAX_ITEMS = 30;
 
 const labelDto = z.string().trim().min(1).max(160);
 const displayOrderDto = z.number().int().min(0).max(1_000);
@@ -40,7 +40,7 @@ const uniqueBy = <T>(items: readonly T[], keyOf: (item: T) => string) =>
 export const dieFacesDto = z.literal([...DIE_FACES]);
 
 /** Unique weapon properties such as `FINESSE` or `VERSATILE`. */
-export const WeaponPropertiesSchema = z
+const WeaponPropertiesSchema = z
   .array(z.enum(WEAPON_PROPERTIES))
   .max(WEAPON_PROPERTIES.length)
   .refine((values) => uniqueBy(values, (value) => value), { message: "Properties must be unique" });
@@ -50,7 +50,7 @@ export const WeaponPropertiesSchema = z
  * `BASE_VALUE ability.str 19`, `ADVANTAGE`, `GRANT` (a resistance, a sense …) or, on use, `HEAL`
  * and `DAMAGE`. `ON_USE` effects may cost charges.
  */
-export const ItemEffectSchema = z
+const ItemEffectSchema = z
   .strictObject({
     key: featureKeyDto,
     label: labelDto.nullable().default(null),
@@ -68,7 +68,7 @@ export const ItemEffectSchema = z
   });
 
 /** Where the value of a feature parameter comes from when the item grants the feature. */
-export const ItemFeatureBindingSchema = z
+const ItemFeatureBindingSchema = z
   .strictObject({
     parameterKey: featureKeyDto,
     bindingSource: z.enum(BINDING_SOURCES),
@@ -104,7 +104,7 @@ export const ItemFeatureGrantViewSchema = z.strictObject({
 });
 
 /** A feature the item gives its holder, for abilities too complex for a single effect. */
-export const ItemFeatureGrantSchema = z.strictObject(featureGrantShape).superRefine((grant, ctx) => {
+const ItemFeatureGrantSchema = z.strictObject(featureGrantShape).superRefine((grant, ctx) => {
   if (grant.operation === "GRANT" && grant.targetFeatureAssetId !== null) {
     ctx.addIssue({ code: "custom", path: ["targetFeatureAssetId"], message: "Plain grants have no target" });
   }
@@ -134,7 +134,7 @@ export const ItemFeatureGrantSchema = z.strictObject(featureGrantShape).superRef
  * A spell the item casts (wand, staff, scroll). Without `saveDc`/`attackBonus` the wielder's own
  * values apply; `castAtLevel` is the slot level of the cast, at least the spell level.
  */
-export const ItemSpellSchema = z.strictObject({
+const ItemSpellSchema = z.strictObject({
   key: featureKeyDto,
   spellAssetId: uuidDto,
   chargeCost: z.number().int().min(0).max(ITEM_MAX_CHARGES).default(0),
@@ -146,7 +146,7 @@ export const ItemSpellSchema = z.strictObject({
 });
 
 /** How many charges come back and when. */
-export const ItemRechargeSchema = z.strictObject({
+const ItemRechargeSchema = z.strictObject({
   timing: z.enum(RECHARGE_TIMINGS),
   regain: z.discriminatedUnion("type", [
     z.strictObject({ type: z.literal("ALL") }),
@@ -163,7 +163,7 @@ export const ItemRechargeSchema = z.strictObject({
 });
 
 /** A sentient item's mind; only for magic items. */
-export const ItemSentienceSchema = z.strictObject({
+const ItemSentienceSchema = z.strictObject({
   intelligence: z.number().int().min(1).max(30),
   wisdom: z.number().int().min(1).max(30),
   charisma: z.number().int().min(1).max(30),
@@ -177,9 +177,9 @@ export const ItemSentienceSchema = z.strictObject({
 
 const part = <T extends z.ZodType>(item: T) => z.array(item).max(ITEM_PART_MAX_ITEMS);
 
-export const ItemEffectsSchema = part(ItemEffectSchema);
-export const ItemFeatureGrantsSchema = part(ItemFeatureGrantSchema);
-export const ItemSpellsSchema = part(ItemSpellSchema);
+const ItemEffectsSchema = part(ItemEffectSchema);
+const ItemFeatureGrantsSchema = part(ItemFeatureGrantSchema);
+const ItemSpellsSchema = part(ItemSpellSchema);
 
 export const ItemDefinitionPartsSchema = z.strictObject({
   weaponProperties: WeaponPropertiesSchema,
@@ -191,9 +191,6 @@ export const ItemDefinitionPartsSchema = z.strictObject({
 });
 
 export type ItemEffect = z.infer<typeof ItemEffectSchema>;
-export type ItemFeatureBinding = z.infer<typeof ItemFeatureBindingSchema>;
 export type ItemFeatureGrant = z.infer<typeof ItemFeatureGrantSchema>;
 export type ItemSpell = z.infer<typeof ItemSpellSchema>;
-export type ItemRecharge = z.infer<typeof ItemRechargeSchema>;
-export type ItemSentience = z.infer<typeof ItemSentienceSchema>;
 export type ItemDefinitionParts = z.infer<typeof ItemDefinitionPartsSchema>;

@@ -1,13 +1,13 @@
 import type { StoragePort } from "#core/storage/port";
 
-export type CleanupOrphanedObjectsParams = {
+type CleanupOrphanedObjectsParams = {
   storage: StoragePort;
   prefix?: string;
   isReferenced: (key: string) => Promise<boolean>;
   maxDeletes?: number;
 };
 
-export type CleanupOrphanedObjectsResult = {
+type CleanupOrphanedObjectsResult = {
   scanned: number;
   deleted: number;
   skipped: number;

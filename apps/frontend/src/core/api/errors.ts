@@ -46,7 +46,7 @@ function codeOfStatus(status: number): ApiErrorCode {
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number] | "NETWORK_ERROR" | "UNKNOWN_ERROR";
 
 /** One field the server refused to merge on a 412 (history conflict). */
-export type VersionConflictField = {
+type VersionConflictField = {
   field: string;
   changedBy?: string | null;
   yours?: unknown;

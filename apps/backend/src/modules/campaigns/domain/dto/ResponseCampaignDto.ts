@@ -20,7 +20,7 @@ export const ResponseCampaignSchema = CampaignBaseSchema.extend({
 });
 
 /** Why a listed campaign fits the search (`search`): its name or a member; null without a search. */
-export const CampaignSearchMatchSchema = z.strictObject({
+const CampaignSearchMatchSchema = z.strictObject({
   field: z.enum(["name", "member"]),
   member: z
     .strictObject({ displayName: z.string(), userTag: z.string(), isOwner: z.boolean() })

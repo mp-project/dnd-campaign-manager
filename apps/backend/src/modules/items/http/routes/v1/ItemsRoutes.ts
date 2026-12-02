@@ -51,47 +51,46 @@ import { ITEM_INSTANCES_PERMISSIONS, ITEMS_PERMISSIONS } from "#src/modules/item
 
 type Handler = { handle(request: FastifyRequest): Promise<IHttpResponse<unknown>> };
 
-export const ITEM_ROUTE_IDS = [
-  "listCampaignItems",
-  "createCampaignItem",
-  "getCampaignItem",
-  "updateCampaignItem",
-  "deleteCampaignItem",
-  "restoreCampaignItem",
-  "validateCampaignItem",
-  "getCampaignItemUsages",
-  "listItemCatalog",
-  "getCatalogItem",
-  "getCatalogItemEffects",
-  "getCatalogItemUsages",
-  "listCatalogItemInstances",
-  "resolveItem",
-  "forkItem",
-  "listSystemItems",
-  "createSystemItem",
-  "getSystemItem",
-  "updateSystemItem",
-  "deleteSystemItem",
-  "restoreSystemItem",
-  "validateSystemItem",
-  "listItemInstances",
-  "createItemInstance",
-  "getItemInstance",
-  "updateItemInstance",
-  "deleteItemInstance",
-  "transferItemInstance",
-  "splitItemInstance",
-  "mergeItemInstances",
-  "adjustItemInstanceQuantity",
-  "equipItemInstance",
-  "attuneItemInstance",
-  "spendItemInstanceCharge",
-  "identifyItemInstance",
-  "resolveItemInstance",
-] as const;
+type ItemRouteId =
+  | "listCampaignItems"
+  | "createCampaignItem"
+  | "getCampaignItem"
+  | "updateCampaignItem"
+  | "deleteCampaignItem"
+  | "restoreCampaignItem"
+  | "validateCampaignItem"
+  | "getCampaignItemUsages"
+  | "listItemCatalog"
+  | "getCatalogItem"
+  | "getCatalogItemEffects"
+  | "getCatalogItemUsages"
+  | "listCatalogItemInstances"
+  | "resolveItem"
+  | "forkItem"
+  | "listSystemItems"
+  | "createSystemItem"
+  | "getSystemItem"
+  | "updateSystemItem"
+  | "deleteSystemItem"
+  | "restoreSystemItem"
+  | "validateSystemItem"
+  | "listItemInstances"
+  | "createItemInstance"
+  | "getItemInstance"
+  | "updateItemInstance"
+  | "deleteItemInstance"
+  | "transferItemInstance"
+  | "splitItemInstance"
+  | "mergeItemInstances"
+  | "adjustItemInstanceQuantity"
+  | "equipItemInstance"
+  | "attuneItemInstance"
+  | "spendItemInstanceCharge"
+  | "identifyItemInstance"
+  | "resolveItemInstance";
 
 /** The controllers of all item routes, keyed like the routes below. */
-export type ItemsRouteControllers = Record<(typeof ITEM_ROUTE_IDS)[number], Handler>;
+export type ItemsRouteControllers = Record<ItemRouteId, Handler>;
 
 const security = [{ bearerAuth: [] }] as const;
 

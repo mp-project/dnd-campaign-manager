@@ -7,7 +7,7 @@ const CONNECT_TIMEOUT_MS = 5_000;
 /** clamd needs a while for large files; longer than this means it hangs. */
 const SCAN_TIMEOUT_MS = 120_000;
 
-export type ClamAvOptions = { host: string; port: number };
+type ClamAvOptions = { host: string; port: number };
 
 /**
  * Talks to clamd over TCP with `INSTREAM`: the file goes in chunks (4-byte length, then the

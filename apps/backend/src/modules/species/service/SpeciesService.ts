@@ -68,7 +68,7 @@ import {
  * From this edition on, ability score increases come from the background, so species may not grant
  * them (2024 Player's Handbook). Older rulesets model them as feature grants.
  */
-export const ABILITY_INCREASE_FREE_EDITION_YEAR = 2024;
+const ABILITY_INCREASE_FREE_EDITION_YEAR = 2024;
 
 const ASSET_FIELD_NAMES: Record<string, string> = { title: "name" };
 
@@ -76,7 +76,7 @@ const CLASS_LEVEL_MESSAGE =
   "Species grant features that scale by character level; this one depends on a class level";
 
 /** Fields of the asset that species and variants show as their own. */
-export const ASSET_FIELDS = [
+const ASSET_FIELDS = [
   "releasedToPlayers",
   "name",
   "summary",
@@ -506,7 +506,6 @@ export class SpeciesService {
     ];
   }
 
-
   /**
    * The content check of a species or variant at the end of every action that touched it (see
    * `ContentTypeDefinition.verify`), on the state the action leaves behind: creating, changing
@@ -532,7 +531,6 @@ export class SpeciesService {
       });
     }
   }
-
 
   // ---------------------------------------------------------------------------
   // Rules that need the database
@@ -1121,4 +1119,3 @@ function rulesetCoverageIssues(
     ? []
     : [{ path: ["rulesetIds"], message: "A variant is only available within the rulesets of its species" }];
 }
-

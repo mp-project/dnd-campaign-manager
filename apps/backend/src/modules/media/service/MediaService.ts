@@ -33,12 +33,12 @@ import type { MediaCleanupService } from "#src/modules/media/service/MediaCleanu
 import { MediaLinkSigner } from "#src/modules/media/service/MediaLinkSigner";
 import { VARIANT_MIME_TYPES } from "#src/modules/media/domain/mediaVariantTypes";
 
-export type MediaDeliveryConfig = {
+type MediaDeliveryConfig = {
   downloadUrlTtlSeconds: number;
 };
 
 /** What a request gets: the file itself, or a smaller variant of it. */
-export type MediaContentTarget = {
+type MediaContentTarget = {
   mediaId: string;
   /** The variant delivered; null for the original, also when a requested variant isn't ready. */
   kind: MediaVariantRow["kind"] | null;
@@ -50,7 +50,7 @@ export type MediaContentTarget = {
   disposition: string;
 };
 
-export type MediaContentLink = { url: string; expiresAt: Date };
+type MediaContentLink = { url: string; expiresAt: Date };
 
 type AssignmentPath = { campaignId: string; assetId: string; assignmentId: string };
 

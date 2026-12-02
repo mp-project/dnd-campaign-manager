@@ -9,7 +9,7 @@ import type {
 export type DefinitionIssue = { path: (string | number)[]; message: string };
 
 /** Core values the definition parts depend on. */
-export type SpeciesSettings = { lifespanMode: "RULESET_DEFAULT" | "SPECIES_SPECIFIC" | "UNSPECIFIED" };
+type SpeciesSettings = { lifespanMode: "RULESET_DEFAULT" | "SPECIES_SPECIFIC" | "UNSPECIFIED" };
 
 function duplicates(keys: readonly string[]): Set<string> {
   const seen = new Set<string>();

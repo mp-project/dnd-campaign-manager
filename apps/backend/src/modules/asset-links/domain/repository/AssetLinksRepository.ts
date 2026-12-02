@@ -8,14 +8,14 @@ import type { AssetLinkDirection } from "#src/modules/asset-links/domain/dto/Req
 
 export type AssetLinkRow = typeof assetLinks.$inferSelect;
 
-export type AssetLinkListFilter = {
+type AssetLinkListFilter = {
   campaignId: string;
   assetId: string;
   direction?: AssetLinkDirection | undefined;
   relationType?: string | undefined;
 };
 
-export type AssetLinkPage = {
+type AssetLinkPage = {
   items: AssetLinkRow[];
   hasMore: boolean;
 };

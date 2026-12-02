@@ -8,7 +8,7 @@ import { storedSpellIds } from "#src/modules/spells/history/TrackedSpell";
 import type { SpellsService } from "#src/modules/spells/service/SpellsService";
 import type { SpellReader, SpellReadMode } from "#src/modules/spells/useCase/SpellReader";
 
-export type GetSpellListInput = { campaignId?: string | undefined; spellListId: string };
+type GetSpellListInput = { campaignId?: string | undefined; spellListId: string };
 
 /** The whole list; players see only the entries they may see. */
 export class GetSpellListUseCase {

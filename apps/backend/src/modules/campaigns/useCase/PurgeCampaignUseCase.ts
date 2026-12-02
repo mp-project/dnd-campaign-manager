@@ -21,9 +21,9 @@ import type { CampaignsService } from "#src/modules/campaigns/service/CampaignsS
 import type { NotificationsModuleDependencies } from "#src/modules/notifications/index";
 
 /** Message key of the letter to former members; the client shows it in the reader's language. */
-export const CAMPAIGN_DELETED_LETTER_KEY = "notifications.letters.campaignDeleted";
+const CAMPAIGN_DELETED_LETTER_KEY = "notifications.letters.campaignDeleted";
 
-export type PurgeCampaignInput = { campaignId: string } & PurgeCampaignDto;
+type PurgeCampaignInput = { campaignId: string } & PurgeCampaignDto;
 
 /**
  * Deletes a campaign for good, archived or not: every module's rows, its history and the

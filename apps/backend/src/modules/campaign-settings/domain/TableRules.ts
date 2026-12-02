@@ -3,7 +3,7 @@ import { z } from "zod";
 import { warnFallback } from "#core/log/warnFallback";
 
 /** Safety tools a table can agree on; shown with their name and a short explanation. */
-export const SAFETY_TOOLS = [
+const SAFETY_TOOLS = [
   "X_CARD",
   "OPEN_DOOR",
   "SCRIPT_CHANGE",
@@ -32,7 +32,7 @@ export const TableRulesSchema = z.strictObject({
 
 export type TableRules = z.infer<typeof TableRulesSchema>;
 
-export const DEFAULT_TABLE_RULES: TableRules = {
+const DEFAULT_TABLE_RULES: TableRules = {
   houseRules: "",
   lines: [],
   veils: [],

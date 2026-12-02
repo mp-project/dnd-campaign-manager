@@ -9,7 +9,7 @@ import { ResponseContactMessageSchema } from "#src/modules/contact/domain/dto/Re
 import type { IssueContactChallengeController } from "#src/modules/contact/http/controller/IssueContactChallengeController";
 import type { SendContactMessageController } from "#src/modules/contact/http/controller/SendContactMessageController";
 
-export type ContactRouteControllers = {
+type ContactRouteControllers = {
   issueContactChallengeController: IssueContactChallengeController;
   sendContactMessageController: SendContactMessageController;
 };

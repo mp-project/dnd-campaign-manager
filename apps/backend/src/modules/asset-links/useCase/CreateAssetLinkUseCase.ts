@@ -13,7 +13,7 @@ import { ASSET_LINK_ACTIONS } from "#src/modules/asset-links/history/TrackedAsse
 import { AssetLinksService } from "#src/modules/asset-links/service/AssetLinksService";
 import type { AssetsService } from "#src/modules/assets/index";
 
-export type CreateAssetLinkInput = {
+type CreateAssetLinkInput = {
   campaignId: string;
   assetId: string;
   command: CreateAssetLinkDto;

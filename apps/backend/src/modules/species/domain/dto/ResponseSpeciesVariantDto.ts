@@ -63,7 +63,7 @@ export const ResponseUpdateSpeciesVariantSchema = ResponseSpeciesVariantFullSche
  * View for players: no audit data, rulesets or release flag, and no grants of features they may
  * not see.
  */
-export const ResponseSpeciesVariantPlayerSchema = SpeciesVariantBaseSchema.pick({
+const ResponseSpeciesVariantPlayerSchema = SpeciesVariantBaseSchema.pick({
   id: true,
   assetId: true,
   scope: true,
@@ -89,7 +89,7 @@ export const ResponseSpeciesVariantListSchema = z.strictObject({
 
 export type ResponseSpeciesVariantFullDto = z.infer<typeof ResponseSpeciesVariantFullSchema>;
 export type ResponseUpdateSpeciesVariantDto = z.infer<typeof ResponseUpdateSpeciesVariantSchema>;
-export type ResponseSpeciesVariantPlayerDto = z.infer<typeof ResponseSpeciesVariantPlayerSchema>;
+type ResponseSpeciesVariantPlayerDto = z.infer<typeof ResponseSpeciesVariantPlayerSchema>;
 export type ResponseSpeciesVariantDto = z.infer<typeof ResponseSpeciesVariantSchema>;
 export type ResponseSpeciesVariantListDto = z.infer<typeof ResponseSpeciesVariantListSchema>;
 

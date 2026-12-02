@@ -8,7 +8,7 @@ import {
 import type { UpdateContentShareDto } from "#src/modules/content-shares/domain/dto/UpdateContentShareDto";
 import { ContentSharesService } from "#src/modules/content-shares/service/ContentSharesService";
 
-export type UpdateContentShareInput = { campaignId: string; shareId: string; command: UpdateContentShareDto };
+type UpdateContentShareInput = { campaignId: string; shareId: string; command: UpdateContentShareDto };
 
 /** Shares are no content, so this runs in a plain transaction without history. */
 export class UpdateContentShareUseCase {

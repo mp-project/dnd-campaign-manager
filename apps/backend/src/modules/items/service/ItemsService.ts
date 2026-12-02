@@ -811,7 +811,7 @@ function issuesOf(error: unknown): DefinitionIssue[] {
   });
 }
 
-export type ItemInspection = {
+type ItemInspection = {
   category: ItemRow["category"];
   toolCategory: ItemRow["toolCategory"];
   properties: ContentProperty[];

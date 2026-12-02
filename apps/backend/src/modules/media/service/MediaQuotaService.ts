@@ -13,7 +13,7 @@ import type {
   MediaRepository,
 } from "#src/modules/media/domain/repository/MediaRepository";
 
-export type MediaStorageUsage = {
+type MediaStorageUsage = {
   usedBytes: number;
   totalBytes: number;
 };

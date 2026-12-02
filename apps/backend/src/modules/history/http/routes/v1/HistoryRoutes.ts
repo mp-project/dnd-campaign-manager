@@ -24,7 +24,7 @@ import { RevertHistoryActionController } from "#src/modules/history/http/control
 import { RevertHistoryEventController } from "#src/modules/history/http/controller/RevertHistoryEventController";
 import { HISTORY_PERMISSIONS } from "#src/modules/history/permissions/HistoryPermissions";
 
-export type HistoryRouteControllers = {
+type HistoryRouteControllers = {
   listHistoryController: ListHistoryController;
   getHistoryVersionController: GetHistoryVersionController;
   revertHistoryEventController: RevertHistoryEventController;

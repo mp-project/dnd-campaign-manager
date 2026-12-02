@@ -7,7 +7,7 @@ import type { RequestContext } from "#core/http/requestContext";
 import { CampaignMembershipsService } from "#src/modules/campaign-memberships/service/CampaignMembershipsService";
 import { CAMPAIGN_MEMBERSHIP_ACTIONS } from "#src/modules/campaigns/history/TrackedCampaignMembership";
 
-export type DeleteCampaignMemberInput = {
+type DeleteCampaignMemberInput = {
   campaignId: string;
   memberId: string;
 };

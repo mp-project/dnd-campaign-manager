@@ -16,8 +16,8 @@ import type { SpellsService } from "#src/modules/spells/service/SpellsService";
 
 export type SpellReadMode = ContentReadMode;
 
-export type ReadableSpell = ReadableContent<SpellWithAsset>;
-export type ReadableSpellList = ReadableContent<SpellListWithAsset>;
+type ReadableSpell = ReadableContent<SpellWithAsset>;
+type ReadableSpellList = ReadableContent<SpellListWithAsset>;
 
 /** A spell in the catalog of a campaign; the input of the catalog sections. */
 export type SpellCatalogInput = { campaignId: string; spellId: string };

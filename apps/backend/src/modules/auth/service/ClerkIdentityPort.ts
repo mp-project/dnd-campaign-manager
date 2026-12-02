@@ -7,7 +7,7 @@ import { ServiceUnavailableError } from "#core/error/http/index";
 import { warnFallback } from "#core/log/warnFallback";
 
 /** The parts of a Clerk user (API resource or webhook payload) the app reads. */
-export type ClerkUserJson = {
+type ClerkUserJson = {
   id: string;
   primary_email_address_id: string | null;
   email_addresses: ReadonlyArray<{

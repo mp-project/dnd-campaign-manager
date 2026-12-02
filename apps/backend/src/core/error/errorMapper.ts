@@ -9,7 +9,7 @@ import {
   type DomainErrorCode,
 } from "#core/error/http/index";
 
-export type MappedHttpError = {
+type MappedHttpError = {
   statusCode: number;
   code: string;
   message: string;

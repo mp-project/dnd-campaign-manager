@@ -41,7 +41,7 @@ export type CampaignAccessFacts = {
   campaignRole: CampaignRole | null;
 };
 
-export type CampaignFactPort = {
+type CampaignFactPort = {
   hasVisitedLocation: BaseCampaignFactPort["hasVisitedLocation"];
   hasMetNpc: BaseCampaignFactPort["hasMetNpc"];
   hasResolvedEncounter: BaseCampaignFactPort["hasResolvedEncounter"];
@@ -75,7 +75,7 @@ export type AppPublicPorts = {
   pushPort?: PushPort;
 };
 
-export type DependencyRegistry = {
+type DependencyRegistry = {
   set<T>(token: string, dependency: T): void;
   get<T>(token: string): T | undefined;
   require<T>(token: string): T;

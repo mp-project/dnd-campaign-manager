@@ -13,7 +13,7 @@ import type { LogLevel } from "#core/log/logger";
 const PROBE_ROUTES = new Set(["/health", "/ready", "/api/v1/ping"]);
 
 /** A request taking longer is logged as `request.slow`. */
-export const SLOW_REQUEST_MS = 1000;
+const SLOW_REQUEST_MS = 1000;
 
 const errorCodes = new WeakMap<FastifyRequest, string>();
 const logContexts = new WeakMap<FastifyRequest, LogContext>();

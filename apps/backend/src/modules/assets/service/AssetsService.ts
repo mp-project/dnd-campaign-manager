@@ -50,7 +50,7 @@ export type AssetReference = {
   assetTypes: readonly AssetRow["assetType"][];
 };
 
-export type AssetReferenceIssue = { path: (string | number)[]; message: string };
+type AssetReferenceIssue = { path: (string | number)[]; message: string };
 
 /**
  * Shared identity, lifecycle and catalog resolution for all linkable content.

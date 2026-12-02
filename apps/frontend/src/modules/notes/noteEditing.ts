@@ -9,8 +9,8 @@ import { useVersionedForm } from "@/core/ui/versionedForm";
 import { createNote, type FullNote, type NoteCategory, type NoteVisibility, updateNote } from "./api";
 import { noteQuery } from "./queries";
 
-export const NAME_MAX = 200;
-export const SUMMARY_MAX = 500;
+const NAME_MAX = 200;
+const SUMMARY_MAX = 500;
 
 export type NoteForm = {
   name: string;

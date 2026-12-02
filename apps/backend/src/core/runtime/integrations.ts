@@ -5,7 +5,7 @@ import type { AppLogger } from "#core/log/logger";
 import { missingS3Settings } from "#core/storage/factory";
 
 /** A part of the app that is switched off because its settings are missing. */
-export type MissingIntegration = {
+type MissingIntegration = {
   /** Stable name for logs and alerts. */
   integration: string;
   /** Names of the missing settings, never values. */

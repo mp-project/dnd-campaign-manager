@@ -36,20 +36,20 @@ import { CAMPAIGN_MEMBERSHIP_ACTIONS } from "#src/modules/campaigns/history/Trac
 import type { CampaignsService } from "#src/modules/campaigns/service/CampaignsService";
 import type { UsersModuleDependencies } from "#src/modules/users/index";
 
-export type CampaignInvitationTarget = {
+type CampaignInvitationTarget = {
   email: string;
   userId: string | null;
   userTag: string | null;
 };
 
 /** Loads the invitation to accept or decline, locked for the action (by token or by id). */
-export type LockInvitation = (tx: AppDatabase) => Promise<CampaignInvitationRow | null>;
+type LockInvitation = (tx: AppDatabase) => Promise<CampaignInvitationRow | null>;
 
 /**
  * Why accepting conflicts (`details.reason` of the 409), so clients can say what happened:
  * expired, or answered or taken back meanwhile. (A member accepting gets the membership.)
  */
-export type AcceptConflictReason = "expired" | "changed";
+type AcceptConflictReason = "expired" | "changed";
 
 /**
  * Shared invitation logic for the use cases: access checks, target resolution, tokens and

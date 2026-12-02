@@ -1,6 +1,6 @@
 export type MergeDecision = "noop" | "apply" | "keepTheirs" | "conflict";
 
-export type MergeInput = {
+type MergeInput = {
   mine: unknown;
   theirs: unknown;
   /** Whether the field may have changed since the version the client started from. */

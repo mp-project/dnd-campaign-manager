@@ -7,7 +7,7 @@ import type { RequestContext } from "#core/http/requestContext";
 import { CAMPAIGN_ACTIONS } from "#src/modules/campaigns/history/TrackedCampaign";
 import { CampaignsService } from "#src/modules/campaigns/service/CampaignsService";
 
-export type RestoreCampaignInput = { campaignId: string };
+type RestoreCampaignInput = { campaignId: string };
 
 /**
  * Brings an archived campaign back into the lists and makes it writable again; whoever may

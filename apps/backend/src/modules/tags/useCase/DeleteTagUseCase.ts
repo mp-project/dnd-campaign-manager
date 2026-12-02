@@ -8,7 +8,7 @@ import type { AssetsService } from "#src/modules/assets/index";
 import { TAG_ACTIONS } from "#src/modules/tags/history/TrackedTag";
 import { TagsService } from "#src/modules/tags/service/TagsService";
 
-export type DeleteTagInput = { campaignId: string; tagId: string; forceDetach: boolean };
+type DeleteTagInput = { campaignId: string; tagId: string; forceDetach: boolean };
 
 /** Removes the tag and, on request, its assignments; assets themselves are never deleted. */
 export class DeleteTagUseCase extends MutationUseCase<DeleteTagInput, void> {

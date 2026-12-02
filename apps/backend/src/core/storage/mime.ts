@@ -88,7 +88,7 @@ const signatureRequiredMimeTypes = new Set([
  * @param value Raw MIME value, potentially including charset parameters.
  * @returns Canonical MIME type string.
  */
-export function normalizeMimeType(value: string): string {
+function normalizeMimeType(value: string): string {
   return value.split(";")[0]?.trim().toLowerCase() ?? "";
 }
 

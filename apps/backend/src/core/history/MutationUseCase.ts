@@ -3,7 +3,7 @@ import type { Authorization } from "#core/history/authorization";
 import type { ActionScope, HistoryPort } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
 
-export type MutationOptions = {
+type MutationOptions = {
   /** Value of the `Idempotency-Key` header; needs `onReplay` in the use case. */
   idempotencyKey?: string;
 };

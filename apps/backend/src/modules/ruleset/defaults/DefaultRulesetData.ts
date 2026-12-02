@@ -1,5 +1,5 @@
 /** The rulesets every installation starts with; their codes are never created twice. */
-export type DefaultRulesetRow = {
+type DefaultRulesetRow = {
   code: string;
   name: string;
   description: string;

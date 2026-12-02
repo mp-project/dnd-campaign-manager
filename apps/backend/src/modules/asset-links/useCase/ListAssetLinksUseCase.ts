@@ -11,7 +11,7 @@ import {
 import { AssetLinksService } from "#src/modules/asset-links/service/AssetLinksService";
 import type { AssetsService } from "#src/modules/assets/index";
 
-export type ListAssetLinksInput = {
+type ListAssetLinksInput = {
   campaignId: string;
   assetId: string;
   query: RequestAssetLinksQueryDto;

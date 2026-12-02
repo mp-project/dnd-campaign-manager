@@ -7,7 +7,7 @@ import type { ContactChallengeDto, ContactChallengeSolutionDto } from "#src/modu
 
 /** How long a task stays valid, and how long it must be at least before a message counts. */
 const CHALLENGE_TTL_SECONDS = 10 * 60;
-export const CONTACT_CHALLENGE_MIN_AGE_SECONDS = 3;
+const CONTACT_CHALLENGE_MIN_AGE_SECONDS = 3;
 /**
  * Range of the secret counter: the browser tries counters from 0 until it hits it, which takes
  * well under a second to a few seconds on a phone. Verification costs one HMAC.
@@ -17,7 +17,7 @@ const COUNTER_MAX = 40_000;
 /** Solved tasks this process remembers so none counts twice (more than the rate limit allows). */
 const USED_CAPACITY = 10_000;
 
-export type ContactChallengeCheck = "ok" | "invalid" | "expired" | "tooFast" | "used";
+type ContactChallengeCheck = "ok" | "invalid" | "expired" | "tooFast" | "used";
 
 /**
  * The contact form's JS challenge, no captcha: the server hands out a signed proof-of-work task

@@ -43,7 +43,7 @@ import type { UpdateSubclassController } from "#src/modules/subclasses/http/cont
 import type { ValidateSubclassController } from "#src/modules/subclasses/http/controller/ValidateSubclassController";
 import { SUBCLASSES_PERMISSIONS } from "#src/modules/subclasses/permissions/SubclassesPermissions";
 
-export type SubclassesRouteControllers = {
+type SubclassesRouteControllers = {
   listCampaignSubclassesController: ListCampaignSubclassesController;
   listClassSubclassesController: ListClassSubclassesController;
   listSystemSubclassesController: ListSystemSubclassesController;

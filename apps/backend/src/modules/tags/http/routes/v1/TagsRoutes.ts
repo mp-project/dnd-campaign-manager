@@ -31,7 +31,7 @@ import { ReplaceAssetTagsController } from "#src/modules/tags/http/controller/Re
 import { UpdateTagController } from "#src/modules/tags/http/controller/UpdateTagController";
 import { TAGS_PERMISSIONS } from "#src/modules/tags/permissions/TagsPermissions";
 
-export type TagsRouteControllers = {
+type TagsRouteControllers = {
   listTagsController: ListTagsController;
   createTagController: CreateTagController;
   updateTagController: UpdateTagController;

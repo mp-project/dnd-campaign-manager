@@ -28,7 +28,7 @@ import {
 } from "#core/realtime/rooms";
 
 /** What the gateway knows about a socket's account; checked again on every `auth:refresh`. */
-export type RealtimeSocketData = {
+type RealtimeSocketData = {
   actorId: string;
   systemRole: ResolvedActor["systemRole"];
   sessionId: string;
@@ -49,7 +49,7 @@ type RealtimeSocket = Socket<
   RealtimeSocketData
 >;
 
-export type RealtimeGatewayDependencies = {
+type RealtimeGatewayDependencies = {
   /** Without identity and account ports nobody is signed in, so every connection is refused. */
   identityPort: IdentityPort | undefined;
   accountPort: AccountPort | undefined;
@@ -68,13 +68,13 @@ export type RealtimeGatewayDependencies = {
  * An expired token ends the connection a little later, so a client that refreshes just in time
  * isn't cut off by a slow round trip.
  */
-export const SESSION_GRACE_MS = 30_000;
+const SESSION_GRACE_MS = 30_000;
 
 /** Campaigns one socket may be in at once: the open page's, and a few tabs' when they share it. */
-export const MAX_CAMPAIGNS_PER_SOCKET = 10;
+const MAX_CAMPAIGNS_PER_SOCKET = 10;
 
 /** Each join costs a database query; a page change joins once, so this is far above normal use. */
-export const MAX_JOINS_PER_MINUTE = 30;
+const MAX_JOINS_PER_MINUTE = 30;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

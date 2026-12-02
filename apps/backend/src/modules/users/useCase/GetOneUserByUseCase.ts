@@ -9,7 +9,7 @@ const GetOneUserBySchema = z.union([
   UserBaseSchema.pick({ email: true }),
 ]);
 
-export type GetOneUserByDto = z.input<typeof GetOneUserBySchema>;
+type GetOneUserByDto = z.input<typeof GetOneUserBySchema>;
 
 /**
  * Internal lookup for other modules; returns the row, not a response DTO.

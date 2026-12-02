@@ -2,7 +2,7 @@ import { Writable } from "node:stream";
 
 import { createLogger, type AppLogger } from "#core/log/logger";
 
-export type CapturedLogLine = {
+type CapturedLogLine = {
   level: number;
   msg?: string;
   event?: string;

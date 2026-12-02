@@ -3,7 +3,7 @@ import type { Attributes } from "@opentelemetry/api";
 /** Probes of the orchestration; they would fill the traces without telling anything. */
 const PROBE_PATHS = new Set(["/health", "/ready"]);
 
-export const REDACTED = "[redacted]";
+const REDACTED = "[redacted]";
 
 export function pathWithoutQuery(url: string): string {
   return url.split("?")[0] ?? url;

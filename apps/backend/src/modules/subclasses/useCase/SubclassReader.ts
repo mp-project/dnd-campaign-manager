@@ -9,7 +9,7 @@ import type { SubclassesService } from "#src/modules/subclasses/service/Subclass
 
 export type SubclassReadMode = ContentReadMode;
 
-export type ReadableSubclass = {
+type ReadableSubclass = {
   found: SubclassWithAsset;
   view: ContentView;
   /** As the viewer may see it: stripped of hidden references for players. */

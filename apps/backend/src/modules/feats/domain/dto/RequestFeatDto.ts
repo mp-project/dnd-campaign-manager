@@ -66,7 +66,7 @@ const choiceAnswersDto = z.record(featureKeyDto, z.array(z.string().min(1).max(1
  * that is missing makes the prerequisites that need it unknown instead of failed. Until the
  * character modules exist, the client sends it; later a character id will fill it.
  */
-export const FeatActorSnapshotSchema = z.strictObject({
+const FeatActorSnapshotSchema = z.strictObject({
   characterLevel: z.number().int().min(1).max(FEAT_MAX_CHARACTER_LEVEL).optional(),
   abilities: z.partialRecord(z.enum(ABILITIES), z.number().int().min(1).max(30)).optional(),
   /** Proficiency keys such as `armor.heavy` or `weapon.martial`. */
@@ -93,7 +93,7 @@ export const FeatActorSnapshotSchema = z.strictObject({
  * replaces the one of the snapshot); `allowedCategories` the categories the slot accepts, e.g.
  * only `FIGHTING_STYLE` for a fighting style feature or `GENERAL` for an ability score improvement.
  */
-export const AcquisitionContextSchema = z.strictObject({
+const AcquisitionContextSchema = z.strictObject({
   characterLevel: z.number().int().min(1).max(FEAT_MAX_CHARACTER_LEVEL).optional(),
   allowedCategories: z.array(z.enum(FEAT_CATEGORIES)).min(1).max(FEAT_CATEGORIES.length).optional(),
 });

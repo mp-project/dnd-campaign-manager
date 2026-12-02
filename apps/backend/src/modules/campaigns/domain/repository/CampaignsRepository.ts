@@ -13,10 +13,10 @@ import { users } from "#src/modules/users/domain/entities/UsersTable";
 export type CampaignRow = typeof campaigns.$inferSelect;
 export type CampaignMembershipRow = typeof campaignMemberships.$inferSelect;
 
-export type CampaignListFilter = RequestCampaignDto["listQuery"];
+type CampaignListFilter = RequestCampaignDto["listQuery"];
 
 /** Somebody the actor plays with, and where (`searchPeopleOfActor`). */
-export type SharedPerson = {
+type SharedPerson = {
   userId: string;
   displayName: string;
   userTag: string;

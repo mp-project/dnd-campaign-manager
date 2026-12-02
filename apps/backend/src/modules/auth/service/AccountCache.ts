@@ -3,7 +3,7 @@ import type { SystemRole } from "#core/permissions/roles";
 import type { AccountRow } from "#src/modules/auth/domain/repository/AccountRepository";
 
 /** What a request needs to know about its account; never more (no address, no name). */
-export type CachedAccount = {
+type CachedAccount = {
   userId: string;
   systemRole: SystemRole;
   status: AccountRow["status"];
@@ -14,7 +14,7 @@ export type CachedAccount = {
  * Redis, a request that read the old row just before a change and stores it just after) only
  * ends with the entry.
  */
-export const ACCOUNT_CACHE_TTL_SECONDS = 30;
+const ACCOUNT_CACHE_TTL_SECONDS = 30;
 
 // The version in the key lets a deploy that changes `CachedAccount` ignore older entries.
 const KEY_PREFIX = "auth:account:v1:";

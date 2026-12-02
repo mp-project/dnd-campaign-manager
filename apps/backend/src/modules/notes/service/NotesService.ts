@@ -32,7 +32,7 @@ import type {
 import { createTrackedNote, type TrackedNote } from "#src/modules/notes/history/TrackedNote";
 
 /** The player rights the notes follow; provided by campaign-settings. */
-export type NotePlayerRightsPort = {
+type NotePlayerRightsPort = {
   playerRights(campaignId: string, db: AppDatabase): Promise<{ shareNotes: boolean }>;
 };
 

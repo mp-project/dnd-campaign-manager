@@ -76,27 +76,3 @@ export async function registerAppModules(
 ): Promise<void> {
   await registerModules(app, container, modules);
 }
-
-export { assetLinksModule } from "#src/modules/asset-links/index";
-export { assetsModule } from "#src/modules/assets/index";
-export { authModule } from "#src/modules/auth/index";
-export { historyModule } from "#src/modules/history/index";
-export { contentSharesModule } from "#src/modules/content-shares/index";
-export { campaignsModule } from "#src/modules/campaigns/index";
-export { campaignMembershipsModule } from "#src/modules/campaign-memberships/index";
-export { campaignInvitationsModule } from "#src/modules/campaign-invitations/index";
-export { campaignSettingsModule } from "#src/modules/campaign-settings/index";
-export { searchModule } from "#src/modules/search/index";
-export { rulesetModule } from "#src/modules/ruleset/index";
-export { mediaModule } from "#src/modules/media/index";
-export { featuresModule } from "#src/modules/features/index";
-export { classesModule } from "#src/modules/classes/index";
-export { subclassesModule } from "#src/modules/subclasses/index";
-export { speciesModule } from "#src/modules/species/index";
-export { featsModule } from "#src/modules/feats/index";
-export { spellsModule } from "#src/modules/spells/index";
-export { itemsModule } from "#src/modules/items/index";
-export { backgroundsModule } from "#src/modules/backgrounds/index";
-export { notesModule } from "#src/modules/notes/index";
-export { tagsModule } from "#src/modules/tags/index";
-export { usersModule } from "#src/modules/users/index";

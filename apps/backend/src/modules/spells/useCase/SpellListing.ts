@@ -33,7 +33,7 @@ import type { SpellsService } from "#src/modules/spells/service/SpellsService";
  * viewer may read the class in the catalog of the campaign; null for classes without one. Provided
  * by the classes module.
  */
-export type ClassSpellListPort = (
+type ClassSpellListPort = (
   access: ContentAccess,
   classId: string,
 ) => Promise<string | null>;

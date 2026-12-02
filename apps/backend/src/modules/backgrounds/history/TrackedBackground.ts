@@ -19,7 +19,7 @@ import {
 } from "#src/modules/backgrounds/domain/entities/BackgroundsTable";
 import type { BackgroundRow } from "#src/modules/backgrounds/domain/repository/BackgroundsRepository";
 
-export const BACKGROUND_ENTITY_TYPE = "background";
+const BACKGROUND_ENTITY_TYPE = "background";
 
 export const BACKGROUND_ACTIONS = actionNames(ACTION_EVENTS.background);
 

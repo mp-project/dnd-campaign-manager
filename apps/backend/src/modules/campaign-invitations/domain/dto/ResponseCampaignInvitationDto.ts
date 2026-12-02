@@ -28,7 +28,7 @@ export const CampaignInvitationListResponseSchema = standardListResponseDto(
  * An invitation of the account's own list, with what the invited person needs to decide: the
  * campaign's name and who invited them (null once that account is gone).
  */
-export const MyCampaignInvitationResponseSchema = CampaignInvitationBaseSchema.pick({
+const MyCampaignInvitationResponseSchema = CampaignInvitationBaseSchema.pick({
   campaignId: true,
   role: true,
   expiresAt: true,

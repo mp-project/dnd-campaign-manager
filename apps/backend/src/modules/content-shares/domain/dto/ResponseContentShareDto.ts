@@ -30,7 +30,7 @@ export const ResponseContentShareFullSchema = ContentShareBaseSchema.extend({
  * What a player learns: the content and since when they see it, nothing about other recipients.
  * What the content shows is up to the module that owns it.
  */
-export const ResponseContentSharePlayerSchema = ContentShareBaseSchema.pick({
+const ResponseContentSharePlayerSchema = ContentShareBaseSchema.pick({
   id: true,
   assetId: true,
   expiresAt: true,
@@ -62,7 +62,7 @@ export type ResponseSharedContentDto = z.infer<typeof ResponseSharedContentSchem
 export const ResponseContentShareListSchema = standardListResponseDto(ResponseContentShareSchema);
 
 export type ResponseContentShareFullDto = z.infer<typeof ResponseContentShareFullSchema>;
-export type ResponseContentSharePlayerDto = z.infer<typeof ResponseContentSharePlayerSchema>;
+type ResponseContentSharePlayerDto = z.infer<typeof ResponseContentSharePlayerSchema>;
 export type ResponseContentShareDto = z.infer<typeof ResponseContentShareSchema>;
 export type ResponseContentShareListDto = z.infer<typeof ResponseContentShareListSchema>;
 

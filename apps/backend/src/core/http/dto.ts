@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-import { domainErrorCodes } from "#core/error/http/index";
-
 export const uuidDto = z.string().uuid();
 
 /**
@@ -73,7 +71,7 @@ export function nonEmptyPatch<T extends z.ZodRawShape>(shape: T) {
     });
 }
 
-export const pageInfoDto = z.strictObject({
+const pageInfoDto = z.strictObject({
   limit: z.number().int().positive(),
   nextCursor: z.string().nullable(),
   total: z.number().int().nonnegative().optional(),
@@ -91,8 +89,6 @@ export function standardListResponseDto<T extends z.ZodTypeAny>(itemDto: T) {
     pageInfo: pageInfoDto,
   });
 }
-
-export const domainErrorCodeDto = z.enum(domainErrorCodes);
 
 export const errorResponseDto = z.strictObject({
   error: z.strictObject({

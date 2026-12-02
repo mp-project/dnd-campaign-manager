@@ -59,5 +59,3 @@ export const AssetMediaBaseSchema = z.strictObject({
   isPrimary: z.boolean(),
   displayOrder: z.number().int().min(0).max(1_000_000),
 });
-
-export type AssetMediaBaseDto = z.infer<typeof AssetMediaBaseSchema>;

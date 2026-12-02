@@ -33,10 +33,10 @@ import {
 import type { ItemsService } from "#src/modules/items/service/ItemsService";
 
 /** How many items one actor can be attuned to at a time. */
-export const ATTUNEMENT_LIMIT = 3;
+const ATTUNEMENT_LIMIT = 3;
 
 /** Asset types an owner type accepts; `OTHER` takes any campaign asset but items. */
-export const OWNER_ASSET_TYPES: Record<Exclude<ItemInstanceRow["ownerType"], "UNASSIGNED">, readonly AssetType[] | null> = {
+const OWNER_ASSET_TYPES: Record<Exclude<ItemInstanceRow["ownerType"], "UNASSIGNED">, readonly AssetType[] | null> = {
   ACTOR: ["PLAYER_CHARACTER", "NPC", "MONSTER"],
   LOCATION: ["LOCATION"],
   QUEST: ["QUEST"],

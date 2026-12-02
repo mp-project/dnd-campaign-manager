@@ -3,7 +3,7 @@ import { assertEventName } from "#core/events/DomainEvent";
 
 type HandlerClass = abstract new (...args: never[]) => AbstractEventHandler<never>;
 
-export type EventHandlerOptions = {
+type EventHandlerOptions = {
   /**
    * The handler's work must not get lost (letters, mail, push): the action writes its events to the
    * outbox in its own transaction, and the worker runs the handler from a queue, with retries. Such
@@ -12,7 +12,7 @@ export type EventHandlerOptions = {
   durable?: boolean;
 };
 
-export type EventHandlerInfo = {
+type EventHandlerInfo = {
   readonly names: readonly string[];
   readonly durable: boolean;
 };

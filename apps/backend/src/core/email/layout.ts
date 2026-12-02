@@ -32,7 +32,7 @@ const FONTS_URL =
   "https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap";
 
 /** Pictures of the mails, served by the frontend. */
-export const EMAIL_ASSETS_PATH = "/assets/mail";
+const EMAIL_ASSETS_PATH = "/assets/mail";
 
 const LAYOUT_TEXT: Record<MessageLocale, { linkFallback: string; footer: string }> = {
   de: {
@@ -45,7 +45,7 @@ const LAYOUT_TEXT: Record<MessageLocale, { linkFallback: string; footer: string 
   },
 };
 
-export type EmailContent = {
+type EmailContent = {
   locale: MessageLocale;
   /** Origin of the frontend: the pictures are loaded from there, and the footer names it. */
   siteOrigin: string;
@@ -244,7 +244,7 @@ function siteHost(origin: string): string {
   return new URL(origin).host;
 }
 
-export function escapeHtml(value: string): string {
+function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")

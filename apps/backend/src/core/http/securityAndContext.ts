@@ -117,7 +117,7 @@ export function registerSecurityPlugins(
  * @param request Fastify request to enrich with auth fields.
  * @param container Application container holding the identity and account ports.
  */
-export async function authenticate(
+async function authenticate(
   request: FastifyRequest,
   container: AppContainer,
 ): Promise<void> {
@@ -179,7 +179,7 @@ export function registerAuthPlugin(app: FastifyInstance, container: AppContainer
  * @param request Fastify request.
  * @returns Request context with actor and system role.
  */
-export function resolveRequestContext(request: FastifyRequest): RequestContext {
+function resolveRequestContext(request: FastifyRequest): RequestContext {
   if (!request.authenticatedActor) {
     return {
       actorId: null,
@@ -214,7 +214,7 @@ export function registerRequestContextPlugin(app: FastifyInstance): void {
  * @param container Application container.
  * @returns Campaign context or null when request is not campaign-scoped.
  */
-export async function resolveCampaignContext(
+async function resolveCampaignContext(
   request: FastifyRequest,
   container: AppContainer,
 ): Promise<CampaignContext | null> {

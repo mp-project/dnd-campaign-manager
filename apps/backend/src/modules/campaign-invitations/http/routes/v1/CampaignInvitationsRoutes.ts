@@ -35,7 +35,7 @@ import { LookupCampaignInvitationTargetController } from "#src/modules/campaign-
 import { PreviewCampaignInvitationController } from "#src/modules/campaign-invitations/http/controller/PreviewCampaignInvitationController";
 import { CAMPAIGN_INVITATION_PERMISSIONS } from "#src/modules/campaign-invitations/permissions/CampaignInvitationsPermissions";
 
-export type CampaignInvitationsRouteControllers = {
+type CampaignInvitationsRouteControllers = {
   createCampaignInvitationController: CreateCampaignInvitationController;
   listCampaignInvitationsController: ListCampaignInvitationsController;
   lookupCampaignInvitationTargetController: LookupCampaignInvitationTargetController;

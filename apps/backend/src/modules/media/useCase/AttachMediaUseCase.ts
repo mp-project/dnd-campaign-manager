@@ -13,7 +13,7 @@ import {
 import { ASSET_MEDIA_ACTIONS } from "#src/modules/media/history/TrackedAssetMedia";
 import { MediaService } from "#src/modules/media/service/MediaService";
 
-export type AttachMediaInput = {
+type AttachMediaInput = {
   campaignId: string;
   assetId: string;
   command: AttachMediaDto;

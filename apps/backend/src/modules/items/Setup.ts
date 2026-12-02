@@ -101,18 +101,14 @@ export type ItemsModuleDependencies = {
 };
 
 async function registerItemsModule(app: FastifyInstance, container: AppContainer): Promise<void> {
-  container.ports.permissionService?.registerDefinitions("items", itemsPermissionDefinitions);
+  container.ports.permissionService.registerDefinitions("items", itemsPermissionDefinitions);
 
   const assets = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
   const campaigns = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
   const assetLinks = container.dependencies.require<AssetLinksModuleDependencies>(ASSET_LINKS_MODULE_DEPENDENCIES);
   const features = container.dependencies.require<FeaturesModuleDependencies>(FEATURES_MODULE_DEPENDENCIES);
   const spells = container.dependencies.require<SpellsModuleDependencies>(SPELLS_MODULE_DEPENDENCIES);
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const history = container.requirePort("history");
 
   const assetsService = assets.service;
   const campaignAccess: ItemCampaignAccessPort = {

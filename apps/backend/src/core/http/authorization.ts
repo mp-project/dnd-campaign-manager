@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest, RouteOptions } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
-import { ForbiddenError, NotFoundError } from "#core/error/http/index";
+import { NotFoundError } from "#core/error/http/index";
 import { markHiddenByRights } from "#core/http/accessEvents";
 import type { CampaignContext } from "#core/http/requestContext";
 
@@ -79,11 +79,7 @@ export function registerAuthorizationPlugin(
       return;
     }
 
-    const permissionService = container.ports.permissionService;
-
-    if (!permissionService) {
-      throw new ForbiddenError("Insufficient permissions");
-    }
+    const { permissionService } = container.ports;
 
     const context = request.campaignContext ?? toGlobalContext(request);
 

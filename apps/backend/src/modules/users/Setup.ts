@@ -39,16 +39,12 @@ async function registerUsersModule(
   app: FastifyInstance,
   container: AppContainer,
 ): Promise<void> {
-  container.ports.permissionService?.registerDefinitions(
+  container.ports.permissionService.registerDefinitions(
     "users",
     usersPermissionDefinitions,
   );
 
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const history = container.requirePort("history");
 
   history.register(trackedUser);
 

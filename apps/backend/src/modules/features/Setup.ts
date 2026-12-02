@@ -60,35 +60,15 @@ async function registerFeaturesModule(
   app: FastifyInstance,
   container: AppContainer,
 ): Promise<void> {
-  container.ports.permissionService?.registerDefinitions("features", featuresPermissionDefinitions);
+  container.ports.permissionService.registerDefinitions("features", featuresPermissionDefinitions);
 
-  const assets = container.dependencies.get<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
+  const assets = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
 
-  if (!assets) {
-    throw new Error("Assets module dependencies are missing");
-  }
+  const campaigns = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
 
-  const campaigns = container.dependencies.get<CampaignsModuleDependencies>(
-    CAMPAIGNS_MODULE_DEPENDENCIES,
-  );
+  const assetLinks = container.dependencies.require<AssetLinksModuleDependencies>(ASSET_LINKS_MODULE_DEPENDENCIES);
 
-  if (!campaigns) {
-    throw new Error("Campaigns module dependencies are missing");
-  }
-
-  const assetLinks = container.dependencies.get<AssetLinksModuleDependencies>(
-    ASSET_LINKS_MODULE_DEPENDENCIES,
-  );
-
-  if (!assetLinks) {
-    throw new Error("Asset links module dependencies are missing");
-  }
-
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const history = container.requirePort("history");
 
   const assetsService = assets.service;
   const service = new FeaturesService(

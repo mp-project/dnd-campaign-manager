@@ -35,16 +35,12 @@ async function registerRulesetModule(
   app: FastifyInstance,
   container: AppContainer,
 ): Promise<void> {
-  container.ports.permissionService?.registerDefinitions(
+  container.ports.permissionService.registerDefinitions(
     "ruleset",
     rulesetPermissionDefinitions,
   );
 
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const history = container.requirePort("history");
 
   history.register(trackedRuleset);
 

@@ -33,7 +33,7 @@ async function registerNotificationsModule(
   app: FastifyInstance,
   container: AppContainer,
 ): Promise<void> {
-  container.ports.permissionService?.registerDefinitions(
+  container.ports.permissionService.registerDefinitions(
     "notifications",
     notificationsPermissionDefinitions,
   );

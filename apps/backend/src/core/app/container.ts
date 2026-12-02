@@ -81,18 +81,31 @@ export type DependencyRegistry = {
   require<T>(token: string): T;
 };
 
+/** Ports the container always sets (defaults unless overridden); `history`, `identityPort` and `accountPort` come from modules. */
+type AppPorts = AppPublicPorts & {
+  permissionService: PermissionService;
+  campaignFactPort: CampaignFactPort;
+  storagePort: StoragePort;
+  emailPort: EmailPort;
+  errorReporter: ErrorReporter;
+  eventBus: EventBus;
+  cacheStore: CacheStore;
+  realtime: RealtimeBroker;
+  pushPort: PushPort;
+};
+
 export type AppContainer = {
   config: AppEnv;
   pool: Pool;
   db: AppDatabase;
   transactionManager: TransactionManager;
-  /** `eventBus`, `cacheStore`, `realtime` and `pushPort` are always set: overrides replace them, but can't leave them out. */
-  ports: AppPublicPorts & {
-    eventBus: EventBus;
-    cacheStore: CacheStore;
-    realtime: RealtimeBroker;
-    pushPort: PushPort;
-  };
+  /** Overrides replace the always-set ports, but can't leave them out. */
+  ports: AppPorts;
+  /**
+   * A port another module sets (`history`, `identityPort`, `accountPort`) that this one can't work
+   * without; throws at registration when it is missing, so a module never starts half wired.
+   */
+  requirePort<K extends keyof AppPorts>(name: K): NonNullable<AppPorts[K]>;
   dependencies: DependencyRegistry;
   /** In-process shortcuts beyond the cache store, which tests forget between cases. */
   memory: ProcessMemory;
@@ -158,6 +171,19 @@ export function createAppContainer(params: CreateAppContainerParams): AppContain
     createRealtimeBroker(params.redis, params.logger ?? { warn: () => undefined });
   const pushPort = params.publicPorts?.pushPort ?? createPushPortFromEnv(params.config);
 
+  const ports: AppPorts = {
+    ...params.publicPorts,
+    permissionService,
+    campaignFactPort,
+    storagePort,
+    emailPort,
+    errorReporter,
+    cacheStore,
+    eventBus,
+    realtime,
+    pushPort,
+  };
+
   return {
     config: params.config,
     pool: params.pool,
@@ -165,17 +191,15 @@ export function createAppContainer(params: CreateAppContainerParams): AppContain
     transactionManager: createTransactionManager(db),
     dependencies: createDependencyRegistry(),
     memory: createProcessMemory(),
-    ports: {
-      ...params.publicPorts,
-      permissionService,
-      campaignFactPort,
-      storagePort,
-      emailPort,
-      errorReporter,
-      cacheStore,
-      eventBus,
-      realtime,
-      pushPort,
+    ports,
+    requirePort: (name) => {
+      const port = ports[name];
+
+      if (port === undefined || port === null) {
+        throw new Error(`Missing port '${name}'`);
+      }
+
+      return port;
     },
   };
 }

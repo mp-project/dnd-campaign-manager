@@ -40,12 +40,7 @@ async function resolveCampaignAccessFacts(
   campaignId: string,
   actorId: string | null,
 ): Promise<CampaignAccessFacts | null> {
-  return (
-    (await container.ports.campaignFactPort?.resolveCampaignAccess({
-      campaignId,
-      actorId,
-    })) ?? null
-  );
+  return container.ports.campaignFactPort.resolveCampaignAccess({ campaignId, actorId });
 }
 
 /**
@@ -263,11 +258,8 @@ export async function resolveCampaignContext(
     permissions: [],
   };
 
-  const effectivePermissions =
-    container.ports.permissionService?.listEffectivePermissions(campaignContext) ??
-    [];
-
-  campaignContext.permissions = effectivePermissions;
+  campaignContext.permissions =
+    container.ports.permissionService.listEffectivePermissions(campaignContext);
 
   return campaignContext;
 }

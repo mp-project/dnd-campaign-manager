@@ -60,7 +60,7 @@ describe("assets module dependency injection", () => {
       delete container.ports.history;
 
       await expect(assetsModule.register(app, container)).rejects.toThrow(
-        "History port is missing",
+        "Missing port 'history'",
       );
     } finally {
       await app.close();
@@ -76,7 +76,7 @@ describe("assets module dependency injection", () => {
 
     try {
       await expect(assetsModule.register(app, container)).rejects.toThrow(
-        "Campaigns module dependencies are missing",
+        "Missing dependency registration for 'campaigns.module.dependencies'",
       );
     } finally {
       await app.close();

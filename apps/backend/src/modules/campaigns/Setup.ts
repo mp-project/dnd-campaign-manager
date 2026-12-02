@@ -54,16 +54,12 @@ async function registerCampaignsModule(
   app: FastifyInstance,
   container: AppContainer,
 ): Promise<void> {
-  container.ports.permissionService?.registerDefinitions(
+  container.ports.permissionService.registerDefinitions(
     "campaigns",
     campaignsPermissionDefinitions,
   );
 
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const history = container.requirePort("history");
 
   const repository = new CampaignsRepository();
   const service = new CampaignsService(

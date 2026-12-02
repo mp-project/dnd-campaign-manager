@@ -56,7 +56,7 @@ describe("campaigns module dependency injection", () => {
       delete container.ports.history;
 
       await expect(campaignsModule.register(app, container)).rejects.toThrow(
-        "History port is missing",
+        "Missing port 'history'",
       );
     } finally {
       await app.close();

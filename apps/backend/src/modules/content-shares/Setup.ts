@@ -46,34 +46,16 @@ async function registerContentSharesModule(
   app: FastifyInstance,
   container: AppContainer,
 ): Promise<void> {
-  container.ports.permissionService?.registerDefinitions(
+  container.ports.permissionService.registerDefinitions(
     "content-shares",
     contentSharesPermissionDefinitions,
   );
 
-  const assetsDependencies = container.dependencies.get<AssetsModuleDependencies>(
-    ASSETS_MODULE_DEPENDENCIES,
-  );
+  const assetsDependencies = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
 
-  if (!assetsDependencies) {
-    throw new Error("Assets module dependencies are missing");
-  }
+  const assetLinksDependencies = container.dependencies.require<AssetLinksModuleDependencies>(ASSET_LINKS_MODULE_DEPENDENCIES);
 
-  const assetLinksDependencies = container.dependencies.get<AssetLinksModuleDependencies>(
-    ASSET_LINKS_MODULE_DEPENDENCIES,
-  );
-
-  if (!assetLinksDependencies) {
-    throw new Error("Asset links module dependencies are missing");
-  }
-
-  const membershipsDependencies = container.dependencies.get<CampaignMembershipsModuleDependencies>(
-    CAMPAIGN_MEMBERSHIPS_MODULE_DEPENDENCIES,
-  );
-
-  if (!membershipsDependencies) {
-    throw new Error("Campaign memberships module dependencies are missing");
-  }
+  const membershipsDependencies = container.dependencies.require<CampaignMembershipsModuleDependencies>(CAMPAIGN_MEMBERSHIPS_MODULE_DEPENDENCIES);
 
   const assetsService = assetsDependencies.service;
   const membershipsRepository = membershipsDependencies.repository;

@@ -42,29 +42,13 @@ async function registerTagsModule(
   app: FastifyInstance,
   container: AppContainer,
 ): Promise<void> {
-  container.ports.permissionService?.registerDefinitions("tags", tagsPermissionDefinitions);
+  container.ports.permissionService.registerDefinitions("tags", tagsPermissionDefinitions);
 
-  const assetsDependencies = container.dependencies.get<AssetsModuleDependencies>(
-    ASSETS_MODULE_DEPENDENCIES,
-  );
+  const assetsDependencies = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
 
-  if (!assetsDependencies) {
-    throw new Error("Assets module dependencies are missing");
-  }
+  const campaignsDependencies = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
 
-  const campaignsDependencies = container.dependencies.get<CampaignsModuleDependencies>(
-    CAMPAIGNS_MODULE_DEPENDENCIES,
-  );
-
-  if (!campaignsDependencies) {
-    throw new Error("Campaigns module dependencies are missing");
-  }
-
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const history = container.requirePort("history");
 
   const assetsService = assetsDependencies.service;
   const service = new TagsService(

@@ -77,7 +77,7 @@ describe("features module dependency injection", () => {
   it("fails fast when the assets module is not registered", async () => {
     await withContainer(async (app, container) => {
       await expect(featuresModule.register(app, container)).rejects.toThrow(
-        "Assets module dependencies are missing",
+        "Missing dependency registration for 'assets.module.dependencies'",
       );
     });
   });

@@ -44,7 +44,7 @@ describe("ruleset module dependency injection", () => {
 
     try {
       await expect(rulesetModule.register(app, container)).rejects.toThrow(
-        "History port is missing",
+        "Missing port 'history'",
       );
     } finally {
       await app.close();

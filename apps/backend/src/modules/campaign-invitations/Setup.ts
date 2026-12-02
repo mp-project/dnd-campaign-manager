@@ -57,34 +57,19 @@ async function registerCampaignInvitationsModule(
   app: FastifyInstance,
   container: AppContainer,
 ): Promise<void> {
-  container.ports.permissionService?.registerDefinitions(
+  container.ports.permissionService.registerDefinitions(
     "campaign-invitations",
     campaignInvitationPermissionDefinitions,
   );
 
-  const campaignsDependencies = container.dependencies.get<CampaignsModuleDependencies>(
-    CAMPAIGNS_MODULE_DEPENDENCIES,
-  );
-  const membershipsDependencies = container.dependencies.get<CampaignMembershipsModuleDependencies>(
-    CAMPAIGN_MEMBERSHIPS_MODULE_DEPENDENCIES,
-  );
-  const usersDependencies = container.dependencies.get<UsersModuleDependencies>(
-    USERS_MODULE_DEPENDENCIES,
-  );
+  const campaignsDependencies = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
+  const membershipsDependencies = container.dependencies.require<CampaignMembershipsModuleDependencies>(CAMPAIGN_MEMBERSHIPS_MODULE_DEPENDENCIES);
+  const usersDependencies = container.dependencies.require<UsersModuleDependencies>(USERS_MODULE_DEPENDENCIES);
 
-  const notificationsDependencies = container.dependencies.get<NotificationsModuleDependencies>(
-    NOTIFICATIONS_MODULE_DEPENDENCIES,
-  );
+  const notificationsDependencies = container.dependencies.require<NotificationsModuleDependencies>(NOTIFICATIONS_MODULE_DEPENDENCIES);
 
-  if (!campaignsDependencies || !membershipsDependencies || !usersDependencies || !notificationsDependencies) {
-    throw new Error("Campaign, membership, users or notifications module dependencies are missing");
-  }
 
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const history = container.requirePort("history");
 
   const repository = new CampaignInvitationsRepository();
   const service = new CampaignInvitationsService(

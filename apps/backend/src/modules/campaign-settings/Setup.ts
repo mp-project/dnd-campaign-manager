@@ -23,16 +23,12 @@ export type CampaignSettingsModuleDependencies = {
 };
 
 async function registerCampaignSettingsModule(app: FastifyInstance, container: AppContainer): Promise<void> {
-  container.ports.permissionService?.registerDefinitions(
+  container.ports.permissionService.registerDefinitions(
     "campaign-settings",
     campaignSettingsPermissionDefinitions,
   );
 
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const history = container.requirePort("history");
 
   const service = new CampaignSettingsService(
     container.db,

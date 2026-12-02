@@ -79,7 +79,7 @@ describe("classes module dependency injection", () => {
       container.dependencies.set("asset-links.module.dependencies", {} as never);
 
       await expect(classesModule.register(app, container)).rejects.toThrow(
-        "Features module dependencies are missing",
+        "Missing dependency registration for 'features.module.dependencies'",
       );
     });
   });

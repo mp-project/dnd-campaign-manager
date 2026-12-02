@@ -79,7 +79,7 @@ export type BackgroundsModuleDependencies = {
 };
 
 async function registerBackgroundsModule(app: FastifyInstance, container: AppContainer): Promise<void> {
-  container.ports.permissionService?.registerDefinitions("backgrounds", backgroundsPermissionDefinitions);
+  container.ports.permissionService.registerDefinitions("backgrounds", backgroundsPermissionDefinitions);
 
   const assets = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
   const campaigns = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
@@ -88,11 +88,7 @@ async function registerBackgroundsModule(app: FastifyInstance, container: AppCon
   const feats = container.dependencies.require<FeatsModuleDependencies>(FEATS_MODULE_DEPENDENCIES);
   const items = container.dependencies.require<ItemsModuleDependencies>(ITEMS_MODULE_DEPENDENCIES);
   const rulesets = container.dependencies.require<RulesetModuleDependencies>(RULESET_MODULE_DEPENDENCIES);
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const history = container.requirePort("history");
 
   const assetsService = assets.service;
   const service = new BackgroundsService(

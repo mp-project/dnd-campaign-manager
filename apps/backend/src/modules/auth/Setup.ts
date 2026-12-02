@@ -19,7 +19,7 @@ import { HandleClerkWebhookUseCase } from "#src/modules/auth/useCase/HandleClerk
  * here too (system roles and the aggregation of all permission keys).
  */
 async function registerAuthModule(app: FastifyInstance, container: AppContainer): Promise<void> {
-  container.ports.permissionService?.registerSystemRolePermissions(ROLE_PERMISSIONS);
+  container.ports.permissionService.registerSystemRolePermissions(ROLE_PERMISSIONS);
 
   const config = container.config;
 

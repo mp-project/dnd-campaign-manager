@@ -744,7 +744,7 @@ describe("media", () => {
   });
 
   describe("reading and downloading", () => {
-    it("streams the content with safe headers", async () => {
+    it("streams the content with safe headers, kept as long as a signed link works", async () => {
       const image = await uploadOk(png());
       const document = await uploadOk(pdf("my notes.pdf"));
       const imageResponse = await content(image.id);
@@ -756,7 +756,7 @@ describe("media", () => {
         "content-type": "image/png",
         "content-length": String(PNG.length),
         "x-content-type-options": "nosniff",
-        "cache-control": "private, no-store",
+        "cache-control": "private, max-age=900",
       });
       expect(imageResponse.headers["content-disposition"]).toContain("inline");
       expect(documentResponse.headers["content-disposition"]).toBe(

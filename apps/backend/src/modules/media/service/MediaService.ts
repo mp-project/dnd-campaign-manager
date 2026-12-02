@@ -510,7 +510,7 @@ function contentDisposition(file: MediaFileRow, mimeType: string): string {
   return `${inline}; filename="${normalizeFilename(file.originalName)}"`;
 }
 
-/** Headers for content the API streams itself; the caller adds `cache-control`. */
+/** Headers for content the API streams itself; `cache-control` comes from the route's policy. */
 export function streamedContentHeaders(target: MediaContentTarget): Record<string, string> {
   return {
     "content-type": target.mimeType,

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { booleanQueryDto, paginationDto, uuidDto } from "#core/http/dto";
+import { booleanQueryDto, limitDto, uuidDto } from "#core/http/dto";
 import { RulesetBaseSchema } from "#src/modules/ruleset/domain/dto/BaseRulesetDto";
 
 const RulesetStatusSchema = RulesetBaseSchema.shape.status;
@@ -14,7 +14,7 @@ const RequestRulesetListFilterSchema = z.strictObject({
 });
 
 export const RequestRulesetListQuerySchema =
-  RequestRulesetListFilterSchema.merge(paginationDto);
+  RequestRulesetListFilterSchema.merge(limitDto);
 
 export const RequestRulesetParamsSchema = z.strictObject({
   rulesetId: uuidDto,

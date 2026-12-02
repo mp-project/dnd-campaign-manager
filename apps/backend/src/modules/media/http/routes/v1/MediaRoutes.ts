@@ -234,6 +234,7 @@ export function registerMediaRoutes(
     "/campaigns/:campaignId/media/:mediaId/content",
     {
       config: {
+        cache: "signedLink",
         permission: { key: MEDIA_PERMISSIONS.read, hideAsNotFoundForPlayers: true },
         rateLimit: MEDIA_READ_ROUTE_RATE_LIMIT,
       },
@@ -251,11 +252,9 @@ export function registerMediaRoutes(
     async (request, reply) => {
       const content = await controllers.getMediaContentController.handle(request);
 
-      reply.headers(content.headers);
-
       return "redirectUrl" in content
         ? reply.redirect(content.redirectUrl, 302)
-        : reply.send(content.stream);
+        : reply.headers(content.headers).send(content.stream);
     },
   );
 
@@ -307,6 +306,7 @@ export function registerMediaRoutes(
     "/media/links/:token",
     {
       config: {
+        cache: "signedLink",
         public: "signed media link; the signature stands for the rights checked when it was handed out",
         rateLimit: MEDIA_READ_ROUTE_RATE_LIMIT,
       },

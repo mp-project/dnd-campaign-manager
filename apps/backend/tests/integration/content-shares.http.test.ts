@@ -814,6 +814,7 @@ describe("content shares", () => {
       const response = await content(created.id, PLAYER);
 
       expect(response.statusCode).toBe(500);
+      expect(response.json().error.code).toBe("INTERNAL_ERROR");
       expect(response.body).not.toContain("Cellar");
     });
   });

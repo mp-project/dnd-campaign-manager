@@ -126,7 +126,10 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   registerCampaignContextPlugin(app, container);
   registerRequestLogActor(app);
   registerAuthorizationPlugin(app, container, { protectedPrefix: API_BASE_PATH });
-  registerHttpCache(app, { prefix: API_BASE_PATH });
+  registerHttpCache(app, {
+    prefix: API_BASE_PATH,
+    signedLinkMaxAgeSeconds: env.STORAGE_DOWNLOAD_URL_TTL_SECONDS,
+  });
   registerErrorHandler(app, env, container.ports.errorReporter ?? getErrorReporter());
   registerOpenApi(app);
   registerHealthRoutes(app, readyProbe);

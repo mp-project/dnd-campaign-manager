@@ -10,6 +10,7 @@ import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import type { EventBus } from "#core/events/EventBus";
 import {
   ConflictError,
+  InternalError,
   NotFoundError,
   ValidationError,
   VersionConflictError,
@@ -237,9 +238,13 @@ export class ContentSharesService {
     );
     const parsed = definition.playerView.schema.safeParse(loaded);
 
-    // A module error, not a client error; nothing of the loaded content leaves the server.
+    // A module error, not a client error: a 500 without details; the cause is logged, never sent.
     if (!parsed.success) {
-      throw new Error(`Player content of '${asset.assetType}' does not match its schema`);
+      throw new InternalError(
+        `Player content of '${asset.assetType}' does not match its schema`,
+        undefined,
+        { cause: parsed.error },
+      );
     }
 
     return { share, asset, content: parsed.data };

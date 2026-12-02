@@ -271,11 +271,14 @@ describe("campaign invitations over HTTP", () => {
   it("tells the invited account why its invitation can't be answered: expired (also once marked) or taken back", async () => {
     const expired = await invite({ email: PLAYER_EMAIL, role: "PLAYER" });
     await db.update(campaignInvitations).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(campaignInvitations.id, expired.json().id));
-    // The game master's list marks it as expired.
-    await injectAs(GM, { method: "GET", url: `/api/v1/campaigns/${ID.campaign}/invitations` });
-    expect((await invitationRow(expired.json().id)).status).toBe("EXPIRED");
+    // The game master's list leaves it out and writes nothing (BE-15).
+    const list = await injectAs(GM, { method: "GET", url: `/api/v1/campaigns/${ID.campaign}/invitations` });
+    expect(list.json().data).toEqual([]);
+    expect((await invitationRow(expired.json().id)).status).toBe("PENDING");
 
+    // The next invitation to the campaign marks it as expired.
     const taken = await invite({ userTag: PLAYER_TAG, role: "PLAYER" });
+    expect((await invitationRow(expired.json().id)).status).toBe("EXPIRED");
     await injectAs(GM, { method: "DELETE", url: `/api/v1/campaigns/${ID.campaign}/invitations/${taken.json().id}` });
 
     for (const [id, reason] of [

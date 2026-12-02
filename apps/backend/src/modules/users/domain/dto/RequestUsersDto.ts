@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { booleanQueryDto, paginationDto, uuidDto } from "#core/http/dto";
+import { booleanQueryDto, limitDto, uuidDto } from "#core/http/dto";
 import { UserBaseSchema } from "#src/modules/users/domain/dto/BaseUsersDto";
 
 const RequestUsersListFilterSchema = z.strictObject({
@@ -10,7 +10,7 @@ const RequestUsersListFilterSchema = z.strictObject({
   includeDisabled: booleanQueryDto.default(true),
 });
 
-export const RequestUsersListQuerySchema = RequestUsersListFilterSchema.merge(paginationDto);
+export const RequestUsersListQuerySchema = RequestUsersListFilterSchema.merge(limitDto);
 
 export const RequestUserParamsSchema = z.strictObject({
   userId: uuidDto,

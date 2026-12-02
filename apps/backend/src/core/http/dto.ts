@@ -29,8 +29,13 @@ export const slugDto = z
 
 export const isoDateTimeDto = z.string().datetime({ offset: true });
 
-export const paginationDto = z.strictObject({
+/** Lists that answer one page only (`nextCursor` always null): few rows per viewer, no paging. */
+export const limitDto = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+/** Lists with keyset paging: `cursor` is the previous page's `nextCursor`. */
+export const paginationDto = limitDto.extend({
   cursor: z.string().min(1).optional(),
 });
 

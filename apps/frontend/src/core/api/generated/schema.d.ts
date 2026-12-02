@@ -5496,7 +5496,6 @@ export interface operations {
                 systemRole?: "SYSTEM" | "SYSTEM_MAINTAINER" | "ADMIN" | "USER";
                 includeDisabled?: boolean | ("true" | "false");
                 limit?: number;
-                cursor?: string;
             };
             header?: never;
             path?: never;
@@ -5951,7 +5950,6 @@ export interface operations {
                 search?: string;
                 includeArchived?: boolean | ("true" | "false");
                 limit?: number;
-                cursor?: string;
             };
             header?: never;
             path?: never;
@@ -7318,7 +7316,6 @@ export interface operations {
                 search?: string;
                 userId?: string;
                 limit?: number;
-                cursor?: string;
             };
             header?: never;
             path?: never;

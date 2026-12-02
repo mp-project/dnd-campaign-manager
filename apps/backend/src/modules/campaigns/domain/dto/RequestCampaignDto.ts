@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { booleanQueryDto, paginationDto, uuidDto } from "#core/http/dto";
+import { booleanQueryDto, limitDto, uuidDto } from "#core/http/dto";
 import { CampaignBaseSchema } from "#src/modules/campaigns/domain/dto/BaseCampaignDto";
 
 const RequestCampaignListFilterSchema = z.strictObject({
@@ -13,7 +13,7 @@ const RequestCampaignListFilterSchema = z.strictObject({
 });
 
 export const RequestCampaignListQuerySchema =
-  RequestCampaignListFilterSchema.merge(paginationDto);
+  RequestCampaignListFilterSchema.merge(limitDto);
 
 export const RequestCampaignParamsSchema = z.strictObject({
   campaignId: uuidDto,

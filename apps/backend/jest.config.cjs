@@ -21,8 +21,8 @@ const transform = {
   ],
 };
 
-// Worker counts come from the scripts: unit tests share no state and run in parallel
-// (`--maxWorkers=50%`), integration tests share one database and run in band.
+// Worker counts come from the scripts (`--maxWorkers=50%` for both): unit tests share no state,
+// integration tests get one database (cloned by the global setup) and Redis index per worker.
 module.exports = {
   projects: [
     {
@@ -49,7 +49,7 @@ module.exports = {
         "^#src/(.*)$": "<rootDir>/src/$1",
         "^#test/(.*)$": "<rootDir>/tests/$1",
       },
-      // Builds the schema once per run; each test only empties the tables.
+      // Migrates a template once and clones it per worker; each test only empties the tables.
       globalSetup: "<rootDir>/tests/setup/integrationGlobal.ts",
       setupFiles: ["<rootDir>/tests/setup/env.ts"],
       setupFilesAfterEnv: ["<rootDir>/tests/setup/integration.ts"],

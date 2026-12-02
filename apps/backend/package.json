@@ -27,7 +27,7 @@
     "lint": "eslint \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.ts\"",
     "test": "npm run test:unit && npm run test:integration",
     "test:unit": "jest --selectProjects unit --maxWorkers=50%",
-    "test:integration": "jest --selectProjects integration --runInBand",
+    "test:integration": "jest --selectProjects integration --maxWorkers=50%",
     "db:push": "drizzle-kit push --config drizzle.config.ts",
     "db:generate-migration": "drizzle-kit generate --config drizzle.config.ts",
     "db:generate": "npm run db:generate-migration",

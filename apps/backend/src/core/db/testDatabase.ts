@@ -21,3 +21,20 @@ export function assertSafeTestDatabaseUrl(databaseUrl: string): void {
     );
   }
 }
+
+/**
+ * The database of one Jest worker: the base test database's name with `_w<worker>`, cloned from
+ * the run's template by the integration tests' global setup.
+ */
+export function workerDatabaseUrl(baseUrl: string, workerId: string | number): string {
+  const url = new URL(baseUrl);
+
+  url.pathname = `/${url.pathname.replace(/^\//, "")}_w${workerId}`;
+
+  return url.toString();
+}
+
+/** The template every worker database is cloned from: the base name with `_template`. */
+export function templateDatabaseName(baseUrl: string): string {
+  return `${new URL(baseUrl).pathname.replace(/^\//, "")}_template`;
+}

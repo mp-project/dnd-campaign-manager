@@ -81,8 +81,9 @@ jobs:
       - run: npm run test:unit --workspace @dnd/backend
       - run: npm run build --workspace @dnd/backend
 
-  # The integration tests, split in shards that run at the same time, each with its own services.
-  # The test setup migrates the database itself.
+  # The integration tests, split in shards that run at the same time, each with its own services;
+  # within a shard the workers run in parallel, each on its own database cloned from a template
+  # the global setup migrates.
   backend-integration:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
@@ -91,7 +92,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2]
     services:
       postgres:
         image: postgres:18
@@ -141,7 +142,7 @@ jobs:
       CORS_ORIGIN: http://localhost:5173
     steps:
       - uses: actions/checkout@v4
-      # A throwaway database: durability only slows the schema rebuilds before every test.
+      # A throwaway database: durability only slows the clones and the emptying before every test.
       - name: Test database without durability
         run: >-
           docker exec ${{ job.services.postgres.id }} psql -U postgres
@@ -150,7 +151,7 @@ jobs:
           -c "ALTER SYSTEM SET full_page_writes = off"
           -c "SELECT pg_reload_conf()"
       - uses: ./.github/actions/setup-workspace
-      - run: npm run test:integration --workspace @dnd/backend -- --shard=${{ matrix.shard }}/3
+      - run: npm run test:integration --workspace @dnd/backend -- --shard=${{ matrix.shard }}/2
 
   frontend:
     needs: changes

@@ -41,6 +41,8 @@ async function registerAuthModule(app: FastifyInstance, container: AppContainer)
     { bootstrapMaintainerEmail: config.BOOTSTRAP_MAINTAINER_EMAIL, events: container.ports.eventBus },
   );
 
+  container.memory.register(() => accountService.forgetRefusals());
+
   // Cache first: a client disconnected by the next handler connects again with the fresh account.
   container.ports.eventBus.register(new InvalidateAccountCacheHandler(accountCache));
   container.ports.eventBus.register(new PublishAccountChangesHandler(container.ports.realtime));

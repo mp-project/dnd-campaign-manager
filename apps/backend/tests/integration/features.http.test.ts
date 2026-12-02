@@ -221,9 +221,13 @@ describe("features", () => {
   const featureAssetCount = async () =>
     (await db.select().from(assets).where(eq(assets.assetType, "FEATURE"))).length;
 
+  beforeAll(async () => {
+    session = buildTestApp({ modules: [...defaultAppModules, assetsModule, contentUse.module] });
+    await session.app.ready();
+  });
+
   beforeEach(async () => {
     contentUse.reset();
-    session = buildTestApp({ modules: [...defaultAppModules, assetsModule, contentUse.module] });
 
     await db.insert(rulesets).values(
       [
@@ -303,11 +307,8 @@ describe("features", () => {
     ]);
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 

@@ -130,9 +130,12 @@ describe("notes", () => {
     links: (await db.select().from(assetLinks)).length,
   });
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     session = buildTestApp();
+    await session.app.ready();
+  });
 
+  beforeEach(async () => {
     await db.insert(rulesets).values({
       id: ID.ruleset,
       code: "NOTES_MAIN",
@@ -207,11 +210,8 @@ describe("notes", () => {
     ]);
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 

@@ -23,6 +23,8 @@ export function captureLogs(): {
   logger: AppLogger;
   lines(): CapturedLogLine[];
   find(message: string): CapturedLogLine[];
+  /** Forgets the lines written so far (one logger across a file's tests). */
+  clear(): void;
 } {
   const raw: string[] = [];
   const destination = new Writable({
@@ -45,6 +47,9 @@ export function captureLogs(): {
   return {
     logger,
     lines,
+    clear: () => {
+      raw.length = 0;
+    },
     // An event by its type, a plain line by its message, an `error.unexpected` also by what was
     // being done (`context.message`).
     find: (message) =>

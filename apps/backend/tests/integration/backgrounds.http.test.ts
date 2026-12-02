@@ -165,9 +165,12 @@ describe("backgrounds", () => {
   const backgroundAssetCount = async () =>
     (await db.select().from(assets).where(eq(assets.assetType, "BACKGROUND"))).length;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     session = buildTestApp();
+    await session.app.ready();
+  });
 
+  beforeEach(async () => {
     await db.insert(rulesets).values(
       [
         { id: ID.ruleset, code: "BG_2024", editionYear: 2024 },
@@ -212,11 +215,8 @@ describe("backgrounds", () => {
     ]);
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 

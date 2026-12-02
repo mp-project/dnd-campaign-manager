@@ -3,10 +3,11 @@ import rateLimit from "@fastify/rate-limit";
 import { LOG_EVENTS } from "#core/log/catalog/index";
 import { logEvent } from "#core/log/events/index";
 import { warnFallback } from "#core/log/warnFallback";
-import { noteSignIn } from "#core/auth/signIns";
+import { forgetNotedSignIns, noteSignIn } from "#core/auth/signIns";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 
 import type { AppContainer, CampaignAccessFacts } from "#core/app/container";
+import type { ProcessMemory } from "#core/app/processMemory";
 import type { ResolvedActor } from "#core/auth/identity";
 import type { AppEnv } from "#core/env";
 import type { Redis } from "#core/redis/client";
@@ -76,16 +77,26 @@ function extractCampaignId(request: FastifyRequest): string | null {
  * @param app Fastify app instance.
  * @param env Validated application environment.
  * @param redis Shared store for the rate limits; without it each process counts on its own.
+ * @param memory Forgetting it starts new counters when the process counts on its own.
  */
 export function registerSecurityPlugins(
   app: FastifyInstance,
   env: AppEnv,
   redis: Redis | undefined,
+  memory: ProcessMemory,
 ): void {
+  // The plugin's own store can't be emptied; a new generation in the key starts fresh counters,
+  // and the old ones leave the store's LRU.
+  let generation = 0;
+
+  if (!redis) memory.register(() => (generation += 1));
+
   app.register(rateLimit, {
     global: true,
     ...ROUTE_RATE_LIMIT,
-    keyGenerator: buildRateLimitKey,
+    keyGenerator: redis
+      ? buildRateLimitKey
+      : (request) => `${generation}:${buildRateLimitKey(request)}`,
     // With Redis the limits hold across all API instances; without it per process. One entry per
     // user and route; the default of 5000 in memory would evict active counters.
     ...(redis ? { redis, nameSpace: "rate-limit:" } : { cache: 50_000 }),
@@ -160,6 +171,7 @@ export async function authenticate(
 export function registerAuthPlugin(app: FastifyInstance, container: AppContainer): void {
   app.decorateRequest("authenticatedActor", null as ResolvedActor | null);
   app.decorateRequest("authSessionId", null as string | null);
+  container.memory.register(() => forgetNotedSignIns(container.ports.cacheStore));
 
   app.addHook("onRequest", async (request) => {
     await authenticate(request, container);

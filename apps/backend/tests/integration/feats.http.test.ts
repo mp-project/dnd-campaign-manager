@@ -145,9 +145,12 @@ describe("feats", () => {
   const featAssetCount = async () =>
     (await db.select().from(assets).where(eq(assets.assetType, "FEAT"))).length;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     session = buildTestApp();
+    await session.app.ready();
+  });
 
+  beforeEach(async () => {
     await db.insert(rulesets).values(
       [
         { id: ID.ruleset, code: "FEATS_2024", editionYear: 2024 },
@@ -191,11 +194,8 @@ describe("feats", () => {
     ]);
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 

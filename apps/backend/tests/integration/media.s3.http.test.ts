@@ -27,6 +27,7 @@ import { sendMediaUpload } from "#test/helpers/mediaUpload";
 import {
   createTestS3Storage,
   deleteTestBucket,
+  emptyTestBucket,
   testS3Options,
 } from "#test/helpers/s3TestStorage";
 
@@ -65,7 +66,7 @@ describe("media on S3 (RustFS)", () => {
   const listObjects = async () =>
     (await storage.listKeys()).filter((key) => !key.startsWith("_system/"));
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     options = testS3Options();
     await ensureS3BucketAndCors(options);
     storage = createTestS3Storage(options);
@@ -73,6 +74,11 @@ describe("media on S3 (RustFS)", () => {
       env: { STORAGE_DOWNLOAD_URL_TTL_SECONDS: 300 },
       publicPorts: { storagePort: storage },
     });
+    await session.app.ready();
+  });
+
+  beforeEach(async () => {
+    await emptyTestBucket(options);
 
     await db.insert(users).values({
       id: GM_ID,
@@ -108,13 +114,10 @@ describe("media on S3 (RustFS)", () => {
     });
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await session.app.close();
     storage.close();
     await deleteTestBucket(options);
-  });
-
-  afterAll(async () => {
     await pool.end();
   });
 

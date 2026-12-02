@@ -16,9 +16,14 @@ describe("log lines of committed actions", () => {
   let logs: ReturnType<typeof captureLogs>;
   let session: ReturnType<typeof buildTestApp>;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     logs = captureLogs();
     session = buildTestApp({ logger: logs.logger });
+    await session.app.ready();
+  });
+
+  beforeEach(async () => {
+    logs.clear();
 
     await db.insert(rulesets).values({
       id: RULESET_ID,
@@ -41,11 +46,8 @@ describe("log lines of committed actions", () => {
     });
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 

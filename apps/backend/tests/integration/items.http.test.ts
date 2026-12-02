@@ -265,9 +265,12 @@ describe("items", () => {
       201,
     );
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     session = buildTestApp();
+    await session.app.ready();
+  });
 
+  beforeEach(async () => {
     await db.insert(rulesets).values({
       id: ID.ruleset,
       code: "ITEMS_2024",
@@ -323,11 +326,8 @@ describe("items", () => {
     );
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 

@@ -121,9 +121,12 @@ describe("tags", () => {
       .from(assetTags)
       .where(and(eq(assetTags.assetId, assetId), isNull(assetTags.deletedAt)));
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     session = buildTestApp({ modules: [...defaultAppModules, visibilityModule] });
+    await session.app.ready();
+  });
 
+  beforeEach(async () => {
     await db.insert(rulesets).values({
       id: ID.ruleset,
       code: "TAGS_MAIN",
@@ -206,11 +209,8 @@ describe("tags", () => {
     });
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 

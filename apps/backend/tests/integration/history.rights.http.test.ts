@@ -601,16 +601,17 @@ describe("history rights of every tracked entity", () => {
     },
   };
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     session = buildTestApp();
+    await session.app.ready();
+  });
+
+  beforeEach(async () => {
     await seedFullCampaign(db);
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 

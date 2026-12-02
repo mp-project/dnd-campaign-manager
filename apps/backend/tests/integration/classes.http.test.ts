@@ -244,11 +244,15 @@ describe("classes", () => {
   const classAssetCount = async () =>
     (await db.select().from(assets).where(eq(assets.assetType, "CLASS"))).length;
 
-  beforeEach(async () => {
-    contentUse.reset();
+  beforeAll(async () => {
     session = buildTestApp({
       modules: [...defaultAppModules, contentUse.module, servicesModule],
     });
+    await session.app.ready();
+  });
+
+  beforeEach(async () => {
+    contentUse.reset();
 
     await db.insert(rulesets).values(
       [
@@ -327,11 +331,8 @@ describe("classes", () => {
     ]);
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 

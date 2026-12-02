@@ -29,6 +29,7 @@ import type { Redis } from "#core/redis/client";
 import { InProcessEventBus, type EventBus } from "#core/events/EventBus";
 import { createPushPortFromEnv, type PushPort } from "#core/push/index";
 import { createRealtimeBroker, type RealtimeBroker } from "#core/realtime/index";
+import { createProcessMemory, type ProcessMemory } from "#core/app/processMemory";
 import type { FastifyBaseLogger } from "fastify";
 
 export type CampaignAccessFacts = {
@@ -93,6 +94,8 @@ export type AppContainer = {
     pushPort: PushPort;
   };
   dependencies: DependencyRegistry;
+  /** In-process shortcuts beyond the cache store, which tests forget between cases. */
+  memory: ProcessMemory;
 };
 
 type CreateAppContainerParams = {
@@ -161,6 +164,7 @@ export function createAppContainer(params: CreateAppContainerParams): AppContain
     db,
     transactionManager: createTransactionManager(db),
     dependencies: createDependencyRegistry(),
+    memory: createProcessMemory(),
     ports: {
       ...params.publicPorts,
       permissionService,

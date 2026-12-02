@@ -120,7 +120,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   containers.set(app, container);
 
   registerRequestLogging(app, env);
-  registerSecurityPlugins(app, env, redis);
+  registerSecurityPlugins(app, env, redis, container.memory);
   registerAuthPlugin(app, container);
   registerRequestContextPlugin(app);
   registerCampaignContextPlugin(app, container);

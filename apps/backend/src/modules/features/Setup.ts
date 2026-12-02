@@ -107,6 +107,7 @@ async function registerFeaturesModule(
 
   history.register(service.trackedFeature);
   container.ports.eventBus.register(new InvalidateFeatureResolutionsHandler(service.cache));
+  container.memory.register(() => service.cache.clear());
   // Custom features reach players through a release, not through content shares.
   assetsService.registerContentType({
     assetType: "FEATURE",

@@ -230,9 +230,12 @@ describe("asset links", () => {
       url: `/api/v1/assets/${id}?expectedVersion=${await assetVersion(id)}`,
     });
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     session = buildTestApp({ modules: [...defaultAppModules, testModule, contentUse.module] });
     await session.app.ready();
+  });
+
+  beforeEach(async () => {
     failUsageProvider = false;
     typedUsageItems = [];
     contentUse.reset();
@@ -320,11 +323,8 @@ describe("asset links", () => {
       .values({ assetId: ID.otherRulesetMonster, rulesetId: ID.otherRuleset });
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 

@@ -86,6 +86,12 @@ export class FeatureResolutionCache {
     }
   }
 
+  /** Drops every entry. */
+  clear(): void {
+    this.entries.clear();
+    this.keysByEntity.clear();
+  }
+
   private remove(key: string): void {
     const entry = this.entries.get(key);
 

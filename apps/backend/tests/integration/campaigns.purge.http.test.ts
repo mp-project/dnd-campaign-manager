@@ -40,7 +40,7 @@ const FOREIGN_KEY = `media/${ID.foreignCampaign}/kept.pdf`;
 describe("deleting a campaign for good", () => {
   const pool = createPgPool(TEST_DB_URL);
   const db = createDrizzleDb(pool);
-  let storage: InMemoryStorage;
+  const storage = new InMemoryStorage();
   let session: ReturnType<typeof buildTestApp>;
   const sent: EmailMessage[] = [];
   const pushed: Array<{ userId: string } & PushMessage> = [];
@@ -95,10 +95,7 @@ describe("deleting a campaign for good", () => {
   const nonEmpty = (counts: Record<string, number>) =>
     Object.fromEntries(Object.entries(counts).filter(([, count]) => count > 0));
 
-  beforeEach(async () => {
-    storage = new InMemoryStorage();
-    sent.length = 0;
-    pushed.length = 0;
+  beforeAll(async () => {
     session = buildTestApp({
       publicPorts: {
         storagePort: storage,
@@ -116,6 +113,13 @@ describe("deleting a campaign for good", () => {
         },
       },
     });
+    await session.app.ready();
+  });
+
+  beforeEach(async () => {
+    storage.clear();
+    sent.length = 0;
+    pushed.length = 0;
     await seedFullCampaign(db);
 
     // What the shared seed leaves out: tags on assets, rulesets, invitations, shares, letters,
@@ -188,11 +192,8 @@ describe("deleting a campaign for good", () => {
     expect(renamed.statusCode).toBe(200);
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 

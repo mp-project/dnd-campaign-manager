@@ -168,9 +168,12 @@ describe("subclasses", () => {
   const subclassAssetCount = async () =>
     (await db.select().from(assets).where(eq(assets.assetType, "SUBCLASS"))).length;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     session = buildTestApp({ modules: defaultAppModules });
+    await session.app.ready();
+  });
 
+  beforeEach(async () => {
     await db.insert(rulesets).values(
       [
         { id: ID.ruleset, code: "SUBCLASSES_2024", editionYear: 2024 },
@@ -213,11 +216,8 @@ describe("subclasses", () => {
     ]);
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 

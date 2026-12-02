@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 
+import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
@@ -52,16 +53,6 @@ import {
   type TrackedSpellList,
   tryParseSpellDefinition,
 } from "#src/modules/spells/history/TrackedSpell";
-
-/** Campaign facts the module needs; provided by the campaigns module. */
-export type SpellCampaignAccessPort = {
-  findCampaignRole(
-    campaignId: string,
-    actorId: string,
-    db: AppDatabase,
-  ): Promise<{ role: "EDITOR" | "PLAYER" | null; isOwner: boolean } | null>;
-  findRulesetId(campaignId: string, db: AppDatabase): Promise<string | null>;
-};
 
 /** Fields of the asset that spells and spell lists show as their own; `name` is its title. */
 const ASSET_FIELDS = [
@@ -118,7 +109,7 @@ export class SpellsService {
     public readonly listRepository: SpellListsRepository,
     public readonly assets: AssetsService,
     private readonly links: AssetLinksService,
-    private readonly campaignAccess: SpellCampaignAccessPort,
+    private readonly campaignAccess: CampaignAccessPort,
   ) {
     const deps = {
       resolveRole: async (campaignId: string, actorId: string, tx: AppDatabase) =>

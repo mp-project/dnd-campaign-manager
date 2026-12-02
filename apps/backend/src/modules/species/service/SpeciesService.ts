@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 
+import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
@@ -8,6 +9,7 @@ import { ConflictError, NotFoundError, ValidationError } from "#core/error/http/
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
 import { warnFallback } from "#core/log/warnFallback";
+import type { RulesetEditionPort } from "#core/ruleset/rulesetEditions";
 import { type AssetLinksService, editRoutePrefix } from "#src/modules/asset-links/index";
 import {
   ASSET_TYPES,
@@ -56,20 +58,6 @@ import {
   type TrackedSpeciesVariant,
   tryParseVariantGrants,
 } from "#src/modules/species/history/TrackedSpecies";
-
-/** Campaign and ruleset facts the module needs; provided by the campaigns and ruleset modules. */
-export type SpeciesCampaignAccessPort = {
-  findCampaignRole(
-    campaignId: string,
-    actorId: string,
-    db: AppDatabase,
-  ): Promise<{ role: "EDITOR" | "PLAYER" | null; isOwner: boolean } | null>;
-  findRulesetId(campaignId: string, db: AppDatabase): Promise<string | null>;
-  /** Rulesets of several campaigns in one query; unknown campaigns are missing. */
-  findRulesetIds(campaignIds: readonly string[], db: AppDatabase): Promise<Map<string, string | null>>;
-  /** Edition years of the rulesets; unknown ids are missing. */
-  findEditionYears(rulesetIds: readonly string[], db: AppDatabase): Promise<Map<string, number>>;
-};
 
 /**
  * From this edition on, ability score increases come from the background, so species may not grant
@@ -132,7 +120,8 @@ export class SpeciesService {
     public readonly assets: AssetsService,
     private readonly links: AssetLinksService,
     public readonly features: FeaturesService,
-    private readonly campaignAccess: SpeciesCampaignAccessPort,
+    private readonly campaignAccess: CampaignAccessPort,
+    private readonly rulesetEditions: RulesetEditionPort,
   ) {
     const deps = {
       resolveRole: async (campaignId: string, actorId: string, tx: AppDatabase) =>
@@ -925,7 +914,7 @@ export class SpeciesService {
         ? null
         : (globalRulesets.get(owner.assetId) ?? []);
     };
-    const years = await this.campaignAccess.findEditionYears(
+    const years = await this.rulesetEditions.listEditionYears(
       owners.flatMap((owner) => rulesetsOf(owner) ?? []),
       db,
     );

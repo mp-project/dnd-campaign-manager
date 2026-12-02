@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 import type { ZodType } from "zod";
+import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
 import { type ContentWriteAction, decideContentWrite } from "#core/content/writeAccess";
 import {
@@ -51,19 +52,6 @@ import { ContentAccess } from "#src/modules/assets/service/ContentAccess";
 /**
  * Campaign facts the asset module needs; provided by the campaigns module.
  */
-export type AssetCampaignAccessPort = {
-  findCampaignRole(
-    campaignId: string,
-    actorId: string,
-    db?: AppDatabase,
-  ): Promise<{
-    campaignId: string;
-    rulesetId: string;
-    role: "EDITOR" | "PLAYER" | null;
-    isOwner: boolean;
-  } | null>;
-};
-
 /**
  * Supplies asset ids a player may see in a campaign (e.g. content shares, own characters).
  * Players see nothing unless at least one provider grants visibility.
@@ -329,7 +317,7 @@ export class AssetsService {
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
     public readonly repository: AssetsRepository,
-    private readonly campaignAccess: AssetCampaignAccessPort,
+    private readonly campaignAccess: CampaignAccessPort,
   ) {
     this.trackedAsset = createTrackedAsset({
       repository,

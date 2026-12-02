@@ -28,7 +28,6 @@ import { UpdateUserUseCase } from "#src/modules/users/useCase/UpdateUserUseCase"
 export const USERS_MODULE_DEPENDENCIES = "users.module.dependencies";
 
 export type UsersModuleDependencies = {
-  repository: UsersRepository;
   service: UsersService;
   useCases: {
     getOneUserBy: GetOneUserByUseCase;
@@ -59,7 +58,6 @@ async function registerUsersModule(
   );
 
   container.dependencies.set<UsersModuleDependencies>(USERS_MODULE_DEPENDENCIES, {
-    repository,
     service,
     useCases: {
       getOneUserBy: new GetOneUserByUseCase(service),

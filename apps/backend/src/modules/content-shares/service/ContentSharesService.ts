@@ -37,19 +37,19 @@ import type {
 
 /** Memberships of a campaign; provided by the campaign-memberships module. */
 export type ShareMembershipPort = {
-  findById(
-    db: AppDatabase,
+  getById(
     campaignId: string,
     membershipId: string,
-  ): Promise<{ id: string; role: "EDITOR" | "PLAYER"; status: string } | null>;
-  findActiveByUser(
     db: AppDatabase,
+  ): Promise<{ id: string; role: "EDITOR" | "PLAYER"; status: string } | null>;
+  getActiveByUser(
     campaignId: string,
     userId: string,
+    db: AppDatabase,
   ): Promise<{ id: string; role: "EDITOR" | "PLAYER" } | null>;
   listActiveByCampaign(
-    db: AppDatabase,
     campaignId: string,
+    db: AppDatabase,
   ): Promise<{ id: string; role: "EDITOR" | "PLAYER" }[]>;
 };
 
@@ -122,7 +122,7 @@ export class ContentSharesService {
     input: { campaignId: string; actorId: string },
     db: AppDatabase = this.db,
   ): Promise<ReceivedShareRow[]> {
-    const membership = await this.memberships.findActiveByUser(db, input.campaignId, input.actorId);
+    const membership = await this.memberships.getActiveByUser(input.campaignId, input.actorId, db);
 
     if (membership?.role !== "PLAYER") {
       return [];
@@ -182,7 +182,7 @@ export class ContentSharesService {
   ): Promise<Map<string, string[]>> {
     const [recipients, members] = await Promise.all([
       this.repository.listRecipientIds(db, shareIds),
-      this.memberships.listActiveByCampaign(db, campaignId),
+      this.memberships.listActiveByCampaign(campaignId, db),
     ]);
     const players = new Set(members.filter((member) => member.role === "PLAYER").map((m) => m.id));
 
@@ -423,7 +423,7 @@ export class ContentSharesService {
     const invalid: string[] = [];
 
     for (const memberId of memberIds) {
-      const member = await this.memberships.findById(db, campaignId, memberId);
+      const member = await this.memberships.getById(campaignId, memberId, db);
 
       if (member?.status !== "ACTIVE" || member.role !== "PLAYER") {
         invalid.push(memberId);

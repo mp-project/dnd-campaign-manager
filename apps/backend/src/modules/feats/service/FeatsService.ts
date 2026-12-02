@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 
+import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
@@ -7,6 +8,7 @@ import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError, ValidationError } from "#core/error/http/index";
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
+import type { RulesetEditionPort } from "#core/ruleset/rulesetEditions";
 import { type AssetLinksService, editRoutePrefix } from "#src/modules/asset-links/index";
 import {
   ASSET_TYPES,
@@ -48,18 +50,6 @@ import {
   type TrackedFeat,
   tryParseFeatDefinition,
 } from "#src/modules/feats/history/TrackedFeat";
-
-/** Campaign and ruleset facts the module needs; provided by the campaigns and ruleset modules. */
-export type FeatCampaignAccessPort = {
-  findCampaignRole(
-    campaignId: string,
-    actorId: string,
-    db: AppDatabase,
-  ): Promise<{ role: "EDITOR" | "PLAYER" | null; isOwner: boolean } | null>;
-  findRulesetId(campaignId: string, db: AppDatabase): Promise<string | null>;
-  /** Edition years of the rulesets; unknown ids are missing. */
-  findEditionYears(rulesetIds: readonly string[], db: AppDatabase): Promise<Map<string, number>>;
-};
 
 const ASSET_FIELD_NAMES: Record<string, string> = { title: "name" };
 
@@ -108,7 +98,8 @@ export class FeatsService {
     public readonly assets: AssetsService,
     private readonly links: AssetLinksService,
     public readonly features: FeaturesService,
-    private readonly campaignAccess: FeatCampaignAccessPort,
+    private readonly campaignAccess: CampaignAccessPort,
+    private readonly rulesetEditions: RulesetEditionPort,
   ) {
     this.trackedFeat = createTrackedFeat({
       resolveRole: async (campaignId, actorId, tx) =>
@@ -330,7 +321,7 @@ export class FeatsService {
       throw new NotFoundError("Campaign not found");
     }
 
-    const editionYear = (await this.campaignAccess.findEditionYears([rulesetId], db)).get(rulesetId) ?? null;
+    const editionYear = (await this.rulesetEditions.listEditionYears([rulesetId], db)).get(rulesetId) ?? null;
 
     return { rulesetId, editionYear, categories: featCategoriesFor(editionYear ?? 0) };
   }
@@ -693,7 +684,7 @@ export class FeatsService {
       rulesetIds = own;
     }
 
-    const years = await this.campaignAccess.findEditionYears(rulesetIds, db);
+    const years = await this.rulesetEditions.listEditionYears(rulesetIds, db);
     const older = rulesetIds.filter((id) => (years.get(id) ?? 0) < FEAT_CATEGORY_EDITION_YEAR);
 
     return older.length > 0 ? [{ path: ["category"], message }] : [];

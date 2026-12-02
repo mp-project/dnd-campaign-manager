@@ -26,7 +26,7 @@ export class CampaignSettingsService {
   ) {
     this.trackedSettings = createTrackedCampaignSettings({
       resolveRole: async (campaignId, actorId, db) =>
-        campaignRoleOf(await this.campaigns.service.findCampaignRole(campaignId, actorId, db)),
+        campaignRoleOf(await this.campaigns.access.findCampaignRole(campaignId, actorId, db)),
       assertCampaignWritable: (campaignId, db) => this.campaigns.service.assertWritable(campaignId, db),
     });
   }

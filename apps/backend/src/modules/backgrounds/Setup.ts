@@ -100,12 +100,8 @@ async function registerBackgroundsModule(app: FastifyInstance, container: AppCon
     features.service,
     feats.service,
     items.service,
-    {
-      findCampaignRole: (campaignId, actorId, db) => campaigns.service.findCampaignRole(campaignId, actorId, db),
-      findRulesetId: async (campaignId, db) =>
-        (await campaigns.repository.findMembershipCampaign(db, campaignId))?.rulesetId ?? null,
-      findEditionYears: (rulesetIds, db) => rulesets.repository.listEditionYears(db, rulesetIds),
-    },
+    campaigns.access,
+    rulesets.service,
   );
   const selection = new BackgroundSelectionService(service);
 

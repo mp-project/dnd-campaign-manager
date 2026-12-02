@@ -1,5 +1,6 @@
 import type { Readable } from "node:stream";
 
+import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import { API_BASE_PATH } from "#core/config/constants";
 import { campaignRoleOf } from "#core/content/viewer";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
@@ -30,15 +31,6 @@ import {
 import type { MediaCleanupService } from "#src/modules/media/service/MediaCleanupService";
 import { MediaLinkSigner } from "#src/modules/media/service/MediaLinkSigner";
 import { VARIANT_MIME_TYPES } from "#src/modules/media/domain/mediaVariantTypes";
-
-/** Campaign facts the module needs; provided by the campaigns module. */
-export type MediaCampaignAccessPort = {
-  findCampaignRole(
-    campaignId: string,
-    actorId: string,
-    db: AppDatabase,
-  ): Promise<{ role: "EDITOR" | "PLAYER" | null; isOwner: boolean } | null>;
-};
 
 export type MediaDeliveryConfig = {
   downloadUrlTtlSeconds: number;
@@ -76,7 +68,7 @@ export class MediaService {
     public readonly repository: MediaRepository,
     private readonly storage: StoragePort,
     private readonly assets: AssetsService,
-    campaignAccess: MediaCampaignAccessPort,
+    campaignAccess: CampaignAccessPort,
     private readonly cleanup: MediaCleanupService,
     public readonly config: MediaDeliveryConfig,
     private readonly linkSigner: MediaLinkSigner = new MediaLinkSigner(),

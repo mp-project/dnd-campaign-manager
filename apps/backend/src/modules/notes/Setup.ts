@@ -75,10 +75,7 @@ async function registerNotesModule(app: FastifyInstance, container: AppContainer
     assetsService,
     tags.service,
     assetLinks.service,
-    {
-      findCampaignRole: (campaignId, actorId, db) =>
-        campaigns.service.findCampaignRole(campaignId, actorId, db),
-    },
+    campaigns.access,
     {
       playerRights: (campaignId, db) => settings.service.playerRights(campaignId, db),
     },

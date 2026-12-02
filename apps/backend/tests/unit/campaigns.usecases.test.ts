@@ -7,6 +7,7 @@ import type {
   CampaignRow,
   CampaignsRepository,
 } from "#src/modules/campaigns/domain/repository/CampaignsRepository";
+import { CampaignAccess } from "#src/modules/campaigns/service/CampaignAccess";
 import { CampaignsService } from "#src/modules/campaigns/service/CampaignsService";
 import { ListCampaignsUseCase } from "#src/modules/campaigns/useCase/ListCampaignsUseCase";
 
@@ -61,6 +62,7 @@ function createService(
     {} as AppDatabase,
     transactionManager,
     repository,
+    new CampaignAccess(repository),
     userLookup.dependencies,
     {} as RulesetModuleDependencies,
   );

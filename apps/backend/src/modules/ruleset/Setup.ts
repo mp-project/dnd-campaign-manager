@@ -27,7 +27,6 @@ export const RULESET_MODULE_DEPENDENCIES = "ruleset.module.dependencies";
 const DEFAULT_RULESETS_RETRY_MS = 30_000;
 
 export type RulesetModuleDependencies = {
-  repository: RulesetRepository;
   service: RulesetService;
 };
 
@@ -48,7 +47,6 @@ async function registerRulesetModule(
   const service = new RulesetService(container.db, container.transactionManager, repository);
 
   container.dependencies.set<RulesetModuleDependencies>(RULESET_MODULE_DEPENDENCIES, {
-    repository,
     service,
   });
 

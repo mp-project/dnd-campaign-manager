@@ -67,10 +67,7 @@ async function registerAssetLinksModule(
     new AssetLinksRepository(),
     relations,
     assetsService,
-    {
-      findCampaignRole: (campaignId, actorId, db) =>
-        campaignsDependencies.service.findCampaignRole(campaignId, actorId, db),
-    },
+    campaignsDependencies.access,
     app.log,
   );
 

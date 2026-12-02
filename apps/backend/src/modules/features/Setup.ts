@@ -77,12 +77,7 @@ async function registerFeaturesModule(
     new FeaturesRepository(),
     assetsService,
     assetLinks.service,
-    {
-      findCampaignRole: (campaignId, actorId, db) =>
-        campaigns.service.findCampaignRole(campaignId, actorId, db),
-      findRulesetId: async (campaignId, db) =>
-        (await campaigns.repository.findMembershipCampaign(db, campaignId))?.rulesetId ?? null,
-    },
+    campaigns.access,
   );
 
   history.register(service.trackedFeature);

@@ -27,7 +27,6 @@ import {
 export const CAMPAIGN_MEMBERSHIPS_MODULE_DEPENDENCIES = "campaignMemberships.module.dependencies";
 
 export type CampaignMembershipsModuleDependencies = {
-  repository: CampaignMembershipsRepository;
   service: CampaignMembershipsService;
 };
 
@@ -66,7 +65,7 @@ async function registerCampaignMembershipsModule(
 
   container.dependencies.set<CampaignMembershipsModuleDependencies>(
     CAMPAIGN_MEMBERSHIPS_MODULE_DEPENDENCIES,
-    { repository, service },
+    { service },
   );
 
   container.ports.eventBus.register(

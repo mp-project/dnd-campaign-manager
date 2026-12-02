@@ -119,14 +119,8 @@ async function registerSpeciesModule(app: FastifyInstance, container: AppContain
     assetsService,
     assetLinks.service,
     features.service,
-    {
-      findCampaignRole: (campaignId, actorId, db) =>
-        campaigns.service.findCampaignRole(campaignId, actorId, db),
-      findRulesetId: async (campaignId, db) =>
-        (await campaigns.repository.findMembershipCampaign(db, campaignId))?.rulesetId ?? null,
-      findRulesetIds: (campaignIds, db) => campaigns.repository.listRulesetIds(db, campaignIds),
-      findEditionYears: (rulesetIds, db) => rulesets.repository.listEditionYears(db, rulesetIds),
-    },
+    campaigns.access,
+    rulesets.service,
   );
   const variants = new SpeciesVariantsService(service);
   const selection = new SpeciesSelectionService(features.service);

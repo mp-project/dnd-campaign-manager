@@ -17,16 +17,12 @@ export class GlobalSearchUseCase {
   constructor(private readonly campaigns: CampaignsModuleDependencies) {}
 
   async execute(context: RequestContext, query: RequestGlobalSearchQueryDto): Promise<ResponseGlobalSearchDto> {
-    const { service, repository } = this.campaigns;
-    const { db } = service;
+    const { service } = this.campaigns;
     const actorId = await service.requireActorId(context);
-    const filter = { search: query.q, archived: false, limit: CAMPAIGN_LIMIT };
-
-    const [items, people] = await Promise.all([
-      repository.listForActor(db, actorId, filter),
-      repository.searchPeopleOfActor(db, actorId, query.q, PEOPLE_LIMIT),
-    ]);
-    const matches = await repository.findSearchMatches(db, items.map((item) => item.campaign.id), query.q);
+    const { items, people, matches } = await service.searchForActor(actorId, query.q, {
+      campaigns: CAMPAIGN_LIMIT,
+      people: PEOPLE_LIMIT,
+    });
     const campaigns = toCampaignListResponse(
       items.map((item) => service.attachEffectivePermissions(context, item)),
       CAMPAIGN_LIMIT,

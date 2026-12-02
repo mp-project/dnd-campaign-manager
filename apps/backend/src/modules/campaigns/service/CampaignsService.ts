@@ -1,3 +1,4 @@
+import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import { campaignRoleOf } from "#core/content/viewer";
 import { RFC_UUID_PATTERN } from "#core/uuid";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
@@ -62,13 +63,14 @@ export class CampaignsService {
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
     public readonly repository: CampaignsRepository,
+    access: CampaignAccessPort,
     public readonly usersDependencies: UsersModuleDependencies,
     public readonly rulesetDependencies: RulesetModuleDependencies,
     public readonly permissionService?: PermissionService,
   ) {
     const historyRights = {
       resolveRole: async (campaignId: string, actorId: string, db: AppDatabase) =>
-        campaignRoleOf(await this.findCampaignRole(campaignId, actorId, db)),
+        campaignRoleOf(await access.findCampaignRole(campaignId, actorId, db)),
     };
 
     this.trackedCampaign = createTrackedCampaign(historyRights);
@@ -97,42 +99,21 @@ export class CampaignsService {
   }
 
   /**
-   * Resolves the campaign and the actor's campaign role for cross-module access checks.
-   * The owner counts as EDITOR; inactive memberships yield `role: null`.
+   * For the general search: the actor's own campaigns that aren't archived (by name or member,
+   * with what matched) and the people it plays with in them.
    */
-  async findCampaignRole(
-    campaignId: string,
-    actorId: string,
-    db: AppDatabase = this.db,
-  ): Promise<{
-    campaignId: string;
-    rulesetId: string;
-    role: "EDITOR" | "PLAYER" | null;
-    isOwner: boolean;
-  } | null> {
-    const campaign = await this.repository.findMembershipCampaign(db, campaignId);
+  async searchForActor(actorId: string, search: string, limits: { campaigns: number; people: number }) {
+    const [items, people] = await Promise.all([
+      this.repository.listForActor(this.db, actorId, { search, archived: false, limit: limits.campaigns }),
+      this.repository.searchPeopleOfActor(this.db, actorId, search, limits.people),
+    ]);
+    const matches = await this.repository.findSearchMatches(
+      this.db,
+      items.map((item) => item.campaign.id),
+      search,
+    );
 
-    if (!campaign) {
-      return null;
-    }
-
-    if (campaign.ownerUserId === actorId) {
-      return {
-        campaignId: campaign.id,
-        rulesetId: campaign.rulesetId,
-        role: "EDITOR",
-        isOwner: true,
-      };
-    }
-
-    const membership = await this.repository.findMembership(db, campaignId, actorId);
-
-    return {
-      campaignId: campaign.id,
-      rulesetId: campaign.rulesetId,
-      role: membership?.role ?? null,
-      isOwner: false,
-    };
+    return { items, people, matches };
   }
 
   lockCampaign(db: AppDatabase, campaignId: string): Promise<void> {

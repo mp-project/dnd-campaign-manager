@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { AppModule } from "#core/app/moduleSystem";
 import { PublishCampaignChangesHandler } from "#src/modules/campaigns/events/PublishCampaignChangesHandler";
 import { PublishCampaignDeletedHandler } from "#src/modules/campaigns/events/PublishCampaignDeletedHandler";
@@ -20,6 +21,7 @@ import {
 import { CampaignsRepository } from "#src/modules/campaigns/domain/repository/CampaignsRepository";
 import { registerCampaignsRoutes } from "#src/modules/campaigns/http/routes/v1/CampaignsRoutes";
 import { campaignsPermissionDefinitions } from "#src/modules/campaigns/permissions/CampaignsPermissions";
+import { CampaignAccess } from "#src/modules/campaigns/service/CampaignAccess";
 import { CampaignsService } from "#src/modules/campaigns/service/CampaignsService";
 import { CampaignPurge } from "#src/modules/campaigns/service/CampaignPurge";
 import { PurgeCampaignUseCase } from "#src/modules/campaigns/useCase/PurgeCampaignUseCase";
@@ -44,7 +46,8 @@ import { CorrectCampaignTimeController } from "#src/modules/campaigns/http/contr
 export const CAMPAIGNS_MODULE_DEPENDENCIES = "campaigns.module.dependencies";
 
 export type CampaignsModuleDependencies = {
-  repository: CampaignsRepository;
+  /** Campaign and role lookups for other modules' access rules. */
+  access: CampaignAccessPort;
   service: CampaignsService;
   /** Every module with rows of a campaign registers how to delete them for good. */
   purge: CampaignPurge;
@@ -62,10 +65,12 @@ async function registerCampaignsModule(
   const history = container.requirePort("history");
 
   const repository = new CampaignsRepository();
+  const access = new CampaignAccess(repository);
   const service = new CampaignsService(
     container.db,
     container.transactionManager,
     repository,
+    access,
     container.dependencies.require<UsersModuleDependencies>(USERS_MODULE_DEPENDENCIES),
     container.dependencies.require<RulesetModuleDependencies>(RULESET_MODULE_DEPENDENCIES),
     container.ports.permissionService,
@@ -102,7 +107,7 @@ async function registerCampaignsModule(
   }
 
   container.dependencies.set<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES, {
-    repository,
+    access,
     service,
     purge,
   });

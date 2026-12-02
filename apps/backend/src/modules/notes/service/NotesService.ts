@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 
+import type { CampaignAccessPort, CampaignRoleFacts } from "#core/campaign/campaignAccess";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
@@ -28,15 +29,6 @@ import type {
 } from "#src/modules/notes/domain/repository/NotesRepository";
 import { createTrackedNote, type TrackedNote } from "#src/modules/notes/history/TrackedNote";
 
-/** Campaign facts the module needs; provided by the campaigns module. */
-export type NoteCampaignAccessPort = {
-  findCampaignRole(
-    campaignId: string,
-    actorId: string,
-    db: AppDatabase,
-  ): Promise<{ role: "EDITOR" | "PLAYER" | null; isOwner: boolean } | null>;
-};
-
 /** The player rights the notes follow; provided by campaign-settings. */
 export type NotePlayerRightsPort = {
   playerRights(campaignId: string, db: AppDatabase): Promise<{ shareNotes: boolean }>;
@@ -44,7 +36,7 @@ export type NotePlayerRightsPort = {
 
 type NotePath = { campaignId: string; noteId: string };
 
-type MemberRole = Awaited<ReturnType<NoteCampaignAccessPort["findCampaignRole"]>>;
+type MemberRole = CampaignRoleFacts | null;
 
 /** The types of notes for the shared write use cases; notes only exist in a campaign. */
 export type NoteContent = {
@@ -79,7 +71,7 @@ export class NotesService {
     private readonly assets: AssetsService,
     private readonly tags: TagsService,
     private readonly links: AssetLinksService,
-    private readonly campaignAccess: NoteCampaignAccessPort,
+    private readonly campaignAccess: CampaignAccessPort,
     private readonly rights: NotePlayerRightsPort,
   ) {
     this.trackedNote = createTrackedNote({

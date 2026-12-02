@@ -93,13 +93,8 @@ async function registerFeatsModule(app: FastifyInstance, container: AppContainer
     assetsService,
     assetLinks.service,
     features.service,
-    {
-      findCampaignRole: (campaignId, actorId, db) =>
-        campaigns.service.findCampaignRole(campaignId, actorId, db),
-      findRulesetId: async (campaignId, db) =>
-        (await campaigns.repository.findMembershipCampaign(db, campaignId))?.rulesetId ?? null,
-      findEditionYears: (rulesetIds, db) => rulesets.repository.listEditionYears(db, rulesetIds),
-    },
+    campaigns.access,
+    rulesets.service,
   );
   const selection = new FeatSelectionService(assetsService, features.service);
 

@@ -99,8 +99,8 @@ export class CampaignInvitationsService {
 
     const user =
       invitation.targetUserId !== null
-        ? await this.usersDependencies.repository.findById(this.db, invitation.targetUserId)
-        : await this.usersDependencies.repository.findByEmail(this.db, invitation.email.toLowerCase());
+        ? await this.usersDependencies.service.getOneBy({ userId: invitation.targetUserId })
+        : await this.usersDependencies.service.getOneBy({ email: invitation.email });
 
     if (!user || user.status !== "ACTIVE" || !this.isAddressedTo(invitation, user)) {
       return null;
@@ -117,7 +117,7 @@ export class CampaignInvitationsService {
    * reaches the account now. Invitations to campaigns it is a member of get none.
    */
   async describeLettersForAccount(userId: string, now: Date) {
-    const user = await this.usersDependencies.repository.findById(this.db, userId);
+    const user = await this.usersDependencies.service.getOneBy({ userId });
 
     if (!user || user.status !== "ACTIVE" || !user.emailVerifiedAt) {
       return [];

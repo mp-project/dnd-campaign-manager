@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 
+import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
@@ -46,16 +47,6 @@ import {
   type TrackedClass,
 } from "#src/modules/classes/history/TrackedClass";
 import { checkTypedValue, type FeaturesService } from "#src/modules/features/index";
-
-/** Campaign facts the module needs; provided by the campaigns module. */
-export type ClassCampaignAccessPort = {
-  findCampaignRole(
-    campaignId: string,
-    actorId: string,
-    db: AppDatabase,
-  ): Promise<{ role: "EDITOR" | "PLAYER" | null; isOwner: boolean } | null>;
-  findRulesetId(campaignId: string, db: AppDatabase): Promise<string | null>;
-};
 
 const ASSET_FIELD_NAMES: Record<string, string> = { title: "name" };
 const ASSET_FIELDS = [
@@ -105,7 +96,7 @@ export class ClassesService {
     private readonly assets: AssetsService,
     private readonly links: AssetLinksService,
     private readonly features: FeaturesService,
-    private readonly campaignAccess: ClassCampaignAccessPort,
+    private readonly campaignAccess: CampaignAccessPort,
   ) {
     this.trackedClass = createTrackedClass({
       resolveRole: async (campaignId, actorId, tx) =>

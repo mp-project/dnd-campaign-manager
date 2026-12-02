@@ -85,10 +85,7 @@ async function registerMediaModule(
     repository,
     storage,
     assetsService,
-    {
-      findCampaignRole: (campaignId, actorId, db) =>
-        campaignsDependencies.service.findCampaignRole(campaignId, actorId, db),
-    },
+    campaignsDependencies.access,
     new MediaCleanupService(container.db, repository, storage, app.log),
     { downloadUrlTtlSeconds: container.config.STORAGE_DOWNLOAD_URL_TTL_SECONDS },
   );

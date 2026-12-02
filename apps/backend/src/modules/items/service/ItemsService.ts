@@ -1,3 +1,4 @@
+import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
@@ -48,16 +49,6 @@ import {
   tryParseItemDefinition,
 } from "#src/modules/items/history/TrackedItem";
 import type { SpellsService } from "#src/modules/spells/index";
-
-/** Campaign facts the module needs; provided by the campaigns module. */
-export type ItemCampaignAccessPort = {
-  findCampaignRole(
-    campaignId: string,
-    actorId: string,
-    db: AppDatabase,
-  ): Promise<{ role: "EDITOR" | "PLAYER" | null; isOwner: boolean } | null>;
-  findRulesetId(campaignId: string, db: AppDatabase): Promise<string | null>;
-};
 
 /** Fields of the asset that items show as their own; `name` is its title. */
 const ASSET_FIELDS = [
@@ -116,7 +107,7 @@ export class ItemsService {
     private readonly links: AssetLinksService,
     private readonly features: FeaturesService,
     private readonly spells: SpellsService,
-    private readonly campaignAccess: ItemCampaignAccessPort,
+    private readonly campaignAccess: CampaignAccessPort,
   ) {
     this.trackedItem = createTrackedItem({
       resolveRole: async (campaignId, actorId, tx) =>

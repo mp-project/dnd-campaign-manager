@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 
+import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
@@ -49,16 +50,6 @@ import {
   SUBCLASS_DEFINITION_GROUP,
   type TrackedSubclass,
 } from "#src/modules/subclasses/history/TrackedSubclass";
-
-/** Campaign facts the module needs; provided by the campaigns module. */
-export type SubclassCampaignAccessPort = {
-  findCampaignRole(
-    campaignId: string,
-    actorId: string,
-    db: AppDatabase,
-  ): Promise<{ role: "EDITOR" | "PLAYER" | null; isOwner: boolean } | null>;
-  findRulesetId(campaignId: string, db: AppDatabase): Promise<string | null>;
-};
 
 /** Kind of the reference from a subclass to its class; usages show it as `SUBCLASS_BASE_CLASS`. */
 export const BASE_CLASS_REFERENCE_KIND = "BASE_CLASS";
@@ -136,7 +127,7 @@ export class SubclassesService {
     private readonly links: AssetLinksService,
     private readonly features: FeaturesService,
     private readonly classes: ClassesService,
-    private readonly campaignAccess: SubclassCampaignAccessPort,
+    private readonly campaignAccess: CampaignAccessPort,
   ) {
     this.trackedSubclass = createTrackedSubclass({
       resolveRole: async (campaignId, actorId, tx) =>

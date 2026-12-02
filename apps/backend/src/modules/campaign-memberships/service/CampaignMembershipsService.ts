@@ -134,6 +134,16 @@ export class CampaignMembershipsService {
     return this.repository.findActiveByUser(db, campaignId, userId);
   }
 
+  /** A membership of the campaign in any status; null for another campaign's or a deleted one. */
+  getById(campaignId: string, membershipId: string, db: AppDatabase) {
+    return this.repository.findById(db, campaignId, membershipId);
+  }
+
+  /** Active memberships of the campaign, oldest first. */
+  listActiveByCampaign(campaignId: string, db: AppDatabase) {
+    return this.repository.listActiveByCampaign(db, campaignId);
+  }
+
   createActiveFromInvitation(scope: ActionScope, input: CreateCampaignMembershipInput) {
     return scope.create(this.trackedMembership, input);
   }

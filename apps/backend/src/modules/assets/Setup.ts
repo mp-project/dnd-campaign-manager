@@ -68,10 +68,7 @@ async function registerAssetsModule(
     container.db,
     container.transactionManager,
     repository,
-    {
-      findCampaignRole: (campaignId, actorId, db) =>
-        campaignsDependencies.service.findCampaignRole(campaignId, actorId, db),
-    },
+    campaignsDependencies.access,
   );
 
   history.register(service.trackedAsset);

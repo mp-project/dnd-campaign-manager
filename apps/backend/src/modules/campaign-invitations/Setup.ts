@@ -49,7 +49,6 @@ import { purgeCampaignInvitations } from "#src/modules/campaign-invitations/purg
 export const CAMPAIGN_INVITATIONS_MODULE_DEPENDENCIES = "campaignInvitations.module.dependencies";
 
 export type CampaignInvitationsModuleDependencies = {
-  repository: CampaignInvitationsRepository;
   service: CampaignInvitationsService;
 };
 
@@ -93,7 +92,7 @@ async function registerCampaignInvitationsModule(
 
   container.dependencies.set<CampaignInvitationsModuleDependencies>(
     CAMPAIGN_INVITATIONS_MODULE_DEPENDENCIES,
-    { repository, service },
+    { service },
   );
 
   campaignsDependencies.purge.register({ module: "campaign-invitations", purge: purgeCampaignInvitations });

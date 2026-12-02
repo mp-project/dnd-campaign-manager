@@ -51,7 +51,7 @@ import { ValidateItemController } from "#src/modules/items/http/controller/Valid
 import { type ItemsRouteControllers, registerItemsRoutes } from "#src/modules/items/http/routes/v1/ItemsRoutes";
 import { itemsPermissionDefinitions } from "#src/modules/items/permissions/ItemsPermissions";
 import { ItemInstancesService } from "#src/modules/items/service/ItemInstancesService";
-import { type ItemCampaignAccessPort, ItemsService } from "#src/modules/items/service/ItemsService";
+import { ItemsService } from "#src/modules/items/service/ItemsService";
 import { AdjustItemQuantityUseCase } from "#src/modules/items/useCase/AdjustItemQuantityUseCase";
 import { AttuneItemInstanceUseCase } from "#src/modules/items/useCase/AttuneItemInstanceUseCase";
 import { CreateItemInstanceUseCase } from "#src/modules/items/useCase/CreateItemInstanceUseCase";
@@ -111,11 +111,7 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
   const history = container.requirePort("history");
 
   const assetsService = assets.service;
-  const campaignAccess: ItemCampaignAccessPort = {
-    findCampaignRole: (campaignId, actorId, db) => campaigns.service.findCampaignRole(campaignId, actorId, db),
-    findRulesetId: async (campaignId, db) =>
-      (await campaigns.repository.findMembershipCampaign(db, campaignId))?.rulesetId ?? null,
-  };
+  const campaignAccess = campaigns.access;
   const service = new ItemsService(
     container.db,
     container.transactionManager,

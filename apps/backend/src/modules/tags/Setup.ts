@@ -56,10 +56,7 @@ async function registerTagsModule(
     container.transactionManager,
     new TagsRepository(),
     assetsService,
-    {
-      findCampaignRole: (campaignId, actorId, db) =>
-        campaignsDependencies.service.findCampaignRole(campaignId, actorId, db),
-    },
+    campaignsDependencies.access,
   );
 
   history.register(service.trackedTag);

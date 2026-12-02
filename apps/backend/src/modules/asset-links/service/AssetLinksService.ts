@@ -1,5 +1,6 @@
 import type { FastifyBaseLogger } from "fastify";
 
+import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import { campaignRoleOf, type ContentViewer } from "#core/content/viewer";
 import { decideContentWrite } from "#core/content/writeAccess";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
@@ -30,20 +31,6 @@ import type {
   ContentAccess,
   ContentEditRoutes,
 } from "#src/modules/assets/index";
-
-/** Campaign facts the module needs; provided by the campaigns module. */
-export type AssetLinkCampaignAccessPort = {
-  findCampaignRole(
-    campaignId: string,
-    actorId: string,
-    db: AppDatabase,
-  ): Promise<{
-    campaignId: string;
-    rulesetId: string;
-    role: "EDITOR" | "PLAYER" | null;
-    isOwner: boolean;
-  } | null>;
-};
 
 export const ASSET_USAGE_GROUPS = ["outlinePlacements", "shares", "typedUsages"] as const;
 
@@ -94,7 +81,7 @@ export class AssetLinksService {
     public readonly repository: AssetLinksRepository,
     public readonly relations: AssetRelationRegistry,
     private readonly assets: AssetsService,
-    private readonly campaignAccess: AssetLinkCampaignAccessPort,
+    private readonly campaignAccess: CampaignAccessPort,
     private readonly logger: FastifyBaseLogger,
   ) {
     this.trackedLink = createTrackedAssetLink({

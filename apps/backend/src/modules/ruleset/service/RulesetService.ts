@@ -5,12 +5,13 @@ import {
 } from "#core/error/http/index";
 import type { RequestContext } from "#core/http/requestContext";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
+import type { RulesetEditionPort } from "#core/ruleset/rulesetEditions";
 import {
   type RulesetAggregate,
   RulesetRepository,
 } from "#src/modules/ruleset/domain/repository/RulesetRepository";
 
-export class RulesetService {
+export class RulesetService implements RulesetEditionPort {
   constructor(
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
@@ -30,6 +31,10 @@ export class RulesetService {
     }
 
     return ruleset;
+  }
+
+  listEditionYears(rulesetIds: readonly string[], db: AppDatabase): Promise<Map<string, number>> {
+    return this.repository.listEditionYears(db, rulesetIds);
   }
 
   /** Loads a ruleset with its progressions inside a transaction. */

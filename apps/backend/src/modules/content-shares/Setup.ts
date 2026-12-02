@@ -58,20 +58,12 @@ async function registerContentSharesModule(
   const membershipsDependencies = container.dependencies.require<CampaignMembershipsModuleDependencies>(CAMPAIGN_MEMBERSHIPS_MODULE_DEPENDENCIES);
 
   const assetsService = assetsDependencies.service;
-  const membershipsRepository = membershipsDependencies.repository;
   const service = new ContentSharesService(
     container.db,
     container.transactionManager,
     new ContentSharesRepository(),
     assetsService,
-    {
-      findById: (db, campaignId, membershipId) =>
-        membershipsRepository.findById(db, campaignId, membershipId),
-      findActiveByUser: (db, campaignId, userId) =>
-        membershipsRepository.findActiveByUser(db, campaignId, userId),
-      listActiveByCampaign: (db, campaignId) =>
-        membershipsRepository.listActiveByCampaign(db, campaignId),
-    },
+    membershipsDependencies.service,
     container.ports.eventBus,
   );
 

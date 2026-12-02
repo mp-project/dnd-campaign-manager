@@ -65,7 +65,7 @@ export class CampaignsRepository {
   }
 
   /** Ruleset of each campaign in one query; unknown and deleted campaigns are missing. */
-  async listRulesetIds(db: AppDatabase, campaignIds: readonly string[]): Promise<Map<string, string | null>> {
+  async listRulesetIds(db: AppDatabase, campaignIds: readonly string[]): Promise<Map<string, string>> {
     if (campaignIds.length === 0) {
       return new Map();
     }

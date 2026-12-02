@@ -1,5 +1,6 @@
 import { sql, type SQL } from "drizzle-orm";
 
+import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
@@ -7,6 +8,7 @@ import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError, ValidationError } from "#core/error/http/index";
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
+import type { RulesetEditionPort } from "#core/ruleset/rulesetEditions";
 import { type AssetLinksService, editRoutePrefix } from "#src/modules/asset-links/index";
 import {
   ASSET_TYPES,
@@ -51,18 +53,6 @@ import {
 import type { FeatsService } from "#src/modules/feats/index";
 import { checkTypedValue, FEATURE_PROPERTIES, type FeaturesService } from "#src/modules/features/index";
 import type { ItemsService } from "#src/modules/items/index";
-
-/** Campaign and ruleset facts the module needs; provided by the campaigns and ruleset modules. */
-export type BackgroundCampaignAccessPort = {
-  findCampaignRole(
-    campaignId: string,
-    actorId: string,
-    db: AppDatabase,
-  ): Promise<{ role: "EDITOR" | "PLAYER" | null; isOwner: boolean } | null>;
-  findRulesetId(campaignId: string, db: AppDatabase): Promise<string | null>;
-  /** Edition years of the rulesets; unknown ids are missing. */
-  findEditionYears(rulesetIds: readonly string[], db: AppDatabase): Promise<Map<string, number>>;
-};
 
 const ASSET_FIELD_NAMES: Record<string, string> = { title: "name" };
 
@@ -110,7 +100,8 @@ export class BackgroundsService {
     public readonly features: FeaturesService,
     public readonly feats: FeatsService,
     public readonly items: ItemsService,
-    private readonly campaignAccess: BackgroundCampaignAccessPort,
+    private readonly campaignAccess: CampaignAccessPort,
+    private readonly rulesetEditions: RulesetEditionPort,
   ) {
     this.trackedBackground = createTrackedBackground({
       resolveRole: async (campaignId, actorId, tx) =>
@@ -591,7 +582,7 @@ export class BackgroundsService {
       rulesetIds = own;
     }
 
-    const years = await this.campaignAccess.findEditionYears(rulesetIds, db);
+    const years = await this.rulesetEditions.listEditionYears(rulesetIds, db);
     const editions = rulesetIds.flatMap((id) => (years.has(id) ? [years.get(id) as number] : []));
 
     return {

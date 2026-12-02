@@ -1,6 +1,7 @@
 import { NotFoundError } from "#core/error/http/index";
 import type { HistoryPort } from "#core/history/types";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
+import { CampaignAccess } from "#src/modules/campaigns/service/CampaignAccess";
 import { CampaignsService } from "#src/modules/campaigns/service/CampaignsService";
 import type { CampaignsRepository } from "#src/modules/campaigns/domain/repository/CampaignsRepository";
 import { CreateCampaignUseCase } from "#src/modules/campaigns/useCase/CreateCampaignUseCase";
@@ -19,6 +20,7 @@ function createService(tx: TransactionManager, repository: CampaignsRepository) 
     {} as AppDatabase,
     tx,
     repository,
+    new CampaignAccess(repository),
     usersDependencies,
     {} as RulesetModuleDependencies,
   );

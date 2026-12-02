@@ -3,13 +3,14 @@ import type { SQL } from "drizzle-orm";
 import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
+import { editRoutePrefix } from "#core/content/editRoutes";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError, ValidationError } from "#core/error/http/index";
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
-import { type AssetLinksService, editRoutePrefix } from "#src/modules/asset-links/index";
+import type { AssetLinksService } from "#src/modules/asset-links/index";
 import {
   assetContentWriter,
   type AssetReference,

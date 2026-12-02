@@ -18,6 +18,5 @@ export type { AssetUsageItemDto } from "#src/modules/asset-links/domain/dto/Resp
 export {
   AssetLinksService,
   type AssetUsageProvider,
-  editRoutePrefix,
 } from "#src/modules/asset-links/service/AssetLinksService";
 export type { AssetRelationDefinition } from "#src/modules/asset-links/service/AssetRelationRegistry";

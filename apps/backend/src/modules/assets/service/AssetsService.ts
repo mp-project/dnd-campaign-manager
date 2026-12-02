@@ -180,7 +180,7 @@ export type ContentPlayerView = {
 /**
  * Builds the edit routes of assets of the type, for all assets of one request at once, so the
  * module can look up its own ids in one query. `campaignId` null asks for global content (see
- * `editRoutePrefix` of asset-links). Assets without a route are left out.
+ * `editRoutePrefix` from `#core/content/editRoutes`). Assets without a route are left out.
  */
 export type ContentEditRoutes = (
   input: { campaignId: string | null; assetIds: readonly string[] },

@@ -56,11 +56,6 @@ export type AssetUsageProvider = {
   ): Promise<AssetUsageItemDto[]>;
 };
 
-/** Edit routes of a campaign start with the campaign; those of global content (null) don't. */
-export function editRoutePrefix(campaignId: string | null): string {
-  return campaignId === null ? "" : `/campaigns/${campaignId}`;
-}
-
 /** An asset that may get an edit route, in a campaign or (null) as global content. */
 type EditTarget = { campaignId: string | null; assetId: string; asset: AssetRow | undefined };
 

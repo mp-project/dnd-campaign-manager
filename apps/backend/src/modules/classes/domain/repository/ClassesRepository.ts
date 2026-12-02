@@ -57,14 +57,14 @@ export class ClassesRepository {
   /** Other active global classes with this code, with their assets; for the code check per ruleset. */
   async listSystemByCode(
     db: AppDatabase,
-    input: { code: string; exceptClassId: string },
+    input: { code: string; exceptId: string },
   ): Promise<ClassWithAsset[]> {
     return this.selectWithAsset(db).where(
       and(
         isNull(classes.deletedAt),
         isNull(classes.campaignId),
         eq(classes.code, input.code),
-        ne(classes.id, input.exceptClassId),
+        ne(classes.id, input.exceptId),
       ),
     );
   }

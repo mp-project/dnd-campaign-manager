@@ -2,6 +2,7 @@ import type { SQL } from "drizzle-orm";
 
 import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort, CampaignRoleFacts } from "#core/campaign/campaignAccess";
+import { editRoutePrefix } from "#core/content/editRoutes";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
@@ -9,7 +10,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "#
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
 import { isSysAdminRole } from "#core/permissions/roles";
-import { type AssetLinksService, editRoutePrefix } from "#src/modules/asset-links/index";
+import type { AssetLinksService } from "#src/modules/asset-links/index";
 import {
   assetContentWriter,
   type AssetsService,

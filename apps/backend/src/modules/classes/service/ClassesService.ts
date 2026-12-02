@@ -7,10 +7,11 @@ import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError, ValidationError } from "#core/error/http/index";
+import { withBaseGroup } from "#core/history/baseGroup";
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
 import { warnFallback } from "#core/log/warnFallback";
-import { type AssetLinksService, editRoutePrefix } from "#src/modules/asset-links/index";
+import type { AssetLinksService } from "#src/modules/asset-links/index";
 import {
   ASSET_TYPES,
   assetContentWriter,
@@ -20,7 +21,9 @@ import {
   type ContentAccess,
   type ContentReference,
   type ContentWriter,
+  RuleContentRules,
   slugify,
+  UniqueSystemCodes,
 } from "#src/modules/assets/index";
 import type {
   ClassDefinition,
@@ -87,6 +90,9 @@ export type ClassContent = {
  */
 export class ClassesService {
   public readonly trackedClass: TrackedClass;
+  /** Finding, records and edit routes as in the other rule content modules. */
+  private readonly content: RuleContentRules<ClassWithAsset, ClassRow>;
+  private readonly codes: UniqueSystemCodes<ClassWithAsset>;
   /** Loading and writing for the shared write use cases. */
   public readonly writer: ContentWriter<ClassContent>;
 
@@ -99,6 +105,14 @@ export class ClassesService {
     private readonly features: PublicService<FeaturesService>,
     private readonly campaignAccess: CampaignAccessPort,
   ) {
+    this.content = new RuleContentRules({
+      label: "Class",
+      routeSegment: "classes",
+      rowOf: (found) => found.characterClass,
+      repository,
+      assets,
+    });
+    this.codes = new UniqueSystemCodes({ label: "Class", repository, assets });
     this.trackedClass = createTrackedClass({
       resolveRole: async (campaignId, actorId, tx) =>
         campaignRoleOf(await campaignAccess.findCampaignRole(campaignId, actorId, tx)),
@@ -128,13 +142,7 @@ export class ClassesService {
   }
 
   async requireClass(db: AppDatabase, classId: string): Promise<ClassWithAsset> {
-    const found = await this.repository.findById(db, classId);
-
-    if (!found) {
-      throw new NotFoundError("Class not found");
-    }
-
-    return found;
+    return this.content.require(db, classId);
   }
 
   /** A custom class of the campaign; global classes and those of other campaigns are 404. */
@@ -142,24 +150,12 @@ export class ClassesService {
     db: AppDatabase,
     path: { campaignId: string; classId: string },
   ): Promise<ClassWithAsset> {
-    const found = await this.requireClass(db, path.classId);
-
-    if (found.characterClass.campaignId !== path.campaignId) {
-      throw new NotFoundError("Class not found");
-    }
-
-    return found;
+    return this.content.requireIn(db, path.campaignId, path.classId);
   }
 
   /** A global class; custom classes are 404 here. */
   async requireSystemClass(db: AppDatabase, classId: string): Promise<ClassWithAsset> {
-    const found = await this.requireClass(db, classId);
-
-    if (found.characterClass.campaignId !== null) {
-      throw new NotFoundError("Class not found");
-    }
-
-    return found;
+    return this.content.requireIn(db, null, classId);
   }
 
   /**
@@ -172,11 +168,7 @@ export class ClassesService {
     classId: string,
     purpose: ContentReadPurpose,
   ): Promise<ClassWithAsset> {
-    const found = await this.requireClass(this.db, classId);
-
-    await access.require(purpose, found.asset, "Class not found");
-
-    return found;
+    return this.content.requireReadable(access, classId, purpose, this.db);
   }
 
   /**
@@ -230,18 +222,11 @@ export class ClassesService {
   }
 
   async loadRecord(db: AppDatabase, found: ClassWithAsset): Promise<ClassRecord> {
-    const [record] = await this.loadRecords(db, [found]);
-
-    return record as ClassRecord;
+    return this.content.loadRecord(db, found);
   }
 
   async loadRecords(db: AppDatabase, items: readonly ClassWithAsset[]): Promise<ClassRecord[]> {
-    const rulesetIds = await this.assets.listRulesetIds(
-      db,
-      items.map(({ asset }) => asset.id),
-    );
-
-    return items.map((item) => ({ ...item, rulesetIds: rulesetIds.get(item.asset.id) ?? [] }));
+    return this.content.loadRecords(db, items);
   }
 
   /**
@@ -283,16 +268,7 @@ export class ClassesService {
     input: { campaignId: string | null; assetIds: readonly string[] },
     db: AppDatabase,
   ): Promise<Map<string, string>> {
-    const found = await this.repository.findByAssetIds(db, input.assetIds);
-
-    return new Map(
-      [...found]
-        .filter(([, { characterClass }]) => characterClass.campaignId === input.campaignId)
-        .map(([assetId, { characterClass }]) => [
-          assetId,
-          `${editRoutePrefix(input.campaignId)}/classes/${characterClass.id}`,
-        ]),
-    );
+    return this.content.findEditRoutes(input, db);
   }
 
   // ---------------------------------------------------------------------------
@@ -321,9 +297,7 @@ export class ClassesService {
     db: AppDatabase,
     path: { campaignId: string | null; classId: string },
   ): Promise<ClassWithAsset> {
-    return path.campaignId === null
-      ? this.requireSystemClass(db, path.classId)
-      : this.requireCampaignClass(db, { campaignId: path.campaignId, classId: path.classId });
+    return this.content.requireIn(db, path.campaignId, path.classId);
   }
 
   /** Asset and class in the transaction of the action; any failure undoes both. */
@@ -427,7 +401,7 @@ export class ClassesService {
     if (Object.keys(set).length > 0) {
       const result = await this.withConstraintErrors(() =>
         scope.change(this.trackedClass, characterClass.id, async (current) => ({
-          set: await this.withBaseDefinition(scope, current, set, expectedVersion),
+          set: await withBaseGroup(scope, this.trackedClass, current, CLASS_DEFINITION_GROUP, set, expectedVersion),
           baseVersion: expectedVersion,
         })),
       );
@@ -446,33 +420,6 @@ export class ClassesService {
    * somebody else changed one of them in the meantime, the group makes that a conflict instead of
    * a mix of two versions.
    */
-  private async withBaseDefinition(
-    scope: ActionScope,
-    current: ClassRow,
-    set: Record<string, unknown>,
-    baseVersion: number,
-  ): Promise<Record<string, unknown>> {
-    const group: readonly string[] = CLASS_DEFINITION_GROUP;
-
-    if (baseVersion >= current.version || !Object.keys(set).some((key) => group.includes(key))) {
-      return set;
-    }
-
-    const completed = { ...set };
-
-    for (const part of CLASS_DEFINITION_GROUP) {
-      if (completed[part] === undefined) {
-        const stored = await scope.valueAt(this.trackedClass, current.id, part, baseVersion);
-
-        if (stored.known) {
-          completed[part] = stored.value;
-        }
-      }
-    }
-
-    return completed;
-  }
-
   /**
    * What the stored definition refers to, for the reference index: the referenced assets and the
    * bound values that are asset ids. Nothing if the definition no longer parses.
@@ -541,41 +488,7 @@ export class ClassesService {
     db: AppDatabase,
     row: Pick<ClassRow, "assetId" | "campaignId" | "code"> & { id: string | null },
   ): Promise<void> {
-    if (row.campaignId !== null) {
-      return;
-    }
-
-    await this.repository.lockSystemCode(db, row.code);
-
-    const others = (
-      await this.repository.listSystemByCode(db, {
-        code: row.code,
-        exceptClassId: row.id ?? "00000000-0000-0000-0000-000000000000",
-      })
-    ).filter(({ asset }) => asset.status !== "ARCHIVED" && asset.id !== row.assetId);
-
-    if (others.length === 0) {
-      return;
-    }
-
-    const own = await this.assets.ownRulesets(db, row.assetId);
-    const otherRulesets = await this.assets.listRulesetIds(
-      db,
-      others.map(({ asset }) => asset.id),
-    );
-
-    for (const { asset } of others) {
-      const theirs = asset.rulesetPolicy === "NEUTRAL" ? null : (otherRulesets.get(asset.id) ?? []);
-      const overlaps =
-        own === null || theirs === null || own.some((rulesetId) => theirs.includes(rulesetId));
-
-      if (overlaps) {
-        throw new ConflictError("Class code is already used for one of these rulesets", {
-          code: row.code,
-          assetId: asset.id,
-        });
-      }
-    }
+    await this.codes.assertFree(db, row);
   }
 
   /**

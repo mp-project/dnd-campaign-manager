@@ -7,6 +7,7 @@ import { cachePolicy } from "@/core/api/cachePolicy";
 import { api, type ApiData, unwrap } from "@/core/api/client";
 import { isApiError } from "@/core/api/errors";
 import { campaignKey, globalKey, meKey } from "@/core/api/queryClient";
+import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { realtimeCampaign } from "@/core/realtime/status";
 
 /**
@@ -90,16 +91,12 @@ export function useCurrentCampaign() {
   const route = useRoute();
   const fromUrl = computed(() => campaignIdOfParam(route.params.campaign));
   const campaignId = computed(() => fromUrl.value ?? lastCampaignId.value);
-  const query = useQuery(
-    computed(() => ({
-      ...campaignQuery(campaignId.value ?? ""),
-      enabled: campaignId.value !== null,
-      // Only the campaign a page works in; the remembered one of account pages needs no check.
-      // While the realtime channel has joined this campaign, it reports changes instead.
-      refetchInterval:
-        fromUrl.value && realtimeCampaign.value !== fromUrl.value ? CAMPAIGN_ACCESS_CHECK_MS : (false as const),
-    })),
-  );
+  const query = useCampaignQuery(campaignId, (id) => ({
+    ...campaignQuery(id),
+    // Only the campaign a page works in; the remembered one of account pages needs no check.
+    // While the realtime channel has joined this campaign, it reports changes instead.
+    refetchInterval: fromUrl.value && realtimeCampaign.value !== fromUrl.value ? CAMPAIGN_ACCESS_CHECK_MS : (false as const),
+  }));
   const loaded = computed(() => (campaignId.value && !query.isError.value ? (query.data.value ?? null) : null));
   // An archived campaign is only current where its address is open; the remembered one is dropped.
   const campaign = computed(() => (loaded.value?.archivedAt && !fromUrl.value ? null : loaded.value));

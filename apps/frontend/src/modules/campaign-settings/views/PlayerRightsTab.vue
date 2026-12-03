@@ -4,7 +4,7 @@
  * once; only rights something checks are shown (today sharing notes). A failed save puts the switch
  * back and names the error.
  */
-import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
@@ -14,6 +14,7 @@ import InfoNote from "@/components/page/InfoNote.vue";
 import SectionCard from "@/components/page/SectionCard.vue";
 import { errorMessageKey, isVersionConflict } from "@/core/api/errors";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import type { MessageKey } from "@/core/i18n/keys";
 
@@ -34,7 +35,7 @@ const { t } = useAppI18n();
 const queryClient = useQueryClient();
 const { campaign, campaignId } = useCurrentCampaign();
 const archived = computed(() => !!campaign.value?.archivedAt);
-const settings = useQuery(computed(() => ({ ...settingsQuery(campaignId.value ?? ""), enabled: !!campaignId.value })));
+const settings = useCampaignQuery(campaignId, settingsQuery);
 
 const busy = ref<Right | null>(null);
 const failure = ref("");

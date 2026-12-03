@@ -4,7 +4,7 @@
  * (one per line), the safety tools of the table and further notes. Every member reads them; the
  * players in their view under "Tischregeln".
  */
-import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref } from "vue";
 
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
@@ -19,6 +19,7 @@ import VersionConflictNote from "@/components/page/VersionConflictNote.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { useLeaveGuard } from "@/core/ui/leaveGuard";
 import { useVersionedForm } from "@/core/ui/versionedForm";
@@ -37,7 +38,7 @@ const queryClient = useQueryClient();
 const { campaign, campaignId } = useCurrentCampaign();
 /** Archived campaigns are read-only until restored from the dashboard. */
 const archived = computed(() => !!campaign.value?.archivedAt);
-const settings = useQuery(computed(() => ({ ...settingsQuery(campaignId.value ?? ""), enabled: !!campaignId.value })));
+const settings = useCampaignQuery(campaignId, settingsQuery);
 
 type Form = { houseRules: string; lines: string; veils: string; safetyTools: SafetyTool[]; notes: string };
 const formOf = (rules: TableRules): Form => ({

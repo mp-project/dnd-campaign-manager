@@ -6,7 +6,6 @@
  * others are read. New notes start private; sharing them needs the game master's permission.
  */
 import { parseRefSegment, toRefSegment } from "@dnd/contracts";
-import { useInfiniteQuery, useQuery } from "@tanstack/vue-query";
 import { computed, nextTick, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -26,11 +25,11 @@ import TabNav, { type TabItem } from "@/components/page/TabNav.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useMe } from "@/core/auth/session";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCampaignInfiniteQuery, useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { useLeaveGuard } from "@/core/ui/leaveGuard";
 import { useFormat } from "@/core/i18n/format";
 import { useSettledTerm } from "@/core/search/settledTerm";
-import { membersQuery } from "@/modules/campaign-memberships/queries";
 import { provideContentMentions } from "@/core/content/contentMentions";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useReducedMotion } from "@/core/motion/reducedMotion";
@@ -38,10 +37,11 @@ import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
 import { settingsQuery } from "@/modules/campaign-settings/queries";
 
 import type { FullNote, NoteListItem } from "../api";
-import NoteFields, { type Reader } from "../components/NoteFields.vue";
+import NoteFields from "../components/NoteFields.vue";
 import { CATEGORY_ICON } from "../model";
 import { useNoteEditing } from "../noteEditing";
 import { noteQuery, notesQuery } from "../queries";
+import { useCampaignReaders } from "../campaignReaders";
 
 const { t } = useAppI18n();
 const { relative } = useFormat();
@@ -50,6 +50,8 @@ const router = useRouter();
 const me = useMe();
 const { campaign, campaignId } = useCurrentCampaign();
 const myId = computed(() => me.data.value?.id ?? null);
+/** Everybody of the campaign (for `@` mentions) and the players a note can be opened to. */
+const { members, memberReaders, players } = useCampaignReaders(campaignId, myId);
 
 const shared = computed(() => route.query.bereich === "geteilt");
 const tabs = computed<TabItem[]>(() => [
@@ -59,14 +61,11 @@ const tabs = computed<TabItem[]>(() => [
 
 const term = ref("");
 const search = useSettledTerm(term);
-const notes = useInfiniteQuery(
-  computed(() => ({
-    ...notesQuery(campaignId.value ?? "", {
-      ...(shared.value ? {} : { mine: true }),
-      ...(search.value ? { search: search.value } : {}),
-    }),
-    enabled: !!campaignId.value,
-  })),
+const notes = useCampaignInfiniteQuery(campaignId, (id) =>
+  notesQuery(id, {
+    ...(shared.value ? {} : { mine: true }),
+    ...(search.value ? { search: search.value } : {}),
+  }),
 );
 const items = computed<NoteListItem[]>(() =>
   (notes.data.value?.pages.flatMap((page) => page.data) ?? []).filter((note) =>
@@ -74,20 +73,10 @@ const items = computed<NoteListItem[]>(() =>
   ),
 );
 
-const members = useQuery(computed(() => ({ ...membersQuery(campaignId.value ?? ""), enabled: !!campaignId.value })));
 const names = computed(() => new Map((members.data.value?.data ?? []).map((member) => [member.userId, member.displayName])));
 // Mentions in the notes read here show current names and open their content.
 provideContentMentions(campaignId, () => memberReaders.value);
-/** Everybody of the campaign, for `@` mentions. */
-const memberReaders = computed<Reader[]>(() =>
-  (members.data.value?.data ?? []).map((member) => ({ userId: member.userId, displayName: member.displayName })),
-);
-const players = computed<Reader[]>(() =>
-  (members.data.value?.data ?? [])
-    .filter((member) => member.role === "PLAYER" && !member.isOwner && member.userId !== myId.value)
-    .map((member) => ({ userId: member.userId, displayName: member.displayName })),
-);
-const settings = useQuery(computed(() => ({ ...settingsQuery(campaignId.value ?? ""), enabled: !!campaignId.value })));
+const settings = useCampaignQuery(campaignId, settingsQuery);
 const canShare = computed(() => settings.data.value?.playerRights.shareNotes ?? false);
 
 /** The picked note, from the address; `neu` writes a new one. */
@@ -97,8 +86,10 @@ const picked = computed(() => {
   return typeof value === "string" ? (parseRefSegment(value)?.id ?? null) : null;
 });
 const pickedId = computed(() => (picked.value && picked.value !== "new" ? picked.value : null));
-const detail = useQuery(
-  computed(() => ({ ...noteQuery(campaignId.value ?? "", pickedId.value ?? ""), enabled: !!campaignId.value && !!pickedId.value })),
+const detail = useCampaignQuery(
+  campaignId,
+  (id) => noteQuery(id, pickedId.value ?? ""),
+  () => !!pickedId.value,
 );
 const ownNote = computed<FullNote | null>(() =>
   detail.data.value?.view === "FULL" && detail.data.value.authorId === myId.value ? detail.data.value : null,

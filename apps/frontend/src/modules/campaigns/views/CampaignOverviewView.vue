@@ -25,6 +25,7 @@ import StatTile from "@/components/data/StatTile.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import BaseButton from "@/components/base/BaseButton.vue";
 import { campaignQuery, myCampaignsQuery, useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { editValues } from "@/core/ui/valueEditor";
 import { useCan } from "@/core/permissions/useCan";
 import { useAppI18n } from "@/core/i18n";
@@ -100,9 +101,7 @@ function editStatus(anchor: HTMLElement): void {
 }
 
 const rulesets = useQuery(rulesetsQuery);
-const members = useQuery(
-  computed(() => ({ ...membersQuery(campaign.value?.id ?? ""), enabled: !!campaign.value })),
-);
+const members = useCampaignQuery(() => campaign.value?.id, membersQuery);
 
 const rulesetName = computed(
   () => rulesets.data.value?.data.find((ruleset) => ruleset.id === campaign.value?.rulesetId)?.name ?? "",

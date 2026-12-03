@@ -6,7 +6,7 @@
  * open the editor drawer, their menu pins, archives and restores.
  */
 import { toRefSegment } from "@dnd/contracts";
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -22,6 +22,7 @@ import EmptyState from "@/components/page/EmptyState.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { campaignKey } from "@/core/api/queryClient";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCampaignInfiniteQuery, useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
@@ -61,12 +62,10 @@ const filter = computed<NotesFilter>(() => {
       : {}),
   };
 });
-const notes = useInfiniteQuery(
-  computed(() => ({ ...notesQuery(campaignId.value ?? "", filter.value), enabled: !!campaignId.value })),
-);
+const notes = useCampaignInfiniteQuery(campaignId, (id) => notesQuery(id, filter.value));
 const items = computed<NoteListItem[]>(() => notes.data.value?.pages.flatMap((page) => page.data) ?? []);
 
-const members = useQuery(computed(() => ({ ...membersQuery(campaignId.value ?? ""), enabled: !!campaignId.value })));
+const members = useCampaignQuery(campaignId, membersQuery);
 const names = computed(() => new Map((members.data.value?.data ?? []).map((member) => [member.userId, member.displayName])));
 
 const scopeOptions = computed(() => [

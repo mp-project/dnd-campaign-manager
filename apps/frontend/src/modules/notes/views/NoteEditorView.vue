@@ -6,7 +6,6 @@
  * starts lore entries.
  */
 import { parseRefSegment } from "@dnd/contracts";
-import { useQuery } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -18,18 +17,19 @@ import VersionConflictNote from "@/components/page/VersionConflictNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useMe } from "@/core/auth/session";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
-import { membersQuery } from "@/modules/campaign-memberships/queries";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
 import { settingsQuery } from "@/modules/campaign-settings/queries";
 import { provideContentMentions } from "@/core/content/contentMentions";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 
 import type { FullNote, NoteCategory } from "../api";
-import NoteFields, { type Reader } from "../components/NoteFields.vue";
+import NoteFields from "../components/NoteFields.vue";
 import { useNoteEditing } from "../noteEditing";
 import { noteQuery } from "../queries";
+import { useCampaignReaders } from "../campaignReaders";
 
 const props = defineProps<{ category?: NoteCategory }>();
 
@@ -44,29 +44,23 @@ const noteId = computed(() => {
   const param = route.params.note;
   return typeof param === "string" ? (parseRefSegment(param)?.id ?? null) : null;
 });
-const loaded = useQuery(
-  computed(() => ({ ...noteQuery(campaignId.value ?? "", noteId.value ?? ""), enabled: !!campaignId.value && !!noteId.value })),
+const loaded = useCampaignQuery(
+  campaignId,
+  (id) => noteQuery(id, noteId.value ?? ""),
+  () => !!noteId.value,
 );
 const note = computed<FullNote | null>(() => (loaded.data.value?.view === "FULL" ? loaded.data.value : null));
-const members = useQuery(computed(() => ({ ...membersQuery(campaignId.value ?? ""), enabled: !!campaignId.value })));
-const settings = useQuery(computed(() => ({ ...settingsQuery(campaignId.value ?? ""), enabled: !!campaignId.value })));
+const settings = useCampaignQuery(campaignId, settingsQuery);
 
 const myId = computed(() => me.data.value?.id ?? null);
+/** Everybody of the campaign (for `@` mentions) and the players a note can be opened to. */
+const { memberReaders, players } = useCampaignReaders(campaignId, myId);
 const isPlayer = computed(() => role.value === "PLAYER" && !isGameMaster.value);
 const withGmNotes = computed(() => !isPlayer.value);
 const isAuthor = computed(() => !note.value || note.value.authorId === myId.value);
 const canShare = computed(() => !isPlayer.value || (settings.data.value?.playerRights.shareNotes ?? false));
 // Mentions in the text show current names and open their content.
 provideContentMentions(campaignId, () => memberReaders.value);
-/** Everybody of the campaign, for `@` mentions. */
-const memberReaders = computed<Reader[]>(() =>
-  (members.data.value?.data ?? []).map((member) => ({ userId: member.userId, displayName: member.displayName })),
-);
-const players = computed<Reader[]>(() =>
-  (members.data.value?.data ?? [])
-    .filter((member) => member.role === "PLAYER" && !member.isOwner && member.userId !== myId.value)
-    .map((member) => ({ userId: member.userId, displayName: member.displayName })),
-);
 
 const editing = useNoteEditing({
   campaignId,

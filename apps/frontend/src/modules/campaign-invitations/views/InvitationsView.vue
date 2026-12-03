@@ -5,7 +5,7 @@
  * The list holds pending ones only (the API's), so it shows no status.
  * Inviting is a child route (`…/einladungen/neu`) in the editor drawer over this list.
  */
-import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -16,6 +16,7 @@ import DataTable, { type TableColumn } from "@/components/data/DataTable.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useCan } from "@/core/permissions/useCan";
@@ -32,9 +33,8 @@ const { can } = useCan();
 const { campaignId } = useCurrentCampaign();
 const queryClient = useQueryClient();
 
-const enabled = computed(() => !!campaignId.value);
-const invitations = useQuery(computed(() => ({ ...invitationsQuery(campaignId.value ?? ""), enabled: enabled.value })));
-const members = useQuery(computed(() => ({ ...membersQuery(campaignId.value ?? ""), enabled: enabled.value })));
+const invitations = useCampaignQuery(campaignId, invitationsQuery);
+const members = useCampaignQuery(campaignId, membersQuery);
 const rows = computed(() => invitations.data.value?.data ?? []);
 
 const columns = computed<TableColumn[]>(() => [

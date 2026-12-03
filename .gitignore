@@ -81,6 +81,8 @@ out
 # Nuxt.js build / generate output
 .nuxt
 dist
+# The frontend build writes its nginx snippets (CSP) here.
+dist-server
 .output
 
 # Gatsby files

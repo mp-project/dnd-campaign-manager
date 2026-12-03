@@ -50,7 +50,7 @@ function rulesetInput(code: string, spellSlots = [{ casterLevel: 1, slotLevel: 1
 describe("durable events through the outbox", () => {
   const testDatabaseUrl =
     process.env.TEST_DATABASE_URL ??
-    "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+    "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
   const pool = createPgPool(testDatabaseUrl);
   const db = createDrizzleDb(pool);
   const transactionManager = createTransactionManager(db);

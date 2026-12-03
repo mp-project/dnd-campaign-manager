@@ -35,7 +35,7 @@ describe("ClerkIdentityPort token checks", () => {
   it("answers no identity for a malformed token without asking Clerk", async () => {
     const port = new ClerkIdentityPort({
       secretKey: "sk_test_unit",
-      authorizedParties: ["http://app.localhost:5173"],
+      authorizedParties: ["http://app.localhost:5300"],
     });
 
     await expect(port.verifyToken("not-a-jwt")).resolves.toBeNull();

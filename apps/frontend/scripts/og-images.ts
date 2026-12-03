@@ -1,16 +1,16 @@
 /**
  * Photographs the preview pictures of the public pages (Open Graph, 1200 × 630) from the
  * development page `/_vorschaubild/<variant>` into `public/og`. Needs the dev server
- * (`npm run dev`); the address is the first argument or `OG_BASE_URL`, else http://localhost:5173.
+ * (`npm run dev`); the address is the first argument or `OG_BASE_URL`, else http://localhost:5300.
  *
- *   npm run og:images --workspace @dnd/frontend -- http://app.localhost:5173
+ *   npm run og:images --workspace @dnd/frontend -- http://app.localhost:5300
  */
 import { mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 import { chromium } from "@playwright/test";
 
-const base = (process.argv[2] ?? process.env.OG_BASE_URL ?? "http://localhost:5173").replace(/\/+$/, "");
+const base = (process.argv[2] ?? process.env.OG_BASE_URL ?? "http://localhost:5300").replace(/\/+$/, "");
 const out = fileURLToPath(new URL("../public/og/", import.meta.url));
 const pictures = [
   { file: "start-de.jpg", path: "/_vorschaubild/start?lang=de" },

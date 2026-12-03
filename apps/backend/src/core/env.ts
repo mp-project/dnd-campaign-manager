@@ -92,7 +92,7 @@ const envSchema = z
     // Where answers to the app's mails go (e.g. kontakt@<domain>); a message may set its own.
     MAIL_REPLY_TO: optionalEmailString,
     MAIL_SMTP_HOST: z.string().min(1).default("127.0.0.1"),
-    MAIL_SMTP_PORT: positiveInt.default(1025),
+    MAIL_SMTP_PORT: positiveInt.default(5350),
     MAIL_SMTP_SECURE: booleanFromEnv.default(false),
     MAIL_SMTP_USER: optionalNonEmptyString,
     MAIL_SMTP_PASS: optionalNonEmptyString,
@@ -145,9 +145,9 @@ const envSchema = z
     // Without it each process counts and caches on its own (named at start in stage and production).
     REDIS_URL: optionalUrlString,
     // Port of the realtime gateway (`npm run realtime`), a process of its own next to the API.
-    REALTIME_PORT: z.coerce.number().int().min(1).max(65_535).default(3001),
+    REALTIME_PORT: z.coerce.number().int().min(1).max(65_535).default(5302),
     CORS_ORIGIN: z.string().min(1),
-    FRONTEND_ORIGIN: z.string().url().default("http://app.localhost:5173"),
+    FRONTEND_ORIGIN: z.string().url().default("http://app.localhost:5300"),
     STORAGE_DRIVER: z.enum(["local", "s3"]).default("s3"),
     STORAGE_LOCAL_ROOT: z.string().min(1).default("var/storage"),
     STORAGE_ALLOWED_MIME_TYPES: z

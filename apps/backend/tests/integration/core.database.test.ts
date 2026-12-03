@@ -21,7 +21,7 @@ import {
 describe("core database", () => {
   const databaseUrl =
     process.env.TEST_DATABASE_URL ??
-    "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+    "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
   const pool = createPgPool(databaseUrl);
   const db = createDrizzleDb(pool);
   const transactionManager = createTransactionManager(db);
@@ -238,7 +238,7 @@ describe("core database", () => {
   it("accepts localhost test database URLs for test reset", () => {
     expect(() =>
       assertSafeTestDatabaseUrl(
-        "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test",
+        "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test",
       ),
     ).not.toThrow();
   });

@@ -10,7 +10,7 @@ import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ID = {
   ruleset: "10000000-0000-4000-8000-000000004001",
@@ -157,7 +157,7 @@ describe("letters over HTTP", () => {
         userId: ID.player,
         title: "Invitation to the campaign “North Reach”",
         body: "Mira Falkenstein invites you as editor.",
-        deepLink: "http://app.localhost:5173/konto/postfach",
+        deepLink: "http://app.localhost:5300/konto/postfach",
       },
     ]);
     // The mail follows the same language.

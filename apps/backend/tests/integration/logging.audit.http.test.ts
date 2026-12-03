@@ -5,7 +5,7 @@ import { captureLogs } from "#test/helpers/logCapture";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const OWNER = { actorId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", systemRole: "USER" as const };
 const RULESET_ID = "11111111-1111-4111-8111-111111111111";

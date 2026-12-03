@@ -8,7 +8,7 @@ import { loadRegisteredEntities } from "#test/helpers/registeredEntities";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ID = FULL_CAMPAIGN_IDS;
 

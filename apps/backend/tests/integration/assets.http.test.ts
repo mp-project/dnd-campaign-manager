@@ -19,7 +19,7 @@ import { visibleIds } from "#test/helpers/visibleIds";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ID = {
   ruleset2014: "10000000-0000-4000-8000-000000002014",

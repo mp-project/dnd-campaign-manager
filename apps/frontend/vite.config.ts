@@ -20,7 +20,7 @@ function posthogRelay(target: string): ProxyOptions {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const frontendHost = env.FRONTEND_HOST ?? "localhost";
-  const frontendPort = Number(env.FRONTEND_PORT ?? "5173");
+  const frontendPort = Number(env.FRONTEND_PORT ?? "5300");
   /** Public address of the site; index.html takes it for its default preview picture. */
   const siteUrl = (env.VITE_SITE_URL ?? "").trim().replace(/\/+$/, "");
   /**
@@ -81,15 +81,15 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       host: frontendHost,
-      port: Number.isFinite(frontendPort) ? frontendPort : 5173,
+      port: Number.isFinite(frontendPort) ? frontendPort : 5300,
       strictPort: true,
       // The API under the app's own origin: browsers treat app.localhost and api.localhost as
       // different sites, so the session cookies (SameSite=Lax) would not be sent across.
       proxy: {
-        "/api": { target: env.API_PROXY_TARGET ?? "http://api.localhost:3000", changeOrigin: true },
+        "/api": { target: env.API_PROXY_TARGET ?? "http://api.localhost:5301", changeOrigin: true },
         // The realtime gateway, a process of its own (`npm run realtime`).
         "/realtime": {
-          target: env.REALTIME_PROXY_TARGET ?? "http://api.localhost:3001",
+          target: env.REALTIME_PROXY_TARGET ?? "http://api.localhost:5302",
           changeOrigin: true,
           ws: true,
         },

@@ -27,7 +27,7 @@ function clientAnswering(response: () => Response) {
 
 describe("api client", () => {
   it("strips the version prefix, because the generated paths contain it", () => {
-    expect(apiOrigin("http://api.localhost:3000/api/v1")).toBe("http://api.localhost:3000");
+    expect(apiOrigin("http://api.localhost:5301/api/v1")).toBe("http://api.localhost:5301");
     expect(apiOrigin("/api/v1/")).toBe("");
   });
 

@@ -122,7 +122,7 @@ jobs:
           RUSTFS_ACCESS_KEY: rustfs-test
           RUSTFS_SECRET_KEY: rustfs-test-secret
         ports:
-          - 59000:9000
+          - 5342:9000
         options: >-
           --health-cmd "curl -fsS http://127.0.0.1:9000/health"
           --health-interval 3s
@@ -131,7 +131,7 @@ jobs:
       redis:
         image: redis:8-alpine
         ports:
-          - 56379:6379
+          - 5331:6379
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 3s
@@ -140,12 +140,12 @@ jobs:
     env:
       NODE_ENV: test
       HOST: 127.0.0.1
-      PORT: 3000
+      PORT: 5301
       DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5433/dnd_campaign_manager_test
       TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5433/dnd_campaign_manager_test
-      TEST_REDIS_URL: redis://127.0.0.1:56379/1
+      TEST_REDIS_URL: redis://127.0.0.1:5331/1
       LOG_LEVEL: warn
-      CORS_ORIGIN: http://localhost:5173
+      CORS_ORIGIN: http://localhost:5300
     steps:
       - uses: actions/checkout@v4
       # A throwaway database: durability only slows the clones and the emptying before every test.
@@ -166,7 +166,7 @@ jobs:
     timeout-minutes: 30
     env:
       NODE_ENV: test
-      VITE_API_BASE_URL: http://localhost:3000/api/v1
+      VITE_API_BASE_URL: http://localhost:5301/api/v1
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
@@ -201,6 +201,8 @@ jobs:
         env:
           # A placeholder: canonical links, sitemap and prerendered pages need an absolute address.
           VITE_SITE_URL: https://questaria.example
+      # Smoke tests against the build just made, served by the rules of nginx.conf; no backend.
+      - run: npx playwright test
 
   # The generated frontend API types depend on both sides, so a change to either checks them.
   # Exporting the OpenAPI document needs no database.

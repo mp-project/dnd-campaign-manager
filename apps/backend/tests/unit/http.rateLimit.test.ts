@@ -140,7 +140,7 @@ describe("route rate limit", () => {
           method: "OPTIONS",
           url: "/api/v1/first",
           headers: {
-            origin: "http://app.localhost:5173",
+            origin: "http://app.localhost:5300",
             "access-control-request-method": "GET",
           },
         }),

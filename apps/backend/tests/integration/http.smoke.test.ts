@@ -5,7 +5,7 @@ import { createTestEnv } from "#test/helpers/testEnv";
 describe("HTTP smoke tests", () => {
   const testDatabaseUrl =
     process.env.TEST_DATABASE_URL ??
-    "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+    "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
   const pool = createPgPool(
     process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL ?? "",

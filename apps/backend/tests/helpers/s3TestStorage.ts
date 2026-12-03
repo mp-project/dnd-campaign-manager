@@ -11,7 +11,7 @@ import { S3CompatibleStorage, type S3BootstrapOptions } from "#core/storage/s3St
 
 /** Matches the `rustfs-test` service in compose.stack.yaml. */
 export function testS3Options(bucket = `dnd-test-${randomUUID()}`): S3BootstrapOptions {
-  const endpoint = process.env.TEST_S3_ENDPOINT ?? "http://127.0.0.1:59000";
+  const endpoint = process.env.TEST_S3_ENDPOINT ?? "http://127.0.0.1:5342";
   const { hostname } = new URL(endpoint);
 
   if (!["127.0.0.1", "localhost", "rustfs-test"].includes(hostname)) {

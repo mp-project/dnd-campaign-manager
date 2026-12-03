@@ -5,7 +5,7 @@
  * allow (asked only on the button, browsers refuse prompts without a click). Only kinds with a
  * source today; more come with their modules.
  */
-import { useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { onMounted, ref } from "vue";
 
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
@@ -68,9 +68,11 @@ const { form, saved, failure, busy } = editing;
 // Another tab or page asks first while the input isn't saved.
 const leaveGuard = useLeaveGuard(() => editing.unsaved.value);
 
+const settingsMutation = useMutation({ mutationFn: (changes: Parameters<typeof updateSettings>[0]) => updateSettings(changes) });
+
 async function save(): Promise<void> {
   await editing.submit(
-    async () => queryClient.setQueryData(meQuery.queryKey, await updateSettings({ notificationChannels: copy(form) })),
+    async () => queryClient.setQueryData(meQuery.queryKey, await settingsMutation.mutateAsync({ notificationChannels: copy(form) })),
     // The settings have no version; there is no 412 to reload after.
     { reload: async () => undefined },
   );

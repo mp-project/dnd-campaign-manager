@@ -7,7 +7,7 @@
  * in the value editor and the description in place (`RichTextField`), not in the player view and
  * not while archived.
  */
-import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 
@@ -53,12 +53,16 @@ const NAME_MAX = 120;
 const DESCRIPTION_MAX = 2000;
 const STATUSES: CampaignStatus[] = ["PREPARING", "ACTIVE", "PAUSED", "COMPLETED"];
 
+const updateMutation = useMutation({
+  mutationFn: (args: Parameters<typeof updateCampaign>) => updateCampaign(...args),
+});
+
 /** Sends one change with the version; a 412 stays in the editor with its message and reloads. */
 async function change(body: { name?: string; description?: string | null; status?: CampaignStatus }): Promise<void> {
   const current = campaign.value;
   if (!current) return;
   try {
-    await updateCampaign(current.id, { ...body, expectedVersion: current.version });
+    await updateMutation.mutateAsync([current.id, { ...body, expectedVersion: current.version }]);
   } finally {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: campaignQuery(current.id).queryKey }),

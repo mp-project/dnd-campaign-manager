@@ -4,7 +4,7 @@
  * once; only rights something checks are shown (today sharing notes). A failed save puts the switch
  * back and names the error.
  */
-import { useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
@@ -41,6 +41,10 @@ const busy = ref<Right | null>(null);
 const failure = ref("");
 const saved = ref(false);
 
+const updateMutation = useMutation({
+  mutationFn: (args: Parameters<typeof updatePlayerRights>) => updatePlayerRights(...args),
+});
+
 async function change(right: Right, value: boolean): Promise<void> {
   const loaded = settings.data.value;
   if (!loaded || !campaignId.value || busy.value) return;
@@ -48,7 +52,7 @@ async function change(right: Right, value: boolean): Promise<void> {
   failure.value = "";
   saved.value = false;
   try {
-    const updated = await updatePlayerRights(campaignId.value, { [right]: value, expectedVersion: loaded.version });
+    const updated = await updateMutation.mutateAsync([campaignId.value, { [right]: value, expectedVersion: loaded.version }]);
     queryClient.setQueryData(settingsQuery(campaignId.value).queryKey, updated);
     saved.value = true;
   } catch (error) {

@@ -6,7 +6,7 @@
  * members after a confirmation; the game master (owner) keeps their role and stays. Players
  * never get here: the navigation hides the page and the API refuses the changes anyway.
  */
-import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
@@ -65,6 +65,11 @@ async function refresh(): Promise<void> {
   if (campaignId.value) await queryClient.invalidateQueries({ queryKey: membersQuery(campaignId.value).queryKey });
 }
 
+const roleMutation = useMutation({
+  mutationFn: (args: Parameters<typeof changeMemberRole>) => changeMemberRole(...args),
+});
+const removeMutation = useMutation({ mutationFn: (args: Parameters<typeof removeMember>) => removeMember(...args) });
+
 const ROLES: MemberRole[] = ["PLAYER", "EDITOR"];
 
 function editRole(member: CampaignMember, anchor: HTMLElement): void {
@@ -84,7 +89,7 @@ function editRole(member: CampaignMember, anchor: HTMLElement): void {
     ],
     onSave: async (values) => {
       try {
-        await changeMemberRole(id, member.id, { role: values.role as MemberRole, expectedVersion: member.version });
+        await roleMutation.mutateAsync([id, member.id, { role: values.role as MemberRole, expectedVersion: member.version }]);
       } catch (error) {
         // Somebody changed the membership meanwhile: the list loads the new version, the editor
         // shows the conflict, and the next try starts from what is current.
@@ -129,7 +134,7 @@ async function confirmRemove(): Promise<void> {
   removeBusy.value = true;
   removeError.value = "";
   try {
-    await removeMember(campaignId.value, member.id);
+    await removeMutation.mutateAsync([campaignId.value, member.id]);
     removeOpen.value = false;
     await refresh();
   } catch (error) {

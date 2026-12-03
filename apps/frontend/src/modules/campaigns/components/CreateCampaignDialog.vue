@@ -4,7 +4,7 @@
  * ruleset can't be changed later. Afterwards the new campaign opens. Templates from the
  * marketplace follow with it.
  */
-import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
@@ -53,6 +53,8 @@ watch(open, (isOpen) => {
 });
 watch(() => rulesets.data.value?.data, preselectRuleset, { immediate: true });
 
+const createMutation = useMutation({ mutationFn: (body: Parameters<typeof createCampaign>[0]) => createCampaign(body) });
+
 async function submit(): Promise<void> {
   failure.value = "";
   const name = form.name.trim();
@@ -66,7 +68,7 @@ async function submit(): Promise<void> {
   busy.value = true;
   try {
     const description = form.description.trim();
-    const campaign = await createCampaign({ name, rulesetId: form.rulesetId, ...(description ? { description } : {}) });
+    const campaign = await createMutation.mutateAsync({ name, rulesetId: form.rulesetId, ...(description ? { description } : {}) });
     await queryClient.invalidateQueries({ queryKey: myCampaignsQuery.queryKey });
     open.value = false;
     await router.push(campaignHomePath(campaign));

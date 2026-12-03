@@ -104,4 +104,21 @@ describe("role and access changes while the app is open", () => {
     await vi.waitFor(() => expect(server.calls.some((path) => path.endsWith(`/campaigns/${CAMPAIGN_ID}`))).toBe(true));
     stop();
   });
+  it("checks the campaign again when the API refuses a write in it", async () => {
+    const { queryClient, stop } = await openCampaign();
+    server.calls.length = 0;
+
+    // What useMutation runs: a write through the mutation cache.
+    await queryClient
+      .getMutationCache()
+      .build(queryClient, {
+        mutationFn: () =>
+          unwrap(api.DELETE("/api/v1/campaigns/{campaignId}/members/{memberId}", { params: { path: { campaignId: CAMPAIGN_ID, memberId: "m1" } } })),
+      })
+      .execute(undefined)
+      .catch(() => undefined);
+    await flushPromises();
+    await vi.waitFor(() => expect(server.calls.some((path) => path.endsWith(`/campaigns/${CAMPAIGN_ID}`))).toBe(true));
+    stop();
+  });
 });

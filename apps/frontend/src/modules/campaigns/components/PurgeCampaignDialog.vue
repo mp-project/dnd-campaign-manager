@@ -4,7 +4,7 @@
  * history included. Nothing brings it back, so the button stays off until the name matches.
  * Used by the danger zone of the settings and by the archived campaigns on the dashboard.
  */
-import { useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref, watch } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -39,13 +39,15 @@ watch(open, (isOpen) => {
   failure.value = "";
 });
 
+const purgeMutation = useMutation({ mutationFn: (args: Parameters<typeof purgeCampaign>) => purgeCampaign(...args) });
+
 async function confirm(): Promise<void> {
   const campaign = props.campaign;
   if (!campaign || !matches.value) return;
   busy.value = true;
   failure.value = "";
   try {
-    await purgeCampaign(campaign.id, campaign.name);
+    await purgeMutation.mutateAsync([campaign.id, campaign.name]);
     if (lastCampaignId.value === campaign.id) rememberCampaign(null);
     clearCampaignCache(queryClient, campaign.id);
     await Promise.all([

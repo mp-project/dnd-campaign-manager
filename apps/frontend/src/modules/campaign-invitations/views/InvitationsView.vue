@@ -5,7 +5,7 @@
  * The list holds pending ones only (the API's), so it shows no status.
  * Inviting is a child route (`…/einladungen/neu`) in the editor drawer over this list.
  */
-import { useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -63,13 +63,17 @@ function askRevoke(invitation: CampaignInvitation): void {
   revokeError.value = "";
   revokeOpen.value = true;
 }
+const revokeMutation = useMutation({
+  mutationFn: (args: Parameters<typeof revokeInvitation>) => revokeInvitation(...args),
+});
+
 async function confirmRevoke(): Promise<void> {
   const invitation = revoking.value;
   if (!invitation || !campaignId.value) return;
   revokeBusy.value = true;
   revokeError.value = "";
   try {
-    await revokeInvitation(campaignId.value, invitation.id);
+    await revokeMutation.mutateAsync([campaignId.value, invitation.id]);
     revokeOpen.value = false;
     await queryClient.invalidateQueries({ queryKey: invitationsQuery(campaignId.value).queryKey });
   } catch (error) {

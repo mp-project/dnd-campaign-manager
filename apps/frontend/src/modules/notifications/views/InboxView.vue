@@ -4,7 +4,7 @@
  * first, page after page. A letter opens in the letter dialog; archived ones can come back
  * from here. Push messages lead here.
  */
-import { useInfiniteQuery, useQueryClient } from "@tanstack/vue-query";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 
@@ -46,11 +46,13 @@ const tabs = computed<TabItem[]>(() => [
   { id: "archive", label: t("notifications.inbox.archive"), icon: "orig-truhe", to: { name: "inbox-archive" } },
 ]);
 
+const restoreMutation = useMutation({ mutationFn: (id: string) => restoreLetter(id) });
+
 async function restore(letter: Letter): Promise<void> {
   busy.value = letter.id;
   failure.value = "";
   try {
-    await restoreLetter(letter.id);
+    await restoreMutation.mutateAsync(letter.id);
     await reloadLetters(queryClient);
   } catch (error) {
     failure.value = t(errorMessageKey(error));

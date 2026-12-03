@@ -7,6 +7,7 @@
  * everybody; the page asks the API only once the visitor starts on the form (so prerendering stays
  * without requests).
  */
+import { useMutation } from "@tanstack/vue-query";
 import { computed, nextTick, reactive, ref } from "vue";
 import { useRoute } from "vue-router";
 
@@ -29,7 +30,7 @@ import { trackFormResult } from "@/core/telemetry/analytics";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import BrandLayout from "@/layouts/BrandLayout.vue";
 
-import { CONTACT_TOPICS, type ContactTopic, sendContactMessage } from "../api";
+import { CONTACT_TOPICS, type ContactMessage, type ContactTopic, sendContactMessage } from "../api";
 import { ContactChallengeError, type ContactChallengeSolution, solveContactChallenge } from "../challenge";
 
 /** The backend's limits, so the form refuses the same. */
@@ -118,6 +119,8 @@ function errorCodeOf(error: unknown): string {
   return isApiError(error) ? error.code : "CLIENT_ERROR";
 }
 
+const sendMutation = useMutation({ mutationFn: (message: ContactMessage) => sendContactMessage(message) });
+
 async function submit(): Promise<void> {
   failure.value = "";
   if (!validate() || !form.topic) {
@@ -141,7 +144,7 @@ async function submit(): Promise<void> {
     const solved = await prepareChallenge();
     // Every task counts once, whatever the answer.
     challenge = null;
-    await sendContactMessage({ ...message, challenge: solved });
+    await sendMutation.mutateAsync({ ...message, challenge: solved });
   };
   try {
     try {

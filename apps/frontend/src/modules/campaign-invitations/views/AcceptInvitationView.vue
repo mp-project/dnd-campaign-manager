@@ -11,7 +11,7 @@
  * with another account. A damaged link counts as none and also discards a stored token, so it never
  * answers an older invitation.
  */
-import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -106,12 +106,15 @@ const joinedAlready = ref<string | null>(null);
 
 const errorText = useInvitationErrorText();
 
+const acceptMutation = useMutation({ mutationFn: (invitationToken: string) => acceptInvitationByToken(invitationToken) });
+const declineMutation = useMutation({ mutationFn: (invitationToken: string) => declineInvitationByToken(invitationToken) });
+
 async function accept(): Promise<void> {
   if (!token.value) return;
   busy.value = true;
   failure.value = "";
   try {
-    const { campaignId, alreadyMember } = await acceptInvitationByToken(token.value);
+    const { campaignId, alreadyMember } = await acceptMutation.mutateAsync(token.value);
     store(null);
     const target = await joinedCampaignPath(queryClient, campaignId);
     if (alreadyMember) {
@@ -142,7 +145,7 @@ async function decline(): Promise<void> {
   busy.value = true;
   failure.value = "";
   try {
-    await declineInvitationByToken(token.value);
+    await declineMutation.mutateAsync(token.value);
     store(null);
     declined.value = true;
     await queryClient.invalidateQueries({ queryKey: myInvitationsQuery.queryKey });

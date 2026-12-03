@@ -6,7 +6,7 @@
  * end deletes it for good (game master only, archived or not). Save sits right below the general
  * fields; archiving and the danger zone are their own sections outside the form.
  */
-import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 
@@ -54,6 +54,9 @@ const valuesOf = (current: Campaign) => ({
 });
 type Form = ReturnType<typeof valuesOf>;
 
+const updateMutation = useMutation({
+  mutationFn: (args: Parameters<typeof updateCampaign>) => updateCampaign(...args),
+});
 /** A newer campaign (another editor, realtime) only replaces untouched fields; a 412 keeps the input. */
 const editing = useVersionedForm<Form>({
   stored: () => (campaign.value ? valuesOf(campaign.value) : null),
@@ -115,13 +118,15 @@ async function save(): Promise<void> {
   }
 
   // Somebody else changed the campaign: load it, the untouched fields follow.
-  const updated = await editing.submit(() => updateCampaign(current.id, { ...changes, expectedVersion: current.version }), {
+  const updated = await editing.submit(() => updateMutation.mutateAsync([current.id, { ...changes, expectedVersion: current.version }]), {
     reload: () => reload(current.id),
   });
   if (updated) await reload(current.id);
 }
 
 // Archiving, after a confirmation.
+const archiveMutation = useMutation({ mutationFn: (id: string) => archiveCampaign(id) });
+const restoreMutation = useMutation({ mutationFn: (id: string) => restoreCampaign(id) });
 const confirmArchive = ref(false);
 const archiving = ref(false);
 const archiveFailure = ref("");
@@ -132,7 +137,7 @@ async function archive(): Promise<void> {
   archiving.value = true;
   archiveFailure.value = "";
   try {
-    await archiveCampaign(current.id);
+    await archiveMutation.mutateAsync(current.id);
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: myCampaignsQuery.queryKey }),
       queryClient.invalidateQueries({ queryKey: archivedCampaignsQuery.queryKey }),
@@ -154,7 +159,7 @@ async function archive(): Promise<void> {
 /** "Wiederherstellen" in the toast after archiving; failures come as a toast too (the page is gone). */
 async function restoreArchived(id: string, name: string): Promise<void> {
   try {
-    await restoreCampaign(id);
+    await restoreMutation.mutateAsync(id);
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: myCampaignsQuery.queryKey }),
       queryClient.invalidateQueries({ queryKey: archivedCampaignsQuery.queryKey }),

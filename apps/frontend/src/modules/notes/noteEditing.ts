@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { reactive, type Ref } from "vue";
 
 import { errorMessageKey, isApiError } from "@/core/api/errors";
@@ -61,6 +61,8 @@ export function useNoteEditing(options: {
 }) {
   const { t } = useAppI18n();
   const queryClient = useQueryClient();
+  const createMutation = useMutation({ mutationFn: (args: Parameters<typeof createNote>) => createNote(...args) });
+  const updateMutation = useMutation({ mutationFn: (args: Parameters<typeof updateNote>) => updateNote(...args) });
 
   const blank = (): NoteForm => ({
     name: "",
@@ -150,16 +152,19 @@ export function useNoteEditing(options: {
       async () => {
         const { gmNotes, summary, ...rest } = next;
         const result = current
-          ? await updateNote(campaignId, current.id, {
-              ...changes,
-              expectedVersion: current.version,
-              expectedAssetVersion: current.assetVersion,
-            })
-          : await createNote(campaignId, {
-              ...rest,
-              ...(summary ? { summary } : {}),
-              ...(options.withGmNotes.value && gmNotes ? { gmNotes } : {}),
-            });
+          ? await updateMutation.mutateAsync([
+              campaignId,
+              current.id,
+              { ...changes, expectedVersion: current.version, expectedAssetVersion: current.assetVersion },
+            ])
+          : await createMutation.mutateAsync([
+              campaignId,
+              {
+                ...rest,
+                ...(summary ? { summary } : {}),
+                ...(options.withGmNotes.value && gmNotes ? { gmNotes } : {}),
+              },
+            ]);
         return result as FullNote;
       },
       {

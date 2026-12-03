@@ -4,7 +4,7 @@
  * (one per line), the safety tools of the table and further notes. Every member reads them; the
  * players in their view under "Tischregeln".
  */
-import { useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref } from "vue";
 
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
@@ -39,6 +39,9 @@ const { campaign, campaignId } = useCurrentCampaign();
 /** Archived campaigns are read-only until restored from the dashboard. */
 const archived = computed(() => !!campaign.value?.archivedAt);
 const settings = useCampaignQuery(campaignId, settingsQuery);
+const updateMutation = useMutation({
+  mutationFn: (args: Parameters<typeof updateTableRules>) => updateTableRules(...args),
+});
 
 type Form = { houseRules: string; lines: string; veils: string; safetyTools: SafetyTool[]; notes: string };
 const formOf = (rules: TableRules): Form => ({
@@ -111,7 +114,7 @@ async function save(): Promise<void> {
     return;
   }
 
-  const updated = await editing.submit(() => updateTableRules(id, { ...changes, expectedVersion: loaded.version }), {
+  const updated = await editing.submit(() => updateMutation.mutateAsync([id, { ...changes, expectedVersion: loaded.version }]), {
     reload: () => queryClient.invalidateQueries({ queryKey: settingsQuery(id).queryKey }),
   });
   if (updated) queryClient.setQueryData(settingsQuery(id).queryKey, updated);

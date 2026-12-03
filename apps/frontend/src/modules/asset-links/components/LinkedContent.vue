@@ -5,7 +5,7 @@
  * `LinkPicker` over the campaign search; what the viewer may not read is never found or shown.
  */
 import { toRefSegment } from "@dnd/contracts";
-import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 
@@ -58,6 +58,9 @@ const candidates = computed<LinkCandidate[]>(() => {
     });
 });
 
+const linkMutation = useMutation({ mutationFn: (targetId: string) => linkAssets(props.campaignId, props.assetId, targetId) });
+const unlinkMutation = useMutation({ mutationFn: (linkId: string) => unlinkAssets(props.campaignId, props.assetId, linkId) });
+
 const busy = ref(false);
 const failure = ref("");
 async function change(work: () => Promise<unknown>): Promise<void> {
@@ -75,10 +78,10 @@ async function change(work: () => Promise<unknown>): Promise<void> {
 
 const add = (candidate: LinkCandidate) =>
   change(async () => {
-    await linkAssets(props.campaignId, props.assetId, candidate.id);
+    await linkMutation.mutateAsync(candidate.id);
     term.value = "";
   });
-const remove = (linkId: string) => change(() => unlinkAssets(props.campaignId, props.assetId, linkId));
+const remove = (linkId: string) => change(() => unlinkMutation.mutateAsync(linkId));
 </script>
 
 <template>

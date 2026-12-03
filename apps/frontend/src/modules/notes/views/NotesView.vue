@@ -6,7 +6,7 @@
  * open the editor drawer, their menu pins, archives and restores.
  */
 import { toRefSegment } from "@dnd/contracts";
-import { useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -97,6 +97,10 @@ const breadcrumb = computed(() => [
 const failure = ref("");
 const refresh = () => queryClient.invalidateQueries({ queryKey: campaignKey(campaignId.value ?? "", "notes") });
 
+const archiveMutation = useMutation({ mutationFn: (args: Parameters<typeof archiveNote>) => archiveNote(...args) });
+const restoreMutation = useMutation({ mutationFn: (args: Parameters<typeof restoreNote>) => restoreNote(...args) });
+const updateMutation = useMutation({ mutationFn: (args: Parameters<typeof updateNote>) => updateNote(...args) });
+
 async function run(work: () => Promise<unknown>): Promise<void> {
   failure.value = "";
   try {
@@ -121,9 +125,9 @@ async function confirmArchive(): Promise<void> {
   archiving.value = null;
   const id = campaignId.value;
   await run(async () => {
-    const archived = await archiveNote(id, note.id, note.assetVersion);
+    const archived = await archiveMutation.mutateAsync([id, note.id, note.assetVersion]);
     toast.show(t("notes.archivedToast", { name: note.name }), {
-      action: { label: t("common.actions.undo"), run: () => run(() => restoreNote(id, note.id, archived.assetVersion)) },
+      action: { label: t("common.actions.undo"), run: () => run(() => restoreMutation.mutateAsync([id, note.id, archived.assetVersion])) },
     });
   });
 }
@@ -132,7 +136,7 @@ function menu(note: NoteListItem): DropdownItem[] {
   if (note.view !== "FULL" || archivedCampaign.value || !campaignId.value) return [];
   const id = campaignId.value;
   if (note.status === "ARCHIVED") {
-    return [{ label: t("notes.actions.restore"), icon: "ui-refresh", action: () => void run(() => restoreNote(id, note.id, note.assetVersion)) }];
+    return [{ label: t("notes.actions.restore"), icon: "ui-refresh", action: () => void run(() => restoreMutation.mutateAsync([id, note.id, note.assetVersion])) }];
   }
   return [
     { label: t("notes.actions.edit"), icon: "aktion-bearbeiten", to: editRoute(note) },
@@ -141,7 +145,11 @@ function menu(note: NoteListItem): DropdownItem[] {
       icon: "ui-pin",
       action: () =>
         void run(() =>
-          updateNote(id, note.id, { pinned: !note.pinned, expectedVersion: note.version, expectedAssetVersion: note.assetVersion }),
+          updateMutation.mutateAsync([
+            id,
+            note.id,
+            { pinned: !note.pinned, expectedVersion: note.version, expectedAssetVersion: note.assetVersion },
+          ]),
         ),
     },
     { divider: true },

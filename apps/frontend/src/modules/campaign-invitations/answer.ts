@@ -1,4 +1,4 @@
-import { type QueryClient, useQueryClient } from "@tanstack/vue-query";
+import { type QueryClient, useMutation, useQueryClient } from "@tanstack/vue-query";
 import { ref } from "vue";
 import { useRouter } from "vue-router";
 
@@ -29,6 +29,8 @@ export function useAnswerInvitation() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const errorText = useInvitationErrorText();
+  const acceptMutation = useMutation({ mutationFn: (invitationId: string) => acceptMyInvitation(invitationId) });
+  const declineMutation = useMutation({ mutationFn: (invitationId: string) => declineMyInvitation(invitationId) });
   const busy = ref<string | null>(null);
   const failure = ref("");
 
@@ -57,14 +59,14 @@ export function useAnswerInvitation() {
   /** True once the campaign opens. */
   const accept = (invitationId: string) =>
     answer(invitationId, async () => {
-      const { campaignId } = await acceptMyInvitation(invitationId);
+      const { campaignId } = await acceptMutation.mutateAsync(invitationId);
       await router.push(await joinedCampaignPath(queryClient, campaignId));
     });
 
   /** True once the invitation is declined. */
   const decline = (invitationId: string) =>
     answer(invitationId, async () => {
-      await declineMyInvitation(invitationId);
+      await declineMutation.mutateAsync(invitationId);
       await refresh();
     });
 

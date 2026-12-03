@@ -5,7 +5,7 @@
  * address). The profile's language and reduced motion apply right after saving.
  */
 import { SUPPORTED_LOCALES } from "@dnd/i18n";
-import { useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
@@ -88,6 +88,9 @@ const timezones = computed<Option[]>(() => {
   ];
 });
 
+const profileMutation = useMutation({ mutationFn: (body: Parameters<typeof updateProfile>[0]) => updateProfile(body) });
+const settingsMutation = useMutation({ mutationFn: (changes: Parameters<typeof updateSettings>[0]) => updateSettings(changes) });
+
 async function save(): Promise<void> {
   const profile = me.data.value;
   if (!profile) return;
@@ -110,10 +113,10 @@ async function save(): Promise<void> {
       // Each answer is kept at once, so a failing second request doesn't hide what the first saved.
       // The profile watcher applies language, time zone and reduced motion from here.
       if (displayName !== profile.displayName) {
-        queryClient.setQueryData(meQuery.queryKey, await updateProfile({ displayName }));
+        queryClient.setQueryData(meQuery.queryKey, await profileMutation.mutateAsync({ displayName }));
       }
       if (Object.keys(settings).length > 0) {
-        queryClient.setQueryData(meQuery.queryKey, await updateSettings(settings));
+        queryClient.setQueryData(meQuery.queryKey, await settingsMutation.mutateAsync(settings));
       }
     },
     // The profile has no version; there is no 412 to reload after.

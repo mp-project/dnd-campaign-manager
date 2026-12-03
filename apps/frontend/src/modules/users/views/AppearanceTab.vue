@@ -4,7 +4,7 @@
  * applied on every device right after saving (`app/profileSettings`). The preview shows the chosen
  * size before it is saved.
  */
-import { useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref, watch } from "vue";
 
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
@@ -60,6 +60,8 @@ const previewSize = computed(() => {
   return `${form.fontScale / current}rem`;
 });
 
+const settingsMutation = useMutation({ mutationFn: (changes: Parameters<typeof updateSettings>[0]) => updateSettings(changes) });
+
 async function save(): Promise<void> {
   const profile = me.data.value;
   if (!profile) return;
@@ -75,7 +77,7 @@ async function save(): Promise<void> {
   try {
     // The profile watcher applies text size and sidebar from here.
     if (Object.keys(changes).length > 0) {
-      queryClient.setQueryData(meQuery.queryKey, await updateSettings(changes));
+      queryClient.setQueryData(meQuery.queryKey, await settingsMutation.mutateAsync(changes));
     }
     saved.value = true;
   } catch (error) {

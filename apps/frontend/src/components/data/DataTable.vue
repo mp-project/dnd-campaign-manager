@@ -1,6 +1,7 @@
-<script setup lang="ts" generic="Row extends Record<string, unknown>">
+<script setup lang="ts" generic="Row extends { id: string }">
 /**
  * One data source, two views: a compact table on desktop and full-width records on mobile.
+ * - `rows`: anything with an `id` (the row's key).
  * - `columns`: key, label, `sortable`, cell `class`, `width`. Sorting happens on the server: a
  *   sortable header switches `v-model:sort` ({ key, direction }), the page loads the rows again.
  * - Slots: `cell-<key>` ({ row }) for a desktop cell, `mobile` ({ row }) for a mobile record
@@ -26,14 +27,13 @@ const props = withDefaults(
   defineProps<{
     columns: TableColumn[];
     rows: Row[];
-    rowKey?: string;
     rowTo?: (row: Row) => RouteLocationRaw;
     caption?: string;
     emptyText?: string;
     loading?: boolean;
     skeletonRows?: number;
   }>(),
-  { rowKey: "id", rowTo: undefined, caption: undefined, emptyText: undefined, skeletonRows: 5 },
+  { rowTo: undefined, caption: undefined, emptyText: undefined, skeletonRows: 5 },
 );
 defineSlots<
   { [key: `cell-${string}`]: (props: { row: Row }) => unknown } & {
@@ -46,8 +46,9 @@ const { t } = useAppI18n();
 const router = useRouter();
 const phase = useSkeletonPhase(() => !!props.loading);
 
-function keyOf(row: Row): string {
-  return String(row[props.rowKey]);
+/** A cell without its own slot shows the row's field of the column's key, if there is one. */
+function valueOf(row: Row, key: string): unknown {
+  return (row as Record<string, unknown>)[key];
 }
 
 function open(row: Row, event: MouseEvent): void {
@@ -185,7 +186,7 @@ function ariaSort(column: TableColumn): "ascending" | "descending" | "none" | un
           <tbody>
             <tr
               v-for="row in rows"
-              :key="keyOf(row)"
+              :key="row.id"
               :class="rowTo && 'cursor-pointer'"
               @click="open(row, $event)"
             >
@@ -198,7 +199,7 @@ function ariaSort(column: TableColumn): "ascending" | "descending" | "none" | un
                   :name="`cell-${column.key}`"
                   :row="row"
                 >
-                  {{ row[column.key] }}
+                  {{ valueOf(row, column.key) }}
                 </slot>
               </td>
               <td
@@ -217,7 +218,7 @@ function ariaSort(column: TableColumn): "ascending" | "descending" | "none" | un
       <ul class="-mx-4 border-t border-line md:hidden">
         <li
           v-for="row in rows"
-          :key="keyOf(row)"
+          :key="row.id"
           class="border-b border-line px-4 py-3.5"
           :class="rowTo && 'cursor-pointer active:bg-parchment-sunk'"
           @click="open(row, $event)"
@@ -239,7 +240,7 @@ function ariaSort(column: TableColumn): "ascending" | "descending" | "none" | un
                     :name="`cell-${column.key}`"
                     :row="row"
                   >
-                    {{ row[column.key] }}
+                    {{ valueOf(row, column.key) }}
                   </slot>
                 </dd>
               </template>

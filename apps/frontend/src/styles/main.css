@@ -233,6 +233,8 @@
      a short tag sitting on its top left edge (FormField `conflict`). */
   .conflict-field {
     position: relative;
+    /* Room for the upper half of the tag, which would otherwise cover the label above. */
+    margin-top: 0.25rem;
     border-radius: var(--radius-control);
     box-shadow: 0 0 0 2px var(--color-conflict);
   }

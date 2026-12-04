@@ -185,6 +185,8 @@ export function useNoteEditing(options: {
     failure: editing.failure,
     conflict: editing.conflict,
     conflictFields: editing.conflictFields,
+    asked: editing.asked,
+    keep: editing.keep,
     saved: editing.saved,
     busy: editing.busy,
     dirty: editing.dirty,

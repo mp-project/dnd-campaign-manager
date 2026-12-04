@@ -239,7 +239,7 @@ const playerBottom: BottomNavTarget[] = [
       description="412 beim Speichern: Eingaben bleiben, neu laden oder eigene Änderung behalten (useVersionedForm)"
     >
       <ShowcaseVariant
-        label="Standard / busy"
+        label="Standard / busy / Speichern versucht"
         wide
       >
         <div class="flex w-full flex-col gap-3">
@@ -248,6 +248,7 @@ const playerBottom: BottomNavTarget[] = [
             @keep="conflictChoice = 'Eigene Änderung behalten'"
           />
           <VersionConflictNote busy />
+          <VersionConflictNote :asked="1" />
           <p
             v-if="conflictChoice"
             class="meta"

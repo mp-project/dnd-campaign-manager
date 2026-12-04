@@ -1,3 +1,4 @@
+import { flushPromises } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 
 import FilterSelect from "@/components/page/FilterSelect.vue";
@@ -6,6 +7,7 @@ import ListPageHeader from "@/components/page/ListPageHeader.vue";
 import ListToolbar from "@/components/page/ListToolbar.vue";
 import PaginationBar from "@/components/page/PaginationBar.vue";
 import ResultBar from "@/components/page/ResultBar.vue";
+import VersionConflictNote from "@/components/page/VersionConflictNote.vue";
 
 import { mountWithApp } from "../helpers/mount";
 
@@ -106,6 +108,24 @@ describe("form footer", () => {
     await wrapper.setProps({ busy: true });
     expect(discard!.attributes("disabled")).toBeDefined();
     expect(save!.attributes("aria-busy")).toBe("true");
+    wrapper.unmount();
+  });
+});
+
+describe("version conflict note", () => {
+  it("offers both ways and, after a refused save, takes the focus and asks for the choice", async () => {
+    const { wrapper } = await mountWithApp(VersionConflictNote, { props: { asked: 0 } });
+    expect(wrapper.text()).toContain("Neu laden");
+    expect(wrapper.text()).toContain("Eigene Änderung behalten");
+    expect(wrapper.text()).not.toContain("Bitte zuerst entscheiden");
+
+    await wrapper.setProps({ asked: 1 });
+    await flushPromises();
+    expect(wrapper.text()).toContain("Bitte zuerst entscheiden");
+    expect(document.activeElement).toBe(wrapper.element);
+
+    await wrapper.findAll("button")[1]!.trigger("click");
+    expect(wrapper.emitted("keep")).toHaveLength(1);
     wrapper.unmount();
   });
 });

@@ -154,6 +154,41 @@ describe("versioned form", () => {
     expect(editing.changedKeys()).toEqual(["text"]);
   });
 
+  it("sends nothing while a conflict is open: the save asks for a choice, only keep sends", async () => {
+    const { stored, editing } = await setup();
+    editing.form.text = "Meine Fassung";
+    stored.value = { name: "Rovan", text: "Fassung von Mara", tags: ["npc"] };
+    await nextTick();
+    expect(editing.conflict.value).toBe(true);
+
+    const send = vi.fn(async () => ({ name: "Rovan", text: "Meine Fassung", tags: ["npc"] }));
+    const save = () => editing.submit(send, { reload: async () => undefined });
+
+    expect(await save()).toBeNull();
+    expect(send).not.toHaveBeenCalled();
+    expect(editing.asked.value).toBe(1);
+    expect(editing.conflict.value).toBe(true);
+    expect(editing.conflictFields.value).toEqual(["text"]);
+    expect(editing.form.text).toBe("Meine Fassung");
+
+    // "Keep my change" runs the same save and may send over the other change.
+    expect(await editing.keep(save)).toEqual({ name: "Rovan", text: "Meine Fassung", tags: ["npc"] });
+    expect(send).toHaveBeenCalledOnce();
+    expect(editing.conflict.value).toBe(false);
+    expect(editing.conflictFields.value).toEqual([]);
+
+    // The permission went with that save: the next conflict asks again.
+    editing.form.text = "Noch einmal";
+    stored.value = { name: "Rovan", text: "Wieder Mara", tags: ["npc"] };
+    await nextTick();
+    expect(await save()).toBeNull();
+    expect(send).toHaveBeenCalledOnce();
+    expect(editing.asked.value).toBe(2);
+
+    editing.discard();
+    expect(editing.asked.value).toBe(0);
+  });
+
   it("names other errors in German and keeps the input as well", async () => {
     const { editing } = await setup();
     editing.form.name = "Neu";

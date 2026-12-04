@@ -83,7 +83,13 @@ describe("note editing", () => {
     await nextTick();
     updateNote.mockResolvedValueOnce({ ...NOTE, name: "Von Mara umbenannt", content: "Meine Fassung", version: 5, assetVersion: 6 });
 
-    await editing.save();
+    // The form's own save sends nothing while the conflict is open: it asks for the choice.
+    const calls = updateNote.mock.calls.length;
+    expect(await editing.save()).toBeNull();
+    expect(updateNote).toHaveBeenCalledTimes(calls);
+    expect(editing.asked.value).toBe(1);
+
+    await editing.keep(editing.save);
     await flushPromises();
     expect(updateNote).toHaveBeenLastCalledWith("c1", "n1", { content: "Meine Fassung", expectedVersion: 4, expectedAssetVersion: 6 });
     expect(editing.conflict.value).toBe(false);

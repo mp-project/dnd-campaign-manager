@@ -304,8 +304,9 @@ const breadcrumb = computed(() => [
             v-if="editing.conflict.value"
             class="mt-4"
             :busy="editing.busy.value"
+            :asked="editing.asked.value"
             @reload="editing.reset()"
-            @keep="save"
+            @keep="editing.keep(save)"
           />
           <p
             v-else

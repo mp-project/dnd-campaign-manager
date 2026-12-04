@@ -269,8 +269,9 @@ async function save(): Promise<void> {
       <VersionConflictNote
         v-if="conflict"
         :busy="busy"
+        :asked="editing.asked.value"
         @reload="editing.discard()"
-        @keep="save"
+        @keep="editing.keep(save)"
       />
       <InfoNote
         v-else-if="failure"

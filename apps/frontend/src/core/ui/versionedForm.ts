@@ -9,6 +9,9 @@
  *   content through `reload` (so untouched fields follow) and sets `conflict`: the page shows
  *   `VersionConflictNote`, whose "reload" is `discard()` and whose "keep" sends again, now against
  *   the current version and only with the fields that still differ.
+ * - While a conflict is open, the form's own save sends nothing: it bumps `asked` (the note takes
+ *   the focus and asks for the choice), since saving would overwrite the other change unseen. Only
+ *   "keep" saves over it: the page runs its save through `keep(save)`.
  * - `dirty` says whether anything differs from what is stored; `saved` goes away with the next change;
  *   `unsaved` (dirty and not just saved) is what `useLeaveGuard` asks about.
  */
@@ -58,6 +61,10 @@ export function useVersionedForm<F extends Record<string, unknown>>(options: {
   let origins: Partial<Record<keyof F, unknown>> = {};
   const saved = ref(false);
   const busy = ref(false);
+  /** Bumped when a save was refused because a conflict is open (`VersionConflictNote` `asked`). */
+  const asked = ref(0);
+  /** Set by `keep` for the save it runs: that one may send over an open conflict. */
+  let keeping = false;
   /** Bumped on every fill, so `dirty` recomputes although `base` is no reactive value. */
   const filled = ref(0);
 
@@ -73,6 +80,7 @@ export function useVersionedForm<F extends Record<string, unknown>>(options: {
     conflictFields.value = [];
     origins = {};
     saved.value = false;
+    asked.value = 0;
     filled.value += 1;
   }
 
@@ -146,12 +154,19 @@ export function useVersionedForm<F extends Record<string, unknown>>(options: {
 
   /**
    * Runs the save request. Returns its result, or null when it failed (`failure` or `conflict`
-   * tells why). `reload` fetches the stored content again after a 412.
+   * tells why) or was not sent because a conflict is open and the save didn't come through `keep`
+   * (`asked`). `reload` fetches the stored content again after a 412.
    */
   async function submit<T>(
     send: () => Promise<T>,
     handlers: { reload: () => Promise<unknown>; messageOf?: (error: unknown) => string },
   ): Promise<T | null> {
+    const confirmed = keeping;
+    keeping = false;
+    if (conflict.value && !confirmed) {
+      asked.value += 1;
+      return null;
+    }
     busy.value = true;
     failure.value = "";
     conflict.value = false;
@@ -176,6 +191,17 @@ export function useVersionedForm<F extends Record<string, unknown>>(options: {
     }
   }
 
+  /** "Keep my change": runs the page's save, which may now send over the open conflict. */
+  function keep<T>(save: () => T): T {
+    keeping = true;
+    const result = save();
+    // A save that returns before sending (nothing changed, invalid input) leaves no permission behind.
+    void Promise.resolve(result).finally(() => {
+      keeping = false;
+    });
+    return result;
+  }
+
   return {
     form,
     /** The stored values the input is compared with. */
@@ -183,6 +209,7 @@ export function useVersionedForm<F extends Record<string, unknown>>(options: {
     failure,
     conflict,
     conflictFields,
+    asked,
     saved,
     busy,
     dirty,
@@ -190,5 +217,6 @@ export function useVersionedForm<F extends Record<string, unknown>>(options: {
     changedKeys,
     discard,
     submit,
+    keep,
   };
 }

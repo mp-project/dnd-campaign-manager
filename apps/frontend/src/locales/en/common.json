@@ -101,7 +101,8 @@
     "body": "This content was changed while you were editing it.",
     "keptHint": "Your input is still here. “Reload” discards it, “Keep my change” saves it over the new version.",
     "reload": "Reload",
-    "keepMine": "Keep my change"
+    "keepMine": "Keep my change",
+    "decide": "Please choose first: “Reload” or “Keep my change”."
   },
   "unsaved": {
     "title": "Discard changes?",

@@ -129,8 +129,9 @@ async function save(): Promise<void> {
           v-if="editing.conflict.value"
           class="mb-4"
           :busy="editing.busy.value"
+          :asked="editing.asked.value"
           @reload="editing.reset()"
-          @keep="save"
+          @keep="editing.keep(save)"
         />
         <InfoNote
           v-else-if="editing.failure.value"

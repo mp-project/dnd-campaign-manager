@@ -15,6 +15,7 @@
     "start:dev": "npm run dev",
     "dev:services": "npm run compose -- up -d --wait db redis rustfs mailpit adminer",
     "dev:all": "npm run dev:services && npm run db:migrate && npm run dev",
+    "auth:save": "node scripts/auth-save.mjs",
     "clean": "npm run clean --workspaces --if-present && rimraf coverage",
     "build": "npm run build --workspaces --if-present",
     "start": "npm run start --workspace @dnd/backend",

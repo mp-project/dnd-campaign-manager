@@ -158,3 +158,10 @@ docs/plan/
 
 # OpenAPI document the frontend API types are generated from (npm run api:types)
 apps/frontend/.openapi/
+
+# Test accounts for interactive testing (Clerk development instance), never committed
+auth.local.json
+# Saved signed-in browser states for the Playwright MCP (npm run auth:save), never committed
+.auth/
+# Playwright MCP output (screenshots, snapshots, traces may show account data)
+.playwright-mcp/

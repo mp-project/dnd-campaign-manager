@@ -1,0 +1,30 @@
+{
+  "mcpServers": {
+    "playwright-user1": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@0.0.86",
+        "--isolated",
+        "--storage-state",
+        ".auth/user1.json",
+        "--output-dir",
+        ".playwright-mcp/user1"
+      ]
+    },
+    "playwright-user2": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@0.0.86",
+        "--isolated",
+        "--storage-state",
+        ".auth/user2.json",
+        "--output-dir",
+        ".playwright-mcp/user2"
+      ]
+    }
+  }
+}

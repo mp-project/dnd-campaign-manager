@@ -7,7 +7,7 @@
  *   the bottom.
  * `v-model` is the active section; the default slot gets `{ section }`. Saving is the page's:
  * `save` is emitted, the page sends the request (`busy` meanwhile) and closes on success.
- * Discard, the close button, Esc and a click on the backdrop close (`closeTo`, else back); with
+ * Discard, the close button, Esc and a click beside it close (`closeTo`, else back); with
  * `unsaved` input they ask first (`useLeaveGuard`, also for browser back and closing the tab).
  * It joins the overlay stack (`useOverlay`): Esc that a popup inside used (mention suggestions,
  * a picker, a dropdown) leaves the drawer open, Tab stays inside, the page behind is inert.
@@ -93,6 +93,10 @@ useOverlay({
   onEscape: () => {
     if (!props.busy) close();
   },
+  // Like a dialog: a click beside the drawer (backdrop, sidebar, top bar) closes it.
+  onOutsideClick: () => {
+    if (!props.busy) close();
+  },
 });
 
 onMounted(async () => {
@@ -122,7 +126,7 @@ onBeforeUnmount(() => {
         <div
           class="absolute inset-0 hidden bg-navy-950/55 md:block"
           aria-hidden="true"
-          @click="!busy && close()"
+          data-overlay-backdrop
         />
       </Transition>
       <Transition

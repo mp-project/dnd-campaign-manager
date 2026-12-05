@@ -66,6 +66,28 @@ describe("overlay stack", () => {
     expect(router.currentRoute.value.path).toBe("/notizen");
   });
 
+  it("closes a drawer on a click beside it, not on a click inside, in a popup over it or dragged out of it", async () => {
+    const { router } = await drawerPage(() => h("input", { id: "text" }));
+    const press = (down: Element, up: Element = down) => {
+      down.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      up.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    };
+    const inside = $("#text")!;
+    const popup = document.createElement("div");
+    document.body.append(popup);
+
+    press(inside);
+    press(popup);
+    press(inside, $("[data-overlay-backdrop]")!);
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe("/notizen/neu");
+
+    // The shell around the drawer: what a click on the inert sidebar or top bar reaches.
+    press($("#overlay-host")!.parentElement!);
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe("/notizen");
+  });
+
   it("leaves the overlays alone when something inside used the Escape already", async () => {
     const open = ref(true);
     await mountWithApp(defineComponent({ setup: () => () => dialog(open) }));

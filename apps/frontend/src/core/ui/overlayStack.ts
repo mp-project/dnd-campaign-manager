@@ -7,8 +7,13 @@
  *   not the editor around it, and Escape in a dialog over a drawer closes only the dialog.
  * - A modal overlay keeps Tab inside itself and makes the rest of the page `inert` (no focus, no
  *   clicks, hidden from screen readers) until it closes or another overlay opens over it.
+ * - An overlay that takes `onOutsideClick` hears a click beside it: on its backdrop (marked
+ *   `data-overlay-backdrop`) or on the page it made inert (sidebar, top bar). A browser hands a
+ *   click on inert content to the nearest element that isn't inert, an ancestor of the overlay;
+ *   popups opened over it (a dropdown, a toast) are neither inert nor its ancestors, so clicks
+ *   there don't count.
  *
- * Components register with `useOverlay` while they are open; one keydown listener serves all.
+ * Components register with `useOverlay` while they are open; one listener per event serves all.
  */
 import { getCurrentInstance, nextTick, onBeforeUnmount, onScopeDispose, watch } from "vue";
 
@@ -21,6 +26,8 @@ export type OverlayOptions = {
   modal?: boolean;
   /** Whether it is open now; without it the overlay counts as open while its component lives. */
   open?: () => boolean;
+  /** A click beside the top overlay (pressed and released there, see the module comment). */
+  onOutsideClick?: () => void;
 };
 
 type Entry = { options: OverlayOptions };
@@ -119,8 +126,43 @@ function onKeydown(event: KeyboardEvent): void {
   }
 }
 
+/** Beside the overlay: its backdrop or the page around it, never inside it or a popup over it. */
+function isBeside(target: EventTarget | null, root: HTMLElement): boolean {
+  if (!(target instanceof Element) || root.contains(target)) return false;
+  return target.contains(root) || target.closest("[inert], [data-overlay-backdrop]") !== null;
+}
+
+/** Where the last press began, so a text selection dragged out of the overlay doesn't close it. */
+let pressedBeside = false;
+
+function onPointerdown(event: PointerEvent): void {
+  const top = stack[stack.length - 1];
+  const root = top?.options.element();
+  pressedBeside = !!top?.options.onOutsideClick && !!root && isBeside(event.target, root);
+}
+
+function onClick(event: MouseEvent): void {
+  const top = stack[stack.length - 1];
+  const root = top?.options.element();
+  if (!pressedBeside || !top?.options.onOutsideClick || !root) return;
+  pressedBeside = false;
+  if (isBeside(event.target, root)) top.options.onOutsideClick();
+}
+
+function listen(on: boolean): void {
+  if (on) {
+    document.addEventListener("keydown", onKeydown);
+    document.addEventListener("pointerdown", onPointerdown, true);
+    document.addEventListener("click", onClick);
+  } else {
+    document.removeEventListener("keydown", onKeydown);
+    document.removeEventListener("pointerdown", onPointerdown, true);
+    document.removeEventListener("click", onClick);
+  }
+}
+
 function push(entry: Entry): void {
-  if (stack.length === 0) document.addEventListener("keydown", onKeydown);
+  if (stack.length === 0) listen(true);
   stack.push(entry);
   // The element may only exist after the next render (v-if, Teleport, Transition).
   void nextTick(applyInert);
@@ -130,7 +172,7 @@ function remove(entry: Entry): void {
   const index = stack.indexOf(entry);
   if (index < 0) return;
   stack.splice(index, 1);
-  if (stack.length === 0) document.removeEventListener("keydown", onKeydown);
+  if (stack.length === 0) listen(false);
   applyInert();
 }
 

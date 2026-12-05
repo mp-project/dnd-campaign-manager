@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { UnavailableReferenceSchema } from "#core/content/unavailable";
 import { uuidDto } from "#core/http/dto";
 import { AssetBaseSchema } from "#src/modules/assets/domain/dto/BaseAssetDto";
 
@@ -9,8 +10,9 @@ export const LookupAssetsSchema = z.strictObject({
 });
 
 /**
- * The current name, short description and kind of each id the viewer may read; ids it may not read, or that are gone,
- * are left out, so a mention of them shows as gone without telling which.
+ * The current name, short description and kind of each id the viewer may read; the others come in
+ * `unavailable` with the reason the viewer may know (`UnavailableReason`), so a reference shows a
+ * warning instead of vanishing. Hidden and gone ids are both `UNAVAILABLE`.
  */
 export const ResponseLookupAssetsSchema = z.strictObject({
   items: z.array(
@@ -24,6 +26,7 @@ export const ResponseLookupAssetsSchema = z.strictObject({
       facet: z.string().nullable(),
     }),
   ),
+  unavailable: z.array(UnavailableReferenceSchema),
 });
 
 export type LookupAssetsDto = z.infer<typeof LookupAssetsSchema>;

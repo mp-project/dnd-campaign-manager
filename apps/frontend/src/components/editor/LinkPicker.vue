@@ -24,6 +24,8 @@ const props = withDefaults(
     searching?: boolean;
     /** Focus the search field when shown. */
     autofocus?: boolean;
+    /** Shown before anything is typed, instead of asking for two letters (pickers that list at once). */
+    hint?: string;
   }>(),
   { id: "link-picker", hits: () => [] },
 );
@@ -113,7 +115,7 @@ function onKeydown(event: KeyboardEvent): void {
       v-if="!typed"
       class="meta"
     >
-      {{ t("common.links.hint") }}
+      {{ hint ?? t("common.links.hint") }}
     </p>
     <SkeletonSwitch
       v-else-if="searching && !hits.length"

@@ -1,6 +1,7 @@
 import { and, eq, inArray, ne, not, notInArray, or, sql, type SQL } from "drizzle-orm";
 
 import type { ContentReadPurpose } from "#core/content/access";
+import type { UnavailableReason } from "#core/content/unavailable";
 import type { ContentViewer } from "#core/content/viewer";
 import type { AppDatabase } from "#core/db/pool";
 import { NotFoundError } from "#core/error/http/index";
@@ -120,6 +121,44 @@ export class ContentAccess {
     }
 
     return asset;
+  }
+
+  /**
+   * Why the viewer can't read a referenced asset (`READ`), as `UnavailableReason`: only what they
+   * may know. Archived content the viewer could read before (full view, global content, content
+   * shared or released to them) is `ARCHIVED`; the campaign's own active rule content a player
+   * lacks the release of is `NOT_RELEASED`; everything else, gone ones included, `UNAVAILABLE`.
+   * Ask only for assets `readableIds` left out.
+   */
+  unavailableReason(
+    asset: AssetRow | null | undefined,
+    isReleasable: (assetType: AssetRow["assetType"]) => boolean,
+  ): UnavailableReason {
+    if (
+      !asset ||
+      this.hiddenAssetIds.has(asset.id) ||
+      (asset.scope === "CAMPAIGN" && asset.campaignId !== this.viewer.campaignId)
+    ) {
+      return "UNAVAILABLE";
+    }
+
+    if (asset.status === "ARCHIVED") {
+      return this.isFullView || asset.scope === "SYSTEM" || this.visibleAssetIds.has(asset.id)
+        ? "ARCHIVED"
+        : "UNAVAILABLE";
+    }
+
+    if (
+      !this.isFullView &&
+      asset.scope === "CAMPAIGN" &&
+      asset.status === "ACTIVE" &&
+      isReleasable(asset.assetType) &&
+      !asset.releasedToPlayers
+    ) {
+      return "NOT_RELEASED";
+    }
+
+    return "UNAVAILABLE";
   }
 
   /**

@@ -38,10 +38,13 @@ import {
   WEAPON_CATEGORIES,
   WEAPON_PROPERTIES,
 } from "../model";
+import { RECHARGE_TIMINGS, REGAIN_TYPES } from "../itemParts";
 
 const form = defineModel<ItemForm>("form", { required: true });
-defineProps<{
+const props = defineProps<{
   errors: ItemErrors;
+  /** Errors at the fields of recharge and sentience, by path (`recharge.count`). */
+  partErrors?: Record<string, string>;
   part: "basics" | "properties" | "text";
   /** The category the stored item has; a different one empties its values on saving. */
   storedCategory: ItemForm["category"] | null;
@@ -61,6 +64,7 @@ function choice<K extends Choice>(key: K) {
   };
 }
 
+// i18n-dynamic: items.parts.timings.*, items.parts.regains.*, items.parts.personality, items.parts.purpose, items.parts.conflict
 // i18n-dynamic: items.categories.*, items.currencies.*, items.weaponCategories.*, items.combatTypes.*, items.damageTypes.*, items.weaponProperties.*, items.masteries.*, items.armorCategories.*, items.dexterityModes.*, items.toolCategories.*, items.abilities.*, items.capacityUnits.*, items.magicItemTypes.*, items.rarities.*, items.attunement.*, items.editor.damageModes.*
 const options = <V extends string>(values: readonly V[], prefix: string) =>
   values.map((value) => ({ value, label: t(`${prefix}.${value}` as never) }));
@@ -75,6 +79,9 @@ const damageModeOptions = computed(() => options(["DICE", "FIXED", "NONE"] as co
 const dieOptions = computed(() => DIE_FACES.map((faces) => ({ value: String(faces), label: t("items.dialog.dice", { count: "", faces }) })));
 
 const magical = computed(() => magicalOf(form.value));
+const charged = computed(() => form.value.chargesMaximum.trim() !== "");
+const partError = (path: string) => props.partErrors?.[path] ?? "";
+const SCORE_ABILITY = { intelligence: "int", wisdom: "wis", charisma: "cha" } as const;
 const withBonus = computed(() => ["WEAPON", "ARMOR", "SHIELD"].includes(form.value.category));
 const versatile = computed(() => form.value.weaponProperties.includes("VERSATILE"));
 
@@ -733,6 +740,197 @@ function toggleProperty(property: ItemForm["weaponProperties"][number], on: bool
               :aria-describedby="f.describedby"
             />
           </FormField>
+          <!-- Recharge of the charges -->
+          <div class="flex flex-col gap-4 border-t border-line pt-4">
+            <ToggleSwitch
+              v-model="form.recharge.enabled"
+              :label="t('items.parts.rechargeToggle')"
+              :description="charged ? t('items.parts.rechargeHint') : t('items.parts.rechargeNeedsCharges')"
+              :disabled="!charged"
+            />
+            <template v-if="charged && form.recharge.enabled">
+              <div class="grid gap-4 md:grid-cols-2">
+                <FormField
+                  v-slot="f"
+                  :label="t('items.parts.timing')"
+                >
+                  <SelectInput
+                    :id="f.id"
+                    v-model="form.recharge.timing"
+                    :options="options(RECHARGE_TIMINGS, 'items.parts.timings')"
+                  />
+                </FormField>
+                <FormField :label="t('items.parts.regain')">
+                  <SegmentedControl
+                    v-model="form.recharge.regain"
+                    :options="options(REGAIN_TYPES, 'items.parts.regains')"
+                    :label="t('items.parts.regain')"
+                  />
+                </FormField>
+              </div>
+              <div
+                v-if="form.recharge.regain === 'DICE'"
+                class="grid gap-4 md:grid-cols-3"
+              >
+                <FormField
+                  v-slot="f"
+                  :label="t('items.editor.diceCount')"
+                  required
+                  :error="partError('recharge.count')"
+                >
+                  <TextInput
+                    :id="f.id"
+                    v-model="form.recharge.count"
+                    inputmode="numeric"
+                    :invalid="f.invalid"
+                    :aria-describedby="f.describedby"
+                  />
+                </FormField>
+                <FormField
+                  v-slot="f"
+                  :label="t('items.editor.diceFaces')"
+                  required
+                  :error="partError('recharge.faces')"
+                >
+                  <SelectInput
+                    :id="f.id"
+                    v-model="form.recharge.faces"
+                    :options="dieOptions"
+                    :placeholder="t('items.editor.choose')"
+                    :invalid="f.invalid"
+                    :aria-describedby="f.describedby"
+                  />
+                </FormField>
+                <FormField
+                  v-slot="f"
+                  :label="t('items.parts.bonus')"
+                  :error="partError('recharge.bonus')"
+                >
+                  <TextInput
+                    :id="f.id"
+                    v-model="form.recharge.bonus"
+                    inputmode="numeric"
+                    :invalid="f.invalid"
+                    :aria-describedby="f.describedby"
+                  />
+                </FormField>
+              </div>
+              <FormField
+                v-else-if="form.recharge.regain === 'FIXED'"
+                v-slot="f"
+                :label="t('items.parts.rechargeAmount')"
+                required
+                :error="partError('recharge.amount')"
+                class="md:max-w-60"
+              >
+                <TextInput
+                  :id="f.id"
+                  v-model="form.recharge.amount"
+                  inputmode="numeric"
+                  :invalid="f.invalid"
+                  :aria-describedby="f.describedby"
+                />
+              </FormField>
+              <FormField
+                v-slot="f"
+                :label="t('items.parts.note')"
+                :hint="t('items.parts.noteHint')"
+                :error="partError('recharge.note')"
+              >
+                <TextInput
+                  :id="f.id"
+                  v-model="form.recharge.note"
+                  :invalid="f.invalid"
+                  :aria-describedby="f.describedby"
+                />
+              </FormField>
+            </template>
+          </div>
+
+          <!-- A sentient item's mind -->
+          <div class="flex flex-col gap-4 border-t border-line pt-4">
+            <ToggleSwitch
+              v-model="form.sentience.enabled"
+              :label="t('items.parts.sentienceToggle')"
+              :description="t('items.parts.sentienceHint')"
+            />
+            <template v-if="form.sentience.enabled">
+              <div class="grid grid-cols-3 gap-4">
+                <FormField
+                  v-for="score in (['intelligence', 'wisdom', 'charisma'] as const)"
+                  :key="score"
+                  v-slot="f"
+                  :label="t(`items.abilities.${SCORE_ABILITY[score]}`)"
+                  required
+                  :error="partError(`sentience.${score}`)"
+                >
+                  <TextInput
+                    :id="f.id"
+                    v-model="form.sentience[score]"
+                    inputmode="numeric"
+                    :invalid="f.invalid"
+                    :aria-describedby="f.describedby"
+                  />
+                </FormField>
+              </div>
+              <div class="grid gap-4 md:grid-cols-2">
+                <FormField
+                  v-slot="f"
+                  :label="t('items.parts.alignment')"
+                  :error="partError('sentience.alignment')"
+                >
+                  <TextInput
+                    :id="f.id"
+                    v-model="form.sentience.alignment"
+                    :invalid="f.invalid"
+                    :aria-describedby="f.describedby"
+                  />
+                </FormField>
+                <FormField
+                  v-slot="f"
+                  :label="t('items.parts.communication')"
+                  required
+                  :error="partError('sentience.communication')"
+                >
+                  <TextInput
+                    :id="f.id"
+                    v-model="form.sentience.communication"
+                    :placeholder="t('items.parts.communicationPlaceholder')"
+                    :invalid="f.invalid"
+                    :aria-describedby="f.describedby"
+                  />
+                </FormField>
+              </div>
+              <FormField
+                v-slot="f"
+                :label="t('items.parts.sensesField')"
+                required
+                :error="partError('sentience.senses')"
+              >
+                <TextInput
+                  :id="f.id"
+                  v-model="form.sentience.senses"
+                  :placeholder="t('items.parts.sensesPlaceholder')"
+                  :invalid="f.invalid"
+                  :aria-describedby="f.describedby"
+                />
+              </FormField>
+              <FormField
+                v-for="field in (['personality', 'purpose', 'conflict'] as const)"
+                :key="field"
+                v-slot="f"
+                :label="t(`items.parts.${field}`)"
+                :error="partError(`sentience.${field}`)"
+              >
+                <TextArea
+                  :id="f.id"
+                  v-model="form.sentience[field]"
+                  :rows="2"
+                  :aria-describedby="f.describedby"
+                />
+              </FormField>
+            </template>
+          </div>
         </template>
         <p
           v-else

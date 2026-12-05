@@ -7,6 +7,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useVersionedForm } from "@/core/ui/versionedForm";
 
 import { createItem, type CreateItemBody, type FullItem, type ItemCategory, updateItem, type UpdateItemBody } from "./api";
+import { blankParts, checkParts, type ItemPartsForm, numberOf, partsOf, partValuesOf } from "./itemParts";
 import { editableItemQuery } from "./queries";
 
 const NAME_MAX = 160;
@@ -25,7 +26,7 @@ type DamageMode = "DICE" | "FIXED" | "NONE";
  * the magic fields only for magical items, so changing the category or switching magic off empties
  * what no longer applies, as the API asks.
  */
-export type ItemForm = {
+export type ItemForm = ItemPartsForm & {
   name: string;
   summary: string;
   status: "DRAFT" | "ACTIVE";
@@ -118,6 +119,7 @@ function formOf(item: Full): ItemForm {
     chargesMaximum: text(item.chargesMaximum),
     description: item.description ?? "",
     gmNotes: item.gmNotes ?? "",
+    ...partsOf(item),
   };
 }
 
@@ -166,14 +168,10 @@ export function blankForm(): ItemForm {
     chargesMaximum: "",
     description: "",
     gmNotes: "",
+    ...blankParts(),
   };
 }
 
-/** A number typed into a field, or null for an empty one (NaN for something that isn't one). */
-function numberOf(value: string): number | null {
-  const trimmed = value.trim().replace(",", ".");
-  return trimmed === "" ? null : Number(trimmed);
-}
 
 const MAGIC_BONUS_CATEGORIES = new Set<ItemCategory>(["WEAPON", "ARMOR", "SHIELD"]);
 const ARMORED = new Set<ItemCategory>(["ARMOR", "SHIELD"]);
@@ -194,6 +192,7 @@ function valuesOf(form: ItemForm) {
   const versatile = weapon && form.weaponProperties.includes("VERSATILE");
   const ranged = weapon && rangedOf(form);
   const costAmount = numberOf(form.costAmount);
+  const chargesMaximum = magical ? numberOf(form.chargesMaximum) : null;
 
   return {
     name: form.name.trim(),
@@ -235,9 +234,10 @@ function valuesOf(form: ItemForm) {
     magicBonus: magical && MAGIC_BONUS_CATEGORIES.has(form.category) ? (numberOf(form.magicBonus) ?? 0) : 0,
     attunementMode: magical ? form.attunementMode : "NONE",
     attunementPrerequisite: magical && form.attunementMode !== "NONE" ? form.attunementPrerequisite.trim() || null : null,
-    chargesMaximum: magical ? numberOf(form.chargesMaximum) : null,
+    chargesMaximum,
     description: form.description.trim() || null,
     gmNotes: form.gmNotes.trim() || null,
+    ...partValuesOf(form, { magical, charged: chargesMaximum !== null }),
   };
 }
 type Values = ReturnType<typeof valuesOf>;
@@ -262,6 +262,11 @@ const COMMON_KEYS = [
   "chargesMaximum",
   "description",
   "gmNotes",
+  "effects",
+  "featureGrants",
+  "spells",
+  "recharge",
+  "sentience",
 ] as const satisfies readonly (keyof Values)[];
 const CATEGORY_KEYS: Partial<Record<ItemCategory, readonly (keyof Values)[]>> = {
   WEAPON: [
@@ -314,10 +319,17 @@ export const FIELD_SECTIONS = {
   magicBonus: "properties",
   attunementMode: "properties",
   chargesMaximum: "properties",
+  recharge: "properties",
+  sentience: "properties",
+  effects: "effects",
+  featureGrants: "effects",
+  spells: "effects",
 } as const;
 export type ItemErrorField = keyof typeof FIELD_SECTIONS;
 export type ItemErrors = Record<ItemErrorField, string>;
 const FIELDS = Object.keys(FIELD_SECTIONS) as ItemErrorField[];
+/** The parts whose rows carry their own errors (`partErrors`, by path such as `effects.0.amount`). */
+const PART_FIELDS = ["effects", "featureGrants", "spells", "recharge", "sentience"] as const;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -363,6 +375,11 @@ export function useItemEditing(options: {
   });
   const form = editing.form as ItemForm;
   const errors = reactive(Object.fromEntries(FIELDS.map((field) => [field, ""])) as ItemErrors);
+  /** Errors at the fields of the parts' rows, by path (`effects.0.amount`). */
+  const partErrors = reactive<Record<string, string>>({});
+  const clearPartErrors = (prefix = "") => {
+    for (const path of Object.keys(partErrors)) if (path.startsWith(prefix)) delete partErrors[path];
+  };
 
   // A marked field stops being marked once it is changed; "no damage" (shown at the dice) also
   // once the kind of damage or the properties change. The next save checks everything again.
@@ -371,6 +388,7 @@ export function useItemEditing(options: {
       () => form[field],
       () => {
         errors[field] = "";
+        if ((PART_FIELDS as readonly string[]).includes(field)) clearPartErrors(`${field}.`);
       },
       { deep: true },
     );
@@ -384,6 +402,7 @@ export function useItemEditing(options: {
 
   function clearErrors(): void {
     for (const field of FIELDS) errors[field] = "";
+    clearPartErrors();
   }
 
   function reset(): void {
@@ -464,6 +483,18 @@ export function useItemEditing(options: {
       if (MAGIC_BONUS_CATEGORIES.has(form.category)) set("magicBonus", whole(numberOf(form.magicBonus), MAGIC_BONUS_MIN, MAGIC_BONUS_MAX));
       set("chargesMaximum", whole(values.chargesMaximum, 1, CHARGES_MAX));
     }
+
+    const charges = values.chargesMaximum;
+    const issues = checkParts(form, {
+      attunable: values.attunementMode !== "NONE",
+      chargesMaximum: charges !== null && Number.isInteger(charges) && charges >= 1 ? charges : null,
+      magical: values.isMagical,
+    });
+    for (const [path, issue] of issues) {
+      // i18n-dynamic: items.editor.errors.*
+      partErrors[path] = t(`items.editor.errors.${issue.key}`, issue.params ?? {});
+      set(path.split(".")[0] as ItemErrorField, t("items.editor.errors.rows"));
+    }
     return FIELDS.every((field) => !errors[field]);
   }
 
@@ -477,10 +508,15 @@ export function useItemEditing(options: {
     }
     if (error.status === 400 && Array.isArray(error.details)) {
       for (const issue of error.details as Array<{ instancePath?: unknown; path?: unknown }>) {
-        const first =
-          typeof issue.instancePath === "string" ? issue.instancePath.split("/")[1] : Array.isArray(issue.path) ? issue.path[0] : undefined;
+        const path =
+          typeof issue.instancePath === "string" ? issue.instancePath.split("/").slice(1) : Array.isArray(issue.path) ? issue.path.map(String) : [];
+        const first = path[0];
         if (typeof first === "string" && first in FIELD_SECTIONS && !errors[first as ItemErrorField]) {
           errors[first as ItemErrorField] = t("items.editor.errors.rule");
+        }
+        // A row's field the API names (a feature parameter left unbound, a spell cast too low …).
+        if (path.length > 1 && (PART_FIELDS as readonly string[]).includes(first ?? "")) {
+          partErrors[path.join(".")] = t("items.editor.errors.rule");
         }
       }
       return t("items.editor.errors.refused");
@@ -500,10 +536,6 @@ export function useItemEditing(options: {
     if (current) {
       // Against what the form was filled with: after a 412 that is the newest version.
       changes = changesOf(form, editing.base());
-      // Charges gone: a recharge rule (set elsewhere) can't stay.
-      if ("chargesMaximum" in changes && changes.chargesMaximum === null && current.recharge !== null) {
-        (changes as Record<string, unknown>).recharge = null;
-      }
       if (Object.keys(changes).length === 0) {
         editing.saved.value = true;
         editing.conflict.value = false;
@@ -538,6 +570,7 @@ export function useItemEditing(options: {
   return {
     form,
     errors,
+    partErrors,
     failure: editing.failure,
     conflict: editing.conflict,
     asked: editing.asked,

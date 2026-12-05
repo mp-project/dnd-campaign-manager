@@ -25,6 +25,13 @@ export function getCatalogItem(campaignId: string, itemId: string) {
   );
 }
 
+/** A feature of the catalog (granted features name their parameters there). */
+export function getCatalogFeature(campaignId: string, featureId: string) {
+  return unwrap(
+    api.GET("/api/v1/campaigns/{campaignId}/catalog/features/{featureId}", { params: { path: { campaignId, featureId } } }),
+  );
+}
+
 /** Releases a custom item to all players, or withdraws the release. */
 export function setItemReleased(campaignId: string, item: { id: string; version: number; assetVersion: number }, released: boolean) {
   return unwrap(

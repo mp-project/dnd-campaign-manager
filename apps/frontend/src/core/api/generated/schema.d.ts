@@ -10646,6 +10646,14 @@ export interface operations {
                             status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                             facet: string | null;
                         }[];
+                        unavailable: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {boolean} */
+                            available: false;
+                            /** @enum {string} */
+                            reason: "ARCHIVED" | "NOT_RELEASED" | "UNAVAILABLE";
+                        }[];
                     };
                 };
             };

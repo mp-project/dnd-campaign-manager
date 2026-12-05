@@ -24,11 +24,12 @@ import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 
 import type { FullItem } from "../api";
+import ItemEffectsSection from "../components/ItemEffectsSection.vue";
 import ItemFields from "../components/ItemFields.vue";
 import { FIELD_SECTIONS, type ItemErrorField, useItemEditing } from "../itemEditing";
 import { editableItemQuery } from "../queries";
 
-type Section = "basics" | "picture" | "properties" | "text" | "links";
+type Section = "basics" | "picture" | "properties" | "effects" | "text" | "links";
 
 const { t } = useAppI18n();
 const toast = useToast();
@@ -51,6 +52,7 @@ const sections = computed(() => [
   { id: "basics", label: t("items.editor.sections.basics"), icon: "orig-info" as const, description: t("items.editor.sections.basicsHint") },
   { id: "picture", label: t("items.editor.sections.picture"), icon: "ui-image" as const, description: t("items.editor.sections.pictureHint") },
   { id: "properties", label: t("items.editor.sections.properties"), icon: "ui-sort-lines" as const, description: t("items.editor.sections.propertiesHint") },
+  { id: "effects", label: t("items.editor.sections.effects"), icon: "ui-sparkle" as const, description: t("items.editor.sections.effectsHint") },
   { id: "text", label: t("items.editor.sections.text"), icon: "orig-beschreibung" as const, description: t("items.editor.sections.textHint") },
   { id: "links", label: t("items.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("items.editor.sections.linksHint") },
 ]);
@@ -132,6 +134,13 @@ async function save(): Promise<void> {
             {{ t("items.editor.pictureAfterSave") }}
           </InfoNote>
         </template>
+        <ItemEffectsSection
+          v-else-if="current === 'effects' && campaignId"
+          v-model:form="editing.form"
+          :campaign-id="campaignId"
+          :errors="editing.errors"
+          :part-errors="editing.partErrors"
+        />
         <template v-else-if="current === 'links'">
           <LinkedContent
             v-if="item && campaignId"
@@ -149,6 +158,7 @@ async function save(): Promise<void> {
           :errors="editing.errors"
           :part="(current as 'basics' | 'properties' | 'text') ?? 'basics'"
           :stored-category="item?.category ?? null"
+          :part-errors="editing.partErrors"
         />
       </template>
     </template>

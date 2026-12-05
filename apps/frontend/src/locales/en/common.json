@@ -322,5 +322,18 @@
   },
   "usage": {
     "ofLimit": "{used} of {limit}"
+  },
+  "unavailable": {
+    "ARCHIVED": "This content is archived.",
+    "NOT_RELEASED": "This content is not (or no longer) released to players.",
+    "UNAVAILABLE": "This content is not available."
+  },
+  "reference": {
+    "unknown": "Unavailable content",
+    "change": "Change selection",
+    "remove": "Remove selection",
+    "hint": "Pick from the list or search by name.",
+    "rulebook": "Rulebook",
+    "own": "Own content"
   }
 }

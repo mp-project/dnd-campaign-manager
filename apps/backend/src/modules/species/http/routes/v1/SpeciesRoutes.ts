@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { ZodType } from "zod";
 
+import { READS_ONLY } from "#core/campaign/campaignWrites";
 import { errorResponses } from "#core/http/errorResponses";
 import { type IHttpResponse, sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseAssetUsagesSchema } from "#src/modules/asset-links/index";
@@ -101,6 +102,8 @@ const campaignUsages = { key: SPECIES_PERMISSIONS.readUsages, hideAsNotFoundForP
 type Handler = (request: FastifyRequest) => Promise<IHttpResponse<unknown>>;
 
 type RouteSpec = {
+  /** Runs while the campaign is read-only too (`#core/campaign/campaignWrites`). */
+  whileReadOnly?: string;
   method: "GET" | "POST" | "PATCH" | "DELETE";
   url: string;
   operationId: string;
@@ -120,7 +123,7 @@ function route(app: FastifyInstance, spec: RouteSpec): void {
   app.route({
     method: spec.method,
     url: spec.url,
-    config: { permission: spec.permission },
+    config: { permission: spec.permission, ...(spec.whileReadOnly ? { whileReadOnly: spec.whileReadOnly } : {}) },
     schema: {
       tags,
       operationId: spec.operationId,
@@ -254,6 +257,7 @@ export function registerSpeciesRoutes(app: FastifyInstance, controllers: Species
     route(app, {
       method: "POST",
       url: `${item}/validate`,
+      whileReadOnly: READS_ONLY,
       operationId: `validate${scope.prefix}Species`,
       permission: write(SPECIES_PERMISSIONS.validate),
       params: scope.params,
@@ -338,6 +342,7 @@ export function registerSpeciesRoutes(app: FastifyInstance, controllers: Species
     route(app, {
       method: "POST",
       url: `${variant}/validate`,
+      whileReadOnly: READS_ONLY,
       operationId: `validate${scope.prefix}SpeciesVariant`,
       permission: write(SPECIES_PERMISSIONS.validate),
       params: scope.variantParams,
@@ -411,6 +416,7 @@ export function registerSpeciesRoutes(app: FastifyInstance, controllers: Species
   route(app, {
     method: "POST",
     url: `${catalogItem}/resolve`,
+    whileReadOnly: READS_ONLY,
     operationId: "resolveCatalogSpeciesSelection",
     permission: campaignRead,
     params: RequestCampaignSpeciesParamsSchema,

@@ -3,9 +3,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 // The API client keeps the fetch it finds when it is created, so the fake server comes first.
 const server = vi.hoisted(() => {
-  const state = { answers: {} as Record<string, { status: number; body?: unknown }> };
+  const state = {
+    answers: {} as Record<string, { status: number; body?: unknown }>,
+    sent: [] as Array<{ call: string; body: unknown }>,
+  };
   globalThis.fetch = (async (request: Request) => {
     const path = new URL(request.url).pathname;
+    const text = request.method === "GET" ? "" : await request.text();
+    state.sent.push({ call: `${request.method} ${path}`, body: text ? JSON.parse(text) : null });
     const answer = state.answers[`${request.method} ${path}`] ?? { status: 404, body: { error: { code: "NOT_FOUND", message: "-" } } };
     return new Response(JSON.stringify(answer.body), { status: answer.status, headers: { "content-type": "application/json" } });
   }) as typeof fetch;
@@ -74,6 +79,7 @@ async function open(body: MySubscription) {
 
 afterEach(() => {
   server.answers = {};
+  server.sent = [];
   document.body.innerHTML = "";
 });
 
@@ -110,5 +116,59 @@ describe("own plan", () => {
     expect(change!.attributes("disabled")).toBeDefined();
     expect(wrapper.text()).toContain("Abos lassen sich bald hier wechseln.");
     expect(wrapper.text()).toContain("jederzeit zum Ende des Monats kündbar");
+  });
+});
+
+describe("writable campaigns over the plan", () => {
+  const over = {
+    limit: 1,
+    campaigns: [
+      { campaignId: "11111111-1111-4111-8111-111111111111", name: "Alte Pfade", kept: false, readOnly: false },
+      { campaignId: "22222222-2222-4222-8222-222222222222", name: "Die Schatten von Elaria", kept: false, readOnly: true },
+    ],
+  };
+
+  it("stays away while the plan has room", async () => {
+    server.answers["GET /api/v1/me/writable-campaigns"] = { status: 200, body: { limit: 3, campaigns: over.campaigns } };
+    const wrapper = await open(subscription("FREE"));
+    await flushPromises();
+
+    expect(wrapper.text()).not.toContain("Beschreibbare Kampagnen");
+  });
+
+  it("lets the owner keep another campaign writable, at most as many as the plan allows", async () => {
+    server.answers["GET /api/v1/me/writable-campaigns"] = { status: 200, body: over };
+    server.answers["PUT /api/v1/me/writable-campaigns"] = {
+      status: 200,
+      body: {
+        limit: 1,
+        campaigns: [
+          { ...over.campaigns[1], kept: true, readOnly: false },
+          { ...over.campaigns[0], readOnly: true },
+        ],
+      },
+    };
+    const wrapper = await open(subscription("FREE"));
+    await vi.waitFor(async () => {
+      await flushPromises();
+      expect(wrapper.text()).toContain("Beschreibbare Kampagnen");
+    });
+
+    const boxes = wrapper.findAll<HTMLInputElement>("input[type=checkbox]");
+    expect(boxes.map((box) => box.element.checked)).toEqual([true, false]);
+    // Full: the other one waits until a place is free.
+    expect(boxes[1]!.element.disabled).toBe(true);
+
+    await boxes[0]!.setValue(false);
+    await boxes[1]!.setValue(true);
+    await wrapper.find("form[data-track='subscription.writable']").trigger("submit");
+    await vi.waitFor(async () => {
+      await flushPromises();
+      expect(wrapper.text()).toContain("Deine Auswahl ist gespeichert.");
+    });
+
+    expect(server.sent.find((request) => request.call === "PUT /api/v1/me/writable-campaigns")?.body).toEqual({
+      campaignIds: [over.campaigns[1]!.campaignId],
+    });
   });
 });

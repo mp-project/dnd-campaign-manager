@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 
 import { errorResponseDto } from "#core/http/dto";
+import { errorResponses } from "#core/http/errorResponses";
 import { sendHttpResponse } from "#core/http/httpResponse";
 import { CreateCampaignSchema } from "#src/modules/campaigns/domain/dto/CreateCampaignDto";
 import { UpdateCampaignSchema } from "#src/modules/campaigns/domain/dto/UpdateCampaignDto";
@@ -17,6 +18,10 @@ import {
   ResponseCampaignSchema,
   ResponseUpdateCampaignSchema,
 } from "#src/modules/campaigns/domain/dto/ResponseCampaignDto";
+import {
+  ChooseWritableCampaignsSchema,
+  ResponseWritableCampaignsSchema,
+} from "#src/modules/campaigns/domain/dto/WritableCampaignsDto";
 import { CAMPAIGNS_PERMISSIONS } from "#src/modules/campaigns/permissions/CampaignsPermissions";
 import { ListCampaignsController } from "#src/modules/campaigns/http/controller/ListCampaignsController";
 import { GetCampaignByIdController } from "#src/modules/campaigns/http/controller/GetCampaignByIdController";
@@ -27,6 +32,8 @@ import { RestoreCampaignController } from "#src/modules/campaigns/http/controlle
 import { PurgeCampaignController } from "#src/modules/campaigns/http/controller/PurgeCampaignController";
 import { AdvanceCampaignTimeController } from "#src/modules/campaigns/http/controller/AdvanceCampaignTimeController";
 import { CorrectCampaignTimeController } from "#src/modules/campaigns/http/controller/CorrectCampaignTimeController";
+import { ListWritableCampaignsController } from "#src/modules/campaigns/http/controller/ListWritableCampaignsController";
+import { ChooseWritableCampaignsController } from "#src/modules/campaigns/http/controller/ChooseWritableCampaignsController";
 
 type CampaignsRouteControllers = {
   listCampaignsController: ListCampaignsController;
@@ -38,6 +45,8 @@ type CampaignsRouteControllers = {
   purgeCampaignController: PurgeCampaignController;
   advanceCampaignTimeController: AdvanceCampaignTimeController;
   correctCampaignTimeController: CorrectCampaignTimeController;
+  listWritableCampaignsController: ListWritableCampaignsController;
+  chooseWritableCampaignsController: ChooseWritableCampaignsController;
 };
 
 const tags = ["Campaigns"];
@@ -145,6 +154,7 @@ export function registerCampaignsRoutes(
     {
       config: {
         permission: { key: CAMPAIGNS_PERMISSIONS.archive },
+        whileReadOnly: "archiving frees a place of the plan; an archived campaign stays archived",
       },
       schema: {
         tags,
@@ -168,6 +178,7 @@ export function registerCampaignsRoutes(
     {
       config: {
         permission: { key: CAMPAIGNS_PERMISSIONS.archive },
+        whileReadOnly: "brings an archived campaign back, if the plan has a place for it",
       },
       schema: {
         tags,
@@ -192,6 +203,7 @@ export function registerCampaignsRoutes(
     {
       config: {
         permission: { key: CAMPAIGNS_PERMISSIONS.purge },
+        whileReadOnly: "deletes the campaign for good",
       },
       schema: {
         tags,
@@ -264,5 +276,40 @@ export function registerCampaignsRoutes(
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.correctCampaignTimeController.handle(request)),
+  );
+
+  app.get(
+    "/me/writable-campaigns",
+    {
+      config: { cache: "private", permission: { key: CAMPAIGNS_PERMISSIONS.chooseWritable } },
+      schema: {
+        tags,
+        operationId: "listMyWritableCampaigns",
+        description:
+          "The own active campaigns in the order they stay writable over the plan's limit (chosen ones first, then the oldest).",
+        security,
+        response: { 200: ResponseWritableCampaignsSchema, ...errorResponses(401, 403) },
+      },
+    },
+    async (request, reply) =>
+      sendHttpResponse(reply, await controllers.listWritableCampaignsController.handle(request)),
+  );
+
+  app.put(
+    "/me/writable-campaigns",
+    {
+      config: { permission: { key: CAMPAIGNS_PERMISSIONS.chooseWritable } },
+      schema: {
+        tags,
+        operationId: "chooseMyWritableCampaigns",
+        description:
+          "Chooses which own active campaigns stay writable while owning more than the plan allows (400 `tooMany` beyond the limit, 404 for campaigns that aren't own and active).",
+        security,
+        body: ChooseWritableCampaignsSchema,
+        response: { 200: ResponseWritableCampaignsSchema, ...errorResponses(400, 401, 403, 404) },
+      },
+    },
+    async (request, reply) =>
+      sendHttpResponse(reply, await controllers.chooseWritableCampaignsController.handle(request)),
   );
 }

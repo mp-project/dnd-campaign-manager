@@ -47,6 +47,7 @@ const CAMPAIGN = {
   description: "Nebel über Grauhafen",
   status: "ACTIVE",
   archivedAt: null,
+  readOnly: null,
   rulesetId: "r1",
   role: "OWNER",
   effectivePermissions: ["campaignSettings.update", "campaigns.archive", "campaigns.purge"],
@@ -238,7 +239,7 @@ describe("campaign settings", () => {
     server.answers["GET /api/v1/ruleset"] = { status: 200, body: { data: [] } };
     const { wrapper } = await open(GeneralTab, `/k/${SEGMENT}/einstellungen/allgemein`, {
       ...CAMPAIGN,
-      archivedAt: "2026-11-28T10:00:00.000Z",
+      archivedAt: "2026-11-28T10:00:00.000Z", readOnly: "ARCHIVED",
     });
 
     expect(button("Allgemeines speichern")).toBeUndefined();
@@ -255,7 +256,7 @@ describe("campaign settings", () => {
         return () => h("div");
       },
     });
-    await open(Probe, "/dashboard", { ...CAMPAIGN, archivedAt: "2026-11-28T10:00:00.000Z" });
+    await open(Probe, "/dashboard", { ...CAMPAIGN, archivedAt: "2026-11-28T10:00:00.000Z", readOnly: "ARCHIVED" });
 
     expect(current?.campaign.value).toBeNull();
     expect(lastCampaignId.value).toBeNull();
@@ -264,7 +265,7 @@ describe("campaign settings", () => {
   it("brings an archived campaign back from the dashboard", async () => {
     server.answers["GET /api/v1/campaigns?archived=true&limit=100"] = {
       status: 200,
-      body: { data: [{ ...CAMPAIGN, archivedAt: "2026-11-28T10:00:00.000Z" }], pageInfo: { limit: 100, nextCursor: null } },
+      body: { data: [{ ...CAMPAIGN, archivedAt: "2026-11-28T10:00:00.000Z", readOnly: "ARCHIVED" }], pageInfo: { limit: 100, nextCursor: null } },
     };
     server.answers[`POST /api/v1/campaigns/${CAMPAIGN_ID}/restore`] = { status: 204 };
     const { wrapper } = await open(ArchivedCampaignsCard, "/dashboard");
@@ -278,7 +279,7 @@ describe("campaign settings", () => {
   it("offers the game master to delete an archived campaign for good", async () => {
     server.answers["GET /api/v1/campaigns?archived=true&limit=100"] = {
       status: 200,
-      body: { data: [{ ...CAMPAIGN, archivedAt: "2026-11-28T10:00:00.000Z" }], pageInfo: { limit: 100, nextCursor: null } },
+      body: { data: [{ ...CAMPAIGN, archivedAt: "2026-11-28T10:00:00.000Z", readOnly: "ARCHIVED" }], pageInfo: { limit: 100, nextCursor: null } },
     };
     await open(ArchivedCampaignsCard, "/dashboard");
 

@@ -66,6 +66,11 @@
       "statusLabel": "Game state",
       "addDescription": "No description yet.",
       "descriptionPlaceholder": "What is the campaign about? Setting, tone, what the group is in for."
+    },
+    "overPlan": {
+      "owner": "Your plan allows fewer active campaigns than you have, so this campaign is read-only: everything is kept, nothing can be changed.",
+      "choose": "Choose writable campaigns",
+      "member": "This campaign is read-only for now because the game master's plan allows fewer active campaigns. Everything is kept."
     }
   },
   "archived": {

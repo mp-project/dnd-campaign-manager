@@ -372,6 +372,13 @@
       "when": 1796466149223,
       "tag": "0052_subscriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796469530469,
+      "tag": "0053_kept_campaigns",
+      "breakpoints": true
     }
   ]
 }

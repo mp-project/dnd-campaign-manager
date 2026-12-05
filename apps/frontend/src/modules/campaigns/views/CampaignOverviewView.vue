@@ -5,7 +5,7 @@
  * rests) and the next session (empty until sessions exist). Campaigns have no picture yet, so
  * the banner is the navy band with the compass rose. The game master changes name and game state
  * in the value editor and the description in place (`RichTextField`), not in the player view and
- * not while archived.
+ * not while the campaign is read-only (archived, or over its owner's plan, which a note explains).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed } from "vue";
@@ -41,11 +41,13 @@ const { date, number } = useFormat();
 const { campaign } = useCurrentCampaign();
 const route = useRoute();
 const { can } = useCan();
-/** Only the game master invites, and not from the player view. */
-const canInvite = computed(() => route.meta.area === "campaign" && can("campaignInvitations.create"));
-/** The game master edits in the campaign area; archived campaigns stay read-only. */
+/** Only the game master invites, not from the player view and not while the campaign is read-only. */
+const canInvite = computed(
+  () => route.meta.area === "campaign" && can("campaignInvitations.create") && !campaign.value?.readOnly,
+);
+/** The game master edits in the campaign area; read-only campaigns (archived, over the plan) stay as they are. */
 const canEdit = computed(
-  () => route.meta.area === "campaign" && can("campaigns.update") && !!campaign.value && !campaign.value.archivedAt,
+  () => route.meta.area === "campaign" && can("campaigns.update") && !!campaign.value && !campaign.value.readOnly,
 );
 const queryClient = useQueryClient();
 
@@ -178,6 +180,26 @@ function initials(name: string): string {
         </div>
       </div>
     </section>
+    <!-- Over the owner's plan: the owner learns where to choose, everybody else why nothing changes. -->
+    <InfoNote
+      v-if="campaign.readOnly === 'PLAN_LIMIT'"
+      tone="warn"
+      class="mb-5"
+    >
+      <template v-if="campaign.isOwner">
+        {{ t("campaigns.overview.overPlan.owner") }}
+        <RouterLink
+          :to="{ name: 'account-subscription' }"
+          class="font-medium underline underline-offset-4"
+          data-track="campaign.overPlan.choose"
+        >
+          {{ t("campaigns.overview.overPlan.choose") }}
+        </RouterLink>
+      </template>
+      <template v-else>
+        {{ t("campaigns.overview.overPlan.member") }}
+      </template>
+    </InfoNote>
 
     <div class="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       <div class="flex flex-col gap-5">

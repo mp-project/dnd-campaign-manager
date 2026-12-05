@@ -56,6 +56,11 @@ const { t } = useAppI18n();
           v-if="campaign.status !== 'ACTIVE'"
           :status="campaign.status"
         />
+        <!-- Over the owner's plan (archived campaigns aren't on these cards). -->
+        <StatusBadge
+          v-if="campaign.readOnly === 'PLAN_LIMIT'"
+          status="READ_ONLY"
+        />
         <span
           v-if="campaign.memberCount !== undefined"
           class="num inline-flex items-center gap-1.5 text-[0.875rem] text-ink-2 md:hidden"

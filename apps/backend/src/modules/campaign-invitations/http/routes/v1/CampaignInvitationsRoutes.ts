@@ -127,7 +127,7 @@ export function registerCampaignInvitationsRoutes(
   app.delete(
     "/campaigns/:campaignId/invitations/:invitationId",
     {
-      config: { permission: { key: CAMPAIGN_INVITATION_PERMISSIONS.revoke } },
+      config: { permission: { key: CAMPAIGN_INVITATION_PERMISSIONS.revoke }, whileReadOnly: "revoking only ends an invitation" },
       schema: {
         tags,
         operationId: "revokeCampaignInvitation",

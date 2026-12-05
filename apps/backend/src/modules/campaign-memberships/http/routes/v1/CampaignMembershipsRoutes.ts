@@ -85,6 +85,7 @@ export function registerCampaignMembershipsRoutes(
     "/campaigns/:campaignId/members/:memberId",
     {
       config: {
+        whileReadOnly: "members may leave and be removed: it only ends access",
         permission: { key: CAMPAIGN_MEMBERSHIP_PERMISSIONS.revoke },
       },
       schema: {

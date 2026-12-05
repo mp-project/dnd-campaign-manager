@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 
+import { READS_ONLY } from "#core/campaign/campaignWrites";
 import { errorResponses } from "#core/http/errorResponses";
 import { sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseAssetUsagesSchema } from "#src/modules/asset-links/index";
@@ -195,7 +196,7 @@ export function registerFeatsRoutes(app: FastifyInstance, controllers: FeatsRout
   app.post(
     "/campaigns/:campaignId/feats/:featId/validate",
     {
-      config: { permission: { key: FEATS_PERMISSIONS.validate } },
+      config: { permission: { key: FEATS_PERMISSIONS.validate }, whileReadOnly: READS_ONLY },
       schema: {
         tags,
         operationId: "validateCampaignFeat",
@@ -313,7 +314,7 @@ export function registerFeatsRoutes(app: FastifyInstance, controllers: FeatsRout
   app.post(
     "/campaigns/:campaignId/catalog/feats/:featId/eligibility-check",
     {
-      config: { permission: campaignEligibility },
+      config: { permission: campaignEligibility, whileReadOnly: READS_ONLY },
       schema: {
         tags,
         operationId: "checkFeatEligibility",
@@ -329,7 +330,7 @@ export function registerFeatsRoutes(app: FastifyInstance, controllers: FeatsRout
   app.post(
     "/campaigns/:campaignId/catalog/feats/:featId/resolve",
     {
-      config: { permission: campaignEligibility },
+      config: { permission: campaignEligibility, whileReadOnly: READS_ONLY },
       schema: {
         tags,
         operationId: "resolveFeat",

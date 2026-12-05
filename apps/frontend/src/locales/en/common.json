@@ -88,6 +88,7 @@
     "DISCARDED": "Discarded",
     "DISCOVERED": "Discovered",
     "ARCHIVED": "Archived",
+    "READ_ONLY": "Read-only",
     "BLOCKED": "Blocked",
     "REJECTED": "Rejected",
     "FAILED": "Failed",

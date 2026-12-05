@@ -12,6 +12,7 @@ describe("campaigns permission definitions", () => {
       "campaigns.purge",
       "campaigns.advanceTime",
       "campaigns.correctTime",
+      "campaigns.chooseWritable",
     ]);
   });
 

@@ -11,6 +11,7 @@ import {
   users,
 } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
+import { givePlan } from "#test/helpers/plans";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
@@ -193,6 +194,8 @@ describe("species", () => {
         emailVerifiedAt: new Date(),
       })),
     );
+    // Owns more than one active campaign.
+    await givePlan(db, ID.gm, "PRO");
     await db.insert(campaigns).values(
       [
         { id: ID.campaign, ownerUserId: ID.gm, slug: "own", rulesetId: ID.ruleset },

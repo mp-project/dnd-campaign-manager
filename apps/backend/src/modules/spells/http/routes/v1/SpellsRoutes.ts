@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { ZodType } from "zod";
 
+import { READS_ONLY } from "#core/campaign/campaignWrites";
 import { errorResponses } from "#core/http/errorResponses";
 import { type IHttpResponse, sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseAssetUsagesSchema } from "#src/modules/asset-links/index";
@@ -102,6 +103,8 @@ const campaignUsages = { key: P.readUsages, hideAsNotFoundForPlayers: true };
 const campaignResolve = { key: P.resolve, hideAsNotFoundForPlayers: true };
 
 type RouteSpec = {
+  /** Runs while the campaign is read-only too (`#core/campaign/campaignWrites`). */
+  whileReadOnly?: string;
   method: "GET" | "POST" | "PATCH" | "DELETE";
   url: string;
   operationId: keyof SpellsRouteControllers;
@@ -207,6 +210,7 @@ function contentRoutes(input: {
     {
       method: "POST",
       url: `${item}/validate`,
+      whileReadOnly: READS_ONLY,
       operationId: id("validate"),
       permission: { key: P.validate },
       tag: input.tag,
@@ -327,6 +331,7 @@ const catalogRoutes: RouteSpec[] = [
   {
     method: "POST",
     url: `${catalogSpell}/resolve`,
+    whileReadOnly: READS_ONLY,
     operationId: "resolveSpell",
     permission: campaignResolve,
     tag: "Spells",
@@ -402,7 +407,7 @@ export function registerSpellsRoutes(app: FastifyInstance, controllers: SpellsRo
     app.route({
       method: route.method,
       url: route.url,
-      config: { permission: route.permission },
+      config: { permission: route.permission, ...(route.whileReadOnly ? { whileReadOnly: route.whileReadOnly } : {}) },
       schema: {
         tags: [route.tag],
         operationId: route.operationId,

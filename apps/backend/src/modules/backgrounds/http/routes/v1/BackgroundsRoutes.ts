@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 
+import { READS_ONLY } from "#core/campaign/campaignWrites";
 import { errorResponses } from "#core/http/errorResponses";
 import { sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseAssetUsagesSchema } from "#src/modules/asset-links/index";
@@ -192,7 +193,7 @@ export function registerBackgroundsRoutes(app: FastifyInstance, controllers: Bac
   app.post(
     "/campaigns/:campaignId/backgrounds/:backgroundId/validate",
     {
-      config: { permission: { key: BACKGROUNDS_PERMISSIONS.validate } },
+      config: { permission: { key: BACKGROUNDS_PERMISSIONS.validate }, whileReadOnly: READS_ONLY },
       schema: {
         tags,
         operationId: "validateCampaignBackground",
@@ -289,7 +290,7 @@ export function registerBackgroundsRoutes(app: FastifyInstance, controllers: Bac
   app.post(
     "/campaigns/:campaignId/catalog/backgrounds/:backgroundId/resolve",
     {
-      config: { permission: campaignResolve },
+      config: { permission: campaignResolve, whileReadOnly: READS_ONLY },
       schema: {
         tags,
         operationId: "resolveBackground",
@@ -305,7 +306,7 @@ export function registerBackgroundsRoutes(app: FastifyInstance, controllers: Bac
   app.post(
     "/campaigns/:campaignId/catalog/backgrounds/:backgroundId/feat-options",
     {
-      config: { permission: campaignResolve },
+      config: { permission: campaignResolve, whileReadOnly: READS_ONLY },
       schema: {
         tags,
         operationId: "getBackgroundFeatOptions",

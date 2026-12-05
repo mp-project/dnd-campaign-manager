@@ -7,7 +7,7 @@
     "change": "Abo ändern",
     "changeSoon": "Abos lassen sich bald hier wechseln.",
     "usage": "Verbrauch",
-    "usageHint": "Gezählt werden alle Kampagnen, die dir gehören, auch archivierte.",
+    "usageHint": "Speicher zählt alle Kampagnen, die dir gehören, auch archivierte. Aktive Kampagnen zählen ohne archivierte.",
     "perCampaign": "Speicher je Kampagne",
     "noCampaigns": "Du besitzt noch keine Kampagne.",
     "archived": "Archiviert",
@@ -16,7 +16,15 @@
     "entitlement": "Was",
     "yours": "Dein Abo",
     "loadFailed": "Dein Abo konnte nicht geladen werden.",
-    "billing": "Bezahlte Abos werden monatlich abgerechnet und sind jederzeit zum Ende des Monats kündbar."
+    "billing": "Bezahlte Abos werden monatlich abgerechnet und sind jederzeit zum Ende des Monats kündbar.",
+    "writable": {
+      "title": "Beschreibbare Kampagnen",
+      "intro": "Dein Abo erlaubt eine aktive Kampagne, du hast {count}. Wähle, welche beschreibbar bleibt. Die übrigen sind schreibgeschützt, bis du eine archivierst oder ein größeres Abo hast. Gelöscht wird nichts. | Dein Abo erlaubt {limit} aktive Kampagnen, du hast {count}. Wähle, welche beschreibbar bleiben. Die übrigen sind schreibgeschützt, bis du eine archivierst oder ein größeres Abo hast. Gelöscht wird nichts.",
+      "chosen": "{chosen} von {limit} gewählt",
+      "save": "Auswahl speichern",
+      "saved": "Deine Auswahl ist gespeichert.",
+      "none": "Wähle mindestens eine Kampagne."
+    }
   },
   "plans": {
     "FREE": "Free",
@@ -24,6 +32,7 @@
     "PRO": "Pro"
   },
   "entitlements": {
+    "activeCampaigns": "Aktive Kampagnen",
     "fileImage": "Bild je Datei",
     "fileDocument": "PDF je Datei",
     "fileAudio": "Audio je Datei",

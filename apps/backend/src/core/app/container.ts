@@ -29,6 +29,7 @@ import type { Redis } from "#core/redis/client";
 import { InProcessEventBus, type EventBus } from "#core/events/EventBus";
 import { createPushPortFromEnv, type PushPort } from "#core/push/index";
 import { createRealtimeBroker, type RealtimeBroker } from "#core/realtime/index";
+import type { CampaignWritesPort } from "#core/campaign/campaignWrites";
 import { createEntitlementsPort, type EntitlementsPort } from "#core/entitlements/index";
 import { createProcessMemory, type ProcessMemory } from "#core/app/processMemory";
 import type { FastifyBaseLogger } from "fastify";
@@ -76,6 +77,8 @@ export type AppPublicPorts = {
   pushPort?: PushPort;
   /** What each account's plan allows; the subscriptions module registers where plans come from. */
   entitlements?: EntitlementsPort;
+  /** Whether a campaign is read-only (archived, over its owner's plan); set by the campaigns module. */
+  campaignWrites?: CampaignWritesPort;
 };
 
 type DependencyRegistry = {

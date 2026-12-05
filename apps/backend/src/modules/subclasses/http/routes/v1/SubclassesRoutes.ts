@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 
+import { READS_ONLY } from "#core/campaign/campaignWrites";
 import { errorResponses } from "#core/http/errorResponses";
 import { sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseAssetUsagesSchema } from "#src/modules/asset-links/index";
@@ -186,7 +187,7 @@ export function registerSubclassesRoutes(
   app.post(
     "/campaigns/:campaignId/subclasses/:subclassId/validate",
     {
-      config: { permission: { key: SUBCLASSES_PERMISSIONS.validate } },
+      config: { permission: { key: SUBCLASSES_PERMISSIONS.validate }, whileReadOnly: READS_ONLY },
       schema: {
         tags,
         operationId: "validateCampaignSubclass",
@@ -282,7 +283,7 @@ export function registerSubclassesRoutes(
   app.post(
     "/campaigns/:campaignId/catalog/subclasses/:subclassId/selection-check",
     {
-      config: { permission: campaignRead },
+      config: { permission: campaignRead, whileReadOnly: READS_ONLY },
       schema: {
         tags,
         operationId: "checkCatalogSubclassSelection",

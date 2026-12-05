@@ -7,6 +7,7 @@ import type { EntitlementKey, Plan } from "./api";
  * catalog (`#core/entitlements`) fails the typecheck until it has a name here.
  */
 export const ENTITLEMENT_LABELS: Record<EntitlementKey, MessageKey> = {
+  "campaigns.active": "subscriptions.entitlements.activeCampaigns",
   "media.fileBytes.image": "subscriptions.entitlements.fileImage",
   "media.fileBytes.document": "subscriptions.entitlements.fileDocument",
   "media.fileBytes.audio": "subscriptions.entitlements.fileAudio",

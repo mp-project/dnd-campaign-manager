@@ -18,5 +18,10 @@
   "UPLOAD_STREAM_FAILED": "Die Datei konnte nicht vollständig hochgeladen werden. Bitte versuche es noch einmal.",
   "S3_CONFIGURATION_ERROR": "Der Dateispeicher ist gerade nicht erreichbar.",
   "NETWORK_ERROR": "Keine Verbindung zum Server.",
-  "UNKNOWN_ERROR": "Unbekannter Fehler."
+  "UNKNOWN_ERROR": "Unbekannter Fehler.",
+  "reasons": {
+    "campaignArchived": "Die Kampagne ist archiviert und kann nicht geändert werden.",
+    "campaignOverPlan": "Die Kampagne ist schreibgeschützt, weil das Abo ihrer Spielleitung weniger aktive Kampagnen erlaubt.",
+    "campaignLimit": "Das Abo erlaubt keine weitere aktive Kampagne. Archiviere zuerst eine andere Kampagne."
+  }
 }

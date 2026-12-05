@@ -36,6 +36,7 @@ export {
   campaignMemberRoleEnum,
   campaignMembershipStatusEnum,
   campaignStatusEnum,
+  keptCampaigns,
 } from "../../../modules/campaigns/domain/entities/CampaignsTable.js";
 
 export {

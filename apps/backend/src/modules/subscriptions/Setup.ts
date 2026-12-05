@@ -29,6 +29,7 @@ async function registerSubscriptionsModule(app: FastifyInstance, container: AppC
     new SubscriptionsRepository(),
     container.ports.cacheStore,
     container.ports.realtime,
+    container.ports.eventBus,
   );
 
   container.ports.entitlements.registerPlanSource({ findPlan: (accountId) => service.findPlan(accountId) });

@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import { campaignMemberships, campaigns, rulesets, users } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
+import { givePlan } from "#test/helpers/plans";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
@@ -63,6 +64,8 @@ describe("campaigns history", () => {
         emailVerifiedAt: new Date(),
       })),
     );
+    // Owns more than one active campaign.
+    await givePlan(db, ID.gm, "PRO");
     // Inserted directly, like rows that already existed before the history.
     await db.insert(campaigns).values({
       id: ID.campaign,

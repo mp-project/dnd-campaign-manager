@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import type { CacheStore } from "#core/cache/index";
 import type { AppDatabase } from "#core/db/pool";
 import { DEFAULT_PLAN, type Plan } from "#core/entitlements/index";
@@ -5,9 +7,11 @@ import { UnauthenticatedError } from "#core/error/http/index";
 import type { RequestContext } from "#core/http/requestContext";
 import { LOG_EVENTS } from "#core/log/catalog/index";
 import { logEvent } from "#core/log/events/index";
+import type { EventBus } from "#core/events/EventBus";
 import type { RealtimeBroker } from "#core/realtime/index";
 import type { SubscriptionRow } from "#src/modules/subscriptions/domain/entities/SubscriptionsTable";
 import type { SubscriptionsRepository } from "#src/modules/subscriptions/domain/repository/SubscriptionsRepository";
+import { PLAN_CHANGED_EVENT, type PlanChangedEvent } from "#src/modules/subscriptions/events/PlanChangedEvent";
 
 /** Short: a plan grants rights, and an invalidation that misses (Redis away) ends with the entry. */
 const PLAN_CACHE_TTL_SECONDS = 30;
@@ -25,6 +29,7 @@ export class SubscriptionsService {
     public readonly repository: SubscriptionsRepository,
     private readonly cache: CacheStore,
     private readonly realtime: RealtimeBroker,
+    private readonly eventBus: EventBus,
   ) {}
 
   requireUserId(context: RequestContext): string {
@@ -71,6 +76,16 @@ export class SubscriptionsService {
 
     await this.cache.invalidateTags(tagOf(userId));
     this.realtime.invalidate({ kind: "user", userId }, { resource: "account", campaignId: null });
+    // Live updates only (campaigns that became read-only or writable): best effort, no outbox.
+    const event: PlanChangedEvent = {
+      id: randomUUID(),
+      name: PLAN_CHANGED_EVENT,
+      occurredAt: new Date(),
+      campaignId: null,
+      actorId: null,
+      payload: { accountId: userId },
+    };
+    await this.eventBus.publish([event]);
     logEvent(LOG_EVENTS.subscription.changed, {
       id: userId,
       plan,

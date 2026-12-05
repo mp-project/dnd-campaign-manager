@@ -13,6 +13,12 @@ declare module "fastify" {
     public?: string;
     /** How the browser may keep a GET answer (`#core/http/httpCache`); default `revalidate`. */
     cache?: RouteCachePolicy;
+    /**
+     * Why a writing `:campaignId` route may run while the campaign is read-only (archived or over
+     * its owner's plan), e.g. "restores the campaign" or "reads only"; without it such a route is
+     * a 409 then (`#core/campaign/campaignWrites`).
+     */
+    whileReadOnly?: string;
   }
 
   interface FastifyRequest {

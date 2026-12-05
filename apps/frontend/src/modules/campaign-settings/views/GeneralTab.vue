@@ -48,6 +48,8 @@ const { can } = useCan();
 const rulesets = useQuery(rulesetsQuery);
 /** Archived campaigns are read-only until restored from the dashboard. */
 const archived = computed(() => !!campaign.value?.archivedAt);
+/** Archived or over the owner's plan: nothing to save; archiving and deleting stay possible. */
+const readOnly = computed(() => !!campaign.value?.readOnly);
 
 const valuesOf = (current: Campaign) => ({
   name: current.name,
@@ -250,7 +252,7 @@ const confirmPurge = ref(false);
               v-model="form.status"
               :options="statusOptions"
               :label="t('campaign-settings.general.status')"
-              :disabled="archived"
+              :disabled="readOnly"
             />
             <p class="meta">
               {{ statusHint }}
@@ -293,7 +295,7 @@ const confirmPurge = ref(false);
       </div>
 
       <FormFooter
-        v-if="!archived"
+        v-if="!readOnly"
         class="mt-0!"
         :save-label="t('campaign-settings.general.save')"
         :busy="busy"

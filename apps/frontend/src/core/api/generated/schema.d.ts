@@ -1117,6 +1117,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/writable-campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The own active campaigns in the order they stay writable over the plan's limit (chosen ones first, then the oldest). */
+        get: operations["listMyWritableCampaigns"];
+        /** @description Chooses which own active campaigns stay writable while owning more than the plan allows (400 `tooMany` beyond the limit, 404 for campaigns that aren't own and active). */
+        put: operations["chooseMyWritableCampaigns"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaignId}/members": {
         parameters: {
             query?: never;
@@ -5981,7 +5999,7 @@ export interface operations {
                         expiresAt: string | null;
                         entitlements: {
                             /** @enum {string} */
-                            key: "media.fileBytes.image" | "media.fileBytes.document" | "media.fileBytes.audio" | "media.fileBytes.video" | "media.fileBytes.text" | "media.campaignBytes" | "media.accountBytes" | "media.openUploads";
+                            key: "campaigns.active" | "media.fileBytes.image" | "media.fileBytes.document" | "media.fileBytes.audio" | "media.fileBytes.video" | "media.fileBytes.text" | "media.campaignBytes" | "media.accountBytes" | "media.openUploads";
                             /** @enum {string} */
                             unit: "bytes" | "count";
                             value: number;
@@ -5999,7 +6017,7 @@ export interface operations {
                             plan: "FREE" | "PLUS" | "PRO";
                             values: {
                                 /** @enum {string} */
-                                key: "media.fileBytes.image" | "media.fileBytes.document" | "media.fileBytes.audio" | "media.fileBytes.video" | "media.fileBytes.text" | "media.campaignBytes" | "media.accountBytes" | "media.openUploads";
+                                key: "campaigns.active" | "media.fileBytes.image" | "media.fileBytes.document" | "media.fileBytes.audio" | "media.fileBytes.video" | "media.fileBytes.text" | "media.campaignBytes" | "media.accountBytes" | "media.openUploads";
                                 value: number;
                             }[];
                         }[];
@@ -7461,6 +7479,8 @@ export interface operations {
                             /** @enum {string|null} */
                             role: "OWNER" | "EDITOR" | "PLAYER" | null;
                             effectivePermissions: string[];
+                            /** @enum {string|null} */
+                            readOnly: "ARCHIVED" | "PLAN_LIMIT" | null;
                             searchMatch: {
                                 /** @enum {string} */
                                 field: "name" | "member";
@@ -7573,6 +7593,8 @@ export interface operations {
                         /** @enum {string|null} */
                         role: "OWNER" | "EDITOR" | "PLAYER" | null;
                         effectivePermissions: string[];
+                        /** @enum {string|null} */
+                        readOnly: "ARCHIVED" | "PLAN_LIMIT" | null;
                     };
                 };
             };
@@ -7707,6 +7729,8 @@ export interface operations {
                         /** @enum {string|null} */
                         role: "OWNER" | "EDITOR" | "PLAYER" | null;
                         effectivePermissions: string[];
+                        /** @enum {string|null} */
+                        readOnly: "ARCHIVED" | "PLAN_LIMIT" | null;
                     };
                 };
             };
@@ -7906,6 +7930,8 @@ export interface operations {
                         /** @enum {string|null} */
                         role: "OWNER" | "EDITOR" | "PLAYER" | null;
                         effectivePermissions: string[];
+                        /** @enum {string|null} */
+                        readOnly: "ARCHIVED" | "PLAN_LIMIT" | null;
                         merged: string[];
                     };
                 };
@@ -8245,6 +8271,8 @@ export interface operations {
                         /** @enum {string|null} */
                         role: "OWNER" | "EDITOR" | "PLAYER" | null;
                         effectivePermissions: string[];
+                        /** @enum {string|null} */
+                        readOnly: "ARCHIVED" | "PLAN_LIMIT" | null;
                     };
                 };
             };
@@ -8403,6 +8431,8 @@ export interface operations {
                         /** @enum {string|null} */
                         role: "OWNER" | "EDITOR" | "PLAYER" | null;
                         effectivePermissions: string[];
+                        /** @enum {string|null} */
+                        readOnly: "ARCHIVED" | "PLAN_LIMIT" | null;
                     };
                 };
             };
@@ -8488,6 +8518,166 @@ export interface operations {
             };
             /** @description Default Response */
             412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    listMyWritableCampaigns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        limit: number;
+                        campaigns: {
+                            /** Format: uuid */
+                            campaignId: string;
+                            name: string;
+                            kept: boolean;
+                            readOnly: boolean;
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    chooseMyWritableCampaigns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    campaignIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        limit: number;
+                        campaigns: {
+                            /** Format: uuid */
+                            campaignId: string;
+                            name: string;
+                            kept: boolean;
+                            readOnly: boolean;
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12257,6 +12447,8 @@ export interface operations {
                             /** @enum {string|null} */
                             role: "OWNER" | "EDITOR" | "PLAYER" | null;
                             effectivePermissions: string[];
+                            /** @enum {string|null} */
+                            readOnly: "ARCHIVED" | "PLAN_LIMIT" | null;
                             searchMatch: {
                                 /** @enum {string} */
                                 field: "name" | "member";

@@ -145,7 +145,14 @@ describe("subscriptions over HTTP", () => {
 
     await service().setPlan({ userId: ID.gm, plan: "PLUS", expiresAt: until });
 
-    expect(sent).toEqual([{ audience: { kind: "user", userId: ID.gm }, message: { resource: "account", campaignId: null } }]);
+    // The account's pages, and every member of its active campaigns (read-only or not any more).
+    expect(sent).toEqual([
+      { audience: { kind: "user", userId: ID.gm }, message: { resource: "account", campaignId: null } },
+      {
+        audience: { kind: "campaignMembers", campaignId: ID.campaign },
+        message: { resource: "campaign", campaignId: ID.campaign, ids: [ID.campaign] },
+      },
+    ]);
     expect(await mine(GM)).toMatchObject({ plan: "PLUS", source: "MANUAL", expiresAt: until.toISOString() });
     expect((await appContainerOf(app).ports.entitlements.forAccount(ID.gm))["media.campaignBytes"]).toBe(15 * GIB);
 

@@ -32,6 +32,7 @@ async function registerHistoryModule(
     new HistoryRepository(),
     app.log,
     container.ports.eventBus,
+    () => container.ports.campaignWrites,
   );
 
   container.ports.history = service;

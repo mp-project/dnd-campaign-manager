@@ -33,6 +33,7 @@ const STATUS = {
   DISCARDED: { tone: "neutral", icon: "aktion-schliessen" },
   DISCOVERED: { tone: "neutral", icon: "ui-eye" },
   ARCHIVED: { tone: "neutral", icon: "ui-database" },
+  READ_ONLY: { tone: "warn", icon: "ui-lock" },
   // problems
   BLOCKED: { tone: "danger", icon: "aktion-gesperrt" },
   REJECTED: { tone: "danger", icon: "aktion-schliessen" },

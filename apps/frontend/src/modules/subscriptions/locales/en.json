@@ -7,7 +7,7 @@
     "change": "Change plan",
     "changeSoon": "You'll soon be able to change plans here.",
     "usage": "Usage",
-    "usageHint": "Every campaign you own counts, archived ones included.",
+    "usageHint": "Storage counts every campaign you own, archived ones included. Active campaigns don't count archived ones.",
     "perCampaign": "Storage per campaign",
     "noCampaigns": "You don't own a campaign yet.",
     "archived": "Archived",
@@ -16,7 +16,15 @@
     "entitlement": "What",
     "yours": "Your plan",
     "loadFailed": "Your plan couldn't be loaded.",
-    "billing": "Paid plans are billed monthly and can be cancelled at any time to the end of the month."
+    "billing": "Paid plans are billed monthly and can be cancelled at any time to the end of the month.",
+    "writable": {
+      "title": "Writable campaigns",
+      "intro": "Your plan allows one active campaign and you have {count}. Choose which stays writable. The others are read-only until you archive one or have a larger plan. Nothing is deleted. | Your plan allows {limit} active campaigns and you have {count}. Choose which stay writable. The others are read-only until you archive one or have a larger plan. Nothing is deleted.",
+      "chosen": "{chosen} of {limit} chosen",
+      "save": "Save choice",
+      "saved": "Your choice is saved.",
+      "none": "Choose at least one campaign."
+    }
   },
   "plans": {
     "FREE": "Free",
@@ -24,6 +32,7 @@
     "PRO": "Pro"
   },
   "entitlements": {
+    "activeCampaigns": "Active campaigns",
     "fileImage": "Image per file",
     "fileDocument": "PDF per file",
     "fileAudio": "Audio per file",

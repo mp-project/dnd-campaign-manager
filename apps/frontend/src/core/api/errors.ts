@@ -138,11 +138,32 @@ export function isVersionConflict(
 }
 
 /**
+ * Reasons (`details.reason` of a 409) any write may meet, whatever module it belongs to: the
+ * campaign is read-only (archived, or over its owner's plan), or the plan has no place for another
+ * active campaign.
+ */
+type GeneralReasonKey = "errors.reasons.campaignArchived" | "errors.reasons.campaignOverPlan" | "errors.reasons.campaignLimit";
+
+function generalReasonKey(error: ApiError): GeneralReasonKey | null {
+  if (error.status !== 409) return null;
+  const details = error.details as { reason?: unknown; readOnly?: unknown } | null;
+
+  if (details?.reason === "campaignLimit") return "errors.reasons.campaignLimit";
+  if (details?.reason === "campaignReadOnly") {
+    return details.readOnly === "ARCHIVED" ? "errors.reasons.campaignArchived" : "errors.reasons.campaignOverPlan";
+  }
+
+  return null;
+}
+
+/**
  * The message for an error, to pass to `t()`. The backend's own text (`message`) is for logs only.
  * i18n-dynamic: errors.*
  */
-export function errorMessageKey(error: unknown): `errors.${ApiErrorCode}` {
+export function errorMessageKey(error: unknown): `errors.${ApiErrorCode}` | GeneralReasonKey {
   if (!isApiError(error)) return "errors.UNKNOWN_ERROR";
+  const reason = generalReasonKey(error);
+  if (reason) return reason;
   // A code the frontend doesn't know still gets the general text of its status.
   return `errors.${error.code === "UNKNOWN_ERROR" ? codeOfStatus(error.status) : error.code}`;
 }

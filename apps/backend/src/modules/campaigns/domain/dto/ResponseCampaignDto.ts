@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { CAMPAIGN_READ_ONLY_REASONS } from "#core/campaign/campaignWrites";
 import { standardListResponseDto } from "#core/http/dto";
 import { createStandardListResponse } from "#core/http/listResponse";
 import { renderSafeMarkdown } from "#core/text/safeMarkdown";
@@ -17,6 +18,11 @@ export const ResponseCampaignSchema = CampaignBaseSchema.extend({
   role: z.enum(["OWNER", "EDITOR", "PLAYER"]).nullable(),
   /** Keys the viewer may use in this campaign, already limited to their role. */
   effectivePermissions: z.array(z.string().min(1)),
+  /**
+   * Why nothing in the campaign may change right now: archived, or beyond its owner's plan (the
+   * owner chooses which campaigns stay writable); null while writable.
+   */
+  readOnly: z.enum(CAMPAIGN_READ_ONLY_REASONS).nullable(),
 });
 
 /** Why a listed campaign fits the search (`search`): its name or a member; null without a search. */
@@ -45,7 +51,7 @@ export type ResponseCampaignListDto = z.infer<typeof ResponseCampaignListSchema>
 export type ResponseUpdateCampaignDto = z.infer<typeof ResponseUpdateCampaignSchema>;
 
 export function toCampaignResponse(aggregate: CampaignAggregate): ResponseCampaignDto {
-  const { campaign, isOwner, role, effectivePermissions } = aggregate;
+  const { campaign, isOwner, role, effectivePermissions, readOnly } = aggregate;
 
   return {
     id: campaign.id,
@@ -68,6 +74,7 @@ export function toCampaignResponse(aggregate: CampaignAggregate): ResponseCampai
     isOwner,
     role,
     effectivePermissions,
+    readOnly: readOnly !== undefined ? readOnly : campaign.archivedAt ? "ARCHIVED" : null,
   };
 }
 

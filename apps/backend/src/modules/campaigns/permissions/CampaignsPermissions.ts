@@ -12,6 +12,7 @@ export const CAMPAIGNS_PERMISSIONS = {
   purge: "campaigns.purge",
   advanceTime: "campaigns.advanceTime",
   correctTime: "campaigns.correctTime",
+  chooseWritable: "campaigns.chooseWritable",
 } as const;
 
 export const CAMPAIGNS_PERMISSION_KEYS = Object.values(CAMPAIGNS_PERMISSIONS);
@@ -24,6 +25,7 @@ export const CAMPAIGNS_USER_PERMISSION_KEYS = [
   CAMPAIGNS_PERMISSIONS.purge,
   CAMPAIGNS_PERMISSIONS.advanceTime,
   CAMPAIGNS_PERMISSIONS.correctTime,
+  CAMPAIGNS_PERMISSIONS.chooseWritable,
 ] as const;
 
 export const campaignsPermissionDefinitions: readonly PermissionDefinition[] = [
@@ -65,5 +67,9 @@ export const campaignsPermissionDefinitions: readonly PermissionDefinition[] = [
     campaignRoles: CAMPAIGN_OWNER_ROLE,
     campaignRoleDenial: "notFound",
     description: "Correct campaign time with explicit reason",
+  },
+  {
+    key: CAMPAIGNS_PERMISSIONS.chooseWritable,
+    description: "See and choose which own campaigns stay writable over the plan's limit",
   },
 ];

@@ -2,8 +2,9 @@
 /**
  * The own plan: which one and until when, how much of its limits is used (per account and per own
  * campaign, archived ones included) and every plan compared. All numbers come from the API (the
- * catalog lives in the backend); only the account itself gets here. Changing plans comes with
- * payments, so its button is a placeholder.
+ * catalog lives in the backend); only the account itself gets here. Over the plan's campaign limit
+ * the owner chooses which campaigns stay writable. Changing plans comes with payments, so its
+ * button is a placeholder.
  */
 import { useQuery } from "@tanstack/vue-query";
 import { computed } from "vue";
@@ -19,6 +20,7 @@ import { useFormat } from "@/core/i18n/format";
 import { useAppI18n } from "@/core/i18n";
 
 import type { Entitlement, EntitlementKey } from "../api";
+import WritableCampaignsCard from "../components/WritableCampaignsCard.vue";
 import { ENTITLEMENT_LABELS, PLAN_LABELS } from "../entitlements";
 import { mySubscriptionQuery } from "../queries";
 
@@ -103,6 +105,8 @@ const compareRows = computed(() =>
           </div>
         </div>
       </SectionCard>
+
+      <WritableCampaignsCard />
 
       <SectionCard
         :title="t('subscriptions.page.usage')"

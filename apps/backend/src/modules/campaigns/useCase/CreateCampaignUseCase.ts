@@ -10,14 +10,17 @@ import {
   toCampaignResponse,
 } from "#src/modules/campaigns/domain/dto/ResponseCampaignDto";
 import { CAMPAIGN_ACTIONS } from "#src/modules/campaigns/history/TrackedCampaign";
+import type { CampaignPlanLimits } from "#src/modules/campaigns/service/CampaignPlanLimits";
 import { CampaignsService } from "#src/modules/campaigns/service/CampaignsService";
 
-export class CreateCampaignUseCase extends MutationUseCase<CreateCampaignDto, ResponseCampaignDto> {
+/** Creates a campaign for the actor (administrators for another owner) within the owner's plan. */
+export class CreateCampaignUseCase extends MutationUseCase<CreateCampaignDto, ResponseCampaignDto, number> {
   protected readonly action = CAMPAIGN_ACTIONS.create;
 
   constructor(
     history: HistoryPort,
     private readonly campaignsService: CampaignsService,
+    private readonly planLimits: CampaignPlanLimits,
   ) {
     super(history);
   }
@@ -25,7 +28,7 @@ export class CreateCampaignUseCase extends MutationUseCase<CreateCampaignDto, Re
   protected override async prepare(
     context: RequestContext,
     input: CreateCampaignDto,
-  ): Promise<void> {
+  ): Promise<number> {
     const { usersDependencies, rulesetDependencies } = this.campaignsService;
     const actorId = await this.campaignsService.requireActorId(context);
     const ownerUserId = input.ownerUserId ?? actorId;
@@ -41,6 +44,9 @@ export class CreateCampaignUseCase extends MutationUseCase<CreateCampaignDto, Re
     }
 
     await rulesetDependencies.service.getById(context, input.rulesetId);
+
+    // The owner's plan, read before the transaction; the place is checked inside it.
+    return this.planLimits.activeLimitOf(ownerUserId);
   }
 
   /** Everything is checked in `prepare`, because it needs the users and ruleset modules. */
@@ -52,6 +58,7 @@ export class CreateCampaignUseCase extends MutationUseCase<CreateCampaignDto, Re
     scope: ActionScope,
     context: RequestContext,
     input: CreateCampaignDto,
+    activeLimit: number,
   ): Promise<ResponseCampaignDto> {
     const { trackedCampaign, trackedMembership } = this.campaignsService;
     const { ownerUserId: requestedOwnerUserId, ...campaignInput } = input;
@@ -62,6 +69,8 @@ export class CreateCampaignUseCase extends MutationUseCase<CreateCampaignDto, Re
     if (!slug) {
       throw new ConflictError("Campaign slug cannot be derived from name");
     }
+
+    await this.planLimits.assertPlaceFree(scope.tx, ownerUserId, activeLimit);
 
     const campaign = await this.campaignsService.withSlugConflict(() =>
       scope.create(trackedCampaign, {

@@ -22,6 +22,43 @@ const PUBLIC_API_ROUTES = [
   "POST /api/v1/webhooks/clerk",
 ];
 
+/**
+ * Writing campaign routes that run while the campaign is read-only (archived or over its owner's
+ * plan); every other writing `:campaignId` route is refused then. A new entry needs a reason in its
+ * route config (`config.whileReadOnly`) and a deliberate change here.
+ */
+const WHILE_READ_ONLY_ROUTES = [
+  "DELETE /api/v1/campaigns/:campaignId",
+  "DELETE /api/v1/campaigns/:campaignId/invitations/:invitationId",
+  "DELETE /api/v1/campaigns/:campaignId/media/uploads/:uploadId",
+  "DELETE /api/v1/campaigns/:campaignId/members/:memberId",
+  "DELETE /api/v1/campaigns/:campaignId/shares/:shareId",
+  "POST /api/v1/campaigns/:campaignId/assets/lookup",
+  "POST /api/v1/campaigns/:campaignId/backgrounds/:backgroundId/validate",
+  "POST /api/v1/campaigns/:campaignId/catalog/backgrounds/:backgroundId/feat-options",
+  "POST /api/v1/campaigns/:campaignId/catalog/backgrounds/:backgroundId/resolve",
+  "POST /api/v1/campaigns/:campaignId/catalog/feats/:featId/eligibility-check",
+  "POST /api/v1/campaigns/:campaignId/catalog/feats/:featId/resolve",
+  "POST /api/v1/campaigns/:campaignId/catalog/features/:featureId/resolve",
+  "POST /api/v1/campaigns/:campaignId/catalog/items/:itemId/resolve",
+  "POST /api/v1/campaigns/:campaignId/catalog/species/:speciesId/resolve",
+  "POST /api/v1/campaigns/:campaignId/catalog/spells/:spellId/resolve",
+  "POST /api/v1/campaigns/:campaignId/catalog/subclasses/:subclassId/selection-check",
+  "POST /api/v1/campaigns/:campaignId/classes/:classId/validate",
+  "POST /api/v1/campaigns/:campaignId/feats/:featId/validate",
+  "POST /api/v1/campaigns/:campaignId/features/:featureId/validate",
+  "POST /api/v1/campaigns/:campaignId/item-instances/:instanceId/resolve",
+  "POST /api/v1/campaigns/:campaignId/items/:itemId/validate",
+  "POST /api/v1/campaigns/:campaignId/media/links",
+  "POST /api/v1/campaigns/:campaignId/purge",
+  "POST /api/v1/campaigns/:campaignId/restore",
+  "POST /api/v1/campaigns/:campaignId/species/:speciesId/validate",
+  "POST /api/v1/campaigns/:campaignId/species/:speciesId/variants/:variantId/validate",
+  "POST /api/v1/campaigns/:campaignId/spell-lists/:spellListId/validate",
+  "POST /api/v1/campaigns/:campaignId/spells/:spellId/validate",
+  "POST /api/v1/campaigns/:campaignId/subclasses/:subclassId/validate",
+];
+
 function route(config: Record<string, unknown>): RouteOptions {
   return {
     method: "GET",
@@ -68,6 +105,30 @@ describe("route access declarations", () => {
     await app.close();
 
     expect(Array.from(publicRoutes).sort()).toEqual([...PUBLIC_API_ROUTES].sort());
+  });
+
+  it("lets only the listed writing campaign routes run while the campaign is read-only", async () => {
+    const { app } = buildTestApp();
+    const allowed = new Set<string>();
+
+    app.addHook("onRoute", (options) => {
+      const methods = Array.isArray(options.method) ? options.method : [options.method];
+      const config = options.config as { whileReadOnly?: string } | undefined;
+
+      // Shared route specs also mark the global variant, which has no campaign to be read-only.
+      if (config?.whileReadOnly !== undefined && options.url.includes(":campaignId")) {
+        expect(config.whileReadOnly.trim()).not.toBe("");
+
+        for (const method of methods) {
+          allowed.add(`${method} ${options.url}`);
+        }
+      }
+    });
+
+    await app.ready();
+    await app.close();
+
+    expect(Array.from(allowed).sort()).toEqual([...WHILE_READ_ONLY_ROUTES].sort());
   });
 });
 

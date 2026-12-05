@@ -60,6 +60,7 @@ function campaign(id: string, name: string, role: Campaign["role"]): Campaign {
     isOwner: role === "OWNER",
     role,
     effectivePermissions: [],
+    readOnly: null,
   };
 }
 

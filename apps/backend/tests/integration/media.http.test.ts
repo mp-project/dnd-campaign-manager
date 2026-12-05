@@ -13,12 +13,10 @@ import {
   entityChangeEvents,
   mediaFiles,
   mediaUploads,
-  subscriptions,
   mediaVariants,
   rulesets,
   users,
 } from "#core/db/schema";
-import type { Plan } from "#core/entitlements/index";
 import { InMemoryStorage } from "#core/storage/index";
 import { type MalwareScanner, type ScanResult, ScannerUnavailableError } from "#core/scanner/index";
 import { MediaRepository } from "#src/modules/media/domain/repository/MediaRepository";
@@ -31,6 +29,7 @@ import { defaultAppModules } from "#src/modules/index";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { captureLogs } from "#test/helpers/logCapture";
 import { sendMediaUpload } from "#test/helpers/mediaUpload";
+import { givePlan } from "#test/helpers/plans";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
@@ -502,8 +501,6 @@ describe("media", () => {
     const MIB = 1024 * 1024;
     const GIB = 1024 * MIB;
     const image = (sizeBytes: number) => ({ originalName: "map.png", mimeType: "image/png", sizeBytes });
-    const givePlan = (userId: string, plan: Plan) =>
-      db.insert(subscriptions).values({ userId, plan, source: "MANUAL", expiresAt: null });
     const storeFile = (campaignId: string, sizeBytes: number) =>
       db.insert(mediaFiles).values({
         campaignId,
@@ -640,7 +637,7 @@ describe("media", () => {
     });
 
     it("takes the limits of the owner's plan, whoever uploads", async () => {
-      await givePlan(ID.gm, "PLUS");
+      await givePlan(db, ID.gm, "PLUS");
 
       expect((await announce(image(100 * MIB), EDITOR)).statusCode).toBe(201);
       expect((await announce(image(100 * MIB + 1), EDITOR)).statusCode).toBe(413);
@@ -670,7 +667,7 @@ describe("media", () => {
     });
 
     it("counts open uploads by the uploader's own plan", async () => {
-      await givePlan(ID.editor, "PRO");
+      await givePlan(db, ID.editor, "PRO");
 
       for (let index = 0; index < 10; index += 1) {
         expect((await announce(image(MIB), EDITOR)).statusCode).toBe(201);

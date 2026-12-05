@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z, type ZodType } from "zod";
 
+import { READS_ONLY } from "#core/campaign/campaignWrites";
 import { errorResponses } from "#core/http/errorResponses";
 import { type IHttpResponse, sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseAssetUsagesSchema } from "#src/modules/asset-links/index";
@@ -105,6 +106,8 @@ const IP = ITEM_INSTANCES_PERMISSIONS;
 const hidden = (key: string) => ({ key, hideAsNotFoundForPlayers: true });
 
 type RouteSpec = {
+  /** Runs while the campaign is read-only too (`#core/campaign/campaignWrites`). */
+  whileReadOnly?: string;
   method: "GET" | "POST" | "PATCH" | "DELETE";
   url: string;
   operationId: keyof ItemsRouteControllers;
@@ -196,6 +199,7 @@ function definitionRoutes(campaign: boolean): RouteSpec[] {
     {
       method: "POST",
       url: `${item}/validate`,
+      whileReadOnly: READS_ONLY,
       operationId: id("validate"),
       permission: { key: P.validate },
       tag: "Items",
@@ -280,6 +284,7 @@ const catalogRoutes: RouteSpec[] = [
   {
     method: "POST",
     url: `${catalogItem}/resolve`,
+    whileReadOnly: READS_ONLY,
     operationId: "resolveItem",
     permission: hidden(P.resolve),
     tag: "Items",
@@ -392,6 +397,7 @@ const instanceRoutes: RouteSpec[] = [
   {
     method: "POST",
     url: `${instance}/resolve`,
+    whileReadOnly: READS_ONLY,
     operationId: "resolveItemInstance",
     permission: hidden(IP.read),
     tag: "Item instances",
@@ -419,7 +425,7 @@ export function registerItemsRoutes(app: FastifyInstance, controllers: ItemsRout
     app.route({
       method: route.method,
       url: route.url,
-      config: { permission: route.permission },
+      config: { permission: route.permission, ...(route.whileReadOnly ? { whileReadOnly: route.whileReadOnly } : {}) },
       schema: {
         tags: [route.tag],
         operationId: route.operationId,

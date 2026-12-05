@@ -18,5 +18,10 @@
   "UPLOAD_STREAM_FAILED": "The file could not be uploaded completely. Please try again.",
   "S3_CONFIGURATION_ERROR": "The file storage can't be reached right now.",
   "NETWORK_ERROR": "No connection to the server.",
-  "UNKNOWN_ERROR": "Unknown error."
+  "UNKNOWN_ERROR": "Unknown error.",
+  "reasons": {
+    "campaignArchived": "The campaign is archived and can't be changed.",
+    "campaignOverPlan": "The campaign is read-only because its game master's plan allows fewer active campaigns.",
+    "campaignLimit": "The plan allows no further active campaign. Archive another campaign first."
+  }
 }

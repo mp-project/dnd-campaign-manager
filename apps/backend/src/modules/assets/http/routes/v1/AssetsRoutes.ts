@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 
+import { READS_ONLY } from "#core/campaign/campaignWrites";
 import { sendHttpResponse } from "#core/http/httpResponse";
 import { LookupAssetsSchema, ResponseLookupAssetsSchema } from "#src/modules/assets/domain/dto/LookupAssetsDto";
 import type { LookupCampaignAssetsController } from "#src/modules/assets/http/controller/LookupCampaignAssetsController";
@@ -91,7 +92,7 @@ export function registerAssetsRoutes(
   app.post(
     "/campaigns/:campaignId/assets/lookup",
     {
-      config: { permission: { key: ASSETS_PERMISSIONS.read } },
+      config: { permission: { key: ASSETS_PERMISSIONS.read }, whileReadOnly: READS_ONLY },
       schema: {
         tags: ["Assets"],
         operationId: "lookupCampaignAssets",

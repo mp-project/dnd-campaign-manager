@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
+import { READS_ONLY } from "#core/campaign/campaignWrites";
 import { errorResponseDto } from "#core/http/dto";
 import { errorResponses } from "#core/http/errorResponses";
 import { sendHttpResponse } from "#core/http/httpResponse";
@@ -185,7 +186,7 @@ export function registerMediaRoutes(
   app.delete(
     "/campaigns/:campaignId/media/uploads/:uploadId",
     {
-      config: { permission: { key: MEDIA_PERMISSIONS.upload } },
+      config: { permission: { key: MEDIA_PERMISSIONS.upload }, whileReadOnly: "aborting frees an open upload" },
       schema: {
         tags,
         operationId: "abortMediaUpload",
@@ -263,6 +264,7 @@ export function registerMediaRoutes(
     "/campaigns/:campaignId/media/links",
     {
       config: {
+        whileReadOnly: READS_ONLY,
         permission: { key: MEDIA_PERMISSIONS.read, hideAsNotFoundForPlayers: true },
         // Only reads, for a whole gallery at once.
         rateLimit: MEDIA_READ_ROUTE_RATE_LIMIT,

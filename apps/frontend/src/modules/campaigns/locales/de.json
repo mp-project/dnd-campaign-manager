@@ -66,6 +66,11 @@
       "statusLabel": "Spielstand",
       "addDescription": "Noch keine Beschreibung.",
       "descriptionPlaceholder": "Worum geht es in der Kampagne? Schauplatz, Ton, worauf sich die Gruppe einlässt."
+    },
+    "overPlan": {
+      "owner": "Dein Abo erlaubt weniger aktive Kampagnen, als du hast. Diese Kampagne ist deshalb schreibgeschützt: Alles bleibt erhalten, ändern lässt sich nichts.",
+      "choose": "Beschreibbare Kampagnen wählen",
+      "member": "Diese Kampagne ist gerade schreibgeschützt, weil das Abo der Spielleitung weniger aktive Kampagnen erlaubt. Alles bleibt erhalten."
     }
   },
   "archived": {

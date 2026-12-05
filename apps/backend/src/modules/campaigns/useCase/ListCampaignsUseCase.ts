@@ -6,10 +6,14 @@ import {
   type ResponseCampaignListDto,
   toCampaignListResponse,
 } from "#src/modules/campaigns/domain/dto/ResponseCampaignDto";
+import type { CampaignPlanLimits } from "#src/modules/campaigns/service/CampaignPlanLimits";
 import { CampaignsService } from "#src/modules/campaigns/service/CampaignsService";
 
 export class ListCampaignsUseCase {
-  constructor(private readonly campaignsService: CampaignsService) {}
+  constructor(
+    private readonly campaignsService: CampaignsService,
+    private readonly planLimits: CampaignPlanLimits,
+  ) {}
 
   async execute(
     context: RequestContext,
@@ -34,8 +38,13 @@ export class ListCampaignsUseCase {
       ? await repository.findSearchMatches(db, items.map((item) => item.campaign.id), filter.search)
       : undefined;
 
+    const readOnly = await this.planLimits.readOnlyStates(items.map((item) => item.campaign));
+
     return toCampaignListResponse(
-      items.map((item) => this.campaignsService.attachEffectivePermissions(context, item)),
+      items.map((item) => ({
+        ...this.campaignsService.attachEffectivePermissions(context, item),
+        readOnly: readOnly.get(item.campaign.id) ?? null,
+      })),
       filter.limit,
       total,
       matches,

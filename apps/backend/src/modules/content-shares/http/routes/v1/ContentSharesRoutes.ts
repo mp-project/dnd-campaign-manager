@@ -157,6 +157,7 @@ export function registerContentSharesRoutes(
     "/campaigns/:campaignId/shares/:shareId",
     {
       config: {
+        whileReadOnly: "revoking only ends what players see",
         permission: { key: CONTENT_SHARES_PERMISSIONS.revoke },
       },
       schema: {

@@ -43,6 +43,12 @@ import { DeleteCampaignController } from "#src/modules/campaigns/http/controller
 import { RestoreCampaignController } from "#src/modules/campaigns/http/controller/RestoreCampaignController";
 import { AdvanceCampaignTimeController } from "#src/modules/campaigns/http/controller/AdvanceCampaignTimeController";
 import { CorrectCampaignTimeController } from "#src/modules/campaigns/http/controller/CorrectCampaignTimeController";
+import { ListWritableCampaignsController } from "#src/modules/campaigns/http/controller/ListWritableCampaignsController";
+import { ChooseWritableCampaignsController } from "#src/modules/campaigns/http/controller/ChooseWritableCampaignsController";
+import { ListWritableCampaignsUseCase } from "#src/modules/campaigns/useCase/ListWritableCampaignsUseCase";
+import { ChooseWritableCampaignsUseCase } from "#src/modules/campaigns/useCase/ChooseWritableCampaignsUseCase";
+import { CampaignPlanLimits } from "#src/modules/campaigns/service/CampaignPlanLimits";
+import { PublishPlanChangesHandler } from "#src/modules/campaigns/events/PublishPlanChangesHandler";
 
 export const CAMPAIGNS_MODULE_DEPENDENCIES = "campaigns.module.dependencies";
 
@@ -77,10 +83,22 @@ async function registerCampaignsModule(
     container.ports.permissionService,
   );
 
+  const planLimits = new CampaignPlanLimits(
+    container.db,
+    container.transactionManager,
+    repository,
+    container.ports.entitlements,
+    container.ports.realtime,
+  );
+  planLimits.registerUsage();
+  // Every writing request on a campaign route asks it (`#core/http/authorization`).
+  container.ports.campaignWrites = planLimits;
+
   history.register(service.trackedCampaign);
   history.register(service.trackedMembership);
   container.ports.eventBus.register(new PublishCampaignChangesHandler(container.ports.realtime));
   container.ports.eventBus.register(new PublishCampaignDeletedHandler(container.ports.realtime));
+  container.ports.eventBus.register(new PublishPlanChangesHandler(planLimits));
 
   const notifications = container.dependencies.require<NotificationsModuleDependencies>(
     NOTIFICATIONS_MODULE_DEPENDENCIES,
@@ -115,18 +133,18 @@ async function registerCampaignsModule(
 
   app.register(async (campaignsApp) => {
     registerCampaignsRoutes(campaignsApp, {
-      listCampaignsController: new ListCampaignsController(new ListCampaignsUseCase(service)),
+      listCampaignsController: new ListCampaignsController(new ListCampaignsUseCase(service, planLimits)),
       getCampaignByIdController: new GetCampaignByIdController(
-        new GetCampaignByIdUseCase(service),
+        new GetCampaignByIdUseCase(service, planLimits),
       ),
       createCampaignController: new CreateCampaignController(
-        new CreateCampaignUseCase(history, service),
+        new CreateCampaignUseCase(history, service, planLimits),
       ),
       updateCampaignController: new UpdateCampaignController(
         new UpdateCampaignUseCase(history, service),
       ),
       restoreCampaignController: new RestoreCampaignController(
-        new RestoreCampaignUseCase(history, service),
+        new RestoreCampaignUseCase(history, service, planLimits),
       ),
       deleteCampaignController: new DeleteCampaignController(
         new DeleteCampaignUseCase(history, service),
@@ -139,6 +157,12 @@ async function registerCampaignsModule(
       ),
       correctCampaignTimeController: new CorrectCampaignTimeController(
         new CorrectCampaignTimeUseCase(history, service),
+      ),
+      listWritableCampaignsController: new ListWritableCampaignsController(
+        new ListWritableCampaignsUseCase(service, planLimits),
+      ),
+      chooseWritableCampaignsController: new ChooseWritableCampaignsController(
+        new ChooseWritableCampaignsUseCase(service, planLimits),
       ),
     });
   });

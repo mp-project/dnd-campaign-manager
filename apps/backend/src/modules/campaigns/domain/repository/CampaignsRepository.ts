@@ -1,11 +1,13 @@
 import { and, asc, eq, inArray, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm";
 
+import type { CampaignReadOnly } from "#core/campaign/campaignWrites";
 import type { AppDatabase } from "#core/db/pool";
 import { escapeLike } from "#core/db/escapeLike";
 import type { CampaignRole } from "#core/http/requestContext";
 import {
   campaigns,
   campaignMemberships,
+  keptCampaigns,
 } from "#src/modules/campaigns/domain/entities/CampaignsTable";
 import type { RequestCampaignDto } from "#src/modules/campaigns/domain/dto/RequestCampaignDto";
 import { users } from "#src/modules/users/domain/entities/UsersTable";
@@ -38,6 +40,8 @@ export type CampaignAggregate = {
   effectivePermissions: string[];
   /** Active members with an active account, the game master included; only lists count them. */
   memberCount?: number;
+  /** Why nothing may change; set where it was looked up (reads), else derived from `archivedAt`. */
+  readOnly?: CampaignReadOnly | null;
 };
 
 export class CampaignsRepository {
@@ -402,5 +406,66 @@ export class CampaignsRepository {
         });
     }
     return matches;
+  }
+
+  /**
+   * Active (not archived) campaigns of an owner in the order they stay writable over the plan:
+   * those the owner chose to keep first, then the oldest.
+   */
+  async listActiveOwnedRanked(
+    db: AppDatabase,
+    ownerUserIds: readonly string[],
+  ): Promise<Array<{ id: string; ownerUserId: string; name: string; kept: boolean }>> {
+    if (ownerUserIds.length === 0) {
+      return [];
+    }
+
+    return db
+      .select({
+        id: campaigns.id,
+        ownerUserId: campaigns.ownerUserId,
+        name: campaigns.name,
+        kept: sql<boolean>`${keptCampaigns.campaignId} is not null`,
+      })
+      .from(campaigns)
+      .leftJoin(
+        keptCampaigns,
+        and(eq(keptCampaigns.campaignId, campaigns.id), eq(keptCampaigns.ownerUserId, campaigns.ownerUserId)),
+      )
+      .where(
+        and(
+          inArray(campaigns.ownerUserId, [...ownerUserIds]),
+          isNull(campaigns.deletedAt),
+          isNull(campaigns.archivedAt),
+        ),
+      )
+      .orderBy(sql`${keptCampaigns.campaignId} is null`, asc(campaigns.createdAt), asc(campaigns.id));
+  }
+
+  async countActiveOwned(db: AppDatabase, ownerUserId: string): Promise<number> {
+    const [row] = await db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(campaigns)
+      .where(
+        and(eq(campaigns.ownerUserId, ownerUserId), isNull(campaigns.deletedAt), isNull(campaigns.archivedAt)),
+      );
+
+    return row?.total ?? 0;
+  }
+
+  /** Replaces the owner's choice of campaigns that stay writable. */
+  async updateKeptCampaigns(db: AppDatabase, ownerUserId: string, campaignIds: readonly string[]): Promise<void> {
+    // A campaign handed over may still carry the former owner's choice.
+    await db
+      .delete(keptCampaigns)
+      .where(
+        campaignIds.length > 0
+          ? or(eq(keptCampaigns.ownerUserId, ownerUserId), inArray(keptCampaigns.campaignId, [...campaignIds]))
+          : eq(keptCampaigns.ownerUserId, ownerUserId),
+      );
+
+    if (campaignIds.length > 0) {
+      await db.insert(keptCampaigns).values(campaignIds.map((campaignId) => ({ campaignId, ownerUserId })));
+    }
   }
 }

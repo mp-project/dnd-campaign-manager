@@ -88,6 +88,7 @@
     "DISCARDED": "Verworfen",
     "DISCOVERED": "Entdeckt",
     "ARCHIVED": "Archiviert",
+    "READ_ONLY": "Schreibgeschützt",
     "BLOCKED": "Gesperrt",
     "REJECTED": "Abgelehnt",
     "FAILED": "Gescheitert",

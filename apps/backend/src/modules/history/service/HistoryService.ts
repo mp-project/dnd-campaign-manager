@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { assertCampaignWritable, type CampaignWritesPort } from "#core/campaign/campaignWrites";
 import type { FastifyBaseLogger } from "fastify";
 
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
@@ -61,6 +62,8 @@ export class HistoryService implements HistoryPort {
     public readonly repository: HistoryRepository,
     private readonly logger: FastifyBaseLogger,
     private readonly eventBus: EventBus,
+    /** Read-only campaigns (archived, over the owner's plan); set later by the campaigns module. */
+    private readonly campaignWrites: () => CampaignWritesPort | undefined = () => undefined,
   ) {}
 
   register<T extends TrackedTable>(entity: TrackedEntity<T>): void {
@@ -232,6 +235,52 @@ export class HistoryService implements HistoryPort {
     return { entity, row };
   }
 
+  /**
+   * Undo and restore change content like any write, so a read-only campaign refuses them (409);
+   * asked before the transaction, because the owner's plan comes from another connection. Rows
+   * the user can't read are a 404 first, so the answer tells strangers nothing.
+   */
+  private async assertCampaignsWritable(
+    context: RequestContext,
+    events: ReadonlyArray<Pick<ChangeEventRow, "entityType" | "entityId">>,
+  ): Promise<void> {
+    if (!this.campaignWrites()) {
+      return;
+    }
+
+    const rows = [];
+
+    for (const event of events) {
+      rows.push(await this.loadReadable(context, event.entityType, event.entityId));
+    }
+
+    await this.assertWritableRows(rows);
+  }
+
+  private async assertWritableRows(rows: ReadonlyArray<{ entity: TrackedEntity; row: TrackedRow }>): Promise<void> {
+    const port = this.campaignWrites();
+
+    if (!port) {
+      return;
+    }
+
+    for (const { entity, row } of rows) {
+      const campaignId = entity.campaignId?.(row) ?? null;
+
+      if (!campaignId) {
+        continue;
+      }
+
+      // The campaign row itself of an archived campaign: undoing its archiving brings it back,
+      // which needs a place in the owner's plan (its own rules refuse every other change).
+      if (row.id === campaignId && (await port.readOnlyOf(campaignId)) === "ARCHIVED") {
+        await port.assertPlaceToRestore(campaignId);
+      } else {
+        await assertCampaignWritable(port, campaignId);
+      }
+    }
+  }
+
   private async canRead(
     context: RequestContext,
     entity: TrackedEntity,
@@ -392,6 +441,8 @@ export class HistoryService implements HistoryPort {
       throw new NotFoundError(NOT_FOUND_MESSAGE);
     }
 
+    await this.assertCampaignsWritable(context, [event]);
+
     return this.runRevert(context, options.reason ?? null, async (scope) => {
       await this.revertOneEvent(context, scope, entity, event, options.fields);
     });
@@ -408,6 +459,8 @@ export class HistoryService implements HistoryPort {
     if (events.length === 0) {
       throw new NotFoundError(NOT_FOUND_MESSAGE);
     }
+
+    await this.assertCampaignsWritable(context, events);
 
     return this.runRevert(context, options.reason ?? null, async (scope) => {
       // Sorted by the query, so parallel actions lock rows in the same order.
@@ -572,7 +625,9 @@ export class HistoryService implements HistoryPort {
     context: RequestContext,
     params: GetEntityVersionParams & { reason?: string | null },
   ): Promise<{ actionId: string }> {
-    const { entity } = await this.loadReadable(context, params.entityType, params.entityId);
+    const { entity, row } = await this.loadReadable(context, params.entityType, params.entityId);
+
+    await this.assertWritableRows([{ entity, row }]);
 
     const { result, ...outcome } = await withOldValueConflicts(() =>
       this.transactionManager.inTransaction((tx) =>

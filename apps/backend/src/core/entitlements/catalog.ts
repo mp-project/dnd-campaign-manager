@@ -28,6 +28,11 @@ type EntitlementDefinition = {
 const LARGEST_SCANNED_FILE = 100 * MIB;
 
 export const ENTITLEMENTS = {
+  /**
+   * Campaigns the account owns that aren't archived. Restoring one needs a free place; after a
+   * downgrade the surplus ones are read-only (the owner picks which stay writable).
+   */
+  "campaigns.active": { unit: "count", values: { FREE: 1, PLUS: 3, PRO: 6 } },
   /** Largest single file per media category. */
   "media.fileBytes.image": { unit: "bytes", values: { FREE: 50 * MIB, PLUS: 100 * MIB, PRO: 100 * MIB } },
   "media.fileBytes.document": { unit: "bytes", values: { FREE: 50 * MIB, PLUS: 100 * MIB, PRO: 100 * MIB } },

@@ -205,6 +205,8 @@ describe("versioned form", () => {
     let finish!: (value: Form) => void;
     const sending = editing.submit(() => new Promise<Form>((resolve) => (finish = resolve)), { reload: async () => undefined });
     expect(editing.busy.value).toBe(true);
+    // The request goes out once saves before it are through (none here).
+    await vi.waitFor(() => expect(finish).toBeTypeOf("function"));
     finish({ name: "Rovan", text: "Hauptmann", tags: ["npc"] });
     await sending;
     stored.value = { name: "Rovan", text: "Hauptmann", tags: ["npc"] };

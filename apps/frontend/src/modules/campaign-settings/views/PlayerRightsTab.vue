@@ -1,22 +1,29 @@
 <script setup lang="ts">
 /**
  * The game master decides what players may do beyond reading. Each right is a switch that saves at
- * once; only rights something checks are shown (today sharing notes). A failed save puts the switch
- * back and names the error.
+ * once and tells at the switch how it went; only rights something checks are shown (today sharing
+ * notes). A switch that didn't go through keeps its position and brings a save button that sends it
+ * again.
  */
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
-import { computed, ref } from "vue";
+import { computed } from "vue";
 
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import FormSkeleton from "@/components/page/FormSkeleton.vue";
+import FieldSaveState from "@/components/base/FieldSaveState.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
+import UnsavedChangesDialog from "@/components/content/UnsavedChangesDialog.vue";
+import FormFooter from "@/components/page/FormFooter.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import SectionCard from "@/components/page/SectionCard.vue";
-import { errorMessageKey, isVersionConflict } from "@/core/api/errors";
+import VersionConflictNote from "@/components/page/VersionConflictNote.vue";
+import { errorMessageKey } from "@/core/api/errors";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import type { MessageKey } from "@/core/i18n/keys";
+import { useLeaveGuard } from "@/core/ui/leaveGuard";
+import { useVersionedForm } from "@/core/ui/versionedForm";
 
 import { type PlayerRights, updatePlayerRights } from "../api";
 import { settingsQuery } from "../queries";
@@ -37,30 +44,48 @@ const { campaign, campaignId } = useCurrentCampaign();
 const archived = computed(() => !!campaign.value?.archivedAt);
 const settings = useCampaignQuery(campaignId, settingsQuery);
 
-const busy = ref<Right | null>(null);
-const failure = ref("");
-const saved = ref(false);
-
 const updateMutation = useMutation({
   mutationFn: (args: Parameters<typeof updatePlayerRights>) => updatePlayerRights(...args),
 });
 
-async function change(right: Right, value: boolean): Promise<void> {
+/** Sends the given rights against the version the settings have now. */
+async function store(rights: Partial<PlayerRights>): Promise<void> {
   const loaded = settings.data.value;
-  if (!loaded || !campaignId.value || busy.value) return;
-  busy.value = right;
-  failure.value = "";
-  saved.value = false;
-  try {
-    const updated = await updateMutation.mutateAsync([campaignId.value, { [right]: value, expectedVersion: loaded.version }]);
-    queryClient.setQueryData(settingsQuery(campaignId.value).queryKey, updated);
-    saved.value = true;
-  } catch (error) {
-    failure.value = t(errorMessageKey(error));
-    if (isVersionConflict(error)) await queryClient.invalidateQueries({ queryKey: settingsQuery(campaignId.value).queryKey });
-  } finally {
-    busy.value = null;
-  }
+  const id = campaignId.value;
+  if (!loaded || !id || Object.keys(rights).length === 0) return;
+  const updated = await updateMutation.mutateAsync([id, { ...rights, expectedVersion: loaded.version }]);
+  queryClient.setQueryData(settingsQuery(id).queryKey, updated);
+}
+
+const reload = async () => {
+  if (campaignId.value) await queryClient.invalidateQueries({ queryKey: settingsQuery(campaignId.value).queryKey });
+};
+
+/** Newer settings (another editor, realtime) only replace untouched switches. */
+const editing = useVersionedForm<PlayerRights>({
+  stored: () => (settings.data.value ? { ...settings.data.value.playerRights } : null),
+  blank: () => ({ shareNotes: true }),
+  key: () => campaignId.value,
+  instant: {
+    keys: RIGHTS.map((right) => right.key),
+    send: (key, value) => store({ [key]: value as boolean }),
+    reload,
+  },
+});
+const { form, saved, failure, busy, conflict } = editing;
+// Another tab or page asks first while a switch isn't saved.
+const leaveGuard = useLeaveGuard(() => editing.unsaved.value);
+
+/** Sends again what didn't go through at once (the button shows only then). */
+async function save(): Promise<void> {
+  await editing.submit(
+    () => {
+      const stored = settings.data.value?.playerRights;
+      if (!stored) return Promise.resolve();
+      return store(Object.fromEntries(RIGHTS.filter(({ key }) => form[key] !== stored[key]).map(({ key }) => [key, form[key]])));
+    },
+    { reload },
+  );
 }
 </script>
 
@@ -82,38 +107,63 @@ async function change(right: Right, value: boolean): Promise<void> {
   >
     {{ t(errorMessageKey(settings.error.value)) }}
   </InfoNote>
-  <SectionCard
+  <form
     v-else-if="settings.data.value"
-    :title="t('campaign-settings.playerRights.title')"
-    icon="ui-key"
+    novalidate
+    @submit.prevent="save"
   >
-    <p class="mb-2 text-ink-2">
-      {{ t("campaign-settings.playerRights.intro") }}
-    </p>
-    <div class="flex flex-col divide-y divide-line">
-      <ToggleSwitch
-        v-for="right in RIGHTS"
-        :key="right.key"
-        :model-value="settings.data.value.playerRights[right.key]"
-        :label="t(right.label)"
-        :description="t(right.hint)"
-        :disabled="archived || busy !== null"
-        class="py-2"
-        @update:model-value="change(right.key, $event)"
-      />
-    </div>
-    <p
-      class="mt-3 min-h-6"
-      aria-live="polite"
+    <SectionCard
+      :title="t('campaign-settings.playerRights.title')"
+      icon="ui-key"
     >
-      <span
-        v-if="failure"
-        class="text-danger"
-      >{{ failure }}</span>
-      <span
-        v-else-if="saved"
-        class="meta"
-      >{{ t("campaign-settings.playerRights.saved") }}</span>
-    </p>
-  </SectionCard>
+      <p class="mb-2 text-ink-2">
+        {{ t("campaign-settings.playerRights.intro") }}
+      </p>
+      <div class="flex flex-col divide-y divide-line">
+        <div
+          v-for="right in RIGHTS"
+          :key="right.key"
+          class="flex flex-col gap-1 py-2"
+        >
+          <ToggleSwitch
+            v-model="form[right.key]"
+            :label="t(right.label)"
+            :description="t(right.hint)"
+            :disabled="archived"
+          />
+          <FieldSaveState :name="right.key" />
+        </div>
+      </div>
+    </SectionCard>
+    <div class="mt-4 flex flex-col gap-2">
+      <InfoNote
+        v-if="saved"
+        tone="ok"
+        announce
+      >
+        {{ t("campaign-settings.playerRights.saved") }}
+      </InfoNote>
+      <VersionConflictNote
+        v-if="conflict"
+        :busy="busy"
+        :asked="editing.asked.value"
+        @reload="editing.discard()"
+        @keep="editing.keep(save)"
+      />
+      <InfoNote
+        v-else-if="failure"
+        tone="danger"
+        announce
+      >
+        {{ failure }}
+      </InfoNote>
+    </div>
+    <FormFooter
+      v-if="!archived && (editing.dirty.value || busy)"
+      :busy="busy"
+      :unchanged="!editing.dirty.value"
+      @discard="editing.discard()"
+    />
+  </form>
+  <UnsavedChangesDialog :guard="leaveGuard" />
 </template>

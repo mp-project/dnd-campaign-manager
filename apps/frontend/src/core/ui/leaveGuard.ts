@@ -2,10 +2,13 @@
  * Asks before unsaved input goes: leaving the route (an editor drawer closing, another tab of a
  * settings page, browser back), another note in the same view (`onBeforeRouteUpdate`), and closing
  * or reloading the browser tab (the browser's own question). `UnsavedChangesDialog` shows the
- * question for the first two; "leave" goes on to where the user wanted to go.
+ * question for the first two; "leave" goes on to where the user wanted to go. Inside a page with
+ * tabs (`provideUnsavedMarks`) the tab of this section is marked while the input is unsaved.
  */
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from "vue-router";
+
+import { reportUnsaved } from "./unsavedMarks";
 
 export type LeaveGuard = {
   /** The question is open. */
@@ -19,6 +22,7 @@ export type LeaveGuard = {
 export function useLeaveGuard(unsaved: () => boolean): LeaveGuard {
   const router = useRouter();
   const asking = ref(false);
+  reportUnsaved(() => (unsaved() ? "unsaved" : null));
   let pending: string | null = null;
   let allowed = false;
 

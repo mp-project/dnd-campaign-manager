@@ -1,22 +1,27 @@
 <script setup lang="ts">
 /**
  * Appearance: the app's text size and whether the sidebar starts collapsed, saved to the account and
- * applied on every device right after saving (`app/profileSettings`). The preview shows the chosen
- * size before it is saved.
+ * applied on every device (`app/profileSettings`). The sidebar switch saves at once; the text size
+ * saves with the button (the page would change size under the slider while it is being dragged), and
+ * the preview shows the chosen size before. The button also sends a switch that didn't go through.
  */
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
-import { computed, reactive, ref, watch } from "vue";
+import { computed } from "vue";
 
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import FormSkeleton from "@/components/page/FormSkeleton.vue";
+import FieldSaveState from "@/components/base/FieldSaveState.vue";
 import RangeField from "@/components/base/RangeField.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
+import UnsavedChangesDialog from "@/components/content/UnsavedChangesDialog.vue";
 import FormFooter from "@/components/page/FormFooter.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { type Me, meQuery, useMe } from "@/core/auth/session";
 import { useAppI18n } from "@/core/i18n";
 import { FONT_SCALE } from "@/core/ui/fontScale";
+import { useLeaveGuard } from "@/core/ui/leaveGuard";
+import { useVersionedForm } from "@/core/ui/versionedForm";
 
 import { updateSettings } from "../api";
 
@@ -24,35 +29,28 @@ const { t } = useAppI18n();
 const queryClient = useQueryClient();
 const me = useMe();
 
-const form = reactive({ fontScale: FONT_SCALE.default as number, sidebarCollapsed: false });
-const saved = ref(false);
-const failure = ref("");
-const busy = ref(false);
-/** What the form was filled with; newer profile data only replaces untouched fields. */
-let base = { ...form };
+const settingsMutation = useMutation({ mutationFn: (changes: Parameters<typeof updateSettings>[0]) => updateSettings(changes) });
 
 function valuesOf(profile: Me) {
   return { fontScale: profile.settings.fontScale, sidebarCollapsed: profile.settings.sidebarCollapsed };
 }
 
-function reset(profile: Me | undefined): void {
-  if (!profile) return;
-  base = valuesOf(profile);
-  Object.assign(form, base);
-}
-
-watch(
-  () => me.data.value,
-  (profile) => {
-    if (!profile) return;
-    const next = valuesOf(profile);
-    for (const key of Object.keys(next) as Array<keyof typeof next>) {
-      if (form[key] === base[key]) (form as Record<typeof key, unknown>)[key] = next[key];
-    }
-    base = next;
+/** Newer profile data only replaces untouched fields; leaving with an unsaved size asks first. */
+const editing = useVersionedForm({
+  stored: () => (me.data.value ? valuesOf(me.data.value) : null),
+  blank: () => ({ fontScale: FONT_SCALE.default as number, sidebarCollapsed: false }),
+  // The profile watcher applies the sidebar from the answer.
+  instant: {
+    keys: ["sidebarCollapsed"],
+    send: async (key, value) =>
+      queryClient.setQueryData(meQuery.queryKey, await settingsMutation.mutateAsync({ [key]: value })),
+    // The settings have no version; there is no 412 to reload after.
+    reload: async () => undefined,
   },
-  { immediate: true },
-);
+});
+const { form, saved, failure, busy } = editing;
+// Another tab or page asks first while the input isn't saved.
+const leaveGuard = useLeaveGuard(() => editing.unsaved.value);
 
 /** The page already shows the saved size, so the preview scales relative to it. */
 const previewSize = computed(() => {
@@ -60,31 +58,24 @@ const previewSize = computed(() => {
   return `${form.fontScale / current}rem`;
 });
 
-const settingsMutation = useMutation({ mutationFn: (changes: Parameters<typeof updateSettings>[0]) => updateSettings(changes) });
-
 async function save(): Promise<void> {
-  const profile = me.data.value;
-  if (!profile) return;
-  saved.value = false;
-  failure.value = "";
-
-  const changes = {
-    ...(form.fontScale !== profile.settings.fontScale ? { fontScale: form.fontScale } : {}),
-    ...(form.sidebarCollapsed !== profile.settings.sidebarCollapsed ? { sidebarCollapsed: form.sidebarCollapsed } : {}),
-  };
-
-  busy.value = true;
-  try {
-    // The profile watcher applies text size and sidebar from here.
-    if (Object.keys(changes).length > 0) {
-      queryClient.setQueryData(meQuery.queryKey, await settingsMutation.mutateAsync(changes));
-    }
-    saved.value = true;
-  } catch (error) {
-    failure.value = t(errorMessageKey(error));
-  } finally {
-    busy.value = false;
-  }
+  if (!me.data.value) return;
+  await editing.submit(
+    async () => {
+      // Read after a switch still on its way is stored: only what is left goes out.
+      const profile = me.data.value;
+      if (!profile) return;
+      const changes = {
+        ...(form.fontScale !== profile.settings.fontScale ? { fontScale: form.fontScale } : {}),
+        ...(form.sidebarCollapsed !== profile.settings.sidebarCollapsed ? { sidebarCollapsed: form.sidebarCollapsed } : {}),
+      };
+      // The profile watcher applies text size and sidebar from here.
+      if (Object.keys(changes).length > 0) {
+        queryClient.setQueryData(meQuery.queryKey, await settingsMutation.mutateAsync(changes));
+      }
+    },
+    { reload: async () => undefined },
+  );
 }
 </script>
 
@@ -131,12 +122,14 @@ async function save(): Promise<void> {
             </p>
           </figure>
         </div>
-        <ToggleSwitch
-          v-model="form.sidebarCollapsed"
-          :label="t('users.appearance.sidebarCollapsed')"
-          :description="t('users.appearance.sidebarCollapsedHint')"
-          class="border-t border-line pt-4"
-        />
+        <div class="flex flex-col gap-1 border-t border-line pt-4">
+          <ToggleSwitch
+            v-model="form.sidebarCollapsed"
+            :label="t('users.appearance.sidebarCollapsed')"
+            :description="t('users.appearance.sidebarCollapsedHint')"
+          />
+          <FieldSaveState name="sidebarCollapsed" />
+        </div>
       </div>
     </section>
 
@@ -159,7 +152,8 @@ async function save(): Promise<void> {
     <FormFooter
       :save-label="t('users.appearance.save')"
       :busy="busy"
-      @discard="reset(me.data.value); saved = false; failure = ''"
+      :unchanged="!editing.dirty.value"
+      @discard="editing.discard()"
     />
   </form>
   <SkeletonSwitch
@@ -176,4 +170,5 @@ async function save(): Promise<void> {
   >
     {{ t(errorMessageKey(me.error.value)) }}
   </InfoNote>
+  <UnsavedChangesDialog :guard="leaveGuard" />
 </template>

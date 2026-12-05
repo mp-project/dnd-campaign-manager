@@ -179,7 +179,7 @@ const playerBottom: BottomNavTarget[] = [
 
     <ShowcaseComponent
       name="TabNav"
-      description="Mit to: eigene URL je Tab (aktiv nach Pfad), sonst v-model; mobil horizontal scrollbar"
+      description="Mit to: eigene URL je Tab (aktiv nach Pfad), sonst v-model; mobil horizontal scrollbar; Zeichen oben rechts mit Erklärung (Hover/Fokus, Klick heftet an): mark unsaved/conflict, oder automatisch per provideUnsavedMarks"
     >
       <ShowcaseVariant
         label="boxed, v-model"
@@ -205,6 +205,19 @@ const playerBottom: BottomNavTarget[] = [
             { id: 'bausteine', label: 'Bausteine', to: '/_bausteine' },
             { id: 'dashboard', label: 'Dashboard', to: '/dashboard' },
             { id: 'konto', label: 'Konto', to: '/konto' },
+          ]"
+        />
+      </ShowcaseVariant>
+      <ShowcaseVariant
+        label="mark: unsaved, conflict"
+        wide
+      >
+        <TabNav
+          v-model="tab"
+          label="Einstellungen"
+          :tabs="[
+            { id: 'anmelden', label: 'Anmelden', icon: 'ui-key', mark: 'unsaved' },
+            { id: 'registrieren', label: 'Registrieren', icon: 'ui-user', mark: 'conflict' },
           ]"
         />
       </ShowcaseVariant>

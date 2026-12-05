@@ -108,7 +108,19 @@
     "title": "Änderungen verwerfen?",
     "text": "Du hast Änderungen, die noch nicht gespeichert sind. Wenn du weitergehst, sind sie verloren.",
     "stay": "Weiter bearbeiten",
-    "leave": "Verwerfen"
+    "leave": "Verwerfen",
+    "mark": {
+      "unsaved": "Nicht gespeichert",
+      "unsavedText": "Hier gibt es Änderungen, die noch nicht gespeichert sind. Speichere sie, bevor du den Bereich verlässt, sonst gehen sie verloren.",
+      "conflict": "Gleichzeitig geändert",
+      "conflictText": "Jemand anderes hat hier dasselbe geändert, während du es bearbeitet hast. Behältst du deine Fassung, wird die andere überschrieben; lädst du neu, gehen deine Änderungen verloren."
+    }
+  },
+  "fieldSave": {
+    "saving": "Speichert …",
+    "saved": "Gespeichert",
+    "failed": "Nicht gespeichert",
+    "failedWith": "Nicht gespeichert: {message}"
   },
   "language": {
     "label": "Sprache",

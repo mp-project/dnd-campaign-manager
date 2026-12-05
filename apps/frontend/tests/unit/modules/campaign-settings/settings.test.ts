@@ -84,7 +84,7 @@ afterEach(() => {
 });
 
 describe("campaign settings", () => {
-  it("saves only the changed general fields with the campaign's version", async () => {
+  it("saves the status at once and the name with the button, each with the campaign's version", async () => {
     server.answers["GET /api/v1/ruleset"] = { status: 200, body: { data: [{ id: "r1", name: "D&D 5e (2024)" }] } };
     server.answers[`PATCH /api/v1/campaigns/${CAMPAIGN_ID}`] = { status: 200, body: { ...CAMPAIGN, status: "PAUSED" } };
     // After saving, the campaign loads again.
@@ -94,10 +94,23 @@ describe("campaign settings", () => {
     expect(wrapper.text()).toContain("D&D 5e (2024)");
     [...document.body.querySelectorAll<HTMLElement>("[role=radio], button")].find((entry) => entry.textContent?.trim() === "Pausiert")!.click();
     await flushPromises();
+
+    const patches = () => server.calls.filter((call) => call.method === "PATCH").map((call) => call.body);
+    expect(patches()).toEqual([{ status: "PAUSED", expectedVersion: 4 }]);
+    expect(wrapper.text()).toContain("Gespeichert");
+
+    server.answers[`GET /api/v1/campaigns/${CAMPAIGN_ID}`] = {
+      status: 200,
+      body: { ...CAMPAIGN, version: 6, status: "PAUSED", name: "Die Schatten von Elaria II" },
+    };
+    await wrapper.find("input").setValue("Die Schatten von Elaria II");
+    await flushPromises();
+    expect(patches()).toHaveLength(1);
     await wrapper.find("form").trigger("submit");
     await flushPromises();
 
-    expect(server.calls.find((call) => call.method === "PATCH")?.body).toEqual({ status: "PAUSED", expectedVersion: 4 });
+    // Against the version the status left, and only the name.
+    expect(patches()[1]).toEqual({ name: "Die Schatten von Elaria II", expectedVersion: 5 });
     expect(wrapper.text()).toContain("Die Kampagne ist gespeichert.");
   });
 

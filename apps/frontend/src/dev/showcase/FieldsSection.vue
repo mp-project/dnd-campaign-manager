@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 
+import FieldSaveState from "@/components/base/FieldSaveState.vue";
 import FormField from "@/components/base/FormField.vue";
 import IconButton from "@/components/base/IconButton.vue";
 import SelectInput from "@/components/base/SelectInput.vue";
@@ -222,6 +223,20 @@ const kinds = [
           invalid
           class="w-full"
         />
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+    <ShowcaseComponent
+      name="FieldSaveState"
+      description="Sofort-Speichern am Feld (useVersionedForm instant): speichert, gespeichert, fehlgeschlagen; FormField mit name zeigt es selbst neben dem Label"
+    >
+      <ShowcaseVariant label="speichert">
+        <FieldSaveState :state="{ status: 'saving' }" />
+      </ShowcaseVariant>
+      <ShowcaseVariant label="gespeichert">
+        <FieldSaveState :state="{ status: 'saved' }" />
+      </ShowcaseVariant>
+      <ShowcaseVariant label="fehlgeschlagen">
+        <FieldSaveState :state="{ status: 'failed', message: 'Keine Verbindung zum Server.' }" />
       </ShowcaseVariant>
     </ShowcaseComponent>
   </ShowcaseSection>

@@ -8,9 +8,12 @@ import PageHeader from "@/components/page/PageHeader.vue";
 import TabNav, { type TabItem } from "@/components/page/TabNav.vue";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
+import { provideUnsavedMarks } from "@/core/ui/unsavedMarks";
 
 const { t } = useAppI18n();
 const route = useRoute();
+// The tab whose section holds unsaved input shows a dot.
+provideUnsavedMarks();
 const { campaign } = useCurrentCampaign();
 
 const tabs = computed<TabItem[]>(() => [

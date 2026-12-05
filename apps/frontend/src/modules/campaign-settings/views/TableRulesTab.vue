@@ -2,7 +2,8 @@
 /**
  * The game master writes the table rules (decision A14): house rules in Markdown, lines and veils
  * (one per line), the safety tools of the table and further notes. Every member reads them; the
- * players in their view under "Tischregeln".
+ * players in their view under "Tischregeln". A safety tool saves as soon as it is ticked; the texts
+ * save with the button, which also sends a tool that didn't go through.
  */
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref } from "vue";
@@ -10,6 +11,7 @@ import { computed, reactive, ref } from "vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import FormSkeleton from "@/components/page/FormSkeleton.vue";
 import CheckBox from "@/components/base/CheckBox.vue";
+import FieldSaveState from "@/components/base/FieldSaveState.vue";
 import FormField from "@/components/base/FormField.vue";
 import TextArea from "@/components/base/TextArea.vue";
 import UnsavedChangesDialog from "@/components/content/UnsavedChangesDialog.vue";
@@ -63,8 +65,22 @@ const editing = useVersionedForm<Form>({
   stored: () => (settings.data.value ? formOf(settings.data.value.tableRules) : null),
   blank: () => ({ houseRules: "", lines: "", veils: "", safetyTools: [], notes: "" }),
   key: () => campaignId.value,
+  // The safety tools save at once, against the version the settings have when they go out.
+  instant: {
+    keys: ["safetyTools"],
+    send: async (_key, value) => {
+      const loaded = settings.data.value;
+      const id = campaignId.value;
+      if (!loaded || !id) return;
+      const updated = await updateMutation.mutateAsync([id, { safetyTools: value as SafetyTool[], expectedVersion: loaded.version }]);
+      queryClient.setQueryData(settingsQuery(id).queryKey, updated);
+    },
+    reload: async () => {
+      if (campaignId.value) await queryClient.invalidateQueries({ queryKey: settingsQuery(campaignId.value).queryKey });
+    },
+  },
 });
-const { form, saved, failure, busy, conflict, conflictFields } = editing;
+const { form, saved, failure, busy, conflict } = editing;
 // Another tab or page asks first while the input isn't saved.
 const leaveGuard = useLeaveGuard(() => editing.unsaved.value);
 const errors = reactive({ lines: "", veils: "" });
@@ -95,29 +111,29 @@ async function save(): Promise<void> {
   }
   if (!loaded || !id) return;
 
-  const current = loaded.tableRules;
-  const next = {
-    houseRules: form.houseRules,
-    lines: entries(form.lines),
-    veils: entries(form.veils),
-    safetyTools: form.safetyTools,
-    notes: form.notes,
-  };
-  // Only what changed, so a part somebody else changed meanwhile isn't overwritten unseen.
-  const changes = Object.fromEntries(
-    Object.entries(next).filter(([key, value]) => !same(value, current[key as keyof typeof next])),
+  await editing.submit(
+    async () => {
+      // Read after a safety tool still on its way is stored: its version, and only what is left.
+      const latest = settings.data.value;
+      if (!latest) return;
+      const current = latest.tableRules;
+      const next = {
+        houseRules: form.houseRules,
+        lines: entries(form.lines),
+        veils: entries(form.veils),
+        safetyTools: form.safetyTools,
+        notes: form.notes,
+      };
+      // Only what changed, so a part somebody else changed meanwhile isn't overwritten unseen.
+      const changes = Object.fromEntries(
+        Object.entries(next).filter(([key, value]) => !same(value, current[key as keyof typeof next])),
+      );
+      if (Object.keys(changes).length === 0) return;
+      const updated = await updateMutation.mutateAsync([id, { ...changes, expectedVersion: latest.version }]);
+      queryClient.setQueryData(settingsQuery(id).queryKey, updated);
+    },
+    { reload: () => queryClient.invalidateQueries({ queryKey: settingsQuery(id).queryKey }) },
   );
-  if (Object.keys(changes).length === 0) {
-    saved.value = true;
-    conflict.value = false;
-    conflictFields.value = [];
-    return;
-  }
-
-  const updated = await editing.submit(() => updateMutation.mutateAsync([id, { ...changes, expectedVersion: loaded.version }]), {
-    reload: () => queryClient.invalidateQueries({ queryKey: settingsQuery(id).queryKey }),
-  });
-  if (updated) queryClient.setQueryData(settingsQuery(id).queryKey, updated);
 }
 </script>
 
@@ -252,8 +268,12 @@ async function save(): Promise<void> {
             :model-value="form.safetyTools.includes(tool)"
             :label="t(`campaign-settings.safetyTools.${tool}.label`)"
             :description="t(`campaign-settings.safetyTools.${tool}.description`)"
+            :disabled="archived"
             @update:model-value="toggleTool(tool, $event)"
           />
+        </li>
+        <li>
+          <FieldSaveState name="safetyTools" />
         </li>
       </ul>
     </section>

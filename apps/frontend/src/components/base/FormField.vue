@@ -8,12 +8,15 @@
  * inside a form using `useVersionedForm` marks itself when that name is among its `conflictFields`;
  * `conflict` sets it by hand. A ring in the conflict colour and a short tag on its top left edge,
  * also read out with the field.
+ * Instant save: in such a form a field with a `name` among the form's `instant` keys tells beside its
+ * label how its save went (`FieldSaveState`).
  */
 import { computed, inject, useId } from "vue";
 
 import { useAppI18n } from "@/core/i18n";
 import { VERSIONED_FORM } from "@/core/ui/versionedForm";
 
+import FieldSaveState from "./FieldSaveState.vue";
 import Icon from "./Icon.vue";
 
 const props = defineProps<{
@@ -58,6 +61,11 @@ const describedby = computed(
         class="ml-1 text-brand"
         aria-hidden="true"
       >*</span></label>
+      <FieldSaveState
+        v-if="name && versioned"
+        :name="name"
+        class="ml-auto"
+      />
       <span
         v-if="counter"
         class="meta num"

@@ -14,11 +14,33 @@
  *   "keep" saves over it: the page runs its save through `keep(save)`.
  * - `dirty` says whether anything differs from what is stored; `saved` goes away with the next change;
  *   `unsaved` (dirty and not just saved) is what `useLeaveGuard` asks about.
+ * - Choices save at once (`instant`: selects, switches, checkboxes, segments; texts keep the button):
+ *   a change of such a field sends just that field. `fieldSaves` tells each field how it went
+ *   ("saving", "saved", "failed" with the message); `FormField` with that `name` and
+ *   `FieldSaveState` show it. A failed one keeps its value, so it stays `dirty` and the form's save
+ *   button sends it again with the rest. A 412 reloads and tries once more, unless the field itself
+ *   was changed elsewhere (then it is a conflict like any other). Instant saves and `submit` run one
+ *   after the other, so each request goes out against the version the one before left; pages read
+ *   the version inside their send function.
  */
-import { computed, getCurrentInstance, type InjectionKey, provide, reactive, type Ref, ref, watch, type UnwrapRef } from "vue";
+import {
+  computed,
+  getCurrentInstance,
+  type InjectionKey,
+  nextTick,
+  onScopeDispose,
+  provide,
+  reactive,
+  type Ref,
+  ref,
+  watch,
+  type UnwrapRef,
+} from "vue";
 
 import { errorMessageKey, isVersionConflict } from "@/core/api/errors";
 import { useAppI18n } from "@/core/i18n";
+
+import { reportUnsaved } from "./unsavedMarks";
 
 const jsonSame = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 /**
@@ -27,11 +49,21 @@ const jsonSame = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringif
  */
 const copyOf = <T>(value: T): T => (typeof value === "object" && value !== null ? (JSON.parse(JSON.stringify(value)) as T) : value);
 
+/** How the instant save of one field went (`useVersionedForm` `instant`). */
+export type FieldSave = { status: "saving" | "saved" | "failed"; message?: string };
+
+/** How long "saved" stays at a field before it goes quiet again. */
+const SAVED_SHOWN_MS = 4000;
+
 /**
  * What a versioned form tells the fields below it: a `FormField` with a `name` marks itself when
- * that name is among the conflicting fields, so no form wires the mark by hand.
+ * that name is among the conflicting fields, and shows its instant save, so no form wires either by
+ * hand.
  */
-export type VersionedFormContext = { conflictFields: Readonly<Ref<string[]>> };
+export type VersionedFormContext = {
+  conflictFields: Readonly<Ref<string[]>>;
+  fieldSaves: Readonly<Record<string, FieldSave>>;
+};
 export const VERSIONED_FORM: InjectionKey<VersionedFormContext> = Symbol("versionedForm");
 
 export function useVersionedForm<F extends Record<string, unknown>>(options: {
@@ -43,6 +75,17 @@ export function useVersionedForm<F extends Record<string, unknown>>(options: {
   key?: () => unknown;
   /** Whether two field values count as equal (default: same JSON). */
   same?: (a: unknown, b: unknown) => boolean;
+  /**
+   * Fields saved as soon as they change (choices, not texts): `send` stores one field's new value
+   * and puts the answer into what `stored` reads (or reloads it before resolving).
+   */
+  instant?: {
+    keys: ReadonlyArray<keyof F & string>;
+    send: (key: keyof F & string, value: unknown) => Promise<unknown>;
+    /** Loads the stored content again after a 412. */
+    reload: () => Promise<unknown>;
+    messageOf?: (error: unknown) => string;
+  };
 }) {
   const { t } = useAppI18n();
   const same = options.same ?? jsonSame;
@@ -55,8 +98,12 @@ export function useVersionedForm<F extends Record<string, unknown>>(options: {
   const conflict = ref(false);
   /** The fields somebody else changed while they were being typed in (marked at the field). */
   const conflictFields = ref<string[]>([]);
+  /** Per instant field how its last save went; no entry while there is nothing to tell. */
+  const fieldSaves = reactive<Record<string, FieldSave>>({});
   // Every FormField with a `name` below the calling component finds its conflict mark here.
-  if (getCurrentInstance()) provide(VERSIONED_FORM, { conflictFields });
+  if (getCurrentInstance()) provide(VERSIONED_FORM, { conflictFields, fieldSaves });
+  // On a page with tabs, the tab of this form says so while a conflict is open.
+  reportUnsaved(() => (conflict.value ? "conflict" : null));
   /** Per conflicting field the stored value the input started from (before the other change). */
   let origins: Partial<Record<keyof F, unknown>> = {};
   const saved = ref(false);
@@ -81,6 +128,7 @@ export function useVersionedForm<F extends Record<string, unknown>>(options: {
     origins = {};
     saved.value = false;
     asked.value = 0;
+    for (const name of Object.keys(fieldSaves)) if (fieldSaves[name]?.status !== "saving") delete fieldSaves[name];
     filled.value += 1;
   }
 
@@ -137,9 +185,11 @@ export function useVersionedForm<F extends Record<string, unknown>>(options: {
     if (names.length === 0) origins = {};
   });
 
+  /** A field whose instant save is on its way counts as stored: there is nothing to save or lose. */
+  const sending = (key: keyof F) => fieldSaves[String(key)]?.status === "saving";
   const dirty = computed(() => {
     void filled.value;
-    return keys().some((key) => !same(form[key], base[key]));
+    return keys().some((key) => !same(form[key], base[key]) && !sending(key));
   });
   watch(dirty, (isDirty) => {
     if (isDirty) saved.value = false;
@@ -152,10 +202,99 @@ export function useVersionedForm<F extends Record<string, unknown>>(options: {
     return keys().filter((key) => !same(form[key], base[key]));
   }
 
+  /** Saves run one after the other, each against the version the one before left. */
+  let queue: Promise<unknown> = Promise.resolve();
+  function serial<T>(task: () => Promise<T>): Promise<T> {
+    const run = queue.then(task);
+    queue = run.catch(() => undefined);
+    return run;
+  }
+
+  // "Saved" goes quiet after a while; the timers end with the form.
+  const quiet = new Map<string, ReturnType<typeof setTimeout>>();
+  onScopeDispose(() => quiet.forEach((timer) => clearTimeout(timer)));
+  function tell(name: string, state: FieldSave | null): void {
+    clearTimeout(quiet.get(name));
+    quiet.delete(name);
+    if (!state) {
+      delete fieldSaves[name];
+      return;
+    }
+    fieldSaves[name] = state;
+    if (state.status === "saved") {
+      quiet.set(
+        name,
+        setTimeout(() => {
+          if (fieldSaves[name]?.status === "saved") delete fieldSaves[name];
+          quiet.delete(name);
+        }, SAVED_SHOWN_MS),
+      );
+    }
+  }
+
+  /** Sends one instant field: its newest value, once more after a 412 unless it clashes. */
+  async function saveField(key: keyof F & string): Promise<boolean> {
+    const instant = options.instant;
+    if (!instant) return false;
+    // The other change to this field is open: the conflict note asks first.
+    if (conflictFields.value.includes(key)) {
+      asked.value += 1;
+      return false;
+    }
+    tell(key, { status: "saving" });
+    return serial(async () => {
+      for (let attempt = 0; ; attempt += 1) {
+        // The answer of the save before has reached the form (`follow` runs on the next tick).
+        await nextTick();
+        if (same(form[key], base[key])) {
+          // Taken back meanwhile, or already stored by the save before.
+          tell(key, attempt === 0 ? null : { status: "saved" });
+          return true;
+        }
+        try {
+          await instant.send(key, copyOf(form[key]));
+          await nextTick();
+          tell(key, { status: "saved" });
+          return true;
+        } catch (error) {
+          if (isVersionConflict(error) && attempt === 0) {
+            await instant.reload();
+            await nextTick();
+            // Somebody else changed this very field: the conflict note offers both ways.
+            if (conflictFields.value.includes(key)) {
+              tell(key, null);
+              return false;
+            }
+            continue;
+          }
+          tell(key, { status: "failed", message: instant.messageOf ? instant.messageOf(error) : t(errorMessageKey(error)) });
+          return false;
+        }
+      }
+    });
+  }
+
+  if (options.instant) {
+    for (const key of options.instant.keys) {
+      watch(
+        () => JSON.stringify(form[key]),
+        () => {
+          // Filled from what is stored (load, realtime, discard): nothing to send.
+          if (same(form[key], base[key])) {
+            if (fieldSaves[key]?.status === "failed") tell(key, null);
+            return;
+          }
+          void saveField(key);
+        },
+      );
+    }
+  }
+
   /**
    * Runs the save request. Returns its result, or null when it failed (`failure` or `conflict`
    * tells why) or was not sent because a conflict is open and the save didn't come through `keep`
-   * (`asked`). `reload` fetches the stored content again after a 412.
+   * (`asked`). `reload` fetches the stored content again after a 412. It waits for instant saves
+   * still on their way, so `send` reads the version and the stored state they left.
    */
   async function submit<T>(
     send: () => Promise<T>,
@@ -172,11 +311,16 @@ export function useVersionedForm<F extends Record<string, unknown>>(options: {
     conflict.value = false;
     saved.value = false;
     try {
-      const result = await send();
+      const result = await serial(async () => {
+        await nextTick();
+        return send();
+      });
       saved.value = true;
       // Sent on purpose ("keep my change"): the marks at the fields are settled.
       conflictFields.value = [];
       origins = {};
+      // What failed to save at once went out with this save.
+      for (const name of Object.keys(fieldSaves)) if (fieldSaves[name]?.status === "failed") tell(name, null);
       return result;
     } catch (error) {
       if (isVersionConflict(error)) {
@@ -209,6 +353,7 @@ export function useVersionedForm<F extends Record<string, unknown>>(options: {
     failure,
     conflict,
     conflictFields,
+    fieldSaves,
     asked,
     saved,
     busy,

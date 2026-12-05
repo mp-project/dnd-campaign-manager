@@ -256,7 +256,7 @@ describe("letters", () => {
     wrapper.unmount();
   });
 
-  it("saves the channels per kind as a whole and keeps the letter always on", async () => {
+  it("saves a switch at once, sending the channels whole, and keeps the letter always on", async () => {
     server.answers["PATCH /api/v1/me/settings"] = { status: 200, body: ME };
 
     const { wrapper } = await open(NotificationsTab, "/konto/benachrichtigungen");
@@ -264,8 +264,9 @@ describe("letters", () => {
     // jsdom has no service workers: push can't work in this browser.
     expect(wrapper.text()).toContain("Dieser Browser kann keine Push-Nachrichten empfangen.");
 
+    // Nothing to save yet: no button.
+    expect(wrapper.find('button[type="submit"]').exists()).toBe(false);
     await wrapper.find("[aria-label='Einladungen zu Kampagnen – E-Mail']").trigger("click");
-    await wrapper.find("form").trigger("submit");
     await flushPromises();
 
     expect(server.calls.find((call) => call.method === "PATCH")?.body).toEqual({
@@ -274,7 +275,7 @@ describe("letters", () => {
         campaignDeleted: { email: true, push: true },
       },
     });
-    expect(wrapper.text()).toContain("Deine Benachrichtigungen sind gespeichert.");
+    expect(wrapper.text()).toContain("Gespeichert");
     wrapper.unmount();
   });
 });

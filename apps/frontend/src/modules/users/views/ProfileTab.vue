@@ -2,7 +2,8 @@
 /**
  * Profile: display name, language, time zone and reduced motion can be changed here; user tag and
  * email are shown (the email changes under sign-in & security, with a confirmation from the new
- * address). The profile's language and reduced motion apply right after saving.
+ * address). Language, time zone and reduced motion save as soon as they are chosen and apply right
+ * away; the display name saves with the button, which also sends a choice that didn't go through.
  */
 import { SUPPORTED_LOCALES } from "@dnd/i18n";
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
@@ -13,6 +14,7 @@ import FormSkeleton from "@/components/page/FormSkeleton.vue";
 import Avatar from "@/components/base/Avatar.vue";
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
+import FieldSaveState from "@/components/base/FieldSaveState.vue";
 import FormField from "@/components/base/FormField.vue";
 import SelectInput from "@/components/base/SelectInput.vue";
 import TextInput from "@/components/base/TextInput.vue";
@@ -37,6 +39,9 @@ const formEl = ref<HTMLFormElement>();
 const queryClient = useQueryClient();
 const me = useMe();
 
+const profileMutation = useMutation({ mutationFn: (body: Parameters<typeof updateProfile>[0]) => updateProfile(body) });
+const settingsMutation = useMutation({ mutationFn: (changes: Parameters<typeof updateSettings>[0]) => updateSettings(changes) });
+
 function valuesOf(profile: Me) {
   return {
     displayName: profile.displayName,
@@ -50,6 +55,14 @@ function valuesOf(profile: Me) {
 const editing = useVersionedForm({
   stored: () => (me.data.value ? valuesOf(me.data.value) : null),
   blank: () => ({ displayName: "", locale: "", timezone: "", reducedMotion: false }),
+  // The profile watcher applies language, time zone and reduced motion from the answer.
+  instant: {
+    keys: ["locale", "timezone", "reducedMotion"],
+    send: async (key, value) =>
+      queryClient.setQueryData(meQuery.queryKey, await settingsMutation.mutateAsync({ [key]: value })),
+    // The profile has no version; there is no 412 to reload after.
+    reload: async () => undefined,
+  },
 });
 const { form, saved, failure, busy } = editing;
 const nameError = ref("");
@@ -88,12 +101,8 @@ const timezones = computed<Option[]>(() => {
   ];
 });
 
-const profileMutation = useMutation({ mutationFn: (body: Parameters<typeof updateProfile>[0]) => updateProfile(body) });
-const settingsMutation = useMutation({ mutationFn: (changes: Parameters<typeof updateSettings>[0]) => updateSettings(changes) });
-
 async function save(): Promise<void> {
-  const profile = me.data.value;
-  if (!profile) return;
+  if (!me.data.value) return;
   saved.value = false;
   failure.value = "";
   const displayName = form.displayName.trim();
@@ -103,13 +112,16 @@ async function save(): Promise<void> {
     return;
   }
 
-  const settings = {
-    ...(form.locale !== profile.settings.locale ? { locale: form.locale } : {}),
-    ...(form.timezone !== profile.settings.timezone ? { timezone: form.timezone } : {}),
-    ...(form.reducedMotion !== profile.settings.reducedMotion ? { reducedMotion: form.reducedMotion } : {}),
-  };
   await editing.submit(
     async () => {
+      // Read after the choices still on their way are stored: only what is left goes out.
+      const profile = me.data.value;
+      if (!profile) return;
+      const settings = {
+        ...(form.locale !== profile.settings.locale ? { locale: form.locale } : {}),
+        ...(form.timezone !== profile.settings.timezone ? { timezone: form.timezone } : {}),
+        ...(form.reducedMotion !== profile.settings.reducedMotion ? { reducedMotion: form.reducedMotion } : {}),
+      };
       // Each answer is kept at once, so a failing second request doesn't hide what the first saved.
       // The profile watcher applies language, time zone and reduced motion from here.
       if (displayName !== profile.displayName) {
@@ -234,6 +246,7 @@ async function save(): Promise<void> {
           <FormField
             v-slot="field"
             :label="t('users.profile.language')"
+            name="locale"
           >
             <SelectInput
               :id="field.id"
@@ -244,6 +257,7 @@ async function save(): Promise<void> {
           <FormField
             v-slot="field"
             :label="t('users.profile.timezone')"
+            name="timezone"
             :hint="t('users.profile.timezoneHint')"
           >
             <SelectInput
@@ -255,12 +269,14 @@ async function save(): Promise<void> {
             />
           </FormField>
         </div>
-        <ToggleSwitch
-          v-model="form.reducedMotion"
-          :label="t('users.profile.reducedMotion')"
-          :description="t('users.profile.reducedMotionHint')"
-          class="border-t border-line pt-4"
-        />
+        <div class="flex flex-col gap-1 border-t border-line pt-4">
+          <ToggleSwitch
+            v-model="form.reducedMotion"
+            :label="t('users.profile.reducedMotion')"
+            :description="t('users.profile.reducedMotionHint')"
+          />
+          <FieldSaveState name="reducedMotion" />
+        </div>
       </div>
     </section>
 

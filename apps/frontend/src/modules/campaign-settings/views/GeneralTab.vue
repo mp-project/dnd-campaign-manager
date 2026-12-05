@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * General settings of the campaign: name, description and where the game stands (status); the
- * ruleset is fixed once the campaign exists. Archiving is apart from the status: the campaign
+ * ruleset is fixed once the campaign exists. The status saves as soon as it is chosen; name and
+ * description save with the button, which also sends a status that didn't go through. Archiving is apart from the status: the campaign
  * leaves the lists and is read-only until it is restored from the dashboard. The danger zone at the
  * end deletes it for good (game master only, archived or not). Save sits right below the general
  * fields; archiving and the danger zone are their own sections outside the form.
@@ -11,6 +12,7 @@ import { computed, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
+import FieldSaveState from "@/components/base/FieldSaveState.vue";
 import FormField from "@/components/base/FormField.vue";
 import SegmentedControl from "@/components/base/SegmentedControl.vue";
 import TextInput from "@/components/base/TextInput.vue";
@@ -57,13 +59,33 @@ type Form = ReturnType<typeof valuesOf>;
 const updateMutation = useMutation({
   mutationFn: (args: Parameters<typeof updateCampaign>) => updateCampaign(...args),
 });
+async function reload(campaignId: string): Promise<void> {
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: campaignQuery(campaignId).queryKey }),
+    queryClient.invalidateQueries({ queryKey: myCampaignsQuery.queryKey }),
+  ]);
+}
+
 /** A newer campaign (another editor, realtime) only replaces untouched fields; a 412 keeps the input. */
 const editing = useVersionedForm<Form>({
   stored: () => (campaign.value ? valuesOf(campaign.value) : null),
   blank: () => ({ name: "", description: "", status: "PREPARING" as CampaignStatus }),
   key: () => campaign.value?.id,
+  // The status saves at once, against the version the campaign has when it goes out.
+  instant: {
+    keys: ["status"],
+    send: async (_key, value) => {
+      const current = campaign.value;
+      if (!current) return;
+      await updateMutation.mutateAsync([current.id, { status: value as CampaignStatus, expectedVersion: current.version }]);
+      await reload(current.id);
+    },
+    reload: async () => {
+      if (campaign.value) await reload(campaign.value.id);
+    },
+  },
 });
-const { form, saved, failure, busy, conflict, conflictFields } = editing;
+const { form, saved, failure, busy, conflict } = editing;
 // Another tab or page asks first while the input isn't saved.
 const leaveGuard = useLeaveGuard(() => editing.unsaved.value);
 const errors = reactive({ name: "", description: "" });
@@ -87,41 +109,34 @@ function validate(): boolean {
   return !errors.name && !errors.description;
 }
 
-async function reload(campaignId: string): Promise<void> {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: campaignQuery(campaignId).queryKey }),
-    queryClient.invalidateQueries({ queryKey: myCampaignsQuery.queryKey }),
-  ]);
-}
-
 async function save(): Promise<void> {
-  const current = campaign.value;
+  const id = campaign.value?.id;
   saved.value = false;
   failure.value = "";
-  if (!current) return;
+  if (!id) return;
   if (!validate()) {
     void focusFirstInvalid(formEl.value);
     return;
   }
 
-  const description = form.description.trim() || null;
-  const changes = {
-    ...(form.name.trim() !== current.name ? { name: form.name.trim() } : {}),
-    ...(description !== current.description ? { description } : {}),
-    ...(form.status !== current.status ? { status: form.status } : {}),
-  };
-  if (Object.keys(changes).length === 0) {
-    saved.value = true;
-    conflict.value = false;
-    conflictFields.value = [];
-    return;
-  }
-
   // Somebody else changed the campaign: load it, the untouched fields follow.
-  const updated = await editing.submit(() => updateMutation.mutateAsync([current.id, { ...changes, expectedVersion: current.version }]), {
-    reload: () => reload(current.id),
-  });
-  if (updated) await reload(current.id);
+  await editing.submit(
+    async () => {
+      // Read after a status still on its way is stored: its version, and only what is left.
+      const current = campaign.value;
+      if (!current) return;
+      const description = form.description.trim() || null;
+      const changes = {
+        ...(form.name.trim() !== current.name ? { name: form.name.trim() } : {}),
+        ...(description !== current.description ? { description } : {}),
+        ...(form.status !== current.status ? { status: form.status } : {}),
+      };
+      if (Object.keys(changes).length === 0) return;
+      await updateMutation.mutateAsync([current.id, { ...changes, expectedVersion: current.version }]);
+      await reload(current.id);
+    },
+    { reload: () => reload(id) },
+  );
 }
 
 // Archiving, after a confirmation.
@@ -235,10 +250,12 @@ const confirmPurge = ref(false);
               v-model="form.status"
               :options="statusOptions"
               :label="t('campaign-settings.general.status')"
+              :disabled="archived"
             />
             <p class="meta">
               {{ statusHint }}
             </p>
+            <FieldSaveState name="status" />
           </div>
           <FormField :label="t('campaign-settings.general.ruleset')">
             <p class="text-ink">

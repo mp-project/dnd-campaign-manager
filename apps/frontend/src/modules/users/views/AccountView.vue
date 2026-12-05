@@ -6,9 +6,12 @@ import { useRoute } from "vue-router";
 import PageHeader from "@/components/page/PageHeader.vue";
 import TabNav, { type TabItem } from "@/components/page/TabNav.vue";
 import { useAppI18n } from "@/core/i18n";
+import { provideUnsavedMarks } from "@/core/ui/unsavedMarks";
 
 const { t } = useAppI18n();
 const route = useRoute();
+// The tab whose section holds unsaved input shows a dot.
+provideUnsavedMarks();
 
 const tabs = computed<TabItem[]>(() => [
   { id: "profile", label: t("users.account.profileTab"), icon: "nav-benutzer", to: { name: "account-profile" } },

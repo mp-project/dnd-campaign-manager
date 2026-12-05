@@ -159,6 +159,7 @@ describe("media on S3 (RustFS)", () => {
     expect(completed.json().storageUsage).toEqual({
       usedBytes: bytes.length,
       totalBytes: 5 * 1024 * 1024 * 1024,
+      account: { usedBytes: bytes.length, totalBytes: 10 * 1024 * 1024 * 1024 },
     });
 
     const removed = await session.injectAs(GM, {

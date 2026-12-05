@@ -13124,6 +13124,10 @@ export interface operations {
                         storageUsage: {
                             usedBytes: number;
                             totalBytes: number;
+                            account: {
+                                usedBytes: number;
+                                totalBytes: number;
+                            };
                         } | null;
                     };
                 };
@@ -13237,6 +13241,10 @@ export interface operations {
                         storageUsage: {
                             usedBytes: number;
                             totalBytes: number;
+                            account: {
+                                usedBytes: number;
+                                totalBytes: number;
+                            };
                         } | null;
                     };
                 };
@@ -13445,6 +13453,10 @@ export interface operations {
                         storageUsage: {
                             usedBytes: number;
                             totalBytes: number;
+                            account: {
+                                usedBytes: number;
+                                totalBytes: number;
+                            };
                         } | null;
                     };
                 };
@@ -13693,6 +13705,10 @@ export interface operations {
                         storageUsage: {
                             usedBytes: number;
                             totalBytes: number;
+                            account: {
+                                usedBytes: number;
+                                totalBytes: number;
+                            };
                         } | null;
                     };
                 };
@@ -13947,6 +13963,10 @@ export interface operations {
                         storageUsage: {
                             usedBytes: number;
                             totalBytes: number;
+                            account: {
+                                usedBytes: number;
+                                totalBytes: number;
+                            };
                         } | null;
                     };
                 };

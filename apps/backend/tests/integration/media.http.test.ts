@@ -112,11 +112,6 @@ const limitsModule: AppModule = {
   },
 };
 
-/** Limits only apply to S3; this gives the tests of limits the same rules without a real one. */
-class S3LikeStorage extends InMemoryStorage {
-  public override readonly driver = "s3";
-}
-
 describe("media", () => {
   const pool = createPgPool(TEST_DB_URL);
   const db = createDrizzleDb(pool);
@@ -538,11 +533,6 @@ describe("media", () => {
         uploadedBy: ID.gm,
       });
 
-    beforeEach(async () => {
-      await session.app.close();
-      startSession({}, new S3LikeStorage());
-    });
-
     it("allows files up to the default limit of their type, before any byte is sent", async () => {
       expect((await announce(image(50 * MIB))).statusCode).toBe(201);
 
@@ -587,6 +577,61 @@ describe("media", () => {
       });
     });
 
+    it("counts the owner's campaigns together, archived ones included, without telling others which is full", async () => {
+      const archived = "c0000000-0000-4000-8000-00000000000d";
+
+      await db.insert(campaigns).values({
+        ownerUserId: ID.gm,
+        slug: "archived",
+        rulesetId: ID.ruleset,
+        name: "Archived",
+        status: "ACTIVE",
+        archivedAt: new Date(),
+        createdBy: ID.gm,
+        id: archived,
+      });
+      await storeFile(archived, 6 * GIB);
+      // This campaign alone has room left (4 of 5 GiB), the account doesn't (10 of 10 GiB).
+      await storeFile(ID.campaign, 4 * GIB);
+
+      const full = await announce(image(10 * MIB));
+
+      expect(full.statusCode).toBe(413);
+      expect(full.json().error).toMatchObject({
+        code: "STORAGE_QUOTA_EXCEEDED",
+        details: { scope: "account", totalBytes: 10 * GIB },
+      });
+
+      const byEditor = await announce(image(10 * MIB), EDITOR);
+
+      expect(byEditor.json().error.code).toBe("STORAGE_QUOTA_EXCEEDED");
+      expect(byEditor.json().error.details).toBeNull();
+
+      const usage = (await session.injectAs(GM, { method: "GET", url: mediaUrl() })).json().storageUsage;
+
+      expect(usage.account).toEqual({ usedBytes: expect.any(Number), totalBytes: 10 * GIB });
+      expect(usage.account.usedBytes).toBeGreaterThanOrEqual(10 * GIB);
+    });
+
+    it("lets one account keep at most five uploads open at a time, in any campaign", async () => {
+      for (let index = 0; index < 5; index += 1) {
+        expect((await announce(image(MIB))).statusCode).toBe(201);
+      }
+
+      const sixth = await announce(image(MIB));
+
+      expect(sixth.statusCode).toBe(409);
+      expect(sixth.json().error).toMatchObject({ code: "TOO_MANY_OPEN_UPLOADS", details: { maxOpenUploads: 5 } });
+      // Somebody else's uploads don't count.
+      expect((await announce(image(MIB), EDITOR)).statusCode).toBe(201);
+
+      // Aborting one frees its place.
+      const open = await db.select({ id: mediaUploads.id }).from(mediaUploads).where(eq(mediaUploads.createdBy, ID.gm)).limit(1);
+      await session.injectAs(GM, { method: "DELETE", url: `${uploadsUrl()}/${open[0]!.id}` });
+
+      expect((await announce(image(MIB))).statusCode).toBe(201);
+    });
+
     it("doesn't count deleted files or expired uploads", async () => {
       await storeFile(ID.campaign, 5 * GIB);
       await db.update(mediaFiles).set({ deletedAt: new Date() }).where(eq(mediaFiles.campaignId, ID.campaign));
@@ -627,6 +672,7 @@ describe("media", () => {
       expect(listed.json().storageUsage).toEqual({
         usedBytes: expect.any(Number),
         totalBytes: 10 * GIB,
+        account: { usedBytes: expect.any(Number), totalBytes: 10 * GIB },
       });
 
       const foreign = await session.injectAs(FOREIGN_GM, {
@@ -647,7 +693,7 @@ describe("media", () => {
 
       const announced = await announce(image(MIB));
 
-      expect(announced.json().storageUsage).toEqual({ usedBytes: start + MIB, totalBytes: 5 * GIB });
+      expect(announced.json().storageUsage).toMatchObject({ usedBytes: start + MIB, totalBytes: 5 * GIB });
 
       const aborted = await session.injectAs(GM, {
         method: "DELETE",
@@ -700,19 +746,19 @@ describe("media", () => {
   });
 
   describe("without S3", () => {
-    it("applies no limits and reports no usage", async () => {
+    it("applies the same limits and reports the usage", async () => {
       const announced = await announce({
         originalName: "a.txt",
         mimeType: "text/plain",
         sizeBytes: 100 * 1024 * 1024 * 1024,
       });
 
-      expect(announced.statusCode).toBe(201);
-      expect(announced.json().storageUsage).toBeNull();
+      expect(announced.statusCode).toBe(413);
+      expect(announced.json().error.code).toBe("MAX_UPLOAD_SIZE_EXCEEDED");
 
       const listed = await session.injectAs(GM, { method: "GET", url: mediaUrl() });
 
-      expect(listed.json().storageUsage).toBeNull();
+      expect(listed.json().storageUsage).toMatchObject({ totalBytes: 5 * 1024 * 1024 * 1024 });
     });
   });
 

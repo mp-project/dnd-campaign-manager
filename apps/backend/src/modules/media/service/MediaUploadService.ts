@@ -85,6 +85,8 @@ export class MediaUploadService {
 
     const check = {
       campaignId,
+      ownerUserId: owner.ownerUserId,
+      actorId,
       limits: await this.quota.findLimits(campaignId),
       mimeType,
       sizeBytes: input.sizeBytes,
@@ -113,7 +115,8 @@ export class MediaUploadService {
           throw new NotFoundError("Campaign not found");
         }
 
-        await this.quota.assertWithinLimits(tx, check);
+        await this.quota.lockForUpload(tx, { ownerUserId: locked.ownerUserId, actorId });
+        await this.quota.assertWithinLimits(tx, { ...check, ownerUserId: locked.ownerUserId });
 
         return this.repository.createUpload(tx, {
           id,

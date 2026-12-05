@@ -22,13 +22,15 @@ const byteCountDto = z.number().int().nonnegative();
 
 /**
  * Comes with every response that lists files or changes the used space, so the frontend needs no
- * extra request. Null unless the viewer is an administrator or the campaign owner, and without S3.
+ * extra request. Null unless the viewer is an administrator or the campaign owner.
  */
 const ResponseMediaStorageUsageSchema = z
   .strictObject({
     /** This campaign, including running uploads. */
     usedBytes: byteCountDto,
     totalBytes: byteCountDto,
+    /** Every campaign of the owner, archived ones included. */
+    account: z.strictObject({ usedBytes: byteCountDto, totalBytes: byteCountDto }),
   })
   .nullable();
 

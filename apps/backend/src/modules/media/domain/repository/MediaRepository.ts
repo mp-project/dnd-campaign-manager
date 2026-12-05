@@ -289,6 +289,37 @@ export class MediaRepository {
     return Number(files?.total ?? 0) + Number(uploads?.total ?? 0);
   }
 
+  /** Files and running uploads of every campaign the account owns, archived ones included. */
+  async sumOwnerUsage(db: AppDatabase, ownerUserId: string, now: Date): Promise<number> {
+    const owned = db.select({ id: campaigns.id }).from(campaigns).where(eq(campaigns.ownerUserId, ownerUserId));
+    const [files] = await db
+      .select({ total: sql<string>`coalesce(sum(${mediaFiles.sizeBytes}), 0)::text` })
+      .from(mediaFiles)
+      .where(
+        and(
+          inArray(mediaFiles.campaignId, owned),
+          isNull(mediaFiles.deletedAt),
+          ne(mediaFiles.status, "FAILED"),
+        ),
+      );
+    const [uploads] = await db
+      .select({ total: sql<string>`coalesce(sum(${mediaUploads.sizeBytes}), 0)::text` })
+      .from(mediaUploads)
+      .where(and(inArray(mediaUploads.campaignId, owned), gt(mediaUploads.expiresAt, now)));
+
+    return Number(files?.total ?? 0) + Number(uploads?.total ?? 0);
+  }
+
+  /** Uploads the account announced and hasn't finished or aborted yet, in any campaign. */
+  async countOpenUploadsBy(db: AppDatabase, actorId: string, now: Date): Promise<number> {
+    const [row] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(mediaUploads)
+      .where(and(eq(mediaUploads.createdBy, actorId), gt(mediaUploads.expiresAt, now)));
+
+    return row?.count ?? 0;
+  }
+
   private selectCampaignOwner(db: AppDatabase, campaignId: string) {
     return db
       .select({ ownerUserId: campaigns.ownerUserId })

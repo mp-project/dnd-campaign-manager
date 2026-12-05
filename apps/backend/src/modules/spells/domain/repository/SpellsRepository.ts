@@ -28,16 +28,19 @@ export type SpellListMembership = { listAssetId: string; entryIds: readonly stri
 type SpellListFilter = {
   limit: number;
   cursor?: string | undefined;
-  level?: number | undefined;
+  level?: readonly number[] | undefined;
   maxLevel?: number | undefined;
-  school?: SpellRow["school"] | undefined;
+  school?: readonly SpellRow["school"][] | undefined;
   ritual?: boolean | undefined;
   concentration?: boolean | undefined;
   component?: "VERBAL" | "SOMATIC" | "MATERIAL" | undefined;
   effect?: EffectPayloadType | undefined;
   search?: string | undefined;
+  assetId?: string | undefined;
   /** Only spells that belong to each of these lists; null stands for a list that matches nothing. */
   memberOf?: readonly (SpellListMembership | null)[] | undefined;
+  /** Only spells that belong to at least one of these lists. */
+  memberOfAny?: readonly SpellListMembership[] | undefined;
   /** Which entries, as a condition on their asset (e.g. `ContentAccess.listWhere`). */
   where: SQL;
 };
@@ -88,6 +91,27 @@ export class SpellsRepository {
       ),
     );
   }
+  /** Codes of the campaign's spells that are `base` or `base-<n>`; for the next free code of a copy. */
+  async listCampaignCodesLike(db: AppDatabase, input: { campaignId: string; base: string }): Promise<string[]> {
+    const rows = await db
+      .select({ code: spells.code })
+      .from(spells)
+      .where(
+        and(
+          isNull(spells.deletedAt),
+          eq(spells.campaignId, input.campaignId),
+          or(eq(spells.code, input.base), ilike(spells.code, `${escapeLike(input.base)}-%`)),
+        ),
+      );
+
+    return rows.map((row) => row.code);
+  }
+
+  /** Keeps two copies from taking the same free code of a campaign at the same time. */
+  async lockCampaignCode(db: AppDatabase, campaignId: string, base: string): Promise<void> {
+    await lockForKey(db, `spells.campaignCode:${campaignId}:${base}`);
+  }
+
   /** Keeps two transactions from giving global spells the same code at the same time. */
   async lockSystemCode(db: AppDatabase, code: string): Promise<void> {
     await lockForKey(db, `spells.code:${code}`);
@@ -104,9 +128,10 @@ export class SpellsRepository {
         and(
           isNull(spells.deletedAt),
           filter.where,
-          filter.level !== undefined ? eq(spells.level, filter.level) : undefined,
+          filter.assetId ? eq(spells.assetId, filter.assetId) : undefined,
+          filter.level?.length ? inArray(spells.level, [...filter.level]) : undefined,
           filter.maxLevel !== undefined ? lte(spells.level, filter.maxLevel) : undefined,
-          filter.school ? eq(spells.school, filter.school) : undefined,
+          filter.school?.length ? inArray(spells.school, [...filter.school]) : undefined,
           filter.ritual !== undefined ? eq(spells.isRitual, filter.ritual) : undefined,
           filter.concentration !== undefined
             ? eq(spells.requiresConcentration, filter.concentration)
@@ -116,6 +141,7 @@ export class SpellsRepository {
             ? sql`${spells.effects} @> ${jsonArray([{ payload: { type: filter.effect } }])}`
             : undefined,
           ...(filter.memberOf ?? []).map((list) => this.membershipWhere(list)),
+          filter.memberOfAny ? (or(sql`false`, ...filter.memberOfAny.map((list) => this.membershipWhere(list))) as SQL) : undefined,
           filter.search
             ? or(
                 ilike(assets.title, `%${escapeLike(filter.search)}%`),
@@ -246,6 +272,25 @@ export class SpellListsRepository {
   }
 
   /** Lists that hold the spell as one of their own entries. */
+  /** Lists holding any of the spells as an entry. */
+  async listContainingAny(db: AppDatabase, spellAssetIds: readonly string[]): Promise<SpellListWithAsset[]> {
+    if (spellAssetIds.length === 0) {
+      return [];
+    }
+
+    return this.selectWithAsset(db)
+      .where(
+        and(
+          isNull(spellLists.deletedAt),
+          sql`${spellLists.spellIds} ?| array[${sql.join(
+            spellAssetIds.map((id) => sql`${id}`),
+            sql`, `,
+          )}]::text[]`,
+        ),
+      )
+      .orderBy(asc(spellLists.code), asc(spellLists.id));
+  }
+
   async listContaining(db: AppDatabase, spellAssetId: string): Promise<SpellListWithAsset[]> {
     return this.selectWithAsset(db)
       .where(

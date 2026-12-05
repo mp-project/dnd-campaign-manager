@@ -53,6 +53,7 @@ describe("spells module dependency injection", () => {
         "assets",
         "asset-links",
         "classes",
+        "media",
       ]);
 
       const entities = container.ports.history?.listEntities() ?? [];

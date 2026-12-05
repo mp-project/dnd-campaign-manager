@@ -62,6 +62,18 @@ export const CreateSpellSchema = SpellBaseSchema.pick({
 
 export type CreateSpellDto = z.infer<typeof CreateSpellSchema>;
 
+/**
+ * A custom copy of a spell the campaign may use, with its whole definition and the lists it names.
+ * Name and code default to those of the source (the code with the next free number).
+ */
+export const ForkSpellSchema = z.strictObject({
+  name: SpellBaseSchema.shape.name.optional(),
+  code: SpellBaseSchema.shape.code.optional(),
+  status: AssetEditableStatusSchema.default("DRAFT"),
+});
+
+export type ForkSpellDto = z.infer<typeof ForkSpellSchema>;
+
 export const CreateSpellListSchema = SpellListBaseSchema.pick({ name: true }).extend({
   ...assetCreateShape,
   code: SpellListBaseSchema.shape.code.optional(),

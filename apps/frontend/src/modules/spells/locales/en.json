@@ -1,0 +1,176 @@
+{
+  "nav": {
+    "spells": "Spells"
+  },
+  "title": "Spells",
+  "subtitle": "Spells of the ruleset and the campaign's own spells",
+  "playerSubtitle": "Spells from the ruleset and those your game master released.",
+  "search": {
+    "placeholder": "Search spells …",
+    "page": "Spells",
+    "pageKeywords": "compendium magic cantrips rituals spell lists"
+  },
+  "filter": {
+    "level": "Level",
+    "school": "School",
+    "list": "Spell list",
+    "ritual": "Ritual",
+    "concentration": "Concentration",
+    "source": "Source",
+    "archived": "Archived",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "columns": {
+    "name": "Name",
+    "level": "Level",
+    "school": "School",
+    "castingTime": "Casting time",
+    "range": "Range",
+    "duration": "Duration",
+    "lists": "Spell lists",
+    "source": "Source"
+  },
+  "count": "One spell | {count} spells",
+  "shown": "{count} spell shown | {count} spells shown",
+  "loadMore": "Load more",
+  "empty": "No spells yet. The ruleset brings none; you will soon be able to create your own spells here.",
+  "emptyPlayer": "No spells visible yet.",
+  "emptyFilter": "No spell matches the search and filters.",
+  "caption": "Spells of the campaign",
+  "source": {
+    "SYSTEM": "Ruleset",
+    "CAMPAIGN": "Own content"
+  },
+  "actions": {
+    "menu": "Actions for {name}",
+    "view": "View",
+    "release": "Release to players",
+    "withdraw": "Withdraw release",
+    "fork": "Copy as own draft",
+    "archive": "Archive",
+    "restore": "Restore"
+  },
+  "toast": {
+    "released": "{name} is released to players.",
+    "withdrawn": "Release of {name} withdrawn.",
+    "restored": "{name} restored.",
+    "archived": "{name} archived.",
+    "forked": "{name} created as your own draft."
+  },
+  "archive": {
+    "title": "Archive spell",
+    "text": "{name} leaves the compendium. You can restore the spell under “Archived”.",
+    "confirm": "Archive"
+  },
+  "schools": {
+    "ABJURATION": "Abjuration",
+    "CONJURATION": "Conjuration",
+    "DIVINATION": "Divination",
+    "ENCHANTMENT": "Enchantment",
+    "EVOCATION": "Evocation",
+    "ILLUSION": "Illusion",
+    "NECROMANCY": "Necromancy",
+    "TRANSMUTATION": "Transmutation"
+  },
+  "levels": {
+    "cantrip": "Cantrip",
+    "level": "Level {level}",
+    "cantripShort": "C"
+  },
+  "castingTimes": {
+    "ACTION": "1 action",
+    "BONUS_ACTION": "1 bonus action",
+    "REACTION": "1 reaction",
+    "MINUTE": "1 minute | {count} minutes",
+    "HOUR": "1 hour | {count} hours"
+  },
+  "ranges": {
+    "SELF": "Self",
+    "TOUCH": "Touch",
+    "DISTANCE": "Distance",
+    "SIGHT": "Sight",
+    "UNLIMITED": "Unlimited"
+  },
+  "rangeUnits": {
+    "FEET": "{count} foot | {count} feet",
+    "METERS": "{count} m | {count} m",
+    "MILES": "1 mile | {count} miles",
+    "KILOMETERS": "{count} km | {count} km"
+  },
+  "durations": {
+    "INSTANTANEOUS": "Instantaneous",
+    "TIMED": "Limited",
+    "UNTIL_DISPELLED": "Until dispelled",
+    "SPECIAL": "Special"
+  },
+  "durationUnits": {
+    "ROUND": "1 round | {count} rounds",
+    "MINUTE": "1 minute | {count} minutes",
+    "HOUR": "1 hour | {count} hours",
+    "DAY": "1 day | {count} days"
+  },
+  "concentrationUpTo": "Concentration, up to {duration}",
+  "components": {
+    "VERBAL": "V",
+    "SOMATIC": "S",
+    "MATERIAL": "M"
+  },
+  "ritual": "Ritual",
+  "ritualShort": "R",
+  "concentration": "Concentration",
+  "concentrationShort": "C",
+  "requirements": {
+    "FOCUS": "Spellcasting focus",
+    "FREE_HAND": "Free hand",
+    "SPECIAL": "Special requirement"
+  },
+  "targetTypes": {
+    "SELF": "Self",
+    "CREATURE": "Creature",
+    "OBJECT": "Object",
+    "POINT": "Point",
+    "AREA": "Area"
+  },
+  "areaShapes": {
+    "CONE": "Cone ({size})",
+    "CUBE": "Cube ({size})",
+    "CYLINDER": "Cylinder ({size})",
+    "EMANATION": "Emanation ({size})",
+    "LINE": "Line ({size})",
+    "SPHERE": "Sphere ({size})"
+  },
+  "areaUnits": {
+    "FEET": "{count} foot | {count} feet",
+    "METERS": "{count} m | {count} m"
+  },
+  "currencies": {
+    "CP": "cp",
+    "SP": "sp",
+    "EP": "ep",
+    "GP": "gp",
+    "PP": "pp"
+  },
+  "dialog": {
+    "title": "Spell",
+    "values": "Casting",
+    "details": "Details",
+    "description": "Description",
+    "higherLevels": "At higher levels",
+    "cantripUpgrade": "Cantrip upgrade",
+    "castingTime": "Casting time",
+    "range": "Range",
+    "components": "Components",
+    "duration": "Duration",
+    "material": "Material",
+    "consumed": "consumed",
+    "focusAllowed": "a focus can replace it",
+    "required": "required",
+    "target": "Target",
+    "targetCount": "{min} to {max}",
+    "lists": "Spell lists",
+    "cantripOf": "{school} cantrip",
+    "levelOf": "Level {level} · {school}",
+    "noDescription": "No description yet."
+  }
+}

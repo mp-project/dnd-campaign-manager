@@ -26,6 +26,7 @@ import {
 import { SPELL_ASSET_ACTIONS } from "#src/modules/spells/history/TrackedSpell";
 import { CreateSpellController } from "#src/modules/spells/http/controller/CreateSpellController";
 import { CreateSpellListController } from "#src/modules/spells/http/controller/CreateSpellListController";
+import { ForkSpellController } from "#src/modules/spells/http/controller/ForkSpellController";
 import { DeleteSpellController } from "#src/modules/spells/http/controller/DeleteSpellController";
 import { DeleteSpellListController } from "#src/modules/spells/http/controller/DeleteSpellListController";
 import { GetSpellController } from "#src/modules/spells/http/controller/GetSpellController";
@@ -58,6 +59,7 @@ import { CreateSpellListUseCase } from "#src/modules/spells/useCase/CreateSpellL
 import { CreateSpellUseCase } from "#src/modules/spells/useCase/CreateSpellUseCase";
 import { DeleteSpellListUseCase } from "#src/modules/spells/useCase/DeleteSpellListUseCase";
 import { DeleteSpellUseCase } from "#src/modules/spells/useCase/DeleteSpellUseCase";
+import { ForkSpellUseCase } from "#src/modules/spells/useCase/ForkSpellUseCase";
 import { GetSpellEffectsUseCase } from "#src/modules/spells/useCase/GetSpellEffectsUseCase";
 import { GetSpellListUsagesUseCase } from "#src/modules/spells/useCase/GetSpellListUsagesUseCase";
 import { GetSpellListUseCase } from "#src/modules/spells/useCase/GetSpellListUseCase";
@@ -82,6 +84,8 @@ import { ValidateSpellListUseCase } from "#src/modules/spells/useCase/ValidateSp
 import { ValidateSpellUseCase } from "#src/modules/spells/useCase/ValidateSpellUseCase";
 import { purgeCampaignSpells } from "#src/modules/spells/purge/purgeCampaignSpells";
 
+import { MEDIA_MODULE_DEPENDENCIES, type MediaModuleDependencies } from "#src/modules/media/index";
+
 export const SPELLS_MODULE_DEPENDENCIES = "spells.module.dependencies";
 
 /**
@@ -102,6 +106,7 @@ async function registerSpellsModule(app: FastifyInstance, container: AppContaine
   const campaigns = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
   const assetLinks = container.dependencies.require<AssetLinksModuleDependencies>(ASSET_LINKS_MODULE_DEPENDENCIES);
   const classes = container.dependencies.require<ClassesModuleDependencies>(CLASSES_MODULE_DEPENDENCIES);
+  const media = container.dependencies.require<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES);
   const history = container.requirePort("history");
 
   const assetsService = assets.service;
@@ -164,6 +169,7 @@ async function registerSpellsModule(app: FastifyInstance, container: AppContaine
     getCatalogSpellLists: new GetSpellListsOfSpellController(new GetSpellListsOfSpellUseCase(reader, service)),
     getCatalogSpellUsages: new GetSpellUsagesController(new GetSpellUsagesUseCase(reader, service, false)),
     resolveSpell: new ResolveSpellController(new ResolveSpellUseCase(reader)),
+    forkSpell: new ForkSpellController(new ForkSpellUseCase(history, service.writer, service, assetsService, media.service)),
     listSystemSpells: new ListSystemSpellsController(new ListSystemSpellsUseCase(listing)),
     createSystemSpell: new CreateSpellController(new CreateSpellUseCase(history, service.writer)),
     getSystemSpell: new GetSpellController(new GetSpellUseCase(service, reader, "system")),
@@ -206,6 +212,6 @@ async function registerSpellsModule(app: FastifyInstance, container: AppContaine
 
 export const spellsModule: AppModule = {
   name: "spells",
-  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links", "classes"],
+  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links", "classes", "media"],
   register: registerSpellsModule,
 };

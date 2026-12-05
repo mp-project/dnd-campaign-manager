@@ -14,6 +14,7 @@ export const SPELLS_PERMISSIONS = {
   validate: "spells.validate",
   readUsages: "spells.readUsages",
   resolve: "spells.resolve",
+  fork: "spells.fork",
 } as const;
 
 export const SPELLS_PERMISSION_KEYS = Object.values(SPELLS_PERMISSIONS);
@@ -65,5 +66,10 @@ export const spellsPermissionDefinitions: readonly PermissionDefinition[] = [
     key: SPELLS_PERMISSIONS.resolve,
     campaignRoles: ANY_CAMPAIGN_ROLE,
     description: "Resolve a cast of a spell for a caster without spending anything; players for spells they may see",
+  },
+  {
+    key: SPELLS_PERMISSIONS.fork,
+    campaignRoles: CAMPAIGN_EDITOR_ROLES,
+    description: "Copy a spell of the catalog into a custom spell of the campaign",
   },
 ];

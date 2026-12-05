@@ -23,7 +23,8 @@ import {
   slugify,
   UniqueSystemCodes,
 } from "#src/modules/assets/index";
-import type { CreateSpellDto, CreateSpellListDto } from "#src/modules/spells/domain/dto/CreateSpellDto";
+import type { CreateSpellDto, CreateSpellListDto, ForkSpellDto } from "#src/modules/spells/domain/dto/CreateSpellDto";
+import type { SpellListRef } from "#src/modules/spells/domain/dto/ResponseSpellDto";
 import {
   type SpellDefinition,
   SpellListEntriesSchema,
@@ -71,6 +72,23 @@ const ASSET_FIELDS = [
 ] as const;
 
 type ContentKindName = "spell" | "spell list";
+
+/** Columns a copy takes over: everything but identity, audit, campaign, asset and code. */
+const NOT_COPIED = new Set([
+  "id",
+  "version",
+  "createdAt",
+  "updatedAt",
+  "deletedAt",
+  "createdBy",
+  "updatedBy",
+  "campaignId",
+  "assetId",
+  "code",
+]);
+
+/** Longest spell code (`spellCodeDto`). */
+const SPELL_CODE_MAX_LENGTH = 100;
 
 type Owner = { id: string; assetId: string; campaignId: string | null; code: string };
 
@@ -391,6 +409,42 @@ export class SpellsService {
       .sort((a, b) => a.spellList.code.localeCompare(b.spellList.code));
   }
 
+  /**
+   * For a page of spells: the lists each belongs to (entries and lists it names), only those
+   * `readable` keeps, ordered by name.
+   */
+  async listsOfSpells(
+    items: readonly SpellWithAsset[],
+    readable: (lists: readonly AssetRow[]) => Promise<ReadonlySet<string>>,
+    db: AppDatabase = this.db,
+  ): Promise<Map<string, SpellListRef[]>> {
+    const containing = await this.listRepository.listContainingAny(db, items.map(({ asset }) => asset.id));
+    const named = await this.listRepository.findByAssetIds(db, items.flatMap(({ spell }) => storedSpellListIds(spell)));
+    const all = new Map<string, SpellListWithAsset>();
+
+    for (const item of [...containing, ...named.values()]) {
+      all.set(item.asset.id, item);
+    }
+
+    const allowed = await readable([...all.values()].map(({ asset }) => asset));
+    const lists = [...all.values()]
+      .filter(({ asset }) => allowed.has(asset.id))
+      .sort((a, b) => a.asset.title.localeCompare(b.asset.title));
+
+    return new Map(
+      items.map(({ spell, asset }) => {
+        const names = new Set(storedSpellListIds(spell));
+
+        return [
+          asset.id,
+          lists
+            .filter((list) => names.has(list.asset.id) || storedSpellIds(list.spellList).includes(asset.id))
+            .map((list) => ({ id: list.spellList.id, assetId: list.asset.id, name: list.asset.title })),
+        ];
+      }),
+    );
+  }
+
   // ---------------------------------------------------------------------------
   // Writing
   // ---------------------------------------------------------------------------
@@ -436,6 +490,49 @@ export class SpellsService {
     );
 
     return this.loadRecord(scope.tx, await this.requireSpell(scope.tx, created.id));
+  }
+
+  /**
+   * A custom copy of a spell in the campaign: the asset's fields and every column but identity,
+   * audit, campaign and code; the code is the source's with the next free number unless given.
+   */
+  async forkSpell(
+    scope: ActionScope,
+    params: { actorId: string; campaignId: string; source: SpellWithAsset },
+    input: ForkSpellDto,
+  ): Promise<SpellRecord> {
+    const { spell: source, asset: sourceAsset } = params.source;
+    const asset = await this.createAsset(scope, params, "SPELL", {
+      name: input.name ?? sourceAsset.title,
+      summary: sourceAsset.summary,
+      status: input.status,
+      releasedToPlayers: false,
+      sourceReference: (sourceAsset.sourceReference as CreateSpellDto["sourceReference"] | null) ?? undefined,
+      rulesetPolicy: sourceAsset.rulesetPolicy,
+      rulesetIds: undefined,
+      assetFamilyId: undefined,
+    });
+    const copied = Object.fromEntries(Object.entries(source).filter(([key]) => !NOT_COPIED.has(key)));
+    const code = input.code ?? (await this.freeCampaignCode(scope.tx, params.campaignId, source.code));
+    const created = await this.withConstraintErrors("spell", () =>
+      scope.create(this.trackedSpell, { ...copied, campaignId: params.campaignId, assetId: asset.id, code }),
+    );
+
+    return this.loadRecord(scope.tx, await this.requireSpell(scope.tx, created.id));
+  }
+
+  private async freeCampaignCode(tx: AppDatabase, campaignId: string, base: string): Promise<string> {
+    await this.repository.lockCampaignCode(tx, campaignId, base);
+    const taken = new Set(await this.repository.listCampaignCodesLike(tx, { campaignId, base }));
+
+    if (!taken.has(base)) return base;
+
+    for (let suffix = 2; ; suffix += 1) {
+      const ending = `-${suffix}`;
+      const code = `${base.slice(0, SPELL_CODE_MAX_LENGTH - ending.length).replace(/-+$/, "")}${ending}`;
+
+      if (!taken.has(code)) return code;
+    }
   }
 
   async createSpellList(

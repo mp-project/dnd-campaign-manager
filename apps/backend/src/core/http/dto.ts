@@ -20,16 +20,21 @@ export const booleanQueryDto = z.union([
 ]);
 
 /**
- * Query parameter naming one or more values of an enum, repeated (`category=A&category=B`) or as a
- * comma list. Parsing twice (route, then controller) gives the same list, so an already split list
- * is taken as it is.
+ * Query parameter naming one or more values, repeated (`level=1&level=2`) or as a comma list, each
+ * checked by `item` (which may coerce, e.g. numbers). Parsing twice (route, then controller) gives
+ * the same list, so an already split list is taken as it is.
  */
-export function enumListQueryDto<T extends z.ZodEnum>(values: T) {
+export function valueListQueryDto<T extends z.ZodType>(item: T, max: number) {
   return z.preprocess(
     (value) =>
       typeof value === "string" ? [...new Set(value.split(",").map((entry) => entry.trim()).filter(Boolean))] : value,
-    z.array(values).min(1).max(values.options.length),
+    z.array(item).min(1).max(max),
   );
+}
+
+/** `valueListQueryDto` over the values of an enum, at most each once. */
+export function enumListQueryDto<T extends z.ZodEnum>(values: T) {
+  return valueListQueryDto(values, values.options.length);
 }
 
 export const slugDto = z

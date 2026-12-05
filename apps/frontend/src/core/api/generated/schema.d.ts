@@ -3566,6 +3566,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/catalog/spells/{spellId}/fork": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["forkSpell"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaignId}/catalog/spell-lists": {
         parameters: {
             query?: never;
@@ -49715,10 +49731,11 @@ export interface operations {
     listCampaignSpells: {
         parameters: {
             query?: {
-                school?: "ABJURATION" | "CONJURATION" | "DIVINATION" | "ENCHANTMENT" | "EVOCATION" | "ILLUSION" | "NECROMANCY" | "TRANSMUTATION";
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
                 search?: string;
-                level?: number;
+                assetId?: string;
+                level?: number[];
+                school?: ("ABJURATION" | "CONJURATION" | "DIVINATION" | "ENCHANTMENT" | "EVOCATION" | "ILLUSION" | "NECROMANCY" | "TRANSMUTATION")[];
                 maxLevel?: number;
                 ritual?: boolean;
                 concentration?: boolean;
@@ -49760,10 +49777,17 @@ export interface operations {
                             isRitual: boolean;
                             /** @enum {string} */
                             castingTimeType: "ACTION" | "BONUS_ACTION" | "REACTION" | "MINUTE" | "HOUR";
+                            castingTimeAmount: number;
                             /** @enum {string} */
                             rangeType: "SELF" | "TOUCH" | "DISTANCE" | "SIGHT" | "UNLIMITED";
+                            rangeDistance: number | null;
+                            /** @enum {string|null} */
+                            rangeUnit: "FEET" | "METERS" | "MILES" | "KILOMETERS" | null;
                             /** @enum {string} */
                             durationType: "INSTANTANEOUS" | "TIMED" | "UNTIL_DISPELLED" | "SPECIAL";
+                            durationAmount: number | null;
+                            /** @enum {string|null} */
+                            durationUnit: "ROUND" | "MINUTE" | "HOUR" | "DAY" | null;
                             requiresConcentration: boolean;
                             componentVerbal: boolean;
                             componentSomatic: boolean;
@@ -49791,6 +49815,13 @@ export interface operations {
                             /** Format: uuid */
                             assetFamilyId: string | null;
                             releasedToPlayers: boolean;
+                            lists: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            }[];
                         } | {
                             /** @enum {string} */
                             view: "PLAYER";
@@ -49809,15 +49840,29 @@ export interface operations {
                             isRitual: boolean;
                             /** @enum {string} */
                             castingTimeType: "ACTION" | "BONUS_ACTION" | "REACTION" | "MINUTE" | "HOUR";
+                            castingTimeAmount: number;
                             /** @enum {string} */
                             rangeType: "SELF" | "TOUCH" | "DISTANCE" | "SIGHT" | "UNLIMITED";
+                            rangeDistance: number | null;
+                            /** @enum {string|null} */
+                            rangeUnit: "FEET" | "METERS" | "MILES" | "KILOMETERS" | null;
                             /** @enum {string} */
                             durationType: "INSTANTANEOUS" | "TIMED" | "UNTIL_DISPELLED" | "SPECIAL";
+                            durationAmount: number | null;
+                            /** @enum {string|null} */
+                            durationUnit: "ROUND" | "MINUTE" | "HOUR" | "DAY" | null;
                             requiresConcentration: boolean;
                             componentVerbal: boolean;
                             componentSomatic: boolean;
                             componentMaterial: boolean;
                             selectable: boolean;
+                            lists: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            }[];
                         })[];
                         pageInfo: {
                             limit: number;
@@ -52550,17 +52595,18 @@ export interface operations {
     listSpellCatalog: {
         parameters: {
             query?: {
-                school?: "ABJURATION" | "CONJURATION" | "DIVINATION" | "ENCHANTMENT" | "EVOCATION" | "ILLUSION" | "NECROMANCY" | "TRANSMUTATION";
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
                 search?: string;
-                level?: number;
+                assetId?: string;
+                level?: number[];
+                school?: ("ABJURATION" | "CONJURATION" | "DIVINATION" | "ENCHANTMENT" | "EVOCATION" | "ILLUSION" | "NECROMANCY" | "TRANSMUTATION")[];
                 maxLevel?: number;
                 ritual?: boolean;
                 concentration?: boolean;
                 component?: "VERBAL" | "SOMATIC" | "MATERIAL";
                 effect?: "MODIFIER" | "BASE_VALUE" | "GRANT" | "ADVANTAGE" | "RESOURCE" | "DAMAGE" | "HEAL" | "MOVEMENT" | "INFORMATION";
                 scope?: "SYSTEM" | "CAMPAIGN";
-                list?: string;
+                list?: string[];
                 class?: string;
                 limit?: number;
                 cursor?: string;
@@ -52598,10 +52644,17 @@ export interface operations {
                             isRitual: boolean;
                             /** @enum {string} */
                             castingTimeType: "ACTION" | "BONUS_ACTION" | "REACTION" | "MINUTE" | "HOUR";
+                            castingTimeAmount: number;
                             /** @enum {string} */
                             rangeType: "SELF" | "TOUCH" | "DISTANCE" | "SIGHT" | "UNLIMITED";
+                            rangeDistance: number | null;
+                            /** @enum {string|null} */
+                            rangeUnit: "FEET" | "METERS" | "MILES" | "KILOMETERS" | null;
                             /** @enum {string} */
                             durationType: "INSTANTANEOUS" | "TIMED" | "UNTIL_DISPELLED" | "SPECIAL";
+                            durationAmount: number | null;
+                            /** @enum {string|null} */
+                            durationUnit: "ROUND" | "MINUTE" | "HOUR" | "DAY" | null;
                             requiresConcentration: boolean;
                             componentVerbal: boolean;
                             componentSomatic: boolean;
@@ -52629,6 +52682,13 @@ export interface operations {
                             /** Format: uuid */
                             assetFamilyId: string | null;
                             releasedToPlayers: boolean;
+                            lists: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            }[];
                         } | {
                             /** @enum {string} */
                             view: "PLAYER";
@@ -52647,15 +52707,29 @@ export interface operations {
                             isRitual: boolean;
                             /** @enum {string} */
                             castingTimeType: "ACTION" | "BONUS_ACTION" | "REACTION" | "MINUTE" | "HOUR";
+                            castingTimeAmount: number;
                             /** @enum {string} */
                             rangeType: "SELF" | "TOUCH" | "DISTANCE" | "SIGHT" | "UNLIMITED";
+                            rangeDistance: number | null;
+                            /** @enum {string|null} */
+                            rangeUnit: "FEET" | "METERS" | "MILES" | "KILOMETERS" | null;
                             /** @enum {string} */
                             durationType: "INSTANTANEOUS" | "TIMED" | "UNTIL_DISPELLED" | "SPECIAL";
+                            durationAmount: number | null;
+                            /** @enum {string|null} */
+                            durationUnit: "ROUND" | "MINUTE" | "HOUR" | "DAY" | null;
                             requiresConcentration: boolean;
                             componentVerbal: boolean;
                             componentSomatic: boolean;
                             componentMaterial: boolean;
                             selectable: boolean;
+                            lists: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            }[];
                         })[];
                         pageInfo: {
                             limit: number;
@@ -53988,6 +54062,370 @@ export interface operations {
             };
         };
     };
+    forkSpell: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                spellId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    code?: string;
+                    /**
+                     * @default DRAFT
+                     * @enum {string}
+                     */
+                    status?: "DRAFT" | "ACTIVE";
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        assetVersion: number;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string | null;
+                        /** @enum {string} */
+                        scope: "SYSTEM" | "CAMPAIGN";
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        sourceReference: {
+                            [key: string]: unknown;
+                        } | null;
+                        /** @enum {string} */
+                        rulesetPolicy: "NEUTRAL" | "RESTRICTED";
+                        rulesetIds: string[];
+                        /** Format: uuid */
+                        assetFamilyId: string | null;
+                        releasedToPlayers: boolean;
+                        code: string;
+                        level: number;
+                        /** @enum {string} */
+                        school: "ABJURATION" | "CONJURATION" | "DIVINATION" | "ENCHANTMENT" | "EVOCATION" | "ILLUSION" | "NECROMANCY" | "TRANSMUTATION";
+                        description: string | null;
+                        higherLevelDescription: string | null;
+                        isRitual: boolean;
+                        /** @enum {string} */
+                        castingTimeType: "ACTION" | "BONUS_ACTION" | "REACTION" | "MINUTE" | "HOUR";
+                        castingTimeAmount: number;
+                        castingTrigger: string | null;
+                        /** @enum {string} */
+                        rangeType: "SELF" | "TOUCH" | "DISTANCE" | "SIGHT" | "UNLIMITED";
+                        rangeDistance: number | null;
+                        /** @enum {string|null} */
+                        rangeUnit: "FEET" | "METERS" | "MILES" | "KILOMETERS" | null;
+                        /** @enum {string} */
+                        durationType: "INSTANTANEOUS" | "TIMED" | "UNTIL_DISPELLED" | "SPECIAL";
+                        durationAmount: number | null;
+                        /** @enum {string|null} */
+                        durationUnit: "ROUND" | "MINUTE" | "HOUR" | "DAY" | null;
+                        requiresConcentration: boolean;
+                        componentVerbal: boolean;
+                        componentSomatic: boolean;
+                        componentMaterial: boolean;
+                        sections: {
+                            key: string;
+                            title: string;
+                            content: string;
+                            displayOrder: number;
+                            contentHtml: string;
+                        }[];
+                        materials: {
+                            description: string;
+                            /** @default null */
+                            costAmount: number | null;
+                            /**
+                             * @default null
+                             * @enum {string|null}
+                             */
+                            currency: "CP" | "SP" | "EP" | "GP" | "PP" | null;
+                            /** @default false */
+                            consumed: boolean;
+                            /** @default false */
+                            replaceableByFocus: boolean;
+                        }[];
+                        requirements: {
+                            /** @enum {string} */
+                            type: "FOCUS" | "FREE_HAND" | "SPECIAL";
+                            /** @default null */
+                            details: string | null;
+                        }[];
+                        targets: {
+                            key: string;
+                            /** @enum {string} */
+                            targetType: "SELF" | "CREATURE" | "OBJECT" | "POINT" | "AREA";
+                            /** @default null */
+                            minimumCount: number | null;
+                            /** @default null */
+                            maximumCount: number | null;
+                            /** @default null */
+                            area: {
+                                /** @enum {string} */
+                                shape: "CONE" | "CUBE" | "CYLINDER" | "EMANATION" | "LINE" | "SPHERE";
+                                size: number;
+                                /** @enum {string} */
+                                unit: "FEET" | "METERS";
+                                /** @default null */
+                                height: number | null;
+                                /** @default null */
+                                width: number | null;
+                            } | null;
+                            /** @default null */
+                            description: string | null;
+                        }[];
+                        choices: {
+                            key: string;
+                            label: string;
+                            /** @enum {string} */
+                            choiceType: "OPTION" | "DAMAGE_TYPE" | "ASSET" | "OTHER";
+                            minimumSelections: number;
+                            maximumSelections: number;
+                            /** @default null */
+                            optionFilter: {
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "SESSION")[];
+                            } | null;
+                            displayOrder: number;
+                            /** @default [] */
+                            options: {
+                                code: string;
+                                label: string;
+                                /**
+                                 * Format: uuid
+                                 * @default null
+                                 */
+                                linkedAssetId: string | null;
+                            }[];
+                        }[];
+                        scalingTracks: {
+                            key: string;
+                            /** @enum {string} */
+                            scaleBy: "CHARACTER_LEVEL" | "SLOT_LEVEL";
+                            /** @enum {string} */
+                            valueType: "INTEGER" | "DECIMAL" | "DIE" | "DISTANCE" | "TEXT";
+                            values: {
+                                minimumLevel: number;
+                                value: components["schemas"]["JsonValue"];
+                            }[];
+                        }[];
+                        effects: {
+                            key: string;
+                            /** @default null */
+                            targetKey: string | null;
+                            /**
+                             * @default AUTOMATIC
+                             * @enum {string}
+                             */
+                            resolution: "AUTOMATIC" | "MELEE_SPELL_ATTACK" | "RANGED_SPELL_ATTACK" | "SAVING_THROW";
+                            /**
+                             * @default null
+                             * @enum {string|null}
+                             */
+                            saveAbility: "str" | "dex" | "con" | "int" | "wis" | "cha" | null;
+                            /**
+                             * @default null
+                             * @enum {string|null}
+                             */
+                            onSave: "NO_EFFECT" | "HALF" | "PARTIAL" | null;
+                            /** @default [] */
+                            dependsOnEffectKeys: string[];
+                            /** @default null */
+                            condition: components["schemas"]["PredicateExpression"] | null;
+                            payload: {
+                                /** @enum {string} */
+                                type: "MODIFIER";
+                                stat: string;
+                                amount: components["schemas"]["ValueExpression"];
+                            } | {
+                                /** @enum {string} */
+                                type: "BASE_VALUE";
+                                stat: string;
+                                value: components["schemas"]["ValueExpression"];
+                            } | {
+                                /** @enum {string} */
+                                type: "GRANT";
+                                grantType: string;
+                                value: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "ADVANTAGE";
+                                /** @enum {string} */
+                                mode: "ADVANTAGE" | "DISADVANTAGE";
+                                on: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "RESOURCE";
+                                resourceKey: string;
+                                amount: components["schemas"]["ValueExpression"];
+                            } | {
+                                /** @enum {string} */
+                                type: "DAMAGE";
+                                damageType: string;
+                                dice?: {
+                                    count: components["schemas"]["ValueExpression"];
+                                    /** @enum {number} */
+                                    faces: 2 | 3 | 4 | 6 | 8 | 10 | 12 | 20 | 100;
+                                } | {
+                                    ref: string;
+                                };
+                                amount?: components["schemas"]["ValueExpression"];
+                            } | {
+                                /** @enum {string} */
+                                type: "HEAL";
+                                dice?: {
+                                    count: components["schemas"]["ValueExpression"];
+                                    /** @enum {number} */
+                                    faces: 2 | 3 | 4 | 6 | 8 | 10 | 12 | 20 | 100;
+                                } | {
+                                    ref: string;
+                                };
+                                amount?: components["schemas"]["ValueExpression"];
+                            } | {
+                                /** @enum {string} */
+                                type: "MOVEMENT";
+                                mode: string;
+                                distance: components["schemas"]["ValueExpression"];
+                            } | {
+                                /** @enum {string} */
+                                type: "INFORMATION";
+                                message: string;
+                            };
+                            displayOrder: number;
+                        }[];
+                        spellListIds: string[];
+                        /** @enum {string} */
+                        view: "FULL";
+                        descriptionHtml: string | null;
+                        higherLevelDescriptionHtml: string | null;
+                        selectable: boolean;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
     listSpellListCatalog: {
         parameters: {
             query?: {
@@ -54283,10 +54721,11 @@ export interface operations {
     listCatalogSpellListSpells: {
         parameters: {
             query?: {
-                school?: "ABJURATION" | "CONJURATION" | "DIVINATION" | "ENCHANTMENT" | "EVOCATION" | "ILLUSION" | "NECROMANCY" | "TRANSMUTATION";
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
                 search?: string;
-                level?: number;
+                assetId?: string;
+                level?: number[];
+                school?: ("ABJURATION" | "CONJURATION" | "DIVINATION" | "ENCHANTMENT" | "EVOCATION" | "ILLUSION" | "NECROMANCY" | "TRANSMUTATION")[];
                 maxLevel?: number;
                 ritual?: boolean;
                 concentration?: boolean;
@@ -54331,10 +54770,17 @@ export interface operations {
                             isRitual: boolean;
                             /** @enum {string} */
                             castingTimeType: "ACTION" | "BONUS_ACTION" | "REACTION" | "MINUTE" | "HOUR";
+                            castingTimeAmount: number;
                             /** @enum {string} */
                             rangeType: "SELF" | "TOUCH" | "DISTANCE" | "SIGHT" | "UNLIMITED";
+                            rangeDistance: number | null;
+                            /** @enum {string|null} */
+                            rangeUnit: "FEET" | "METERS" | "MILES" | "KILOMETERS" | null;
                             /** @enum {string} */
                             durationType: "INSTANTANEOUS" | "TIMED" | "UNTIL_DISPELLED" | "SPECIAL";
+                            durationAmount: number | null;
+                            /** @enum {string|null} */
+                            durationUnit: "ROUND" | "MINUTE" | "HOUR" | "DAY" | null;
                             requiresConcentration: boolean;
                             componentVerbal: boolean;
                             componentSomatic: boolean;
@@ -54362,6 +54808,13 @@ export interface operations {
                             /** Format: uuid */
                             assetFamilyId: string | null;
                             releasedToPlayers: boolean;
+                            lists: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            }[];
                         } | {
                             /** @enum {string} */
                             view: "PLAYER";
@@ -54380,15 +54833,29 @@ export interface operations {
                             isRitual: boolean;
                             /** @enum {string} */
                             castingTimeType: "ACTION" | "BONUS_ACTION" | "REACTION" | "MINUTE" | "HOUR";
+                            castingTimeAmount: number;
                             /** @enum {string} */
                             rangeType: "SELF" | "TOUCH" | "DISTANCE" | "SIGHT" | "UNLIMITED";
+                            rangeDistance: number | null;
+                            /** @enum {string|null} */
+                            rangeUnit: "FEET" | "METERS" | "MILES" | "KILOMETERS" | null;
                             /** @enum {string} */
                             durationType: "INSTANTANEOUS" | "TIMED" | "UNTIL_DISPELLED" | "SPECIAL";
+                            durationAmount: number | null;
+                            /** @enum {string|null} */
+                            durationUnit: "ROUND" | "MINUTE" | "HOUR" | "DAY" | null;
                             requiresConcentration: boolean;
                             componentVerbal: boolean;
                             componentSomatic: boolean;
                             componentMaterial: boolean;
                             selectable: boolean;
+                            lists: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            }[];
                         })[];
                         pageInfo: {
                             limit: number;
@@ -54610,10 +55077,11 @@ export interface operations {
     listSystemSpells: {
         parameters: {
             query?: {
-                school?: "ABJURATION" | "CONJURATION" | "DIVINATION" | "ENCHANTMENT" | "EVOCATION" | "ILLUSION" | "NECROMANCY" | "TRANSMUTATION";
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
                 search?: string;
-                level?: number;
+                assetId?: string;
+                level?: number[];
+                school?: ("ABJURATION" | "CONJURATION" | "DIVINATION" | "ENCHANTMENT" | "EVOCATION" | "ILLUSION" | "NECROMANCY" | "TRANSMUTATION")[];
                 maxLevel?: number;
                 ritual?: boolean;
                 concentration?: boolean;
@@ -54654,10 +55122,17 @@ export interface operations {
                             isRitual: boolean;
                             /** @enum {string} */
                             castingTimeType: "ACTION" | "BONUS_ACTION" | "REACTION" | "MINUTE" | "HOUR";
+                            castingTimeAmount: number;
                             /** @enum {string} */
                             rangeType: "SELF" | "TOUCH" | "DISTANCE" | "SIGHT" | "UNLIMITED";
+                            rangeDistance: number | null;
+                            /** @enum {string|null} */
+                            rangeUnit: "FEET" | "METERS" | "MILES" | "KILOMETERS" | null;
                             /** @enum {string} */
                             durationType: "INSTANTANEOUS" | "TIMED" | "UNTIL_DISPELLED" | "SPECIAL";
+                            durationAmount: number | null;
+                            /** @enum {string|null} */
+                            durationUnit: "ROUND" | "MINUTE" | "HOUR" | "DAY" | null;
                             requiresConcentration: boolean;
                             componentVerbal: boolean;
                             componentSomatic: boolean;
@@ -54685,6 +55160,13 @@ export interface operations {
                             /** Format: uuid */
                             assetFamilyId: string | null;
                             releasedToPlayers: boolean;
+                            lists: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            }[];
                         } | {
                             /** @enum {string} */
                             view: "PLAYER";
@@ -54703,15 +55185,29 @@ export interface operations {
                             isRitual: boolean;
                             /** @enum {string} */
                             castingTimeType: "ACTION" | "BONUS_ACTION" | "REACTION" | "MINUTE" | "HOUR";
+                            castingTimeAmount: number;
                             /** @enum {string} */
                             rangeType: "SELF" | "TOUCH" | "DISTANCE" | "SIGHT" | "UNLIMITED";
+                            rangeDistance: number | null;
+                            /** @enum {string|null} */
+                            rangeUnit: "FEET" | "METERS" | "MILES" | "KILOMETERS" | null;
                             /** @enum {string} */
                             durationType: "INSTANTANEOUS" | "TIMED" | "UNTIL_DISPELLED" | "SPECIAL";
+                            durationAmount: number | null;
+                            /** @enum {string|null} */
+                            durationUnit: "ROUND" | "MINUTE" | "HOUR" | "DAY" | null;
                             requiresConcentration: boolean;
                             componentVerbal: boolean;
                             componentSomatic: boolean;
                             componentMaterial: boolean;
                             selectable: boolean;
+                            lists: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            }[];
                         })[];
                         pageInfo: {
                             limit: number;

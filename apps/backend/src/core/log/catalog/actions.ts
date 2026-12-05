@@ -37,6 +37,7 @@ const species = {
 const spellList = contentActions("spellList");
 const spell = {
   ...contentActions("spell"),
+  fork: defineActionEvent({ type: "spell.forked", action: "spell.fork", subject: "spell" }),
   createList: spellList.create,
   updateList: spellList.update,
   deleteList: spellList.delete,

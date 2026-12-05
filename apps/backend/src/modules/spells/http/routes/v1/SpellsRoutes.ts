@@ -5,7 +5,7 @@ import { READS_ONLY } from "#core/campaign/campaignWrites";
 import { errorResponses } from "#core/http/errorResponses";
 import { type IHttpResponse, sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseAssetUsagesSchema } from "#src/modules/asset-links/index";
-import { CreateSpellListSchema, CreateSpellSchema } from "#src/modules/spells/domain/dto/CreateSpellDto";
+import { CreateSpellListSchema, CreateSpellSchema, ForkSpellSchema } from "#src/modules/spells/domain/dto/CreateSpellDto";
 import {
   RequestCampaignParamsSchema,
   RequestCampaignSpellListParamsSchema,
@@ -59,6 +59,7 @@ export type SpellsRouteControllers = Record<
   | "getCatalogSpellLists"
   | "getCatalogSpellUsages"
   | "resolveSpell"
+  | "forkSpell"
   | "listSystemSpells"
   | "createSystemSpell"
   | "getSystemSpell"
@@ -339,6 +340,18 @@ const catalogRoutes: RouteSpec[] = [
     body: ResolveSpellSchema,
     response: ResponseSpellResolutionSchema,
     errors: definitionReadErrorResponses,
+  },
+  {
+    method: "POST",
+    url: `${catalogSpell}/fork`,
+    operationId: "forkSpell",
+    permission: { key: P.fork },
+    tag: "Spells",
+    params: RequestCampaignSpellParamsSchema,
+    body: ForkSpellSchema,
+    status: 201,
+    response: ResponseSpellFullSchema,
+    errors: writeErrorResponses,
   },
   {
     method: "GET",

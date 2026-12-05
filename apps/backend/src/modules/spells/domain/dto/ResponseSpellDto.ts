@@ -160,14 +160,22 @@ const listItemCore = {
   school: true,
   isRitual: true,
   castingTimeType: true,
+  castingTimeAmount: true,
   rangeType: true,
+  rangeDistance: true,
+  rangeUnit: true,
   durationType: true,
+  durationAmount: true,
+  durationUnit: true,
   requiresConcentration: true,
   componentVerbal: true,
   componentSomatic: true,
   componentMaterial: true,
   selectable: true,
 } as const;
+
+/** The spell lists a listed spell belongs to that the viewer may read, by name. */
+const spellListRefsDto = z.array(z.strictObject({ id: uuidDto, assetId: uuidDto, name: z.string() }));
 
 /** List entry for GMs and editors: everything to sort and pick a spell, but no definition. */
 const ResponseSpellListItemFullSchema = ResponseSpellFullSchema.pick({
@@ -185,9 +193,9 @@ const ResponseSpellListItemFullSchema = ResponseSpellFullSchema.pick({
   rulesetIds: true,
   assetFamilyId: true,
   releasedToPlayers: true,
-});
+}).extend({ lists: spellListRefsDto });
 
-const ResponseSpellListItemPlayerSchema = ResponseSpellPlayerSchema.pick(listItemCore);
+const ResponseSpellListItemPlayerSchema = ResponseSpellPlayerSchema.pick(listItemCore).extend({ lists: spellListRefsDto });
 
 export const ResponseSpellListSchema = standardListResponseDto(
   z.discriminatedUnion("view", [ResponseSpellListItemFullSchema, ResponseSpellListItemPlayerSchema]),
@@ -481,8 +489,13 @@ function listItemOf({ spell: row, asset }: SpellWithAsset) {
     school: row.school,
     isRitual: row.isRitual,
     castingTimeType: row.castingTimeType,
+    castingTimeAmount: row.castingTimeAmount,
     rangeType: row.rangeType,
+    rangeDistance: row.rangeDistance,
+    rangeUnit: row.rangeUnit,
     durationType: row.durationType,
+    durationAmount: row.durationAmount,
+    durationUnit: row.durationUnit,
     requiresConcentration: row.requiresConcentration,
     componentVerbal: row.componentVerbal,
     componentSomatic: row.componentSomatic,
@@ -491,7 +504,9 @@ function listItemOf({ spell: row, asset }: SpellWithAsset) {
   };
 }
 
-export function toSpellListItemFullResponse(record: SpellRecord) {
+export type SpellListRef = { id: string; assetId: string; name: string };
+
+export function toSpellListItemFullResponse(record: SpellRecord, lists: readonly SpellListRef[]) {
   const asset = assetFieldsOf(record.asset, record.rulesetIds);
 
   return {
@@ -505,11 +520,12 @@ export function toSpellListItemFullResponse(record: SpellRecord) {
     rulesetIds: asset.rulesetIds,
     assetFamilyId: asset.assetFamilyId,
     releasedToPlayers: asset.releasedToPlayers,
+    lists: [...lists],
   };
 }
 
-export function toSpellListItemPlayerResponse(item: SpellWithAsset) {
-  return { view: "PLAYER" as const, ...listItemOf(item) };
+export function toSpellListItemPlayerResponse(item: SpellWithAsset, lists: readonly SpellListRef[]) {
+  return { view: "PLAYER" as const, ...listItemOf(item), lists: [...lists] };
 }
 
 export function toSpellPageResponse(params: {

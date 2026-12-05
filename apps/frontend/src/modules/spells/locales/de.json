@@ -1,0 +1,176 @@
+{
+  "nav": {
+    "spells": "Zauber"
+  },
+  "title": "Zauber",
+  "subtitle": "Zauber des Regelwerks und eigene Zauber der Kampagne",
+  "playerSubtitle": "Zauber aus dem Regelwerk und die, die deine Spielleitung freigegeben hat.",
+  "search": {
+    "placeholder": "Zauber durchsuchen …",
+    "page": "Zauber",
+    "pageKeywords": "Kompendium Magie Zaubertricks Rituale Zauberlisten"
+  },
+  "filter": {
+    "level": "Grad",
+    "school": "Schule",
+    "list": "Zauberliste",
+    "ritual": "Ritual",
+    "concentration": "Konzentration",
+    "source": "Quelle",
+    "archived": "Archiviert",
+    "yes": "Ja",
+    "no": "Nein"
+  },
+  "columns": {
+    "name": "Name",
+    "level": "Grad",
+    "school": "Schule",
+    "castingTime": "Zeitaufwand",
+    "range": "Reichweite",
+    "duration": "Wirkungsdauer",
+    "lists": "Zauberlisten",
+    "source": "Quelle"
+  },
+  "count": "Ein Zauber | {count} Zauber",
+  "shown": "{count} Zauber angezeigt | {count} Zauber angezeigt",
+  "loadMore": "Mehr laden",
+  "empty": "Noch keine Zauber. Das Regelwerk bringt keine mit; eigene Zauber kannst du bald hier anlegen.",
+  "emptyPlayer": "Noch keine Zauber sichtbar.",
+  "emptyFilter": "Kein Zauber passt zu Suche und Filtern.",
+  "caption": "Zauber der Kampagne",
+  "source": {
+    "SYSTEM": "Regelwerk",
+    "CAMPAIGN": "Eigener Inhalt"
+  },
+  "actions": {
+    "menu": "Aktionen für {name}",
+    "view": "Ansehen",
+    "release": "Für Spieler freigeben",
+    "withdraw": "Freigabe zurückziehen",
+    "fork": "Als eigenen Entwurf kopieren",
+    "archive": "Archivieren",
+    "restore": "Wiederherstellen"
+  },
+  "toast": {
+    "released": "{name} ist für Spieler freigegeben.",
+    "withdrawn": "Freigabe von {name} zurückgezogen.",
+    "restored": "{name} wiederhergestellt.",
+    "archived": "{name} archiviert.",
+    "forked": "{name} als eigener Entwurf angelegt."
+  },
+  "archive": {
+    "title": "Zauber archivieren",
+    "text": "{name} verschwindet aus dem Kompendium. Du kannst den Zauber unter „Archiviert“ wiederherstellen.",
+    "confirm": "Archivieren"
+  },
+  "schools": {
+    "ABJURATION": "Bannmagie",
+    "CONJURATION": "Beschwörung",
+    "DIVINATION": "Erkenntnismagie",
+    "ENCHANTMENT": "Verzauberung",
+    "EVOCATION": "Hervorrufung",
+    "ILLUSION": "Illusion",
+    "NECROMANCY": "Nekromantie",
+    "TRANSMUTATION": "Verwandlung"
+  },
+  "levels": {
+    "cantrip": "Zaubertrick",
+    "level": "Grad {level}",
+    "cantripShort": "T"
+  },
+  "castingTimes": {
+    "ACTION": "1 Aktion",
+    "BONUS_ACTION": "1 Bonusaktion",
+    "REACTION": "1 Reaktion",
+    "MINUTE": "1 Minute | {count} Minuten",
+    "HOUR": "1 Stunde | {count} Stunden"
+  },
+  "ranges": {
+    "SELF": "Selbst",
+    "TOUCH": "Berührung",
+    "DISTANCE": "Entfernung",
+    "SIGHT": "Sicht",
+    "UNLIMITED": "Unbegrenzt"
+  },
+  "rangeUnits": {
+    "FEET": "{count} Fuß | {count} Fuß",
+    "METERS": "{count} m | {count} m",
+    "MILES": "1 Meile | {count} Meilen",
+    "KILOMETERS": "{count} km | {count} km"
+  },
+  "durations": {
+    "INSTANTANEOUS": "Unmittelbar",
+    "TIMED": "Begrenzt",
+    "UNTIL_DISPELLED": "Bis gebannt",
+    "SPECIAL": "Besonders"
+  },
+  "durationUnits": {
+    "ROUND": "1 Runde | {count} Runden",
+    "MINUTE": "1 Minute | {count} Minuten",
+    "HOUR": "1 Stunde | {count} Stunden",
+    "DAY": "1 Tag | {count} Tage"
+  },
+  "concentrationUpTo": "Konzentration, bis zu {duration}",
+  "components": {
+    "VERBAL": "V",
+    "SOMATIC": "G",
+    "MATERIAL": "M"
+  },
+  "ritual": "Ritual",
+  "ritualShort": "R",
+  "concentration": "Konzentration",
+  "concentrationShort": "K",
+  "requirements": {
+    "FOCUS": "Zauberfokus",
+    "FREE_HAND": "Freie Hand",
+    "SPECIAL": "Besondere Voraussetzung"
+  },
+  "targetTypes": {
+    "SELF": "Selbst",
+    "CREATURE": "Kreatur",
+    "OBJECT": "Gegenstand",
+    "POINT": "Punkt",
+    "AREA": "Bereich"
+  },
+  "areaShapes": {
+    "CONE": "Kegel ({size})",
+    "CUBE": "Würfel ({size})",
+    "CYLINDER": "Zylinder ({size})",
+    "EMANATION": "Ausstrahlung ({size})",
+    "LINE": "Linie ({size})",
+    "SPHERE": "Kugel ({size})"
+  },
+  "areaUnits": {
+    "FEET": "{count} Fuß | {count} Fuß",
+    "METERS": "{count} m | {count} m"
+  },
+  "currencies": {
+    "CP": "KM",
+    "SP": "SM",
+    "EP": "EM",
+    "GP": "GM",
+    "PP": "PM"
+  },
+  "dialog": {
+    "title": "Zauber",
+    "values": "Wirken",
+    "details": "Einzelheiten",
+    "description": "Beschreibung",
+    "higherLevels": "Auf höheren Graden",
+    "cantripUpgrade": "Verbesserung des Zaubertricks",
+    "castingTime": "Zeitaufwand",
+    "range": "Reichweite",
+    "components": "Komponenten",
+    "duration": "Wirkungsdauer",
+    "material": "Material",
+    "consumed": "wird verbraucht",
+    "focusAllowed": "durch Fokus ersetzbar",
+    "required": "erforderlich",
+    "target": "Ziel",
+    "targetCount": "{min} bis {max}",
+    "lists": "Zauberlisten",
+    "cantripOf": "Zaubertrick · {school}",
+    "levelOf": "Grad {level} · {school}",
+    "noDescription": "Noch keine Beschreibung."
+  }
+}

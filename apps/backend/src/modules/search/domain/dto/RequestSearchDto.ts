@@ -1,19 +1,10 @@
 import { z } from "zod";
 
-import { uuidDto } from "#core/http/dto";
+import { enumListQueryDto, uuidDto } from "#core/http/dto";
 import { ASSET_TYPES } from "#src/modules/assets/domain/entities/AssetsTable";
 
-/**
- * Content types to search, repeated (`types=NOTE&types=SPELL`) or as a comma list. Parsing twice (route, then
- * controller) gives the same list, so an already split list is taken as it is.
- */
-const typesDto = z.preprocess(
-  (value) =>
-    typeof value === "string"
-      ? [...new Set(value.split(",").map((type) => type.trim()).filter(Boolean))]
-      : value,
-  z.array(z.enum(ASSET_TYPES)).min(1).max(ASSET_TYPES.length),
-);
+/** Content types to search, repeated (`types=NOTE&types=SPELL`) or as a comma list. */
+const typesDto = enumListQueryDto(z.enum(ASSET_TYPES));
 
 /**
  * One search: `q` from two characters; with `types` from one, or empty to list that kind by name

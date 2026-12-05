@@ -62,3 +62,31 @@ export function forkItem(campaignId: string, itemId: string) {
     }),
   );
 }
+
+type BodyOf<Operation extends keyof operations> = NonNullable<
+  operations[Operation]["requestBody"]
+>["content"]["application/json"];
+export type CreateItemBody = BodyOf<"createCampaignItem">;
+export type UpdateItemBody = BodyOf<"updateCampaignItem">;
+
+/** The full view of an item, as the client hands it out (see the note on the bodies below). */
+export type FullItem = Extract<Awaited<ReturnType<typeof getItem>>, { view: "FULL" }>;
+
+/** One of the campaign's own items, in the full view (the editor's source). */
+export function getItem(campaignId: string, itemId: string) {
+  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/items/{itemId}", { params: { path: { campaignId, itemId } } }));
+}
+
+// The generated body types hold recursive JSON values (feature bindings' `staticValue`), which
+// openapi-fetch widens differently than `operations` does; the shape is the same, so the bodies
+// are passed as they are.
+export function createItem(campaignId: string, body: CreateItemBody) {
+  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/items", { params: { path: { campaignId } }, body: body as never }));
+}
+
+/** Sends both versions of the last answer: the item's and its asset's. */
+export function updateItem(campaignId: string, itemId: string, body: UpdateItemBody) {
+  return unwrap(
+    api.PATCH("/api/v1/campaigns/{campaignId}/items/{itemId}", { params: { path: { campaignId, itemId } }, body: body as never }),
+  );
+}

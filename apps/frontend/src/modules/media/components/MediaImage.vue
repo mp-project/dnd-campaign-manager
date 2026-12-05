@@ -70,7 +70,7 @@ async function onLoadError() {
 <template>
   <span
     class="block overflow-hidden"
-    :class="fit === 'contain' ? 'bg-navy-900' : 'bg-parchment-sunk'"
+    :class="fit === 'contain' ? 'bg-transparent' : 'bg-parchment-sunk'"
     :aria-busy="link.isPending.value ? 'true' : undefined"
   >
     <img

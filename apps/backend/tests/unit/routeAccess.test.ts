@@ -33,6 +33,7 @@ const WHILE_READ_ONLY_ROUTES = [
   "DELETE /api/v1/campaigns/:campaignId/media/uploads/:uploadId",
   "DELETE /api/v1/campaigns/:campaignId/members/:memberId",
   "DELETE /api/v1/campaigns/:campaignId/shares/:shareId",
+  "POST /api/v1/campaigns/:campaignId/assets/covers",
   "POST /api/v1/campaigns/:campaignId/assets/lookup",
   "POST /api/v1/campaigns/:campaignId/backgrounds/:backgroundId/validate",
   "POST /api/v1/campaigns/:campaignId/catalog/backgrounds/:backgroundId/feat-options",

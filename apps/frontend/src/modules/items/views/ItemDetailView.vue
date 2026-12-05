@@ -8,12 +8,20 @@ import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCan } from "@/core/permissions/useCan";
 
 import ItemDialog from "../components/ItemDialog.vue";
 
 const route = useRoute();
 const router = useRouter();
-const { campaignId } = useCurrentCampaign();
+const { campaign, campaignId } = useCurrentCampaign();
+const { can } = useCan();
+/** Game master and editors open the editor from here, unless the campaign is read-only. */
+const editTo = computed(() =>
+  route.meta.area === "campaign" && can("items.update") && !campaign.value?.readOnly
+    ? { name: "campaign-items-edit", params: { campaign: route.params.campaign, item: route.params.item }, query: route.query }
+    : undefined,
+);
 const itemId = computed(() => (typeof route.params.item === "string" ? parseRefSegment(route.params.item)?.id : undefined));
 
 const open = computed({
@@ -30,5 +38,6 @@ const open = computed({
     v-model="open"
     :campaign-id="campaignId"
     :item-id="itemId"
+    :edit-to="editTo"
   />
 </template>

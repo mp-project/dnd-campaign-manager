@@ -3,7 +3,7 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/vue-query";
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { campaignKey } from "@/core/api/queryClient";
 
-import { getCatalogItem, type ItemCatalogFilter, listCampaignItems, listItemCatalog } from "./api";
+import { getCatalogItem, getItem, type ItemCatalogFilter, listCampaignItems, listItemCatalog } from "./api";
 
 const PAGE_SIZE = 50;
 
@@ -30,5 +30,14 @@ export function itemQuery(campaignId: string, itemId: string) {
     queryKey: campaignKey(campaignId, "items", "detail", itemId),
     queryFn: () => getCatalogItem(campaignId, itemId),
     ...cachePolicy("content"),
+  });
+}
+
+/** One of the campaign's own items for the editor (drafts and archived ones included). */
+export function editableItemQuery(campaignId: string, itemId: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "items", "editable", itemId),
+    queryFn: () => getItem(campaignId, itemId),
+    ...cachePolicy("private"),
   });
 }

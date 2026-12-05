@@ -27,12 +27,12 @@ export type ItemPage = { items: ItemWithAsset[]; hasMore: boolean };
 export type ItemListFilter = {
   limit: number;
   cursor?: string | undefined;
-  category?: ItemRow["category"] | undefined;
-  rarity?: NonNullable<ItemRow["rarity"]> | undefined;
+  category?: readonly ItemRow["category"][] | undefined;
+  rarity?: readonly NonNullable<ItemRow["rarity"]>[] | undefined;
   weaponCategory?: NonNullable<ItemRow["weaponCategory"]> | undefined;
   armorCategory?: NonNullable<ItemRow["armorCategory"]> | undefined;
   magical?: boolean | undefined;
-  attunement?: ItemRow["attunementMode"] | undefined;
+  attunement?: readonly ItemRow["attunementMode"][] | undefined;
   effect?: EffectPayloadType | undefined;
   search?: string | undefined;
   assetId?: string | undefined;
@@ -114,12 +114,12 @@ export class ItemsRepository {
           isNull(items.deletedAt),
           filter.where,
           filter.assetId ? eq(items.assetId, filter.assetId) : undefined,
-          filter.category ? eq(items.category, filter.category) : undefined,
-          filter.rarity ? eq(items.rarity, filter.rarity) : undefined,
+          filter.category ? inArray(items.category, [...filter.category]) : undefined,
+          filter.rarity ? inArray(items.rarity, [...filter.rarity]) : undefined,
           filter.weaponCategory ? eq(items.weaponCategory, filter.weaponCategory) : undefined,
           filter.armorCategory ? eq(items.armorCategory, filter.armorCategory) : undefined,
           filter.magical !== undefined ? eq(items.isMagical, filter.magical) : undefined,
-          filter.attunement ? eq(items.attunementMode, filter.attunement) : undefined,
+          filter.attunement ? inArray(items.attunementMode, [...filter.attunement]) : undefined,
           filter.effect ? sql`${items.effects} @> ${jsonArray([{ payload: { type: filter.effect } }])}` : undefined,
           filter.search
             ? or(

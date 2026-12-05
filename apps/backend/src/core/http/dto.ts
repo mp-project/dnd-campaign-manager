@@ -3,21 +3,34 @@ import { z } from "zod";
 export const uuidDto = z.string().uuid();
 
 /**
- * Boolean query parameter: accepts only "true" and "false", because `z.coerce.boolean()` turns
- * every non-empty string into `true`, including "false".
- * Real booleans stay valid because controllers parse the query again after route validation.
- */
-/**
  * Any JSON value. Use this one instance instead of `z.json()`: `z.json()` builds a new recursive
  * schema on every call, which the OpenAPI document can only describe as a named component.
  */
 export const jsonValueDto = z.json();
 z.globalRegistry.add(jsonValueDto, { id: "JsonValue" });
 
+/**
+ * Boolean query parameter: accepts only "true" and "false", because `z.coerce.boolean()` turns
+ * every non-empty string into `true`, including "false".
+ * Real booleans stay valid because controllers parse the query again after route validation.
+ */
 export const booleanQueryDto = z.union([
   z.boolean(),
   z.enum(["true", "false"]).transform((value) => value === "true"),
 ]);
+
+/**
+ * Query parameter naming one or more values of an enum, repeated (`category=A&category=B`) or as a
+ * comma list. Parsing twice (route, then controller) gives the same list, so an already split list
+ * is taken as it is.
+ */
+export function enumListQueryDto<T extends z.ZodEnum>(values: T) {
+  return z.preprocess(
+    (value) =>
+      typeof value === "string" ? [...new Set(value.split(",").map((entry) => entry.trim()).filter(Boolean))] : value,
+    z.array(values).min(1).max(values.options.length),
+  );
+}
 
 export const slugDto = z
   .string()

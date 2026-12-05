@@ -7,37 +7,38 @@
  * read. A row opens the item dialog (`…/:item`). Search and filters ask the server.
  */
 import { toRefSegment } from "@dnd/contracts";
-import { useMutation, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueries, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
+import Icon from "@/components/base/Icon.vue";
 import DropdownMenu, { type DropdownItem } from "@/components/base/DropdownMenu.vue";
-import SelectInput from "@/components/base/SelectInput.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
-import TextInput from "@/components/base/TextInput.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
 import DataTable, { type TableColumn } from "@/components/data/DataTable.vue";
+import VisibilityLabel from "@/components/data/VisibilityLabel.vue";
 import EmptyState from "@/components/page/EmptyState.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
-import PageHeader from "@/components/page/PageHeader.vue";
+import ListPageHeader from "@/components/page/ListPageHeader.vue";
+import ListToolbar from "@/components/page/ListToolbar.vue";
 import ResultBar from "@/components/page/ResultBar.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { campaignKey } from "@/core/api/queryClient";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignInfiniteQuery } from "@/core/campaign/campaignQuery";
+import MediaImage from "@/modules/media/components/MediaImage.vue";
+import { assetCoversQuery } from "@/modules/media/queries";
 import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
 
-import { archiveItem, forkItem, type ItemCatalogFilter, type ItemCategory, type ItemListItem, type ItemRarity, restoreItem, setItemReleased } from "../api";
+import { archiveItem, forkItem, type ItemCatalogFilter, type ItemListItem, restoreItem, setItemReleased } from "../api";
 import { useItemFormat } from "../format";
-import { ITEM_CATEGORIES, ITEM_CATEGORY_LOOK, ITEM_RARITIES, ITEM_RARITY_TONE } from "../model";
+import { ATTUNEMENT_MODES, ITEM_ATTUNEMENT_TONE, ITEM_CATEGORIES, ITEM_CATEGORY_LOOK, ITEM_RARITIES, ITEM_RARITY_TONE } from "../model";
 import { itemsQuery } from "../queries";
-
-type Source = "" | "SYSTEM" | "CAMPAIGN" | "archived";
 
 const { t } = useAppI18n();
 const toast = useToast();
@@ -52,50 +53,79 @@ const writable = computed(() => !player.value && !campaign.value?.readOnly);
 
 const term = ref("");
 const search = useSettledTerm(term);
-const category = ref<ItemCategory | "">("");
-const rarity = ref<ItemRarity | "">("");
-const source = ref<Source>("");
+/** Chosen filter values per filter key (`ListToolbar`). */
+const active = ref<Record<string, string[]>>({});
+const chosen = <T extends string>(key: string) => (active.value[key] ?? []) as T[];
 
-const filter = computed<ItemCatalogFilter & { archived?: boolean }>(() => ({
-  ...(search.value ? { search: search.value } : {}),
-  ...(category.value ? { category: category.value } : {}),
-  ...(rarity.value ? { rarity: rarity.value } : {}),
-  ...(source.value === "SYSTEM" || source.value === "CAMPAIGN" ? { scope: source.value } : {}),
-  ...(source.value === "archived" ? { archived: true } : {}),
-}));
+const filter = computed<ItemCatalogFilter & { archived?: boolean }>(() => {
+  const sources = chosen<"SYSTEM" | "CAMPAIGN" | "archived">("source");
+  const category = chosen<NonNullable<ItemCatalogFilter["category"]>[number]>("category");
+  const rarity = chosen<NonNullable<ItemCatalogFilter["rarity"]>[number]>("rarity");
+  const attunement = chosen<NonNullable<ItemCatalogFilter["attunement"]>[number]>("attunement");
+  // Archived items are all the campaign's own, so "Archiviert" shows only them; one of the two
+  // sources narrows the catalog, both together are the whole catalog.
+  const scopes = sources.filter((value) => value !== "archived");
+  return {
+    ...(search.value ? { search: search.value } : {}),
+    ...(category.length ? { category } : {}),
+    ...(rarity.length ? { rarity } : {}),
+    ...(attunement.length ? { attunement } : {}),
+    ...(sources.includes("archived") ? { archived: true } : scopes.length === 1 ? { scope: scopes[0] } : {}),
+  };
+});
 const items = useCampaignInfiniteQuery(campaignId, (id) => itemsQuery(id, filter.value));
 const rows = computed<ItemListItem[]>(() => items.data.value?.pages.flatMap((page) => page.data) ?? []);
-const filtered = computed(() => !!(search.value || category.value || rarity.value || source.value));
+const filtered = computed(() => !!search.value || Object.values(active.value).some((values) => values.length > 0));
+/** The cover pictures, one request per loaded page (a page is within the route's limit). */
+const coverPages = useQueries({
+  queries: computed(() =>
+    campaignId.value
+      ? (items.data.value?.pages ?? []).map((page) => assetCoversQuery(campaignId.value!, page.data.map((row) => row.assetId)))
+      : [],
+  ),
+});
+const coverOf = (row: ItemListItem) => {
+  for (const page of coverPages.value) {
+    const cover = page.data?.get(row.assetId);
+    if (cover) return cover;
+  }
+  return null;
+};
 
 // i18n-dynamic: items.categories.*, items.rarities.*, items.attunement.*, items.source.*
-const categoryOptions = computed(() => [
-  { value: "" as const, label: t("items.filter.allCategories") },
-  ...ITEM_CATEGORIES.map((value) => ({ value, label: t(`items.categories.${value}`) })),
-]);
-const rarityOptions = computed(() => [
-  { value: "" as const, label: t("items.filter.allRarities") },
-  ...ITEM_RARITIES.map((value) => ({ value, label: t(`items.rarities.${value}`) })),
-]);
-const sourceOptions = computed(() => [
-  { value: "" as const, label: t("items.filter.allSources") },
-  { value: "SYSTEM" as const, label: t("items.filter.system") },
-  { value: "CAMPAIGN" as const, label: t("items.filter.campaign") },
-  ...(player.value ? [] : [{ value: "archived" as const, label: t("items.filter.archived") }]),
+const filters = computed(() => [
+  { key: "category", label: t("items.filter.category"), options: ITEM_CATEGORIES.map((value) => ({ value, label: t(`items.categories.${value}`) })) },
+  { key: "rarity", label: t("items.filter.rarity"), options: ITEM_RARITIES.map((value) => ({ value, label: t(`items.rarities.${value}`) })) },
+  { key: "attunement", label: t("items.filter.attunement"), options: ATTUNEMENT_MODES.map((value) => ({ value, label: t(`items.attunement.${value}`) })) },
+  {
+    key: "source",
+    label: t("items.filter.source"),
+    options: [
+      { value: "SYSTEM", label: t("items.source.SYSTEM") },
+      { value: "CAMPAIGN", label: t("items.source.CAMPAIGN") },
+      ...(player.value ? [] : [{ value: "archived", label: t("items.filter.archived") }]),
+    ],
+  },
 ]);
 
 const columns = computed<TableColumn[]>(() => [
-  { key: "name", label: t("items.columns.name"), width: "32%" },
+  { key: "name", label: t("items.columns.name"), width: "28%" },
   { key: "category", label: t("items.columns.category") },
   { key: "rarity", label: t("items.columns.rarity") },
-  { key: "attunement", label: t("items.columns.attunement") },
+  // Only on wide screens: below that the table would scroll; the filter and the dialog still show it.
+  { key: "attunement", label: t("items.columns.attunement"), class: "hidden 2xl:table-cell" },
   { key: "cost", label: t("items.columns.cost") },
   { key: "source", label: t("items.columns.source") },
-  ...(player.value ? [] : [{ key: "players", label: t("items.columns.players") }]),
 ]);
 
 const params = computed(() => ({ campaign: segment.value ?? "" }));
 const viewRoute = (item: ItemListItem) => ({
   name: player.value ? "player-items-item" : "campaign-items-item",
+  params: { ...params.value, item: toRefSegment(item.id) },
+  query: route.query,
+});
+const editRoute = (item: ItemListItem) => ({
+  name: "campaign-items-edit",
   params: { ...params.value, item: toRefSegment(item.id) },
   query: route.query,
 });
@@ -171,6 +201,9 @@ function menu(item: ItemListItem): DropdownItem[] {
   return [
     view,
     ...(own && can("items.update")
+      ? [{ label: t("items.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(item) }]
+      : []),
+    ...(own && can("items.update")
       ? [
           item.releasedToPlayers
             ? { label: t("items.actions.withdraw"), icon: "ui-eye-off" as const, action: () => void release(item, false, id) }
@@ -196,57 +229,27 @@ function menu(item: ItemListItem): DropdownItem[] {
   ];
 }
 
-// i18n-dynamic: items.players.*
-function playersLabel(item: Extract<ItemListItem, { view: "FULL" }>): string {
-  if (item.scope === "SYSTEM") return t("items.players.always");
-  return t(item.releasedToPlayers ? "items.players.released" : "items.players.hidden");
-}
+/** Who sees the item: global ones every player, own ones once released. */
+const visibilityOf = (item: Extract<ItemListItem, { view: "FULL" }>) =>
+  item.scope === "SYSTEM" || item.releasedToPlayers ? ("all" as const) : ("gm" as const);
 </script>
 
 <template>
-  <PageHeader
+  <ListPageHeader
     :title="t('items.title')"
     icon="nav-gegenstaende"
     :subtitle="player ? t('items.playerSubtitle') : t('items.subtitle')"
     :breadcrumb="breadcrumb"
+    :create-label="writable && can('items.create') ? t('items.create') : undefined"
+    :create-to="{ name: 'campaign-items-new', params, query: route.query }"
   />
 
-  <div
-    class="mb-4 flex flex-col gap-3 md:flex-row md:items-center"
-    role="search"
-  >
-    <label class="md:min-w-64 md:flex-1">
-      <span class="sr-only">{{ t("items.search.label") }}</span>
-      <TextInput
-        v-model="term"
-        type="search"
-        icon="aktion-suchen"
-        :placeholder="t('items.search.placeholder')"
-      />
-    </label>
-    <label class="md:w-52">
-      <span class="sr-only">{{ t("items.filter.category") }}</span>
-      <SelectInput
-        v-model="category"
-        :options="categoryOptions"
-      />
-    </label>
-    <label class="md:w-48">
-      <span class="sr-only">{{ t("items.filter.rarity") }}</span>
-      <SelectInput
-        v-model="rarity"
-        :options="rarityOptions"
-      />
-    </label>
-    <label class="md:w-48">
-      <span class="sr-only">{{ t("items.filter.source") }}</span>
-      <SelectInput
-        v-model="source"
-        :options="sourceOptions"
-        icon="aktion-filter"
-      />
-    </label>
-  </div>
+  <ListToolbar
+    v-model:query="term"
+    v-model:active="active"
+    :placeholder="t('items.search.placeholder')"
+    :filters="filters"
+  />
 
   <InfoNote
     v-if="failure"
@@ -276,26 +279,43 @@ function playersLabel(item: Extract<ItemListItem, { view: "FULL" }>): string {
       :loading="items.isPending.value"
     >
       <template #cell-name="{ row }">
-        <div class="min-w-0">
-          <RouterLink
-            :to="viewRoute(row)"
-            class="name-link hover:underline"
+        <div class="flex min-w-0 items-center gap-3">
+          <MediaImage
+            v-if="campaignId && coverOf(row)"
+            :campaign-id="campaignId"
+            :media-id="coverOf(row)!.mediaId"
+            alt=""
+            variant="thumbnail"
+            fit="contain"
+            class="size-14 shrink-0 rounded-control"
+          />
+          <span
+            v-else
+            class="flex size-14 shrink-0 items-center justify-center rounded-control bg-parchment-sunk text-gold"
           >
-            {{ row.name }}
-          </RouterLink>
-          <p
-            v-if="row.summary"
-            class="line-clamp-2 text-[0.875rem] leading-snug text-ink-2"
-          >
-            {{ row.summary }}
-          </p>
+            <Icon
+              :name="ITEM_CATEGORY_LOOK[row.category].icon"
+              :size="24"
+            />
+          </span>
+          <div class="min-w-0">
+            <RouterLink
+              :to="viewRoute(row)"
+              class="name-link text-[1.0625rem] hover:underline"
+            >
+              {{ row.name }}
+            </RouterLink>
+            <p
+              v-if="row.summary"
+              class="line-clamp-2 text-[0.875rem] leading-snug text-ink-2"
+            >
+              {{ row.summary }}
+            </p>
+          </div>
         </div>
       </template>
       <template #cell-category="{ row }">
-        <Badge
-          :tone="ITEM_CATEGORY_LOOK[row.category].tone"
-          :icon="ITEM_CATEGORY_LOOK[row.category].icon"
-        >
+        <Badge :tone="ITEM_CATEGORY_LOOK[row.category].tone">
           {{ t(`items.categories.${row.category}`) }}
         </Badge>
       </template>
@@ -306,26 +326,47 @@ function playersLabel(item: Extract<ItemListItem, { view: "FULL" }>): string {
         >
           {{ t(`items.rarities.${row.rarity}`) }}
         </Badge>
+        <span
+          v-else
+          class="text-ink-3"
+        >–</span>
       </template>
       <template #cell-attunement="{ row }">
-        {{ t(`items.attunement.${row.attunementMode}`) }}
+        <Badge :tone="ITEM_ATTUNEMENT_TONE[row.attunementMode]">
+          {{ t(`items.attunement.${row.attunementMode}`) }}
+        </Badge>
       </template>
       <template #cell-cost="{ row }">
-        <span class="num whitespace-nowrap">{{ format.cost(row) }}</span>
+        <span
+          v-if="format.cost(row)"
+          class="num whitespace-nowrap"
+        >{{ format.cost(row) }}</span>
+        <span
+          v-else
+          class="text-ink-3"
+        >–</span>
       </template>
       <template #cell-source="{ row }">
-        {{ t(`items.source.${row.scope}`) }}
-      </template>
-      <template #cell-players="{ row }">
-        <div
-          v-if="row.view === 'FULL'"
-          class="flex flex-wrap items-center gap-1.5"
-        >
-          <span class="text-[0.875rem]">{{ playersLabel(row) }}</span>
-          <StatusBadge
-            v-if="row.status !== 'ACTIVE'"
-            :status="row.status"
-          />
+        <div class="flex flex-col items-start gap-1">
+          <Badge
+            :tone="row.scope === 'SYSTEM' ? 'gold' : 'violet'"
+            :icon="row.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
+            class="whitespace-nowrap"
+          >
+            {{ t(`items.source.${row.scope}`) }}
+          </Badge>
+          <template v-if="row.view === 'FULL'">
+            <VisibilityLabel
+              :value="visibilityOf(row)"
+              short
+              :size="16"
+              class="text-[0.8125rem] text-ink-2"
+            />
+            <StatusBadge
+              v-if="row.status !== 'ACTIVE'"
+              :status="row.status"
+            />
+          </template>
         </div>
       </template>
       <template #actions="{ row }">
@@ -336,6 +377,24 @@ function playersLabel(item: Extract<ItemListItem, { view: "FULL" }>): string {
       </template>
       <template #mobile="{ row }">
         <div class="flex items-start gap-3">
+          <MediaImage
+            v-if="campaignId && coverOf(row)"
+            :campaign-id="campaignId"
+            :media-id="coverOf(row)!.mediaId"
+            alt=""
+            variant="thumbnail"
+            fit="contain"
+            class="size-16 shrink-0 rounded-control"
+          />
+          <span
+            v-else
+            class="flex size-16 shrink-0 items-center justify-center rounded-control bg-parchment-sunk text-gold"
+          >
+            <Icon
+              :name="ITEM_CATEGORY_LOOK[row.category].icon"
+              :size="28"
+            />
+          </span>
           <div class="min-w-0 flex-1">
             <RouterLink
               :to="viewRoute(row)"
@@ -350,10 +409,7 @@ function playersLabel(item: Extract<ItemListItem, { view: "FULL" }>): string {
               {{ row.summary }}
             </p>
             <div class="mt-2 flex flex-wrap gap-1.5">
-              <Badge
-                :tone="ITEM_CATEGORY_LOOK[row.category].tone"
-                :icon="ITEM_CATEGORY_LOOK[row.category].icon"
-              >
+              <Badge :tone="ITEM_CATEGORY_LOOK[row.category].tone">
                 {{ t(`items.categories.${row.category}`) }}
               </Badge>
               <Badge
@@ -361,6 +417,13 @@ function playersLabel(item: Extract<ItemListItem, { view: "FULL" }>): string {
                 :tone="ITEM_RARITY_TONE[row.rarity]"
               >
                 {{ t(`items.rarities.${row.rarity}`) }}
+              </Badge>
+              <Badge
+                v-if="row.attunementMode !== 'NONE'"
+                tone="outline"
+                icon="ui-sparkle"
+              >
+                {{ t(`items.dialog.attunement.${row.attunementMode}`) }}
               </Badge>
               <StatusBadge
                 v-if="row.view === 'FULL' && row.status !== 'ACTIVE'"
@@ -386,7 +449,19 @@ function playersLabel(item: Extract<ItemListItem, { view: "FULL" }>): string {
           v-else
           icon="nav-gegenstaende"
           :text="player ? t('items.emptyPlayer') : t('items.empty')"
-        />
+        >
+          <template
+            v-if="writable && can('items.create')"
+            #action
+          >
+            <BaseButton
+              icon="aktion-hinzufuegen"
+              :to="{ name: 'campaign-items-new', params, query: route.query }"
+            >
+              {{ t("items.create") }}
+            </BaseButton>
+          </template>
+        </EmptyState>
       </template>
     </DataTable>
     <div

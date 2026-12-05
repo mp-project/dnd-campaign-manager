@@ -1,4 +1,4 @@
-import { and, asc, eq, exists, gt, gte, inArray, isNotNull, isNull, lt, lte, ne, not, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, exists, gt, gte, inArray, isNotNull, isNull, lt, lte, ne, not, notInArray, or, sql, type SQL } from "drizzle-orm";
 
 import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
@@ -250,6 +250,30 @@ export class MediaRepository {
         ),
       )
       .orderBy(asc(assetMedia.role), asc(assetMedia.displayOrder), asc(assetMedia.id));
+  }
+
+  /**
+   * The cover pictures of many assets that can be delivered (file `READY`), the primary one of an
+   * asset first, then by order: the first row of an asset is its cover.
+   */
+  async listCoversOfAssets(db: AppDatabase, assetIds: readonly string[]): Promise<AssetMediaWithFile[]> {
+    if (assetIds.length === 0) return [];
+
+    return db
+      .select({ assignment: assetMedia, file: mediaFiles })
+      .from(assetMedia)
+      .innerJoin(mediaFiles, eq(mediaFiles.id, assetMedia.mediaId))
+      .where(
+        and(
+          inArray(assetMedia.assetId, [...assetIds]),
+          eq(assetMedia.role, "COVER"),
+          eq(assetMedia.isImage, true),
+          isNull(assetMedia.deletedAt),
+          isNull(mediaFiles.deletedAt),
+          eq(mediaFiles.status, "READY"),
+        ),
+      )
+      .orderBy(asc(assetMedia.assetId), desc(assetMedia.isPrimary), asc(assetMedia.displayOrder), asc(assetMedia.id));
   }
 
   // ---------------------------------------------------------------------------

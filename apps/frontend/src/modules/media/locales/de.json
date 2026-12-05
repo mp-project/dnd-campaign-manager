@@ -1,0 +1,15 @@
+{
+  "cover": {
+    "present": "Das Titelbild erscheint in Listen und in der Ansicht.",
+    "none": "Noch kein Titelbild. Es erscheint in Listen und in der Ansicht.",
+    "upload": "Bild hochladen",
+    "replace": "Bild ersetzen",
+    "uploading": "Lädt hoch … {progress} %",
+    "remove": "Bild entfernen",
+    "types": "PNG, JPEG, WebP oder GIF. Freigestellte Bilder mit transparentem Hintergrund wirken am besten.",
+    "altText": "Bildbeschreibung",
+    "altTextHint": "Für Screenreader und wenn das Bild nicht lädt. Spieler brauchen sie, sobald sie das Bild sehen.",
+    "forPlayers": "Spieler sehen das Bild",
+    "forPlayersHint": "Zusammen mit dem Inhalt, sobald sie ihn sehen dürfen."
+  }
+}

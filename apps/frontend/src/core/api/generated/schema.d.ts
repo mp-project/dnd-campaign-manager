@@ -1788,6 +1788,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/assets/covers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The cover picture (`COVER`, the primary one first) of many assets at once, as a file to ask `listMediaLinks` for. Assets without a cover the viewer may see are left out. */
+        post: operations["listAssetCovers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaignId}/assets/{assetId}/media/{assignmentId}": {
         parameters: {
             query?: never;
@@ -14907,6 +14924,106 @@ export interface operations {
             };
             /** @description Default Response */
             412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    listAssetCovers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    assetIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            assetId: string;
+                            /** Format: uuid */
+                            mediaId: string;
+                            altText: string | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -59510,15 +59627,15 @@ export interface operations {
     listCampaignItems: {
         parameters: {
             query?: {
-                category?: "WEAPON" | "ARMOR" | "SHIELD" | "TOOL" | "ADVENTURING_GEAR" | "CONTAINER" | "CONSUMABLE" | "MOUNT" | "VEHICLE" | "TREASURE" | "MAGIC_ITEM" | "CUSTOM";
+                category?: ("WEAPON" | "ARMOR" | "SHIELD" | "TOOL" | "ADVENTURING_GEAR" | "CONTAINER" | "CONSUMABLE" | "MOUNT" | "VEHICLE" | "TREASURE" | "MAGIC_ITEM" | "CUSTOM")[];
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
-                rarity?: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES";
+                rarity?: ("COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES")[];
                 weaponCategory?: "SIMPLE" | "MARTIAL";
                 armorCategory?: "LIGHT" | "MEDIUM" | "HEAVY" | "SHIELD";
                 search?: string;
                 assetId?: string;
                 magical?: boolean | ("true" | "false");
-                attunement?: "NONE" | "OPTIONAL" | "REQUIRED";
+                attunement?: ("NONE" | "OPTIONAL" | "REQUIRED")[];
                 effect?: "MODIFIER" | "BASE_VALUE" | "GRANT" | "ADVANTAGE" | "RESOURCE" | "DAMAGE" | "HEAL" | "MOVEMENT" | "INFORMATION";
                 limit?: number;
                 cursor?: string;
@@ -65141,15 +65258,15 @@ export interface operations {
     listItemCatalog: {
         parameters: {
             query?: {
-                category?: "WEAPON" | "ARMOR" | "SHIELD" | "TOOL" | "ADVENTURING_GEAR" | "CONTAINER" | "CONSUMABLE" | "MOUNT" | "VEHICLE" | "TREASURE" | "MAGIC_ITEM" | "CUSTOM";
+                category?: ("WEAPON" | "ARMOR" | "SHIELD" | "TOOL" | "ADVENTURING_GEAR" | "CONTAINER" | "CONSUMABLE" | "MOUNT" | "VEHICLE" | "TREASURE" | "MAGIC_ITEM" | "CUSTOM")[];
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
-                rarity?: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES";
+                rarity?: ("COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES")[];
                 weaponCategory?: "SIMPLE" | "MARTIAL";
                 armorCategory?: "LIGHT" | "MEDIUM" | "HEAVY" | "SHIELD";
                 search?: string;
                 assetId?: string;
                 magical?: boolean | ("true" | "false");
-                attunement?: "NONE" | "OPTIONAL" | "REQUIRED";
+                attunement?: ("NONE" | "OPTIONAL" | "REQUIRED")[];
                 effect?: "MODIFIER" | "BASE_VALUE" | "GRANT" | "ADVANTAGE" | "RESOURCE" | "DAMAGE" | "HEAL" | "MOVEMENT" | "INFORMATION";
                 scope?: "SYSTEM" | "CAMPAIGN";
                 limit?: number;
@@ -67619,15 +67736,15 @@ export interface operations {
     listSystemItems: {
         parameters: {
             query?: {
-                category?: "WEAPON" | "ARMOR" | "SHIELD" | "TOOL" | "ADVENTURING_GEAR" | "CONTAINER" | "CONSUMABLE" | "MOUNT" | "VEHICLE" | "TREASURE" | "MAGIC_ITEM" | "CUSTOM";
+                category?: ("WEAPON" | "ARMOR" | "SHIELD" | "TOOL" | "ADVENTURING_GEAR" | "CONTAINER" | "CONSUMABLE" | "MOUNT" | "VEHICLE" | "TREASURE" | "MAGIC_ITEM" | "CUSTOM")[];
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
-                rarity?: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES";
+                rarity?: ("COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES")[];
                 weaponCategory?: "SIMPLE" | "MARTIAL";
                 armorCategory?: "LIGHT" | "MEDIUM" | "HEAVY" | "SHIELD";
                 search?: string;
                 assetId?: string;
                 magical?: boolean | ("true" | "false");
-                attunement?: "NONE" | "OPTIONAL" | "REQUIRED";
+                attunement?: ("NONE" | "OPTIONAL" | "REQUIRED")[];
                 effect?: "MODIFIER" | "BASE_VALUE" | "GRANT" | "ADVANTAGE" | "RESOURCE" | "DAMAGE" | "HEAL" | "MOVEMENT" | "INFORMATION";
                 rulesetId?: string;
                 limit?: number;

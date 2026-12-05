@@ -393,6 +393,43 @@ export class MediaService {
   }
 
   /**
+   * Gives a copy of content (a fork) the pictures and files of its source: the same files, each
+   * with the source's role, order, texts and visibility, so the copy looks like what it was made
+   * from without a second upload (no new storage). Only files of this campaign that can be
+   * delivered; a source of another campaign or without campaign (global content) brings none.
+   */
+  async copyAssignments(
+    scope: ActionScope,
+    params: { campaignId: string; fromAssetId: string; toAssetId: string },
+  ): Promise<number> {
+    const rows = await this.repository.listAssignmentsOfAsset(scope.tx, params.fromAssetId);
+    const copies = rows.filter(
+      ({ assignment, file }) =>
+        assignment.campaignId === params.campaignId &&
+        file.status === "READY" &&
+        (file.scope !== "CAMPAIGN" || file.campaignId === params.campaignId),
+    );
+
+    for (const { assignment } of copies) {
+      await scope.create(this.trackedAssignment, {
+        campaignId: params.campaignId,
+        assetId: params.toAssetId,
+        mediaId: assignment.mediaId,
+        role: assignment.role,
+        title: assignment.title,
+        caption: assignment.caption,
+        altText: assignment.altText,
+        visibility: assignment.visibility,
+        isPrimary: assignment.isPrimary,
+        displayOrder: assignment.displayOrder,
+        isImage: assignment.isImage,
+      });
+    }
+
+    return copies.length;
+  }
+
+  /**
    * Also covers reordering and choosing the primary file: a new primary replaces the old one.
    * Fields the client sent unchanged while somebody else changed them keep the newer value; they
    * are listed in `merged`.

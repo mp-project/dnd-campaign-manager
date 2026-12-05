@@ -789,7 +789,7 @@ export class ItemsService {
       const code = findPgErrorCode(error);
 
       if (code === "23505") {
-        throw new ConflictError("The item code is already in use");
+        throw new ConflictError("The item code is already in use", { reason: "codeTaken" }, { cause: error });
       }
 
       if (code === "23503") {

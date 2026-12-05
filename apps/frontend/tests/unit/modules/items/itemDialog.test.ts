@@ -93,11 +93,12 @@ describe("ItemDialog", () => {
 
     expect(text).toContain("Waffe");
     expect(text).toContain("Selten");
-    expect(text).toContain("Einstimmung: Erforderlich");
+    expect(text).toContain("Einstimmung erforderlich");
     expect(text).toContain("750 GM");
     expect(text).toContain("3 Pfd.");
     expect(text).toContain("Kriegswaffe, Nahkampf");
-    expect(text).toContain("1W8 Hieb (Vielseitig: 1W10)");
+    expect(text).toContain("1W8");
+    expect(text).toContain("Hieb · Vielseitig: 1W10");
     expect(text).toContain("Auslaugen");
     expect(text).toContain("+1");
     expect(text).toContain("Geschmiedet in Grauhafen.");

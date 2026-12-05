@@ -84,6 +84,7 @@ import { TransferItemInstanceUseCase } from "#src/modules/items/useCase/Transfer
 import { UpdateItemInstanceUseCase } from "#src/modules/items/useCase/UpdateItemInstanceUseCase";
 import { UpdateItemUseCase } from "#src/modules/items/useCase/UpdateItemUseCase";
 import { ValidateItemUseCase } from "#src/modules/items/useCase/ValidateItemUseCase";
+import { MEDIA_MODULE_DEPENDENCIES, type MediaModuleDependencies } from "#src/modules/media/index";
 import { SPELLS_MODULE_DEPENDENCIES, type SpellsModuleDependencies } from "#src/modules/spells/index";
 import { purgeCampaignItems } from "#src/modules/items/purge/purgeCampaignItems";
 
@@ -109,6 +110,7 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
   const assetLinks = container.dependencies.require<AssetLinksModuleDependencies>(ASSET_LINKS_MODULE_DEPENDENCIES);
   const features = container.dependencies.require<FeaturesModuleDependencies>(FEATURES_MODULE_DEPENDENCIES);
   const spells = container.dependencies.require<SpellsModuleDependencies>(SPELLS_MODULE_DEPENDENCIES);
+  const media = container.dependencies.require<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES);
   const history = container.requirePort("history");
 
   const assetsService = assets.service;
@@ -174,7 +176,7 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
       new ListInstancesOfItemUseCase(service, listInstances, assetsService),
     ),
     resolveItem: new ResolveItemController(new ResolveItemUseCase(service, reader)),
-    forkItem: new ForkItemController(new ForkItemUseCase(history, service.writer, service, assetsService)),
+    forkItem: new ForkItemController(new ForkItemUseCase(history, service.writer, service, assetsService, media.service)),
     listSystemItems: new ListSystemItemsController(new ListSystemItemsUseCase(listing)),
     createSystemItem: new CreateItemController(new CreateItemUseCase(history, service.writer)),
     getSystemItem: new GetItemController(new GetItemUseCase(service, reader, "system")),
@@ -216,6 +218,6 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
 
 export const itemsModule: AppModule = {
   name: "items",
-  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links", "features", "spells"],
+  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links", "features", "spells", "media"],
   register: registerItemsModule,
 };

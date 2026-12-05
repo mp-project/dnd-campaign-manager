@@ -1258,6 +1258,41 @@ describe("media", () => {
       ).toBe(404);
     });
 
+    it("get the covers of assets they see, the first one attached for them", async () => {
+      const coversUrl = `/api/v1/campaigns/${ID.campaign}/assets/covers`;
+      const gmOnly = await uploadOk(png("gm-only.png"));
+      const forPlayers = await uploadOk(png("for-players.png"));
+      const onHidden = await uploadOk(png("hidden.png"));
+      const notACover = await uploadOk(png("gallery.png"));
+
+      await attachOk(ID.shared, { mediaId: gmOnly.id, role: "COVER", isPrimary: true });
+      await attachOk(ID.shared, {
+        mediaId: forPlayers.id,
+        role: "COVER",
+        visibility: "WITH_ASSET",
+        displayOrder: 1,
+        altText: "Ein Schwert",
+      });
+      await attachOk(ID.shared, { mediaId: notACover.id, visibility: "WITH_ASSET", altText: "Galerie" });
+      await attachOk(ID.hidden, { mediaId: onHidden.id, role: "COVER", visibility: "WITH_ASSET", altText: "Versteckt" });
+      const covers = (as: TestActor, assetIds: string[] = [ID.shared, ID.hidden]) =>
+        session.injectAs(as, { method: "POST", url: coversUrl, payload: { assetIds } });
+
+      const forGm = await covers(GM);
+      expect(forGm.statusCode).toBe(200);
+      expect(forGm.json().data).toHaveLength(2);
+      expect(forGm.json().data).toEqual(
+        expect.arrayContaining([
+          { assetId: ID.shared, mediaId: gmOnly.id, altText: null },
+          { assetId: ID.hidden, mediaId: onHidden.id, altText: "Versteckt" },
+        ]),
+      );
+      expect((await covers(PLAYER)).json().data).toEqual([
+        { assetId: ID.shared, mediaId: forPlayers.id, altText: "Ein Schwert" },
+      ]);
+      expect((await covers(PLAYER, [])).statusCode).toBe(400);
+    });
+
     it("lose access when the assignment is hidden or the asset archived", async () => {
       const file = await uploadOk(pdf());
       const assignment = await attachOk(ID.shared, { mediaId: file.id, visibility: "WITH_ASSET" });

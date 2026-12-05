@@ -3,12 +3,13 @@ import { defineFrontendModule } from "@/core/modules";
 const list = () => import("./views/ItemsView.vue");
 const detail = () => import("./views/ItemDetailView.vue");
 const byAsset = () => import("./views/ItemByAssetView.vue");
+const editor = () => import("./views/ItemEditorView.vue");
 
 /**
  * Items of the campaign's catalog. Game master and editors: `/k/<campaign>/kompendium/gegenstaende`
  * (release, copy, archive); players: `/k/<campaign>/spiel/kompendium/gegenstaende` (what they may
- * read). An item opens in the dialog at `…/:item`; `…/inhalt/:asset` opens a search hit. The editor
- * and the instances follow (plan 3.1).
+ * read). An item opens in the dialog at `…/:item`; `…/inhalt/:asset` opens a search hit. Own items
+ * are written in the editor drawer (`…/neu`, `…/:item/bearbeiten`); the instances follow (plan 3.1).
  */
 export const itemsModule = defineFrontendModule({
   name: "items",
@@ -19,7 +20,11 @@ export const itemsModule = defineFrontendModule({
         name: "campaign-items",
         component: list,
         meta: { nav: "campaign-items" },
-        children: [{ path: ":item", name: "campaign-items-item", component: detail }],
+        children: [
+          { path: "neu", name: "campaign-items-new", component: editor },
+          { path: ":item/bearbeiten", name: "campaign-items-edit", component: editor },
+          { path: ":item", name: "campaign-items-item", component: detail },
+        ],
       },
       { path: "kompendium/gegenstaende/inhalt/:asset", name: "campaign-items-asset", component: byAsset, meta: { nav: "campaign-items" } },
     ],
@@ -56,6 +61,16 @@ export const itemsModule = defineFrontendModule({
     },
   ],
   search: [
+    {
+      id: "campaign-item-create",
+      kind: "action",
+      label: "items.create",
+      keywords: "items.search.createKeywords",
+      icon: "nav-gegenstaende",
+      route: "campaign-items-new",
+      area: "campaign",
+      permission: "items.create",
+    },
     {
       id: "campaign-items",
       kind: "page",

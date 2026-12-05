@@ -1,10 +1,15 @@
 <script setup lang="ts">
 /**
- * One item to look at, in the view the viewer gets: category, rarity, attunement, the values of
- * its category, the description and (full view) the game master's notes. Shared by the lists of
- * game master and players; later the inventory and the instances open it as well.
+ * One item to look at, in the view the viewer gets. Top: the cover picture (or the category's
+ * symbol), category, badges and the short description. Below, each under its own heading: the
+ * values that matter at the table as tiles (damage, armor class, range, bonus, charges) with the
+ * weapon's properties, the remaining details, the description, and for the full view the game
+ * master's notes. Shared by the lists of game master and players; later the inventory and the
+ * instances open it as well.
  */
-import { computed } from "vue";
+import { useQuery } from "@tanstack/vue-query";
+import { computed, useId } from "vue";
+import type { RouteLocationRaw } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -19,60 +24,127 @@ import { errorMessageKey } from "@/core/api/errors";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
+import MediaImage from "@/modules/media/components/MediaImage.vue";
+import { assetCoversQuery } from "@/modules/media/queries";
 
 import { useItemFormat } from "../format";
 import { ITEM_CATEGORY_LOOK, ITEM_RARITY_TONE } from "../model";
 import { itemQuery } from "../queries";
 
 const open = defineModel<boolean>({ required: true });
-const props = defineProps<{ campaignId: string; itemId: string }>();
+const props = defineProps<{
+  campaignId: string;
+  itemId: string;
+  /** Where the editor of this item is, for those who may change it; without it no edit button. */
+  editTo?: RouteLocationRaw;
+}>();
 
 const { t } = useAppI18n();
+const sectionId = useId();
 const { number } = useFormat();
 const format = useItemFormat();
 const query = useCampaignQuery(() => props.campaignId, (id) => itemQuery(id, props.itemId));
 const item = computed(() => query.data.value);
+const covers = useQuery(
+  computed(() => ({
+    ...assetCoversQuery(props.campaignId, item.value ? [item.value.assetId] : []),
+    enabled: !!item.value,
+  })),
+);
+const cover = computed(() => (item.value ? (covers.data.value?.get(item.value.assetId) ?? null) : null));
 
-// i18n-dynamic: items.damageTypes.*, items.weaponProperties.*, items.masteries.*, items.weaponCategories.*, items.combatTypes.*, items.armorCategories.*, items.categories.*, items.rarities.*, items.attunement.*
-const values = computed<Array<{ label: string; value: string }>>(() => {
+type Row = { label: string; value: string; hint?: string };
+const signed = (value: number) => `${value > 0 ? "+" : ""}${number(value)}`;
+
+// i18n-dynamic: items.dialog.attunement.*, items.damageTypes.*, items.weaponProperties.*, items.masteries.*, items.weaponCategories.*, items.combatTypes.*, items.armorCategories.*, items.categories.*, items.rarities.*, items.toolCategories.*, items.abilities.*, items.capacityUnits.*
+/** The values that matter at the table, as tiles. */
+const tiles = computed<Row[]>(() => {
   const it = item.value;
   if (!it) return [];
-  const rows: Array<{ label: string; value: string }> = [];
-  const add = (label: string, value: string | null | false) => {
+  const rows: Row[] = [];
+  if (it.category === "WEAPON") {
+    const damage =
+      it.damageDiceCount && it.damageDiceFaces
+        ? format.dice(it.damageDiceCount, it.damageDiceFaces)
+        : it.damageFixed !== null
+          ? number(it.damageFixed)
+          : null;
+    if (damage) {
+      const type = it.damageType ? t(`items.damageTypes.${it.damageType}`) : "";
+      const versatile = it.versatileDiceFaces
+        ? t("items.dialog.versatile", { dice: format.dice(it.damageDiceCount ?? 1, it.versatileDiceFaces) })
+        : "";
+      rows.push({ label: t("items.dialog.damage"), value: damage, hint: [type, versatile].filter(Boolean).join(" · ") });
+    }
+    if (it.rangeNormal !== null) {
+      rows.push({
+        label: t("items.dialog.range"),
+        value: `${number(it.rangeNormal)}/${number(it.rangeLong ?? it.rangeNormal)}`,
+        hint: t("items.dialog.feet"),
+      });
+    }
+  }
+  if ((it.category === "ARMOR" || it.category === "SHIELD") && it.baseArmorClass !== null) {
+    const shield = it.category === "SHIELD" || it.armorCategory === "SHIELD";
+    rows.push({
+      label: t("items.dialog.armorClass"),
+      value: shield ? signed(it.baseArmorClass) : number(it.baseArmorClass),
+      hint: shield
+        ? t("items.dialog.shieldHint")
+        : it.dexterityMode === "FULL"
+          ? t("items.dialog.dexFull")
+          : it.dexterityMode === "CAPPED"
+            ? t("items.dialog.dexCapped", { cap: number(it.dexterityCap ?? 0) })
+            : t("items.dialog.dexNone"),
+    });
+  }
+  if (it.category === "CONTAINER" && it.capacityValue !== null) {
+    rows.push({
+      label: t("items.dialog.capacity"),
+      value: number(it.capacityValue),
+      hint: it.capacityUnit ? t(`items.capacityUnits.${it.capacityUnit}`) : "",
+    });
+  }
+  if (it.magicBonus !== 0) {
+    rows.push({
+      label: t("items.dialog.magicBonus"),
+      value: signed(it.magicBonus),
+      hint: it.category === "WEAPON" ? t("items.dialog.bonusWeapon") : t("items.dialog.bonusArmor"),
+    });
+  }
+  if (it.chargesMaximum !== null) rows.push({ label: t("items.dialog.charges"), value: number(it.chargesMaximum) });
+  return rows;
+});
+
+/** Everything else worth knowing, as a short list of facts. */
+const facts = computed<Row[]>(() => {
+  const it = item.value;
+  if (!it) return [];
+  const rows: Row[] = [];
+  const add = (label: string, value: string | null | false | undefined) => {
     if (value) rows.push({ label, value });
   };
   add(t("items.dialog.cost"), format.cost(it));
   add(t("items.dialog.weight"), format.weight(it.weight));
   if (it.category === "WEAPON") {
-    const kind = [it.weaponCategory && t(`items.weaponCategories.${it.weaponCategory}`), it.weaponCombatType && t(`items.combatTypes.${it.weaponCombatType}`)];
-    add(t("items.categories.WEAPON"), kind.filter(Boolean).join(", "));
-    const dice = it.damageDiceCount && it.damageDiceFaces ? format.dice(it.damageDiceCount, it.damageDiceFaces) : it.damageFixed ? number(it.damageFixed) : "";
-    const versatile = it.versatileDiceFaces ? ` (${t("items.dialog.versatile", { dice: format.dice(it.damageDiceCount ?? 1, it.versatileDiceFaces) })})` : "";
-    add(t("items.dialog.damage"), dice && `${dice} ${it.damageType ? t(`items.damageTypes.${it.damageType}`) : ""}`.trim() + versatile);
-    add(t("items.dialog.range"), it.rangeNormal !== null && t("items.dialog.rangeValue", { normal: number(it.rangeNormal), long: number(it.rangeLong ?? it.rangeNormal) }));
-    add(t("items.dialog.properties"), it.weaponProperties.map((property) => t(`items.weaponProperties.${property}`)).join(", "));
+    add(
+      t("items.dialog.weaponKind"),
+      [it.weaponCategory && t(`items.weaponCategories.${it.weaponCategory}`), it.weaponCombatType && t(`items.combatTypes.${it.weaponCombatType}`)]
+        .filter(Boolean)
+        .join(", "),
+    );
     add(t("items.dialog.mastery"), it.masteryProperty && t(`items.masteries.${it.masteryProperty}`));
   }
-  if (it.category === "ARMOR" || it.category === "SHIELD") {
-    add(t("items.categories.ARMOR"), it.armorCategory && t(`items.armorCategories.${it.armorCategory}`));
-    if (it.baseArmorClass !== null) {
-      const ac = number(it.baseArmorClass);
-      add(
-        t("items.dialog.armorClass"),
-        it.category === "SHIELD" || it.armorCategory === "SHIELD"
-          ? t("items.dialog.shieldBonus", { ac })
-          : it.dexterityMode === "FULL"
-            ? t("items.dialog.armorFull", { ac })
-            : it.dexterityMode === "CAPPED"
-              ? t("items.dialog.armorCapped", { ac, cap: number(it.dexterityCap ?? 0) })
-              : ac,
-      );
-    }
+  if (it.category === "ARMOR") {
+    add(t("items.dialog.armorKind"), it.armorCategory && t(`items.armorCategories.${it.armorCategory}`));
     add(t("items.dialog.strength"), it.strengthRequirement !== null && number(it.strengthRequirement));
-    if (it.stealthDisadvantage) rows.push({ label: t("items.dialog.properties"), value: t("items.dialog.stealth") });
+    add(t("items.dialog.stealthLabel"), it.stealthDisadvantage && t("items.dialog.stealth"));
   }
-  add(t("items.dialog.magicBonus"), it.magicBonus !== 0 && `${it.magicBonus > 0 ? "+" : ""}${number(it.magicBonus)}`);
-  add(t("items.dialog.charges"), it.chargesMaximum !== null && number(it.chargesMaximum));
+  if (it.category === "TOOL") {
+    add(t("items.dialog.toolKind"), it.toolCategory && t(`items.toolCategories.${it.toolCategory}`));
+    add(t("items.dialog.toolAbility"), it.toolAbility && t(`items.abilities.${it.toolAbility}`));
+  }
+  if (it.category === "CONTAINER") add(t("items.dialog.capacityWeight"), it.capacityWeight !== null && format.weight(it.capacityWeight));
   add(t("items.dialog.attunementPrerequisite"), it.attunementPrerequisite);
   return rows;
 });
@@ -82,20 +154,26 @@ const values = computed<Array<{ label: string; value: string }>>(() => {
   <ModalDialog
     v-model="open"
     :title="item?.name ?? t('items.dialog.title')"
-    width="640px"
+    width="720px"
   >
     <SkeletonSwitch :loading="query.isPending.value">
       <template #skeleton>
-        <div class="grid gap-3">
-          <Skeleton shape="chip" />
-          <Skeleton
-            shape="text"
-            :lines="2"
-          />
+        <div class="grid gap-5 sm:grid-cols-[13rem_minmax(0,1fr)]">
           <Skeleton
             shape="block"
-            height="8rem"
+            height="13rem"
           />
+          <div class="grid content-start gap-3">
+            <Skeleton shape="chip" />
+            <Skeleton
+              shape="text"
+              :lines="2"
+            />
+            <Skeleton
+              shape="block"
+              height="5rem"
+            />
+          </div>
         </div>
       </template>
       <InfoNote
@@ -106,76 +184,179 @@ const values = computed<Array<{ label: string; value: string }>>(() => {
       </InfoNote>
       <div
         v-else-if="item"
-        class="grid gap-4"
+        class="grid gap-6"
       >
-        <div class="flex flex-wrap gap-2">
-          <Badge
-            :tone="ITEM_CATEGORY_LOOK[item.category].tone"
-            :icon="ITEM_CATEGORY_LOOK[item.category].icon"
-          >
-            {{ t(`items.categories.${item.category}`) }}
-          </Badge>
-          <Badge
-            v-if="item.rarity"
-            :tone="ITEM_RARITY_TONE[item.rarity]"
-          >
-            {{ t(`items.rarities.${item.rarity}`) }}
-          </Badge>
-          <Badge
-            v-if="item.attunementMode !== 'NONE'"
-            tone="outline"
-            icon="ui-sparkle"
-          >
-            {{ t("items.columns.attunement") }}: {{ t(`items.attunement.${item.attunementMode}`) }}
-          </Badge>
-          <Badge
-            v-if="item.isMagical && item.category !== 'MAGIC_ITEM'"
-            tone="violet"
-          >
-            {{ t("items.dialog.magical") }}
-          </Badge>
-          <StatusBadge
-            v-if="item.view === 'FULL' && item.status !== 'ACTIVE'"
-            :status="item.status"
-          />
+        <div class="grid gap-5 sm:grid-cols-[13rem_minmax(0,1fr)]">
+          <div class="mx-auto flex aspect-square w-48 items-center justify-center overflow-hidden rounded-card border border-line bg-parchment-sunk sm:w-full">
+            <MediaImage
+              v-if="cover"
+              :campaign-id="campaignId"
+              :media-id="cover.mediaId"
+              :alt="cover.altText ?? ''"
+              variant="display"
+              fit="contain"
+              class="size-full p-2"
+            />
+            <Icon
+              v-else
+              :name="ITEM_CATEGORY_LOOK[item.category].icon"
+              :size="56"
+              class="text-gold"
+            />
+          </div>
+          <div class="flex min-w-0 flex-col gap-3">
+            <p class="eyebrow flex items-center gap-1.5 text-gold">
+              <Icon
+                :name="ITEM_CATEGORY_LOOK[item.category].icon"
+                :size="16"
+              />
+              {{ t(`items.categories.${item.category}`) }}
+            </p>
+            <div
+              v-if="item.rarity || item.attunementMode !== 'NONE' || item.isMagical || (item.view === 'FULL' && item.status !== 'ACTIVE')"
+              class="flex flex-wrap gap-2"
+            >
+              <Badge
+                v-if="item.rarity"
+                :tone="ITEM_RARITY_TONE[item.rarity]"
+              >
+                {{ t(`items.rarities.${item.rarity}`) }}
+              </Badge>
+              <Badge
+                v-if="item.attunementMode !== 'NONE'"
+                tone="outline"
+                icon="ui-sparkle"
+              >
+                {{ t(`items.dialog.attunement.${item.attunementMode}`) }}
+              </Badge>
+              <Badge
+                v-if="item.isMagical && item.category !== 'MAGIC_ITEM'"
+                tone="violet"
+              >
+                {{ t("items.dialog.magical") }}
+              </Badge>
+              <StatusBadge
+                v-if="item.view === 'FULL' && item.status !== 'ACTIVE'"
+                :status="item.status"
+              />
+            </div>
+            <p
+              v-if="item.summary"
+              class="border-t border-gold-soft pt-3 font-heading text-[1.125rem] leading-snug text-heading italic"
+            >
+              {{ item.summary }}
+            </p>
+            <p
+              v-else-if="!item.descriptionHtml"
+              class="border-t border-gold-soft pt-3 text-ink-2"
+            >
+              {{ t("items.dialog.noDescription") }}
+            </p>
+          </div>
         </div>
-        <p
-          v-if="item.summary"
-          class="text-[1rem]"
+
+        <section
+          v-if="tiles.length || (item.category === 'WEAPON' && item.weaponProperties.length)"
+          class="grid gap-3"
+          :aria-labelledby="`${sectionId}-values`"
         >
-          {{ item.summary }}
-        </p>
-        <dl
-          v-if="values.length"
-          class="grid gap-x-6 gap-y-2 sm:grid-cols-[max-content_minmax(0,1fr)]"
-        >
-          <template
-            v-for="row in values"
-            :key="row.label + row.value"
+          <h3
+            :id="`${sectionId}-values`"
+            class="dialog-heading"
           >
-            <dt class="label">
-              {{ row.label }}
-            </dt>
-            <dd class="num">
-              {{ row.value }}
-            </dd>
-          </template>
-        </dl>
-        <SafeHtml
-          v-if="item.descriptionHtml"
-          :html="item.descriptionHtml"
-        />
-        <p
-          v-else-if="!item.summary"
-          class="text-ink-2"
+            {{ t("items.dialog.values") }}
+          </h3>
+          <ul
+            v-if="tiles.length"
+            class="grid grid-cols-2 gap-2 sm:grid-cols-3"
+          >
+            <li
+              v-for="tile in tiles"
+              :key="tile.label"
+              class="card-sunk flex flex-col px-3 py-2"
+            >
+              <span class="text-[0.8125rem] text-ink-2">{{ tile.label }}</span>
+              <span class="num font-heading text-[1.5rem] leading-tight font-bold text-heading">{{ tile.value }}</span>
+              <span
+                v-if="tile.hint"
+                class="meta"
+              >{{ tile.hint }}</span>
+            </li>
+          </ul>
+          <div
+            v-if="item.category === 'WEAPON' && item.weaponProperties.length"
+            class="flex flex-wrap items-center gap-2"
+          >
+            <span class="text-[0.875rem] text-ink-2">{{ t("items.dialog.properties") }}</span>
+            <Badge
+              v-for="property in item.weaponProperties"
+              :key="property"
+              tone="outline"
+            >
+              {{ t(`items.weaponProperties.${property}`) }}
+            </Badge>
+          </div>
+        </section>
+
+        <section
+          v-if="facts.length"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-details`"
         >
-          {{ t("items.dialog.noDescription") }}
-        </p>
+          <h3
+            :id="`${sectionId}-details`"
+            class="dialog-heading"
+          >
+            {{ t("items.dialog.details") }}
+          </h3>
+          <dl class="grid gap-x-8 sm:grid-cols-2">
+            <div
+              v-for="row in facts"
+              :key="row.label"
+              class="flex items-baseline justify-between gap-4 border-b border-line py-1.5"
+            >
+              <dt class="text-ink-2">
+                {{ row.label }}
+              </dt>
+              <dd class="num text-right font-semibold">
+                {{ row.value }}
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <section
+          v-if="item.descriptionHtml || item.toolUses"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-description`"
+        >
+          <h3
+            :id="`${sectionId}-description`"
+            class="dialog-heading"
+          >
+            {{ t("items.dialog.description") }}
+          </h3>
+          <SafeHtml
+            v-if="item.descriptionHtml"
+            :html="item.descriptionHtml"
+          />
+          <p
+            v-if="item.toolUses"
+            class="whitespace-pre-line"
+          >
+            <span class="font-semibold">{{ t("items.dialog.toolUses") }}:</span> {{ item.toolUses }}
+          </p>
+        </section>
+
         <section
           v-if="item.view === 'FULL' && item.gmNotesHtml"
-          class="card-sunk p-3"
+          class="rounded-card border border-line bg-parchment-sunk px-4 py-3"
+          :aria-labelledby="`${sectionId}-notes`"
         >
-          <h3 class="label mb-1 flex items-center gap-1.5">
+          <h3
+            :id="`${sectionId}-notes`"
+            class="mb-1.5 flex items-center gap-1.5 text-[0.875rem] font-semibold text-ink-2"
+          >
             <Icon
               name="ui-lock"
               :size="16"
@@ -187,10 +368,29 @@ const values = computed<Array<{ label: string; value: string }>>(() => {
       </div>
     </SkeletonSwitch>
     <template #footer>
-      <span />
+      <BaseButton
+        v-if="editTo && item?.view === 'FULL' && item.scope === 'CAMPAIGN'"
+        icon="aktion-bearbeiten"
+        :to="editTo"
+      >
+        {{ t("items.editor.edit") }}
+      </BaseButton>
+      <span v-else />
       <BaseButton @click="open = false">
         {{ t("common.actions.close") }}
       </BaseButton>
     </template>
   </ModalDialog>
 </template>
+
+<style scoped>
+/* Section heads of the dialog: serif in the brand colour over a fine golden rule. */
+.dialog-heading {
+  border-bottom: 1px solid var(--color-gold-soft);
+  padding-bottom: 0.25rem;
+  font-family: var(--font-heading);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--color-brand);
+}
+</style>

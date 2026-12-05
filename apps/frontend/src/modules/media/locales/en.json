@@ -1,0 +1,15 @@
+{
+  "cover": {
+    "present": "The cover picture appears in lists and in the view.",
+    "none": "No cover picture yet. It appears in lists and in the view.",
+    "upload": "Upload picture",
+    "replace": "Replace picture",
+    "uploading": "Uploading … {progress} %",
+    "remove": "Remove picture",
+    "types": "PNG, JPEG, WebP or GIF. Cut-out pictures with a transparent background look best.",
+    "altText": "Picture description",
+    "altTextHint": "For screen readers and when the picture doesn't load. Players need it as soon as they see the picture.",
+    "forPlayers": "Players see the picture",
+    "forPlayersHint": "Together with the content, as soon as they may see it."
+  }
+}

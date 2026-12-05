@@ -26,6 +26,7 @@ import { GetMediaLinkController } from "#src/modules/media/http/controller/GetMe
 import { GetMediaUploadController } from "#src/modules/media/http/controller/GetMediaUploadController";
 import { ListAssetMediaController } from "#src/modules/media/http/controller/ListAssetMediaController";
 import { ListMediaController } from "#src/modules/media/http/controller/ListMediaController";
+import { ListAssetCoversController } from "#src/modules/media/http/controller/ListAssetCoversController";
 import { ListMediaLinksController } from "#src/modules/media/http/controller/ListMediaLinksController";
 import { UpdateAssetMediaController } from "#src/modules/media/http/controller/UpdateAssetMediaController";
 import { UploadMediaPartController } from "#src/modules/media/http/controller/UploadMediaPartController";
@@ -47,6 +48,7 @@ import { GetMediaLinkUseCase } from "#src/modules/media/useCase/GetMediaLinkUseC
 import { GetMediaUseCase } from "#src/modules/media/useCase/GetMediaUseCase";
 import { GetMediaUploadUseCase } from "#src/modules/media/useCase/GetMediaUploadUseCase";
 import { ListAssetMediaUseCase } from "#src/modules/media/useCase/ListAssetMediaUseCase";
+import { ListAssetCoversUseCase } from "#src/modules/media/useCase/ListAssetCoversUseCase";
 import { ListMediaLinksUseCase } from "#src/modules/media/useCase/ListMediaLinksUseCase";
 import { ListMediaUseCase } from "#src/modules/media/useCase/ListMediaUseCase";
 import { UpdateAssetMediaUseCase } from "#src/modules/media/useCase/UpdateAssetMediaUseCase";
@@ -150,6 +152,9 @@ async function registerMediaModule(
       ),
       deleteMediaController: new DeleteMediaController(
         new DeleteMediaUseCase(service, assetsService, quota),
+      ),
+      listAssetCoversController: new ListAssetCoversController(
+        new ListAssetCoversUseCase(service, assetsService),
       ),
       listAssetMediaController: new ListAssetMediaController(
         new ListAssetMediaUseCase(service, assetsService),

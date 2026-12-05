@@ -9,6 +9,7 @@ import {
   itemInstanceKnowledge,
   itemInstances,
   items,
+  mediaFiles,
   rulesets,
   users,
 } from "#core/db/schema";
@@ -495,7 +496,7 @@ describe("items", () => {
       expect(global.code).toBe("longsword");
     });
 
-    it("filters by category, magic and attunement", async () => {
+    it("filters by category, magic and attunement, each by one or more values", async () => {
       await createOk(LONGSWORD);
       await createOk(HALF_PLATE);
       await createOk(GAUNTLETS);
@@ -506,8 +507,12 @@ describe("items", () => {
         );
 
       expect(await names("category=ARMOR")).toEqual(["Half Plate"]);
+      expect(await names("category=ARMOR&category=WEAPON")).toEqual(["Half Plate", "Longsword"]);
+      expect(await names("category=ARMOR,WEAPON")).toEqual(["Half Plate", "Longsword"]);
+      expect((await inject(GM, "GET", `${catalogUrl()}?category=SPELL`)).statusCode).toBe(400);
       expect(await names("magical=true")).toEqual(["Gauntlets of Ogre Power"]);
       expect(await names("attunement=REQUIRED")).toEqual(["Gauntlets of Ogre Power"]);
+      expect(await names("attunement=NONE&attunement=OPTIONAL")).toEqual(["Half Plate", "Longsword"]);
       expect(await names("effect=BASE_VALUE")).toEqual(["Gauntlets of Ogre Power"]);
       expect(await names(`assetId=${(await createOk(RAPIER)).assetId}`)).toEqual(["Rapier +1"]);
     });
@@ -538,6 +543,53 @@ describe("items", () => {
       const third = await expectStatus<ItemBody>(await inject(GM, "POST", `${catalogUrl()}/${fork.id}/fork`, {}), 201);
 
       expect([again.code, third.code]).toEqual(["rapier-1-2", "rapier-1-3"]);
+
+      // A copy of the campaign's own item keeps its pictures: the same files, nothing uploaded again.
+      const [picture] = await db
+        .insert(mediaFiles)
+        .values({
+          campaignId: ID.campaign,
+          scope: "CAMPAIGN",
+          storageKey: `media/${ID.campaign}/rapier.png`,
+          originalName: "rapier.png",
+          mimeType: "image/png",
+          sizeBytes: 1024,
+          sha256: "a".repeat(64),
+          status: "READY",
+          uploadedBy: ID.gm,
+        })
+        .returning();
+      const mediaUrl = (assetId: string) => `/api/v1/campaigns/${ID.campaign}/assets/${assetId}/media`;
+      await expectStatus(
+        await inject(GM, "POST", mediaUrl(fork.assetId), {
+          mediaId: picture!.id,
+          role: "COVER",
+          isPrimary: true,
+          visibility: "WITH_ASSET",
+          altText: "A slender rapier",
+        }),
+        201,
+      );
+      const pictured = await expectStatus<ItemBody>(await inject(GM, "POST", `${catalogUrl()}/${fork.id}/fork`, {}), 201);
+      const copied = await expectStatus<{ data: Array<Record<string, unknown>> }>(
+        await inject(GM, "GET", mediaUrl(pictured.assetId)),
+        200,
+      );
+
+      expect(copied.data).toEqual([
+        expect.objectContaining({
+          mediaId: picture!.id,
+          role: "COVER",
+          isPrimary: true,
+          visibility: "WITH_ASSET",
+          altText: "A slender rapier",
+        }),
+      ]);
+
+      // A new item takes its code from the name; a taken one is a conflict the editor can name.
+      const taken = await inject(GM, "POST", campaignUrl(), { ...RAPIER, name: "Rapier 1" });
+      expect(taken.statusCode).toBe(409);
+      expect(taken.json()).toMatchObject({ error: { details: { reason: "codeTaken" } } });
     });
   });
 

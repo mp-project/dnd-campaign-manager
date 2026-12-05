@@ -29,6 +29,7 @@ import type { Redis } from "#core/redis/client";
 import { InProcessEventBus, type EventBus } from "#core/events/EventBus";
 import { createPushPortFromEnv, type PushPort } from "#core/push/index";
 import { createRealtimeBroker, type RealtimeBroker } from "#core/realtime/index";
+import { createEntitlementsPort, type EntitlementsPort } from "#core/entitlements/index";
 import { createProcessMemory, type ProcessMemory } from "#core/app/processMemory";
 import type { FastifyBaseLogger } from "fastify";
 
@@ -73,6 +74,8 @@ export type AppPublicPorts = {
   realtime?: RealtimeBroker;
   /** Push messages to accounts (Pusher Beams; without settings nothing is sent). */
   pushPort?: PushPort;
+  /** What each account's plan allows; the subscriptions module registers where plans come from. */
+  entitlements?: EntitlementsPort;
 };
 
 type DependencyRegistry = {
@@ -92,6 +95,7 @@ type AppPorts = AppPublicPorts & {
   cacheStore: CacheStore;
   realtime: RealtimeBroker;
   pushPort: PushPort;
+  entitlements: EntitlementsPort;
 };
 
 export type AppContainer = {
@@ -171,6 +175,8 @@ export function createAppContainer(params: CreateAppContainerParams): AppContain
     createRealtimeBroker(params.redis, params.logger ?? { warn: () => undefined });
   const pushPort = params.publicPorts?.pushPort ?? createPushPortFromEnv(params.config);
 
+  const entitlements = params.publicPorts?.entitlements ?? createEntitlementsPort();
+
   const ports: AppPorts = {
     ...params.publicPorts,
     permissionService,
@@ -182,6 +188,7 @@ export function createAppContainer(params: CreateAppContainerParams): AppContain
     eventBus,
     realtime,
     pushPort,
+    entitlements,
   };
 
   return {

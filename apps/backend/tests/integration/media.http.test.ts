@@ -17,6 +17,7 @@ import {
   rulesets,
   users,
 } from "#core/db/schema";
+import type { Plan } from "#core/entitlements/index";
 import { InMemoryStorage } from "#core/storage/index";
 import { type MalwareScanner, type ScanResult, ScannerUnavailableError } from "#core/scanner/index";
 import { MediaRepository } from "#src/modules/media/domain/repository/MediaRepository";
@@ -26,11 +27,6 @@ import {
   type AssetsModuleDependencies,
 } from "#src/modules/assets/index";
 import { defaultAppModules } from "#src/modules/index";
-import {
-  MEDIA_MODULE_DEPENDENCIES,
-  type MediaLimitOverrides,
-  type MediaModuleDependencies,
-} from "#src/modules/media/index";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { captureLogs } from "#test/helpers/logCapture";
 import { sendMediaUpload } from "#test/helpers/mediaUpload";
@@ -98,17 +94,14 @@ const visibilityModule: AppModule = {
   },
 };
 
-let limitOverrides: MediaLimitOverrides | null = null;
+/** Stands in for the subscriptions module: the plans some accounts have, everybody else Free. */
+let plans: Record<string, Plan> = {};
 
-const limitsModule: AppModule = {
-  name: "test-media-limits",
-  dependencies: ["media"],
+const plansModule: AppModule = {
+  name: "test-plans",
+  dependencies: [],
   register: (_app, container) => {
-    container.dependencies
-      .require<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES)
-      .quota.registerLimitsProvider({
-        findOverrides: async (campaignId) => (campaignId === ID.campaign ? limitOverrides : null),
-      });
+    container.ports.entitlements.registerPlanSource({ findPlan: async (accountId) => plans[accountId] ?? null });
   },
 };
 
@@ -126,7 +119,7 @@ describe("media", () => {
     storage = newStorage;
     session = buildTestApp({
       env,
-      modules: [...defaultAppModules, visibilityModule, limitsModule],
+      modules: [...defaultAppModules, visibilityModule, plansModule],
       publicPorts: { storagePort: storage },
     });
   };
@@ -210,7 +203,7 @@ describe("media", () => {
   };
 
   beforeEach(async () => {
-    limitOverrides = null;
+    plans = {};
     startSession();
 
     await db.insert(rulesets).values({
@@ -655,12 +648,12 @@ describe("media", () => {
       expect(storage.countOpenUploads()).toBe(1);
     });
 
-    it("lets a provider replace single limits per campaign, whoever uploads", async () => {
-      limitOverrides = { maxFileBytes: { image: 60 * MIB }, totalBytes: 10 * GIB };
+    it("takes the limits of the owner's plan, whoever uploads", async () => {
+      plans = { [ID.gm]: "PLUS" };
 
-      expect((await announce(image(60 * MIB), EDITOR)).statusCode).toBe(201);
-      expect((await announce(image(60 * MIB + 1), EDITOR)).statusCode).toBe(413);
-      // Whatever the provider leaves out keeps its default.
+      expect((await announce(image(100 * MIB), EDITOR)).statusCode).toBe(201);
+      expect((await announce(image(100 * MIB + 1), EDITOR)).statusCode).toBe(413);
+      // Large media files stay at what the virus scanner can check, in every plan.
       expect((await announce({ originalName: "a.mp4", mimeType: "video/mp4", sizeBytes: 100 * MIB + 1 })).statusCode).toBe(413);
 
       await storeFile(ID.campaign, 6 * GIB);
@@ -671,10 +664,11 @@ describe("media", () => {
 
       expect(listed.json().storageUsage).toEqual({
         usedBytes: expect.any(Number),
-        totalBytes: 10 * GIB,
-        account: { usedBytes: expect.any(Number), totalBytes: 10 * GIB },
+        totalBytes: 15 * GIB,
+        account: { usedBytes: expect.any(Number), totalBytes: 30 * GIB },
       });
 
+      // Another owner's campaign keeps Free, even for the same uploader's plan.
       const foreign = await session.injectAs(FOREIGN_GM, {
         method: "POST",
         url: `${mediaUrl(ID.foreignCampaign)}/uploads`,
@@ -682,6 +676,19 @@ describe("media", () => {
       });
 
       expect(foreign.statusCode).toBe(413);
+    });
+
+    it("counts open uploads by the uploader's own plan", async () => {
+      plans = { [ID.editor]: "PRO" };
+
+      for (let index = 0; index < 10; index += 1) {
+        expect((await announce(image(MIB), EDITOR)).statusCode).toBe(201);
+      }
+
+      const eleventh = await announce(image(MIB), EDITOR);
+
+      expect(eleventh.statusCode).toBe(409);
+      expect(eleventh.json().error.details).toEqual({ maxOpenUploads: 10 });
     });
 
     it("reports the usage after every change to the owner and to administrators", async () => {

@@ -57,11 +57,10 @@ export const MEDIA_MODULE_DEPENDENCIES = "media.module.dependencies";
 
 /**
  * Public port of the media module. Domain modules use `service` (`attach`, `updateAssignment`,
- * `detach`) inside their own actions. `quota` lets a module replace the limits per campaign.
+ * `detach`) inside their own actions. Limits come from `#core/entitlements`, not from here.
  */
 export type MediaModuleDependencies = {
   service: PublicService<MediaService>;
-  quota: PublicService<MediaQuotaService>;
 };
 
 async function registerMediaModule(
@@ -90,7 +89,7 @@ async function registerMediaModule(
     new MediaCleanupService(container.db, repository, storage, app.log),
     { downloadUrlTtlSeconds: container.config.STORAGE_DOWNLOAD_URL_TTL_SECONDS },
   );
-  const quota = new MediaQuotaService(container.db, repository);
+  const quota = new MediaQuotaService(container.db, repository, container.ports.entitlements);
   const uploadService = new MediaUploadService(
     container.db,
     container.transactionManager,
@@ -107,7 +106,6 @@ async function registerMediaModule(
 
   container.dependencies.set<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES, {
     service,
-    quota,
   });
 
   campaignsDependencies.purge.register({ module: "media", purge: campaignMediaPurge(storage) });

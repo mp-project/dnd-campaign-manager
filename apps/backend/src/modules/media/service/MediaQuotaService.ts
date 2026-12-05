@@ -1,15 +1,10 @@
 import type { AppDatabase } from "#core/db/pool";
+import { lockForKey } from "#core/db/advisoryLock";
+import type { EntitlementsPort } from "#core/entitlements/index";
 import type { RequestContext } from "#core/http/requestContext";
 import { isSysAdminRole } from "#core/permissions/roles";
-import { lockForKey } from "#core/db/advisoryLock";
 import { StorageError } from "#core/storage/index";
-import {
-  applyMediaLimitOverrides,
-  MAX_OPEN_UPLOADS_PER_ACCOUNT,
-  type MediaLimits,
-  type MediaLimitsProvider,
-  toMediaCategory,
-} from "#src/modules/media/domain/MediaLimits";
+import { type MediaLimits, mediaLimitsOf, toMediaCategory } from "#src/modules/media/domain/MediaLimits";
 import type {
   CampaignOwner,
   MediaRepository,
@@ -22,32 +17,26 @@ type MediaStorageUsage = {
 };
 
 /**
- * Limits of a campaign: the defaults, unless a provider replaces them; they apply with every
- * storage. Per file and per campaign, per owner across all their campaigns (archived ones too), and
- * open uploads per uploading account. Only administrators and the campaign owner get to see the
- * numbers.
+ * Limits of a campaign, from the entitlements of the owner's plan (`#core/entitlements`); they apply
+ * with every storage. Per file and per campaign, per owner across all their campaigns (archived
+ * ones too), and open uploads per uploading account (from that account's own plan). Only
+ * administrators and the campaign owner get to see the numbers.
  */
 export class MediaQuotaService {
-  private limitsProvider: MediaLimitsProvider | null = null;
-
   constructor(
     private readonly db: AppDatabase,
     private readonly repository: MediaRepository,
+    private readonly entitlements: EntitlementsPort,
   ) {}
 
-  registerLimitsProvider(provider: MediaLimitsProvider): void {
-    if (this.limitsProvider) {
-      throw new Error("A media limits provider is already registered");
-    }
-
-    this.limitsProvider = provider;
+  /** May use its own connection, so call it before opening a transaction. */
+  async findLimits(ownerUserId: string): Promise<MediaLimits> {
+    return mediaLimitsOf(await this.entitlements.forAccount(ownerUserId));
   }
 
-  /** May use its own connection, so call it before opening a transaction. */
-  async findLimits(campaignId: string): Promise<MediaLimits> {
-    return applyMediaLimitOverrides(
-      (await this.limitsProvider?.findOverrides(campaignId)) ?? null,
-    );
+  /** The uploader's own plan, whatever campaign they upload to. Call it before a transaction. */
+  async findMaxOpenUploads(actorId: string): Promise<number> {
+    return (await this.entitlements.forAccount(actorId))["media.openUploads"];
   }
 
   maySeeUsage(owner: CampaignOwner, viewer: Pick<RequestContext, "actorId" | "systemRole">): boolean {
@@ -65,7 +54,7 @@ export class MediaQuotaService {
       return null;
     }
 
-    const limits = await this.findLimits(campaignId);
+    const limits = await this.findLimits(owner.ownerUserId);
     const now = new Date();
 
     return {
@@ -89,6 +78,7 @@ export class MediaQuotaService {
       ownerUserId: string;
       actorId: string;
       limits: MediaLimits;
+      maxOpenUploads: number;
       mimeType: string;
       sizeBytes: number;
       now: Date;
@@ -106,11 +96,11 @@ export class MediaQuotaService {
       });
     }
 
-    if ((await this.repository.countOpenUploadsBy(db, upload.actorId, upload.now)) >= MAX_OPEN_UPLOADS_PER_ACCOUNT) {
-      // About the uploader's own uploads, so the number is no secret.
+    if ((await this.repository.countOpenUploadsBy(db, upload.actorId, upload.now)) >= upload.maxOpenUploads) {
+      // About the uploader's own uploads and plan, so the number is no secret.
       throw new StorageError("TOO_MANY_OPEN_UPLOADS", "Too many uploads are open at the same time", {
         statusCode: 409,
-        details: { maxOpenUploads: MAX_OPEN_UPLOADS_PER_ACCOUNT },
+        details: { maxOpenUploads: upload.maxOpenUploads },
       });
     }
 

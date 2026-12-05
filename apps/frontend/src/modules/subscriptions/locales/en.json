@@ -1,0 +1,40 @@
+{
+  "page": {
+    "current": "Your plan",
+    "runsUntil": "Runs until {date}",
+    "runsOn": "Runs without end date",
+    "free": "The free plan, as long as you have no other.",
+    "change": "Change plan",
+    "changeSoon": "You'll soon be able to change plans here.",
+    "usage": "Usage",
+    "usageHint": "Every campaign you own counts, archived ones included.",
+    "perCampaign": "Storage per campaign",
+    "noCampaigns": "You don't own a campaign yet.",
+    "archived": "Archived",
+    "compare": "Plans compared",
+    "compareCaption": "What each plan allows",
+    "entitlement": "What",
+    "yours": "Your plan",
+    "loadFailed": "Your plan couldn't be loaded.",
+    "billing": "Paid plans are billed monthly and can be cancelled at any time to the end of the month."
+  },
+  "plans": {
+    "FREE": "Free",
+    "PLUS": "Plus",
+    "PRO": "Pro"
+  },
+  "entitlements": {
+    "fileImage": "Image per file",
+    "fileDocument": "PDF per file",
+    "fileAudio": "Audio per file",
+    "fileVideo": "Video per file",
+    "fileText": "Text per file",
+    "campaignBytes": "Storage per campaign",
+    "accountBytes": "Storage for all your campaigns",
+    "openUploads": "Uploads at the same time"
+  },
+  "search": {
+    "subscription": "Plan",
+    "subscriptionKeywords": "plan subscription tier storage limit usage Plus Pro"
+  }
+}

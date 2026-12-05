@@ -1,0 +1,50 @@
+import type { FastifyInstance } from "fastify";
+
+import type { AppContainer } from "#core/app/container";
+import type { AppModule } from "#core/app/moduleSystem";
+import type { PublicService } from "#core/app/publicService";
+import { SubscriptionsRepository } from "#src/modules/subscriptions/domain/repository/SubscriptionsRepository";
+import { GetMySubscriptionController } from "#src/modules/subscriptions/http/controller/GetMySubscriptionController";
+import { registerSubscriptionsRoutes } from "#src/modules/subscriptions/http/routes/v1/SubscriptionsRoutes";
+import { subscriptionsPermissionDefinitions } from "#src/modules/subscriptions/permissions/SubscriptionsPermissions";
+import { SubscriptionsService } from "#src/modules/subscriptions/service/SubscriptionsService";
+import { GetMySubscriptionUseCase } from "#src/modules/subscriptions/useCase/GetMySubscriptionUseCase";
+
+export const SUBSCRIPTIONS_MODULE_DEPENDENCIES = "subscriptions.module.dependencies";
+
+/** For the operators' script (`npm run subscription:set`): `service.setPlan`. */
+export type SubscriptionsModuleDependencies = {
+  service: PublicService<SubscriptionsService>;
+};
+
+/**
+ * The plan of each account. Provides the one plan source of `#core/entitlements`; what a plan
+ * allows stays in the catalog there, and the modules that check an entitlement report its usage.
+ */
+async function registerSubscriptionsModule(app: FastifyInstance, container: AppContainer): Promise<void> {
+  container.ports.permissionService.registerDefinitions("subscriptions", subscriptionsPermissionDefinitions);
+
+  const service = new SubscriptionsService(
+    container.db,
+    new SubscriptionsRepository(),
+    container.ports.cacheStore,
+    container.ports.realtime,
+  );
+
+  container.ports.entitlements.registerPlanSource({ findPlan: (accountId) => service.findPlan(accountId) });
+  container.dependencies.set<SubscriptionsModuleDependencies>(SUBSCRIPTIONS_MODULE_DEPENDENCIES, { service });
+
+  app.register(async (subscriptionsApp) => {
+    registerSubscriptionsRoutes(subscriptionsApp, {
+      getMySubscriptionController: new GetMySubscriptionController(
+        new GetMySubscriptionUseCase(service, container.ports.entitlements),
+      ),
+    });
+  });
+}
+
+export const subscriptionsModule: AppModule = {
+  name: "subscriptions",
+  dependencies: ["system", "auth", "users"],
+  register: registerSubscriptionsModule,
+};

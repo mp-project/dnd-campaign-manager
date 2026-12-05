@@ -310,6 +310,31 @@ export class MediaRepository {
     return Number(files?.total ?? 0) + Number(uploads?.total ?? 0);
   }
 
+  /** Per campaign the account owns (archived ones too): its files and running uploads, by name. */
+  async listOwnerCampaignUsage(
+    db: AppDatabase,
+    ownerUserId: string,
+    now: Date,
+  ): Promise<{ campaignId: string; name: string; archived: boolean; used: number }[]> {
+    const files = sql<string>`coalesce((select sum(${mediaFiles.sizeBytes}) from ${mediaFiles}
+      where ${mediaFiles.campaignId} = ${campaigns.id} and ${mediaFiles.deletedAt} is null
+      and ${mediaFiles.status} <> 'FAILED'), 0)`;
+    const uploads = sql<string>`coalesce((select sum(${mediaUploads.sizeBytes}) from ${mediaUploads}
+      where ${mediaUploads.campaignId} = ${campaigns.id} and ${mediaUploads.expiresAt} > ${now}), 0)`;
+    const rows = await db
+      .select({
+        campaignId: campaigns.id,
+        name: campaigns.name,
+        archived: sql<boolean>`${campaigns.archivedAt} is not null`,
+        used: sql<string>`(${files} + ${uploads})::text`,
+      })
+      .from(campaigns)
+      .where(eq(campaigns.ownerUserId, ownerUserId))
+      .orderBy(asc(campaigns.name), asc(campaigns.id));
+
+    return rows.map((row) => ({ ...row, used: Number(row.used) }));
+  }
+
   /** Uploads the account announced and hasn't finished or aborted yet, in any campaign. */
   async countOpenUploadsBy(db: AppDatabase, actorId: string, now: Date): Promise<number> {
     const [row] = await db

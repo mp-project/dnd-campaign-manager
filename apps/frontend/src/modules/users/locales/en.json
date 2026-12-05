@@ -10,7 +10,9 @@
     "appearanceTab": "Appearance",
     "appearanceSubtitle": "Text size and sidebar",
     "notificationsTab": "Notifications",
-    "notificationsSubtitle": "Email and push for your letters"
+    "notificationsSubtitle": "Email and push for your letters",
+    "subscriptionTab": "Plan",
+    "subscriptionSubtitle": "Your plan, your usage and the plans compared"
   },
   "profile": {
     "title": "Profile",

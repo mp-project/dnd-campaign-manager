@@ -69,6 +69,11 @@ describe("i18n runtime", () => {
     const de = await withI18n("de", () => useFormat());
     expect(de.date("2026-11-15T23:30:00Z", "dateTime")).toBe("16.11.2026, 00:30");
     expect(de.number(1234.5)).toBe("1.234,5");
+    // Sizes count in steps of 1024, named like the plans.
+    const spaced = (text: string) => text.replace(/\s/gu, " ");
+    expect(spaced(de.bytes(5 * 1024 ** 3))).toBe("5 GB");
+    expect(spaced(de.bytes(1.5 * 1024 ** 2))).toBe("1,5 MB");
+    expect(spaced(de.bytes(300))).toMatch(/^300 /);
 
     setTimeZone("America/New_York");
     const en = await withI18n("en", () => useFormat());

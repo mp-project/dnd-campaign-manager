@@ -318,5 +318,8 @@
   "connection": {
     "offline": "Offline",
     "reconnecting": "Verbinde neu …"
+  },
+  "usage": {
+    "ofLimit": "{used} von {limit}"
   }
 }

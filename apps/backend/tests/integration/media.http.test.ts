@@ -13,6 +13,7 @@ import {
   entityChangeEvents,
   mediaFiles,
   mediaUploads,
+  subscriptions,
   mediaVariants,
   rulesets,
   users,
@@ -94,17 +95,6 @@ const visibilityModule: AppModule = {
   },
 };
 
-/** Stands in for the subscriptions module: the plans some accounts have, everybody else Free. */
-let plans: Record<string, Plan> = {};
-
-const plansModule: AppModule = {
-  name: "test-plans",
-  dependencies: [],
-  register: (_app, container) => {
-    container.ports.entitlements.registerPlanSource({ findPlan: async (accountId) => plans[accountId] ?? null });
-  },
-};
-
 describe("media", () => {
   const pool = createPgPool(TEST_DB_URL);
   const db = createDrizzleDb(pool);
@@ -119,7 +109,7 @@ describe("media", () => {
     storage = newStorage;
     session = buildTestApp({
       env,
-      modules: [...defaultAppModules, visibilityModule, plansModule],
+      modules: [...defaultAppModules, visibilityModule],
       publicPorts: { storagePort: storage },
     });
   };
@@ -203,7 +193,6 @@ describe("media", () => {
   };
 
   beforeEach(async () => {
-    plans = {};
     startSession();
 
     await db.insert(rulesets).values({
@@ -513,6 +502,8 @@ describe("media", () => {
     const MIB = 1024 * 1024;
     const GIB = 1024 * MIB;
     const image = (sizeBytes: number) => ({ originalName: "map.png", mimeType: "image/png", sizeBytes });
+    const givePlan = (userId: string, plan: Plan) =>
+      db.insert(subscriptions).values({ userId, plan, source: "MANUAL", expiresAt: null });
     const storeFile = (campaignId: string, sizeBytes: number) =>
       db.insert(mediaFiles).values({
         campaignId,
@@ -649,7 +640,7 @@ describe("media", () => {
     });
 
     it("takes the limits of the owner's plan, whoever uploads", async () => {
-      plans = { [ID.gm]: "PLUS" };
+      await givePlan(ID.gm, "PLUS");
 
       expect((await announce(image(100 * MIB), EDITOR)).statusCode).toBe(201);
       expect((await announce(image(100 * MIB + 1), EDITOR)).statusCode).toBe(413);
@@ -679,7 +670,7 @@ describe("media", () => {
     });
 
     it("counts open uploads by the uploader's own plan", async () => {
-      plans = { [ID.editor]: "PRO" };
+      await givePlan(ID.editor, "PRO");
 
       for (let index = 0; index < 10; index += 1) {
         expect((await announce(image(MIB), EDITOR)).statusCode).toBe(201);

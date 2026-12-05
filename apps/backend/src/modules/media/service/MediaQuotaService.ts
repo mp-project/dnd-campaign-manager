@@ -39,6 +39,19 @@ export class MediaQuotaService {
     return (await this.entitlements.forAccount(actorId))["media.openUploads"];
   }
 
+  /** Tells the entitlements what an account uses, for its own plan page. */
+  registerUsage(): void {
+    this.entitlements.registerUsage("media.campaignBytes", async (accountId) => ({
+      campaigns: await this.repository.listOwnerCampaignUsage(this.db, accountId, new Date()),
+    }));
+    this.entitlements.registerUsage("media.accountBytes", async (accountId) => ({
+      used: await this.repository.sumOwnerUsage(this.db, accountId, new Date()),
+    }));
+    this.entitlements.registerUsage("media.openUploads", async (accountId) => ({
+      used: await this.repository.countOpenUploadsBy(this.db, accountId, new Date()),
+    }));
+  }
+
   maySeeUsage(owner: CampaignOwner, viewer: Pick<RequestContext, "actorId" | "systemRole">): boolean {
     return owner.ownerUserId === viewer.actorId || isSysAdminRole(viewer.systemRole);
   }

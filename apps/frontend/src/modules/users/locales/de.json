@@ -10,7 +10,9 @@
     "appearanceTab": "Darstellung",
     "appearanceSubtitle": "Textgröße und Seitenleiste",
     "notificationsTab": "Benachrichtigungen",
-    "notificationsSubtitle": "E-Mail und Push zu deinen Briefen"
+    "notificationsSubtitle": "E-Mail und Push zu deinen Briefen",
+    "subscriptionTab": "Abo",
+    "subscriptionSubtitle": "Dein Abo, dein Verbrauch und die Abos im Vergleich"
   },
   "profile": {
     "title": "Profil",

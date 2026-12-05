@@ -497,7 +497,8 @@
     @apply border-b border-line bg-parchment-sunk px-3 py-3 font-semibold whitespace-nowrap text-ink;
     font-size: 0.90625rem;
   }
-  .table tbody td {
+  .table tbody td,
+  .table tbody th {
     @apply border-b border-line px-3 py-3 align-middle;
   }
   .table tbody tr:hover {

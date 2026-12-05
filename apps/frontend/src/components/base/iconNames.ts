@@ -130,6 +130,7 @@ export const ICON_NAMES = [
   "ui-pause",
   "ui-database",
   "ui-mail",
+  "ui-credit-card",
   "ui-key",
   "ui-device",
   "ui-phone",

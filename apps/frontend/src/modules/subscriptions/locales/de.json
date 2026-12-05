@@ -1,0 +1,40 @@
+{
+  "page": {
+    "current": "Dein Abo",
+    "runsUntil": "Läuft bis {date}",
+    "runsOn": "Läuft unbefristet",
+    "free": "Das kostenlose Abo, solange du kein anderes hast.",
+    "change": "Abo ändern",
+    "changeSoon": "Abos lassen sich bald hier wechseln.",
+    "usage": "Verbrauch",
+    "usageHint": "Gezählt werden alle Kampagnen, die dir gehören, auch archivierte.",
+    "perCampaign": "Speicher je Kampagne",
+    "noCampaigns": "Du besitzt noch keine Kampagne.",
+    "archived": "Archiviert",
+    "compare": "Abos im Vergleich",
+    "compareCaption": "Was jedes Abo erlaubt",
+    "entitlement": "Was",
+    "yours": "Dein Abo",
+    "loadFailed": "Dein Abo konnte nicht geladen werden.",
+    "billing": "Bezahlte Abos werden monatlich abgerechnet und sind jederzeit zum Ende des Monats kündbar."
+  },
+  "plans": {
+    "FREE": "Free",
+    "PLUS": "Plus",
+    "PRO": "Pro"
+  },
+  "entitlements": {
+    "fileImage": "Bild je Datei",
+    "fileDocument": "PDF je Datei",
+    "fileAudio": "Audio je Datei",
+    "fileVideo": "Video je Datei",
+    "fileText": "Text je Datei",
+    "campaignBytes": "Speicher je Kampagne",
+    "accountBytes": "Speicher für alle deine Kampagnen",
+    "openUploads": "Gleichzeitige Uploads"
+  },
+  "search": {
+    "subscription": "Abo",
+    "subscriptionKeywords": "Abo Tarif Plan Speicher Limit Verbrauch Plus Pro"
+  }
+}

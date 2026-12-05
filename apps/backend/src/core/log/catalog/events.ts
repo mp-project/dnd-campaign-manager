@@ -161,6 +161,23 @@ const account = {
   settingsUpdated: defineLogEvent({ type: "account.settingsUpdated", category: "change", subject: "account", schema: ACCOUNT }),
 };
 
+/** The plan of an account set or ended (by the operators' script, later by the payment provider). */
+const subscription = {
+  changed: defineLogEvent({
+    type: "subscription.changed",
+    category: "change",
+    subject: "subscription",
+    security: true,
+    schema: z.object({
+      id,
+      plan: z.string(),
+      previous: z.string(),
+      expiresAt: z.string().nullable(),
+      source: z.string(),
+    }),
+  }),
+};
+
 const ROUTE = { method: z.string(), route: z.string().nullable() };
 
 const security = {
@@ -349,5 +366,6 @@ export const LOG_EVENTS = {
   realtime,
   request,
   security,
+  subscription,
   system,
 };

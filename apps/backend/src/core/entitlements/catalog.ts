@@ -48,7 +48,7 @@ export const ENTITLEMENTS = {
   "media.openUploads": { unit: "count", values: { FREE: 5, PLUS: 5, PRO: 10 } },
 } as const satisfies Record<string, EntitlementDefinition>;
 
-type EntitlementKey = keyof typeof ENTITLEMENTS;
+export type EntitlementKey = keyof typeof ENTITLEMENTS;
 
 export type Entitlements = Record<EntitlementKey, number>;
 

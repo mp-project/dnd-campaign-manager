@@ -90,6 +90,7 @@ async function registerMediaModule(
     { downloadUrlTtlSeconds: container.config.STORAGE_DOWNLOAD_URL_TTL_SECONDS },
   );
   const quota = new MediaQuotaService(container.db, repository, container.ports.entitlements);
+  quota.registerUsage();
   const uploadService = new MediaUploadService(
     container.db,
     container.transactionManager,

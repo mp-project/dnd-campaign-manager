@@ -842,6 +842,22 @@ export interface paths {
         patch: operations["updateUser"];
         trace?: never;
     };
+    "/api/v1/me/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMySubscription"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ruleset": {
         parameters: {
             query?: never;
@@ -5925,6 +5941,89 @@ export interface operations {
             };
             /** @description Default Response */
             412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getMySubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        plan: "FREE" | "PLUS" | "PRO";
+                        /** @enum {string|null} */
+                        source: "MANUAL" | null;
+                        /** Format: date-time */
+                        expiresAt: string | null;
+                        entitlements: {
+                            /** @enum {string} */
+                            key: "media.fileBytes.image" | "media.fileBytes.document" | "media.fileBytes.audio" | "media.fileBytes.video" | "media.fileBytes.text" | "media.campaignBytes" | "media.accountBytes" | "media.openUploads";
+                            /** @enum {string} */
+                            unit: "bytes" | "count";
+                            value: number;
+                            used: number | null;
+                            campaigns: {
+                                /** Format: uuid */
+                                campaignId: string;
+                                name: string;
+                                archived: boolean;
+                                used: number;
+                            }[] | null;
+                        }[];
+                        plans: {
+                            /** @enum {string} */
+                            plan: "FREE" | "PLUS" | "PRO";
+                            values: {
+                                /** @enum {string} */
+                                key: "media.fileBytes.image" | "media.fileBytes.document" | "media.fileBytes.audio" | "media.fileBytes.video" | "media.fileBytes.text" | "media.campaignBytes" | "media.accountBytes" | "media.openUploads";
+                                value: number;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

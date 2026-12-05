@@ -31,6 +31,7 @@ import { backgroundsModule } from "#src/modules/backgrounds/index";
 import { historyModule } from "#src/modules/history/index";
 import { contactModule } from "#src/modules/contact/index";
 import { notificationsModule } from "#src/modules/notifications/index";
+import { subscriptionsModule } from "#src/modules/subscriptions/index";
 
 export const systemModule: AppModule = {
   name: "system",
@@ -46,6 +47,7 @@ export const defaultAppModules: readonly AppModule[] = [
   contactModule,
   historyModule,
   usersModule,
+  subscriptionsModule,
   rulesetModule,
   campaignsModule,
   campaignMembershipsModule,

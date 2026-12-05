@@ -3,14 +3,14 @@
  * Tabs. With `to` every tab is a link with its own URL (active when the current path is the
  * tab's path or below it and the address has the tab's query values; the longest path wins, on the
  * same path the tab naming more of the query), without `to` they switch `v-model`.
- * On mobile the strip scrolls horizontally in one line.
+ * When the tabs don't fit, the strip scrolls horizontally in one line and keeps the active tab in view.
  * A sign on the top right corner marks a tab whose input isn't stored: `unsaved` (changed, not
  * saved yet) or `conflict` (somebody else changed the same meanwhile). Set by hand (`mark`) or,
  * inside a page that calls `provideUnsavedMarks()`, from the section opened on the tab's route.
  * Pointing at the sign or focusing it shows a short explanation; a click (touch) pins it until a
  * second click, Escape, a click elsewhere or scrolling.
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from "vue";
 import { type RouteLocationRaw, useRoute, useRouter } from "vue-router";
 
 import Icon from "@/components/base/Icon.vue";
@@ -57,6 +57,31 @@ const activeId = computed(() => {
     if (hit && better) best = { id: tab.id, length: path.length, query: query.length };
   }
   return best?.id ?? model.value;
+});
+
+// A tab out of view (a narrow window, many tabs) is scrolled into the strip, without moving the page.
+const strip = ref<HTMLElement>();
+const tabEls = new Map<string, HTMLElement>();
+function setTab(id: string, element: unknown): void {
+  if (element instanceof HTMLElement) tabEls.set(id, element);
+  else tabEls.delete(id);
+}
+async function revealActive(): Promise<void> {
+  await nextTick();
+  const list = strip.value;
+  const tab = activeId.value ? tabEls.get(activeId.value) : undefined;
+  if (!list || !tab) return;
+  const margin = 16;
+  const listBox = list.getBoundingClientRect();
+  const tabBox = tab.getBoundingClientRect();
+  if (tabBox.right > listBox.right) list.scrollLeft += tabBox.right - listBox.right + margin;
+  else if (tabBox.left < listBox.left) list.scrollLeft -= listBox.left - tabBox.left + margin;
+}
+watch(activeId, () => void revealActive());
+onMounted(() => {
+  void revealActive();
+  // The web font widens the tabs once it has loaded: measure again then.
+  void document.fonts?.ready.then(revealActive);
 });
 
 // The explanation of one sign: lies over the page (the strip scrolls and would clip it).
@@ -126,6 +151,7 @@ function setSign(id: string, element: unknown): void {
 <template>
   <div class="mb-5 min-w-0 border-b border-gold/60 md:mb-6">
     <div
+      ref="strip"
       role="tablist"
       :aria-label="label"
       class="no-scrollbar -mt-2.5 flex gap-3 overflow-x-auto pt-2.5 pr-2.5 pb-2 [contain:inline-size] md:pb-3"
@@ -133,6 +159,7 @@ function setSign(id: string, element: unknown): void {
       <span
         v-for="tab in tabs"
         :key="tab.id"
+        :ref="(element) => setTab(tab.id, element)"
         role="presentation"
         class="relative shrink-0"
       >

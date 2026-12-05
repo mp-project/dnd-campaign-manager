@@ -17,6 +17,7 @@ import HpBar from "@/components/data/HpBar.vue";
 import KpiCard from "@/components/data/KpiCard.vue";
 import MetaItem from "@/components/data/MetaItem.vue";
 import StatTile from "@/components/data/StatTile.vue";
+import UsageMeter from "@/components/data/UsageMeter.vue";
 import VisibilityLabel from "@/components/data/VisibilityLabel.vue";
 import EditorDrawer from "@/components/editor/EditorDrawer.vue";
 import LinkPicker, { type LinkCandidate } from "@/components/editor/LinkPicker.vue";
@@ -316,6 +317,37 @@ async function saveField(markdown: string): Promise<void> {
           contain
           class="size-16"
         />
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="UsageMeter"
+      description="Verbrauch eines Limits: ab 80 % Warnfarbe, am Limit rot; Texte formatiert die Seite"
+    >
+      <ShowcaseVariant label="Stufen">
+        <div class="flex w-80 flex-col gap-4">
+          <UsageMeter
+            label="Speicher"
+            :used="1.2"
+            :limit="10"
+            used-text="1,2 GB"
+            limit-text="10 GB"
+          />
+          <UsageMeter
+            label="Speicher"
+            :used="8.6"
+            :limit="10"
+            used-text="8,6 GB"
+            limit-text="10 GB"
+          />
+          <UsageMeter
+            label="Gleichzeitige Uploads"
+            :used="5"
+            :limit="5"
+            used-text="5"
+            limit-text="5"
+          />
+        </div>
       </ShowcaseVariant>
     </ShowcaseComponent>
 

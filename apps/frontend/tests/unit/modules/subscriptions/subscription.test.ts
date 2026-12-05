@@ -1,0 +1,114 @@
+import { flushPromises } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+// The API client keeps the fetch it finds when it is created, so the fake server comes first.
+const server = vi.hoisted(() => {
+  const state = { answers: {} as Record<string, { status: number; body?: unknown }> };
+  globalThis.fetch = (async (request: Request) => {
+    const path = new URL(request.url).pathname;
+    const answer = state.answers[`${request.method} ${path}`] ?? { status: 404, body: { error: { code: "NOT_FOUND", message: "-" } } };
+    return new Response(JSON.stringify(answer.body), { status: answer.status, headers: { "content-type": "application/json" } });
+  }) as typeof fetch;
+  return state;
+});
+
+import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
+
+import SubscriptionTab from "@/modules/subscriptions/views/SubscriptionTab.vue";
+import type { MySubscription } from "@/modules/subscriptions/api";
+
+import { mountWithApp } from "../../helpers/mount";
+
+const GIB = 1024 ** 3;
+/** Intl puts a narrow no-break space between number and unit. */
+const spaced = (text: string | undefined) => (text ?? "").replace(/\s/gu, " ");
+const MIB = 1024 ** 2;
+
+const KEYS = [
+  ["media.fileBytes.image", "bytes", 50 * MIB, 100 * MIB, 100 * MIB],
+  ["media.fileBytes.document", "bytes", 50 * MIB, 100 * MIB, 100 * MIB],
+  ["media.fileBytes.audio", "bytes", 100 * MIB, 100 * MIB, 100 * MIB],
+  ["media.fileBytes.video", "bytes", 100 * MIB, 100 * MIB, 100 * MIB],
+  ["media.fileBytes.text", "bytes", 5 * MIB, 10 * MIB, 10 * MIB],
+  ["media.campaignBytes", "bytes", 5 * GIB, 15 * GIB, 25 * GIB],
+  ["media.accountBytes", "bytes", 10 * GIB, 30 * GIB, 75 * GIB],
+  ["media.openUploads", "count", 5, 5, 10],
+] as const;
+
+function subscription(plan: MySubscription["plan"], expiresAt: string | null = null): MySubscription {
+  const column = plan === "FREE" ? 2 : plan === "PLUS" ? 3 : 4;
+  return {
+    plan,
+    source: plan === "FREE" ? null : "MANUAL",
+    expiresAt,
+    entitlements: KEYS.map((row) => ({
+      key: row[0],
+      unit: row[1],
+      value: row[column],
+      used: row[0] === "media.accountBytes" ? 9 * GIB : row[0] === "media.openUploads" ? 1 : null,
+      campaigns:
+        row[0] === "media.campaignBytes"
+          ? [
+              { campaignId: "c1", name: "Die Schatten von Elaria", archived: false, used: 2 * GIB },
+              { campaignId: "c2", name: "Alte Pfade", archived: true, used: 7 * GIB },
+            ]
+          : null,
+    })),
+    plans: (["FREE", "PLUS", "PRO"] as const).map((each, index) => ({
+      plan: each,
+      values: KEYS.map((row) => ({ key: row[0], value: [row[2], row[3], row[4]][index]! })),
+    })),
+  };
+}
+
+async function open(body: MySubscription) {
+  server.answers["GET /api/v1/me/subscription"] = { status: 200, body };
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const { wrapper } = await mountWithApp(SubscriptionTab, { global: { plugins: [[VueQueryPlugin, { queryClient }]] } });
+  await vi.waitFor(async () => {
+    await flushPromises();
+    expect(wrapper.text()).toContain("Abos im Vergleich");
+  });
+  return wrapper;
+}
+
+afterEach(() => {
+  server.answers = {};
+  document.body.innerHTML = "";
+});
+
+describe("own plan", () => {
+  it("names the plan, shows the usage per account and per own campaign, archived ones marked", async () => {
+    const wrapper = await open(subscription("FREE"));
+
+    expect(wrapper.text()).toContain("Das kostenlose Abo");
+    const meters = wrapper.findAll('[role="meter"]');
+    expect(meters.map((meter) => meter.attributes("aria-label"))).toEqual([
+      "Speicher für alle deine Kampagnen",
+      "Gleichzeitige Uploads",
+      "Die Schatten von Elaria",
+      "Alte Pfade",
+    ]);
+    expect(spaced(meters[0]!.attributes("aria-valuetext"))).toBe("9 GB von 10 GB");
+    expect(wrapper.text()).toContain("Archiviert");
+  });
+
+  it("compares every plan with the own one marked, all values from the answer", async () => {
+    const wrapper = await open(subscription("PLUS", "2027-01-31T12:00:00.000Z"));
+
+    expect(wrapper.text()).toContain("Läuft bis 31. Januar 2027");
+    const head = wrapper.findAll("thead th").map((cell) => cell.text());
+    expect(head).toEqual(["Was", "Free", "Plus Dein Abo", "Pro"]);
+    const storage = wrapper.findAll("tbody tr").find((row) => row.text().startsWith("Speicher für alle"));
+    expect(storage!.findAll("td").map((cell) => spaced(cell.text()))).toEqual(["10 GB", "30 GB", "75 GB"]);
+  });
+
+  it("offers no change of plan yet", async () => {
+    const wrapper = await open(subscription("FREE"));
+
+    const change = wrapper.findAll("button").find((button) => button.text() === "Abo ändern");
+    expect(change!.attributes("disabled")).toBeDefined();
+    expect(wrapper.text()).toContain("Abos lassen sich bald hier wechseln.");
+    expect(wrapper.text()).toContain("jederzeit zum Ende des Monats kündbar");
+  });
+});

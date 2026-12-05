@@ -30,6 +30,7 @@ import { assetCoversQuery } from "@/modules/media/queries";
 import { useItemFormat } from "../format";
 import { ITEM_CATEGORY_LOOK, ITEM_RARITY_TONE } from "../model";
 import { itemQuery } from "../queries";
+import ItemWorkings from "./ItemWorkings.vue";
 
 const open = defineModel<boolean>({ required: true });
 const props = defineProps<{
@@ -325,6 +326,13 @@ const facts = computed<Row[]>(() => {
           </dl>
         </section>
 
+        <ItemWorkings
+          :campaign-id="campaignId"
+          :item="item"
+          heading-class="dialog-heading"
+          :heading-id="`${sectionId}-effects`"
+        />
+
         <section
           v-if="item.descriptionHtml || item.toolUses"
           class="grid gap-2"
@@ -384,8 +392,10 @@ const facts = computed<Row[]>(() => {
 </template>
 
 <style scoped>
-/* Section heads of the dialog: serif in the brand colour over a fine golden rule. */
-.dialog-heading {
+/* Section heads of the dialog (also those of its parts, such as `ItemWorkings`): serif in the
+   brand colour over a fine golden rule. */
+.dialog-heading,
+:deep(.dialog-heading) {
   border-bottom: 1px solid var(--color-gold-soft);
   padding-bottom: 0.25rem;
   font-family: var(--font-heading);

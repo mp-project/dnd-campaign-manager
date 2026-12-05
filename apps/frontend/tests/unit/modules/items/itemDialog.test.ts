@@ -49,6 +49,21 @@ function longsword(view: "FULL" | "PLAYER") {
     damageType: "SLASHING",
     versatileDiceFaces: 10,
     weaponProperties: ["VERSATILE"],
+    effects: [
+      {
+        key: "radiant",
+        label: null,
+        activation: "ATTUNED",
+        chargeCost: 0,
+        condition: null,
+        payload: { type: "DAMAGE", damageType: "RADIANT", dice: { count: { type: "CONST", value: 1 }, faces: 6 } },
+        displayOrder: 0,
+      },
+    ],
+    featureGrants: [],
+    spells: [],
+    recharge: null,
+    sentience: null,
     rangeNormal: null,
     rangeLong: null,
     masteryProperty: "SAP",
@@ -94,6 +109,8 @@ describe("ItemDialog", () => {
     expect(text).toContain("Waffe");
     expect(text).toContain("Selten");
     expect(text).toContain("Einstimmung erforderlich");
+    expect(text).toContain("1W6 Gleißend");
+    expect(text).toContain("Wenn eingestimmt");
     expect(text).toContain("750 GM");
     expect(text).toContain("3 Pfd.");
     expect(text).toContain("Kriegswaffe, Nahkampf");

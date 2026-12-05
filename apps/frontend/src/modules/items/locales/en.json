@@ -101,7 +101,19 @@
       "REQUIRED": "Requires attunement"
     },
     "values": "Values",
-    "details": "Details"
+    "details": "Details",
+    "effects": "Effects",
+    "effectKept": "Effect with a condition or formula",
+    "effectBaseValue": "{stat} becomes {value}",
+    "effectAdvantage": "{mode} on {on}",
+    "effectHeal": "Heals {roll}",
+    "effectDamage": "{roll} {type}",
+    "chargeCost": "1 charge | {count} charges",
+    "regainAll": "all charges",
+    "regainCount": "{count} charges",
+    "spellLevel": "Level {level}",
+    "spellDc": "DC {dc}",
+    "spellAttack": "Attack {bonus}"
   },
   "currencies": {
     "CP": "cp",

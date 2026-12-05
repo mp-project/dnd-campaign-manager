@@ -101,7 +101,19 @@
       "REQUIRED": "Einstimmung erforderlich"
     },
     "values": "Werte",
-    "details": "Details"
+    "details": "Details",
+    "effects": "Wirkungen",
+    "effectKept": "Wirkung mit Bedingung oder Formel",
+    "effectBaseValue": "{stat} wird {value}",
+    "effectAdvantage": "{mode} bei {on}",
+    "effectHeal": "Heilt {roll}",
+    "effectDamage": "{roll} {type}",
+    "chargeCost": "1 Ladung | {count} Ladungen",
+    "regainAll": "alle Ladungen",
+    "regainCount": "{count} Ladungen",
+    "spellLevel": "Grad {level}",
+    "spellDc": "SG {dc}",
+    "spellAttack": "Angriff {bonus}"
   },
   "currencies": {
     "CP": "KM",

@@ -4,6 +4,7 @@ import { PublishAccountChangesHandler } from "#src/modules/auth/events/PublishAc
 import { PublishCampaignChangesHandler } from "#src/modules/campaigns/events/PublishCampaignChangesHandler";
 import type { ContentShareChangedEvent } from "#src/modules/content-shares/events/ContentShareChangedEvent";
 import { PublishShareChangesHandler } from "#src/modules/content-shares/events/PublishShareChangesHandler";
+import { PublishFeatChangesHandler } from "#src/modules/feats/events/PublishFeatChangesHandler";
 import { PublishSpellChangesHandler } from "#src/modules/spells/events/PublishSpellChangesHandler";
 
 const CAMPAIGN = "11111111-1111-4111-8111-111111111111";
@@ -115,6 +116,27 @@ describe("realtime handlers", () => {
     expect(broker.invalidate).toHaveBeenCalledWith(
       { kind: "campaignMembers", campaignId: CAMPAIGN },
       { resource: "spells", campaignId: CAMPAIGN },
+    );
+  });
+
+  it("tell the campaign about changed feats without naming them", async () => {
+    const broker = recordingBroker();
+    const handler = new PublishFeatChangesHandler(broker);
+    const assetOf = (action: string) => {
+      const event = historyEvent("asset", ["releasedToPlayers"], CAMPAIGN);
+      return { ...event, payload: { ...event.payload, action } };
+    };
+
+    await handler.handle(historyEvent("feat", ["category"], CAMPAIGN));
+    await handler.handle(assetOf("feat.update"));
+    // Other content's assets and global feats send nothing.
+    await handler.handle(assetOf("feature.update"));
+    await handler.handle(historyEvent("feat", ["category"], null));
+
+    expect(broker.invalidate).toHaveBeenCalledTimes(2);
+    expect(broker.invalidate).toHaveBeenCalledWith(
+      { kind: "campaignMembers", campaignId: CAMPAIGN },
+      { resource: "feats", campaignId: CAMPAIGN },
     );
   });
 });

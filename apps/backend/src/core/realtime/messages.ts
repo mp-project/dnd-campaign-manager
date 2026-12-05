@@ -12,6 +12,7 @@ export type RealtimeResource =
   | "campaign-memberships"
   | "campaign-settings"
   | "content-shares"
+  | "feats"
   | "notes"
   | "spells"
   | "notifications";

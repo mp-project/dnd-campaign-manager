@@ -21,7 +21,8 @@ export type FeatPage = { items: FeatWithAsset[]; hasMore: boolean };
 export type FeatListFilter = {
   limit: number;
   cursor?: string | undefined;
-  category?: FeatCategory | undefined;
+  category?: readonly FeatCategory[] | undefined;
+  assetId?: string | undefined;
   level?: number | undefined;
   repeatable?: boolean | undefined;
   search?: string | undefined;
@@ -76,6 +77,27 @@ export class FeatsRepository {
     );
   }
 
+  /** Codes of the campaign's feats that are `base` or `base-<n>`; for the next free code of a copy. */
+  async listCampaignCodesLike(db: AppDatabase, input: { campaignId: string; base: string }): Promise<string[]> {
+    const rows = await db
+      .select({ code: feats.code })
+      .from(feats)
+      .where(
+        and(
+          isNull(feats.deletedAt),
+          eq(feats.campaignId, input.campaignId),
+          or(eq(feats.code, input.base), ilike(feats.code, `${escapeLike(input.base)}-%`)),
+        ),
+      );
+
+    return rows.map((row) => row.code);
+  }
+
+  /** Keeps two copies from taking the same free code of a campaign at the same time. */
+  async lockCampaignCode(db: AppDatabase, campaignId: string, base: string): Promise<void> {
+    await lockForKey(db, `feats.campaignCode:${campaignId}:${base}`);
+  }
+
   /** Keeps two transactions from giving global feats the same code at the same time. */
   async lockSystemCode(db: AppDatabase, code: string): Promise<void> {
     await lockForKey(db, `feats.code:${code}`);
@@ -95,7 +117,8 @@ export class FeatsRepository {
         and(
           isNull(feats.deletedAt),
           filter.where,
-          filter.category ? eq(feats.category, filter.category) : undefined,
+          filter.assetId ? eq(feats.assetId, filter.assetId) : undefined,
+          filter.category?.length ? inArray(feats.category, [...filter.category]) : undefined,
           filter.level !== undefined
             ? or(isNull(feats.minimumCharacterLevel), lte(feats.minimumCharacterLevel, filter.level))
             : undefined,

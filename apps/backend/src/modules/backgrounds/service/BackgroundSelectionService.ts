@@ -286,7 +286,7 @@ export class BackgroundSelectionService {
     for (const category of filter.categories) {
       const page = await feats.listPage(db, {
         limit: FEAT_OPTION_LIMIT,
-        category,
+        category: [category],
         where: access.listWhere("CATALOG", { scope: undefined, status: "ACTIVE" }),
       });
 

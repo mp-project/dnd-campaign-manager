@@ -3326,6 +3326,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/catalog/feats/{featId}/fork": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["forkFeat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/feats": {
         parameters: {
             query?: never;
@@ -44586,9 +44602,10 @@ export interface operations {
     listCampaignFeats: {
         parameters: {
             query?: {
-                category?: "ORIGIN" | "GENERAL" | "FIGHTING_STYLE" | "EPIC_BOON";
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                category?: ("ORIGIN" | "GENERAL" | "FIGHTING_STYLE" | "EPIC_BOON")[];
                 search?: string;
+                assetId?: string;
                 level?: number;
                 repeatable?: boolean | ("true" | "false");
                 limit?: number;
@@ -46444,9 +46461,10 @@ export interface operations {
     listFeatCatalog: {
         parameters: {
             query?: {
-                category?: "ORIGIN" | "GENERAL" | "FIGHTING_STYLE" | "EPIC_BOON";
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                category?: ("ORIGIN" | "GENERAL" | "FIGHTING_STYLE" | "EPIC_BOON")[];
                 search?: string;
+                assetId?: string;
                 level?: number;
                 repeatable?: boolean | ("true" | "false");
                 scope?: "SYSTEM" | "CAMPAIGN";
@@ -48021,12 +48039,258 @@ export interface operations {
             };
         };
     };
+    forkFeat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                featId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    code?: string;
+                    /**
+                     * @default DRAFT
+                     * @enum {string}
+                     */
+                    status?: "DRAFT" | "ACTIVE";
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string | null;
+                        /** @enum {string} */
+                        scope: "SYSTEM" | "CAMPAIGN";
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        sourceReference: {
+                            [key: string]: unknown;
+                        } | null;
+                        /** @enum {string} */
+                        rulesetPolicy: "NEUTRAL" | "RESTRICTED";
+                        rulesetIds: string[];
+                        /** Format: uuid */
+                        assetFamilyId: string | null;
+                        releasedToPlayers: boolean;
+                        code: string;
+                        description: string | null;
+                        /** @enum {string} */
+                        category: "ORIGIN" | "GENERAL" | "FIGHTING_STYLE" | "EPIC_BOON";
+                        minimumCharacterLevel: number | null;
+                        /** @enum {string} */
+                        prerequisiteCheckMode: "ON_ACQUISITION" | "CONTINUOUS";
+                        displayOrder: number;
+                        prerequisites: components["schemas"]["FeatPrerequisiteNode"] | null;
+                        repeatability: {
+                            /** @enum {string} */
+                            mode: "ONCE" | "LIMITED" | "UNLIMITED" | "DISTINCT_BY_CHOICE";
+                            /** @default null */
+                            maximumOccurrences: number | null;
+                            /** @default null */
+                            repeatabilityChoiceKey: string | null;
+                        };
+                        choices: {
+                            key: string;
+                            label: string;
+                            /** @enum {string} */
+                            choiceType: "ABILITY_SCORE" | "SAVING_THROW" | "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "WEAPON_PROFICIENCY" | "ARMOR_PROFICIENCY" | "LANGUAGE" | "DAMAGE_TYPE" | "SPELL" | "FEAT" | "FEATURE_OPTION" | "CUSTOM";
+                            minimumSelections: number;
+                            maximumSelections: number;
+                            /** @default null */
+                            dependsOnChoiceKey: string | null;
+                            /** @default null */
+                            optionFilter: {
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "SESSION")[];
+                                /** @default {} */
+                                criteria: {
+                                    [key: string]: string | number | boolean | string[];
+                                };
+                            } | null;
+                            /** @default 0 */
+                            displayOrder: number;
+                            /** @default [] */
+                            options: {
+                                code: string;
+                                label: string;
+                                /**
+                                 * Format: uuid
+                                 * @default null
+                                 */
+                                linkedAssetId: string | null;
+                            }[];
+                        }[];
+                        featureGrants: {
+                            key: string;
+                            /** Format: uuid */
+                            featureAssetId: string;
+                            /**
+                             * @default GRANT
+                             * @enum {string}
+                             */
+                            operation: "GRANT" | "UPGRADE" | "REPLACE";
+                            /**
+                             * Format: uuid
+                             * @default null
+                             */
+                            targetFeatureAssetId: string | null;
+                            /** @default 0 */
+                            displayOrder: number;
+                            /** @default [] */
+                            bindings: {
+                                parameterKey: string;
+                                /** @enum {string} */
+                                bindingSource: "STATIC" | "CONTEXT" | "FEAT_CHOICE";
+                                /** @default null */
+                                staticValue: components["schemas"]["JsonValue"];
+                                /** @default null */
+                                contextKey: string | null;
+                                /** @default null */
+                                choiceKey: string | null;
+                            }[];
+                        }[];
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        descriptionHtml: string | null;
+                        selectable: boolean;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
     listSystemFeats: {
         parameters: {
             query?: {
-                category?: "ORIGIN" | "GENERAL" | "FIGHTING_STYLE" | "EPIC_BOON";
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                category?: ("ORIGIN" | "GENERAL" | "FIGHTING_STYLE" | "EPIC_BOON")[];
                 search?: string;
+                assetId?: string;
                 level?: number;
                 repeatable?: boolean | ("true" | "false");
                 rulesetId?: string;

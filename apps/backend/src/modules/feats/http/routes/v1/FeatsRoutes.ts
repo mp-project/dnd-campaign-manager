@@ -4,7 +4,7 @@ import { READS_ONLY } from "#core/campaign/campaignWrites";
 import { errorResponses } from "#core/http/errorResponses";
 import { sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseAssetUsagesSchema } from "#src/modules/asset-links/index";
-import { CreateFeatSchema } from "#src/modules/feats/domain/dto/CreateFeatDto";
+import { CreateFeatSchema, ForkFeatSchema } from "#src/modules/feats/domain/dto/CreateFeatDto";
 import {
   EligibilityCheckSchema,
   RequestCampaignFeatParamsSchema,
@@ -35,6 +35,7 @@ import {
 import type { CheckFeatEligibilityController } from "#src/modules/feats/http/controller/CheckFeatEligibilityController";
 import type { CreateFeatController } from "#src/modules/feats/http/controller/CreateFeatController";
 import type { DeleteFeatController } from "#src/modules/feats/http/controller/DeleteFeatController";
+import type { ForkFeatController } from "#src/modules/feats/http/controller/ForkFeatController";
 import type { GetFeatCategoriesController } from "#src/modules/feats/http/controller/GetFeatCategoriesController";
 import type { GetFeatController } from "#src/modules/feats/http/controller/GetFeatController";
 import type { GetFeatSectionController } from "#src/modules/feats/http/controller/GetFeatSectionController";
@@ -62,6 +63,7 @@ type FeatsRouteControllers = {
   getCatalogFeatUsagesController: GetFeatSectionController;
   checkFeatEligibilityController: CheckFeatEligibilityController;
   resolveFeatController: ResolveFeatController;
+  forkFeatController: ForkFeatController;
   createFeatController: CreateFeatController;
   updateFeatController: UpdateFeatController;
   deleteFeatController: DeleteFeatController;
@@ -341,6 +343,22 @@ export function registerFeatsRoutes(app: FastifyInstance, controllers: FeatsRout
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.resolveFeatController.handle(request)),
+  );
+
+  app.post(
+    "/campaigns/:campaignId/catalog/feats/:featId/fork",
+    {
+      config: { permission: { key: FEATS_PERMISSIONS.fork } },
+      schema: {
+        tags,
+        operationId: "forkFeat",
+        security,
+        params: RequestCampaignFeatParamsSchema,
+        body: ForkFeatSchema,
+        response: { 201: ResponseFeatFullSchema, ...writeErrorResponses },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.forkFeatController.handle(request)),
   );
 
   // ---------------------------------------------------------------------------

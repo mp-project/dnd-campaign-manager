@@ -1,0 +1,132 @@
+{
+  "nav": {
+    "feats": "Feats"
+  },
+  "title": "Feats",
+  "subtitle": "Feats of the ruleset and the campaign's own feats",
+  "playerSubtitle": "Feats of the ruleset and those your game master released.",
+  "search": {
+    "placeholder": "Search feats …",
+    "page": "Feats",
+    "pageKeywords": "compendium origin feats fighting styles epic boons"
+  },
+  "filter": {
+    "category": "Category",
+    "repeatable": "Repeatable",
+    "repeatableYes": "Repeatable",
+    "repeatableNo": "Once",
+    "source": "Source",
+    "archived": "Archived"
+  },
+  "source": {
+    "SYSTEM": "Ruleset",
+    "CAMPAIGN": "Own content"
+  },
+  "categories": {
+    "ORIGIN": "Origin feat",
+    "GENERAL": "General feat",
+    "FIGHTING_STYLE": "Fighting style",
+    "EPIC_BOON": "Epic boon"
+  },
+  "columns": {
+    "name": "Name",
+    "category": "Category",
+    "prerequisites": "Prerequisite",
+    "hasPrerequisites": "further conditions",
+    "repeatability": "Repeatability",
+    "source": "Source"
+  },
+  "fromLevel": "from level {level}",
+  "repeatable": "Repeatable",
+  "repeatability": {
+    "ONCE": "Once",
+    "LIMITED": "Up to {count} times",
+    "UNLIMITED": "Any number of times",
+    "DISTINCT_BY_CHOICE": "Again with another choice"
+  },
+  "proficiencies": {
+    "armor": {
+      "light": "Light armor training",
+      "medium": "Medium armor training",
+      "heavy": "Heavy armor training",
+      "shield": "Shield training"
+    },
+    "weapon": {
+      "simple": "Simple weapon proficiency",
+      "martial": "Martial weapon proficiency"
+    }
+  },
+  "prerequisites": {
+    "and": " and ",
+    "or": " or ",
+    "not": "not: {condition}",
+    "ability": "{ability} {minimum} or higher",
+    "proficiency": "{proficiency}",
+    "class": "Class {name}",
+    "classLevel": "{name} level {level} or higher",
+    "species": "Species {name}",
+    "feat": "Feat {name}",
+    "spellcasting": "Ability to cast spells",
+    "level": "character level {level} or higher",
+    "hidden": "hidden content"
+  },
+  "choiceTypes": {
+    "ABILITY_SCORE": "Ability score",
+    "SAVING_THROW": "Saving throw",
+    "SKILL_PROFICIENCY": "Skill",
+    "TOOL_PROFICIENCY": "Tool",
+    "WEAPON_PROFICIENCY": "Weapon",
+    "ARMOR_PROFICIENCY": "Armor",
+    "LANGUAGE": "Language",
+    "DAMAGE_TYPE": "Damage type",
+    "SPELL": "Spell",
+    "FEAT": "Feat",
+    "FEATURE_OPTION": "Feature",
+    "CUSTOM": "Own choice"
+  },
+  "grantOperations": {
+    "UPGRADE": "improves {name}",
+    "REPLACE": "replaces {name}"
+  },
+  "dialog": {
+    "title": "Feat",
+    "prerequisites": "Prerequisites",
+    "noPrerequisites": "No prerequisites.",
+    "continuous": "The prerequisites must stay fulfilled.",
+    "choices": "Choices",
+    "choose": "choose one | choose {count}",
+    "chooseRange": "choose {min} to {max}",
+    "fromCatalog": "From the campaign's compendium.",
+    "grants": "Grants",
+    "description": "Description",
+    "noDescription": "No description."
+  },
+  "actions": {
+    "menu": "Actions for {name}",
+    "view": "View",
+    "release": "Release to players",
+    "withdraw": "Withdraw release",
+    "fork": "Copy as own draft",
+    "archive": "Archive",
+    "restore": "Restore"
+  },
+  "toast": {
+    "released": "{name} is released to players.",
+    "withdrawn": "Release of {name} withdrawn.",
+    "restored": "{name} restored.",
+    "archived": "{name} archived.",
+    "forked": "{name} created as own draft."
+  },
+  "archive": {
+    "title": "Archive feat",
+    "text": "{name} leaves the compendium. You can restore the feat under “Archived”.",
+    "confirm": "Archive"
+  },
+  "count": "One feat | {count} feats",
+  "shown": "{count} feat shown | {count} feats shown",
+  "loadMore": "Load more",
+  "empty": "No feats yet. The ruleset brings none.",
+  "emptyFilter": "No feat matches search and filters.",
+  "emptyPlayer": "No feats visible yet.",
+  "caption": "Feats of the campaign"
+}

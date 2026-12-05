@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { booleanQueryDto, paginationDto, uuidDto } from "#core/http/dto";
+import { booleanQueryDto, enumListQueryDto, paginationDto, uuidDto } from "#core/http/dto";
 import { AssetBaseSchema } from "#src/modules/assets/index";
 import { ABILITIES, ActorSnapshotSchema, featureKeyDto } from "#src/modules/features/index";
 import { FeatBaseSchema } from "#src/modules/feats/domain/dto/BaseFeatDto";
@@ -32,10 +32,14 @@ export const RequestFeatParamsSchema = RequestFeatScopeParamsSchema.extend({
 
 const levelDto = z.coerce.number().int().min(1).max(FEAT_MAX_CHARACTER_LEVEL);
 
-const listFilterShape = FeatBaseSchema.pick({ category: true, status: true })
+const listFilterShape = FeatBaseSchema.pick({ status: true })
   .partial()
   .extend({
+    /** One or more categories (repeated parameter or comma list): feats of any of them. */
+    category: enumListQueryDto(FeatBaseSchema.shape.category).optional(),
     search: z.string().trim().min(1).max(200).optional(),
+    /** The feat of this asset (opening a search hit). */
+    assetId: uuidDto.optional(),
     /** Feats a character of this level may take by their minimum level (prerequisites aside). */
     level: levelDto.optional(),
     /** true: feats that can be taken more than once. */

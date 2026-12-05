@@ -39,3 +39,15 @@ export const CreateFeatSchema = FeatBaseSchema.pick({ name: true, category: true
   });
 
 export type CreateFeatDto = z.infer<typeof CreateFeatSchema>;
+
+/**
+ * A custom copy of a feat the campaign may use, with its whole definition. Name and code default to
+ * those of the source (the code with the next free number).
+ */
+export const ForkFeatSchema = z.strictObject({
+  name: FeatBaseSchema.shape.name.optional(),
+  code: FeatBaseSchema.shape.code.optional(),
+  status: AssetEditableStatusSchema.default("DRAFT"),
+});
+
+export type ForkFeatDto = z.infer<typeof ForkFeatSchema>;

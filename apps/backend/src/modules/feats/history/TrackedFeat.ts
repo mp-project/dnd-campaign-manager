@@ -16,7 +16,7 @@ import { FEAT_DEFINITION_PARTS, feats } from "#src/modules/feats/domain/entities
 import { validateFeatDefinition } from "#src/modules/feats/domain/FeatDefinition";
 import type { FeatRow } from "#src/modules/feats/domain/repository/FeatsRepository";
 
-const FEAT_ENTITY_TYPE = "feat";
+export const FEAT_ENTITY_TYPE = "feat";
 
 export const FEAT_ACTIONS = actionNames(ACTION_EVENTS.feat);
 

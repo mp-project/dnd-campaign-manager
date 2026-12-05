@@ -15,15 +15,18 @@ import {
   CAMPAIGNS_MODULE_DEPENDENCIES,
   type CampaignsModuleDependencies,
 } from "#src/modules/campaigns/index";
+import { MEDIA_MODULE_DEPENDENCIES, type MediaModuleDependencies } from "#src/modules/media/index";
 import {
   FEATURES_MODULE_DEPENDENCIES,
   type FeaturesModuleDependencies,
 } from "#src/modules/features/index";
+import { PublishFeatChangesHandler } from "#src/modules/feats/events/PublishFeatChangesHandler";
 import { FeatsRepository } from "#src/modules/feats/domain/repository/FeatsRepository";
 import { FEAT_ASSET_ACTIONS } from "#src/modules/feats/history/TrackedFeat";
 import { CheckFeatEligibilityController } from "#src/modules/feats/http/controller/CheckFeatEligibilityController";
 import { CreateFeatController } from "#src/modules/feats/http/controller/CreateFeatController";
 import { DeleteFeatController } from "#src/modules/feats/http/controller/DeleteFeatController";
+import { ForkFeatController } from "#src/modules/feats/http/controller/ForkFeatController";
 import { GetFeatCategoriesController } from "#src/modules/feats/http/controller/GetFeatCategoriesController";
 import { GetFeatController } from "#src/modules/feats/http/controller/GetFeatController";
 import { GetFeatSectionController } from "#src/modules/feats/http/controller/GetFeatSectionController";
@@ -43,6 +46,7 @@ import { CheckFeatEligibilityUseCase } from "#src/modules/feats/useCase/CheckFea
 import { CreateFeatUseCase } from "#src/modules/feats/useCase/CreateFeatUseCase";
 import { DeleteFeatUseCase } from "#src/modules/feats/useCase/DeleteFeatUseCase";
 import { FeatListing } from "#src/modules/feats/useCase/FeatListing";
+import { ForkFeatUseCase } from "#src/modules/feats/useCase/ForkFeatUseCase";
 import { GetFeatCategoriesUseCase } from "#src/modules/feats/useCase/GetFeatCategoriesUseCase";
 import { GetFeatChoicesUseCase } from "#src/modules/feats/useCase/GetFeatChoicesUseCase";
 import { GetFeatFeaturesUseCase } from "#src/modules/feats/useCase/GetFeatFeaturesUseCase";
@@ -84,6 +88,7 @@ async function registerFeatsModule(app: FastifyInstance, container: AppContainer
   const assetLinks = container.dependencies.require<AssetLinksModuleDependencies>(ASSET_LINKS_MODULE_DEPENDENCIES);
   const features = container.dependencies.require<FeaturesModuleDependencies>(FEATURES_MODULE_DEPENDENCIES);
   const rulesets = container.dependencies.require<RulesetModuleDependencies>(RULESET_MODULE_DEPENDENCIES);
+  const media = container.dependencies.require<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES);
   const history = container.requirePort("history");
 
   const assetsService = assets.service;
@@ -100,6 +105,7 @@ async function registerFeatsModule(app: FastifyInstance, container: AppContainer
   const selection = new FeatSelectionService(container.db, assetsService, features.service);
 
   history.register(service.trackedFeat);
+  container.ports.eventBus.register(new PublishFeatChangesHandler(container.ports.realtime));
   // Custom features of a released feat become visible with it.
   assetsService.registerVisibilityProvider({
     name: "feat-features",
@@ -150,6 +156,7 @@ async function registerFeatsModule(app: FastifyInstance, container: AppContainer
         new CheckFeatEligibilityUseCase(reader, selection),
       ),
       resolveFeatController: new ResolveFeatController(new ResolveFeatUseCase(reader, selection)),
+      forkFeatController: new ForkFeatController(new ForkFeatUseCase(history, service.writer, service, assetsService, media.service)),
       createFeatController: new CreateFeatController(new CreateFeatUseCase(history, service.writer)),
       updateFeatController: new UpdateFeatController(new UpdateFeatUseCase(history, service.writer)),
       deleteFeatController: new DeleteFeatController(new DeleteFeatUseCase(history, service.writer)),
@@ -170,6 +177,7 @@ export const featsModule: AppModule = {
     "assets",
     "asset-links",
     "features",
+    "media",
   ],
   register: registerFeatsModule,
 };

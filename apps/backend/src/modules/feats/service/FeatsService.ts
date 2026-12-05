@@ -27,7 +27,7 @@ import {
   UniqueSystemCodes,
 } from "#src/modules/assets/index";
 import { checkTypedValue, type FeaturesService } from "#src/modules/features/index";
-import type { CreateFeatDto } from "#src/modules/feats/domain/dto/CreateFeatDto";
+import type { CreateFeatDto, ForkFeatDto } from "#src/modules/feats/domain/dto/CreateFeatDto";
 import type { FeatDefinition, FeatFeatureGrant } from "#src/modules/feats/domain/dto/FeatDefinitionDto";
 import type { UpdateFeatDto } from "#src/modules/feats/domain/dto/UpdateFeatDto";
 import {
@@ -70,6 +70,9 @@ const ASSET_FIELDS = [
   "rulesetIds",
   "assetFamilyId",
 ] as const;
+
+/** Longest feat code (`FeatBaseSchema.code`). */
+const FEAT_CODE_MAX_LENGTH = 100;
 
 /** How deep the cycle check follows feat prerequisites; far beyond any real chain. */
 const PREREQUISITE_CHAIN_LIMIT = 500;
@@ -385,6 +388,52 @@ export class FeatsService {
     const created = await this.withConstraintErrors(() => scope.create(this.trackedFeat, row));
 
     return this.loadRecord(scope.tx, await this.requireFeat(scope.tx, created.id));
+  }
+
+  /**
+   * A custom copy of a feat in the campaign: the asset's fields and the whole definition; the code
+   * is the source's with the next free number unless given. Not released, a draft unless asked.
+   */
+  async forkFeat(
+    scope: ActionScope,
+    params: { actorId: string; campaignId: string; source: FeatWithAsset },
+    input: ForkFeatDto,
+  ): Promise<FeatRecord> {
+    const { feat: source, asset } = params.source;
+    const code = input.code ?? (await this.freeCampaignCode(scope.tx, params.campaignId, source.code));
+
+    return this.createFeat(scope, { actorId: params.actorId, campaignId: params.campaignId }, {
+      name: input.name ?? asset.title,
+      code,
+      summary: asset.summary,
+      description: source.description,
+      category: source.category,
+      minimumCharacterLevel: source.minimumCharacterLevel,
+      prerequisiteCheckMode: source.prerequisiteCheckMode,
+      displayOrder: source.displayOrder,
+      status: input.status,
+      releasedToPlayers: false,
+      ...(asset.sourceReference ? { sourceReference: asset.sourceReference as CreateFeatDto["sourceReference"] } : {}),
+      rulesetPolicy: asset.rulesetPolicy,
+      prerequisites: source.prerequisites as CreateFeatDto["prerequisites"],
+      repeatability: source.repeatability as CreateFeatDto["repeatability"],
+      choices: source.choices as CreateFeatDto["choices"],
+      featureGrants: source.featureGrants as CreateFeatDto["featureGrants"],
+    });
+  }
+
+  private async freeCampaignCode(tx: AppDatabase, campaignId: string, base: string): Promise<string> {
+    await this.repository.lockCampaignCode(tx, campaignId, base);
+    const taken = new Set(await this.repository.listCampaignCodesLike(tx, { campaignId, base }));
+
+    if (!taken.has(base)) return base;
+
+    for (let suffix = 2; ; suffix += 1) {
+      const ending = `-${suffix}`;
+      const code = `${base.slice(0, FEAT_CODE_MAX_LENGTH - ending.length).replace(/-+$/, "")}${ending}`;
+
+      if (!taken.has(code)) return code;
+    }
   }
 
   /**
@@ -826,7 +875,7 @@ export class FeatsService {
       const code = findPgErrorCode(error);
 
       if (code === "23505") {
-        throw new ConflictError("Feat code is already in use");
+        throw new ConflictError("Feat code is already in use", { reason: "codeTaken" }, { cause: error });
       }
 
       if (code === "23503") {

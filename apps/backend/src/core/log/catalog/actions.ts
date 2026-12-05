@@ -23,7 +23,10 @@ const note = contentActions("note");
 const feature = contentActions("feature");
 const characterClass = contentActions("class");
 const subclass = contentActions("subclass");
-const feat = contentActions("feat");
+const feat = {
+  ...contentActions("feat"),
+  fork: defineActionEvent({ type: "feat.forked", action: "feat.fork", subject: "feat" }),
+};
 const background = contentActions("background");
 
 const species = {

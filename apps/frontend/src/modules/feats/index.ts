@@ -1,0 +1,87 @@
+import { campaignKey } from "@/core/api/queryClient";
+import { defineFrontendModule } from "@/core/modules";
+
+const list = () => import("./views/FeatsView.vue");
+const detail = () => import("./views/FeatDetailView.vue");
+const byAsset = () => import("./views/FeatByAssetView.vue");
+
+/**
+ * Feats of the campaign's catalog. Game master and editors: `/k/<campaign>/kompendium/talente`
+ * (release, copy, archive); players: `/k/<campaign>/spiel/kompendium/talente` (what they may read).
+ * A feat opens in the dialog at `…/:feat`; `…/inhalt/:asset` opens a search hit.
+ */
+export const featsModule = defineFrontendModule({
+  name: "feats",
+  routes: {
+    campaign: [
+      {
+        path: "kompendium/talente",
+        name: "campaign-feats",
+        component: list,
+        meta: { nav: "campaign-feats" },
+        children: [{ path: ":feat", name: "campaign-feats-feat", component: detail }],
+      },
+      { path: "kompendium/talente/inhalt/:asset", name: "campaign-feats-asset", component: byAsset, meta: { nav: "campaign-feats" } },
+    ],
+    player: [
+      {
+        path: "kompendium/talente",
+        name: "player-feats",
+        component: list,
+        meta: { nav: "player-feats" },
+        children: [{ path: ":feat", name: "player-feats-feat", component: detail }],
+      },
+      { path: "kompendium/talente/inhalt/:asset", name: "player-feats-asset", component: byAsset, meta: { nav: "player-feats" } },
+    ],
+  },
+  nav: [
+    {
+      id: "campaign-feats",
+      area: "campaign",
+      section: "compendium",
+      label: "feats.nav.feats",
+      icon: "nav-talente",
+      route: "campaign-feats",
+      order: 60,
+      permission: "feats.read",
+    },
+    {
+      id: "player-feats",
+      area: "player",
+      label: "feats.nav.feats",
+      icon: "nav-talente",
+      route: "player-feats",
+      order: 52,
+      permission: "feats.read",
+    },
+  ],
+  search: [
+    {
+      id: "campaign-feats",
+      kind: "page",
+      label: "feats.search.page",
+      keywords: "feats.search.pageKeywords",
+      icon: "nav-talente",
+      route: "campaign-feats",
+      area: "campaign",
+      permission: "feats.read",
+    },
+  ],
+  content: [
+    {
+      id: "feats",
+      assetType: "FEAT",
+      label: "feats.nav.feats",
+      icon: "nav-talente",
+      routes: { campaign: "campaign-feats-asset", player: "player-feats-asset" },
+    },
+  ],
+  realtime: [
+    {
+      // A feat changed; the message names none, because what players see depends on releases.
+      resource: "feats",
+      invalidate: (message, queryClient) =>
+        message.campaignId ? queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "feats") }) : undefined,
+    },
+  ],
+});

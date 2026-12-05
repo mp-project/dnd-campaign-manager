@@ -13,6 +13,7 @@ export const FEATS_PERMISSIONS = {
   validate: "feats.validate",
   readUsages: "feats.readUsages",
   checkEligibility: "feats.checkEligibility",
+  fork: "feats.fork",
 } as const;
 
 export const FEATS_PERMISSION_KEYS = Object.values(FEATS_PERMISSIONS);
@@ -65,5 +66,10 @@ export const featsPermissionDefinitions: readonly PermissionDefinition[] = [
     campaignRoles: ANY_CAMPAIGN_ROLE,
     description:
       "Check a character snapshot against a feat and resolve its choices; players for feats they may see",
+  },
+  {
+    key: FEATS_PERMISSIONS.fork,
+    campaignRoles: CAMPAIGN_EDITOR_ROLES,
+    description: "Copy a feat of the catalog into a custom feat of the campaign",
   },
 ];

@@ -40,6 +40,7 @@ export class FeatListing extends ContentListing<FeatListTypes> {
       limit: query.limit,
       cursor: query.cursor,
       category: query.category,
+      assetId: query.assetId,
       level: query.level,
       repeatable: query.repeatable,
       search: query.search,

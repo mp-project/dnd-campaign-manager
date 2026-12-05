@@ -1,0 +1,132 @@
+{
+  "nav": {
+    "feats": "Talente"
+  },
+  "title": "Talente",
+  "subtitle": "Talente des Regelwerks und eigene Talente der Kampagne",
+  "playerSubtitle": "Talente aus dem Regelwerk und die, die deine Spielleitung freigegeben hat.",
+  "search": {
+    "placeholder": "Talente durchsuchen …",
+    "page": "Talente",
+    "pageKeywords": "Kompendium Herkunftstalente Kampfstile epische Gaben"
+  },
+  "filter": {
+    "category": "Kategorie",
+    "repeatable": "Wiederholbar",
+    "repeatableYes": "Wiederholbar",
+    "repeatableNo": "Einmalig",
+    "source": "Quelle",
+    "archived": "Archiviert"
+  },
+  "source": {
+    "SYSTEM": "Regelwerk",
+    "CAMPAIGN": "Eigener Inhalt"
+  },
+  "categories": {
+    "ORIGIN": "Herkunftstalent",
+    "GENERAL": "Allgemeines Talent",
+    "FIGHTING_STYLE": "Kampfstil",
+    "EPIC_BOON": "Epische Gabe"
+  },
+  "columns": {
+    "name": "Name",
+    "category": "Kategorie",
+    "prerequisites": "Voraussetzung",
+    "hasPrerequisites": "weitere Bedingungen",
+    "repeatability": "Wiederholung",
+    "source": "Quelle"
+  },
+  "fromLevel": "ab Stufe {level}",
+  "repeatable": "Wiederholbar",
+  "repeatability": {
+    "ONCE": "Einmalig",
+    "LIMITED": "Bis zu {count}-mal",
+    "UNLIMITED": "Beliebig oft",
+    "DISTINCT_BY_CHOICE": "Mehrfach mit anderer Wahl"
+  },
+  "proficiencies": {
+    "armor": {
+      "light": "Übung mit leichter Rüstung",
+      "medium": "Übung mit mittelschwerer Rüstung",
+      "heavy": "Übung mit schwerer Rüstung",
+      "shield": "Übung mit Schilden"
+    },
+    "weapon": {
+      "simple": "Übung mit einfachen Waffen",
+      "martial": "Übung mit Kriegswaffen"
+    }
+  },
+  "prerequisites": {
+    "and": " und ",
+    "or": " oder ",
+    "not": "nicht: {condition}",
+    "ability": "{ability} mindestens {minimum}",
+    "proficiency": "{proficiency}",
+    "class": "Klasse {name}",
+    "classLevel": "{name} ab Stufe {level}",
+    "species": "Spezies {name}",
+    "feat": "Talent {name}",
+    "spellcasting": "Fähigkeit, Zauber zu wirken",
+    "level": "ab Charakterstufe {level}",
+    "hidden": "verborgener Inhalt"
+  },
+  "choiceTypes": {
+    "ABILITY_SCORE": "Attributswert",
+    "SAVING_THROW": "Rettungswurf",
+    "SKILL_PROFICIENCY": "Fertigkeit",
+    "TOOL_PROFICIENCY": "Werkzeug",
+    "WEAPON_PROFICIENCY": "Waffe",
+    "ARMOR_PROFICIENCY": "Rüstung",
+    "LANGUAGE": "Sprache",
+    "DAMAGE_TYPE": "Schadensart",
+    "SPELL": "Zauber",
+    "FEAT": "Talent",
+    "FEATURE_OPTION": "Merkmal",
+    "CUSTOM": "Eigene Wahl"
+  },
+  "grantOperations": {
+    "UPGRADE": "verbessert {name}",
+    "REPLACE": "ersetzt {name}"
+  },
+  "dialog": {
+    "title": "Talent",
+    "prerequisites": "Voraussetzungen",
+    "noPrerequisites": "Keine Voraussetzungen.",
+    "continuous": "Die Voraussetzungen müssen dauerhaft erfüllt bleiben.",
+    "choices": "Wahlen",
+    "choose": "eins wählen | {count} wählen",
+    "chooseRange": "{min} bis {max} wählen",
+    "fromCatalog": "Aus dem Kompendium der Kampagne.",
+    "grants": "Gewährt",
+    "description": "Beschreibung",
+    "noDescription": "Keine Beschreibung."
+  },
+  "actions": {
+    "menu": "Aktionen für {name}",
+    "view": "Ansehen",
+    "release": "Für Spieler freigeben",
+    "withdraw": "Freigabe zurückziehen",
+    "fork": "Als eigenen Entwurf kopieren",
+    "archive": "Archivieren",
+    "restore": "Wiederherstellen"
+  },
+  "toast": {
+    "released": "{name} ist für Spieler freigegeben.",
+    "withdrawn": "Freigabe von {name} zurückgezogen.",
+    "restored": "{name} wiederhergestellt.",
+    "archived": "{name} archiviert.",
+    "forked": "{name} als eigener Entwurf angelegt."
+  },
+  "archive": {
+    "title": "Talent archivieren",
+    "text": "{name} verschwindet aus dem Kompendium. Du kannst das Talent unter „Archiviert“ wiederherstellen.",
+    "confirm": "Archivieren"
+  },
+  "count": "Ein Talent | {count} Talente",
+  "shown": "{count} Talent angezeigt | {count} Talente angezeigt",
+  "loadMore": "Mehr laden",
+  "empty": "Noch keine Talente. Das Regelwerk bringt keine mit.",
+  "emptyFilter": "Kein Talent passt zu Suche und Filtern.",
+  "emptyPlayer": "Noch keine Talente sichtbar.",
+  "caption": "Talente der Kampagne"
+}

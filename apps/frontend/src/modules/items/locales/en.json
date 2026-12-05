@@ -1,0 +1,182 @@
+{
+  "nav": {
+    "items": "Items"
+  },
+  "title": "Items",
+  "subtitle": "Equipment, treasure and magic items of the campaign",
+  "playerSubtitle": "Items of the ruleset and the ones your game master has released.",
+  "search": {
+    "label": "Search items",
+    "placeholder": "Search items …",
+    "page": "Items",
+    "pageKeywords": "compendium equipment weapons armor treasure magic"
+  },
+  "filter": {
+    "category": "Category",
+    "allCategories": "All categories",
+    "rarity": "Rarity",
+    "allRarities": "All rarities",
+    "source": "Source",
+    "allSources": "All sources",
+    "system": "Ruleset",
+    "campaign": "Campaign",
+    "archived": "Archived"
+  },
+  "columns": {
+    "name": "Name",
+    "category": "Category",
+    "rarity": "Rarity",
+    "attunement": "Attunement",
+    "cost": "Cost",
+    "source": "Source",
+    "players": "For players"
+  },
+  "count": "One item | {count} items",
+  "shown": "{count} item shown | {count} items shown",
+  "loadMore": "Load more",
+  "empty": "No items yet. The ruleset brings none; you will soon create your own in the editor.",
+  "emptyPlayer": "No items visible yet.",
+  "emptyFilter": "No item matches the search and filters.",
+  "caption": "Items of the campaign",
+  "source": {
+    "SYSTEM": "Ruleset",
+    "CAMPAIGN": "Campaign"
+  },
+  "players": {
+    "always": "Always visible",
+    "released": "Released",
+    "hidden": "Not released"
+  },
+  "actions": {
+    "menu": "Actions for {name}",
+    "view": "View",
+    "release": "Release to players",
+    "withdraw": "Withdraw release",
+    "fork": "Copy as own item",
+    "archive": "Archive",
+    "restore": "Restore"
+  },
+  "toast": {
+    "released": "“{name}” is released to players.",
+    "withdrawn": "“{name}” is no longer released.",
+    "forked": "“{name}” was copied as your own draft.",
+    "archived": "“{name}” is archived.",
+    "restored": "“{name}” is restored."
+  },
+  "archive": {
+    "title": "Archive item",
+    "text": "“{name}” leaves the catalog. You can restore it under “Archived”.",
+    "confirm": "Archive"
+  },
+  "dialog": {
+    "title": "Item",
+    "cost": "Cost",
+    "weight": "Weight",
+    "weightValue": "{weight} lb.",
+    "damage": "Damage",
+    "versatile": "Versatile: {dice}",
+    "range": "Range",
+    "rangeValue": "{normal}/{long} ft.",
+    "properties": "Properties",
+    "mastery": "Mastery",
+    "armorClass": "Armor class",
+    "armorFull": "{ac} + Dexterity modifier",
+    "armorCapped": "{ac} + Dexterity modifier (max {cap})",
+    "shieldBonus": "+{ac}",
+    "strength": "Strength",
+    "stealth": "Disadvantage on Dexterity (Stealth)",
+    "magicBonus": "Magic bonus",
+    "charges": "Charges",
+    "attunementPrerequisite": "Attunement by",
+    "gmNotes": "Game master only",
+    "noDescription": "No description yet.",
+    "dice": "{count}d{faces}",
+    "magical": "Magical"
+  },
+  "currencies": {
+    "CP": "cp",
+    "SP": "sp",
+    "EP": "ep",
+    "GP": "gp",
+    "PP": "pp"
+  },
+  "attunement": {
+    "NONE": "No",
+    "OPTIONAL": "Optional",
+    "REQUIRED": "Required"
+  },
+  "categories": {
+    "WEAPON": "Weapon",
+    "ARMOR": "Armor",
+    "SHIELD": "Shield",
+    "TOOL": "Tool",
+    "ADVENTURING_GEAR": "Adventuring gear",
+    "CONTAINER": "Container",
+    "CONSUMABLE": "Consumable",
+    "MOUNT": "Mount",
+    "VEHICLE": "Vehicle",
+    "TREASURE": "Treasure",
+    "MAGIC_ITEM": "Magic item",
+    "CUSTOM": "Other"
+  },
+  "rarities": {
+    "COMMON": "Common",
+    "UNCOMMON": "Uncommon",
+    "RARE": "Rare",
+    "VERY_RARE": "Very rare",
+    "LEGENDARY": "Legendary",
+    "ARTIFACT": "Artifact",
+    "VARIES": "Varies"
+  },
+  "weaponCategories": {
+    "SIMPLE": "Simple weapon",
+    "MARTIAL": "Martial weapon"
+  },
+  "combatTypes": {
+    "MELEE": "Melee",
+    "RANGED": "Ranged"
+  },
+  "armorCategories": {
+    "LIGHT": "Light armor",
+    "MEDIUM": "Medium armor",
+    "HEAVY": "Heavy armor",
+    "SHIELD": "Shield"
+  },
+  "damageTypes": {
+    "ACID": "Acid",
+    "BLUDGEONING": "Bludgeoning",
+    "COLD": "Cold",
+    "FIRE": "Fire",
+    "FORCE": "Force",
+    "LIGHTNING": "Lightning",
+    "NECROTIC": "Necrotic",
+    "PIERCING": "Piercing",
+    "POISON": "Poison",
+    "PSYCHIC": "Psychic",
+    "RADIANT": "Radiant",
+    "SLASHING": "Slashing",
+    "THUNDER": "Thunder"
+  },
+  "weaponProperties": {
+    "AMMUNITION": "Ammunition",
+    "FINESSE": "Finesse",
+    "HEAVY": "Heavy",
+    "LIGHT": "Light",
+    "LOADING": "Loading",
+    "REACH": "Reach",
+    "SPECIAL": "Special",
+    "THROWN": "Thrown",
+    "TWO_HANDED": "Two-handed",
+    "VERSATILE": "Versatile"
+  },
+  "masteries": {
+    "CLEAVE": "Cleave",
+    "GRAZE": "Graze",
+    "NICK": "Nick",
+    "PUSH": "Push",
+    "SAP": "Sap",
+    "SLOW": "Slow",
+    "TOPPLE": "Topple",
+    "VEX": "Vex"
+  }
+}

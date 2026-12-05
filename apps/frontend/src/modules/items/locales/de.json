@@ -1,0 +1,182 @@
+{
+  "nav": {
+    "items": "Gegenstände"
+  },
+  "title": "Gegenstände",
+  "subtitle": "Ausrüstung, Schätze und magische Gegenstände der Kampagne",
+  "playerSubtitle": "Gegenstände aus dem Regelwerk und die, die deine Spielleitung freigegeben hat.",
+  "search": {
+    "label": "Gegenstände durchsuchen",
+    "placeholder": "Gegenstände durchsuchen …",
+    "page": "Gegenstände",
+    "pageKeywords": "Kompendium Ausrüstung Waffen Rüstungen Schätze magisch"
+  },
+  "filter": {
+    "category": "Kategorie",
+    "allCategories": "Alle Kategorien",
+    "rarity": "Seltenheit",
+    "allRarities": "Alle Seltenheiten",
+    "source": "Herkunft",
+    "allSources": "Alle Herkünfte",
+    "system": "Regelwerk",
+    "campaign": "Kampagne",
+    "archived": "Archiviert"
+  },
+  "columns": {
+    "name": "Name",
+    "category": "Kategorie",
+    "rarity": "Seltenheit",
+    "attunement": "Einstimmung",
+    "cost": "Preis",
+    "source": "Herkunft",
+    "players": "Für Spieler"
+  },
+  "count": "Ein Gegenstand | {count} Gegenstände",
+  "shown": "{count} Gegenstand angezeigt | {count} Gegenstände angezeigt",
+  "loadMore": "Mehr laden",
+  "empty": "Noch keine Gegenstände. Das Regelwerk bringt keine mit; eigene Gegenstände legst du bald im Editor an.",
+  "emptyPlayer": "Noch keine Gegenstände sichtbar.",
+  "emptyFilter": "Kein Gegenstand passt zu Suche und Filtern.",
+  "caption": "Gegenstände der Kampagne",
+  "source": {
+    "SYSTEM": "Regelwerk",
+    "CAMPAIGN": "Kampagne"
+  },
+  "players": {
+    "always": "Immer sichtbar",
+    "released": "Freigegeben",
+    "hidden": "Nicht freigegeben"
+  },
+  "actions": {
+    "menu": "Aktionen für {name}",
+    "view": "Ansehen",
+    "release": "Für Spieler freigeben",
+    "withdraw": "Freigabe zurückziehen",
+    "fork": "Als eigenen Gegenstand kopieren",
+    "archive": "Archivieren",
+    "restore": "Wiederherstellen"
+  },
+  "toast": {
+    "released": "„{name}“ ist für Spieler freigegeben.",
+    "withdrawn": "„{name}“ ist nicht mehr freigegeben.",
+    "forked": "„{name}“ ist als eigener Entwurf kopiert.",
+    "archived": "„{name}“ ist archiviert.",
+    "restored": "„{name}“ ist wiederhergestellt."
+  },
+  "archive": {
+    "title": "Gegenstand archivieren",
+    "text": "„{name}“ verschwindet aus dem Katalog. Du kannst ihn unter „Archiviert“ wiederherstellen.",
+    "confirm": "Archivieren"
+  },
+  "dialog": {
+    "title": "Gegenstand",
+    "cost": "Preis",
+    "weight": "Gewicht",
+    "weightValue": "{weight} Pfd.",
+    "damage": "Schaden",
+    "versatile": "Vielseitig: {dice}",
+    "range": "Reichweite",
+    "rangeValue": "{normal}/{long} ft",
+    "properties": "Eigenschaften",
+    "mastery": "Meisterschaft",
+    "armorClass": "Rüstungsklasse",
+    "armorFull": "{ac} + Geschicklichkeitsmodifikator",
+    "armorCapped": "{ac} + Geschicklichkeitsmodifikator (max. {cap})",
+    "shieldBonus": "+{ac}",
+    "strength": "Stärke",
+    "stealth": "Nachteil auf Geschicklichkeit (Heimlichkeit)",
+    "magicBonus": "Magischer Bonus",
+    "charges": "Ladungen",
+    "attunementPrerequisite": "Einstimmung durch",
+    "gmNotes": "Nur für die Spielleitung",
+    "noDescription": "Noch keine Beschreibung.",
+    "dice": "{count}W{faces}",
+    "magical": "Magisch"
+  },
+  "currencies": {
+    "CP": "KM",
+    "SP": "SM",
+    "EP": "EM",
+    "GP": "GM",
+    "PP": "PM"
+  },
+  "attunement": {
+    "NONE": "Nein",
+    "OPTIONAL": "Möglich",
+    "REQUIRED": "Erforderlich"
+  },
+  "categories": {
+    "WEAPON": "Waffe",
+    "ARMOR": "Rüstung",
+    "SHIELD": "Schild",
+    "TOOL": "Werkzeug",
+    "ADVENTURING_GEAR": "Abenteuerausrüstung",
+    "CONTAINER": "Behälter",
+    "CONSUMABLE": "Verbrauchsgut",
+    "MOUNT": "Reittier",
+    "VEHICLE": "Fahrzeug",
+    "TREASURE": "Schatz",
+    "MAGIC_ITEM": "Magischer Gegenstand",
+    "CUSTOM": "Sonstiges"
+  },
+  "rarities": {
+    "COMMON": "Gewöhnlich",
+    "UNCOMMON": "Ungewöhnlich",
+    "RARE": "Selten",
+    "VERY_RARE": "Sehr selten",
+    "LEGENDARY": "Legendär",
+    "ARTIFACT": "Artefakt",
+    "VARIES": "Unterschiedlich"
+  },
+  "weaponCategories": {
+    "SIMPLE": "Einfache Waffe",
+    "MARTIAL": "Kriegswaffe"
+  },
+  "combatTypes": {
+    "MELEE": "Nahkampf",
+    "RANGED": "Fernkampf"
+  },
+  "armorCategories": {
+    "LIGHT": "Leichte Rüstung",
+    "MEDIUM": "Mittelschwere Rüstung",
+    "HEAVY": "Schwere Rüstung",
+    "SHIELD": "Schild"
+  },
+  "damageTypes": {
+    "ACID": "Säure",
+    "BLUDGEONING": "Wucht",
+    "COLD": "Kälte",
+    "FIRE": "Feuer",
+    "FORCE": "Energie",
+    "LIGHTNING": "Blitz",
+    "NECROTIC": "Nekrotisch",
+    "PIERCING": "Stich",
+    "POISON": "Gift",
+    "PSYCHIC": "Psychisch",
+    "RADIANT": "Gleißend",
+    "SLASHING": "Hieb",
+    "THUNDER": "Schall"
+  },
+  "weaponProperties": {
+    "AMMUNITION": "Geschosse",
+    "FINESSE": "Finesse",
+    "HEAVY": "Schwer",
+    "LIGHT": "Leicht",
+    "LOADING": "Laden",
+    "REACH": "Reichweite",
+    "SPECIAL": "Besonders",
+    "THROWN": "Wurfwaffe",
+    "TWO_HANDED": "Zweihändig",
+    "VERSATILE": "Vielseitig"
+  },
+  "masteries": {
+    "CLEAVE": "Spalten",
+    "GRAZE": "Streifen",
+    "NICK": "Ritzen",
+    "PUSH": "Stoßen",
+    "SAP": "Auslaugen",
+    "SLOW": "Verlangsamen",
+    "TOPPLE": "Umstoßen",
+    "VEX": "Plagen"
+  }
+}

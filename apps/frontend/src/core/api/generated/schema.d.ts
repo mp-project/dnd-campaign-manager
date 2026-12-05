@@ -59516,6 +59516,7 @@ export interface operations {
                 weaponCategory?: "SIMPLE" | "MARTIAL";
                 armorCategory?: "LIGHT" | "MEDIUM" | "HEAVY" | "SHIELD";
                 search?: string;
+                assetId?: string;
                 magical?: boolean | ("true" | "false");
                 attunement?: "NONE" | "OPTIONAL" | "REQUIRED";
                 effect?: "MODIFIER" | "BASE_VALUE" | "GRANT" | "ADVANTAGE" | "RESOURCE" | "DAMAGE" | "HEAL" | "MOVEMENT" | "INFORMATION";
@@ -65146,6 +65147,7 @@ export interface operations {
                 weaponCategory?: "SIMPLE" | "MARTIAL";
                 armorCategory?: "LIGHT" | "MEDIUM" | "HEAVY" | "SHIELD";
                 search?: string;
+                assetId?: string;
                 magical?: boolean | ("true" | "false");
                 attunement?: "NONE" | "OPTIONAL" | "REQUIRED";
                 effect?: "MODIFIER" | "BASE_VALUE" | "GRANT" | "ADVANTAGE" | "RESOURCE" | "DAMAGE" | "HEAL" | "MOVEMENT" | "INFORMATION";
@@ -67623,6 +67625,7 @@ export interface operations {
                 weaponCategory?: "SIMPLE" | "MARTIAL";
                 armorCategory?: "LIGHT" | "MEDIUM" | "HEAVY" | "SHIELD";
                 search?: string;
+                assetId?: string;
                 magical?: boolean | ("true" | "false");
                 attunement?: "NONE" | "OPTIONAL" | "REQUIRED";
                 effect?: "MODIFIER" | "BASE_VALUE" | "GRANT" | "ADVANTAGE" | "RESOURCE" | "DAMAGE" | "HEAL" | "MOVEMENT" | "INFORMATION";

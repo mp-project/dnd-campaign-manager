@@ -41,6 +41,8 @@ const listFilterShape = ItemBaseSchema.pick({
     weaponCategory: ItemBaseSchema.shape.weaponCategory.unwrap().optional(),
     armorCategory: ItemBaseSchema.shape.armorCategory.unwrap().optional(),
     search: z.string().trim().min(1).max(200).optional(),
+    /** The item of this asset (a search hit or mention names the asset). */
+    assetId: uuidDto.optional(),
     magical: booleanQueryDto.optional(),
     /** Items that require attunement (`REQUIRED`) or allow it (`OPTIONAL`). */
     attunement: ItemBaseSchema.shape.attunementMode.optional(),

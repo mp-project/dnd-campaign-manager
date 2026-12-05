@@ -47,6 +47,7 @@ export class ItemListing extends ContentListing<ItemListTypes> {
       attunement: query.attunement,
       effect: query.effect,
       search: query.search,
+      assetId: query.assetId,
     };
   }
 

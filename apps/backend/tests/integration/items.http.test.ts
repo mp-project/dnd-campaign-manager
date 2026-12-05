@@ -509,6 +509,7 @@ describe("items", () => {
       expect(await names("magical=true")).toEqual(["Gauntlets of Ogre Power"]);
       expect(await names("attunement=REQUIRED")).toEqual(["Gauntlets of Ogre Power"]);
       expect(await names("effect=BASE_VALUE")).toEqual(["Gauntlets of Ogre Power"]);
+      expect(await names(`assetId=${(await createOk(RAPIER)).assetId}`)).toEqual(["Rapier +1"]);
     });
 
     it("forks an item of the catalog into a custom copy", async () => {
@@ -531,6 +532,12 @@ describe("items", () => {
         forkedFromAssetId: global.assetId,
         rulesetIds: [ID.ruleset],
       });
+
+      // Copies of the campaign's own item get the next free code instead of a conflict.
+      const again = await expectStatus<ItemBody>(await inject(GM, "POST", `${catalogUrl()}/${fork.id}/fork`, {}), 201);
+      const third = await expectStatus<ItemBody>(await inject(GM, "POST", `${catalogUrl()}/${fork.id}/fork`, {}), 201);
+
+      expect([again.code, third.code]).toEqual(["rapier-1-2", "rapier-1-3"]);
     });
   });
 

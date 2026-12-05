@@ -102,6 +102,7 @@ export const ITEM_KNOWLEDGE_LEVELS = ["UNKNOWN", "SEEN", "IDENTIFIED"] as const;
 /** Upper bounds; the DTOs use the same values. */
 export const ITEM_TEXT_MAX_LENGTH = 50_000;
 export const ITEM_NAME_MAX_LENGTH = 200;
+export const ITEM_CODE_MAX_LENGTH = 100;
 export const ITEM_MAX_QUANTITY = 1_000_000;
 export const ITEM_MAX_CHARGES = 1_000;
 export const ITEM_MAX_MAGIC_BONUS = 10;

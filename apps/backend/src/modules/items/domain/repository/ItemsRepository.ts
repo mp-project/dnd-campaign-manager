@@ -35,6 +35,7 @@ export type ItemListFilter = {
   attunement?: ItemRow["attunementMode"] | undefined;
   effect?: EffectPayloadType | undefined;
   search?: string | undefined;
+  assetId?: string | undefined;
   /** Which entries, as a condition on their asset (e.g. `ContentAccess.listWhere`). */
   where: SQL;
 };
@@ -80,6 +81,27 @@ export class ItemsRepository {
       and(isNull(items.deletedAt), isNull(items.campaignId), eq(items.code, input.code), ne(items.id, input.exceptId)),
     );
   }
+  /** Codes of the campaign's active items that are `base` or `base-<something>`, for a free copy code. */
+  async listCampaignCodesLike(db: AppDatabase, input: { campaignId: string; base: string }): Promise<string[]> {
+    const rows = await db
+      .select({ code: items.code })
+      .from(items)
+      .where(
+        and(
+          isNull(items.deletedAt),
+          eq(items.campaignId, input.campaignId),
+          or(eq(items.code, input.base), ilike(items.code, `${escapeLike(input.base)}-%`)),
+        ),
+      );
+
+    return rows.map((row) => row.code);
+  }
+
+  /** Keeps two copies at once from picking the same free code in a campaign. */
+  async lockCampaignCode(db: AppDatabase, campaignId: string, base: string): Promise<void> {
+    await lockForKey(db, `items.campaignCode:${campaignId}:${base}`);
+  }
+
   /** Keeps two transactions from giving global items the same code at the same time. */
   async lockSystemCode(db: AppDatabase, code: string): Promise<void> {
     await lockForKey(db, `items.code:${code}`);
@@ -91,6 +113,7 @@ export class ItemsRepository {
         and(
           isNull(items.deletedAt),
           filter.where,
+          filter.assetId ? eq(items.assetId, filter.assetId) : undefined,
           filter.category ? eq(items.category, filter.category) : undefined,
           filter.rarity ? eq(items.rarity, filter.rarity) : undefined,
           filter.weaponCategory ? eq(items.weaponCategory, filter.weaponCategory) : undefined,

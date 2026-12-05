@@ -10,6 +10,7 @@ export type MessageSchema = {
   "contact": typeof import("../../../modules/contact/locales/de.json");
   "errors": typeof import("../../../locales/de/errors.json");
   "glossary": typeof import("../../../locales/de/glossary.json");
+  "items": typeof import("../../../modules/items/locales/de.json");
   "landing": typeof import("../../../modules/landing/locales/de.json");
   "legal": typeof import("../../../modules/legal/locales/de.json");
   "notes": typeof import("../../../modules/notes/locales/de.json");

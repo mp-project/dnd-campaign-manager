@@ -30,13 +30,14 @@ import {
   WEAPON_CATEGORIES,
   WEAPON_COMBAT_TYPES,
   WEAPON_MASTERIES,
+  ITEM_CODE_MAX_LENGTH,
 } from "#src/modules/items/domain/entities/ItemsTable";
 
 const itemCodeDto = z
   .string()
   .trim()
   .min(1)
-  .max(100)
+  .max(ITEM_CODE_MAX_LENGTH)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
 /** Markdown; only the rendered `…Html` fields of a response are HTML. */

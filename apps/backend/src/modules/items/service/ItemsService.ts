@@ -38,6 +38,7 @@ import {
   type DefinitionIssue,
 } from "#src/modules/items/domain/ItemDefinition";
 import { contextValuesOf, type ItemResolveInput, resolveItem } from "#src/modules/items/domain/ItemResolution";
+import { ITEM_CODE_MAX_LENGTH } from "#src/modules/items/domain/entities/ItemsTable";
 import {
   type ItemRecord,
   type ItemRow,
@@ -315,12 +316,13 @@ export class ItemsService {
       assetFamilyId: undefined,
     });
     const copied = Object.fromEntries(Object.entries(source).filter(([key]) => !NOT_COPIED.has(key)));
+    const code = input.code ?? (await this.freeCampaignCode(scope.tx, params.campaignId, source.code));
     const created = await this.withConstraintErrors(() =>
       scope.create(this.trackedItem, {
         ...copied,
         campaignId: params.campaignId,
         assetId: asset.id,
-        code: input.code ?? source.code,
+        code,
         forkedFromAssetId: sourceAsset.id,
       }),
     );
@@ -759,6 +761,25 @@ export class ItemsService {
 
   async getUsages(access: ContentAccess, assetId: string) {
     return this.links.getUsages(access, assetId);
+  }
+
+  /**
+   * `base` if no active item of the campaign has it, else the first free `base-2`, `base-3` …, so a
+   * copy of the campaign's own item doesn't need a code of its own. Locked per campaign and base, so
+   * two copies at once don't pick the same one.
+   */
+  private async freeCampaignCode(tx: AppDatabase, campaignId: string, base: string): Promise<string> {
+    await this.repository.lockCampaignCode(tx, campaignId, base);
+    const taken = new Set(await this.repository.listCampaignCodesLike(tx, { campaignId, base }));
+
+    if (!taken.has(base)) return base;
+
+    for (let suffix = 2; ; suffix += 1) {
+      const ending = `-${suffix}`;
+      const code = `${base.slice(0, ITEM_CODE_MAX_LENGTH - ending.length).replace(/-+$/, "")}${ending}`;
+
+      if (!taken.has(code)) return code;
+    }
   }
 
   private async withConstraintErrors<T>(work: () => Promise<T>): Promise<T> {

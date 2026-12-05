@@ -8,12 +8,20 @@ import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCan } from "@/core/permissions/useCan";
 
 import SpellDialog from "../components/SpellDialog.vue";
 
 const route = useRoute();
 const router = useRouter();
-const { campaignId } = useCurrentCampaign();
+const { campaign, campaignId } = useCurrentCampaign();
+const { can } = useCan();
+/** Game master and editors open the editor from here, unless the campaign is read-only. */
+const editTo = computed(() =>
+  route.meta.area === "campaign" && can("spells.update") && !campaign.value?.readOnly
+    ? { name: "campaign-spells-edit", params: { campaign: route.params.campaign, spell: route.params.spell }, query: route.query }
+    : undefined,
+);
 const spellId = computed(() => (typeof route.params.spell === "string" ? parseRefSegment(route.params.spell)?.id : undefined));
 
 const open = computed({
@@ -30,5 +38,6 @@ const open = computed({
     v-model="open"
     :campaign-id="campaignId"
     :spell-id="spellId"
+    :edit-to="editTo"
   />
 </template>

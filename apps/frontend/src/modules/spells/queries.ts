@@ -3,7 +3,7 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/vue-query";
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { campaignKey } from "@/core/api/queryClient";
 
-import { getCatalogSpell, getCatalogSpellLists, listCampaignSpells, listSpellCatalog, listSpellListCatalog, type SpellCatalogFilter } from "./api";
+import { getCatalogSpell, getCatalogSpellLists, getSpell, listCampaignSpells, listSpellCatalog, listSpellListCatalog, type SpellCatalogFilter } from "./api";
 
 const PAGE_SIZE = 50;
 /** The filter offers at most this many lists; campaigns have a handful. */
@@ -50,5 +50,14 @@ export function spellListOptionsQuery(campaignId: string) {
     queryKey: campaignKey(campaignId, "spells", "list-options"),
     queryFn: () => listSpellListCatalog(campaignId, { limit: LIST_OPTIONS }),
     ...cachePolicy("list"),
+  });
+}
+
+/** One of the campaign's own spells for the editor (drafts and archived ones included). */
+export function editableSpellQuery(campaignId: string, spellId: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "spells", "editable", spellId),
+    queryFn: () => getSpell(campaignId, spellId),
+    ...cachePolicy("private"),
   });
 }

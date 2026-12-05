@@ -73,3 +73,30 @@ export function forkSpell(campaignId: string, spellId: string) {
     }),
   );
 }
+
+type BodyOf<Operation extends keyof operations> = NonNullable<
+  operations[Operation]["requestBody"]
+>["content"]["application/json"];
+export type CreateSpellBody = BodyOf<"createCampaignSpell">;
+export type UpdateSpellBody = BodyOf<"updateCampaignSpell">;
+
+/** The full view of a spell (the editor's source). */
+export type FullSpell = Extract<Awaited<ReturnType<typeof getSpell>>, { view: "FULL" }>;
+
+/** One of the campaign's own spells, in the full view (drafts and archived ones included). */
+export function getSpell(campaignId: string, spellId: string) {
+  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/spells/{spellId}", { params: { path: { campaignId, spellId } } }));
+}
+
+// Like items, the generated bodies hold recursive JSON values (effect payloads), which
+// openapi-fetch widens differently than `operations` does; the shape is the same.
+export function createSpell(campaignId: string, body: CreateSpellBody) {
+  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/spells", { params: { path: { campaignId } }, body: body as never }));
+}
+
+/** Sends both versions of the last answer: the spell's and its asset's. */
+export function updateSpell(campaignId: string, spellId: string, body: UpdateSpellBody) {
+  return unwrap(
+    api.PATCH("/api/v1/campaigns/{campaignId}/spells/{spellId}", { params: { path: { campaignId, spellId } }, body: body as never }),
+  );
+}

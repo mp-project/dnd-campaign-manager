@@ -337,7 +337,9 @@ describe("spells", () => {
       expect((await inject(FOREIGN_GM, "GET", itemUrl(item))).statusCode).toBe(404);
       expect((await inject(GM, "GET", `${campaignUrl(ID.foreignCampaign)}/${item.id}`)).statusCode).toBe(404);
       expect((await inject(GM, "GET", `${campaignUrl()}/${ID.unknown}`)).statusCode).toBe(404);
-      expect((await create({ name: "Other", code: "fire-bolt" })).statusCode).toBe(409);
+      const taken = await create({ name: "Other", code: "fire-bolt" });
+      expect(taken.statusCode).toBe(409);
+      expect(taken.json().error.details).toEqual({ reason: "codeTaken" });
     });
 
     it("updates with versions, checks the merged state, reports conflicts and keeps a history", async () => {

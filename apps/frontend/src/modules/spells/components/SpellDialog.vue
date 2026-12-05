@@ -9,6 +9,7 @@
  */
 import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
+import type { RouteLocationRaw } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -34,6 +35,8 @@ const open = defineModel<boolean>({ required: true });
 const props = defineProps<{
   campaignId: string;
   spellId: string;
+  /** Where the editor of this spell is, for those who may change it; without it no edit button. */
+  editTo?: RouteLocationRaw;
 }>();
 
 const { t } = useAppI18n();
@@ -307,7 +310,14 @@ const sections = computed(() => [...(spell.value?.sections ?? [])].sort((a, b) =
       </div>
     </SkeletonSwitch>
     <template #footer>
-      <span />
+      <BaseButton
+        v-if="editTo && spell?.view === 'FULL' && spell.scope === 'CAMPAIGN' && spell.status !== 'ARCHIVED'"
+        icon="aktion-bearbeiten"
+        :to="editTo"
+      >
+        {{ t("spells.editor.edit") }}
+      </BaseButton>
+      <span v-else />
       <BaseButton @click="open = false">
         {{ t("common.actions.close") }}
       </BaseButton>

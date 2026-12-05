@@ -143,6 +143,11 @@ const viewRoute = (spell: SpellListItem) => ({
   params: { ...params.value, spell: toRefSegment(spell.id) },
   query: route.query,
 });
+const editRoute = (spell: SpellListItem) => ({
+  name: "campaign-spells-edit",
+  params: { ...params.value, spell: toRefSegment(spell.id) },
+  query: route.query,
+});
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("spells.title") },
@@ -216,6 +221,7 @@ function menu(spell: SpellListItem): DropdownItem[] {
   const own = spell.scope === "CAMPAIGN";
   return [
     view,
+    ...(own && can("spells.update") ? [{ label: t("spells.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(spell) }] : []),
     ...(own && can("spells.update")
       ? [
           spell.releasedToPlayers
@@ -252,6 +258,8 @@ const visibilityOf = (spell: FullSpell) => (spell.scope === "SYSTEM" || spell.re
     icon="nav-zauber"
     :subtitle="player ? t('spells.playerSubtitle') : t('spells.subtitle')"
     :breadcrumb="breadcrumb"
+    :create-label="writable && can('spells.create') ? t('spells.create') : undefined"
+    :create-to="{ name: 'campaign-spells-new', params, query: route.query }"
   />
 
   <ListToolbar
@@ -504,7 +512,19 @@ const visibilityOf = (spell: FullSpell) => (spell.scope === "SYSTEM" || spell.re
           v-else
           icon="nav-zauber"
           :text="player ? t('spells.emptyPlayer') : t('spells.empty')"
-        />
+        >
+          <template
+            v-if="writable && can('spells.create')"
+            #action
+          >
+            <BaseButton
+              icon="aktion-hinzufuegen"
+              :to="{ name: 'campaign-spells-new', params, query: route.query }"
+            >
+              {{ t("spells.create") }}
+            </BaseButton>
+          </template>
+        </EmptyState>
       </template>
     </DataTable>
     <div

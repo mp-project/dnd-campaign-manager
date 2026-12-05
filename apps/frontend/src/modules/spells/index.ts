@@ -3,12 +3,13 @@ import { defineFrontendModule } from "@/core/modules";
 const list = () => import("./views/SpellsView.vue");
 const detail = () => import("./views/SpellDetailView.vue");
 const byAsset = () => import("./views/SpellByAssetView.vue");
+const editor = () => import("./views/SpellEditorView.vue");
 
 /**
  * Spells of the campaign's catalog. Game master and editors: `/k/<campaign>/kompendium/zauber`
  * (release, copy, archive); players: `/k/<campaign>/spiel/kompendium/zauber` (what they may read).
- * A spell opens in the dialog at `…/:spell`; `…/inhalt/:asset` opens a search hit. The editor and
- * the management of spell lists follow (plan 3.2).
+ * A spell opens in the dialog at `…/:spell`; `…/inhalt/:asset` opens a search hit. Own spells are
+ * written in the editor drawer (`…/neu`, `…/:spell/bearbeiten`); spell lists follow (plan 3.2).
  */
 export const spellsModule = defineFrontendModule({
   name: "spells",
@@ -19,7 +20,11 @@ export const spellsModule = defineFrontendModule({
         name: "campaign-spells",
         component: list,
         meta: { nav: "campaign-spells" },
-        children: [{ path: ":spell", name: "campaign-spells-spell", component: detail }],
+        children: [
+          { path: "neu", name: "campaign-spells-new", component: editor },
+          { path: ":spell/bearbeiten", name: "campaign-spells-edit", component: editor },
+          { path: ":spell", name: "campaign-spells-spell", component: detail },
+        ],
       },
       { path: "kompendium/zauber/inhalt/:asset", name: "campaign-spells-asset", component: byAsset, meta: { nav: "campaign-spells" } },
     ],
@@ -56,6 +61,16 @@ export const spellsModule = defineFrontendModule({
     },
   ],
   search: [
+    {
+      id: "campaign-spell-create",
+      kind: "action",
+      label: "spells.create",
+      keywords: "spells.search.createKeywords",
+      icon: "nav-zauber",
+      route: "campaign-spells-new",
+      area: "campaign",
+      permission: "spells.create",
+    },
     {
       id: "campaign-spells",
       kind: "page",

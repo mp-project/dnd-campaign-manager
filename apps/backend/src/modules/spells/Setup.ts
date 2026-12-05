@@ -23,6 +23,7 @@ import {
   SpellListsRepository,
   SpellsRepository,
 } from "#src/modules/spells/domain/repository/SpellsRepository";
+import { PublishSpellChangesHandler } from "#src/modules/spells/events/PublishSpellChangesHandler";
 import { SPELL_ASSET_ACTIONS } from "#src/modules/spells/history/TrackedSpell";
 import { CreateSpellController } from "#src/modules/spells/http/controller/CreateSpellController";
 import { CreateSpellListController } from "#src/modules/spells/http/controller/CreateSpellListController";
@@ -122,6 +123,7 @@ async function registerSpellsModule(app: FastifyInstance, container: AppContaine
 
   history.register(service.trackedSpell);
   history.register(service.trackedSpellList);
+  container.ports.eventBus.register(new PublishSpellChangesHandler(container.ports.realtime));
   // Custom spells of a released list become visible with it.
   assetsService.registerVisibilityProvider({
     name: "spell-list-entries",

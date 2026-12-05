@@ -495,5 +495,54 @@
     "stepValue": "Wert",
     "addStep": "Stufe hinzufügen",
     "removeStep": "Stufe {n} entfernen"
+  },
+  "tabs": {
+    "label": "Zauber und Zauberlisten",
+    "spells": "Zauber",
+    "lists": "Zauberlisten"
+  },
+  "lists": {
+    "create": "Zauberliste erstellen",
+    "createKeywords": "neu Zauberliste anlegen Klasse Liste",
+    "searchPlaceholder": "Zauberlisten durchsuchen …",
+    "columns": {
+      "name": "Zauberliste",
+      "entries": "Zauber"
+    },
+    "count": "Keine Zauberlisten | Eine Zauberliste | {count} Zauberlisten",
+    "shown": "{count} Zauberlisten geladen",
+    "entries": "Keine Zauber | Ein Zauber | {count} Zauber",
+    "caption": "Zauberlisten der Kampagne",
+    "empty": "Noch keine Zauberlisten. Eigene Listen fassen Zauber für eine Klasse oder eine Gruppe zusammen.",
+    "emptyPlayer": "Noch keine Zauberlisten freigegeben.",
+    "emptyFilter": "Keine Zauberliste passt zur Suche.",
+    "archive": {
+      "title": "Zauberliste archivieren",
+      "text": "{name} verschwindet aus dem Kompendium; ihre Zauber bleiben. Du kannst die Liste unter „Archiviert“ wiederherstellen."
+    },
+    "dialogTitle": "Zauberliste",
+    "spells": "Zauber der Liste",
+    "noSpells": "Die Liste enthält keine Zauber, die du sehen kannst.",
+    "edit": "Bearbeiten",
+    "titleNew": "Neue Zauberliste",
+    "titleEdit": "Zauberliste bearbeiten",
+    "save": "Zauberliste speichern",
+    "sections": {
+      "basicsHint": "Name, Kurzbeschreibung, Status, Freigabe",
+      "spells": "Zauber",
+      "spellsHint": "Welche Zauber die Liste enthält",
+      "textHint": "Beschreibung der Liste"
+    },
+    "namePlaceholder": "z. B. Hexenmeister des Sumpfes",
+    "summaryHint": "Eine Zeile, die in der Liste erscheint.",
+    "statusHint": "Entwürfe sehen nur Spielleitung und Editoren.",
+    "releaseHint": "Spieler sehen die Liste und ihre eigenen Zauber, auch wenn diese selbst nicht freigegeben sind.",
+    "descriptionHint": "Wofür die Liste gedacht ist.",
+    "addSpell": "Zauber hinzufügen",
+    "addSpellHint": "Zauber des Regelwerks oder eigene Zauber der Kampagne.",
+    "removeSpell": "{name} aus der Liste entfernen",
+    "unknownSpell": "Unbekannter Zauber",
+    "linksAfterSave": "Verknüpfungen lassen sich setzen, sobald die Liste gespeichert ist.",
+    "codeTaken": "Eine Zauberliste mit diesem Namen gibt es in der Kampagne schon."
   }
 }

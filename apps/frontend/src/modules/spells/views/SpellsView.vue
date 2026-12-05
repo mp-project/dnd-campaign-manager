@@ -5,7 +5,7 @@
  * and status, release custom spells to players, copy any spell into a custom draft and
  * archive/restore their own. Players (`…/spiel/kompendium/zauber`) see the player view of what
  * they may read. A row opens the spell dialog (`…/:spell`). Search and filters ask the server;
- * the list is ordered by level, then code.
+ * the list is ordered by level, then code. The second tab holds the spell lists (`SpellListsView`).
  */
 import { toRefSegment } from "@dnd/contracts";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/vue-query";
@@ -37,6 +37,7 @@ import { useSettledTerm } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
 
 import { archiveSpell, forkSpell, restoreSpell, setSpellReleased, type SpellCatalogFilter, type SpellListItem } from "../api";
+import SpellsTabs from "../components/SpellsTabs.vue";
 import { useSpellFormat } from "../format";
 import { SPELL_LEVELS, SPELL_SCHOOL_ICON, SPELL_SCHOOLS } from "../model";
 import { spellListOptionsQuery, spellsQuery } from "../queries";
@@ -261,6 +262,8 @@ const visibilityOf = (spell: FullSpell) => (spell.scope === "SYSTEM" || spell.re
     :create-label="writable && can('spells.create') ? t('spells.create') : undefined"
     :create-to="{ name: 'campaign-spells-new', params, query: route.query }"
   />
+
+  <SpellsTabs />
 
   <ListToolbar
     v-model:query="term"

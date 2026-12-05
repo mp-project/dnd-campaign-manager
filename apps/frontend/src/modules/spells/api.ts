@@ -32,7 +32,7 @@ export function getCatalogSpellLists(campaignId: string, spellId: string) {
 }
 
 /** The spell lists of the catalog (for the list filter). */
-export function listSpellListCatalog(campaignId: string, query: Paging) {
+export function listSpellListCatalog(campaignId: string, query: SpellListFilter & Paging) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/catalog/spell-lists", { params: { path: { campaignId }, query } }));
 }
 
@@ -98,5 +98,66 @@ export function createSpell(campaignId: string, body: CreateSpellBody) {
 export function updateSpell(campaignId: string, spellId: string, body: UpdateSpellBody) {
   return unwrap(
     api.PATCH("/api/v1/campaigns/{campaignId}/spells/{spellId}", { params: { path: { campaignId, spellId } }, body: body as never }),
+  );
+}
+
+// Spell lists ---------------------------------------------------------------------------------------
+
+export type SpellListListItem = ApiData<"listSpellListCatalog">["data"][number];
+export type SpellListFilter = Partial<Omit<NonNullable<operations["listSpellListCatalog"]["parameters"]["query"]>, "cursor" | "limit">>;
+export type CreateSpellListBody = BodyOf<"createCampaignSpellList">;
+export type UpdateSpellListBody = BodyOf<"updateCampaignSpellList">;
+export type FullSpellList = Extract<Awaited<ReturnType<typeof getSpellList>>, { view: "FULL" }>;
+
+/** The campaign's own spell lists, for the archived ones (the catalog leaves them out). */
+export function listCampaignSpellLists(campaignId: string, query: Omit<SpellListFilter, "scope"> & Paging) {
+  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/spell-lists", { params: { path: { campaignId }, query } }));
+}
+
+export function getCatalogSpellList(campaignId: string, spellListId: string) {
+  return unwrap(
+    api.GET("/api/v1/campaigns/{campaignId}/catalog/spell-lists/{spellListId}", { params: { path: { campaignId, spellListId } } }),
+  );
+}
+
+/** One of the campaign's own lists for the editor (drafts and archived ones included). */
+/** The spells of a list the viewer may read, by level and code. */
+export function listCatalogSpellListSpells(campaignId: string, spellListId: string, query: Paging) {
+  return unwrap(
+    api.GET("/api/v1/campaigns/{campaignId}/catalog/spell-lists/{spellListId}/spells", {
+      params: { path: { campaignId, spellListId }, query },
+    }),
+  );
+}
+
+export function getSpellList(campaignId: string, spellListId: string) {
+  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/spell-lists/{spellListId}", { params: { path: { campaignId, spellListId } } }));
+}
+
+export function createSpellList(campaignId: string, body: CreateSpellListBody) {
+  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/spell-lists", { params: { path: { campaignId } }, body: body as never }));
+}
+
+export function updateSpellList(campaignId: string, spellListId: string, body: UpdateSpellListBody) {
+  return unwrap(
+    api.PATCH("/api/v1/campaigns/{campaignId}/spell-lists/{spellListId}", { params: { path: { campaignId, spellListId } }, body: body as never }),
+  );
+}
+
+/** Archives a custom list; it can be restored. */
+export function archiveSpellList(campaignId: string, spellListId: string, expectedAssetVersion: number) {
+  return unwrap(
+    api.DELETE("/api/v1/campaigns/{campaignId}/spell-lists/{spellListId}", {
+      params: { path: { campaignId, spellListId }, query: { expectedAssetVersion } },
+    }),
+  );
+}
+
+export function restoreSpellList(campaignId: string, spellListId: string, expectedAssetVersion: number) {
+  return unwrap(
+    api.POST("/api/v1/campaigns/{campaignId}/spell-lists/{spellListId}/restore", {
+      params: { path: { campaignId, spellListId } },
+      body: { expectedAssetVersion },
+    }),
   );
 }

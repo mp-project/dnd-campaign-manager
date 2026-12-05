@@ -24,6 +24,8 @@ export type RealtimeResource =
   | "content-shares"
   /** The notes of a campaign (without ids: who may read a note differs per member). */
   | "notes"
+  /** The campaign's spells and spell lists (without ids: what a player sees depends on releases). */
+  | "spells"
   /** The own letters (new, read, archived, deleted); sent to the account only. */
   | "notifications";
 

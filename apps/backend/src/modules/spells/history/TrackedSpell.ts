@@ -22,8 +22,8 @@ import {
 import type { SpellListRow, SpellRow } from "#src/modules/spells/domain/repository/SpellsRepository";
 import { validateSpellDefinition } from "#src/modules/spells/domain/SpellDefinition";
 
-const SPELL_ENTITY_TYPE = "spell";
-const SPELL_LIST_ENTITY_TYPE = "spellList";
+export const SPELL_ENTITY_TYPE = "spell";
+export const SPELL_LIST_ENTITY_TYPE = "spellList";
 
 export const SPELL_ACTIONS = actionNames(ACTION_EVENTS.spell);
 

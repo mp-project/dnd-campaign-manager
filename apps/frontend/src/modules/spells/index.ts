@@ -1,15 +1,21 @@
+import { campaignKey } from "@/core/api/queryClient";
 import { defineFrontendModule } from "@/core/modules";
 
 const list = () => import("./views/SpellsView.vue");
 const detail = () => import("./views/SpellDetailView.vue");
 const byAsset = () => import("./views/SpellByAssetView.vue");
 const editor = () => import("./views/SpellEditorView.vue");
+const lists = () => import("./views/SpellListsView.vue");
+const listDetail = () => import("./views/SpellListDetailView.vue");
+const listEditor = () => import("./views/SpellListEditorView.vue");
 
 /**
  * Spells of the campaign's catalog. Game master and editors: `/k/<campaign>/kompendium/zauber`
  * (release, copy, archive); players: `/k/<campaign>/spiel/kompendium/zauber` (what they may read).
  * A spell opens in the dialog at `…/:spell`; `…/inhalt/:asset` opens a search hit. Own spells are
- * written in the editor drawer (`…/neu`, `…/:spell/bearbeiten`); spell lists follow (plan 3.2).
+ * written in the editor drawer (`…/neu`, `…/:spell/bearbeiten`). The tab "Zauberlisten"
+ * (`…/zauber/listen`) shows the lists, own ones written in their own drawer (`…/listen/neu`,
+ * `…/listen/:list/bearbeiten`), a list opens at `…/listen/:list`.
  */
 export const spellsModule = defineFrontendModule({
   name: "spells",
@@ -26,6 +32,17 @@ export const spellsModule = defineFrontendModule({
           { path: ":spell", name: "campaign-spells-spell", component: detail },
         ],
       },
+      {
+        path: "kompendium/zauber/listen",
+        name: "campaign-spell-lists",
+        component: lists,
+        meta: { nav: "campaign-spells" },
+        children: [
+          { path: "neu", name: "campaign-spell-lists-new", component: listEditor },
+          { path: ":list/bearbeiten", name: "campaign-spell-lists-edit", component: listEditor },
+          { path: ":list", name: "campaign-spell-lists-list", component: listDetail },
+        ],
+      },
       { path: "kompendium/zauber/inhalt/:asset", name: "campaign-spells-asset", component: byAsset, meta: { nav: "campaign-spells" } },
     ],
     player: [
@@ -35,6 +52,13 @@ export const spellsModule = defineFrontendModule({
         component: list,
         meta: { nav: "player-spells" },
         children: [{ path: ":spell", name: "player-spells-spell", component: detail }],
+      },
+      {
+        path: "kompendium/zauber/listen",
+        name: "player-spell-lists",
+        component: lists,
+        meta: { nav: "player-spells" },
+        children: [{ path: ":list", name: "player-spell-lists-list", component: listDetail }],
       },
       { path: "kompendium/zauber/inhalt/:asset", name: "player-spells-asset", component: byAsset, meta: { nav: "player-spells" } },
     ],
@@ -72,6 +96,16 @@ export const spellsModule = defineFrontendModule({
       permission: "spells.create",
     },
     {
+      id: "campaign-spell-list-create",
+      kind: "action",
+      label: "spells.lists.create",
+      keywords: "spells.lists.createKeywords",
+      icon: "orig-buch",
+      route: "campaign-spell-lists-new",
+      area: "campaign",
+      permission: "spells.create",
+    },
+    {
       id: "campaign-spells",
       kind: "page",
       label: "spells.search.page",
@@ -89,6 +123,14 @@ export const spellsModule = defineFrontendModule({
       label: "spells.nav.spells",
       icon: "nav-zauber",
       routes: { campaign: "campaign-spells-asset", player: "player-spells-asset" },
+    },
+  ],
+  realtime: [
+    {
+      // A spell or list changed; the message names none, because what players see depends on releases.
+      resource: "spells",
+      invalidate: (message, queryClient) =>
+        message.campaignId ? queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "spells") }) : undefined,
     },
   ],
 });

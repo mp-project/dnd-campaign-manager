@@ -495,5 +495,54 @@
     "stepValue": "Value",
     "addStep": "Add step",
     "removeStep": "Remove step {n}"
+  },
+  "tabs": {
+    "label": "Spells and spell lists",
+    "spells": "Spells",
+    "lists": "Spell lists"
+  },
+  "lists": {
+    "create": "Create spell list",
+    "createKeywords": "new spell list add class list",
+    "searchPlaceholder": "Search spell lists …",
+    "columns": {
+      "name": "Spell list",
+      "entries": "Spells"
+    },
+    "count": "No spell lists | One spell list | {count} spell lists",
+    "shown": "{count} spell lists loaded",
+    "entries": "No spells | One spell | {count} spells",
+    "caption": "Spell lists of the campaign",
+    "empty": "No spell lists yet. Own lists group spells for a class or a circle.",
+    "emptyPlayer": "No spell lists released yet.",
+    "emptyFilter": "No spell list matches the search.",
+    "archive": {
+      "title": "Archive spell list",
+      "text": "{name} leaves the compendium; its spells stay. You can restore the list under “Archived”."
+    },
+    "dialogTitle": "Spell list",
+    "spells": "Spells of the list",
+    "noSpells": "The list holds no spells you can see.",
+    "edit": "Edit",
+    "titleNew": "New spell list",
+    "titleEdit": "Edit spell list",
+    "save": "Save spell list",
+    "sections": {
+      "basicsHint": "Name, summary, status, release",
+      "spells": "Spells",
+      "spellsHint": "Which spells the list holds",
+      "textHint": "Description of the list"
+    },
+    "namePlaceholder": "e.g. Warlocks of the Fen",
+    "summaryHint": "One line shown in the list.",
+    "statusHint": "Only the game master and editors see drafts.",
+    "releaseHint": "Players see the list and its own spells, even if those aren't released themselves.",
+    "descriptionHint": "What the list is meant for.",
+    "addSpell": "Add spell",
+    "addSpellHint": "Spells of the ruleset or the campaign's own spells.",
+    "removeSpell": "Remove {name} from the list",
+    "unknownSpell": "Unknown spell",
+    "linksAfterSave": "Links can be set once the list is saved.",
+    "codeTaken": "The campaign already has a spell list with this name."
   }
 }

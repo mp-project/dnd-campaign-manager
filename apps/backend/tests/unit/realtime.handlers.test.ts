@@ -4,6 +4,7 @@ import { PublishAccountChangesHandler } from "#src/modules/auth/events/PublishAc
 import { PublishCampaignChangesHandler } from "#src/modules/campaigns/events/PublishCampaignChangesHandler";
 import type { ContentShareChangedEvent } from "#src/modules/content-shares/events/ContentShareChangedEvent";
 import { PublishShareChangesHandler } from "#src/modules/content-shares/events/PublishShareChangesHandler";
+import { PublishSpellChangesHandler } from "#src/modules/spells/events/PublishSpellChangesHandler";
 
 const CAMPAIGN = "11111111-1111-4111-8111-111111111111";
 
@@ -92,6 +93,28 @@ describe("realtime handlers", () => {
       1,
       { kind: "campaignMembers", campaignId: CAMPAIGN },
       { resource: "content-shares", campaignId: CAMPAIGN },
+    );
+  });
+
+  it("tell the campaign about changed spells and spell lists without naming them", async () => {
+    const broker = recordingBroker();
+    const handler = new PublishSpellChangesHandler(broker);
+    const assetOf = (action: string) => {
+      const event = historyEvent("asset", ["releasedToPlayers"], CAMPAIGN);
+      return { ...event, payload: { ...event.payload, action } };
+    };
+
+    await handler.handle(historyEvent("spell", ["level"], CAMPAIGN));
+    await handler.handle(historyEvent("spellList", ["spellIds"], CAMPAIGN));
+    await handler.handle(assetOf("spellList.update"));
+    // Other content's assets and global spells send nothing.
+    await handler.handle(assetOf("note.update"));
+    await handler.handle(historyEvent("spell", ["level"], null));
+
+    expect(broker.invalidate).toHaveBeenCalledTimes(3);
+    expect(broker.invalidate).toHaveBeenCalledWith(
+      { kind: "campaignMembers", campaignId: CAMPAIGN },
+      { resource: "spells", campaignId: CAMPAIGN },
     );
   });
 });

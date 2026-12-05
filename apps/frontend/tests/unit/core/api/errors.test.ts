@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { API_ERROR_CODES, ApiError, errorMessageKey, toApiError } from "@/core/api/errors";
+import { API_ERROR_CODES, ApiError, blockingUsagesOf, errorMessageKey, toApiError } from "@/core/api/errors";
 
 const BACKEND = join(import.meta.dirname, "../../../../../backend/src");
 
@@ -52,5 +52,24 @@ describe("API error messages", () => {
     expect(unknown(418)).toBe("errors.UNKNOWN_ERROR");
     expect(errorMessageKey(new ApiError({ status: 0, code: "NETWORK_ERROR", message: "offline" }))).toBe("errors.NETWORK_ERROR");
     expect(errorMessageKey(new Error("x"))).toBe("errors.UNKNOWN_ERROR");
+  });
+});
+
+describe("content still in use", () => {
+  const conflict = (details: unknown) => new ApiError({ status: 409, code: "CONFLICT", message: "in use", details });
+
+  it("names what blocks archiving, once each", () => {
+    const usages = [
+      { type: "SPELL_LIST_ENTRY", label: "Magier" },
+      { type: "SPELL_LIST_ENTRY", label: "Feuermagier" },
+      { type: "LINK", label: "Magier" },
+    ];
+    expect(blockingUsagesOf(conflict({ blockingUsages: usages }))).toEqual(["Magier", "Feuermagier"]);
+  });
+
+  it("is empty for other errors", () => {
+    expect(blockingUsagesOf(conflict({ reason: "codeTaken" }))).toEqual([]);
+    expect(blockingUsagesOf(new ApiError({ status: 412, code: "VERSION_CONFLICT", message: "x", details: { blockingUsages: [{ label: "A" }] } }))).toEqual([]);
+    expect(blockingUsagesOf(new Error("x"))).toEqual([]);
   });
 });

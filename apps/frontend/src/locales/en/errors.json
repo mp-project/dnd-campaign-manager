@@ -22,6 +22,7 @@
   "reasons": {
     "campaignArchived": "The campaign is archived and can't be changed.",
     "campaignOverPlan": "The campaign is read-only because its game master's plan allows fewer active campaigns.",
-    "campaignLimit": "The plan allows no further active campaign. Archive another campaign first."
+    "campaignLimit": "The plan allows no further active campaign. Archive another campaign first.",
+    "inUse": "Still used by: {names}. Remove it there first."
   }
 }

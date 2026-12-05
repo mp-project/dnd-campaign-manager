@@ -26,6 +26,7 @@ import ListPageHeader from "@/components/page/ListPageHeader.vue";
 import ListToolbar from "@/components/page/ListToolbar.vue";
 import ResultBar from "@/components/page/ResultBar.vue";
 import { errorMessageKey } from "@/core/api/errors";
+import { useErrorText } from "@/core/api/errorText";
 import { campaignKey } from "@/core/api/queryClient";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignInfiniteQuery } from "@/core/campaign/campaignQuery";
@@ -43,6 +44,7 @@ import { SPELL_LEVELS, SPELL_SCHOOL_ICON, SPELL_SCHOOLS } from "../model";
 import { spellListOptionsQuery, spellsQuery } from "../queries";
 
 const { t } = useAppI18n();
+const errorText = useErrorText();
 const toast = useToast();
 const route = useRoute();
 const queryClient = useQueryClient();
@@ -163,7 +165,7 @@ async function run(work: () => Promise<unknown>): Promise<void> {
   try {
     await work();
   } catch (error) {
-    failure.value = t(errorMessageKey(error));
+    failure.value = errorText(error);
   } finally {
     busy.value = false;
     await refresh();

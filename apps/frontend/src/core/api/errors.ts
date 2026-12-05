@@ -157,6 +157,25 @@ function generalReasonKey(error: ApiError): GeneralReasonKey | null {
 }
 
 /**
+ * The names of what still uses content that may not be archived (409 with
+ * `details.blockingUsages`, from the content kernel: lists holding a spell, notes linking a place …);
+ * empty for every other error.
+ */
+export function blockingUsagesOf(error: unknown): string[] {
+  if (!isApiError(error) || error.status !== 409) return [];
+  const usages = (error.details as { blockingUsages?: unknown } | null)?.blockingUsages;
+  if (!Array.isArray(usages)) return [];
+  return [
+    ...new Set(
+      usages.flatMap((usage: unknown) => {
+        const label = (usage as { label?: unknown } | null)?.label;
+        return typeof label === "string" && label ? [label] : [];
+      }),
+    ),
+  ];
+}
+
+/**
  * The message for an error, to pass to `t()`. The backend's own text (`message`) is for logs only.
  * i18n-dynamic: errors.*
  */

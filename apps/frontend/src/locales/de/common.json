@@ -335,5 +335,90 @@
     "hint": "Aus der Liste wählen oder nach dem Namen suchen.",
     "rulebook": "Regelwerk",
     "own": "Eigener Inhalt"
+  },
+  "rules": {
+    "damageTypes": {
+      "ACID": "Säure",
+      "BLUDGEONING": "Wucht",
+      "COLD": "Kälte",
+      "FIRE": "Feuer",
+      "FORCE": "Energie",
+      "LIGHTNING": "Blitz",
+      "NECROTIC": "Nekrotisch",
+      "PIERCING": "Stich",
+      "POISON": "Gift",
+      "PSYCHIC": "Psychisch",
+      "RADIANT": "Gleißend",
+      "SLASHING": "Hieb",
+      "THUNDER": "Schall"
+    },
+    "abilities": {
+      "str": "Stärke",
+      "dex": "Geschicklichkeit",
+      "con": "Konstitution",
+      "int": "Intelligenz",
+      "wis": "Weisheit",
+      "cha": "Charisma"
+    },
+    "stats": {
+      "ac": "Rüstungsklasse",
+      "attack": "Angriffswürfe",
+      "damage": "Schadenswürfe",
+      "spellAttack": "Zauberangriffe",
+      "spellDc": "Zauber-SG",
+      "saveAll": "Alle Rettungswürfe",
+      "save": "Rettungswurf auf {ability}",
+      "ability": "{ability}",
+      "check": "Attributswurf auf {ability}",
+      "initiative": "Initiative",
+      "speed": "Bewegungsrate",
+      "hpMax": "Maximale Trefferpunkte",
+      "concentration": "Konzentration"
+    },
+    "conditions": {
+      "BLINDED": "Blind",
+      "CHARMED": "Bezaubert",
+      "DEAFENED": "Taub",
+      "EXHAUSTION": "Erschöpfung",
+      "FRIGHTENED": "Verängstigt",
+      "GRAPPLED": "Gepackt",
+      "INCAPACITATED": "Kampfunfähig",
+      "INVISIBLE": "Unsichtbar",
+      "PARALYZED": "Gelähmt",
+      "PETRIFIED": "Versteinert",
+      "POISONED": "Vergiftet",
+      "PRONE": "Liegend",
+      "RESTRAINED": "Festgesetzt",
+      "STUNNED": "Betäubt",
+      "UNCONSCIOUS": "Bewusstlos"
+    },
+    "senses": {
+      "DARKVISION": "Dunkelsicht",
+      "BLINDSIGHT": "Blindsicht",
+      "TREMORSENSE": "Erschütterungssinn",
+      "TRUESIGHT": "Wahrsicht"
+    },
+    "movementModes": {
+      "WALK": "Gehen",
+      "FLY": "Fliegen",
+      "SWIM": "Schwimmen",
+      "CLIMB": "Klettern",
+      "BURROW": "Graben"
+    },
+    "grantTypes": {
+      "RESISTANCE": "Resistenz",
+      "IMMUNITY": "Immunität",
+      "VULNERABILITY": "Anfälligkeit",
+      "CONDITION_IMMUNITY": "Immunität gegen Zustand",
+      "SENSE": "Sinn",
+      "LANGUAGE": "Sprache",
+      "PROFICIENCY": "Übung",
+      "CONDITION": "Zustand"
+    },
+    "advantageModes": {
+      "ADVANTAGE": "Vorteil",
+      "DISADVANTAGE": "Nachteil"
+    },
+    "dice": "{count}W{faces}"
   }
 }

@@ -13,26 +13,29 @@ import SegmentedControl from "@/components/base/SegmentedControl.vue";
 import SelectInput from "@/components/base/SelectInput.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import { useAppI18n } from "@/core/i18n";
-
-import { DIE_FACES, type ItemForm } from "../itemEditing";
+import { useRuleLabels } from "@/core/rules/ruleLabels";
 import {
   ADVANTAGE_TARGETS,
   BASE_VALUE_STATS,
-  blankEffect,
   CONDITIONS,
+  DAMAGE_TYPES,
+  DIE_FACES,
+  MODIFIER_STATS,
+  MOVEMENT_MODES,
+  SENSES,
+} from "@/core/rules/vocabulary";
+
+import type { ItemForm } from "../itemEditing";
+import {
+  blankEffect,
   EFFECT_ACTIVATIONS,
   EFFECT_TYPES,
   type EffectRow,
   type EffectType,
   freeKey,
   GRANT_TYPES,
-  MODIFIER_STATS,
-  MOVEMENT_MODES,
   ON_USE_TYPES,
-  SENSES,
 } from "../itemParts";
-import { DAMAGE_TYPES } from "../model";
-import { useStatLabel } from "./statLabel";
 
 const form = defineModel<ItemForm>("form", { required: true });
 const props = defineProps<{
@@ -41,15 +44,16 @@ const props = defineProps<{
 }>();
 
 const { t } = useAppI18n();
-const statLabel = useStatLabel();
+const rules = useRuleLabels();
+const statLabel = rules.stat;
 
-// i18n-dynamic: items.parts.types.*, items.parts.activations.*, items.parts.modes.*, items.parts.grantTypes.*, items.parts.conditions.*, items.parts.senses.*, items.parts.movementModes.*, items.damageTypes.*
+// i18n-dynamic: items.parts.types.*, items.parts.activations.*, common.rules.advantageModes.*, common.rules.grantTypes.*, common.rules.conditions.*, common.rules.senses.*, common.rules.movementModes.*, common.rules.damageTypes.*
 const options = <V extends string>(values: readonly V[], prefix: string) =>
   values.map((value) => ({ value, label: t(`${prefix}.${value}` as never) }));
 /** The stored value too, when it is none of the template's (shown as it is). */
 const statOptions = (stats: readonly string[], current: string) =>
   [...stats, ...(current && !stats.includes(current) ? [current] : [])].map((value) => ({ value, label: statLabel(value) }));
-const dieOptions = computed(() => DIE_FACES.map((faces) => ({ value: String(faces), label: t("items.dialog.dice", { count: "", faces }) })));
+const dieOptions = computed(() => DIE_FACES.map((faces) => ({ value: String(faces), label: rules.dice("", faces) })));
 const typeOptions = computed(() => options(EFFECT_TYPES, "items.parts.types"));
 const activationOptions = computed(() => options(EFFECT_ACTIVATIONS, "items.parts.activations"));
 const charged = computed(() => form.value.chargesMaximum.trim() !== "");
@@ -190,7 +194,7 @@ const damageGrant = (row: EffectRow) => ["RESISTANCE", "IMMUNITY", "VULNERABILIT
           <FormField :label="t('items.parts.mode')">
             <SegmentedControl
               v-model="row.mode"
-              :options="options(['ADVANTAGE', 'DISADVANTAGE'] as const, 'items.parts.modes')"
+              :options="options(['ADVANTAGE', 'DISADVANTAGE'] as const, 'common.rules.advantageModes')"
               :label="t('items.parts.mode')"
             />
           </FormField>
@@ -218,7 +222,7 @@ const damageGrant = (row: EffectRow) => ["RESISTANCE", "IMMUNITY", "VULNERABILIT
             <SelectInput
               :id="f.id"
               :model-value="row.grantType"
-              :options="options(GRANT_TYPES, 'items.parts.grantTypes')"
+              :options="options(GRANT_TYPES, 'common.rules.grantTypes')"
               @update:model-value="changeGrantType(row, $event as EffectRow['grantType'])"
             />
           </FormField>
@@ -232,7 +236,7 @@ const damageGrant = (row: EffectRow) => ["RESISTANCE", "IMMUNITY", "VULNERABILIT
             <SelectInput
               :id="f.id"
               v-model="row.grantValue"
-              :options="options(DAMAGE_TYPES, 'items.damageTypes')"
+              :options="options(DAMAGE_TYPES, 'common.rules.damageTypes')"
               :placeholder="t('items.editor.choose')"
               :invalid="f.invalid"
               :aria-describedby="f.describedby"
@@ -248,7 +252,7 @@ const damageGrant = (row: EffectRow) => ["RESISTANCE", "IMMUNITY", "VULNERABILIT
             <SelectInput
               :id="f.id"
               v-model="row.grantValue"
-              :options="options(CONDITIONS, 'items.parts.conditions')"
+              :options="options(CONDITIONS, 'common.rules.conditions')"
               :placeholder="t('items.editor.choose')"
               :invalid="f.invalid"
               :aria-describedby="f.describedby"
@@ -267,7 +271,7 @@ const damageGrant = (row: EffectRow) => ["RESISTANCE", "IMMUNITY", "VULNERABILIT
               <SelectInput
                 :id="f.id"
                 v-model="row.grantValue"
-                :options="options(SENSES, 'items.parts.senses')"
+                :options="options(SENSES, 'common.rules.senses')"
                 :placeholder="t('items.editor.choose')"
                 :invalid="f.invalid"
                 :aria-describedby="f.describedby"
@@ -362,7 +366,7 @@ const damageGrant = (row: EffectRow) => ["RESISTANCE", "IMMUNITY", "VULNERABILIT
             <SelectInput
               :id="f.id"
               v-model="row.damageType"
-              :options="options(DAMAGE_TYPES, 'items.damageTypes')"
+              :options="options(DAMAGE_TYPES, 'common.rules.damageTypes')"
               :placeholder="t('items.editor.choose')"
               :invalid="f.invalid"
               :aria-describedby="f.describedby"
@@ -382,7 +386,7 @@ const damageGrant = (row: EffectRow) => ["RESISTANCE", "IMMUNITY", "VULNERABILIT
             <SelectInput
               :id="f.id"
               v-model="row.movementMode"
-              :options="options(MOVEMENT_MODES, 'items.parts.movementModes')"
+              :options="options(MOVEMENT_MODES, 'common.rules.movementModes')"
             />
           </FormField>
           <FormField

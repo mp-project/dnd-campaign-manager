@@ -13,7 +13,8 @@ import TextInput from "@/components/base/TextInput.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import { useAppI18n } from "@/core/i18n";
 
-import { blankMaterial, CURRENCIES, numberOf, REQUIREMENT_TYPES, type SpellErrors, type SpellForm } from "../spellEditing";
+import { blankMaterial, CURRENCIES, REQUIREMENT_TYPES, type SpellErrors, type SpellForm } from "../spellEditing";
+import { numberOf } from "../spellParts";
 
 const form = defineModel<SpellForm>("form", { required: true });
 const props = defineProps<{

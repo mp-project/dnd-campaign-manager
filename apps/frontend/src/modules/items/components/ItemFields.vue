@@ -18,16 +18,16 @@ import RichTextEditor from "@/components/editor/RichTextEditor.vue";
 import Icon from "@/components/base/Icon.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { useAppI18n } from "@/core/i18n";
+import { useRuleLabels } from "@/core/rules/ruleLabels";
+import { ABILITIES, DAMAGE_TYPES, DIE_FACES } from "@/core/rules/vocabulary";
 
-import { DIE_FACES, type ItemErrors, type ItemForm, magicalOf, rangedOf } from "../itemEditing";
+import { type ItemErrors, type ItemForm, magicalOf, rangedOf } from "../itemEditing";
 import {
-  ABILITIES,
   ARMOR_CATEGORIES,
   ATTUNEMENT_MODES,
   CAPACITY_UNITS,
   COMBAT_TYPES,
   CURRENCIES,
-  DAMAGE_TYPES,
   DEXTERITY_MODES,
   ITEM_CATEGORIES,
   ITEM_CATEGORY_LOOK,
@@ -51,6 +51,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useAppI18n();
+const rules = useRuleLabels();
 const headingId = useId();
 
 type Choice = Exclude<{ [K in keyof ItemForm]: ItemForm[K] extends string | null ? K : never }[keyof ItemForm], undefined>;
@@ -65,7 +66,7 @@ function choice<K extends Choice>(key: K) {
 }
 
 // i18n-dynamic: items.parts.timings.*, items.parts.regains.*, items.parts.personality, items.parts.purpose, items.parts.conflict
-// i18n-dynamic: items.categories.*, items.currencies.*, items.weaponCategories.*, items.combatTypes.*, items.damageTypes.*, items.weaponProperties.*, items.masteries.*, items.armorCategories.*, items.dexterityModes.*, items.toolCategories.*, items.abilities.*, items.capacityUnits.*, items.magicItemTypes.*, items.rarities.*, items.attunement.*, items.editor.damageModes.*
+// i18n-dynamic: items.categories.*, items.currencies.*, items.weaponCategories.*, items.combatTypes.*, common.rules.damageTypes.*, items.weaponProperties.*, items.masteries.*, items.armorCategories.*, items.dexterityModes.*, items.toolCategories.*, common.rules.abilities.*, items.capacityUnits.*, items.magicItemTypes.*, items.rarities.*, items.attunement.*, items.editor.damageModes.*
 const options = <V extends string>(values: readonly V[], prefix: string) =>
   values.map((value) => ({ value, label: t(`${prefix}.${value}` as never) }));
 
@@ -76,7 +77,7 @@ const statusOptions = computed(() => [
   { value: "DRAFT" as const, label: t("common.status.DRAFT") },
 ]);
 const damageModeOptions = computed(() => options(["DICE", "FIXED", "NONE"] as const, "items.editor.damageModes"));
-const dieOptions = computed(() => DIE_FACES.map((faces) => ({ value: String(faces), label: t("items.dialog.dice", { count: "", faces }) })));
+const dieOptions = computed(() => DIE_FACES.map((faces) => ({ value: String(faces), label: rules.dice("", faces) })));
 
 const magical = computed(() => magicalOf(form.value));
 const charged = computed(() => form.value.chargesMaximum.trim() !== "");
@@ -336,7 +337,7 @@ function toggleProperty(property: ItemForm["weaponProperties"][number], on: bool
               <SelectInput
                 :id="f.id"
                 v-bind="choice('damageType')"
-                :options="options(DAMAGE_TYPES, 'items.damageTypes')"
+                :options="options(DAMAGE_TYPES, 'common.rules.damageTypes')"
                 :placeholder="t('items.editor.choose')"
                 :invalid="f.invalid"
                 :aria-describedby="f.describedby"
@@ -548,7 +549,7 @@ function toggleProperty(property: ItemForm["weaponProperties"][number], on: bool
               <SelectInput
                 :id="f.id"
                 v-bind="choice('toolAbility')"
-                :options="[{ value: '', label: t('items.editor.noAbility') }, ...options(ABILITIES, 'items.abilities')]"
+                :options="[{ value: '', label: t('items.editor.noAbility') }, ...options(ABILITIES, 'common.rules.abilities')]"
               />
             </FormField>
           </div>
@@ -860,7 +861,7 @@ function toggleProperty(property: ItemForm["weaponProperties"][number], on: bool
                   v-for="score in (['intelligence', 'wisdom', 'charisma'] as const)"
                   :key="score"
                   v-slot="f"
-                  :label="t(`items.abilities.${SCORE_ABILITY[score]}`)"
+                  :label="t(`common.rules.abilities.${SCORE_ABILITY[score]}`)"
                   required
                   :error="partError(`sentience.${score}`)"
                 >

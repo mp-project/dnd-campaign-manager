@@ -30,6 +30,7 @@ import { assetCoversQuery } from "@/modules/media/queries";
 import { useSpellFormat } from "../format";
 import { SPELL_SCHOOL_ICON } from "../model";
 import { spellListsOfSpellQuery, spellQuery } from "../queries";
+import SpellWorkings from "./SpellWorkings.vue";
 
 const open = defineModel<boolean>({ required: true });
 const props = defineProps<{
@@ -265,6 +266,11 @@ const sections = computed(() => [...(spell.value?.sections ?? [])].sort((a, b) =
           </dl>
         </section>
 
+        <SpellWorkings
+          :spell="spell"
+          :heading-id="`${sectionId}-workings`"
+        />
+
         <section
           v-if="spell.descriptionHtml"
           class="grid gap-2"
@@ -326,8 +332,8 @@ const sections = computed(() => [...(spell.value?.sections ?? [])].sort((a, b) =
 </template>
 
 <style scoped>
-/* Section heads of the dialog: serif in the brand colour over a fine golden rule. */
-.dialog-heading {
+/* Section heads of the dialog (also in `SpellWorkings`): serif in the brand colour over a fine golden rule. */
+:deep(.dialog-heading) {
   border-bottom: 1px solid var(--color-gold-soft);
   padding-bottom: 0.25rem;
   font-family: var(--font-heading);

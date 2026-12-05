@@ -78,7 +78,6 @@
     "attunementPrerequisite": "Einstimmung durch",
     "gmNotes": "Nur für die Spielleitung",
     "noDescription": "Noch keine Beschreibung.",
-    "dice": "{count}W{faces}",
     "magical": "Magisch",
     "feet": "Fuß",
     "shieldHint": "auf die Rüstungsklasse",
@@ -163,21 +162,6 @@
     "MEDIUM": "Mittelschwere Rüstung",
     "HEAVY": "Schwere Rüstung",
     "SHIELD": "Schild"
-  },
-  "damageTypes": {
-    "ACID": "Säure",
-    "BLUDGEONING": "Wucht",
-    "COLD": "Kälte",
-    "FIRE": "Feuer",
-    "FORCE": "Energie",
-    "LIGHTNING": "Blitz",
-    "NECROTIC": "Nekrotisch",
-    "PIERCING": "Stich",
-    "POISON": "Gift",
-    "PSYCHIC": "Psychisch",
-    "RADIANT": "Gleißend",
-    "SLASHING": "Hieb",
-    "THUNDER": "Schall"
   },
   "weaponProperties": {
     "AMMUNITION": "Geschosse",
@@ -327,14 +311,6 @@
     "MUSICAL_INSTRUMENT": "Musikinstrument",
     "OTHER": "Sonstiges Werkzeug"
   },
-  "abilities": {
-    "str": "Stärke",
-    "dex": "Geschicklichkeit",
-    "con": "Konstitution",
-    "int": "Intelligenz",
-    "wis": "Weisheit",
-    "cha": "Charisma"
-  },
   "capacityUnits": {
     "CUBIC_FEET": "Kubikfuß",
     "GALLONS": "Gallonen",
@@ -386,73 +362,15 @@
     "modifierHint": "Negativ für einen Malus.",
     "baseValue": "Wird zu",
     "mode": "Art",
-    "modes": {
-      "ADVANTAGE": "Vorteil",
-      "DISADVANTAGE": "Nachteil"
-    },
-    "stats": {
-      "ac": "Rüstungsklasse",
-      "attack": "Angriffswürfe",
-      "damage": "Schadenswürfe",
-      "spellAttack": "Zauberangriffe",
-      "spellDc": "Zauber-SG",
-      "saveAll": "Alle Rettungswürfe",
-      "save": "Rettungswurf auf {ability}",
-      "ability": "{ability}",
-      "check": "Attributswurf auf {ability}",
-      "initiative": "Initiative",
-      "speed": "Bewegungsrate",
-      "hpMax": "Maximale Trefferpunkte",
-      "concentration": "Konzentration"
-    },
     "grantType": "Was",
-    "grantTypes": {
-      "RESISTANCE": "Resistenz",
-      "IMMUNITY": "Immunität",
-      "VULNERABILITY": "Anfälligkeit",
-      "CONDITION_IMMUNITY": "Immunität gegen Zustand",
-      "SENSE": "Sinn",
-      "LANGUAGE": "Sprache",
-      "PROFICIENCY": "Übung"
-    },
     "condition": "Zustand",
-    "conditions": {
-      "BLINDED": "Blind",
-      "CHARMED": "Bezaubert",
-      "DEAFENED": "Taub",
-      "EXHAUSTION": "Erschöpfung",
-      "FRIGHTENED": "Verängstigt",
-      "GRAPPLED": "Gepackt",
-      "INCAPACITATED": "Kampfunfähig",
-      "INVISIBLE": "Unsichtbar",
-      "PARALYZED": "Gelähmt",
-      "PETRIFIED": "Versteinert",
-      "POISONED": "Vergiftet",
-      "PRONE": "Liegend",
-      "RESTRAINED": "Festgesetzt",
-      "STUNNED": "Betäubt",
-      "UNCONSCIOUS": "Bewusstlos"
-    },
     "sense": "Sinn",
-    "senses": {
-      "DARKVISION": "Dunkelsicht",
-      "BLINDSIGHT": "Blindsicht",
-      "TREMORSENSE": "Erschütterungssinn",
-      "TRUESIGHT": "Wahrsicht"
-    },
     "senseRange": "Reichweite",
     "language": "Sprache",
     "proficiency": "Übung in",
     "proficiencyPlaceholder": "z. B. Heimlichkeit, Diebeswerkzeug",
     "bonus": "Zuschlag",
     "movementMode": "Art",
-    "movementModes": {
-      "WALK": "Gehen",
-      "FLY": "Fliegen",
-      "SWIM": "Schwimmen",
-      "CLIMB": "Klettern",
-      "BURROW": "Graben"
-    },
     "distance": "Bewegungsrate",
     "message": "Hinweis",
     "kept": "Diese Wirkung nutzt eine Bedingung oder Formel. Sie bleibt, wie sie ist, und lässt sich hier nur entfernen.",

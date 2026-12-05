@@ -8,6 +8,7 @@ import { useVersionedForm } from "@/core/ui/versionedForm";
 
 import { createSpell, type CreateSpellBody, type FullSpell, updateSpell, type UpdateSpellBody } from "./api";
 import { editableSpellQuery } from "./queries";
+import { blankParts, checkParts, freeKey, numberOf, partsOf, partValuesOf, type SpellPartsForm } from "./spellParts";
 
 const NAME_MAX = 160;
 const SUMMARY_MAX = 500;
@@ -63,8 +64,8 @@ export type TargetRow = {
 export type SectionRow = { key: string; title: string; content: string };
 
 /**
- * The editor's form: everything but effects, choices and scaling, which keep their stored value
- * (they are not sent while unchanged). Numbers as typed text; what is sent is derived from it
+ * The editor's form, numbers as typed text; effects, choices and scaling as `spellParts.ts` holds
+ * them. What is sent is derived from it
  * (`valuesOf`), so fields that no longer apply (a trigger of a spell that is no reaction any more,
  * the distance of a range that is none) are emptied as the API asks.
  */
@@ -96,22 +97,9 @@ export type SpellForm = {
   description: string;
   higherLevelDescription: string;
   sections: SectionRow[];
-};
+} & SpellPartsForm;
 
 const text = (value: number | null | undefined) => (value === null || value === undefined ? "" : String(value));
-
-export function numberOf(value: string): number | null {
-  const trimmed = value.trim().replace(",", ".");
-  return trimmed === "" ? null : Number(trimmed);
-}
-
-/** A key not used by `rows` yet (`<prefix>_<n>`), for new targets and sections. */
-function freeKey(prefix: string, rows: readonly { key: string }[]): string {
-  const used = new Set(rows.map((row) => row.key));
-  let index = rows.length + 1;
-  while (used.has(`${prefix}_${index}`)) index += 1;
-  return `${prefix}_${index}`;
-}
 
 export const blankMaterial = (): MaterialRow => ({ description: "", costAmount: "", currency: "GP", consumed: false, replaceableByFocus: true });
 export const blankTarget = (rows: readonly TargetRow[]): TargetRow => ({
@@ -178,6 +166,7 @@ function formOf(spell: Full): SpellForm {
     sections: [...spell.sections]
       .sort((a, b) => a.displayOrder - b.displayOrder)
       .map((section) => ({ key: section.key, title: section.title, content: section.content })),
+    ...partsOf(spell),
   };
 }
 
@@ -210,6 +199,7 @@ export function blankForm(): SpellForm {
     description: "",
     higherLevelDescription: "",
     sections: [],
+    ...blankParts(),
   };
 }
 
@@ -281,6 +271,7 @@ function valuesOf(form: SpellForm) {
     description: form.description.trim() || null,
     higherLevelDescription: form.higherLevelDescription.trim() || null,
     sections: form.sections.map((row, index) => ({ key: row.key, title: row.title.trim(), content: row.content, displayOrder: index })),
+    ...partValuesOf(form, level),
   };
 }
 type Values = ReturnType<typeof valuesOf>;
@@ -302,13 +293,16 @@ export const FIELD_SECTIONS = {
   description: "text",
   higherLevelDescription: "text",
   sections: "text",
+  effects: "effects",
+  choices: "choices",
+  scalingTracks: "scaling",
 } as const;
 export type SpellErrorField = keyof typeof FIELD_SECTIONS;
 export type SpellErrors = Record<SpellErrorField, string>;
 export type SpellSection = (typeof FIELD_SECTIONS)[SpellErrorField] | "picture" | "links";
 const FIELDS = Object.keys(FIELD_SECTIONS) as SpellErrorField[];
 /** The parts whose rows carry their own errors (`partErrors`, by path such as `materials.0.costAmount`). */
-const PART_FIELDS = ["materials", "requirements", "targets", "sections"] as const;
+const PART_FIELDS = ["materials", "requirements", "targets", "sections", "effects", "choices", "scalingTracks"] as const;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -329,9 +323,9 @@ type Issue = { key: string; params?: Record<string, number> };
 
 /**
  * The API's rules, as issues by path: the form's fields (`name`, `rangeDistance` …) and the rows'
- * fields (`materials.0.costAmount`). `effects` are the stored effects (they name target keys).
+ * fields (`materials.0.costAmount`, `effects.1.diceCount`).
  */
-export function checkSpell(form: SpellForm, effects: readonly { targetKey: string | null }[] = []): Map<string, Issue> {
+export function checkSpell(form: SpellForm): Map<string, Issue> {
   const issues = new Map<string, Issue>();
   const values = valuesOf(form);
   const set = (path: string, issue: Issue | null) => {
@@ -385,9 +379,6 @@ export function checkSpell(form: SpellForm, effects: readonly { targetKey: strin
     }
     set(`${path}.description`, tooLong(row.description.trim(), DETAIL_MAX));
   });
-  // Stored effects name targets by key; such a target may change but not disappear.
-  const keys = new Set(form.targets.map((row) => row.key));
-  if (effects.some((effect) => effect.targetKey !== null && !keys.has(effect.targetKey))) set("targets", { key: "targetInUse" });
 
   set("description", tooLong(values.description, TEXT_MAX));
   set("higherLevelDescription", tooLong(values.higherLevelDescription, TEXT_MAX));
@@ -397,7 +388,8 @@ export function checkSpell(form: SpellForm, effects: readonly { targetKey: strin
     set(`${path}.title`, row.title.trim() ? tooLong(row.title.trim(), LABEL_MAX) : required);
     set(`${path}.content`, tooLong(row.content, SECTION_MAX));
   });
-  if (!values.description && values.sections.length === 0 && effects.length === 0) set("description", { key: "textNeeded" });
+  if (!values.description && values.sections.length === 0 && values.effects.length === 0) set("description", { key: "textNeeded" });
+  for (const [path, issue] of checkParts(form, values.level, new Set(form.targets.map((row) => row.key)))) set(path, issue);
   return issues;
 }
 
@@ -443,7 +435,7 @@ export function useSpellEditing(options: {
     );
   }
   watch(
-    () => [form.componentMaterial, form.materials.length, form.sections.length],
+    () => [form.componentMaterial, form.materials.length, form.sections.length, form.effects.length],
     () => {
       errors.componentMaterial = "";
       errors.description = "";
@@ -463,7 +455,7 @@ export function useSpellEditing(options: {
   /** Returns whether the form may be sent; marks the fields otherwise. */
   function check(): boolean {
     clearErrors();
-    for (const [path, issue] of checkSpell(form, options.spell.value?.effects ?? [])) {
+    for (const [path, issue] of checkSpell(form)) {
       // i18n-dynamic: spells.editor.errors.*
       const message = t(`spells.editor.errors.${issue.key}` as never, issue.params ?? {});
       const [field, ...rest] = path.split(".");

@@ -15,10 +15,10 @@ import SelectInput from "@/components/base/SelectInput.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import { useAppI18n } from "@/core/i18n";
+import { ABILITIES } from "@/core/rules/vocabulary";
 import ContentReferenceInput from "@/modules/search/components/ContentReferenceInput.vue";
 
 import { BINDING_CONTEXT_KEYS, type BindingRow, GRANT_OPERATIONS, type GrantRow, PASSIVE_ACTIVATIONS } from "../itemParts";
-import { ABILITIES } from "../model";
 import { catalogFeatureQuery } from "../queries";
 
 const row = defineModel<GrantRow>({ required: true });
@@ -52,7 +52,7 @@ const contextOptions = computed(() =>
     const [, ability, modifier] = key.split(".");
     if (key === "level.character") return { value: key, label: t("items.parts.contexts.level") };
     if (key === "proficiencyBonus") return { value: key, label: t("items.parts.contexts.proficiencyBonus") };
-    const name = t(`items.abilities.${ability as (typeof ABILITIES)[number]}`);
+    const name = t(`common.rules.abilities.${ability as (typeof ABILITIES)[number]}`);
     return { value: key, label: modifier ? t("items.parts.contexts.abilityModifier", { ability: name }) : t("items.parts.contexts.ability", { ability: name }) };
   }),
 );

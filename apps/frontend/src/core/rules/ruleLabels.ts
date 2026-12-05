@@ -1,0 +1,64 @@
+import { useAppI18n } from "@/core/i18n";
+
+import { ABILITIES, ADVANTAGE_MODES, CONDITIONS, DAMAGE_TYPES, MOVEMENT_MODES, SENSES } from "./vocabulary";
+
+/** Kinds of things an effect grants (`GRANT`); modules offer the ones that fit their content. */
+const GRANT_KINDS = [
+  "RESISTANCE",
+  "IMMUNITY",
+  "VULNERABILITY",
+  "CONDITION_IMMUNITY",
+  "CONDITION",
+  "SENSE",
+  "LANGUAGE",
+  "PROFICIENCY",
+] as const;
+
+const PLAIN_STATS: Record<string, string> = {
+  ac: "common.rules.stats.ac",
+  attack: "common.rules.stats.attack",
+  damage: "common.rules.stats.damage",
+  "spell.attack": "common.rules.stats.spellAttack",
+  "spell.dc": "common.rules.stats.spellDc",
+  "save.all": "common.rules.stats.saveAll",
+  initiative: "common.rules.stats.initiative",
+  speed: "common.rules.stats.speed",
+  "hp.max": "common.rules.stats.hpMax",
+  concentration: "common.rules.stats.concentration",
+};
+
+/**
+ * Names of the rules' vocabulary (`@/core/rules/vocabulary`) in the reader's language. A key the
+ * app doesn't know (stored by another tool, a later version) shows as it is stored.
+ */
+export function useRuleLabels() {
+  const { t } = useAppI18n();
+  const labelOf =
+    (list: readonly string[], prefix: string) =>
+    (key: string): string =>
+      // i18n-dynamic: common.rules.abilities.*, common.rules.damageTypes.*, common.rules.conditions.*, common.rules.senses.*, common.rules.movementModes.*, common.rules.grantTypes.*, common.rules.advantageModes.*
+      list.includes(key) ? t(`${prefix}.${key}` as never) : key;
+  const ability = labelOf(ABILITIES, "common.rules.abilities");
+  return {
+    ability,
+    damageType: labelOf(DAMAGE_TYPES, "common.rules.damageTypes"),
+    condition: labelOf(CONDITIONS, "common.rules.conditions"),
+    sense: labelOf(SENSES, "common.rules.senses"),
+    movementMode: labelOf(MOVEMENT_MODES, "common.rules.movementModes"),
+    grantType: labelOf(GRANT_KINDS, "common.rules.grantTypes"),
+    advantageMode: labelOf(ADVANTAGE_MODES, "common.rules.advantageModes"),
+    /** Dice as the rules write them (`2W6`, `2d6`); without a count only the die (`W6`). */
+    dice: (count: number | string, faces: number | string) => t("common.rules.dice", { count, faces }),
+    /** A value effects change (`ac`, `save.dex`, `ability.str` …). */
+    stat: (stat: string): string => {
+      const plain = PLAIN_STATS[stat];
+      // i18n-dynamic: common.rules.stats.*
+      if (plain) return t(plain as never);
+      const [group, key] = stat.split(".");
+      if (key && (ABILITIES as readonly string[]).includes(key) && (group === "save" || group === "ability" || group === "check")) {
+        return t(`common.rules.stats.${group}`, { ability: ability(key) });
+      }
+      return stat;
+    },
+  };
+}

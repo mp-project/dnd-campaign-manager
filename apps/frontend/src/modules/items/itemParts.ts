@@ -1,5 +1,5 @@
 import type { FullItem } from "./api";
-import { ABILITIES, DAMAGE_TYPES } from "./model";
+import { ABILITIES, DAMAGE_TYPES } from "@/core/rules/vocabulary";
 
 /**
  * The parts of an item beyond its columns, as the editor's form holds them: effects as templates
@@ -28,53 +28,8 @@ export type EffectType = (typeof EFFECT_TYPES)[number];
 /** What happens only when the item is used; the others work while it is carried, worn or attuned. */
 export const ON_USE_TYPES: ReadonlySet<EffectType> = new Set(["HEAL", "DAMAGE"]);
 
-/**
- * The values effects change, as keys the rules read (`ac`, `ability.str` …). Labels come from
- * `statLabel`. Values stored under other keys show as they are.
- */
-export const MODIFIER_STATS = [
-  "ac",
-  "attack",
-  "damage",
-  "spell.attack",
-  "spell.dc",
-  "save.all",
-  ...ABILITIES.map((ability) => `save.${ability}`),
-  ...ABILITIES.map((ability) => `ability.${ability}`),
-  "initiative",
-  "speed",
-  "hp.max",
-] as const;
-export const BASE_VALUE_STATS = [...ABILITIES.map((ability) => `ability.${ability}`), "ac", "speed"] as const;
-export const ADVANTAGE_TARGETS = [
-  "attack",
-  "initiative",
-  "concentration",
-  "save.all",
-  ...ABILITIES.map((ability) => `save.${ability}`),
-  ...ABILITIES.map((ability) => `check.${ability}`),
-] as const;
 export const GRANT_TYPES = ["RESISTANCE", "IMMUNITY", "VULNERABILITY", "CONDITION_IMMUNITY", "SENSE", "LANGUAGE", "PROFICIENCY"] as const;
 type GrantType = (typeof GRANT_TYPES)[number];
-export const CONDITIONS = [
-  "BLINDED",
-  "CHARMED",
-  "DEAFENED",
-  "EXHAUSTION",
-  "FRIGHTENED",
-  "GRAPPLED",
-  "INCAPACITATED",
-  "INVISIBLE",
-  "PARALYZED",
-  "PETRIFIED",
-  "POISONED",
-  "PRONE",
-  "RESTRAINED",
-  "STUNNED",
-  "UNCONSCIOUS",
-] as const;
-export const SENSES = ["DARKVISION", "BLINDSIGHT", "TREMORSENSE", "TRUESIGHT"] as const;
-export const MOVEMENT_MODES = ["WALK", "FLY", "SWIM", "CLIMB", "BURROW"] as const;
 export const GRANT_OPERATIONS = ["GRANT", "UPGRADE", "REPLACE"] as const;
 export const RECHARGE_TIMINGS = ["DAWN", "DUSK", "SHORT_REST", "LONG_REST", "SPECIAL"] as const;
 export const REGAIN_TYPES = ["ALL", "DICE", "FIXED"] as const;

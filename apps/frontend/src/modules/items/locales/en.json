@@ -78,7 +78,6 @@
     "attunementPrerequisite": "Attunement by",
     "gmNotes": "Game master only",
     "noDescription": "No description yet.",
-    "dice": "{count}d{faces}",
     "magical": "Magical",
     "feet": "feet",
     "shieldHint": "to armor class",
@@ -163,21 +162,6 @@
     "MEDIUM": "Medium armor",
     "HEAVY": "Heavy armor",
     "SHIELD": "Shield"
-  },
-  "damageTypes": {
-    "ACID": "Acid",
-    "BLUDGEONING": "Bludgeoning",
-    "COLD": "Cold",
-    "FIRE": "Fire",
-    "FORCE": "Force",
-    "LIGHTNING": "Lightning",
-    "NECROTIC": "Necrotic",
-    "PIERCING": "Piercing",
-    "POISON": "Poison",
-    "PSYCHIC": "Psychic",
-    "RADIANT": "Radiant",
-    "SLASHING": "Slashing",
-    "THUNDER": "Thunder"
   },
   "weaponProperties": {
     "AMMUNITION": "Ammunition",
@@ -327,14 +311,6 @@
     "MUSICAL_INSTRUMENT": "Musical instrument",
     "OTHER": "Other tool"
   },
-  "abilities": {
-    "str": "Strength",
-    "dex": "Dexterity",
-    "con": "Constitution",
-    "int": "Intelligence",
-    "wis": "Wisdom",
-    "cha": "Charisma"
-  },
   "capacityUnits": {
     "CUBIC_FEET": "Cubic feet",
     "GALLONS": "Gallons",
@@ -386,73 +362,15 @@
     "modifierHint": "Negative for a penalty.",
     "baseValue": "Becomes",
     "mode": "Kind",
-    "modes": {
-      "ADVANTAGE": "Advantage",
-      "DISADVANTAGE": "Disadvantage"
-    },
-    "stats": {
-      "ac": "Armor class",
-      "attack": "Attack rolls",
-      "damage": "Damage rolls",
-      "spellAttack": "Spell attacks",
-      "spellDc": "Spell save DC",
-      "saveAll": "All saving throws",
-      "save": "{ability} saving throw",
-      "ability": "{ability}",
-      "check": "{ability} check",
-      "initiative": "Initiative",
-      "speed": "Speed",
-      "hpMax": "Hit point maximum",
-      "concentration": "Concentration"
-    },
     "grantType": "What",
-    "grantTypes": {
-      "RESISTANCE": "Resistance",
-      "IMMUNITY": "Immunity",
-      "VULNERABILITY": "Vulnerability",
-      "CONDITION_IMMUNITY": "Condition immunity",
-      "SENSE": "Sense",
-      "LANGUAGE": "Language",
-      "PROFICIENCY": "Proficiency"
-    },
     "condition": "Condition",
-    "conditions": {
-      "BLINDED": "Blinded",
-      "CHARMED": "Charmed",
-      "DEAFENED": "Deafened",
-      "EXHAUSTION": "Exhaustion",
-      "FRIGHTENED": "Frightened",
-      "GRAPPLED": "Grappled",
-      "INCAPACITATED": "Incapacitated",
-      "INVISIBLE": "Invisible",
-      "PARALYZED": "Paralyzed",
-      "PETRIFIED": "Petrified",
-      "POISONED": "Poisoned",
-      "PRONE": "Prone",
-      "RESTRAINED": "Restrained",
-      "STUNNED": "Stunned",
-      "UNCONSCIOUS": "Unconscious"
-    },
     "sense": "Sense",
-    "senses": {
-      "DARKVISION": "Darkvision",
-      "BLINDSIGHT": "Blindsight",
-      "TREMORSENSE": "Tremorsense",
-      "TRUESIGHT": "Truesight"
-    },
     "senseRange": "Range",
     "language": "Language",
     "proficiency": "Proficiency in",
     "proficiencyPlaceholder": "e.g. Stealth, thieves’ tools",
     "bonus": "Bonus",
     "movementMode": "Kind",
-    "movementModes": {
-      "WALK": "Walk",
-      "FLY": "Fly",
-      "SWIM": "Swim",
-      "CLIMB": "Climb",
-      "BURROW": "Burrow"
-    },
     "distance": "Speed",
     "message": "Note",
     "kept": "This effect uses a condition or formula. It stays as it is and can only be removed here.",

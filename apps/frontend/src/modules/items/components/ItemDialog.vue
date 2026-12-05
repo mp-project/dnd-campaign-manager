@@ -57,7 +57,7 @@ const cover = computed(() => (item.value ? (covers.data.value?.get(item.value.as
 type Row = { label: string; value: string; hint?: string };
 const signed = (value: number) => `${value > 0 ? "+" : ""}${number(value)}`;
 
-// i18n-dynamic: items.dialog.attunement.*, items.damageTypes.*, items.weaponProperties.*, items.masteries.*, items.weaponCategories.*, items.combatTypes.*, items.armorCategories.*, items.categories.*, items.rarities.*, items.toolCategories.*, items.abilities.*, items.capacityUnits.*
+// i18n-dynamic: items.dialog.attunement.*, common.rules.damageTypes.*, items.weaponProperties.*, items.masteries.*, items.weaponCategories.*, items.combatTypes.*, items.armorCategories.*, items.categories.*, items.rarities.*, items.toolCategories.*, common.rules.abilities.*, items.capacityUnits.*
 /** The values that matter at the table, as tiles. */
 const tiles = computed<Row[]>(() => {
   const it = item.value;
@@ -71,7 +71,7 @@ const tiles = computed<Row[]>(() => {
           ? number(it.damageFixed)
           : null;
     if (damage) {
-      const type = it.damageType ? t(`items.damageTypes.${it.damageType}`) : "";
+      const type = it.damageType ? t(`common.rules.damageTypes.${it.damageType}`) : "";
       const versatile = it.versatileDiceFaces
         ? t("items.dialog.versatile", { dice: format.dice(it.damageDiceCount ?? 1, it.versatileDiceFaces) })
         : "";
@@ -143,7 +143,7 @@ const facts = computed<Row[]>(() => {
   }
   if (it.category === "TOOL") {
     add(t("items.dialog.toolKind"), it.toolCategory && t(`items.toolCategories.${it.toolCategory}`));
-    add(t("items.dialog.toolAbility"), it.toolAbility && t(`items.abilities.${it.toolAbility}`));
+    add(t("items.dialog.toolAbility"), it.toolAbility && t(`common.rules.abilities.${it.toolAbility}`));
   }
   if (it.category === "CONTAINER") add(t("items.dialog.capacityWeight"), it.capacityWeight !== null && format.weight(it.capacityWeight));
   add(t("items.dialog.attunementPrerequisite"), it.attunementPrerequisite);

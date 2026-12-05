@@ -15,7 +15,6 @@ const SUMMARY_MAX = 500;
 const MAGIC_BONUS_MIN = -5;
 const MAGIC_BONUS_MAX = 10;
 const CHARGES_MAX = 1000;
-export const DIE_FACES = [2, 3, 4, 6, 8, 10, 12, 20, 100] as const;
 
 type Full = FullItem;
 type DamageMode = "DICE" | "FIXED" | "NONE";

@@ -335,5 +335,90 @@
     "hint": "Pick from the list or search by name.",
     "rulebook": "Rulebook",
     "own": "Own content"
+  },
+  "rules": {
+    "damageTypes": {
+      "ACID": "Acid",
+      "BLUDGEONING": "Bludgeoning",
+      "COLD": "Cold",
+      "FIRE": "Fire",
+      "FORCE": "Force",
+      "LIGHTNING": "Lightning",
+      "NECROTIC": "Necrotic",
+      "PIERCING": "Piercing",
+      "POISON": "Poison",
+      "PSYCHIC": "Psychic",
+      "RADIANT": "Radiant",
+      "SLASHING": "Slashing",
+      "THUNDER": "Thunder"
+    },
+    "abilities": {
+      "str": "Strength",
+      "dex": "Dexterity",
+      "con": "Constitution",
+      "int": "Intelligence",
+      "wis": "Wisdom",
+      "cha": "Charisma"
+    },
+    "stats": {
+      "ac": "Armor class",
+      "attack": "Attack rolls",
+      "damage": "Damage rolls",
+      "spellAttack": "Spell attacks",
+      "spellDc": "Spell save DC",
+      "saveAll": "All saving throws",
+      "save": "{ability} saving throw",
+      "ability": "{ability}",
+      "check": "{ability} check",
+      "initiative": "Initiative",
+      "speed": "Speed",
+      "hpMax": "Hit point maximum",
+      "concentration": "Concentration"
+    },
+    "conditions": {
+      "BLINDED": "Blinded",
+      "CHARMED": "Charmed",
+      "DEAFENED": "Deafened",
+      "EXHAUSTION": "Exhaustion",
+      "FRIGHTENED": "Frightened",
+      "GRAPPLED": "Grappled",
+      "INCAPACITATED": "Incapacitated",
+      "INVISIBLE": "Invisible",
+      "PARALYZED": "Paralyzed",
+      "PETRIFIED": "Petrified",
+      "POISONED": "Poisoned",
+      "PRONE": "Prone",
+      "RESTRAINED": "Restrained",
+      "STUNNED": "Stunned",
+      "UNCONSCIOUS": "Unconscious"
+    },
+    "senses": {
+      "DARKVISION": "Darkvision",
+      "BLINDSIGHT": "Blindsight",
+      "TREMORSENSE": "Tremorsense",
+      "TRUESIGHT": "Truesight"
+    },
+    "movementModes": {
+      "WALK": "Walk",
+      "FLY": "Fly",
+      "SWIM": "Swim",
+      "CLIMB": "Climb",
+      "BURROW": "Burrow"
+    },
+    "grantTypes": {
+      "RESISTANCE": "Resistance",
+      "IMMUNITY": "Immunity",
+      "VULNERABILITY": "Vulnerability",
+      "CONDITION_IMMUNITY": "Condition immunity",
+      "SENSE": "Sense",
+      "LANGUAGE": "Language",
+      "PROFICIENCY": "Proficiency",
+      "CONDITION": "Condition"
+    },
+    "advantageModes": {
+      "ADVANTAGE": "Advantage",
+      "DISADVANTAGE": "Disadvantage"
+    },
+    "dice": "{count}d{faces}"
   }
 }

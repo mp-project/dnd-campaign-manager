@@ -12,12 +12,12 @@ import UnavailableNote from "@/components/content/UnavailableNote.vue";
 import { useReferences, warningOf } from "@/core/content/references";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
+import { useRuleLabels } from "@/core/rules/ruleLabels";
+import { ABILITIES } from "@/core/rules/vocabulary";
 
 import type { FullItem } from "../api";
 import { useItemFormat } from "../format";
 import { type EffectRow, partsOf } from "../itemParts";
-import { ABILITIES } from "../model";
-import { useStatLabel } from "./statLabel";
 
 type Parts = Pick<FullItem, "effects" | "featureGrants" | "spells" | "recharge" | "sentience">;
 const props = defineProps<{ campaignId: string; item: Parts; headingClass: string; headingId: string }>();
@@ -25,7 +25,7 @@ const props = defineProps<{ campaignId: string; item: Parts; headingClass: strin
 const { t } = useAppI18n();
 const { number } = useFormat();
 const format = useItemFormat();
-const statLabel = useStatLabel();
+const statLabel = useRuleLabels().stat;
 const parts = computed(() => partsOf(props.item as FullItem));
 
 const signed = (value: string) => {
@@ -37,7 +37,7 @@ const roll = (row: EffectRow) =>
     .filter(Boolean)
     .join(" + ");
 
-// i18n-dynamic: items.parts.modes.*, items.parts.grantTypes.*, items.parts.conditions.*, items.parts.senses.*, items.parts.movementModes.*, items.damageTypes.*, items.parts.activations.*, items.parts.timings.*, items.parts.operations.*
+// i18n-dynamic: common.rules.advantageModes.*, common.rules.grantTypes.*, common.rules.conditions.*, common.rules.senses.*, common.rules.movementModes.*, common.rules.damageTypes.*, items.parts.activations.*, items.parts.timings.*, items.parts.operations.*
 /** One effect as a short sentence. */
 function describe(row: EffectRow): string {
   if (row.kept) return row.kept.label ?? t("items.dialog.effectKept");
@@ -47,25 +47,25 @@ function describe(row: EffectRow): string {
     case "BASE_VALUE":
       return t("items.dialog.effectBaseValue", { stat: statLabel(row.stat), value: number(Number(row.amount)) });
     case "ADVANTAGE":
-      return t("items.dialog.effectAdvantage", { mode: t(`items.parts.modes.${row.mode}`), on: statLabel(row.stat) });
+      return t("items.dialog.effectAdvantage", { mode: t(`common.rules.advantageModes.${row.mode}`), on: statLabel(row.stat) });
     case "GRANT": {
-      const what = t(`items.parts.grantTypes.${row.grantType}`);
+      const what = t(`common.rules.grantTypes.${row.grantType}`);
       const value =
         row.grantType === "SENSE"
-          ? `${t(`items.parts.senses.${row.grantValue}` as never)} ${number(Number(row.senseRange))} ${t("items.editor.rangeUnit")}`
+          ? `${t(`common.rules.senses.${row.grantValue}` as never)} ${number(Number(row.senseRange))} ${t("items.editor.rangeUnit")}`
           : row.grantType === "CONDITION_IMMUNITY"
-            ? t(`items.parts.conditions.${row.grantValue}` as never)
+            ? t(`common.rules.conditions.${row.grantValue}` as never)
             : ["RESISTANCE", "IMMUNITY", "VULNERABILITY"].includes(row.grantType)
-              ? t(`items.damageTypes.${row.grantValue}` as never)
+              ? t(`common.rules.damageTypes.${row.grantValue}` as never)
               : row.grantValue;
       return `${what}: ${value}`;
     }
     case "HEAL":
       return t("items.dialog.effectHeal", { roll: roll(row) });
     case "DAMAGE":
-      return t("items.dialog.effectDamage", { roll: roll(row), type: row.damageType ? t(`items.damageTypes.${row.damageType}` as never) : "" });
+      return t("items.dialog.effectDamage", { roll: roll(row), type: row.damageType ? t(`common.rules.damageTypes.${row.damageType}` as never) : "" });
     case "MOVEMENT":
-      return `${t(`items.parts.movementModes.${row.movementMode}` as never)}: ${number(Number(row.amount))} ${t("items.editor.rangeUnit")}`;
+      return `${t(`common.rules.movementModes.${row.movementMode}` as never)}: ${number(Number(row.amount))} ${t("items.editor.rangeUnit")}`;
     case "INFORMATION":
       return row.message;
   }
@@ -230,7 +230,7 @@ const shown = computed(
           :key="score"
         >
           <Badge tone="outline">
-            {{ t(`items.abilities.${ability}`) }} {{ number(item.sentience[score]) }}
+            {{ t(`common.rules.abilities.${ability}`) }} {{ number(item.sentience[score]) }}
           </Badge>
         </li>
       </ul>

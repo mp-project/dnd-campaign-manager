@@ -2,8 +2,8 @@
 /**
  * Creating and changing one of the campaign's own spells in the editor drawer (child route of the
  * list: `…/neu`, `…/:spell/bearbeiten`), back to the list afterwards. Sections: basics, casting,
- * components, targets, spell lists, texts, the cover picture (saved at once, once the spell exists)
- * and links. Effects, choices and scaling keep their stored value (their editor follows).
+ * components, targets, effects, scaling, choices, spell lists, texts, the cover picture (saved at
+ * once, once the spell exists) and links.
  */
 import { parseRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
@@ -24,9 +24,12 @@ import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 
 import type { FullSpell } from "../api";
+import SpellChoicesSection from "../components/SpellChoicesSection.vue";
 import SpellComponentsSection from "../components/SpellComponentsSection.vue";
+import SpellEffectsSection from "../components/SpellEffectsSection.vue";
 import SpellFields from "../components/SpellFields.vue";
 import SpellListsField from "../components/SpellListsField.vue";
+import SpellScalingSection from "../components/SpellScalingSection.vue";
 import SpellTargetsSection from "../components/SpellTargetsSection.vue";
 import { editableSpellQuery } from "../queries";
 import { FIELD_SECTIONS, type SpellErrorField, type SpellSection, useSpellEditing } from "../spellEditing";
@@ -44,9 +47,14 @@ const loaded = useCampaignQuery(
   () => !!spellId.value,
 );
 const spell = computed<FullSpell | null>(() => (loaded.data.value?.view === "FULL" ? loaded.data.value : null));
-const usedTargetKeys = computed(() => (spell.value?.effects ?? []).flatMap((effect) => (effect.targetKey ? [effect.targetKey] : [])));
-
 const editing = useSpellEditing({ campaignId, spell, key: () => spellId.value });
+/** Targets the effects name: they can't be removed while an effect hits them. */
+const usedTargetKeys = computed(() =>
+  editing.form.effects.flatMap((row) => {
+    const key = row.kept ? row.kept.targetKey : row.targetKey;
+    return key ? [key] : [];
+  }),
+);
 
 const section = ref<SpellSection>("basics");
 const sections = computed(() => [
@@ -55,6 +63,9 @@ const sections = computed(() => [
   { id: "casting", label: t("spells.editor.sectionsNav.casting"), icon: "ui-hourglass" as const, description: t("spells.editor.sectionsNav.castingHint") },
   { id: "components", label: t("spells.editor.sectionsNav.components"), icon: "orig-gruppe-drei" as const, description: t("spells.editor.sectionsNav.componentsHint") },
   { id: "targets", label: t("spells.editor.sectionsNav.targets"), icon: "ui-target" as const, description: t("spells.editor.sectionsNav.targetsHint") },
+  { id: "effects", label: t("spells.editor.sectionsNav.effects"), icon: "ui-sparkle" as const, description: t("spells.editor.sectionsNav.effectsHint") },
+  { id: "scaling", label: t("spells.editor.sectionsNav.scaling"), icon: "ui-scale" as const, description: t("spells.editor.sectionsNav.scalingHint") },
+  { id: "choices", label: t("spells.editor.sectionsNav.choices"), icon: "ui-list" as const, description: t("spells.editor.sectionsNav.choicesHint") },
   { id: "lists", label: t("spells.editor.sectionsNav.lists"), icon: "orig-buch" as const, description: t("spells.editor.sectionsNav.listsHint") },
   { id: "text", label: t("spells.editor.sectionsNav.text"), icon: "orig-beschreibung" as const, description: t("spells.editor.sectionsNav.textHint") },
   { id: "links", label: t("spells.editor.sectionsNav.links"), icon: "orig-verknuepfung" as const, description: t("spells.editor.sectionsNav.linksHint") },
@@ -160,6 +171,24 @@ async function save(): Promise<void> {
           :errors="editing.errors"
           :part-errors="editing.partErrors"
           :used-keys="usedTargetKeys"
+        />
+        <SpellEffectsSection
+          v-else-if="current === 'effects'"
+          v-model:form="editing.form"
+          :errors="editing.errors"
+          :part-errors="editing.partErrors"
+        />
+        <SpellScalingSection
+          v-else-if="current === 'scaling'"
+          v-model:form="editing.form"
+          :errors="editing.errors"
+          :part-errors="editing.partErrors"
+        />
+        <SpellChoicesSection
+          v-else-if="current === 'choices'"
+          v-model:form="editing.form"
+          :errors="editing.errors"
+          :part-errors="editing.partErrors"
         />
         <SpellListsField
           v-else-if="current === 'lists' && campaignId"

@@ -4,8 +4,8 @@
  * list: `…/neu`, `…/:species/bearbeiten`), back to the list afterwards. Sections: basics, the cover
  * picture (saved at once, once the species exists), size and movement, age and physique, granted
  * features (from a character level, parameters fixed or from the character), variant groups, text
- * sections, description and links. The variants themselves are managed apart; their groups and
- * grant keys bind what may change here.
+ * sections, description and links. The variants themselves are written in their own drawer from
+ * the species dialog; their groups and grant keys bind what may change here.
  */
 import { parseRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
@@ -249,6 +249,7 @@ async function save(): Promise<void> {
           :errors="editing.errors"
           :part-errors="editing.partErrors"
           :usage="usage"
+          :stored="!!species"
         />
         <SpeciesTextSectionsSection
           v-else-if="current === 'sections'"

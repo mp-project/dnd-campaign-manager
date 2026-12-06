@@ -143,7 +143,7 @@
     "status": "Status",
     "statusHint": "Entwürfe sehen nur Spielleitung und Editoren.",
     "release": "Für Spieler freigeben",
-    "releaseHint": "Alle Spieler der Kampagne sehen die Spezies und können sie wählen. Varianten werden einzeln freigegeben.",
+    "releaseHint": "Alle Spieler der Kampagne sehen die Spezies und können sie wählen, mit ihren aktiven Varianten außer denen, die „Nur SL“ bleiben.",
     "description": "Beschreibung",
     "descriptionHint": "Herkunft und Wesen der Spezies, in Worten.",
     "sizes": "Größen",
@@ -179,7 +179,7 @@
     "addFeature": "Merkmal hinzufügen",
     "level": "Ab Stufe",
     "levelHint": "Charakterstufe 1–20.",
-    "groupsHint": "Gruppen, aus denen ein Charakter Varianten wählt (etwa Elfische Abstammung). Die Varianten selbst werden getrennt verwaltet; eine Gruppe mit Varianten bleibt.",
+    "groupsHint": "Gruppen, aus denen ein Charakter Varianten wählt (etwa Elfische Abstammung). Die Varianten legst du im Dialog der Spezies an; eine Gruppe mit Varianten bleibt.",
     "noGroups": "Keine Variantengruppen.",
     "groupN": "Gruppe {n}",
     "groupName": "Name der Gruppe",
@@ -220,8 +220,12 @@
       "rows": "Bitte prüfe die markierten Einträge.",
       "rule": "Das passt nicht zu den Regeln.",
       "refused": "Die Spezies wurde nicht gespeichert: Bitte prüfe die markierten Abschnitte.",
-      "codeTaken": "Eine Spezies mit diesem Namen gibt es in der Kampagne schon."
-    }
+      "codeTaken": "Eine Spezies mit diesem Namen gibt es in der Kampagne schon.",
+      "variantNameRequired": "Gib der Variante einen Namen.",
+      "variantGroupRequired": "Wähle die Gruppe der Variante.",
+      "targetNotGrantedVariant": "Wähle ein Merkmal, das die Spezies oder diese Variante gewährt."
+    },
+    "groupEmpty": "Noch keine Varianten: Charaktere können aus dieser Gruppe nichts wählen."
   },
   "editions": {
     "2014": {
@@ -256,7 +260,7 @@
           "textHint": "Beschreibung des Volks"
         },
         "creatureTypeHint": "Fast alle spielbaren Völker sind humanoid.",
-        "releaseHint": "Alle Spieler der Kampagne sehen das Volk und können es wählen. Varianten werden einzeln freigegeben.",
+        "releaseHint": "Alle Spieler der Kampagne sehen das Volk und können es wählen, mit seinen aktiven Varianten außer denen, die „Nur SL“ bleiben.",
         "descriptionHint": "Herkunft und Wesen des Volks, in Worten.",
         "featuresHint": "Merkmale, die jeder Charakter des Volks erhält. Ab einer Stufe für Merkmale, die später hinzukommen; Verbessern und Ersetzen nur für Merkmale dieses Volks. Merkmale, die von einer Klassenstufe abhängen, passen nie zu einem Volk.",
         "pictureAfterSave": "Ein Bild lässt sich hinzufügen, sobald das Volk gespeichert ist.",
@@ -265,8 +269,65 @@
           "nameRequired": "Gib dem Volk einen Namen.",
           "targetNotGranted": "Wähle ein Merkmal, das dieses Volk gewährt.",
           "refused": "Das Volk wurde nicht gespeichert: Bitte prüfe die markierten Abschnitte.",
-          "codeTaken": "Ein Volk mit diesem Namen gibt es in der Kampagne schon."
+          "codeTaken": "Ein Volk mit diesem Namen gibt es in der Kampagne schon.",
+          "targetNotGrantedVariant": "Wähle ein Merkmal, das das Volk oder diese Variante gewährt."
+        },
+        "groupsHint": "Gruppen, aus denen ein Charakter Varianten wählt (etwa Elfische Abstammung). Die Varianten legst du im Dialog des Volks an; eine Gruppe mit Varianten bleibt."
+      },
+      "variants": {
+        "errors": {
+          "codeTaken": "Eine Variante mit diesem Namen gibt es bei diesem Volk schon."
+        },
+        "editor": {
+          "groupHint": "Die Gruppe des Volks, aus der Charaktere diese Variante wählen.",
+          "withSpecies": "Mit dem Volk freigeben",
+          "withSpeciesHint": "Ist das Volk freigegeben, sehen Spieler auch diese Variante. Aus: Nur SL.",
+          "featuresHint": "Merkmale, die ein Charakter mit dieser Variante zusätzlich erhält. Verbessern und Ersetzen für Merkmale des Volks oder dieser Variante.",
+          "speciesArchived": "Das Volk ist archiviert; seine Varianten lassen sich erst nach dem Wiederherstellen ändern."
         }
+      }
+    }
+  },
+  "variants": {
+    "add": "Variante hinzufügen",
+    "addTo": "Variante zu {group} hinzufügen",
+    "edit": "{name} bearbeiten",
+    "archive": "{name} archivieren",
+    "restore": "{name} wiederherstellen",
+    "emptyGroup": "Noch keine Varianten in dieser Gruppe.",
+    "archived": "Archivierte Varianten",
+    "toast": {
+      "saved": "{name} gespeichert.",
+      "archived": "{name} archiviert.",
+      "restored": "{name} wiederhergestellt."
+    },
+    "errors": {
+      "codeTaken": "Eine Variante mit diesem Namen gibt es bei dieser Spezies schon.",
+      "refused": "Die Variante wurde nicht gespeichert: Bitte prüfe die markierten Abschnitte."
+    },
+    "editor": {
+      "titleNew": "Variante von {species}",
+      "titleEdit": "Variante bearbeiten",
+      "save": "Variante speichern",
+      "name": "Name",
+      "group": "Gruppe",
+      "groupHint": "Die Gruppe der Spezies, aus der Charaktere diese Variante wählen.",
+      "statusHint": "Entwürfe sehen nur Spielleitung und Redaktion.",
+      "withSpecies": "Mit der Spezies freigeben",
+      "withSpeciesHint": "Ist die Spezies freigegeben, sehen Spieler auch diese Variante. Aus: Nur SL.",
+      "featuresHint": "Merkmale, die ein Charakter mit dieser Variante zusätzlich erhält. Verbessern und Ersetzen für Merkmale der Spezies oder dieser Variante.",
+      "speciesArchived": "Die Spezies ist archiviert; ihre Varianten lassen sich erst nach dem Wiederherstellen ändern.",
+      "sectionsNav": {
+        "basics": "Grunddaten",
+        "basicsHint": "Name, Gruppe, Status, Freigabe",
+        "picture": "Bild",
+        "pictureHint": "Titelbild der Variante",
+        "features": "Merkmale",
+        "featuresHint": "Gewährte Merkmale, auch ab einer Stufe",
+        "text": "Beschreibung",
+        "textHint": "Beschreibung der Variante",
+        "links": "Verknüpfungen",
+        "linksHint": "Verknüpfte Inhalte"
       }
     }
   }

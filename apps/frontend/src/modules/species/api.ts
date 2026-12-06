@@ -106,3 +106,54 @@ export function updateSpecies(campaignId: string, speciesId: string, body: Updat
     }),
   );
 }
+
+export type CreateVariantBody = BodyOf<"createCampaignSpeciesVariant">;
+export type UpdateVariantBody = BodyOf<"updateCampaignSpeciesVariant">;
+/** A variant in the full view (the variant editor's source). */
+export type FullVariant = Extract<Awaited<ReturnType<typeof getSpeciesVariant>>, { view: "FULL" }>;
+
+/** One variant of the campaign's own species, in the full view (drafts and archived ones included). */
+export function getSpeciesVariant(campaignId: string, speciesId: string, variantId: string) {
+  return unwrap(
+    api.GET("/api/v1/campaigns/{campaignId}/species/{speciesId}/variants/{variantId}", {
+      params: { path: { campaignId, speciesId, variantId } },
+    }),
+  );
+}
+
+export function createSpeciesVariant(campaignId: string, speciesId: string, body: CreateVariantBody) {
+  return unwrap(
+    api.POST("/api/v1/campaigns/{campaignId}/species/{speciesId}/variants", {
+      params: { path: { campaignId, speciesId } },
+      body: body as never,
+    }),
+  );
+}
+
+/** Sends both versions of the last answer: the variant's and its asset's. */
+export function updateSpeciesVariant(campaignId: string, speciesId: string, variantId: string, body: UpdateVariantBody) {
+  return unwrap(
+    api.PATCH("/api/v1/campaigns/{campaignId}/species/{speciesId}/variants/{variantId}", {
+      params: { path: { campaignId, speciesId, variantId } },
+      body: body as never,
+    }),
+  );
+}
+
+/** Archives a variant of the campaign's own species; it can be restored. */
+export function archiveSpeciesVariant(campaignId: string, speciesId: string, variantId: string, expectedAssetVersion: number) {
+  return unwrap(
+    api.DELETE("/api/v1/campaigns/{campaignId}/species/{speciesId}/variants/{variantId}", {
+      params: { path: { campaignId, speciesId, variantId }, query: { expectedAssetVersion } },
+    }),
+  );
+}
+
+export function restoreSpeciesVariant(campaignId: string, speciesId: string, variantId: string, expectedAssetVersion: number) {
+  return unwrap(
+    api.POST("/api/v1/campaigns/{campaignId}/species/{speciesId}/variants/{variantId}/restore", {
+      params: { path: { campaignId, speciesId, variantId } },
+      body: { expectedAssetVersion },
+    }),
+  );
+}

@@ -152,9 +152,9 @@ export class ContentAccess {
       !this.isFullView &&
       asset.scope === "CAMPAIGN" &&
       asset.status === "ACTIVE" &&
-      isReleasable(asset.assetType) &&
-      !asset.releasedToPlayers
+      isReleasable(asset.assetType)
     ) {
+      // Not released to the player: by its own release, or by the content it is released with.
       return "NOT_RELEASED";
     }
 

@@ -3,7 +3,7 @@
  * `…/spezies/:species`: the species dialog over the list. Closing goes back to the list with its
  * filters, so a link to a species can be shared and the browser's back button closes it.
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -22,6 +22,14 @@ const editTo = computed(() =>
     ? { name: "campaign-species-edit", params: { campaign: route.params.campaign, species: route.params.species }, query: route.query }
     : undefined,
 );
+/** Where the variants of the species are written, for the same viewers. */
+const variantEditTo = computed(() => {
+  if (!editTo.value) return undefined;
+  return (variantId: string | null, group?: string) =>
+    variantId
+      ? { name: "campaign-species-variant-edit", params: { campaign: route.params.campaign, species: route.params.species, variant: toRefSegment(variantId) }, query: route.query }
+      : { name: "campaign-species-variant-new", params: { campaign: route.params.campaign, species: route.params.species }, query: { ...route.query, ...(group ? { gruppe: group } : {}) } };
+});
 const speciesId = computed(() => (typeof route.params.species === "string" ? parseRefSegment(route.params.species)?.id : undefined));
 
 const open = computed({
@@ -39,5 +47,6 @@ const open = computed({
     :campaign-id="campaignId"
     :species-id="speciesId"
     :edit-to="editTo"
+    :variant-edit-to="variantEditTo"
   />
 </template>

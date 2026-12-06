@@ -120,7 +120,8 @@ export class SpeciesVariantsService {
         slug: slugify(input.name, { unique: true, fallback: "variant" }),
         summary: input.summary ?? null,
         status: input.status,
-        releasedToPlayers: input.releasedToPlayers,
+        // Custom variants go with their species unless kept to the game master.
+        releasedToPlayers: input.releasedToPlayers ?? base.campaignId !== null,
         rulesetPolicy: input.rulesetPolicy ?? baseAsset.rulesetPolicy,
         ...(rulesetIds !== undefined ? { rulesetIds } : {}),
         ...(input.assetFamilyId !== undefined ? { assetFamilyId: input.assetFamilyId } : {}),

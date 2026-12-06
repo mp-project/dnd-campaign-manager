@@ -143,7 +143,7 @@
     "status": "Status",
     "statusHint": "Drafts are seen by game master and editors only.",
     "release": "Release to players",
-    "releaseHint": "Every player of the campaign sees the species and may choose it. Variants are released one by one.",
+    "releaseHint": "Every player of the campaign sees the species and may choose it, with its active variants except those kept to the GM.",
     "description": "Description",
     "descriptionHint": "Origin and nature of the species, in words.",
     "sizes": "Sizes",
@@ -179,7 +179,7 @@
     "addFeature": "Add trait",
     "level": "From level",
     "levelHint": "Character level 1–20.",
-    "groupsHint": "Groups a character chooses variants from (such as Elven Lineage). The variants themselves are managed apart; a group with variants stays.",
+    "groupsHint": "Groups a character chooses variants from (such as Elven Lineage). You add the variants in the species dialog; a group with variants stays.",
     "noGroups": "No variant groups.",
     "groupN": "Group {n}",
     "groupName": "Name of the group",
@@ -220,8 +220,12 @@
       "rows": "Please check the marked entries.",
       "rule": "That doesn't fit the rules.",
       "refused": "The species wasn't saved: please check the marked sections.",
-      "codeTaken": "The campaign already has a species with this name."
-    }
+      "codeTaken": "The campaign already has a species with this name.",
+      "variantNameRequired": "Give the variant a name.",
+      "variantGroupRequired": "Choose the variant’s group.",
+      "targetNotGrantedVariant": "Choose a feature the species or this variant grants."
+    },
+    "groupEmpty": "No variants yet: characters can choose nothing from this group."
   },
   "editions": {
     "2014": {
@@ -256,7 +260,7 @@
           "textHint": "Description of the race"
         },
         "creatureTypeHint": "Almost every playable race is humanoid.",
-        "releaseHint": "Every player of the campaign sees the race and may choose it. Variants are released one by one.",
+        "releaseHint": "Every player of the campaign sees the race and may choose it, with its active variants except those kept to the GM.",
         "descriptionHint": "Origin and nature of the race, in words.",
         "featuresHint": "Features every character of the race gets. From a level for features that come later; improving and replacing only for features of this race. Features depending on a class level never fit a race.",
         "pictureAfterSave": "A picture can be added once the race is saved.",
@@ -265,8 +269,65 @@
           "nameRequired": "Give the race a name.",
           "targetNotGranted": "Choose a feature this race grants.",
           "refused": "The race wasn't saved: please check the marked sections.",
-          "codeTaken": "The campaign already has a race with this name."
+          "codeTaken": "The campaign already has a race with this name.",
+          "targetNotGrantedVariant": "Choose a feature the race or this variant grants."
+        },
+        "groupsHint": "Groups a character chooses variants from (such as Elven Lineage). You add the variants in the race dialog; a group with variants stays."
+      },
+      "variants": {
+        "errors": {
+          "codeTaken": "This race already has a variant with this name."
+        },
+        "editor": {
+          "groupHint": "The race’s group characters choose this variant from.",
+          "withSpecies": "Release with the race",
+          "withSpeciesHint": "Once the race is released, players see this variant too. Off: GM only.",
+          "featuresHint": "Features a character with this variant gets in addition. Upgrades and replacements for features of the race or this variant.",
+          "speciesArchived": "The race is archived; its variants can only change once it is restored."
         }
+      }
+    }
+  },
+  "variants": {
+    "add": "Add variant",
+    "addTo": "Add variant to {group}",
+    "edit": "Edit {name}",
+    "archive": "Archive {name}",
+    "restore": "Restore {name}",
+    "emptyGroup": "No variants in this group yet.",
+    "archived": "Archived variants",
+    "toast": {
+      "saved": "{name} saved.",
+      "archived": "{name} archived.",
+      "restored": "{name} restored."
+    },
+    "errors": {
+      "codeTaken": "This species already has a variant with this name.",
+      "refused": "The variant was not saved: please check the marked sections."
+    },
+    "editor": {
+      "titleNew": "Variant of {species}",
+      "titleEdit": "Edit variant",
+      "save": "Save variant",
+      "name": "Name",
+      "group": "Group",
+      "groupHint": "The species’ group characters choose this variant from.",
+      "statusHint": "Only the GM and editors see drafts.",
+      "withSpecies": "Release with the species",
+      "withSpeciesHint": "Once the species is released, players see this variant too. Off: GM only.",
+      "featuresHint": "Features a character with this variant gets in addition. Upgrades and replacements for features of the species or this variant.",
+      "speciesArchived": "The species is archived; its variants can only change once it is restored.",
+      "sectionsNav": {
+        "basics": "Basics",
+        "basicsHint": "Name, group, status, release",
+        "picture": "Picture",
+        "pictureHint": "Cover picture of the variant",
+        "features": "Features",
+        "featuresHint": "Granted features, also from a level",
+        "text": "Description",
+        "textHint": "Description of the variant",
+        "links": "Links",
+        "linksHint": "Linked content"
       }
     }
   }

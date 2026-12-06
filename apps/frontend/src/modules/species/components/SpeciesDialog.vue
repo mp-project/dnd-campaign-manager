@@ -7,13 +7,14 @@
  * description and the text sections. Shared by the lists of game master and players; character
  * sheets will open it as well.
  */
-import { useQuery } from "@tanstack/vue-query";
-import { computed, useId } from "vue";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
+import { computed, ref, useId } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import Icon from "@/components/base/Icon.vue";
+import IconButton from "@/components/base/IconButton.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
@@ -23,19 +24,31 @@ import UnavailableNote from "@/components/content/UnavailableNote.vue";
 import VisibilityLabel from "@/components/data/VisibilityLabel.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
+import { useErrorText } from "@/core/api/errorText";
+import { campaignKey } from "@/core/api/queryClient";
+import { useToast } from "@/core/ui/toast";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useContentReferences, warningOf } from "@/core/content/references";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 import ReferenceName from "@/components/content/ReferenceName.vue";
 
-import type { SpeciesVariant } from "../api";
+import { archiveSpeciesVariant, restoreSpeciesVariant, type SpeciesVariant } from "../api";
 import { speciesAssets, useSpeciesFormat } from "../format";
-import { speciesQuery, speciesVariantsQuery } from "../queries";
+import { editableVariantsQuery, speciesQuery, speciesVariantsQuery } from "../queries";
 import { useSpeciesI18n } from "../i18n";
 
 const open = defineModel<boolean>({ required: true });
-const props = defineProps<{ campaignId: string; speciesId: string; editTo?: RouteLocationRaw }>();
+const props = defineProps<{
+  campaignId: string;
+  speciesId: string;
+  editTo?: RouteLocationRaw;
+  /**
+   * Where a variant is written (null: a new one in `group`), for those who may change the species;
+   * with it the dialog manages the variants (add per group, edit, archive, restore).
+   */
+  variantEditTo?: (variantId: string | null, group?: string) => RouteLocationRaw;
+}>();
 
 const { t } = useSpeciesI18n();
 const sectionId = useId();
@@ -76,8 +89,60 @@ const grants = computed(() => byOrder(species.value?.featureGrants));
 const groups = computed(() =>
   byOrder(species.value?.variantGroups)
     .map((group) => ({ ...group, variants: byOrder(variants.value.filter((variant) => variant.variantGroupCode === group.code)) }))
-    .filter((group) => group.variants.length > 0),
+    // Those who may change the species see groups without variants too (nothing to choose from there yet).
+    .filter((group) => group.variants.length > 0 || species.value?.view === "FULL"),
 );
+
+/** The game master and editors manage the variants of the campaign's own species here. */
+const manages = computed(
+  () => !!props.variantEditTo && species.value?.view === "FULL" && species.value.scope === "CAMPAIGN" && species.value.status !== "ARCHIVED",
+);
+const allVariants = useCampaignQuery(
+  () => props.campaignId,
+  (id) => editableVariantsQuery(id, props.speciesId),
+  () => manages.value,
+);
+const archivedVariants = computed(() =>
+  manages.value
+    ? byOrder(
+        (allVariants.data.value ?? []).flatMap((variant) => (variant.view === "FULL" && variant.status === "ARCHIVED" ? [variant] : [])),
+      )
+    : [],
+);
+const toast = useToast();
+const errorText = useErrorText();
+const queryClient = useQueryClient();
+const variantFailure = ref("");
+const variantBusy = ref(false);
+const archiveMutation = useMutation({ mutationFn: (args: Parameters<typeof archiveSpeciesVariant>) => archiveSpeciesVariant(...args) });
+const restoreMutation = useMutation({ mutationFn: (args: Parameters<typeof restoreSpeciesVariant>) => restoreSpeciesVariant(...args) });
+async function runVariant(work: () => Promise<unknown>): Promise<void> {
+  variantFailure.value = "";
+  variantBusy.value = true;
+  try {
+    await work();
+  } catch (error) {
+    variantFailure.value = errorText(error);
+  } finally {
+    variantBusy.value = false;
+    await queryClient.invalidateQueries({ queryKey: campaignKey(props.campaignId, "species") });
+  }
+}
+function restoreVariant(variant: { id: string; name: string }, assetVersion: number): Promise<void> {
+  return runVariant(async () => {
+    await restoreMutation.mutateAsync([props.campaignId, props.speciesId, variant.id, assetVersion]);
+    toast.show(t("species.variants.toast.restored", { name: variant.name }));
+  });
+}
+function archiveVariant(variant: SpeciesVariant): Promise<void> {
+  if (variant.view !== "FULL") return Promise.resolve();
+  return runVariant(async () => {
+    const archived = await archiveMutation.mutateAsync([props.campaignId, props.speciesId, variant.id, variant.assetVersion]);
+    toast.show(t("species.variants.toast.archived", { name: variant.name }), {
+      action: { label: t("common.actions.undo"), run: () => restoreVariant(variant, archived.assetVersion) },
+    });
+  });
+}
 const physique = computed(() => {
   const profile = species.value?.physicalProfile;
   if (!profile) return [];
@@ -265,8 +330,26 @@ const variantVisibility = (variant: SpeciesVariant) => {
           >
             {{ group.name }}
           </h3>
-          <p class="meta">
-            {{ format.groupChoice(group) }}
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="meta">
+              {{ format.groupChoice(group) }}
+            </p>
+            <BaseButton
+              v-if="manages"
+              size="sm"
+              variant="ghost"
+              icon="aktion-hinzufuegen"
+              :to="variantEditTo!(null, group.code)"
+              :aria-label="t('species.variants.addTo', { group: group.name })"
+            >
+              {{ t("species.variants.add") }}
+            </BaseButton>
+          </div>
+          <p
+            v-if="!group.variants.length"
+            class="text-ink-2"
+          >
+            {{ t("species.variants.emptyGroup") }}
           </p>
           <article
             v-for="variant in group.variants"
@@ -289,6 +372,24 @@ const variantVisibility = (variant: SpeciesVariant) => {
                   class="text-[0.8125rem] text-ink-2"
                 />
               </template>
+              <div
+                v-if="manages"
+                class="ml-auto flex gap-1"
+              >
+                <IconButton
+                  icon="aktion-bearbeiten"
+                  size="sm"
+                  :label="t('species.variants.edit', { name: variant.name })"
+                  :to="variantEditTo!(variant.id)"
+                />
+                <IconButton
+                  icon="orig-truhe"
+                  size="sm"
+                  :label="t('species.variants.archive', { name: variant.name })"
+                  :disabled="variantBusy"
+                  @click="archiveVariant(variant)"
+                />
+              </div>
             </div>
             <p
               v-if="variant.summary"
@@ -336,6 +437,42 @@ const variantVisibility = (variant: SpeciesVariant) => {
               </li>
             </ul>
           </article>
+        </section>
+
+        <InfoNote
+          v-if="variantFailure"
+          tone="danger"
+          announce
+        >
+          {{ variantFailure }}
+        </InfoNote>
+        <section
+          v-if="archivedVariants.length"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-archived`"
+        >
+          <h3
+            :id="`${sectionId}-archived`"
+            class="dialog-heading"
+          >
+            {{ t("species.variants.archived") }}
+          </h3>
+          <ul class="grid gap-1">
+            <li
+              v-for="variant in archivedVariants"
+              :key="variant.id"
+              class="flex items-center justify-between gap-2"
+            >
+              <span class="text-ink-2">{{ variant.name }}</span>
+              <IconButton
+                icon="ui-refresh"
+                size="sm"
+                :label="t('species.variants.restore', { name: variant.name })"
+                :disabled="variantBusy"
+                @click="restoreVariant(variant, variant.assetVersion)"
+              />
+            </li>
+          </ul>
         </section>
 
         <section

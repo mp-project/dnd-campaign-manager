@@ -140,7 +140,7 @@ async function registerSpeciesModule(app: FastifyInstance, container: AppContain
     name: "species-features",
     visibleIds: (input) => service.releasedFeatureIds(input),
   });
-  // Custom species and variants reach players through a release, not through content shares.
+  // Custom species reach players through a release, not through content shares; variants with it.
   assetsService.registerContentType({
     assetType: "SPECIES",
     kind: "RULE",
@@ -152,6 +152,8 @@ async function registerSpeciesModule(app: FastifyInstance, container: AppContain
   assetsService.registerContentType({
     assetType: "SPECIES_VARIANT",
     kind: "RULE",
+    // Released with the species; a variant's own release off keeps it to the game master.
+    releasedWith: (campaignId) => service.releasedVariantIds(campaignId),
     editRoutes: (input, db) => service.findVariantEditRoutes(input, db),
     revertibleActions: SPECIES_ASSET_ACTIONS,
     references: (asset, db) => service.listContentReferences(asset, db),

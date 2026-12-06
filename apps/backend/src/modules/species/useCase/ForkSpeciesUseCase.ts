@@ -16,8 +16,8 @@ type ForkInput = { campaignId: string; speciesId: string; command: ForkSpeciesDt
  * Copies a species of the catalog (global or the campaign's own) into a new custom species of the
  * campaign, together with every variant of it the campaign may use that is not archived. The
  * source must be readable in the catalog; species and variants keep their pictures (the same
- * files, see `MediaService.copyAssignments`). Copied variants keep their status and code, are not
- * released and take the rulesets of the copy.
+ * files, see `MediaService.copyAssignments`). The copy is not released; copied variants keep
+ * their status, code and whether they go to the players with it, and take the rulesets of the copy.
  */
 export class ForkSpeciesUseCase extends ContentMutation<SpeciesContent, ForkInput, ResponseSpeciesFullDto> {
   protected readonly action = SPECIES_ACTIONS.fork;
@@ -67,7 +67,8 @@ export class ForkSpeciesUseCase extends ContentMutation<SpeciesContent, ForkInpu
         description: variant.description,
         displayOrder: variant.displayOrder,
         status: asset.status === "DRAFT" ? "DRAFT" : "ACTIVE",
-        releasedToPlayers: false,
+        // The copy itself is unreleased; its variants keep whether they go with it.
+        ...(asset.scope === "CAMPAIGN" ? { releasedToPlayers: asset.releasedToPlayers } : {}),
         ...(asset.sourceReference
           ? { sourceReference: asset.sourceReference as CreateSpeciesVariantDto["sourceReference"] }
           : {}),

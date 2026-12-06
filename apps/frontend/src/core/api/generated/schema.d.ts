@@ -38789,7 +38789,6 @@ export interface operations {
                      * @enum {string}
                      */
                     status?: "DRAFT" | "ACTIVE";
-                    /** @default false */
                     releasedToPlayers?: boolean;
                     sourceReference?: {
                         [key: string]: unknown;
@@ -41980,7 +41979,6 @@ export interface operations {
                      * @enum {string}
                      */
                     status?: "DRAFT" | "ACTIVE";
-                    /** @default false */
                     releasedToPlayers?: boolean;
                     sourceReference?: {
                         [key: string]: unknown;

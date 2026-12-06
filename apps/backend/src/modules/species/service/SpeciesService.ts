@@ -250,6 +250,11 @@ export class SpeciesService {
     return this.assets.referenceVisibility(access, ids, db);
   }
 
+  /** Custom variants released with their species, as a select of `id` (`releasedWith` of variants). */
+  releasedVariantIds(campaignId: string): SQL {
+    return this.repository.releasedVariantIdsQuery(campaignId);
+  }
+
   /**
    * Custom features a released species or variant grants or targets. Players of the campaign may
    * see them through it; global features are visible anyway. Read without parsing the

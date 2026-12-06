@@ -9,6 +9,7 @@ import FormField from "@/components/base/FormField.vue";
 import IconButton from "@/components/base/IconButton.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
+import InfoNote from "@/components/page/InfoNote.vue";
 
 import { blankGroup, type SpeciesErrors, type SpeciesForm } from "../speciesEditing";
 import { useSpeciesI18n } from "../i18n";
@@ -19,6 +20,8 @@ const props = defineProps<{
   partErrors: Record<string, string>;
   /** Variant counts by group code, of the stored species. */
   usage: Record<string, number>;
+  /** The species is stored: a group without variants is then pointed out (nothing to choose yet). */
+  stored?: boolean;
 }>();
 
 const { t } = useSpeciesI18n();
@@ -118,6 +121,12 @@ const error = (path: string) => props.partErrors[path] ?? "";
           />
         </FormField>
       </div>
+      <InfoNote
+        v-if="stored && !usage[row.key]"
+        tone="warn"
+      >
+        {{ t("species.editor.groupEmpty") }}
+      </InfoNote>
     </fieldset>
     <div>
       <BaseButton

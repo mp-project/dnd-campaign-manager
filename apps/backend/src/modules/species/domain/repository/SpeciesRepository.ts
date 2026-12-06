@@ -225,6 +225,27 @@ export class SpeciesRepository {
     `;
   }
 
+  /**
+   * Custom variants of the campaign that count as released (`releasedWith`), as a select of `id`:
+   * active ones of an active released species, unless kept to the game master (the variant's own
+   * release off, "Nur SL"). Releasing the species releases its variants with it.
+   */
+  releasedVariantIdsQuery(campaignId: string): SQL {
+    const speciesAsset = alias(assets, "species_asset");
+    return sql`
+      select ${assets.id} as id
+      from ${speciesVariants}
+      join ${assets} on ${assets.id} = ${speciesVariants.assetId}
+      join ${species} on ${species.id} = ${speciesVariants.speciesId} and ${species.deletedAt} is null
+      join ${assets} as ${sql.identifier("species_asset")} on ${speciesAsset.id} = ${species.assetId}
+      where ${speciesVariants.deletedAt} is null
+        and ${speciesVariants.campaignId} = ${campaignId}
+        and ${assets.deletedAt} is null and ${assets.status} = 'ACTIVE' and ${assets.releasedToPlayers} = true
+        and ${speciesAsset.deletedAt} is null and ${speciesAsset.status} = 'ACTIVE'
+        and ${speciesAsset.releasedToPlayers} = true
+    `;
+  }
+
   private selectWithAsset(db: AppDatabase) {
     return db
       .select({ species, asset: assets })

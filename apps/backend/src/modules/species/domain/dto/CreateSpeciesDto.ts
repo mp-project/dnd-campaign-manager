@@ -66,6 +66,11 @@ export const CreateSpeciesVariantSchema = SpeciesVariantBaseSchema.pick({
     displayOrder: SpeciesVariantBaseSchema.shape.displayOrder.default(0),
     rulesetPolicy: SpeciesVariantBaseSchema.shape.rulesetPolicy.optional(),
     featureGrants: SpeciesVariantBaseSchema.shape.featureGrants.default([]),
+    /**
+     * Custom variants go to the players with their species unless kept to the game master
+     * (false); without it they go along. Global variants have no release.
+     */
+    releasedToPlayers: SpeciesVariantBaseSchema.shape.releasedToPlayers.optional(),
   })
   .superRefine((value, ctx) => {
     // Targets may be granted by the species; the service checks them against it.

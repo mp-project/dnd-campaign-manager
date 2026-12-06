@@ -708,17 +708,19 @@ describe("species", () => {
       // Active global variants come along; drafts of global content and archived ones do not.
       const variants = await expectStatus<{ data: VariantBody[] }>(await inject(GM, "GET", variantsUrl(fork)), 200);
       expect(variants.data.map((variant) => [variant.code, variant.campaignId])).toEqual([["drow", ID.campaign]]);
-      expect(variants.data[0]).toMatchObject({ name: "Drow", status: "ACTIVE", releasedToPlayers: false });
+      // Copied variants go with the (unreleased) copy, as new custom variants do.
+      expect(variants.data[0]).toMatchObject({ name: "Drow", status: "ACTIVE", releasedToPlayers: true });
       expect(variants.data[0]?.descriptionHtml).toEqual(drow.descriptionHtml);
 
       // Copies of the campaign's own species take the next free code, own drafts included.
-      await createVariantOk(fork, { name: "Sea", code: "sea", status: "DRAFT" });
+      await createVariantOk(fork, { name: "Sea", code: "sea", status: "DRAFT", releasedToPlayers: false });
       const again = await expectStatus<SpeciesBody>(await inject(GM, "POST", `${catalogUrl()}/${fork.id}/fork`, {}), 201);
       expect(again).toMatchObject({ name: "Elf (house)", code: "elf-2" });
       const copied = await expectStatus<{ data: VariantBody[] }>(await inject(GM, "GET", variantsUrl(again)), 200);
-      expect(copied.data.map((variant) => [variant.code, variant.status])).toEqual([
-        ["drow", "ACTIVE"],
-        ["sea", "DRAFT"],
+      // Own variants keep whether they go with the species or stay with the game master.
+      expect(copied.data.map((variant) => [variant.code, variant.status, variant.releasedToPlayers])).toEqual([
+        ["drow", "ACTIVE", true],
+        ["sea", "DRAFT", false],
       ]);
 
       // A code given by hand that is taken says so.
@@ -887,15 +889,16 @@ describe("species", () => {
       expect((await inject(PLAYER, "PATCH", itemUrl(own), { expectedVersion: 1, expectedAssetVersion: 1, name: "X" })).statusCode).toBe(403);
     });
 
-    it("see released variants only, and custom features through a released species", async () => {
+    it("see the variants going with a released species, and custom features through it", async () => {
       const darkvision = await createFeature();
       const item = await createOk({
         releasedToPlayers: true,
         featureGrants: [{ key: "darkvision", featureAssetId: darkvision.assetId }],
       });
-      const drow = await createVariantOk(item, { releasedToPlayers: true });
+      const drow = await createVariantOk(item);
 
-      await createVariantOk(item, { name: "High Elf" });
+      // Kept to the game master ("Nur SL").
+      await createVariantOk(item, { name: "High Elf", releasedToPlayers: false });
 
       const variants = await expectStatus<{ data: { code: string; view: string }[] }>(
         await inject(PLAYER, "GET", `${catalogUrl()}/${item.id}/variants`),
@@ -917,6 +920,32 @@ describe("species", () => {
         (await inject(PLAYER, "POST", `${catalogUrl()}/${item.id}/resolve`, { variantAssetIds: [drow.assetId] }))
           .statusCode,
       ).toBe(200);
+    });
+
+    it("get the variants with the release of their species, also in lookups", async () => {
+      const item = await createOk();
+      const drow = await createVariantOk(item);
+      const lookup = async () =>
+        expectStatus<{ items: { id: string }[]; unavailable: { id: string; reason: string }[] }>(
+          await inject(PLAYER, "POST", `/api/v1/campaigns/${ID.campaign}/assets/lookup`, { ids: [drow.assetId] }),
+          200,
+        );
+      const notReleased = [expect.objectContaining({ id: drow.assetId, reason: "NOT_RELEASED" })];
+
+      expect(drow).toMatchObject({ releasedToPlayers: true });
+      // The species is not released: neither is its variant, though it goes with it.
+      expect((await lookup()).unavailable).toEqual(notReleased);
+
+      const released = await expectStatus<{ version: number; assetVersion: number }>(
+        await update(itemUrl(item), item, { releasedToPlayers: true }),
+        200,
+      );
+
+      expect((await lookup()).items.map((asset) => asset.id)).toEqual([drow.assetId]);
+
+      await expectStatus(await update(itemUrl(item), released, { releasedToPlayers: false }), 200);
+
+      expect((await lookup()).unavailable).toEqual(notReleased);
     });
   });
 

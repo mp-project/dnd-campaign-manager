@@ -1,4 +1,4 @@
-import type { SQL } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import type { ZodType } from "zod";
 import type { ContentViewer } from "#core/content/viewer";
 import type { AppDatabase } from "#core/db/pool";
@@ -93,7 +93,17 @@ export type ContentEditRoutes = (
  * player view; `assertShareable` may refuse single assets.
  */
 type ContentKind =
-  | { kind: "RULE"; playerView?: ContentPlayerView }
+  | {
+      kind: "RULE";
+      playerView?: ContentPlayerView;
+      /**
+       * Content released together with another (species variants with their species): the type's
+       * custom assets of the campaign that count as released, as a select of `id`, instead of
+       * each asset's own release. The rule should still require the asset's own release, which
+       * then says "goes with it" (false: game master only).
+       */
+      releasedWith?(campaignId: string): SQL;
+    }
   | {
       kind: "STORY";
       playerView: ContentPlayerView;
@@ -199,6 +209,8 @@ export class ContentTypeRegistry {
   private readonly archiveGuards: AssetArchiveGuard[] = [];
   private readonly deactivateHooks: AssetDeactivateHook[] = [];
   private readonly releasableTypes = new Set<AssetType>();
+  /** Released types whose release follows other content (`releasedWith`). */
+  private readonly releasedWith = new Map<AssetType, (campaignId: string) => SQL>();
   /** Actions campaigns may undo in the history of an asset; read by the tracked asset. */
   readonly campaignRevertibleActions = new Set<string>(CAMPAIGN_REVERTIBLE_ASSET_ACTIONS);
 
@@ -211,6 +223,7 @@ export class ContentTypeRegistry {
     }
 
     if (type.kind === "RULE") {
+      if (type.releasedWith) this.releasedWith.set(type.assetType, type.releasedWith);
       this.enableRelease(type.assetType);
     }
 
@@ -345,12 +358,25 @@ export class ContentTypeRegistry {
     return this.types.get(assetType)?.searchFacets?.where(facet) ?? null;
   }
 
+  /**
+   * Released active custom rule content of the campaign, as a select of `id`: by each asset's
+   * own release, or by the rule of its type (`releasedWith`).
+   */
+  private releasedIds(campaignId: string): SQL {
+    const own = this.repository.releasedIdsQuery(campaignId, [...this.releasedWith.keys()]);
+    const parts = [own, ...[...this.releasedWith.values()].map((query) => query(campaignId))];
+    return sql.join(
+      parts.map((part) => sql`(${part})`),
+      sql` union `,
+    );
+  }
+
   /** Released active custom rule content is visible to every player of its campaign. */
   private enableRelease(assetType: AssetType): void {
     if (this.releasableTypes.size === 0) {
       this.registerVisibilityProvider({
         name: "released",
-        visibleIds: (input) => this.repository.releasedIdsQuery(input.campaignId),
+        visibleIds: (input) => this.releasedIds(input.campaignId),
       });
     }
 

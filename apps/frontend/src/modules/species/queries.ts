@@ -6,6 +6,7 @@ import { campaignKey } from "@/core/api/queryClient";
 import {
   getCatalogSpecies,
   getSpecies,
+  getSpeciesVariant,
   listCampaignSpecies,
   listCatalogSpeciesVariants,
   listSpeciesCatalog,
@@ -64,6 +65,15 @@ export function editableVariantsQuery(campaignId: string, speciesId: string) {
   return queryOptions({
     queryKey: campaignKey(campaignId, "species", "editable-variants", speciesId),
     queryFn: async () => (await listSpeciesVariants(campaignId, speciesId)).data,
+    ...cachePolicy("private"),
+  });
+}
+
+/** One variant of the campaign's own species in the full view, as the variant editor starts from it. */
+export function editableVariantQuery(campaignId: string, speciesId: string, variantId: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "species", "editable-variant", variantId),
+    queryFn: () => getSpeciesVariant(campaignId, speciesId, variantId),
     ...cachePolicy("private"),
   });
 }

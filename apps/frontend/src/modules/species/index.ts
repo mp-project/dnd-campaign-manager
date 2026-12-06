@@ -10,13 +10,15 @@ const list = () => import("./views/SpeciesView.vue");
 const detail = () => import("./views/SpeciesDetailView.vue");
 const byAsset = () => import("./views/SpeciesByAssetView.vue");
 const editor = () => import("./views/SpeciesEditorView.vue");
+const variantEditor = () => import("./views/VariantEditorView.vue");
 
 /**
  * Species of the campaign's catalog with their variants. Game master and editors:
  * `/k/<campaign>/kompendium/spezies` (release, copy, archive); players:
  * `/k/<campaign>/spiel/kompendium/spezies` (what they may read). A species opens in the dialog at
  * `…/:species`; `…/inhalt/:asset` opens a search hit. Own species are written in the editor drawer
- * (`…/neu`, `…/:species/bearbeiten`).
+ * (`…/neu`, `…/:species/bearbeiten`), their variants in their own drawer (`…/:species/varianten/neu`,
+ * `…/:species/varianten/:variant/bearbeiten`), opened from the species dialog.
  */
 export const speciesModule = defineFrontendModule({
   name: "species",
@@ -30,6 +32,8 @@ export const speciesModule = defineFrontendModule({
         children: [
           { path: "neu", name: "campaign-species-new", component: editor },
           { path: ":species/bearbeiten", name: "campaign-species-edit", component: editor },
+          { path: ":species/varianten/neu", name: "campaign-species-variant-new", component: variantEditor },
+          { path: ":species/varianten/:variant/bearbeiten", name: "campaign-species-variant-edit", component: variantEditor },
           { path: ":species", name: "campaign-species-species", component: detail },
         ],
       },

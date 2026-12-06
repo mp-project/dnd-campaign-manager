@@ -304,14 +304,23 @@ export class AssetsRepository {
     return new Set(rows.map((row) => row.id));
   }
 
-  /** Active custom assets released to the players of the campaign. */
-  /** Released active content of the campaign, as a select of `id` (see `listVisibility`). */
-  releasedIdsQuery(campaignId: string): SQL {
+  /**
+   * Active custom assets released to the players of the campaign by their own release, as a select
+   * of `id`; types whose release follows other content (`releasedWith`) are left to their rule.
+   */
+  releasedIdsQuery(campaignId: string, exceptTypes: readonly AssetType[] = []): SQL {
+    const except =
+      exceptTypes.length === 0
+        ? sql``
+        : sql` and ${assets.assetType} not in (${sql.join(
+            exceptTypes.map((type) => sql`${type}`),
+            sql`, `,
+          )})`;
     return sql`select ${assets.id} as id from ${assets}
       where ${assets.campaignId} = ${campaignId}
         and ${assets.releasedToPlayers} = true
         and ${assets.status} = 'ACTIVE'
-        and ${assets.deletedAt} is null`;
+        and ${assets.deletedAt} is null${except}`;
   }
 
   /**

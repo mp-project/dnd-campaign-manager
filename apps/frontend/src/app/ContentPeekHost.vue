@@ -6,10 +6,12 @@
 import { watch } from "vue";
 import { useRoute } from "vue-router";
 
-import { closeAllContentPeeks, closeContentPeek, contentPeeks } from "@/core/content/contentPeek";
+import { closeAllContentPeeks, closeContentPeek, contentPeeks, type PeekEntry } from "@/core/content/contentPeek";
 import { useAppI18n } from "@/core/i18n";
 import { useSearchContentKinds, kindOfHit } from "@/core/search/entries";
 import { useToast } from "@/core/ui/toast";
+
+import ContentPeekDialog from "./ContentPeekDialog.vue";
 
 const route = useRoute();
 const kinds = useSearchContentKinds();
@@ -21,7 +23,11 @@ watch(
   () => closeAllContentPeeks(),
 );
 
-const peekOf = (entry: (typeof contentPeeks)[number]) => kindOfHit(kinds, entry)?.peek;
+const viewOf = (entry: PeekEntry) => kindOfHit(kinds, entry)?.view;
+function missing(entry: PeekEntry): void {
+  toast.show(t("common.unavailable.UNAVAILABLE"), { tone: "danger" });
+  closeContentPeek(entry.key);
+}
 </script>
 
 <template>
@@ -29,14 +35,12 @@ const peekOf = (entry: (typeof contentPeeks)[number]) => kindOfHit(kinds, entry)
     v-for="entry in contentPeeks"
     :key="entry.key"
   >
-    <component
-      :is="peekOf(entry)"
-      v-if="peekOf(entry)"
-      :model-value="true"
-      :campaign-id="entry.campaignId"
-      :asset-id="entry.assetId"
-      :on-missing="() => toast.show(t('common.unavailable.UNAVAILABLE'), { tone: 'danger' })"
-      @update:model-value="(open: boolean) => !open && closeContentPeek(entry.key)"
+    <ContentPeekDialog
+      v-if="viewOf(entry)"
+      :entry="entry"
+      :view="viewOf(entry)!"
+      @close="closeContentPeek(entry.key)"
+      @missing="missing(entry)"
     />
   </template>
 </template>

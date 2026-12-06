@@ -1,6 +1,6 @@
 import { defineAsyncComponent } from "vue";
 
-import { definePeek } from "@/core/content/contentPeek";
+import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
 
 import { findCatalogFeatureOfAsset } from "./api";
@@ -19,11 +19,12 @@ export const featuresModule = defineFrontendModule({
       label: "features.nav.features",
       icon: "nav-regelwerk",
       routes: {},
-      peek: definePeek({
+      view: defineContentView({
         resource: "features",
         find: findCatalogFeatureOfAsset,
-        dialog: defineAsyncComponent(() => import("./components/FeatureDialog.vue")),
+        body: defineAsyncComponent(() => import("./components/FeatureContent.vue")),
         idProp: "featureId",
+        width: "600px",
       }),
     },
   ],

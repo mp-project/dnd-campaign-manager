@@ -40,7 +40,6 @@
     "RULE": "Rule"
   },
   "dialog": {
-    "title": "Feature",
     "description": "Description",
     "noDescription": "This feature has no description yet."
   },

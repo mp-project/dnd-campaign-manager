@@ -1,7 +1,7 @@
 import { defineAsyncComponent } from "vue";
 
 import { campaignKey } from "@/core/api/queryClient";
-import { definePeek } from "@/core/content/contentPeek";
+import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
 
 import { listSpeciesCatalog } from "./api";
@@ -100,10 +100,10 @@ export const speciesModule = defineFrontendModule({
       label: "species.nav.species",
       icon: "nav-spezies",
       routes: { campaign: "campaign-species-asset", player: "player-species-asset" },
-      peek: definePeek({
+      view: defineContentView({
         resource: "species",
         find: async (campaignId, assetId) => (await listSpeciesCatalog(campaignId, { assetId, limit: 1 })).data[0],
-        dialog: defineAsyncComponent(() => import("./components/SpeciesDialog.vue")),
+        body: defineAsyncComponent(() => import("./components/SpeciesContent.vue")),
         idProp: "speciesId",
       }),
     },
@@ -114,12 +114,13 @@ export const speciesModule = defineFrontendModule({
       label: "species.variants.kind",
       icon: "nav-spezies",
       routes: {},
-      peek: definePeek({
+      view: defineContentView({
         resource: "species",
         find: async (campaignId, assetId) =>
           (await listSpeciesCatalog(campaignId, { variantAssetId: assetId, limit: 1 })).data[0] ? { id: assetId } : null,
-        dialog: defineAsyncComponent(() => import("./components/VariantDialog.vue")),
+        body: defineAsyncComponent(() => import("./components/VariantContent.vue")),
         idProp: "variantAssetId",
+        width: "560px",
       }),
     },
   ],

@@ -1,7 +1,7 @@
 import { defineAsyncComponent } from "vue";
 
 import { campaignKey } from "@/core/api/queryClient";
-import { definePeek } from "@/core/content/contentPeek";
+import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
 
 import { listBackgroundCatalog } from "./api";
@@ -96,10 +96,10 @@ export const backgroundsModule = defineFrontendModule({
       label: "backgrounds.nav.backgrounds",
       icon: "nav-hintergruende",
       routes: { campaign: "campaign-backgrounds-asset", player: "player-backgrounds-asset" },
-      peek: definePeek({
+      view: defineContentView({
         resource: "backgrounds",
         find: async (campaignId, assetId) => (await listBackgroundCatalog(campaignId, { assetId, limit: 1 })).data[0],
-        dialog: defineAsyncComponent(() => import("./components/BackgroundDialog.vue")),
+        body: defineAsyncComponent(() => import("./components/BackgroundContent.vue")),
         idProp: "backgroundId",
       }),
     },

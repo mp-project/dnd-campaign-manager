@@ -1,24 +1,34 @@
 import { useQuery } from "@tanstack/vue-query";
-import { type Component, computed, defineComponent, h, type PropType, shallowReactive, watch } from "vue";
+import { type Component, computed, type MaybeRefOrGetter, shallowReactive, toValue } from "vue";
 
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { campaignKey } from "@/core/api/queryClient";
 
 /**
  * Referenced content opens over what is open (decision of 06.12.): a dialog on top of the dialog
- * or page, closing leads back. Every kind of content names its dialog for this as `peek` in its
- * `content` entry (`definePeek`); `ContentPeekHost` (in `App.vue`) shows the stack. Going to
- * another page closes them all.
+ * or page, closing leads back. Every kind of content names how it shows as `view` in its `content`
+ * entry (`defineContentView`); `ContentPeekHost` (in `App.vue`) shows the stack. Going to another
+ * page closes them all. Each peek remembers the chain of content it was opened from
+ * (`contentChain.ts`), so nothing in it links back to what is already open.
  */
-export type PeekEntry = { key: number; campaignId: string; assetId: string; assetType: string; facet?: string | null };
+export type PeekEntry = {
+  key: number;
+  campaignId: string;
+  assetId: string;
+  assetType: string;
+  facet?: string | null;
+  /** The open content it was opened from, ending with its own asset. */
+  chain: readonly string[];
+};
 
 const stack = shallowReactive<PeekEntry[]>([]);
 let next = 0;
 
 export const contentPeeks: readonly PeekEntry[] = stack;
 
-export function openContentPeek(entry: Omit<PeekEntry, "key">): void {
-  stack.push({ ...entry, key: next++ });
+export function openContentPeek(entry: Omit<PeekEntry, "key" | "chain"> & { chain?: readonly string[] }): void {
+  const from = (entry.chain ?? []).filter((id) => id !== entry.assetId);
+  stack.push({ ...entry, chain: [...from, entry.assetId], key: next++ });
 }
 
 export function closeContentPeek(key: number): void {
@@ -32,52 +42,41 @@ export function closeAllContentPeeks(): void {
 }
 
 /**
- * The peek of a kind: finds the content of an asset among what the campaign may use (the module's
- * catalog, keyed below `campaignKey(…, resource)` so realtime refreshes it) and shows the module's
- * dialog for it. Content that can't be found closes the peek again (`onMissing` says why).
+ * How a kind of content shows outside its own page: the module's body of its dialog (`body`, the
+ * same building block the list's dialog wraps), found by asset among what the campaign may use
+ * (`find`, the module's catalog keyed below `campaignKey(…, resource)` so realtime refreshes it).
+ * Peeks show it in a dialog, pinned windows in theirs.
  */
-export function definePeek(options: {
+export type ContentView = {
   resource: string;
   find: (campaignId: string, assetId: string) => Promise<{ id: string } | null | undefined>;
-  dialog: Component;
-  /** The dialog's prop naming the content (`spellId`, `itemId` …). */
+  body: Component;
+  /** The body's prop naming the content (`spellId`, `itemId` …). */
   idProp: string;
-}): Component {
-  return defineComponent({
-    name: "ContentPeek",
-    props: {
-      campaignId: { type: String, required: true },
-      assetId: { type: String, required: true },
-      modelValue: { type: Boolean, required: true },
-      onMissing: { type: Function as PropType<() => void>, default: undefined },
-    },
-    emits: ["update:modelValue"],
-    setup(props, { emit }) {
-      const found = useQuery(
-        computed(() => ({
-          queryKey: campaignKey(props.campaignId, options.resource, "of-asset", props.assetId),
-          queryFn: async () => (await options.find(props.campaignId, props.assetId)) ?? null,
-          ...cachePolicy("content"),
-        })),
-      );
-      watch(
-        () => found.data.value === null || found.isError.value,
-        (missing) => {
-          if (!missing) return;
-          props.onMissing?.();
-          emit("update:modelValue", false);
-        },
-        { immediate: true },
-      );
-      return () =>
-        found.data.value
-          ? h(options.dialog, {
-              campaignId: props.campaignId,
-              [options.idProp]: found.data.value.id,
-              modelValue: props.modelValue,
-              "onUpdate:modelValue": (value: boolean) => emit("update:modelValue", value),
-            })
-          : null;
-    },
-  });
+  /** Width of its peek (default 720px; short overviews are narrower). */
+  width?: string;
+};
+
+export function defineContentView(view: ContentView): ContentView {
+  return view;
+}
+
+/** The content of an asset as a view finds it: `data` null when the viewer can't use it (any more). */
+export function useContentOfAsset(
+  campaignId: MaybeRefOrGetter<string>,
+  assetId: MaybeRefOrGetter<string>,
+  view: MaybeRefOrGetter<ContentView>,
+) {
+  return useQuery(
+    computed(() => {
+      const kind = toValue(view);
+      const campaign = toValue(campaignId);
+      const asset = toValue(assetId);
+      return {
+        queryKey: campaignKey(campaign, kind.resource, "of-asset", asset),
+        queryFn: async () => (await kind.find(campaign, asset)) ?? null,
+        ...cachePolicy("content"),
+      };
+    }),
+  );
 }

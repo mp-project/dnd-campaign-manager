@@ -70,6 +70,7 @@ async function registerAssetsModule(
     container.transactionManager,
     repository,
     campaignsDependencies.access,
+    () => container.ports.campaignWrites,
   );
 
   history.register(service.trackedAsset);

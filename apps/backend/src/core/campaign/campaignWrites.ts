@@ -1,3 +1,4 @@
+import type { AppDatabase } from "#core/db/pool";
 import { ConflictError } from "#core/error/http/index";
 
 /**
@@ -18,10 +19,12 @@ export type CampaignWritesPort = {
   readOnlyOf(campaignId: string): Promise<CampaignReadOnly | null>;
   /**
    * For an archived campaign: 409 (`campaignLimit`) unless its owner's plan has a place for it
-   * again. The history asks it before undoing or restoring the campaign row itself, which may
-   * bring the campaign back.
+   * again, and the same check to run again inside the transaction that brings it back (under the
+   * owner's lock, like creating and restoring), so two of them can't take one place. Null for a
+   * campaign that isn't archived. The history asks it before undoing or restoring the campaign
+   * row itself.
    */
-  assertPlaceToRestore(campaignId: string): Promise<void>;
+  placeToRestore(campaignId: string): Promise<((tx: AppDatabase) => Promise<void>) | null>;
 };
 
 /** `config.whileReadOnly` of routes that check or calculate without storing anything. */

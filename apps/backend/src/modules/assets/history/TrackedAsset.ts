@@ -61,6 +61,7 @@ export function createTrackedAsset(deps: TrackedAssetDeps) {
     table: assets,
     baseSchema: AssetBaseSchema,
     campaignId: (row) => row.campaignId,
+    kind: (row) => row.assetType,
     groups: [["rulesetPolicy", "rulesetIds"]],
     access: {
       hiddenFrom: async (context, row, db) =>

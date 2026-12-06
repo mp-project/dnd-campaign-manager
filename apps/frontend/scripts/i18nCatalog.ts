@@ -188,13 +188,33 @@ export function checkCatalog(srcDir: string): CatalogReport {
     }
   }
 
+  // Edition wordings (`useEditionI18n`): `<namespace>.editions.<edition>.<rest>` stands in for
+  // `<namespace>.<rest>`, which must exist with the same placeholders; it counts as used with it.
+  const editionVariants = new Map<string, string>();
+  for (const key of reference) {
+    const match = /^([^.]+)\.editions\.([^.]+)\.(.+)$/.exec(key);
+    if (!match || match[1] === "glossary") continue;
+    const [, namespace, edition, rest] = match;
+    const base = `${namespace}.${rest}`;
+    editionVariants.set(key, base);
+    if (!(RULESET_EDITIONS as readonly string[]).includes(edition!)) {
+      errors.push(`${DEFAULT_LOCALE}: "${key}" names the unknown edition "${edition}"`);
+    } else if (!reference.has(base)) {
+      errors.push(`${DEFAULT_LOCALE}: "${key}" has no base message "${base}"`);
+    } else if (placeholders(messageAt(catalog, DEFAULT_LOCALE, key) ?? "") !== placeholders(messageAt(catalog, DEFAULT_LOCALE, base) ?? "")) {
+      errors.push(`${DEFAULT_LOCALE}: "${key}" must use the placeholders of "${base}"`);
+    }
+  }
+
   const { used, mentioned, dynamic } = scanSource(srcDir);
   for (const key of used) {
     if (!reference.has(key)) errors.push(`source uses "${key}", which ${DEFAULT_LOCALE} doesn't define`);
   }
   // The glossary is read by term name (`useGlossary`), never by a literal key.
   for (const key of reference) {
-    if (!used.has(key) && !mentioned.has(key) && !key.startsWith("glossary.") && !matchesDynamic(key, dynamic)) {
+    const counted = (candidate: string) => used.has(candidate) || mentioned.has(candidate) || matchesDynamic(candidate, dynamic);
+    const base = editionVariants.get(key);
+    if (!counted(key) && !(base && counted(base)) && !key.startsWith("glossary.")) {
       warnings.push(`unused "${key}"`);
     }
   }

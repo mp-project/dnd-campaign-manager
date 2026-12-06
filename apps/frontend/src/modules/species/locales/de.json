@@ -84,7 +84,6 @@
     "REPLACE": "ersetzt {name}"
   },
   "format": {
-    "feet": "{count} Fuß | {count} Fuß",
     "movement": "{mode} {distance}",
     "likeWalking": "wie Gehen",
     "adulthood": "erwachsen mit einem Jahr | erwachsen mit {count} Jahren",
@@ -152,13 +151,13 @@
     "sizesHint": "Die Größen, aus denen ein Charakter wählt.",
     "defaultSize": "Größe ohne Wahl",
     "defaultSizeHint": "Gilt, wenn bei der Charaktererstellung keine Größe gewählt wird.",
-    "walk": "Geschwindigkeit (Fuß)",
+    "walk": "Geschwindigkeit",
     "walkHint": "Die Grundgeschwindigkeit zu Fuß.",
     "movements": "Weitere Bewegungsarten",
     "noMovements": "Keine weiteren Bewegungsarten.",
     "movementMode": "Bewegungsart",
     "likeWalking": "Wie Geschwindigkeit zu Fuß",
-    "distance": "Fuß",
+    "distance": "Entfernung",
     "addMovement": "Bewegungsart hinzufügen",
     "removeMovement": "{mode} entfernen",
     "lifespanMode": "Lebensdauer",
@@ -223,6 +222,53 @@
       "rule": "Das passt nicht zu den Regeln.",
       "refused": "Die Spezies wurde nicht gespeichert: Bitte prüfe die markierten Abschnitte.",
       "codeTaken": "Eine Spezies mit diesem Namen gibt es in der Kampagne schon."
+    }
+  },
+  "editions": {
+    "2014": {
+      "nav": {
+        "species": "Völker"
+      },
+      "subtitle": "Völker des Regelwerks und eigene Völker der Kampagne, mit ihren Varianten",
+      "playerSubtitle": "Völker aus dem Regelwerk und die, die deine Spielleitung freigegeben hat.",
+      "search": {
+        "placeholder": "Völker durchsuchen …"
+      },
+      "archive": {
+        "title": "Volk archivieren",
+        "text": "{name} verschwindet aus dem Kompendium. Du kannst das Volk unter „Archiviert“ wiederherstellen. Solange es aktive Varianten hat, lässt es sich nicht archivieren."
+      },
+      "count": "Ein Volk | {count} Völker",
+      "shown": "{count} Volk angezeigt | {count} Völker angezeigt",
+      "caption": "Völker der Kampagne",
+      "empty": "Noch keine Völker. Das Regelwerk bringt keine mit.",
+      "emptyPlayer": "Noch keine Völker sichtbar.",
+      "emptyFilter": "Kein Volk passt zu Suche und Filtern.",
+      "dialog": {
+        "title": "Volk"
+      },
+      "create": "Volk erstellen",
+      "editor": {
+        "titleNew": "Volk erstellen",
+        "titleEdit": "Volk bearbeiten",
+        "save": "Volk speichern",
+        "sectionsNav": {
+          "pictureHint": "Titelbild des Volks",
+          "textHint": "Beschreibung des Volks"
+        },
+        "creatureTypeHint": "Fast alle spielbaren Völker sind humanoid.",
+        "releaseHint": "Alle Spieler der Kampagne sehen das Volk und können es wählen. Varianten werden einzeln freigegeben.",
+        "descriptionHint": "Herkunft und Wesen des Volks, in Worten.",
+        "featuresHint": "Merkmale, die jeder Charakter des Volks erhält. Ab einer Stufe für Merkmale, die später hinzukommen; Verbessern und Ersetzen nur für Merkmale dieses Volks. Merkmale, die von einer Klassenstufe abhängen, passen nie zu einem Volk.",
+        "pictureAfterSave": "Ein Bild lässt sich hinzufügen, sobald das Volk gespeichert ist.",
+        "linksAfterSave": "Verknüpfungen lassen sich hinzufügen, sobald das Volk gespeichert ist.",
+        "errors": {
+          "nameRequired": "Gib dem Volk einen Namen.",
+          "targetNotGranted": "Wähle ein Merkmal, das dieses Volk gewährt.",
+          "refused": "Das Volk wurde nicht gespeichert: Bitte prüfe die markierten Abschnitte.",
+          "codeTaken": "Ein Volk mit diesem Namen gibt es in der Kampagne schon."
+        }
+      }
     }
   }
 }

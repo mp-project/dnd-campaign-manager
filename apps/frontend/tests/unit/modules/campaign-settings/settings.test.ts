@@ -31,6 +31,7 @@ import { buildRoutes } from "@/app/router";
 import { campaignKey, meKey } from "@/core/api/queryClient";
 import { lastCampaignId, rememberCampaign, useCurrentCampaign } from "@/core/campaign/campaign";
 import ArchivedCampaignsCard from "@/modules/campaigns/components/ArchivedCampaignsCard.vue";
+import DistanceInput from "@/modules/campaign-settings/components/DistanceInput.vue";
 import GeneralTab from "@/modules/campaign-settings/views/GeneralTab.vue";
 import TableRulesTab from "@/modules/campaign-settings/views/TableRulesTab.vue";
 import TableRulesView from "@/modules/campaign-settings/views/TableRulesView.vue";
@@ -113,6 +114,34 @@ describe("campaign settings", () => {
     // Against the version the status left, and only the name.
     expect(patches()[1]).toEqual({ name: "Die Schatten von Elaria II", expectedVersion: 5 });
     expect(wrapper.text()).toContain("Die Kampagne ist gespeichert.");
+  });
+
+  it("saves the units at once, and distance fields then take metres while the form keeps feet", async () => {
+    const SETTINGS = { campaignId: CAMPAIGN_ID, version: 0, tableRules: RULES, playerRights: { shareNotes: true }, units: { distance: "FEET" } };
+    server.answers["GET /api/v1/ruleset"] = { status: 200, body: { data: [] } };
+    server.answers[`GET /api/v1/campaigns/${CAMPAIGN_ID}/settings`] = { status: 200, body: SETTINGS };
+    server.answers[`PATCH /api/v1/campaigns/${CAMPAIGN_ID}/settings/units`] = { status: 200, body: { ...SETTINGS, version: 1, units: { distance: "METRES" } } };
+    const { wrapper } = await open(GeneralTab, `/k/${SEGMENT}/einstellungen/allgemein`);
+
+    expect(wrapper.text()).toContain("Maßeinheiten");
+    [...document.body.querySelectorAll<HTMLElement>("[role=radio]")].find((entry) => entry.textContent?.trim() === "Meter")!.click();
+    await flushPromises();
+    expect(server.calls.filter((call) => call.method === "PATCH").map((call) => call.body)).toEqual([{ distance: "METRES", expectedVersion: 0 }]);
+    wrapper.unmount();
+
+    let feet = "30";
+    const Host = defineComponent({
+      setup: () => () => h(DistanceInput, { modelValue: feet, "onUpdate:modelValue": (value: string) => (feet = value) }),
+    });
+    server.answers[`GET /api/v1/campaigns/${CAMPAIGN_ID}/settings`] = { status: 200, body: { ...SETTINGS, units: { distance: "METRES" } } };
+    const field = await open(Host, `/k/${SEGMENT}/einstellungen/allgemein`);
+    const input = field.wrapper.find("input");
+    expect((input.element as HTMLInputElement).value).toBe("9");
+    expect(field.wrapper.text()).toContain("m");
+    await input.setValue("9,5");
+    expect(feet).toBe("32");
+    // What was typed stays while it means the same distance.
+    expect((input.element as HTMLInputElement).value).toBe("9,5");
   });
 
   it("archives the campaign after asking and leads to the dashboard", async () => {

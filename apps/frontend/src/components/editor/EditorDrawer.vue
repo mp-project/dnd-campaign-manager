@@ -15,7 +15,7 @@
  * the mobile shell hides its top bar and the bottom bar (`shell.editorOpen`), and with little height
  * (keyboard open) the head goes too, so there is room to write.
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from "vue";
 import { type RouteLocationRaw, useRouter } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -27,6 +27,7 @@ import UnsavedChangesDialog from "@/components/content/UnsavedChangesDialog.vue"
 import WingSeal from "@/components/layout/WingSeal.vue";
 import ParchmentFrame from "@/components/layout/ParchmentFrame.vue";
 import { useAppI18n } from "@/core/i18n";
+import { EDITOR_FIELD_FOCUS, takeRequestedFieldFocus } from "@/core/ui/editorFocus";
 import { useLeaveGuard } from "@/core/ui/leaveGuard";
 import { useOverlay } from "@/core/ui/overlayStack";
 import { useShellStore } from "@/core/ui/shell";
@@ -47,8 +48,13 @@ const props = withDefaults(
     busy?: boolean;
     /** Input that isn't saved yet: closing (any way, also browser back) asks first. */
     unsaved?: boolean;
+    /**
+     * Whether there is something to save: false while what the form edits is still loading (or
+     * failed, or the campaign is read-only), so a click can't send an empty form as a new entry.
+     */
+    ready?: boolean;
   }>(),
-  { status: undefined, icon: undefined, saveLabel: undefined, closeTo: undefined, quote: undefined, width: "780px" },
+  { status: undefined, icon: undefined, saveLabel: undefined, closeTo: undefined, quote: undefined, width: "780px", ready: true },
 );
 const emit = defineEmits<{ save: [] }>();
 defineSlots<{ default(props: { section: string | undefined }): unknown; "footer-extra"?(): unknown }>();
@@ -99,10 +105,33 @@ useOverlay({
   },
 });
 
+/** A field the navigation asked to focus (`focusFieldState`), until its `FormField` appears. */
+let requestedField = takeRequestedFieldFocus();
+let opened = false;
+let requestedInput: (() => HTMLElement | null) | null = null;
+
+function focusInput(input: () => HTMLElement | null): boolean {
+  const element = input();
+  if (!element) return false;
+  // While it slides in, the drawer is still outside the screen: focusing must not scroll the shell.
+  element.focus({ preventScroll: true });
+  if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) element.select();
+  requestedField = null;
+  return true;
+}
+
+provide(EDITOR_FIELD_FOCUS, (name, input) => {
+  if (name !== requestedField) return;
+  if (!opened) requestedInput = input;
+  else void nextTick(() => focusInput(input));
+});
+
 onMounted(async () => {
   shell.editorOpened();
   returnFocus = document.activeElement as HTMLElement | null;
   await nextTick();
+  opened = true;
+  if (requestedInput && focusInput(requestedInput)) return;
   // While it slides in, the drawer is still outside the screen: focusing it must not scroll the
   // shell sideways to bring it into view.
   dialog.value?.$el.focus({ preventScroll: true });
@@ -278,6 +307,7 @@ onBeforeUnmount(() => {
               :icon-size="22"
               class="min-w-0 flex-1 md:flex-none"
               :loading="busy"
+              :disabled="!ready"
               @click="emit('save')"
             >
               {{ saveLabel ?? t("common.actions.save") }}

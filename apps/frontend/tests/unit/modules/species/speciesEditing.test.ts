@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { blankForm, blankSpeciesGrant, changesOf, checkSpecies, type SpeciesForm } from "@/modules/species/speciesEditing";
+import { ApiError } from "@/core/api/errors";
+import { blankForm, blankSpeciesGrant, changesOf, checkSpecies, createBodyOf, refusalOf, type SpeciesForm } from "@/modules/species/speciesEditing";
 
 const FEATURE = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
@@ -59,5 +60,48 @@ describe("changesOf", () => {
     const changes = changesOf({ ...before, lifespanMode: "RULESET_DEFAULT" }, before);
     expect(changes.lifespanMode).toBe("RULESET_DEFAULT");
     expect(changes.ageProfile).toBeNull();
+  });
+});
+
+describe("createBodyOf", () => {
+  it("sends what the form stands for without empty values", () => {
+    const body = createBodyOf({ ...valid(), summary: "  ", sizes: ["MEDIUM"], walk: "30", movements: [{ mode: "FLY", likeWalking: true, distance: "" }] });
+    expect(body).toMatchObject({
+      name: "Tiefling",
+      sizeOptions: [{ size: "MEDIUM", isDefault: true, displayOrder: 0 }],
+      movementModes: [
+        { mode: "WALK", distanceFeet: 30, isBase: true },
+        { mode: "FLY", distanceFeet: null, isBase: false },
+      ],
+    });
+    expect(body).not.toHaveProperty("summary");
+    expect(body).not.toHaveProperty("ageProfile");
+    expect(body).not.toHaveProperty("description");
+  });
+});
+
+describe("refusalOf", () => {
+  const refused = (status: number, details: unknown) =>
+    new ApiError({ status, code: status === 400 ? "VALIDATION_ERROR" : "CONFLICT", message: "", details });
+
+  it("names a taken code", () => {
+    expect(refusalOf(refused(409, { reason: "codeTaken" }))).toEqual({ codeTaken: true });
+  });
+
+  it("points schema issues and feature rules at their fields and grant rows", () => {
+    expect(refusalOf(refused(400, [{ instancePath: "/featureGrants/1/minimumCharacterLevel" }, { instancePath: "/name" }]))).toEqual({
+      fields: ["featureGrants", "name"],
+      parts: ["featureGrants.1.level"],
+    });
+    expect(refusalOf(refused(409, { issues: [{ path: ["featureGrants", 0, "featureAssetId"] }] }))).toEqual({
+      fields: ["featureGrants"],
+      parts: ["featureGrants.0.featureAssetId"],
+    });
+  });
+
+  it("leaves other failures to the general error text", () => {
+    expect(refusalOf(refused(409, { reason: "other" }))).toBeNull();
+    expect(refusalOf(new Error("boom"))).toBeNull();
+    expect(refusalOf(refused(500, null))).toBeNull();
   });
 });

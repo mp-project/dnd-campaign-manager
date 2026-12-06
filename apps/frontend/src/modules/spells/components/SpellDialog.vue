@@ -26,6 +26,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
+import { useDistance } from "@/modules/campaign-settings/distance";
 
 import { useSpellFormat } from "../format";
 import { SPELL_SCHOOL_ICON } from "../model";
@@ -70,10 +71,11 @@ const tiles = computed<Row[]>(() => {
   ];
 });
 
+const distance = useDistance();
 const area = (target: NonNullable<typeof spell.value>["targets"][number]) => {
   const shape = target.area;
   if (!shape) return "";
-  const size = t(`spells.areaUnits.${shape.unit}`, shape.size, { count: number(shape.size) });
+  const size = shape.unit === "FEET" ? distance.format(shape.size) : t(`spells.areaUnits.${shape.unit}`, shape.size, { count: number(shape.size) });
   return t(`spells.areaShapes.${shape.shape}`, { size });
 };
 

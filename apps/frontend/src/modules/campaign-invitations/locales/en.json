@@ -77,13 +77,15 @@
     "signInToAnswer": "To accept or decline, sign in with the account that got the invitation, or create one with this email address.",
     "closedExpired": "This invitation has expired. Ask the game master for a new one.",
     "closedChanged": "This invitation was answered or taken back already.",
-    "notFound": "This invitation doesn't exist. Open the link from the email again or look for your invitations on the dashboard."
+    "notFound": "This invitation doesn't exist. Open the link from the email again or look for your invitations on the dashboard.",
+    "closedReadOnly": "The campaign of this invitation is archived or on hold; the invitation is no longer valid. Ask the game master for a new one once the campaign is running again."
   },
   "errors": {
     "notFound": "This invitation no longer exists, or it is meant for another email address than your account's.",
     "expired": "This invitation has expired. Ask the game master for a new one.",
     "changed": "This invitation has just been answered or taken back.",
-    "unverified": "Confirm your account's email address first, then you can accept the invitation."
+    "unverified": "Confirm your account's email address first, then you can accept the invitation.",
+    "campaignReadOnly": "The campaign is archived or on hold; this invitation is no longer valid."
   },
   "letter": {
     "eyebrow": "Open invitation",

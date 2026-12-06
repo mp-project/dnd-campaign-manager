@@ -2,6 +2,7 @@ import type { IconName } from "@/components/base/iconNames";
 import type { BadgeTone } from "@/components/base/types";
 
 import type { ItemCategory, ItemRarity } from "./api";
+import type { MessageKey } from "@/core/i18n/keys";
 
 /** Icon and tone per category; labels are `items.categories.<CODE>`. */
 export const ITEM_CATEGORY_LOOK: Record<ItemCategory, { icon: IconName; tone: BadgeTone }> = {
@@ -53,10 +54,10 @@ export const DEXTERITY_MODES = ["FULL", "CAPPED", "NONE"] as const;
 export const TOOL_CATEGORIES = ["ARTISANS_TOOLS", "GAMING_SET", "MUSICAL_INSTRUMENT", "OTHER"] as const;
 export const CAPACITY_UNITS = ["CUBIC_FEET", "GALLONS", "PINTS", "PIECES"] as const;
 export const MAGIC_ITEM_TYPES = ["ARMOR", "POTION", "RING", "ROD", "SCROLL", "STAFF", "WAND", "WEAPON", "WONDROUS_ITEM"] as const;
-export const ATTUNEMENT_MODES = ["NONE", "OPTIONAL", "REQUIRED"] as const;
-/** Tone of the attunement in lists: required stands out, none stays quiet. */
-export const ITEM_ATTUNEMENT_TONE: Record<(typeof ATTUNEMENT_MODES)[number], BadgeTone> = {
-  NONE: "neutral",
-  OPTIONAL: "outline",
-  REQUIRED: "green",
-};
+/**
+ * Attunement is a yes/no (decision of 06.12.): an item requires it (`REQUIRED`) or not (`NONE`).
+ * Lists, dialog, filter and editor name it only where it is required, all with the one text
+ * `ATTUNEMENT_LABEL`, so its wording changes in one place.
+ */
+export const ATTUNEMENT_REQUIRED = "REQUIRED" as const;
+export const ATTUNEMENT_LABEL = "items.attunement.required" as const satisfies MessageKey;

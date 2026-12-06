@@ -22,12 +22,12 @@ import VersionConflictNote from "@/components/page/VersionConflictNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
-import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
 import FeatureGrantRow from "@/modules/features/components/FeatureGrantRow.vue";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
+import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 import type { FullSpecies } from "../api";
 import SpeciesAgeSection from "../components/SpeciesAgeSection.vue";
@@ -37,12 +37,13 @@ import SpeciesValuesSection from "../components/SpeciesValuesSection.vue";
 import VariantGroupsSection from "../components/VariantGroupsSection.vue";
 import { editableSpeciesQuery, editableVariantsQuery } from "../queries";
 import { blankSpeciesGrant, FIELD_SECTIONS, type SpeciesErrorField, type SpeciesSection, useSpeciesEditing } from "../speciesEditing";
+import { useSpeciesI18n } from "../i18n";
 
-const { t } = useAppI18n();
+const { t } = useSpeciesI18n();
 const toast = useToast();
 const route = useRoute();
 const router = useRouter();
-const { campaignId, segment } = useCurrentCampaign();
+const { campaign, campaignId, segment } = useCurrentCampaign();
 
 const speciesId = computed(() => (typeof route.params.species === "string" ? (parseRefSegment(route.params.species)?.id ?? null) : null));
 const loaded = useCampaignQuery(
@@ -116,11 +117,13 @@ async function save(): Promise<void> {
     :close-to="list"
     :busy="editing.busy.value"
     :unsaved="editing.unsaved.value"
+    :ready="!campaign?.readOnly && (!speciesId || !!species && (!variantsQuery.isPending.value && !variantsQuery.isError.value))"
     @save="save"
   >
     <template #default="{ section: current }">
+      <!-- The variants bind groups and grant keys: the form waits for them, so nothing in use can be removed. -->
       <SkeletonSwitch
-        v-if="speciesId && loaded.isPending.value"
+        v-if="speciesId && (loaded.isPending.value || variantsQuery.isPending.value)"
         loading
       >
         <template #skeleton>
@@ -132,11 +135,12 @@ async function save(): Promise<void> {
         </template>
       </SkeletonSwitch>
       <InfoNote
-        v-else-if="speciesId && (loaded.isError.value || !species)"
+        v-else-if="speciesId && (loaded.isError.value || !species || variantsQuery.isError.value)"
         tone="danger"
       >
-        {{ t(errorMessageKey(loaded.error.value)) }}
+        {{ t(errorMessageKey(loaded.error.value ?? variantsQuery.error.value)) }}
       </InfoNote>
+      <CampaignReadOnlyNote v-else-if="campaign?.readOnly" />
       <template v-else-if="campaignId">
         <VersionConflictNote
           v-if="editing.conflict.value"

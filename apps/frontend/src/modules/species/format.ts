@@ -1,8 +1,9 @@
-import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
+import { useDistance } from "@/modules/campaign-settings/distance";
 
 import type { SpeciesDetail } from "./api";
+import { useSpeciesI18n } from "./i18n";
 
 export const SPECIES_SIZES = ["TINY", "SMALL", "MEDIUM", "LARGE"] as const;
 export const CREATURE_TYPES = [
@@ -36,7 +37,7 @@ export function speciesAssets(species: { featureGrants: readonly Grant[] }, vari
 
 /** Texts of a species' values shared by list and dialog (and later the character sheet). */
 export function useSpeciesFormat() {
-  const { t } = useAppI18n();
+  const { t } = useSpeciesI18n();
   const { number, list } = useFormat();
   const rules = useRuleLabels();
 
@@ -44,13 +45,14 @@ export function useSpeciesFormat() {
   const size = (value: string) => ((SPECIES_SIZES as readonly string[]).includes(value) ? t(`species.sizes.${value as SizeOption["size"]}`) : value);
   const creatureType = (value: string) =>
     (CREATURE_TYPES as readonly string[]).includes(value) ? t(`species.creatureTypes.${value as SpeciesDetail["creatureType"]}`) : value;
-  const feet = (distance: number) => t("species.format.feet", distance, { count: number(distance) });
+  const distance = useDistance();
+  const feet = (value: number) => distance.format(value);
   const ordered = <T extends { displayOrder: number }>(items: readonly T[]) => [...items].sort((a, b) => a.displayOrder - b.displayOrder);
 
   return {
     size,
     creatureType,
-    /** A distance in feet as the rules give it (`30 Fuß`). */
+    /** A distance stored in feet, in the campaign's unit (`30 Fuß`, `9 m`). */
     feet,
     /** The sizes to choose from (`Mittelgroß oder Klein`), the default one first. */
     sizes: (options: readonly Pick<SizeOption, "size" | "isDefault" | "displayOrder">[]) => {

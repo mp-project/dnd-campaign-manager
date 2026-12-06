@@ -21,10 +21,10 @@ export class PublishSpellChangesHandler extends AbstractEventHandler<HistoryChan
   }
 
   async handle(event: HistoryChangedEvent): Promise<void> {
-    const { campaignId, entityType, action } = event.payload;
+    const { campaignId, entityType, kind } = event.payload;
 
-    // The asset of a spell or list changes in their actions (`spell.*`, `spellList.*`).
-    if (!campaignId || (entityType === ASSET_ENTITY_TYPE && !action.startsWith("spell"))) return;
+    // Its asset rows, whichever action changed them (also undo, generic routes).
+    if (!campaignId || (entityType === ASSET_ENTITY_TYPE && kind !== "SPELL" && kind !== "SPELL_LIST")) return;
 
     this.realtime.invalidate({ kind: "campaignMembers", campaignId }, { resource: "spells", campaignId });
   }

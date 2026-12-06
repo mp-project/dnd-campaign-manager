@@ -24,6 +24,7 @@ import {
   MOVEMENT_MODES,
   SENSES,
 } from "@/core/rules/vocabulary";
+import DistanceInput from "@/modules/campaign-settings/components/DistanceInput.vue";
 
 import type { ItemForm } from "../itemEditing";
 import {
@@ -283,11 +284,9 @@ const damageGrant = (row: EffectRow) => ["RESISTANCE", "IMMUNITY", "VULNERABILIT
               required
               :error="error(index, 'senseRange')"
             >
-              <TextInput
+              <DistanceInput
                 :id="f.id"
                 v-model="row.senseRange"
-                inputmode="numeric"
-                :suffix="t('items.editor.rangeUnit')"
                 :invalid="f.invalid"
                 :aria-describedby="f.describedby"
               />
@@ -395,11 +394,9 @@ const damageGrant = (row: EffectRow) => ["RESISTANCE", "IMMUNITY", "VULNERABILIT
             required
             :error="error(index, 'amount')"
           >
-            <TextInput
+            <DistanceInput
               :id="f.id"
               v-model="row.amount"
-              inputmode="numeric"
-              :suffix="t('items.editor.rangeUnit')"
               :invalid="f.invalid"
               :aria-describedby="f.describedby"
             />

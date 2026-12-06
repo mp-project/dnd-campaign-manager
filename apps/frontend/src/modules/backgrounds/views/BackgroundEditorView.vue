@@ -27,9 +27,10 @@ import { featCategoriesQuery } from "@/modules/feats/queries";
 import FeatureGrantRow from "@/modules/features/components/FeatureGrantRow.vue";
 import { blankGrant } from "@/modules/features/grants";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
+import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 import type { FullBackground } from "../api";
-import { type BackgroundErrorField, type BackgroundSection, FIELD_SECTIONS, useBackgroundEditing } from "../backgroundEditing";
+import { type BackgroundErrorField, type BackgroundSection, FIELD_SECTIONS, remarksOf, useBackgroundEditing } from "../backgroundEditing";
 import BackgroundAbilitiesSection from "../components/BackgroundAbilitiesSection.vue";
 import BackgroundFields from "../components/BackgroundFields.vue";
 import EquipmentSection from "../components/EquipmentSection.vue";
@@ -90,6 +91,8 @@ const sections = computed(() =>
     description: t(`backgrounds.editor.sectionsNav.${id}Hint`),
   })),
 );
+/** Remarks on the content of the open section (`remarksOf`): they inform, saving goes on. */
+const sectionRemarks = computed(() => remarksOf(editing.form, edition.value).filter((remark) => remark.section === section.value));
 const list = computed(() => ({ name: "campaign-backgrounds", params: { campaign: segment.value ?? "" }, query: route.query }));
 
 async function save(): Promise<void> {
@@ -119,6 +122,7 @@ async function save(): Promise<void> {
     :close-to="list"
     :busy="editing.busy.value"
     :unsaved="editing.unsaved.value"
+    :ready="!campaign?.readOnly && (!backgroundId || !!background)"
     @save="save"
   >
     <template #default="{ section: current }">
@@ -140,6 +144,7 @@ async function save(): Promise<void> {
       >
         {{ t(errorMessageKey(loaded.error.value)) }}
       </InfoNote>
+      <CampaignReadOnlyNote v-else-if="campaign?.readOnly" />
       <template v-else-if="campaignId">
         <VersionConflictNote
           v-if="editing.conflict.value"
@@ -156,6 +161,23 @@ async function save(): Promise<void> {
           announce
         >
           {{ editing.failure.value }}
+        </InfoNote>
+        <InfoNote
+          v-if="sectionRemarks.length"
+          tone="warn"
+          class="mb-4"
+          data-testid="background-remarks"
+        >
+          {{ t("backgrounds.editor.remarks.title") }}
+          <ul class="mt-1 list-disc pl-5">
+            <li
+              v-for="remark in sectionRemarks"
+              :key="remark.key"
+            >
+              <!-- i18n-dynamic: backgrounds.editor.remarks.* -->
+              {{ t(`backgrounds.editor.remarks.${remark.key}` as never) }}
+            </li>
+          </ul>
         </InfoNote>
         <template v-if="current === 'picture'">
           <CoverPicker

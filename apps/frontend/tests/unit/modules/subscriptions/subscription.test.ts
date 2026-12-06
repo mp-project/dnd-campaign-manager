@@ -115,7 +115,8 @@ describe("own plan", () => {
     const change = wrapper.findAll("button").find((button) => button.text() === "Abo ändern");
     expect(change!.attributes("disabled")).toBeDefined();
     expect(wrapper.text()).toContain("Abos lassen sich bald hier wechseln.");
-    expect(wrapper.text()).toContain("jederzeit zum Ende des Monats kündbar");
+    // No billing terms are promised before paid plans exist.
+    expect(wrapper.text()).not.toContain("abgerechnet");
   });
 });
 

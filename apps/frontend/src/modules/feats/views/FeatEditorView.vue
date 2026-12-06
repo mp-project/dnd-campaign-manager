@@ -28,6 +28,7 @@ import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
 import FeatureGrantRow from "@/modules/features/components/FeatureGrantRow.vue";
 import { blankGrant } from "@/modules/features/grants";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
+import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 import type { FullFeat } from "../api";
 import FeatChoicesSection from "../components/FeatChoicesSection.vue";
@@ -41,7 +42,7 @@ const { t } = useAppI18n();
 const toast = useToast();
 const route = useRoute();
 const router = useRouter();
-const { campaignId, segment } = useCurrentCampaign();
+const { campaign, campaignId, segment } = useCurrentCampaign();
 
 const featId = computed(() => (typeof route.params.feat === "string" ? (parseRefSegment(route.params.feat)?.id ?? null) : null));
 const loaded = useCampaignQuery(
@@ -97,6 +98,7 @@ async function save(): Promise<void> {
     :close-to="list"
     :busy="editing.busy.value"
     :unsaved="editing.unsaved.value"
+    :ready="!campaign?.readOnly && (!featId || !!feat)"
     @save="save"
   >
     <template #default="{ section: current }">
@@ -118,6 +120,7 @@ async function save(): Promise<void> {
       >
         {{ t(errorMessageKey(loaded.error.value)) }}
       </InfoNote>
+      <CampaignReadOnlyNote v-else-if="campaign?.readOnly" />
       <template v-else-if="campaignId">
         <VersionConflictNote
           v-if="editing.conflict.value"

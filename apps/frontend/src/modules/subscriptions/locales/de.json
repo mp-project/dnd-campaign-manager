@@ -16,7 +16,6 @@
     "entitlement": "Was",
     "yours": "Dein Abo",
     "loadFailed": "Dein Abo konnte nicht geladen werden.",
-    "billing": "Bezahlte Abos werden monatlich abgerechnet und sind jederzeit zum Ende des Monats kündbar.",
     "writable": {
       "title": "Beschreibbare Kampagnen",
       "intro": "Dein Abo erlaubt eine aktive Kampagne, du hast {count}. Wähle, welche beschreibbar bleibt. Die übrigen sind schreibgeschützt, bis du eine archivierst oder ein größeres Abo hast. Gelöscht wird nichts. | Dein Abo erlaubt {limit} aktive Kampagnen, du hast {count}. Wähle, welche beschreibbar bleiben. Die übrigen sind schreibgeschützt, bis du eine archivierst oder ein größeres Abo hast. Gelöscht wird nichts.",
@@ -33,11 +32,11 @@
   },
   "entitlements": {
     "activeCampaigns": "Aktive Kampagnen",
-    "fileImage": "Bild je Datei",
-    "fileDocument": "PDF je Datei",
-    "fileAudio": "Audio je Datei",
-    "fileVideo": "Video je Datei",
-    "fileText": "Text je Datei",
+    "fileImage": "Größe je Bild",
+    "fileDocument": "Größe je PDF",
+    "fileAudio": "Größe je Audiodatei",
+    "fileVideo": "Größe je Video",
+    "fileText": "Größe je Textdatei",
     "campaignBytes": "Speicher je Kampagne",
     "accountBytes": "Speicher für alle deine Kampagnen",
     "openUploads": "Gleichzeitige Uploads"

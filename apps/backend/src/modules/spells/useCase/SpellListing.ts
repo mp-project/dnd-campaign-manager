@@ -78,13 +78,9 @@ export class SpellListing {
 
     const admin = isSysAdminRole(context.systemRole);
 
-    // Outside a campaign: the global lists everybody reads (administrators also drafts).
+    // Outside a campaign: the global lists the viewer reads there.
     return this.toResponse(page, admin, query.limit, async (lists) =>
-      new Set(
-        lists
-          .filter((list) => list.scope === "SYSTEM" && (list.status === "ACTIVE" || (admin && list.status === "DRAFT")))
-          .map((list) => list.id),
-      ),
+      new Set(lists.filter((list) => this.assetsService.readableGlobally(context, list)).map((list) => list.id)),
     );
   }
 

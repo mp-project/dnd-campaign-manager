@@ -211,9 +211,6 @@ const compareRows = computed(() =>
             </tbody>
           </table>
         </div>
-        <p class="mt-4 text-[0.875rem] text-ink-2">
-          {{ t("subscriptions.page.billing") }}
-        </p>
       </SectionCard>
     </div>
   </SkeletonSwitch>

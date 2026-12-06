@@ -17,10 +17,10 @@ export class PublishBackgroundChangesHandler extends AbstractEventHandler<Histor
   }
 
   async handle(event: HistoryChangedEvent): Promise<void> {
-    const { campaignId, entityType, action } = event.payload;
+    const { campaignId, entityType, kind } = event.payload;
 
-    // The asset of a background changes in the background's actions (`background.*`).
-    if (!campaignId || (entityType === ASSET_ENTITY_TYPE && !action.startsWith("background."))) return;
+    // Its asset rows, whichever action changed them (also undo, generic routes).
+    if (!campaignId || (entityType === ASSET_ENTITY_TYPE && kind !== "BACKGROUND")) return;
 
     this.realtime.invalidate({ kind: "campaignMembers", campaignId }, { resource: "backgrounds", campaignId });
   }

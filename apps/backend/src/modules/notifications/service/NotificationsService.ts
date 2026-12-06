@@ -82,6 +82,23 @@ export class NotificationsService {
     return rows;
   }
 
+  /**
+   * Takes back the letters of a kind about subjects that can't be answered any more (invitations
+   * of a campaign that became read-only), inside the action's transaction. Hand the result to
+   * `withdrawn` after the commit, so the recipients' open apps drop them.
+   */
+  withdrawLetters(tx: AppDatabase, kind: NotificationRow["kind"], subjectIds: readonly string[]): Promise<NotificationRow[]> {
+    return this.repository.deleteAbout(tx, kind, subjectIds);
+  }
+
+  /** Logs and announces letters `withdrawLetters` took back. */
+  withdrawn(rows: readonly NotificationRow[]): void {
+    for (const row of rows) {
+      this.record("deleted", row, "system");
+      this.changed(row.userId, row.id);
+    }
+  }
+
   /** Accounts whose letters about the campaign go with it, so their inbox can be told. */
   listRecipientsOfCampaign(tx: AppDatabase, campaignId: string): Promise<string[]> {
     return this.repository.listRecipientsOfCampaign(tx, campaignId);

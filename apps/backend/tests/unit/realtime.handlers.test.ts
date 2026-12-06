@@ -7,6 +7,7 @@ import { PublishCampaignChangesHandler } from "#src/modules/campaigns/events/Pub
 import type { ContentShareChangedEvent } from "#src/modules/content-shares/events/ContentShareChangedEvent";
 import { PublishShareChangesHandler } from "#src/modules/content-shares/events/PublishShareChangesHandler";
 import { PublishFeatChangesHandler } from "#src/modules/feats/events/PublishFeatChangesHandler";
+import { PublishItemChangesHandler } from "#src/modules/items/events/PublishItemChangesHandler";
 import { PublishSpellChangesHandler } from "#src/modules/spells/events/PublishSpellChangesHandler";
 
 const CAMPAIGN = "11111111-1111-4111-8111-111111111111";
@@ -40,6 +41,7 @@ function historyEvent(entityType: string, fields: string[], campaignId: string |
       campaignId,
       actorId: "admin",
       fields,
+      kind: null,
     },
   };
 }
@@ -102,16 +104,17 @@ describe("realtime handlers", () => {
   it("tell the campaign about changed spells and spell lists without naming them", async () => {
     const broker = recordingBroker();
     const handler = new PublishSpellChangesHandler(broker);
-    const assetOf = (action: string) => {
+    // An asset row of a content type, also changed by undoing in the history.
+    const assetOf = (kind: string) => {
       const event = historyEvent("asset", ["releasedToPlayers"], CAMPAIGN);
-      return { ...event, payload: { ...event.payload, action } };
+      return { ...event, payload: { ...event.payload, kind, action: "history.revert" } };
     };
 
     await handler.handle(historyEvent("spell", ["level"], CAMPAIGN));
     await handler.handle(historyEvent("spellList", ["spellIds"], CAMPAIGN));
-    await handler.handle(assetOf("spellList.update"));
+    await handler.handle(assetOf("SPELL_LIST"));
     // Other content's assets and global spells send nothing.
-    await handler.handle(assetOf("note.update"));
+    await handler.handle(assetOf("NOTE"));
     await handler.handle(historyEvent("spell", ["level"], null));
 
     expect(broker.invalidate).toHaveBeenCalledTimes(3);
@@ -124,15 +127,16 @@ describe("realtime handlers", () => {
   it("tell the campaign about changed feats without naming them", async () => {
     const broker = recordingBroker();
     const handler = new PublishFeatChangesHandler(broker);
-    const assetOf = (action: string) => {
+    // An asset row of a content type, also changed by undoing in the history.
+    const assetOf = (kind: string) => {
       const event = historyEvent("asset", ["releasedToPlayers"], CAMPAIGN);
-      return { ...event, payload: { ...event.payload, action } };
+      return { ...event, payload: { ...event.payload, kind, action: "history.revert" } };
     };
 
     await handler.handle(historyEvent("feat", ["category"], CAMPAIGN));
-    await handler.handle(assetOf("feat.update"));
+    await handler.handle(assetOf("FEAT"));
     // Other content's assets and global feats send nothing.
-    await handler.handle(assetOf("feature.update"));
+    await handler.handle(assetOf("FEATURE"));
     await handler.handle(historyEvent("feat", ["category"], null));
 
     expect(broker.invalidate).toHaveBeenCalledTimes(2);
@@ -145,15 +149,16 @@ describe("realtime handlers", () => {
   it("tell the campaign about changed backgrounds without naming them", async () => {
     const broker = recordingBroker();
     const handler = new PublishBackgroundChangesHandler(broker);
-    const assetOf = (action: string) => {
+    // An asset row of a content type, also changed by undoing in the history.
+    const assetOf = (kind: string) => {
       const event = historyEvent("asset", ["releasedToPlayers"], CAMPAIGN);
-      return { ...event, payload: { ...event.payload, action } };
+      return { ...event, payload: { ...event.payload, kind, action: "history.revert" } };
     };
 
     await handler.handle(historyEvent("background", ["abilityRule"], CAMPAIGN));
-    await handler.handle(assetOf("background.update"));
+    await handler.handle(assetOf("BACKGROUND"));
     // Other content's assets and global backgrounds send nothing.
-    await handler.handle(assetOf("feat.update"));
+    await handler.handle(assetOf("FEAT"));
     await handler.handle(historyEvent("background", ["abilityRule"], null));
 
     expect(broker.invalidate).toHaveBeenCalledTimes(2);
@@ -163,19 +168,41 @@ describe("realtime handlers", () => {
     );
   });
 
+  it("tell the campaign about changed items without naming them", async () => {
+    const broker = recordingBroker();
+    const handler = new PublishItemChangesHandler(broker);
+    const assetOf = (kind: string) => {
+      const event = historyEvent("asset", ["releasedToPlayers"], CAMPAIGN);
+      return { ...event, payload: { ...event.payload, kind, action: "history.revert" } };
+    };
+
+    await handler.handle(historyEvent("item", ["rarity"], CAMPAIGN));
+    await handler.handle(assetOf("ITEM"));
+    // Other content's assets and global items send nothing.
+    await handler.handle(assetOf("SPELL"));
+    await handler.handle(historyEvent("item", ["rarity"], null));
+
+    expect(broker.invalidate).toHaveBeenCalledTimes(2);
+    expect(broker.invalidate).toHaveBeenCalledWith(
+      { kind: "campaignMembers", campaignId: CAMPAIGN },
+      { resource: "items", campaignId: CAMPAIGN },
+    );
+  });
+
   it("tell the campaign about changed species and variants without naming them", async () => {
     const broker = recordingBroker();
     const handler = new PublishSpeciesChangesHandler(broker);
-    const assetOf = (action: string) => {
+    // An asset row of a content type, also changed by undoing in the history.
+    const assetOf = (kind: string) => {
       const event = historyEvent("asset", ["releasedToPlayers"], CAMPAIGN);
-      return { ...event, payload: { ...event.payload, action } };
+      return { ...event, payload: { ...event.payload, kind, action: "history.revert" } };
     };
 
     await handler.handle(historyEvent("species", ["sizeOptions"], CAMPAIGN));
     await handler.handle(historyEvent("speciesVariant", ["featureGrants"], CAMPAIGN));
-    await handler.handle(assetOf("species.variant.update"));
+    await handler.handle(assetOf("SPECIES_VARIANT"));
     // Other content's assets and global species send nothing.
-    await handler.handle(assetOf("feat.update"));
+    await handler.handle(assetOf("FEAT"));
     await handler.handle(historyEvent("species", ["sizeOptions"], null));
 
     expect(broker.invalidate).toHaveBeenCalledTimes(3);

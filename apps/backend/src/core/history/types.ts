@@ -137,6 +137,11 @@ export type TrackedEntity<T extends TrackedTable = TrackedTable> = {
   campaignId?(row: T["$inferSelect"]): string | null;
   root?(row: T["$inferSelect"]): { type: string; id: string } | null;
   /**
+   * A finer type of the row for listeners of its events (`HistoryEvent.kind`): the content type of
+   * an asset row, so a module hears about its own content whichever action changed it.
+   */
+  kind?(row: T["$inferSelect"]): string | null;
+  /**
    * Whether the row is part of the content of its root (a class row of its asset), so that a
    * change of it has the root's content checked again at the end of the action. False for rows that
    * only hang off the root, such as links and attached media. Defaults to true when there is a
@@ -249,6 +254,8 @@ export type HistoryEvent = {
   campaignId: string | null;
   actorId: string | null;
   fields: string[];
+  /** The row's finer type (`TrackedEntityDefinition.kind`), e.g. the content type of an asset; null without one. */
+  kind: string | null;
   /** What happened to the row: created, changed, (soft) deleted, or a change undone or a version restored. */
   change: HistoryChange;
 };

@@ -58,7 +58,7 @@
     },
     "all": {
       "label": "Alle Mitglieder",
-      "short": "Öffentlich",
+      "short": "Für Spieler sichtbar",
       "hint": "Für alle Kampagnenmitglieder sichtbar."
     }
   },

@@ -5,14 +5,14 @@ import FormField from "@/components/base/FormField.vue";
 import IconButton from "@/components/base/IconButton.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
-import { useAppI18n } from "@/core/i18n";
 
 import { blankSection, type SpeciesErrors, type SpeciesForm } from "../speciesEditing";
+import { useSpeciesI18n } from "../i18n";
 
 const form = defineModel<SpeciesForm>("form", { required: true });
 const props = defineProps<{ errors: SpeciesErrors; partErrors: Record<string, string> }>();
 
-const { t } = useAppI18n();
+const { t } = useSpeciesI18n();
 const error = (path: string) => props.partErrors[path] ?? "";
 </script>
 

@@ -84,7 +84,9 @@ const preview = useQuery(
 const invitation = computed(() => (preview.data.value?.state === "open" ? preview.data.value : null));
 const closedText = computed(() => {
   if (preview.data.value?.state === "closed") {
-    return preview.data.value.reason === "expired" ? t("campaign-invitations.accept.closedExpired") : t("campaign-invitations.accept.closedChanged");
+    const reason = preview.data.value.reason;
+    if (reason === "campaignReadOnly") return t("campaign-invitations.accept.closedReadOnly");
+    return reason === "expired" ? t("campaign-invitations.accept.closedExpired") : t("campaign-invitations.accept.closedChanged");
   }
   if (isApiError(preview.error.value) && preview.error.value.status === 404) return t("campaign-invitations.accept.notFound");
   return "";

@@ -10,7 +10,7 @@
 import { toRefSegment } from "@dnd/contracts";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -36,6 +36,8 @@ import { assetCoversQuery } from "@/modules/media/queries";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
+import { focusFieldState } from "@/core/ui/editorFocus";
+import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 import { archiveSpell, forkSpell, restoreSpell, setSpellReleased, type SpellCatalogFilter, type SpellListItem } from "../api";
 import SpellsTabs from "../components/SpellsTabs.vue";
@@ -47,6 +49,7 @@ const { t } = useAppI18n();
 const errorText = useErrorText();
 const toast = useToast();
 const route = useRoute();
+const router = useRouter();
 const queryClient = useQueryClient();
 const { can } = useCan();
 const format = useSpellFormat();
@@ -146,7 +149,7 @@ const viewRoute = (spell: SpellListItem) => ({
   params: { ...params.value, spell: toRefSegment(spell.id) },
   query: route.query,
 });
-const editRoute = (spell: SpellListItem) => ({
+const editRoute = (spell: { id: string }) => ({
   name: "campaign-spells-edit",
   params: { ...params.value, spell: toRefSegment(spell.id) },
   query: route.query,
@@ -241,6 +244,8 @@ function menu(spell: SpellListItem): DropdownItem[] {
               void run(async () => {
                 const copy = await forkMutation.mutateAsync([id, spell.id]);
                 toast.show(t("spells.toast.forked", { name: copy.name }));
+                // The copy is a draft to change: its editor opens with the name ready to type over.
+                await router.push({ ...editRoute(copy), state: focusFieldState() });
               }),
           },
         ]
@@ -267,6 +272,10 @@ const visibilityOf = (spell: FullSpell) => (spell.scope === "SYSTEM" || spell.re
 
   <SpellsTabs />
 
+  <CampaignReadOnlyNote
+    v-if="!player"
+    class="mb-4"
+  />
   <ListToolbar
     v-model:query="term"
     v-model:active="active"

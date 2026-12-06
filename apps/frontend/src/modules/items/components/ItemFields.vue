@@ -20,11 +20,13 @@ import InfoNote from "@/components/page/InfoNote.vue";
 import { useAppI18n } from "@/core/i18n";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
 import { ABILITIES, CURRENCIES, DAMAGE_TYPES, DIE_FACES } from "@/core/rules/vocabulary";
+import DistanceInput from "@/modules/campaign-settings/components/DistanceInput.vue";
 
 import { type ItemErrors, type ItemForm, magicalOf, rangedOf } from "../itemEditing";
 import {
   ARMOR_CATEGORIES,
-  ATTUNEMENT_MODES,
+  ATTUNEMENT_LABEL,
+  ATTUNEMENT_REQUIRED,
   CAPACITY_UNITS,
   COMBAT_TYPES,
   DEXTERITY_MODES,
@@ -50,6 +52,11 @@ const props = defineProps<{
 }>();
 
 const { t } = useAppI18n();
+/** The yes/no of attunement on the stored mode (`ATTUNEMENT_REQUIRED` or `NONE`). */
+const requiresAttunement = computed({
+  get: () => form.value.attunementMode === ATTUNEMENT_REQUIRED,
+  set: (value: boolean) => (form.value.attunementMode = value ? ATTUNEMENT_REQUIRED : "NONE"),
+});
 const rules = useRuleLabels();
 const headingId = useId();
 
@@ -65,7 +72,7 @@ function choice<K extends Choice>(key: K) {
 }
 
 // i18n-dynamic: items.parts.timings.*, items.parts.regains.*, items.parts.personality, items.parts.purpose, items.parts.conflict
-// i18n-dynamic: items.categories.*, common.rules.currencies.*, items.weaponCategories.*, items.combatTypes.*, common.rules.damageTypes.*, items.weaponProperties.*, items.masteries.*, items.armorCategories.*, items.dexterityModes.*, items.toolCategories.*, common.rules.abilities.*, items.capacityUnits.*, items.magicItemTypes.*, items.rarities.*, items.attunement.*, items.editor.damageModes.*
+// i18n-dynamic: items.categories.*, common.rules.currencies.*, items.weaponCategories.*, items.combatTypes.*, common.rules.damageTypes.*, items.weaponProperties.*, items.masteries.*, items.armorCategories.*, items.dexterityModes.*, items.toolCategories.*, common.rules.abilities.*, items.capacityUnits.*, items.magicItemTypes.*, items.rarities.*, items.editor.damageModes.*
 const options = <V extends string>(values: readonly V[], prefix: string) =>
   values.map((value) => ({ value, label: t(`${prefix}.${value}` as never) }));
 
@@ -392,11 +399,9 @@ function toggleProperty(property: ItemForm["weaponProperties"][number], on: bool
               required
               :error="errors.rangeNormal"
             >
-              <TextInput
+              <DistanceInput
                 :id="f.id"
                 v-model="form.rangeNormal"
-                inputmode="numeric"
-                :suffix="t('items.editor.rangeUnit')"
                 :invalid="f.invalid"
                 :aria-describedby="f.describedby"
               />
@@ -408,11 +413,9 @@ function toggleProperty(property: ItemForm["weaponProperties"][number], on: bool
               required
               :error="errors.rangeLong"
             >
-              <TextInput
+              <DistanceInput
                 :id="f.id"
                 v-model="form.rangeLong"
-                inputmode="numeric"
-                :suffix="t('items.editor.rangeUnit')"
                 :invalid="f.invalid"
                 :aria-describedby="f.describedby"
               />
@@ -717,14 +720,13 @@ function toggleProperty(property: ItemForm["weaponProperties"][number], on: bool
             </FormField>
           </div>
           <FormField
-            :label="t('items.editor.attunement')"
             name="attunementMode"
             :error="errors.attunementMode"
           >
-            <SegmentedControl
-              v-model="form.attunementMode"
-              :options="options(ATTUNEMENT_MODES, 'items.attunement')"
-              :label="t('items.editor.attunement')"
+            <ToggleSwitch
+              v-model="requiresAttunement"
+              :label="t(ATTUNEMENT_LABEL)"
+              :description="t('items.editor.attunementHint')"
             />
           </FormField>
           <FormField

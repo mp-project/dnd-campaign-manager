@@ -16,7 +16,6 @@
     "entitlement": "What",
     "yours": "Your plan",
     "loadFailed": "Your plan couldn't be loaded.",
-    "billing": "Paid plans are billed monthly and can be cancelled at any time to the end of the month.",
     "writable": {
       "title": "Writable campaigns",
       "intro": "Your plan allows one active campaign and you have {count}. Choose which stays writable. The others are read-only until you archive one or have a larger plan. Nothing is deleted. | Your plan allows {limit} active campaigns and you have {count}. Choose which stay writable. The others are read-only until you archive one or have a larger plan. Nothing is deleted.",
@@ -33,11 +32,11 @@
   },
   "entitlements": {
     "activeCampaigns": "Active campaigns",
-    "fileImage": "Image per file",
-    "fileDocument": "PDF per file",
-    "fileAudio": "Audio per file",
-    "fileVideo": "Video per file",
-    "fileText": "Text per file",
+    "fileImage": "Size per image",
+    "fileDocument": "Size per PDF",
+    "fileAudio": "Size per audio file",
+    "fileVideo": "Size per video",
+    "fileText": "Size per text file",
     "campaignBytes": "Storage per campaign",
     "accountBytes": "Storage for all your campaigns",
     "openUploads": "Uploads at the same time"

@@ -149,6 +149,11 @@ const campaignSettings = {
     action: "campaignSettings.updatePlayerRights",
     subject: "campaignSettings",
   }),
+  updateUnits: defineActionEvent({
+    type: "campaignSettings.unitsChanged",
+    action: "campaignSettings.updateUnits",
+    subject: "campaignSettings",
+  }),
 };
 
 /** Changes of an administrator to an account (role, status): kept as long as the security events. */

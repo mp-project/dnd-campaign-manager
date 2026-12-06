@@ -11,8 +11,6 @@ export class DeclineCampaignInvitationUseCase {
 
   async execute(context: RequestContext, token: string): Promise<void> {
     const service = this.invitationsService;
-    await service.declineInvitation(context, (tx) =>
-      service.repository.findByTokenHashForUpdate(tx, service.hashToken(token)),
-    );
+    await service.declineInvitation(context, { token });
   }
 }

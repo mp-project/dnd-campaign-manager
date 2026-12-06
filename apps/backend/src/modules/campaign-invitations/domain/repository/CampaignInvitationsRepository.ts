@@ -197,6 +197,23 @@ export class CampaignInvitationsRepository {
       );
   }
 
+  /** Campaigns with pending invitations the account sent (game masters invite to their own campaigns). */
+  async listCampaignsWithPendingCreatedBy(db: AppDatabase, userId: string, now: Date): Promise<string[]> {
+    const rows = await db
+      .selectDistinct({ campaignId: campaignInvitations.campaignId })
+      .from(campaignInvitations)
+      .where(
+        and(
+          eq(campaignInvitations.createdBy, userId),
+          eq(campaignInvitations.status, "PENDING"),
+          gt(campaignInvitations.expiresAt, now),
+          isNull(campaignInvitations.deletedAt),
+        ),
+      );
+
+    return rows.map((row) => row.campaignId);
+  }
+
   async listPendingForUser(
     db: AppDatabase,
     // email is null when the user's address is not verified: it must not reveal invitations.

@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
+import { assertCampaignWritable, type CampaignWritesPort } from "#core/campaign/campaignWrites";
 import type { ContentReadPurpose } from "#core/content/access";
 import { type ContentWriteAction, decideContentWrite } from "#core/content/writeAccess";
 import {
@@ -74,6 +75,8 @@ export class AssetsService {
     public readonly transactionManager: TransactionManager,
     public readonly repository: AssetsRepository,
     private readonly campaignAccess: CampaignAccessPort,
+    /** Read when asked: the campaigns module provides it (none in some unit tests). */
+    private readonly campaignWrites: () => CampaignWritesPort | undefined = () => undefined,
   ) {
     const types = new ContentTypeRegistry(repository);
 
@@ -583,6 +586,22 @@ export class AssetsService {
   }
 
   /** Archiving and restoring an asset directly; see `assertCanWrite`. */
+  /**
+   * The generic asset routes (`/assets/:assetId`) carry no `:campaignId`, so the central read-only
+   * check can't see their campaign: their use cases ask here, before the transaction (the check uses
+   * its own connection). `mayWrite` is the route's own rights check, run first, so a read-only
+   * campaign is only named to those who may write its content anyway.
+   */
+  async assertCampaignWritableForAsset(assetId: string, mayWrite: (db: AppDatabase) => Promise<void>): Promise<void> {
+    await mayWrite(this.db);
+    const asset = await this.repository.findById(this.db, assetId);
+    const port = this.campaignWrites();
+
+    if (asset?.campaignId && port) {
+      await assertCampaignWritable(port, asset.campaignId);
+    }
+  }
+
   async assertCanChangeLifecycle(
     context: RequestContext,
     assetId: string,
@@ -746,15 +765,24 @@ export class AssetsService {
     filter: { status?: AssetStatus | undefined; rulesetId?: string | undefined },
     db: AppDatabase = this.db,
   ): SQL {
-    const statuses: readonly AssetStatus[] = isSysAdminRole(context.systemRole)
-      ? filter.status
-        ? [filter.status]
-        : ["DRAFT", "ACTIVE"]
-      : filter.status === undefined || filter.status === "ACTIVE"
-        ? ["ACTIVE"]
-        : [];
+    return this.repository.globalWhere(db, { statuses: this.globalStatuses(context, filter.status), rulesetId: filter.rulesetId });
+  }
 
-    return this.repository.globalWhere(db, { statuses, rulesetId: filter.rulesetId });
+  /**
+   * The rule of `globalListWhere` (without filters) for assets already loaded: whether the viewer
+   * reads this one outside a campaign, e.g. the global lists named next to a global spell.
+   */
+  readableGlobally(context: RequestContext, asset: Pick<AssetRow, "campaignId" | "status">): boolean {
+    return asset.campaignId === null && this.globalStatuses(context).includes(asset.status);
+  }
+
+  /** Global content outside a campaign: administrators read drafts too, everybody else active content. */
+  private globalStatuses(context: RequestContext, status?: AssetStatus): readonly AssetStatus[] {
+    if (isSysAdminRole(context.systemRole)) {
+      return status ? [status] : ["DRAFT", "ACTIVE"];
+    }
+
+    return status === undefined || status === "ACTIVE" ? ["ACTIVE"] : [];
   }
 
   /**

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { type BackgroundForm, blankForm, changesOf, checkBackground } from "@/modules/backgrounds/backgroundEditing";
+import { type BackgroundForm, blankForm, changesOf, checkBackground, remarksOf } from "@/modules/backgrounds/backgroundEditing";
 import {
   blankEquipment,
   blankFeatGrant,
@@ -30,7 +30,10 @@ describe("background form", () => {
       "abilities.2.allowed": "required",
     });
     form.abilities.allowed = ["str", "dex", "con"];
-    expect(checkBackground(form, 2024).size).toBe(0);
+    // Remarks are no checks: saving isn't refused for them.
+    const issues = [...checkBackground(form, 2024).values()].map((issue) => issue.key);
+    expect(issues).not.toEqual(expect.arrayContaining(["twoSkills"]));
+    expect([...checkBackground(form, 2024).keys()].some((path) => path.startsWith("proficiencyGrants") || path.startsWith("featGrants"))).toBe(false);
   });
 
   it("refuses the rules of the other edition", () => {
@@ -104,5 +107,31 @@ describe("background form", () => {
       ["abilityRule", "equipmentOptions", "featGrants", "featureGrants", "promptTables", "proficiencyGrants", "sections"].sort(),
     );
     expect(changesOf({ ...structuredClone(base), name: "Weiser" }, base)).toEqual({ name: "Weiser" });
+  });
+});
+
+describe("remarksOf", () => {
+  const skills = (codes: string[]) => ({ key: "skills", type: "SKILL" as const, selectionMode: "FIXED" as const, choiceCount: "", options: codes.map((code) => ({ code, assetId: null })) });
+  const tool = { key: "tool", type: "TOOL" as const, selectionMode: "CHOOSE" as const, choiceCount: "1", options: [] };
+
+  it("reminds a 2024 background of two skills, one tool and an origin feat, without blocking it", () => {
+    const form = named(2024);
+    expect(remarksOf(form, 2024).map((remark) => remark.key)).toEqual(["twoSkills", "oneTool", "originFeat"]);
+    // Remarks are no checks: saving isn't refused for them.
+    const issues = [...checkBackground(form, 2024).values()].map((issue) => issue.key);
+    expect(issues).not.toEqual(expect.arrayContaining(["twoSkills"]));
+    expect([...checkBackground(form, 2024).keys()].some((path) => path.startsWith("proficiencyGrants") || path.startsWith("featGrants"))).toBe(false);
+
+    const complete: BackgroundForm = {
+      ...form,
+      proficiencyGrants: [skills(["INSIGHT", "RELIGION"]), tool],
+      featGrants: [{ key: "feat", selectionMode: "FIXED", featAssetId: "11111111-1111-4111-8111-111111111111", categories: [], featAssetIds: [] }],
+    };
+    expect(remarksOf(complete, 2024)).toEqual([]);
+  });
+
+  it("says nothing before 2024 or while the edition is unknown", () => {
+    expect(remarksOf(named(2014), 2014)).toEqual([]);
+    expect(remarksOf(named(null), null)).toEqual([]);
   });
 });

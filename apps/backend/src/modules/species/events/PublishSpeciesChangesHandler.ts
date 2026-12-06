@@ -24,10 +24,10 @@ export class PublishSpeciesChangesHandler extends AbstractEventHandler<HistoryCh
   }
 
   async handle(event: HistoryChangedEvent): Promise<void> {
-    const { campaignId, entityType, action } = event.payload;
+    const { campaignId, entityType, kind } = event.payload;
 
-    // The assets of species and variants change in the species' actions (`species.*`).
-    if (!campaignId || (entityType === ASSET_ENTITY_TYPE && !action.startsWith("species."))) return;
+    // The asset rows of species and variants, whichever action changed them (also undo, generic routes).
+    if (!campaignId || (entityType === ASSET_ENTITY_TYPE && kind !== "SPECIES" && kind !== "SPECIES_VARIANT")) return;
 
     this.realtime.invalidate({ kind: "campaignMembers", campaignId }, { resource: "species", campaignId });
   }

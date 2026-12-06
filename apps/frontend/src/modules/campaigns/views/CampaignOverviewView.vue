@@ -32,6 +32,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
 
+import CampaignReadOnlyNote from "../components/CampaignReadOnlyNote.vue";
 import RoleBadge from "../components/RoleBadge.vue";
 import { type CampaignStatus, updateCampaign } from "../api";
 import { rulesetsQuery } from "../queries";
@@ -180,26 +181,7 @@ function initials(name: string): string {
         </div>
       </div>
     </section>
-    <!-- Over the owner's plan: the owner learns where to choose, everybody else why nothing changes. -->
-    <InfoNote
-      v-if="campaign.readOnly === 'PLAN_LIMIT'"
-      tone="warn"
-      class="mb-5"
-    >
-      <template v-if="campaign.isOwner">
-        {{ t("campaigns.overview.overPlan.owner") }}
-        <RouterLink
-          :to="{ name: 'account-subscription' }"
-          class="font-medium underline underline-offset-4"
-          data-track="campaign.overPlan.choose"
-        >
-          {{ t("campaigns.overview.overPlan.choose") }}
-        </RouterLink>
-      </template>
-      <template v-else>
-        {{ t("campaigns.overview.overPlan.member") }}
-      </template>
-    </InfoNote>
+    <CampaignReadOnlyNote class="mb-5" />
 
     <div class="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       <div class="flex flex-col gap-5">

@@ -13,11 +13,11 @@ import ListSkeleton from "@/components/data/ListSkeleton.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
-import { useAppI18n } from "@/core/i18n";
 
 import { listSpeciesCatalog } from "../api";
+import { useSpeciesI18n } from "../i18n";
 
-const { t } = useAppI18n();
+const { t } = useSpeciesI18n();
 const route = useRoute();
 const router = useRouter();
 const { campaignId, segment } = useCurrentCampaign();

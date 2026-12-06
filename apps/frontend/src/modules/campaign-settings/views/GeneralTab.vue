@@ -33,6 +33,7 @@ import { useToast } from "@/core/ui/toast";
 import { archiveCampaign, type CampaignStatus, restoreCampaign, updateCampaign } from "@/modules/campaigns/api";
 import PurgeCampaignDialog from "@/modules/campaigns/components/PurgeCampaignDialog.vue";
 import { archivedCampaignsQuery, rulesetsQuery } from "@/modules/campaigns/queries";
+import UnitsCard from "../components/UnitsCard.vue";
 
 const STATUSES: CampaignStatus[] = ["PREPARING", "ACTIVE", "PAUSED", "COMPLETED"];
 const NAME_MAX = 160;
@@ -303,6 +304,8 @@ const confirmPurge = ref(false);
         @discard="editing.discard()"
       />
     </form>
+
+    <UnitsCard />
 
     <section
       v-if="!archived"

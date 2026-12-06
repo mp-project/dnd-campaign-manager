@@ -201,6 +201,14 @@ describe("campaign limits of the plan over HTTP", () => {
     expect((await archive(campaign.id)).statusCode).toBe(204);
 
     expect((await writeNote(campaign.id)).json()).toMatchObject(readOnlyAnswer("ARCHIVED"));
+    // The generic asset routes carry no campaign in the path and check it themselves.
+    const { assetId, assetVersion } = note.json() as { assetId: string; assetVersion: number };
+    const archiveAsset = await injectAs(GM, { method: "DELETE", url: `/api/v1/assets/${assetId}?expectedVersion=${assetVersion}` });
+    expect(archiveAsset.json()).toMatchObject(readOnlyAnswer("ARCHIVED"));
+    const restoreAsset = await injectAs(GM, { method: "POST", url: `/api/v1/assets/${assetId}/restore`, payload: { expectedVersion: assetVersion } });
+    expect(restoreAsset.json()).toMatchObject(readOnlyAnswer("ARCHIVED"));
+    // Others learn nothing about the campaign.
+    expect((await injectAs(OTHER, { method: "DELETE", url: `/api/v1/assets/${assetId}?expectedVersion=${assetVersion}` })).statusCode).toBe(404);
     const undone = await injectAs(GM, {
       method: "POST",
       url: `/api/v1/history/events/${noteEvent.eventId}/revert`,

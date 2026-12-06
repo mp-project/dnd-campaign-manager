@@ -89,6 +89,7 @@ async function registerCampaignsModule(
     repository,
     container.ports.entitlements,
     container.ports.realtime,
+    container.ports.eventBus,
   );
   planLimits.registerUsage();
   // Every writing request on a campaign route asks it (`#core/http/authorization`).

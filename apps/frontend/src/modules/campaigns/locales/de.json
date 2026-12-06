@@ -97,5 +97,9 @@
     "ruleset": "Regelwerk",
     "status": "Spielstand",
     "members": "Mitglieder"
+  },
+  "readOnly": {
+    "archivedOwner": "Diese Kampagne ist archiviert und lässt sich nicht ändern. Im Dashboard holst du sie zurück.",
+    "archivedMember": "Diese Kampagne ist archiviert und lässt sich nicht mehr ändern."
   }
 }

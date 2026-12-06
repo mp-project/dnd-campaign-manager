@@ -17,8 +17,6 @@ export class AcceptCampaignInvitationUseCase {
 
   async execute(context: RequestContext, token: string): Promise<AcceptCampaignInvitationResponseDto> {
     const service = this.invitationsService;
-    return service.acceptInvitation(this.history, context, (tx) =>
-      service.repository.findByTokenHashForUpdate(tx, service.hashToken(token)),
-    );
+    return service.acceptInvitation(this.history, context, { token });
   }
 }

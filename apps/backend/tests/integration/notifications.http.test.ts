@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { campaignMemberships, campaigns, eventOutbox, notifications, rulesets, users } from "#core/db/schema";
+import { campaignInvitations, campaignMemberships, campaigns, eventOutbox, notifications, rulesets, users } from "#core/db/schema";
 import type { DomainEvent } from "#core/events/DomainEvent";
 import type { EmailMessage } from "#core/email/port";
 import type { PushMessage } from "#core/push/index";
@@ -18,6 +18,7 @@ const ID = {
   player: "a0000000-0000-4000-8000-000000004002",
   outsider: "a0000000-0000-4000-8000-000000004003",
   campaign: "c0000000-0000-4000-8000-000000004001",
+  otherCampaign: "c0000000-0000-4000-8000-000000004002",
 } as const;
 
 const GM: TestActor = { actorId: ID.gm, systemRole: "USER" };
@@ -119,6 +120,55 @@ describe("letters over HTTP", () => {
   afterAll(async () => {
     await app.close();
     await pool.end();
+  });
+
+  it("closes the invitations of a campaign that was archived: no accepting, the link says why, the letter goes", async () => {
+    const created = await invite({ userTag: PLAYER_TAG, role: "PLAYER" });
+    const token = tokenOf(sent[0]);
+    await runDurableHandlers();
+    expect(await lettersOf(PLAYER)).toHaveLength(1);
+
+    expect((await injectAs(GM, { method: "DELETE", url: `/api/v1/campaigns/${ID.campaign}` })).statusCode).toBe(204);
+
+    // Before the worker ran: refused because the campaign is read-only, and the link says so.
+    for (const action of ["accept", "decline"]) {
+      const response = await injectAs(PLAYER, { method: "POST", url: `/api/v1/me/invitations/${created.json().id}/${action}` });
+      expect([action, response.statusCode, response.json().error.details]).toEqual([action, 409, { reason: "campaignReadOnly" }]);
+    }
+    const preview = await app.inject({ method: "POST", url: "/api/v1/invitations/preview", payload: { token } });
+    expect(preview.json()).toEqual({ state: "closed", reason: "campaignReadOnly" });
+    expect((await injectAs(PLAYER, { method: "GET", url: "/api/v1/me/invitations" })).json().data).toEqual([]);
+
+    // The worker takes the invitation back for good and deletes its letter.
+    await runDurableHandlers();
+    await runDurableHandlers();
+    expect(await lettersOf(PLAYER)).toEqual([]);
+    const [row] = await db.select().from(campaignInvitations).where(eq(campaignInvitations.id, created.json().id));
+    expect(row).toMatchObject({ status: "REVOKED", updatedBy: ID.gm });
+  });
+
+  it("closes the invitations of a campaign the plan makes read-only, once the owner keeps another", async () => {
+    await db.insert(campaigns).values({
+      id: ID.otherCampaign,
+      ownerUserId: ID.gm,
+      rulesetId: ID.ruleset,
+      name: "South Reach",
+      slug: "south-reach",
+      status: "ACTIVE",
+      createdBy: ID.gm,
+    });
+    await db.insert(campaignMemberships).values({ campaignId: ID.otherCampaign, userId: ID.gm, role: "EDITOR", createdBy: ID.gm });
+    const created = await invite({ userTag: PLAYER_TAG, role: "PLAYER" });
+    await runDurableHandlers();
+    expect(await lettersOf(PLAYER)).toHaveLength(1);
+
+    // Free keeps one campaign writable: the owner keeps the other one.
+    const kept = await injectAs(GM, { method: "PUT", url: "/api/v1/me/writable-campaigns", payload: { campaignIds: [ID.otherCampaign] } });
+    expect(kept.statusCode).toBe(200);
+
+    expect(await lettersOf(PLAYER)).toEqual([]);
+    const [row] = await db.select().from(campaignInvitations).where(eq(campaignInvitations.id, created.json().id));
+    expect(row?.status).toBe("REVOKED");
   });
 
   it("sends the invited account a letter besides the mail, once, through the outbox", async () => {

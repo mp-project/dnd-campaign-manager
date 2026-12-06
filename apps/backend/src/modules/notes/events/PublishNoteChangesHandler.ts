@@ -16,10 +16,10 @@ export class PublishNoteChangesHandler extends AbstractEventHandler<HistoryChang
   }
 
   async handle(event: HistoryChangedEvent): Promise<void> {
-    const { campaignId, entityType, action } = event.payload;
+    const { campaignId, entityType, kind } = event.payload;
 
-    // The asset of a note changes in the note's actions (name, status, tags).
-    if (!campaignId || (entityType === ASSET_ENTITY_TYPE && !action.startsWith("note."))) return;
+    // Its asset rows, whichever action changed them (also undo, generic routes).
+    if (!campaignId || (entityType === ASSET_ENTITY_TYPE && kind !== "NOTE")) return;
 
     this.realtime.invalidate({ kind: "campaignMembers", campaignId }, { resource: "notes", campaignId });
   }

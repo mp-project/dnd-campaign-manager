@@ -93,7 +93,12 @@ export const ITEM_RARITIES = [
   "ARTIFACT",
   "VARIES",
 ] as const;
-export const ATTUNEMENT_MODES = ["NONE", "OPTIONAL", "REQUIRED"] as const;
+/**
+ * Whether an item asks for attunement (decision of 06.12.): a yes/no as most rules and imports give
+ * it. Kept as an enum in this one constant, so another value (or another name) can be added later
+ * with a migration instead of changing a column type.
+ */
+export const ATTUNEMENT_MODES = ["NONE", "REQUIRED"] as const;
 
 export const ITEM_OWNER_TYPES = ["UNASSIGNED", "ACTOR", "LOCATION", "QUEST", "OTHER"] as const;
 export const ITEM_CONDITIONS = ["PRISTINE", "WORN", "DAMAGED", "BROKEN", "DESTROYED"] as const;

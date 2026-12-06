@@ -11,9 +11,10 @@
  * Instant save: in such a form a field with a `name` among the form's `instant` keys tells beside its
  * label how its save went (`FieldSaveState`).
  */
-import { computed, inject, useId } from "vue";
+import { computed, inject, onMounted, useId } from "vue";
 
 import { useAppI18n } from "@/core/i18n";
+import { EDITOR_FIELD_FOCUS } from "@/core/ui/editorFocus";
 import { VERSIONED_FORM } from "@/core/ui/versionedForm";
 
 import FieldSaveState from "./FieldSaveState.vue";
@@ -36,6 +37,11 @@ defineSlots<{
 const id = useId();
 const { t } = useAppI18n();
 const versioned = inject(VERSIONED_FORM, null);
+// In an editor asked to focus this field (a fresh copy's name), its input is reported once it shows.
+const editorFocus = inject(EDITOR_FIELD_FOCUS, null);
+onMounted(() => {
+  if (props.name) editorFocus?.(props.name, () => document.getElementById(id));
+});
 const inConflict = computed(
   () => props.conflict || (!!props.name && !!versioned?.conflictFields.value.includes(props.name)),
 );

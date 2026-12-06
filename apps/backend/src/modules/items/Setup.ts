@@ -7,6 +7,7 @@ import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
   type AssetLinksModuleDependencies,
 } from "#src/modules/asset-links/index";
+import { PublishItemChangesHandler } from "#src/modules/items/events/PublishItemChangesHandler";
 import { ASSETS_MODULE_DEPENDENCIES, type AssetsModuleDependencies } from "#src/modules/assets/index";
 import {
   CAMPAIGNS_MODULE_DEPENDENCIES,
@@ -104,6 +105,7 @@ export type ItemsModuleDependencies = {
 
 async function registerItemsModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("items", itemsPermissionDefinitions);
+  container.ports.eventBus.register(new PublishItemChangesHandler(container.ports.realtime));
 
   const assets = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
   const campaigns = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);

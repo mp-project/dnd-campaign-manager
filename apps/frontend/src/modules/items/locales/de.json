@@ -79,7 +79,6 @@
     "gmNotes": "Nur für die Spielleitung",
     "noDescription": "Noch keine Beschreibung.",
     "magical": "Magisch",
-    "feet": "Fuß",
     "shieldHint": "auf die Rüstungsklasse",
     "dexFull": "+ Geschicklichkeit",
     "dexCapped": "+ Geschicklichkeit (max. {cap})",
@@ -95,10 +94,6 @@
     "toolAbility": "Attribut",
     "toolUses": "Verwendung",
     "description": "Beschreibung",
-    "attunement": {
-      "OPTIONAL": "Einstimmung möglich",
-      "REQUIRED": "Einstimmung erforderlich"
-    },
     "values": "Werte",
     "details": "Details",
     "effects": "Wirkungen",
@@ -115,9 +110,7 @@
     "spellAttack": "Angriff {bonus}"
   },
   "attunement": {
-    "NONE": "Nein",
-    "OPTIONAL": "Möglich",
-    "REQUIRED": "Erforderlich"
+    "required": "Erfordert Einstimmung"
   },
   "categories": {
     "WEAPON": "Waffe",
@@ -233,7 +226,6 @@
     "properties": "Waffeneigenschaften",
     "range": "Reichweite (normal)",
     "rangeLong": "Reichweite (maximal)",
-    "rangeUnit": "ft",
     "mastery": "Meisterschaft",
     "noMastery": "Keine",
     "armorCategory": "Rüstungsart",
@@ -259,7 +251,6 @@
     "rarity": "Seltenheit",
     "magicBonus": "Magischer Bonus",
     "magicBonusHint": "Auf Angriff und Schaden (Waffen) bzw. Rüstungsklasse.",
-    "attunement": "Einstimmung",
     "attunementPrerequisite": "Einstimmung nur durch",
     "attunementPrerequisiteHint": "z. B. „eine Zauberwirkerin oder ein Zauberwirker“.",
     "charges": "Ladungen",
@@ -291,7 +282,8 @@
       "number": "Bitte eine Zahl eingeben."
     },
     "pictureAfterSave": "Das Bild kannst du hinzufügen, sobald der Gegenstand gespeichert ist.",
-    "linksAfterSave": "Verknüpfen kannst du, sobald der Gegenstand gespeichert ist."
+    "linksAfterSave": "Verknüpfen kannst du, sobald der Gegenstand gespeichert ist.",
+    "attunementHint": "Wirkt erst, wenn sich ein Charakter darauf eingestimmt hat."
   },
   "dexterityModes": {
     "FULL": "Voller Modifikator",

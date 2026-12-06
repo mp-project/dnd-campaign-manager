@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNotNull, isNull, lt, or, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, isNull, lt, or, type SQL } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
 import { decodeStringCursor } from "#core/http/listResponse";
@@ -117,6 +117,18 @@ export class NotificationsRepository {
       .returning({ id: notifications.id });
 
     return deleted.length > 0;
+  }
+
+  /** Deletes every letter of a kind about these subjects; returns what went. */
+  async deleteAbout(db: AppDatabase, kind: NotificationRow["kind"], subjectIds: readonly string[]): Promise<NotificationRow[]> {
+    if (subjectIds.length === 0) {
+      return [];
+    }
+
+    return db
+      .delete(notifications)
+      .where(and(eq(notifications.kind, kind), inArray(notifications.subjectId, [...subjectIds])))
+      .returning();
   }
 
   private cursorWhere(cursor: string | undefined): SQL | undefined {

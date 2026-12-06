@@ -14,6 +14,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
 import { ABILITIES } from "@/core/rules/vocabulary";
+import { useDistance } from "@/modules/campaign-settings/distance";
 
 import type { FullItem } from "../api";
 import { useItemFormat } from "../format";
@@ -23,6 +24,7 @@ type Parts = Pick<FullItem, "effects" | "featureGrants" | "spells" | "recharge" 
 const props = defineProps<{ campaignId: string; item: Parts; headingClass: string; headingId: string }>();
 
 const { t } = useAppI18n();
+const distance = useDistance();
 const { number } = useFormat();
 const format = useItemFormat();
 const statLabel = useRuleLabels().stat;
@@ -52,7 +54,7 @@ function describe(row: EffectRow): string {
       const what = t(`common.rules.grantTypes.${row.grantType}`);
       const value =
         row.grantType === "SENSE"
-          ? `${t(`common.rules.senses.${row.grantValue}` as never)} ${number(Number(row.senseRange))} ${t("items.editor.rangeUnit")}`
+          ? `${t(`common.rules.senses.${row.grantValue}` as never)} ${distance.format(Number(row.senseRange))}`
           : row.grantType === "CONDITION_IMMUNITY"
             ? t(`common.rules.conditions.${row.grantValue}` as never)
             : ["RESISTANCE", "IMMUNITY", "VULNERABILITY"].includes(row.grantType)
@@ -65,7 +67,7 @@ function describe(row: EffectRow): string {
     case "DAMAGE":
       return t("items.dialog.effectDamage", { roll: roll(row), type: row.damageType ? t(`common.rules.damageTypes.${row.damageType}` as never) : "" });
     case "MOVEMENT":
-      return `${t(`common.rules.movementModes.${row.movementMode}` as never)}: ${number(Number(row.amount))} ${t("items.editor.rangeUnit")}`;
+      return `${t(`common.rules.movementModes.${row.movementMode}` as never)}: ${distance.format(Number(row.amount))}`;
     case "INFORMATION":
       return row.message;
   }

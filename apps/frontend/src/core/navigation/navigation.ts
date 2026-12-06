@@ -2,8 +2,8 @@ import { computed, type InjectionKey, inject } from "vue";
 import { type RouteLocationRaw, useRoute } from "vue-router";
 
 import type { IconName } from "@/components/base/iconNames";
-import { useCurrentCampaign } from "@/core/campaign/campaign";
-import { useAppI18n } from "@/core/i18n";
+import { useCampaignEdition, useCurrentCampaign } from "@/core/campaign/campaign";
+import { useEditionI18n } from "@/core/i18n";
 import type { MessageKey } from "@/core/i18n/keys";
 import type { CampaignNavSection, NavItem } from "@/core/modules";
 import { useCan } from "@/core/permissions/useCan";
@@ -134,7 +134,9 @@ export function playerBottomTargets(items: readonly NavItem[], visible: Visible,
 export function useNavigation() {
   const items = inject(NAV_ITEMS, []);
   const route = useRoute();
-  const { t } = useAppI18n();
+  // Labels in the wording of the campaign's rule edition (2014 "Volk").
+  const edition = useCampaignEdition();
+  const { t } = useEditionI18n(() => edition.value);
   const { canGlobally, canInCampaign } = useCan();
   const { campaign, segment, role, loading: campaignLoading } = useCurrentCampaign();
   // Account entries count with the account's permissions, campaign entries with the campaign's they lead to.

@@ -278,6 +278,12 @@
     "spreadRolls": "Spread ranges",
     "addTable": "Add table",
     "tableOptionN": "Entry {n}",
-    "removeTableOption": "Remove entry {n}"
+    "removeTableOption": "Remove entry {n}",
+    "remarks": {
+      "title": "Note on the 2024 edition (saves anyway):",
+      "twoSkills": "From 2024, backgrounds usually give exactly two skills.",
+      "oneTool": "From 2024, backgrounds usually give one tool.",
+      "originFeat": "From 2024, backgrounds usually give an origin feat."
+    }
   }
 }

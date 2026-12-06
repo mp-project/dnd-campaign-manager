@@ -1,3 +1,4 @@
+import { campaignKey } from "@/core/api/queryClient";
 import { defineFrontendModule } from "@/core/modules";
 
 const list = () => import("./views/ItemsView.vue");
@@ -89,6 +90,14 @@ export const itemsModule = defineFrontendModule({
       label: "items.nav.items",
       icon: "nav-gegenstaende",
       routes: { campaign: "campaign-items-asset", player: "player-items-asset" },
+    },
+  ],
+  realtime: [
+    {
+      // An item changed; the message names none, because what players see depends on releases.
+      resource: "items",
+      invalidate: (message, queryClient) =>
+        message.campaignId ? queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "items") }) : undefined,
     },
   ],
 });

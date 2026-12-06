@@ -7,14 +7,14 @@ import FormField from "@/components/base/FormField.vue";
 import SegmentedControl from "@/components/base/SegmentedControl.vue";
 import TextArea from "@/components/base/TextArea.vue";
 import TextInput from "@/components/base/TextInput.vue";
-import { useAppI18n } from "@/core/i18n";
 
 import { LIFESPAN_MODES, type SpeciesErrors, type SpeciesForm } from "../speciesEditing";
+import { useSpeciesI18n } from "../i18n";
 
 const form = defineModel<SpeciesForm>("form", { required: true });
 defineProps<{ errors: SpeciesErrors }>();
 
-const { t } = useAppI18n();
+const { t } = useSpeciesI18n();
 // i18n-dynamic: species.editor.lifespanModes.*
 const lifespanOptions = LIFESPAN_MODES.map((value) => ({ value, label: t(`species.editor.lifespanModes.${value}`) }));
 const years = [

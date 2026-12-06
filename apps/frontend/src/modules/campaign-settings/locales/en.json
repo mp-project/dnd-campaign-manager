@@ -37,7 +37,6 @@
     "action": "Archive campaign",
     "confirmTitle": "Archive the campaign?",
     "confirmText": "“{campaign}” leaves the lists of all members and can't be changed until it is restored.",
-    "readOnly": "This campaign is archived and can't be changed. Bring it back from the dashboard.",
     "done": "“{name}” is archived.",
     "restored": "“{name}” is restored."
   },
@@ -110,5 +109,20 @@
     "shareNotes": "Share notes with the group",
     "shareNotesHint": "Players may open their own notes to every member or to selected players.",
     "saved": "Saved."
+  },
+  "units": {
+    "title": "Units",
+    "intro": "Content stores distances in feet, as the rules print them. With metres the campaign shows them converted (5 feet = 1.5 m) and takes input in metres.",
+    "distance": "Distances",
+    "FEET": "Feet",
+    "METRES": "Metres",
+    "feet": "{count} foot | {count} feet",
+    "metres": "{count} m",
+    "miles": "{count} mile | {count} miles",
+    "kilometres": "{count} km",
+    "feetShort": "ft",
+    "metresShort": "m",
+    "decimalSeparator": ".",
+    "saved": "The units are saved."
   }
 }

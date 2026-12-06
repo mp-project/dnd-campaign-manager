@@ -11,18 +11,18 @@ import CheckBox from "@/components/base/CheckBox.vue";
 import FormField from "@/components/base/FormField.vue";
 import IconButton from "@/components/base/IconButton.vue";
 import SelectInput from "@/components/base/SelectInput.vue";
-import TextInput from "@/components/base/TextInput.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
-import { useAppI18n } from "@/core/i18n";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
+import DistanceInput from "@/modules/campaign-settings/components/DistanceInput.vue";
 
 import { SPECIES_SIZES, useSpeciesFormat } from "../format";
 import { type MovementRow, OTHER_MOVEMENT_MODES, type SpeciesErrors, type SpeciesForm } from "../speciesEditing";
+import { useSpeciesI18n } from "../i18n";
 
 const form = defineModel<SpeciesForm>("form", { required: true });
 const props = defineProps<{ errors: SpeciesErrors; partErrors: Record<string, string> }>();
 
-const { t } = useAppI18n();
+const { t } = useSpeciesI18n();
 const format = useSpeciesFormat();
 const rules = useRuleLabels();
 const error = (path: string) => props.partErrors[path] ?? "";
@@ -97,10 +97,9 @@ function addMovement(): void {
       :error="errors.walk"
       class="max-w-60"
     >
-      <TextInput
+      <DistanceInput
         :id="f.id"
         v-model="form.walk"
-        inputmode="numeric"
         :invalid="f.invalid"
         :aria-describedby="f.describedby"
         :aria-required="f.required || undefined"
@@ -146,10 +145,9 @@ function addMovement(): void {
           :error="error(`movements.${index}.distance`)"
           class="w-32"
         >
-          <TextInput
+          <DistanceInput
             :id="f.id"
             v-model="row.distance"
-            inputmode="numeric"
             :invalid="f.invalid"
             :aria-describedby="f.describedby"
             :aria-required="f.required || undefined"

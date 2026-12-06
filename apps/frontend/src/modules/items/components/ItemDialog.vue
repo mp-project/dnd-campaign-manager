@@ -26,9 +26,10 @@ import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
+import { metresOfFeet, useDistance } from "@/modules/campaign-settings/distance";
 
 import { useItemFormat } from "../format";
-import { ITEM_CATEGORY_LOOK, ITEM_RARITY_TONE } from "../model";
+import { ATTUNEMENT_LABEL, ATTUNEMENT_REQUIRED, ITEM_CATEGORY_LOOK, ITEM_RARITY_TONE } from "../model";
 import { itemQuery } from "../queries";
 import ItemWorkings from "./ItemWorkings.vue";
 
@@ -41,6 +42,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useAppI18n();
+const distance = useDistance();
 const sectionId = useId();
 const { number } = useFormat();
 const format = useItemFormat();
@@ -57,7 +59,7 @@ const cover = computed(() => (item.value ? (covers.data.value?.get(item.value.as
 type Row = { label: string; value: string; hint?: string };
 const signed = (value: number) => `${value > 0 ? "+" : ""}${number(value)}`;
 
-// i18n-dynamic: items.dialog.attunement.*, common.rules.damageTypes.*, items.weaponProperties.*, items.masteries.*, items.weaponCategories.*, items.combatTypes.*, items.armorCategories.*, items.categories.*, items.rarities.*, items.toolCategories.*, common.rules.abilities.*, items.capacityUnits.*
+// i18n-dynamic: common.rules.damageTypes.*, items.weaponProperties.*, items.masteries.*, items.weaponCategories.*, items.combatTypes.*, items.armorCategories.*, items.categories.*, items.rarities.*, items.toolCategories.*, common.rules.abilities.*, items.capacityUnits.*
 /** The values that matter at the table, as tiles. */
 const tiles = computed<Row[]>(() => {
   const it = item.value;
@@ -80,8 +82,10 @@ const tiles = computed<Row[]>(() => {
     if (it.rangeNormal !== null) {
       rows.push({
         label: t("items.dialog.range"),
-        value: `${number(it.rangeNormal)}/${number(it.rangeLong ?? it.rangeNormal)}`,
-        hint: t("items.dialog.feet"),
+        value: distance.metres.value
+          ? `${number(metresOfFeet(it.rangeNormal))}/${number(metresOfFeet(it.rangeLong ?? it.rangeNormal))}`
+          : `${number(it.rangeNormal)}/${number(it.rangeLong ?? it.rangeNormal)}`,
+        hint: distance.suffix.value,
       });
     }
   }
@@ -224,11 +228,11 @@ const facts = computed<Row[]>(() => {
                 {{ t(`items.rarities.${item.rarity}`) }}
               </Badge>
               <Badge
-                v-if="item.attunementMode !== 'NONE'"
+                v-if="item.attunementMode === ATTUNEMENT_REQUIRED"
                 tone="outline"
                 icon="ui-sparkle"
               >
-                {{ t(`items.dialog.attunement.${item.attunementMode}`) }}
+                {{ t(ATTUNEMENT_LABEL) }}
               </Badge>
               <Badge
                 v-if="item.isMagical && item.category !== 'MAGIC_ITEM'"

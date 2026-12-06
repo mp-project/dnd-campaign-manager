@@ -278,6 +278,12 @@
     "spreadRolls": "Bereiche verteilen",
     "addTable": "Tabelle hinzufügen",
     "tableOptionN": "Eintrag {n}",
-    "removeTableOption": "Eintrag {n} entfernen"
+    "removeTableOption": "Eintrag {n} entfernen",
+    "remarks": {
+      "title": "Hinweis zur Edition 2024 (speichert trotzdem):",
+      "twoSkills": "Hintergründe ab 2024 geben üblicherweise genau zwei Fertigkeiten.",
+      "oneTool": "Hintergründe ab 2024 geben üblicherweise ein Werkzeug.",
+      "originFeat": "Hintergründe ab 2024 geben üblicherweise ein Herkunftstalent."
+    }
   }
 }

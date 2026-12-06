@@ -24,6 +24,7 @@ import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
 import { settingsQuery } from "@/modules/campaign-settings/queries";
 import { provideContentMentions } from "@/core/content/contentMentions";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
+import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 import type { FullNote, NoteCategory } from "../api";
 import NoteFields from "../components/NoteFields.vue";
@@ -38,7 +39,7 @@ const route = useRoute();
 const router = useRouter();
 const me = useMe();
 const { isGameMaster, role } = useCan();
-const { campaignId, segment } = useCurrentCampaign();
+const { campaign, campaignId, segment } = useCurrentCampaign();
 
 const noteId = computed(() => {
   const param = route.params.note;
@@ -102,6 +103,7 @@ async function save(): Promise<void> {
     :close-to="list"
     :busy="editing.busy.value"
     :unsaved="editing.unsaved.value"
+    :ready="!campaign?.readOnly && (!noteId || !!note)"
     @save="save"
   >
     <template #default="{ section: current }">
@@ -124,6 +126,7 @@ async function save(): Promise<void> {
       >
         {{ t(errorMessageKey(loaded.error.value)) }}
       </InfoNote>
+      <CampaignReadOnlyNote v-else-if="campaign?.readOnly" />
       <template v-else>
         <VersionConflictNote
           v-if="editing.conflict.value"

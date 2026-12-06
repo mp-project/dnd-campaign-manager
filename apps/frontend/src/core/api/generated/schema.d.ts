@@ -1377,6 +1377,23 @@ export interface paths {
         patch: operations["updateCampaignPlayerRights"];
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/settings/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Changes the units distances are shown in (game master); content keeps feet. `expectedVersion` is the settings' version, 0 while nothing was stored. */
+        patch: operations["updateCampaignUnits"];
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaignId}/assets": {
         parameters: {
             query?: never;
@@ -9735,7 +9752,7 @@ export interface operations {
                         /** @enum {string} */
                         state: "closed";
                         /** @enum {string} */
-                        reason: "expired" | "changed";
+                        reason: "expired" | "changed" | "campaignReadOnly";
                     };
                 };
             };
@@ -10174,6 +10191,10 @@ export interface operations {
                         playerRights: {
                             shareNotes: boolean;
                         };
+                        units: {
+                            /** @enum {string} */
+                            distance: "FEET" | "METRES";
+                        };
                     };
                 };
             };
@@ -10285,6 +10306,10 @@ export interface operations {
                         };
                         playerRights: {
                             shareNotes: boolean;
+                        };
+                        units: {
+                            /** @enum {string} */
+                            distance: "FEET" | "METRES";
                         };
                     };
                 };
@@ -10425,6 +10450,155 @@ export interface operations {
                         };
                         playerRights: {
                             shareNotes: boolean;
+                        };
+                        units: {
+                            /** @enum {string} */
+                            distance: "FEET" | "METRES";
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    updateCampaignUnits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    distance?: "FEET" | "METRES";
+                    expectedVersion: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        campaignId: string;
+                        version: number;
+                        tableRules: {
+                            houseRules: string;
+                            lines: string[];
+                            veils: string[];
+                            safetyTools: ("X_CARD" | "OPEN_DOOR" | "SCRIPT_CHANGE" | "CHECK_IN" | "STARS_AND_WISHES" | "SESSION_ZERO")[];
+                            notes: string;
+                            houseRulesHtml: string;
+                        };
+                        playerRights: {
+                            shareNotes: boolean;
+                        };
+                        units: {
+                            /** @enum {string} */
+                            distance: "FEET" | "METRES";
                         };
                     };
                 };
@@ -60699,7 +60873,7 @@ export interface operations {
                 search?: string;
                 assetId?: string;
                 magical?: boolean | ("true" | "false");
-                attunement?: ("NONE" | "OPTIONAL" | "REQUIRED")[];
+                attunement?: ("NONE" | "REQUIRED")[];
                 effect?: "MODIFIER" | "BASE_VALUE" | "GRANT" | "ADVANTAGE" | "RESOURCE" | "DAMAGE" | "HEAL" | "MOVEMENT" | "INFORMATION";
                 limit?: number;
                 cursor?: string;
@@ -60742,7 +60916,7 @@ export interface operations {
                             /** @enum {string|null} */
                             rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                             /** @enum {string} */
-                            attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                            attunementMode: "NONE" | "REQUIRED";
                             /** @enum {string|null} */
                             weaponCategory: "SIMPLE" | "MARTIAL" | null;
                             /** @enum {string|null} */
@@ -60793,7 +60967,7 @@ export interface operations {
                             /** @enum {string|null} */
                             rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                             /** @enum {string} */
-                            attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                            attunementMode: "NONE" | "REQUIRED";
                             /** @enum {string|null} */
                             weaponCategory: "SIMPLE" | "MARTIAL" | null;
                             /** @enum {string|null} */
@@ -60940,7 +61114,7 @@ export interface operations {
                      * @default NONE
                      * @enum {string}
                      */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -61207,7 +61381,7 @@ export interface operations {
                      * @default NONE
                      * @enum {string}
                      */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -61451,7 +61625,7 @@ export interface operations {
                      * @default NONE
                      * @enum {string}
                      */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -61696,7 +61870,7 @@ export interface operations {
                      * @default NONE
                      * @enum {string}
                      */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -61936,7 +62110,7 @@ export interface operations {
                      * @default NONE
                      * @enum {string}
                      */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -62170,7 +62344,7 @@ export interface operations {
                     /** @enum {string} */
                     rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES";
                     /** @enum {string} */
-                    attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -62401,7 +62575,7 @@ export interface operations {
                      * @default NONE
                      * @enum {string}
                      */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -62632,7 +62806,7 @@ export interface operations {
                      * @default NONE
                      * @enum {string}
                      */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -62863,7 +63037,7 @@ export interface operations {
                      * @default NONE
                      * @enum {string}
                      */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -63094,7 +63268,7 @@ export interface operations {
                      * @default NONE
                      * @enum {string}
                      */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -63325,7 +63499,7 @@ export interface operations {
                      * @default NONE
                      * @enum {string}
                      */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -63556,7 +63730,7 @@ export interface operations {
                      * @default NONE
                      * @enum {string}
                      */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -63827,7 +64001,7 @@ export interface operations {
                         /** @enum {string|null} */
                         rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                         /** @enum {string} */
-                        attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                        attunementMode: "NONE" | "REQUIRED";
                         attunementPrerequisite: string | null;
                         chargesMaximum: number | null;
                         recharge: {
@@ -64206,7 +64380,7 @@ export interface operations {
                         /** @enum {string|null} */
                         rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                         /** @enum {string} */
-                        attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                        attunementMode: "NONE" | "REQUIRED";
                         attunementPrerequisite: string | null;
                         chargesMaximum: number | null;
                         recharge: {
@@ -64441,7 +64615,7 @@ export interface operations {
                         /** @enum {string|null} */
                         rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                         /** @enum {string} */
-                        attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                        attunementMode: "NONE" | "REQUIRED";
                         attunementPrerequisite: string | null;
                         chargesMaximum: number | null;
                         recharge: {
@@ -64801,7 +64975,7 @@ export interface operations {
                         /** @enum {string|null} */
                         rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                         /** @enum {string} */
-                        attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                        attunementMode: "NONE" | "REQUIRED";
                         attunementPrerequisite: string | null;
                         chargesMaximum: number | null;
                         recharge: {
@@ -65153,7 +65327,7 @@ export interface operations {
                     /** @enum {string|null} */
                     rarity?: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                     /** @enum {string} */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     attunementPrerequisite?: string | null;
                     chargesMaximum?: number | null;
                     recharge?: {
@@ -65419,7 +65593,7 @@ export interface operations {
                         /** @enum {string|null} */
                         rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                         /** @enum {string} */
-                        attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                        attunementMode: "NONE" | "REQUIRED";
                         attunementPrerequisite: string | null;
                         chargesMaximum: number | null;
                         recharge: {
@@ -65805,7 +65979,7 @@ export interface operations {
                         /** @enum {string|null} */
                         rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                         /** @enum {string} */
-                        attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                        attunementMode: "NONE" | "REQUIRED";
                         attunementPrerequisite: string | null;
                         chargesMaximum: number | null;
                         recharge: {
@@ -66330,7 +66504,7 @@ export interface operations {
                 search?: string;
                 assetId?: string;
                 magical?: boolean | ("true" | "false");
-                attunement?: ("NONE" | "OPTIONAL" | "REQUIRED")[];
+                attunement?: ("NONE" | "REQUIRED")[];
                 effect?: "MODIFIER" | "BASE_VALUE" | "GRANT" | "ADVANTAGE" | "RESOURCE" | "DAMAGE" | "HEAL" | "MOVEMENT" | "INFORMATION";
                 scope?: "SYSTEM" | "CAMPAIGN";
                 limit?: number;
@@ -66374,7 +66548,7 @@ export interface operations {
                             /** @enum {string|null} */
                             rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                             /** @enum {string} */
-                            attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                            attunementMode: "NONE" | "REQUIRED";
                             /** @enum {string|null} */
                             weaponCategory: "SIMPLE" | "MARTIAL" | null;
                             /** @enum {string|null} */
@@ -66425,7 +66599,7 @@ export interface operations {
                             /** @enum {string|null} */
                             rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                             /** @enum {string} */
-                            attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                            attunementMode: "NONE" | "REQUIRED";
                             /** @enum {string|null} */
                             weaponCategory: "SIMPLE" | "MARTIAL" | null;
                             /** @enum {string|null} */
@@ -66609,7 +66783,7 @@ export interface operations {
                         /** @enum {string|null} */
                         rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                         /** @enum {string} */
-                        attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                        attunementMode: "NONE" | "REQUIRED";
                         attunementPrerequisite: string | null;
                         chargesMaximum: number | null;
                         recharge: {
@@ -66844,7 +67018,7 @@ export interface operations {
                         /** @enum {string|null} */
                         rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                         /** @enum {string} */
-                        attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                        attunementMode: "NONE" | "REQUIRED";
                         attunementPrerequisite: string | null;
                         chargesMaximum: number | null;
                         recharge: {
@@ -67125,7 +67299,7 @@ export interface operations {
                         /** @enum {string} */
                         view: "FULL" | "PLAYER";
                         /** @enum {string} */
-                        attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                        attunementMode: "NONE" | "REQUIRED";
                         chargesMaximum: number | null;
                         recharge: {
                             /** @enum {string} */
@@ -67582,7 +67756,7 @@ export interface operations {
                                 /** @enum {string|null} */
                                 rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                                 /** @enum {string} */
-                                attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                                attunementMode: "NONE" | "REQUIRED";
                                 chargesMaximum: number | null;
                                 weight: number | null;
                             };
@@ -67717,7 +67891,7 @@ export interface operations {
                                 /** @enum {string|null} */
                                 rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                                 /** @enum {string} */
-                                attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                                attunementMode: "NONE" | "REQUIRED";
                                 attunementPrerequisite: string | null;
                                 chargesMaximum: number | null;
                                 recharge: {
@@ -68521,7 +68695,7 @@ export interface operations {
                         /** @enum {string|null} */
                         rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                         /** @enum {string} */
-                        attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                        attunementMode: "NONE" | "REQUIRED";
                         attunementPrerequisite: string | null;
                         chargesMaximum: number | null;
                         recharge: {
@@ -68808,7 +68982,7 @@ export interface operations {
                 search?: string;
                 assetId?: string;
                 magical?: boolean | ("true" | "false");
-                attunement?: ("NONE" | "OPTIONAL" | "REQUIRED")[];
+                attunement?: ("NONE" | "REQUIRED")[];
                 effect?: "MODIFIER" | "BASE_VALUE" | "GRANT" | "ADVANTAGE" | "RESOURCE" | "DAMAGE" | "HEAL" | "MOVEMENT" | "INFORMATION";
                 rulesetId?: string;
                 limit?: number;
@@ -68850,7 +69024,7 @@ export interface operations {
                             /** @enum {string|null} */
                             rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                             /** @enum {string} */
-                            attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                            attunementMode: "NONE" | "REQUIRED";
                             /** @enum {string|null} */
                             weaponCategory: "SIMPLE" | "MARTIAL" | null;
                             /** @enum {string|null} */
@@ -68901,7 +69075,7 @@ export interface operations {
                             /** @enum {string|null} */
                             rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                             /** @enum {string} */
-                            attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                            attunementMode: "NONE" | "REQUIRED";
                             /** @enum {string|null} */
                             weaponCategory: "SIMPLE" | "MARTIAL" | null;
                             /** @enum {string|null} */
@@ -69046,7 +69220,7 @@ export interface operations {
                      * @default NONE
                      * @enum {string}
                      */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -69313,7 +69487,7 @@ export interface operations {
                      * @default NONE
                      * @enum {string}
                      */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -69557,7 +69731,7 @@ export interface operations {
                      * @default NONE
                      * @enum {string}
                      */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -69802,7 +69976,7 @@ export interface operations {
                      * @default NONE
                      * @enum {string}
                      */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -70042,7 +70216,7 @@ export interface operations {
                      * @default NONE
                      * @enum {string}
                      */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -70276,7 +70450,7 @@ export interface operations {
                     /** @enum {string} */
                     rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES";
                     /** @enum {string} */
-                    attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -70507,7 +70681,7 @@ export interface operations {
                      * @default NONE
                      * @enum {string}
                      */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -70738,7 +70912,7 @@ export interface operations {
                      * @default NONE
                      * @enum {string}
                      */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -70969,7 +71143,7 @@ export interface operations {
                      * @default NONE
                      * @enum {string}
                      */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -71200,7 +71374,7 @@ export interface operations {
                      * @default NONE
                      * @enum {string}
                      */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -71431,7 +71605,7 @@ export interface operations {
                      * @default NONE
                      * @enum {string}
                      */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -71662,7 +71836,7 @@ export interface operations {
                      * @default NONE
                      * @enum {string}
                      */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     /** @default null */
                     attunementPrerequisite?: string | null;
                     /** @default null */
@@ -71933,7 +72107,7 @@ export interface operations {
                         /** @enum {string|null} */
                         rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                         /** @enum {string} */
-                        attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                        attunementMode: "NONE" | "REQUIRED";
                         attunementPrerequisite: string | null;
                         chargesMaximum: number | null;
                         recharge: {
@@ -72311,7 +72485,7 @@ export interface operations {
                         /** @enum {string|null} */
                         rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                         /** @enum {string} */
-                        attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                        attunementMode: "NONE" | "REQUIRED";
                         attunementPrerequisite: string | null;
                         chargesMaximum: number | null;
                         recharge: {
@@ -72546,7 +72720,7 @@ export interface operations {
                         /** @enum {string|null} */
                         rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                         /** @enum {string} */
-                        attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                        attunementMode: "NONE" | "REQUIRED";
                         attunementPrerequisite: string | null;
                         chargesMaximum: number | null;
                         recharge: {
@@ -72905,7 +73079,7 @@ export interface operations {
                         /** @enum {string|null} */
                         rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                         /** @enum {string} */
-                        attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                        attunementMode: "NONE" | "REQUIRED";
                         attunementPrerequisite: string | null;
                         chargesMaximum: number | null;
                         recharge: {
@@ -73256,7 +73430,7 @@ export interface operations {
                     /** @enum {string|null} */
                     rarity?: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                     /** @enum {string} */
-                    attunementMode?: "NONE" | "OPTIONAL" | "REQUIRED";
+                    attunementMode?: "NONE" | "REQUIRED";
                     attunementPrerequisite?: string | null;
                     chargesMaximum?: number | null;
                     recharge?: {
@@ -73522,7 +73696,7 @@ export interface operations {
                         /** @enum {string|null} */
                         rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                         /** @enum {string} */
-                        attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                        attunementMode: "NONE" | "REQUIRED";
                         attunementPrerequisite: string | null;
                         chargesMaximum: number | null;
                         recharge: {
@@ -73907,7 +74081,7 @@ export interface operations {
                         /** @enum {string|null} */
                         rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                         /** @enum {string} */
-                        attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                        attunementMode: "NONE" | "REQUIRED";
                         attunementPrerequisite: string | null;
                         chargesMaximum: number | null;
                         recharge: {
@@ -74356,7 +74530,7 @@ export interface operations {
                                 /** @enum {string|null} */
                                 rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                                 /** @enum {string} */
-                                attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                                attunementMode: "NONE" | "REQUIRED";
                                 chargesMaximum: number | null;
                                 weight: number | null;
                             };
@@ -74491,7 +74665,7 @@ export interface operations {
                                 /** @enum {string|null} */
                                 rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                                 /** @enum {string} */
-                                attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                                attunementMode: "NONE" | "REQUIRED";
                                 attunementPrerequisite: string | null;
                                 chargesMaximum: number | null;
                                 recharge: {
@@ -74843,7 +75017,7 @@ export interface operations {
                             /** @enum {string|null} */
                             rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                             /** @enum {string} */
-                            attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                            attunementMode: "NONE" | "REQUIRED";
                             chargesMaximum: number | null;
                             weight: number | null;
                         };
@@ -75041,7 +75215,7 @@ export interface operations {
                             /** @enum {string|null} */
                             rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                             /** @enum {string} */
-                            attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                            attunementMode: "NONE" | "REQUIRED";
                             chargesMaximum: number | null;
                             weight: number | null;
                         };
@@ -75176,7 +75350,7 @@ export interface operations {
                             /** @enum {string|null} */
                             rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                             /** @enum {string} */
-                            attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                            attunementMode: "NONE" | "REQUIRED";
                             attunementPrerequisite: string | null;
                             chargesMaximum: number | null;
                             recharge: {
@@ -75618,7 +75792,7 @@ export interface operations {
                             /** @enum {string|null} */
                             rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                             /** @enum {string} */
-                            attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                            attunementMode: "NONE" | "REQUIRED";
                             chargesMaximum: number | null;
                             weight: number | null;
                         };
@@ -75831,7 +76005,7 @@ export interface operations {
                                 /** @enum {string|null} */
                                 rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                                 /** @enum {string} */
-                                attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                                attunementMode: "NONE" | "REQUIRED";
                                 chargesMaximum: number | null;
                                 weight: number | null;
                             };
@@ -75911,7 +76085,7 @@ export interface operations {
                                 /** @enum {string|null} */
                                 rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                                 /** @enum {string} */
-                                attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                                attunementMode: "NONE" | "REQUIRED";
                                 chargesMaximum: number | null;
                                 weight: number | null;
                             };
@@ -76118,7 +76292,7 @@ export interface operations {
                                 /** @enum {string|null} */
                                 rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                                 /** @enum {string} */
-                                attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                                attunementMode: "NONE" | "REQUIRED";
                                 chargesMaximum: number | null;
                                 weight: number | null;
                             };
@@ -76198,7 +76372,7 @@ export interface operations {
                                 /** @enum {string|null} */
                                 rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                                 /** @enum {string} */
-                                attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                                attunementMode: "NONE" | "REQUIRED";
                                 chargesMaximum: number | null;
                                 weight: number | null;
                             };
@@ -76406,7 +76580,7 @@ export interface operations {
                             /** @enum {string|null} */
                             rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                             /** @enum {string} */
-                            attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                            attunementMode: "NONE" | "REQUIRED";
                             chargesMaximum: number | null;
                             weight: number | null;
                         };
@@ -76611,7 +76785,7 @@ export interface operations {
                             /** @enum {string|null} */
                             rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                             /** @enum {string} */
-                            attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                            attunementMode: "NONE" | "REQUIRED";
                             chargesMaximum: number | null;
                             weight: number | null;
                         };
@@ -76816,7 +76990,7 @@ export interface operations {
                             /** @enum {string|null} */
                             rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                             /** @enum {string} */
-                            attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                            attunementMode: "NONE" | "REQUIRED";
                             chargesMaximum: number | null;
                             weight: number | null;
                         };
@@ -77021,7 +77195,7 @@ export interface operations {
                             /** @enum {string|null} */
                             rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                             /** @enum {string} */
-                            attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                            attunementMode: "NONE" | "REQUIRED";
                             chargesMaximum: number | null;
                             weight: number | null;
                         };
@@ -77227,7 +77401,7 @@ export interface operations {
                             /** @enum {string|null} */
                             rarity: "COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES" | null;
                             /** @enum {string} */
-                            attunementMode: "NONE" | "OPTIONAL" | "REQUIRED";
+                            attunementMode: "NONE" | "REQUIRED";
                             chargesMaximum: number | null;
                             weight: number | null;
                         };

@@ -29,6 +29,7 @@ import {
   MOVEMENT_MODES,
   SENSES,
 } from "@/core/rules/vocabulary";
+import DistanceInput from "@/modules/campaign-settings/components/DistanceInput.vue";
 
 import type { SpellErrors, SpellForm } from "../spellEditing";
 import {
@@ -385,11 +386,9 @@ const effectName = (index: number) => t("spells.editor.effectN", { n: index + 1 
               :label="t('spells.editor.senseRange')"
               :error="error(index, 'senseRange')"
             >
-              <TextInput
+              <DistanceInput
                 :id="f.id"
                 v-model="row.senseRange"
-                inputmode="numeric"
-                :suffix="t('spells.editor.rangeUnits.FEET')"
                 :invalid="f.invalid"
                 :aria-describedby="f.describedby"
               />
@@ -473,11 +472,9 @@ const effectName = (index: number) => t("spells.editor.effectN", { n: index + 1 
             required
             :error="error(index, 'amount')"
           >
-            <TextInput
+            <DistanceInput
               :id="f.id"
               v-model="row.amount"
-              inputmode="numeric"
-              :suffix="t('spells.editor.rangeUnits.FEET')"
               :invalid="f.invalid"
               :aria-describedby="f.describedby"
             />

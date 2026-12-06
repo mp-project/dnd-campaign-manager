@@ -10,7 +10,7 @@
 import { toRefSegment } from "@dnd/contracts";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -28,14 +28,15 @@ import ResultBar from "@/components/page/ResultBar.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useErrorText } from "@/core/api/errorText";
 import { campaignKey } from "@/core/api/queryClient";
-import { campaignHomePath, useCurrentCampaign, useRuleset } from "@/core/campaign/campaign";
+import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignInfiniteQuery } from "@/core/campaign/campaignQuery";
-import { useAppI18n, useGlossary } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
+import { focusFieldState } from "@/core/ui/editorFocus";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
+import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 import {
   archiveSpecies,
@@ -47,19 +48,19 @@ import {
 } from "../api";
 import { CREATURE_TYPES, SPECIES_SIZES, useSpeciesFormat } from "../format";
 import { speciesListQuery } from "../queries";
+import { useSpeciesI18n } from "../i18n";
 
-const { t } = useAppI18n();
+const { t } = useSpeciesI18n();
 const errorText = useErrorText();
 const format = useSpeciesFormat();
-const { term: glossaryTerm } = useGlossary();
 const toast = useToast();
 const route = useRoute();
+const router = useRouter();
 const queryClient = useQueryClient();
 const { can } = useCan();
 const { campaign, campaignId, segment } = useCurrentCampaign();
-const ruleset = useRuleset(() => campaign.value?.rulesetId);
-/** "Spezies", or "Volk" for 2014 rulesets. */
-const title = computed(() => glossaryTerm("species", ruleset.data.value?.editionYear === 2014 ? "2014" : null));
+/** "Spezies", or "Völker" for 2014 rulesets. */
+const title = computed(() => t("species.nav.species"));
 
 const player = computed(() => route.meta.area === "player");
 const writable = computed(() => !player.value && !campaign.value?.readOnly);
@@ -132,7 +133,7 @@ const viewRoute = (species: SpeciesListItem) => ({
   params: { ...params.value, species: toRefSegment(species.id) },
   query: route.query,
 });
-const editRoute = (species: SpeciesListItem) => ({
+const editRoute = (species: { id: string }) => ({
   name: "campaign-species-edit",
   params: { ...params.value, species: toRefSegment(species.id) },
   query: route.query,
@@ -230,6 +231,8 @@ function menu(species: SpeciesListItem): DropdownItem[] {
               void run(async () => {
                 const copy = await forkMutation.mutateAsync([id, species.id]);
                 toast.show(t("species.toast.forked", { name: copy.name }));
+                // The copy is a draft to change: its editor opens with the name ready to type over.
+                await router.push({ ...editRoute(copy), state: focusFieldState() });
               }),
           },
         ]
@@ -254,6 +257,10 @@ const visibilityOf = (species: FullSpecies) => (species.scope === "SYSTEM" || sp
     :create-to="{ name: 'campaign-species-new', params, query: route.query }"
   />
 
+  <CampaignReadOnlyNote
+    v-if="!player"
+    class="mb-4"
+  />
   <ListToolbar
     v-model:query="term"
     v-model:active="active"

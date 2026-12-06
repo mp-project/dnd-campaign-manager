@@ -18,7 +18,7 @@ export const CampaignInvitationPreviewResponseSchema = z.discriminatedUnion("sta
     role: CampaignInvitationBaseSchema.shape.role,
     expiresAt: CampaignInvitationBaseSchema.shape.expiresAt,
   }),
-  z.strictObject({ state: z.literal("closed"), reason: z.enum(["expired", "changed"]) }),
+  z.strictObject({ state: z.literal("closed"), reason: z.enum(["expired", "changed", "campaignReadOnly"]) }),
 ]);
 
 export type CampaignInvitationPreviewResponseDto = z.infer<typeof CampaignInvitationPreviewResponseSchema>;
@@ -26,7 +26,7 @@ export type CampaignInvitationPreviewResponseDto = z.infer<typeof CampaignInvita
 export function toCampaignInvitationPreviewResponse(
   preview:
     | { state: "open"; campaignName: string; invitedByName: string | null; role: CampaignInvitationPreviewRole; expiresAt: Date }
-    | { state: "closed"; reason: "expired" | "changed" },
+    | { state: "closed"; reason: "expired" | "changed" | "campaignReadOnly" },
 ): CampaignInvitationPreviewResponseDto {
   return preview.state === "open" ? { ...preview, expiresAt: preview.expiresAt.toISOString() } : preview;
 }

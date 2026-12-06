@@ -35,6 +35,8 @@ import {
   CAMPAIGNS_MODULE_DEPENDENCIES,
   type CampaignsModuleDependencies,
 } from "#src/modules/campaigns/index";
+import { CloseInvitationsOfArchivedCampaignHandler } from "#src/modules/campaign-invitations/events/CloseInvitationsOfArchivedCampaignHandler";
+import { CloseInvitationsOfReadOnlyCampaignsHandler } from "#src/modules/campaign-invitations/events/CloseInvitationsOfReadOnlyCampaignsHandler";
 import { NotifyConfirmedAddressHandler } from "#src/modules/campaign-invitations/events/NotifyConfirmedAddressHandler";
 import { NotifyInvitedAccountHandler } from "#src/modules/campaign-invitations/events/NotifyInvitedAccountHandler";
 import {
@@ -81,8 +83,12 @@ async function registerCampaignInvitationsModule(
     container.ports.emailPort,
     container.config.FRONTEND_ORIGIN,
     container.ports.eventBus,
+    notificationsDependencies.service,
+    () => container.ports.campaignWrites,
   );
 
+  container.ports.eventBus.register(new CloseInvitationsOfArchivedCampaignHandler(service));
+  container.ports.eventBus.register(new CloseInvitationsOfReadOnlyCampaignsHandler(service));
   container.ports.eventBus.register(
     new NotifyConfirmedAddressHandler(service, notificationsDependencies.service),
   );

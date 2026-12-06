@@ -97,5 +97,9 @@
     "ruleset": "Ruleset",
     "status": "Game state",
     "members": "Members"
+  },
+  "readOnly": {
+    "archivedOwner": "This campaign is archived and can't be changed. Bring it back from the dashboard.",
+    "archivedMember": "This campaign is archived and can't be changed any more."
   }
 }

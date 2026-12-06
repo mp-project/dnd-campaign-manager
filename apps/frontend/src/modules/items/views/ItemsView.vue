@@ -9,7 +9,7 @@
 import { toRefSegment } from "@dnd/contracts";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -35,16 +35,19 @@ import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
+import { focusFieldState } from "@/core/ui/editorFocus";
+import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 import { archiveItem, forkItem, type ItemCatalogFilter, type ItemListItem, restoreItem, setItemReleased } from "../api";
 import { useItemFormat } from "../format";
-import { ATTUNEMENT_MODES, ITEM_ATTUNEMENT_TONE, ITEM_CATEGORIES, ITEM_CATEGORY_LOOK, ITEM_RARITIES, ITEM_RARITY_TONE } from "../model";
+import { ATTUNEMENT_LABEL, ATTUNEMENT_REQUIRED, ITEM_CATEGORIES, ITEM_CATEGORY_LOOK, ITEM_RARITIES, ITEM_RARITY_TONE } from "../model";
 import { itemsQuery } from "../queries";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
 const toast = useToast();
 const route = useRoute();
+const router = useRouter();
 const queryClient = useQueryClient();
 const { can } = useCan();
 const format = useItemFormat();
@@ -94,11 +97,11 @@ const coverOf = (row: ItemListItem) => {
   return null;
 };
 
-// i18n-dynamic: items.categories.*, items.rarities.*, items.attunement.*, items.source.*
+// i18n-dynamic: items.categories.*, items.rarities.*, items.source.*
 const filters = computed(() => [
   { key: "category", label: t("items.filter.category"), options: ITEM_CATEGORIES.map((value) => ({ value, label: t(`items.categories.${value}`) })) },
   { key: "rarity", label: t("items.filter.rarity"), options: ITEM_RARITIES.map((value) => ({ value, label: t(`items.rarities.${value}`) })) },
-  { key: "attunement", label: t("items.filter.attunement"), options: ATTUNEMENT_MODES.map((value) => ({ value, label: t(`items.attunement.${value}`) })) },
+  { key: "attunement", label: t("items.filter.attunement"), options: [{ value: ATTUNEMENT_REQUIRED, label: t(ATTUNEMENT_LABEL) }] },
   {
     key: "source",
     label: t("items.filter.source"),
@@ -126,7 +129,7 @@ const viewRoute = (item: ItemListItem) => ({
   params: { ...params.value, item: toRefSegment(item.id) },
   query: route.query,
 });
-const editRoute = (item: ItemListItem) => ({
+const editRoute = (item: { id: string }) => ({
   name: "campaign-items-edit",
   params: { ...params.value, item: toRefSegment(item.id) },
   query: route.query,
@@ -221,6 +224,8 @@ function menu(item: ItemListItem): DropdownItem[] {
               void run(async () => {
                 const copy = await forkMutation.mutateAsync([id, item.id]);
                 toast.show(t("items.toast.forked", { name: copy.name }));
+                // The copy is a draft to change: its editor opens with the name ready to type over.
+                await router.push({ ...editRoute(copy), state: focusFieldState() });
               }),
           },
         ]
@@ -246,6 +251,10 @@ const visibilityOf = (item: Extract<ItemListItem, { view: "FULL" }>) =>
     :create-to="{ name: 'campaign-items-new', params, query: route.query }"
   />
 
+  <CampaignReadOnlyNote
+    v-if="!player"
+    class="mb-4"
+  />
   <ListToolbar
     v-model:query="term"
     v-model:active="active"
@@ -334,9 +343,17 @@ const visibilityOf = (item: Extract<ItemListItem, { view: "FULL" }>) =>
         >–</span>
       </template>
       <template #cell-attunement="{ row }">
-        <Badge :tone="ITEM_ATTUNEMENT_TONE[row.attunementMode]">
-          {{ t(`items.attunement.${row.attunementMode}`) }}
+        <Badge
+          v-if="row.attunementMode === ATTUNEMENT_REQUIRED"
+          tone="outline"
+          icon="ui-sparkle"
+        >
+          {{ t(ATTUNEMENT_LABEL) }}
         </Badge>
+        <span
+          v-else
+          class="text-ink-3"
+        >–</span>
       </template>
       <template #cell-cost="{ row }">
         <span
@@ -421,11 +438,11 @@ const visibilityOf = (item: Extract<ItemListItem, { view: "FULL" }>) =>
                 {{ t(`items.rarities.${row.rarity}`) }}
               </Badge>
               <Badge
-                v-if="row.attunementMode !== 'NONE'"
+                v-if="row.attunementMode === ATTUNEMENT_REQUIRED"
                 tone="outline"
                 icon="ui-sparkle"
               >
-                {{ t(`items.dialog.attunement.${row.attunementMode}`) }}
+                {{ t(ATTUNEMENT_LABEL) }}
               </Badge>
               <StatusBadge
                 v-if="row.view === 'FULL' && row.status !== 'ACTIVE'"

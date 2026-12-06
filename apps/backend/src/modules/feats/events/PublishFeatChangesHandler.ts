@@ -17,10 +17,10 @@ export class PublishFeatChangesHandler extends AbstractEventHandler<HistoryChang
   }
 
   async handle(event: HistoryChangedEvent): Promise<void> {
-    const { campaignId, entityType, action } = event.payload;
+    const { campaignId, entityType, kind } = event.payload;
 
-    // The asset of a feat changes in the feat's actions (`feat.*`).
-    if (!campaignId || (entityType === ASSET_ENTITY_TYPE && !action.startsWith("feat."))) return;
+    // Its asset rows, whichever action changed them (also undo, generic routes).
+    if (!campaignId || (entityType === ASSET_ENTITY_TYPE && kind !== "FEAT")) return;
 
     this.realtime.invalidate({ kind: "campaignMembers", campaignId }, { resource: "feats", campaignId });
   }

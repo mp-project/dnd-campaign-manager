@@ -10,6 +10,6 @@ export class DeclineMyCampaignInvitationUseCase {
 
   async execute(context: RequestContext, invitationId: string): Promise<void> {
     const service = this.invitationsService;
-    await service.declineInvitation(context, (tx) => service.repository.findByIdForUpdate(tx, invitationId));
+    await service.declineInvitation(context, { invitationId });
   }
 }

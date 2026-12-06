@@ -20,6 +20,7 @@ import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
+import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 import type { FullSpellList } from "../api";
 import SpellListEntriesField from "../components/SpellListEntriesField.vue";
@@ -33,7 +34,7 @@ const { t } = useAppI18n();
 const toast = useToast();
 const route = useRoute();
 const router = useRouter();
-const { campaignId, segment } = useCurrentCampaign();
+const { campaign, campaignId, segment } = useCurrentCampaign();
 
 const listId = computed(() => (typeof route.params.list === "string" ? (parseRefSegment(route.params.list)?.id ?? null) : null));
 const loaded = useCampaignQuery(
@@ -79,6 +80,7 @@ async function save(): Promise<void> {
     :close-to="back"
     :busy="editing.busy.value"
     :unsaved="editing.unsaved.value"
+    :ready="!campaign?.readOnly && (!listId || !!list)"
     @save="save"
   >
     <template #default="{ section: current }">
@@ -100,6 +102,7 @@ async function save(): Promise<void> {
       >
         {{ t(errorMessageKey(loaded.error.value)) }}
       </InfoNote>
+      <CampaignReadOnlyNote v-else-if="campaign?.readOnly" />
       <template v-else>
         <VersionConflictNote
           v-if="editing.conflict.value"

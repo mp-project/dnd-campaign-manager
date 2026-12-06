@@ -637,6 +637,7 @@ export class HistoryActionScope implements ActionScope {
       campaignId,
       actorId: this.actorId,
       fields: fields.map((item) => item.field),
+      kind: entity.kind?.(row) ?? null,
       change: changeOf(options),
     });
   }

@@ -35,7 +35,7 @@ const campaignInvitation = {
     type: "campaignInvitation.revoked",
     category: "change",
     subject: "campaignInvitation",
-    schema: z.object({ id, reason: z.enum(["revoked", "mailFailed", "joined"]).optional() }),
+    schema: z.object({ id, reason: z.enum(["revoked", "mailFailed", "joined", "campaignReadOnly"]).optional() }),
   }),
   accepted: defineLogEvent({
     type: "campaignInvitation.accepted",

@@ -4,6 +4,7 @@ type CampaignSettings = ApiData<"getCampaignSettings">;
 export type TableRules = CampaignSettings["tableRules"];
 export type SafetyTool = TableRules["safetyTools"][number];
 export type PlayerRights = CampaignSettings["playerRights"];
+export type Units = CampaignSettings["units"];
 
 export function getCampaignSettings(campaignId: string) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/settings", { params: { path: { campaignId } } }));
@@ -24,4 +25,9 @@ export function updatePlayerRights(campaignId: string, body: Partial<PlayerRight
   return unwrap(
     api.PATCH("/api/v1/campaigns/{campaignId}/settings/player-rights", { params: { path: { campaignId } }, body }),
   );
+}
+
+/** Changes the units distances are shown in (game master); `expectedVersion` as for the table rules. */
+export function updateUnits(campaignId: string, body: Partial<Units> & { expectedVersion: number }) {
+  return unwrap(api.PATCH("/api/v1/campaigns/{campaignId}/settings/units", { params: { path: { campaignId } }, body }));
 }

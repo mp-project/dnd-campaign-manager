@@ -162,13 +162,13 @@ const GAUNTLETS = {
   ],
 };
 
-/** A belt that gives +1 Strength while attuned and +1 armor class while worn. */
+/** A belt that, once attuned, gives +1 Strength and, while worn, +1 armor class. */
 const BELT = {
   name: "Belt of Vigor",
   category: "MAGIC_ITEM",
   magicItemType: "WONDROUS_ITEM",
   rarity: "RARE",
-  attunementMode: "OPTIONAL",
+  attunementMode: "REQUIRED",
   effects: [
     { key: "might", activation: "ATTUNED", payload: { type: "MODIFIER", stat: "ability.str", amount: constant(1) } },
     { key: "guard", activation: "EQUIPPED", payload: { type: "MODIFIER", stat: "ac", amount: constant(1) } },
@@ -512,7 +512,7 @@ describe("items", () => {
       expect((await inject(GM, "GET", `${catalogUrl()}?category=SPELL`)).statusCode).toBe(400);
       expect(await names("magical=true")).toEqual(["Gauntlets of Ogre Power"]);
       expect(await names("attunement=REQUIRED")).toEqual(["Gauntlets of Ogre Power"]);
-      expect(await names("attunement=NONE&attunement=OPTIONAL")).toEqual(["Half Plate", "Longsword"]);
+      expect(await names("attunement=NONE")).toEqual(["Half Plate", "Longsword"]);
       expect(await names("effect=BASE_VALUE")).toEqual(["Gauntlets of Ogre Power"]);
       expect(await names(`assetId=${(await createOk(RAPIER)).assetId}`)).toEqual(["Rapier +1"]);
     });
@@ -650,7 +650,8 @@ describe("items", () => {
       const worn = await resolve(belt, { actor: fighter, state: { equipped: true, attuned: true } });
 
       expect(worn.totals.modifiers).toEqual({ "ability.str": 1, ac: 1 });
-      expect((await resolve(belt, { actor: fighter, state: { equipped: true } })).totals.modifiers).toEqual({ ac: 1 });
+      // Requiring attunement, it does nothing while worn without it.
+      expect((await resolve(belt, { actor: fighter, state: { equipped: true } })).totals.modifiers).toEqual({});
     });
 
     it("resolves granted features and spells with charges", async () => {
@@ -821,7 +822,7 @@ describe("items", () => {
         category: "MAGIC_ITEM",
         magicItemType: "WONDROUS_ITEM",
         rarity: "RARE",
-        attunementMode: "OPTIONAL",
+        attunementMode: "REQUIRED",
         isStackable: true,
         chargesMaximum: 3,
       });

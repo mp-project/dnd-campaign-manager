@@ -3,12 +3,12 @@
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 
-import InfoNote from "@/components/page/InfoNote.vue";
 import PageHeader from "@/components/page/PageHeader.vue";
 import TabNav, { type TabItem } from "@/components/page/TabNav.vue";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { provideUnsavedMarks } from "@/core/ui/unsavedMarks";
+import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 const { t } = useAppI18n();
 const route = useRoute();
@@ -45,12 +45,6 @@ const breadcrumb = computed(() => [
     :tabs="tabs"
     :label="t('campaign-settings.tabs.label')"
   />
-  <InfoNote
-    v-if="campaign?.archivedAt"
-    tone="warn"
-    class="mb-4"
-  >
-    {{ t("campaign-settings.archive.readOnly") }}
-  </InfoNote>
+  <CampaignReadOnlyNote class="mb-4" />
   <RouterView />
 </template>

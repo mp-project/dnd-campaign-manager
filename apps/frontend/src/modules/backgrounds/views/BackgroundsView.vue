@@ -10,7 +10,7 @@
 import { toRefSegment } from "@dnd/contracts";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -37,8 +37,10 @@ import { ABILITIES, type Ability } from "@/core/rules/vocabulary";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
+import { focusFieldState } from "@/core/ui/editorFocus";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
+import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 import {
   archiveBackground,
@@ -56,6 +58,7 @@ const { list } = useFormat();
 const rules = useRuleLabels();
 const toast = useToast();
 const route = useRoute();
+const router = useRouter();
 const queryClient = useQueryClient();
 const { can } = useCan();
 const { campaign, campaignId, segment } = useCurrentCampaign();
@@ -125,7 +128,7 @@ const viewRoute = (background: BackgroundListItem) => ({
   params: { ...params.value, background: toRefSegment(background.id) },
   query: route.query,
 });
-const editRoute = (background: BackgroundListItem) => ({
+const editRoute = (background: { id: string }) => ({
   name: "campaign-backgrounds-edit",
   params: { ...params.value, background: toRefSegment(background.id) },
   query: route.query,
@@ -225,6 +228,8 @@ function menu(background: BackgroundListItem): DropdownItem[] {
               void run(async () => {
                 const copy = await forkMutation.mutateAsync([id, background.id]);
                 toast.show(t("backgrounds.toast.forked", { name: copy.name }));
+                // The copy is a draft to change: its editor opens with the name ready to type over.
+                await router.push({ ...editRoute(copy), state: focusFieldState() });
               }),
           },
         ]
@@ -249,6 +254,10 @@ const visibilityOf = (background: FullBackground) => (background.scope === "SYST
     :create-to="{ name: 'campaign-backgrounds-new', params, query: route.query }"
   />
 
+  <CampaignReadOnlyNote
+    v-if="!player"
+    class="mb-4"
+  />
   <ListToolbar
     v-model:query="term"
     v-model:active="active"

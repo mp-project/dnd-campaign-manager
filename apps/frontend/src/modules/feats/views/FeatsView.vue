@@ -10,7 +10,7 @@
 import { toRefSegment } from "@dnd/contracts";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -35,8 +35,10 @@ import { useFormat } from "@/core/i18n/format";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
+import { focusFieldState } from "@/core/ui/editorFocus";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
+import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 import { archiveFeat, type FeatCatalogFilter, type FeatCategory, type FeatListItem, forkFeat, restoreFeat, setFeatReleased } from "../api";
 import { FEAT_CATEGORIES, FEAT_CATEGORY_TONE } from "../model";
@@ -47,6 +49,7 @@ const errorText = useErrorText();
 const { number } = useFormat();
 const toast = useToast();
 const route = useRoute();
+const router = useRouter();
 const queryClient = useQueryClient();
 const { can } = useCan();
 const { campaign, campaignId, segment } = useCurrentCampaign();
@@ -133,7 +136,7 @@ const viewRoute = (feat: FeatListItem) => ({
   params: { ...params.value, feat: toRefSegment(feat.id) },
   query: route.query,
 });
-const editRoute = (feat: FeatListItem) => ({
+const editRoute = (feat: { id: string }) => ({
   name: "campaign-feats-edit",
   params: { ...params.value, feat: toRefSegment(feat.id) },
   query: route.query,
@@ -235,6 +238,8 @@ function menu(feat: FeatListItem): DropdownItem[] {
               void run(async () => {
                 const copy = await forkMutation.mutateAsync([id, feat.id]);
                 toast.show(t("feats.toast.forked", { name: copy.name }));
+                // The copy is a draft to change: its editor opens with the name ready to type over.
+                await router.push({ ...editRoute(copy), state: focusFieldState() });
               }),
           },
         ]
@@ -259,6 +264,10 @@ const visibilityOf = (feat: FullFeat) => (feat.scope === "SYSTEM" || feat.releas
     :create-to="{ name: 'campaign-feats-new', params, query: route.query }"
   />
 
+  <CampaignReadOnlyNote
+    v-if="!player"
+    class="mb-4"
+  />
   <ListToolbar
     v-model:query="term"
     v-model:active="active"

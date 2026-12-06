@@ -77,13 +77,15 @@
     "signInToAnswer": "Zum Annehmen oder Ablehnen melde dich mit dem Konto an, das die Einladung bekommen hat, oder erstelle eines mit dieser E-Mail-Adresse.",
     "closedExpired": "Diese Einladung ist abgelaufen. Bitte die Spielleitung um eine neue.",
     "closedChanged": "Diese Einladung wurde schon beantwortet oder zurückgezogen.",
-    "notFound": "Diese Einladung gibt es nicht. Öffne den Link aus der E-Mail noch einmal oder sieh im Dashboard nach deinen Einladungen."
+    "notFound": "Diese Einladung gibt es nicht. Öffne den Link aus der E-Mail noch einmal oder sieh im Dashboard nach deinen Einladungen.",
+    "closedReadOnly": "Die Kampagne dieser Einladung ist archiviert oder ruht; die Einladung gilt nicht mehr. Bitte die Spielleitung um eine neue, sobald die Kampagne wieder läuft."
   },
   "errors": {
     "notFound": "Diese Einladung gibt es nicht mehr, oder sie gilt für eine andere E-Mail-Adresse als die deines Kontos.",
     "expired": "Diese Einladung ist abgelaufen. Bitte die Spielleitung um eine neue.",
     "changed": "Diese Einladung wurde gerade schon beantwortet oder zurückgezogen.",
-    "unverified": "Bestätige zuerst die E-Mail-Adresse deines Kontos, dann kannst du die Einladung annehmen."
+    "unverified": "Bestätige zuerst die E-Mail-Adresse deines Kontos, dann kannst du die Einladung annehmen.",
+    "campaignReadOnly": "Die Kampagne ist archiviert oder ruht; diese Einladung gilt nicht mehr."
   },
   "letter": {
     "eyebrow": "Offene Einladung",

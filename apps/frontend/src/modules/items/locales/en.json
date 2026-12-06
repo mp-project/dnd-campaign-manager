@@ -79,7 +79,6 @@
     "gmNotes": "Game master only",
     "noDescription": "No description yet.",
     "magical": "Magical",
-    "feet": "feet",
     "shieldHint": "to armor class",
     "dexFull": "+ Dexterity",
     "dexCapped": "+ Dexterity (max. {cap})",
@@ -95,10 +94,6 @@
     "toolAbility": "Ability",
     "toolUses": "Uses",
     "description": "Description",
-    "attunement": {
-      "OPTIONAL": "Attunement possible",
-      "REQUIRED": "Requires attunement"
-    },
     "values": "Values",
     "details": "Details",
     "effects": "Effects",
@@ -115,9 +110,7 @@
     "spellAttack": "Attack {bonus}"
   },
   "attunement": {
-    "NONE": "No",
-    "OPTIONAL": "Optional",
-    "REQUIRED": "Required"
+    "required": "Requires attunement"
   },
   "categories": {
     "WEAPON": "Weapon",
@@ -233,7 +226,6 @@
     "properties": "Weapon properties",
     "range": "Range (normal)",
     "rangeLong": "Range (long)",
-    "rangeUnit": "ft.",
     "mastery": "Mastery",
     "noMastery": "None",
     "armorCategory": "Armor category",
@@ -259,7 +251,6 @@
     "rarity": "Rarity",
     "magicBonus": "Magic bonus",
     "magicBonusHint": "To attack and damage (weapons) or armor class.",
-    "attunement": "Attunement",
     "attunementPrerequisite": "Attunement only by",
     "attunementPrerequisiteHint": "e.g. “a spellcaster”.",
     "charges": "Charges",
@@ -291,7 +282,8 @@
       "number": "Please enter a number."
     },
     "pictureAfterSave": "You can add a picture once the item is saved.",
-    "linksAfterSave": "You can link content once the item is saved."
+    "linksAfterSave": "You can link content once the item is saved.",
+    "attunementHint": "Works only once a character has attuned to it."
   },
   "dexterityModes": {
     "FULL": "Full modifier",

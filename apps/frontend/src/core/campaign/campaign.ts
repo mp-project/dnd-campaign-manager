@@ -1,6 +1,7 @@
 import { parseRefSegment, toRefSegment } from "@dnd/contracts";
+import { RULESET_EDITIONS, type RulesetEdition } from "@dnd/i18n";
 import { queryOptions, useQuery } from "@tanstack/vue-query";
-import { computed, ref, watch } from "vue";
+import { type ComputedRef, computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 
 import { cachePolicy } from "@/core/api/cachePolicy";
@@ -143,6 +144,19 @@ export function useRuleset(rulesetId: () => string | null | undefined) {
   return useQuery(
     computed(() => ({ ...rulesetQuery(rulesetId() ?? ""), enabled: !!rulesetId() })),
   );
+}
+
+/**
+ * The rule edition whose wording the current campaign uses (`useEditionI18n`): its ruleset's
+ * edition year where the glossary knows one, else null (current terms).
+ */
+export function useCampaignEdition(): ComputedRef<RulesetEdition | null> {
+  const { campaign } = useCurrentCampaign();
+  const ruleset = useRuleset(() => campaign.value?.rulesetId);
+  return computed(() => {
+    const year = String(ruleset.data.value?.editionYear ?? "");
+    return (RULESET_EDITIONS as readonly string[]).includes(year) ? (year as RulesetEdition) : null;
+  });
 }
 
 /**

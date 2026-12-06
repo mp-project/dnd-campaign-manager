@@ -1,8 +1,15 @@
+import { randomUUID } from "node:crypto";
+
 import type { CampaignReadOnly, CampaignWritesPort } from "#core/campaign/campaignWrites";
 import { lockForKey } from "#core/db/advisoryLock";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import type { EntitlementsPort } from "#core/entitlements/index";
+import type { EventBus } from "#core/events/EventBus";
 import type { RealtimeBroker } from "#core/realtime/index";
+import {
+  WRITABLE_CAMPAIGNS_CHANGED_EVENT,
+  type WritableCampaignsChangedEvent,
+} from "#src/modules/campaigns/events/WritableCampaignsChangedEvent";
 import { ConflictError, NotFoundError, ValidationError } from "#core/error/http/index";
 import type {
   CampaignRow,
@@ -24,6 +31,7 @@ export class CampaignPlanLimits implements CampaignWritesPort {
     private readonly repository: CampaignsRepository,
     private readonly entitlements: EntitlementsPort,
     private readonly realtime: RealtimeBroker,
+    private readonly eventBus: EventBus,
   ) {}
 
   /** Tells the plan page how many active campaigns the account owns. */
@@ -51,16 +59,21 @@ export class CampaignPlanLimits implements CampaignWritesPort {
     }
   }
 
-  async assertPlaceToRestore(campaignId: string): Promise<void> {
+  async placeToRestore(campaignId: string): Promise<((tx: AppDatabase) => Promise<void>) | null> {
     const campaign = await this.repository.findById(this.db, campaignId);
 
-    if (campaign?.archivedAt) {
-      const limit = await this.activeLimitOf(campaign.ownerUserId);
-
-      if ((await this.repository.countActiveOwned(this.db, campaign.ownerUserId)) >= limit) {
-        throw new ConflictError("Campaign limit reached", { reason: "campaignLimit", limit });
-      }
+    if (!campaign?.archivedAt) {
+      return null;
     }
+
+    const { ownerUserId } = campaign;
+    const limit = await this.activeLimitOf(ownerUserId);
+
+    if ((await this.repository.countActiveOwned(this.db, ownerUserId)) >= limit) {
+      throw new ConflictError("Campaign limit reached", { reason: "campaignLimit", limit });
+    }
+
+    return (tx) => this.assertPlaceFree(tx, ownerUserId, limit);
   }
 
   async readOnlyOf(campaignId: string): Promise<CampaignReadOnly | null> {
@@ -147,6 +160,17 @@ export class CampaignPlanLimits implements CampaignWritesPort {
         { resource: "campaign", campaignId: id, ids: [id] },
       );
     }
+
+    // Other modules clean up after campaigns that became read-only (invitations).
+    const event: WritableCampaignsChangedEvent = {
+      id: randomUUID(),
+      name: WRITABLE_CAMPAIGNS_CHANGED_EVENT,
+      occurredAt: new Date(),
+      campaignId: null,
+      actorId: ownerUserId,
+      payload: { ownerUserId },
+    };
+    await this.eventBus.publish([event]);
   }
 
   private async writableIdsOf(ownerUserIds: readonly string[]): Promise<Set<string>> {

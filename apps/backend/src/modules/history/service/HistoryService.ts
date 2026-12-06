@@ -52,6 +52,9 @@ import { sameValue, toStoredValue } from "#src/modules/history/service/HistoryMe
 
 const NOT_FOUND_MESSAGE = "Resource not found";
 
+/** A check asked before the transaction that must hold again inside it, under its locks. */
+type InTransactionCheck = (tx: AppDatabase) => Promise<void>;
+
 export class HistoryService implements HistoryPort {
   private readonly entities = new Map<string, TrackedEntity>();
   private readonly verifiers: ActionVerifier[] = [];
@@ -238,14 +241,15 @@ export class HistoryService implements HistoryPort {
   /**
    * Undo and restore change content like any write, so a read-only campaign refuses them (409);
    * asked before the transaction, because the owner's plan comes from another connection. Rows
-   * the user can't read are a 404 first, so the answer tells strangers nothing.
+   * the user can't read are a 404 first, so the answer tells strangers nothing. Returns the checks
+   * to repeat inside the transaction (`InTransactionCheck`).
    */
   private async assertCampaignsWritable(
     context: RequestContext,
     events: ReadonlyArray<Pick<ChangeEventRow, "entityType" | "entityId">>,
-  ): Promise<void> {
+  ): Promise<InTransactionCheck[]> {
     if (!this.campaignWrites()) {
-      return;
+      return [];
     }
 
     const rows = [];
@@ -254,14 +258,15 @@ export class HistoryService implements HistoryPort {
       rows.push(await this.loadReadable(context, event.entityType, event.entityId));
     }
 
-    await this.assertWritableRows(rows);
+    return this.assertWritableRows(rows);
   }
 
-  private async assertWritableRows(rows: ReadonlyArray<{ entity: TrackedEntity; row: TrackedRow }>): Promise<void> {
+  private async assertWritableRows(rows: ReadonlyArray<{ entity: TrackedEntity; row: TrackedRow }>): Promise<InTransactionCheck[]> {
     const port = this.campaignWrites();
+    const checks: InTransactionCheck[] = [];
 
     if (!port) {
-      return;
+      return checks;
     }
 
     for (const { entity, row } of rows) {
@@ -274,11 +279,14 @@ export class HistoryService implements HistoryPort {
       // The campaign row itself of an archived campaign: undoing its archiving brings it back,
       // which needs a place in the owner's plan (its own rules refuse every other change).
       if (row.id === campaignId && (await port.readOnlyOf(campaignId)) === "ARCHIVED") {
-        await port.assertPlaceToRestore(campaignId);
+        const check = await port.placeToRestore(campaignId);
+        if (check) checks.push(check);
       } else {
         await assertCampaignWritable(port, campaignId);
       }
     }
+
+    return checks;
   }
 
   private async canRead(
@@ -441,9 +449,9 @@ export class HistoryService implements HistoryPort {
       throw new NotFoundError(NOT_FOUND_MESSAGE);
     }
 
-    await this.assertCampaignsWritable(context, [event]);
+    const checks = await this.assertCampaignsWritable(context, [event]);
 
-    return this.runRevert(context, options.reason ?? null, async (scope) => {
+    return this.runRevert(context, options.reason ?? null, checks, async (scope) => {
       await this.revertOneEvent(context, scope, entity, event, options.fields);
     });
   }
@@ -460,9 +468,9 @@ export class HistoryService implements HistoryPort {
       throw new NotFoundError(NOT_FOUND_MESSAGE);
     }
 
-    await this.assertCampaignsWritable(context, events);
+    const checks = await this.assertCampaignsWritable(context, events);
 
-    return this.runRevert(context, options.reason ?? null, async (scope) => {
+    return this.runRevert(context, options.reason ?? null, checks, async (scope) => {
       // Sorted by the query, so parallel actions lock rows in the same order.
       for (const event of events) {
         const entity = this.entities.get(event.entityType);
@@ -479,6 +487,7 @@ export class HistoryService implements HistoryPort {
   private async runRevert(
     context: RequestContext,
     reason: string | null,
+    checks: readonly InTransactionCheck[],
     work: (scope: HistoryActionScope) => Promise<void>,
   ): Promise<{ actionId: string }> {
     const { result, ...outcome } = await withOldValueConflicts(() =>
@@ -487,6 +496,7 @@ export class HistoryService implements HistoryPort {
           tx,
           { action: "history.revert", context, reason, authorize: checkedPerRow },
           async (scope) => {
+            for (const check of checks) await check(tx);
             await work(scope);
 
             return { actionId: scope.actionId };
@@ -627,7 +637,7 @@ export class HistoryService implements HistoryPort {
   ): Promise<{ actionId: string }> {
     const { entity, row } = await this.loadReadable(context, params.entityType, params.entityId);
 
-    await this.assertWritableRows([{ entity, row }]);
+    const checks = await this.assertWritableRows([{ entity, row }]);
 
     const { result, ...outcome } = await withOldValueConflicts(() =>
       this.transactionManager.inTransaction((tx) =>
@@ -640,6 +650,7 @@ export class HistoryService implements HistoryPort {
             authorize: checkedPerRow,
           },
           async (scope) => {
+            for (const check of checks) await check(tx);
             await scope.changeInternal(
               entity,
               params.entityId,

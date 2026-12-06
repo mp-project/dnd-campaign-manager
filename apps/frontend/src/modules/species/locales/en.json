@@ -84,7 +84,6 @@
     "REPLACE": "replaces {name}"
   },
   "format": {
-    "feet": "{count} foot | {count} feet",
     "movement": "{mode} {distance}",
     "likeWalking": "like walking",
     "adulthood": "adult at one year | adult at {count} years",
@@ -152,13 +151,13 @@
     "sizesHint": "The sizes a character chooses from.",
     "defaultSize": "Size without a choice",
     "defaultSizeHint": "Applies when no size is chosen while creating a character.",
-    "walk": "Speed (feet)",
+    "walk": "Speed",
     "walkHint": "The base walking speed.",
     "movements": "Other ways to move",
     "noMovements": "No other ways to move.",
     "movementMode": "Way to move",
     "likeWalking": "Same as walking speed",
-    "distance": "Feet",
+    "distance": "Distance",
     "addMovement": "Add way to move",
     "removeMovement": "Remove {mode}",
     "lifespanMode": "Lifespan",
@@ -223,6 +222,53 @@
       "rule": "That doesn't fit the rules.",
       "refused": "The species wasn't saved: please check the marked sections.",
       "codeTaken": "The campaign already has a species with this name."
+    }
+  },
+  "editions": {
+    "2014": {
+      "nav": {
+        "species": "Races"
+      },
+      "subtitle": "Races of the ruleset and the campaign's own races, with their variants",
+      "playerSubtitle": "Races of the ruleset and those your game master has released.",
+      "search": {
+        "placeholder": "Search races …"
+      },
+      "archive": {
+        "title": "Archive race",
+        "text": "{name} leaves the compendium. You can restore the race under “Archived”. While it has active variants it can't be archived."
+      },
+      "count": "One race | {count} races",
+      "shown": "{count} race shown | {count} races shown",
+      "caption": "Races of the campaign",
+      "empty": "No races yet. The ruleset brings none.",
+      "emptyPlayer": "No races visible yet.",
+      "emptyFilter": "No race matches search and filters.",
+      "dialog": {
+        "title": "Race"
+      },
+      "create": "Create race",
+      "editor": {
+        "titleNew": "Create race",
+        "titleEdit": "Edit race",
+        "save": "Save race",
+        "sectionsNav": {
+          "pictureHint": "Cover picture of the race",
+          "textHint": "Description of the race"
+        },
+        "creatureTypeHint": "Almost every playable race is humanoid.",
+        "releaseHint": "Every player of the campaign sees the race and may choose it. Variants are released one by one.",
+        "descriptionHint": "Origin and nature of the race, in words.",
+        "featuresHint": "Features every character of the race gets. From a level for features that come later; improving and replacing only for features of this race. Features depending on a class level never fit a race.",
+        "pictureAfterSave": "A picture can be added once the race is saved.",
+        "linksAfterSave": "Links can be added once the race is saved.",
+        "errors": {
+          "nameRequired": "Give the race a name.",
+          "targetNotGranted": "Choose a feature this race grants.",
+          "refused": "The race wasn't saved: please check the marked sections.",
+          "codeTaken": "The campaign already has a race with this name."
+        }
+      }
     }
   }
 }

@@ -14,6 +14,7 @@ export type RealtimeResource =
   | "backgrounds"
   | "content-shares"
   | "feats"
+  | "items"
   | "notes"
   | "species"
   | "spells"

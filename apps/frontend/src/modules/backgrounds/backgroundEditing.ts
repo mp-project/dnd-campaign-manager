@@ -4,6 +4,7 @@ import { reactive, type Ref, watch } from "vue";
 import { errorMessageKey, isApiError } from "@/core/api/errors";
 import { campaignKey } from "@/core/api/queryClient";
 import { useAppI18n } from "@/core/i18n";
+import { numberOf } from "@/core/ui/formRows";
 import { useVersionedForm } from "@/core/ui/versionedForm";
 import { checkGrant, grantOf, grantRowOf, type GrantRow, plainBindingOf } from "@/modules/features/grants";
 
@@ -180,6 +181,26 @@ export function changesOf(form: BackgroundForm, base: BackgroundForm): Partial<V
   const changed = Object.fromEntries(Object.entries(next).filter(([key, value]) => !same(value, before[key as keyof Values]))) as Partial<Values>;
   if (DEFINITION.some((key) => key in changed)) for (const key of DEFINITION) (changed as Record<string, unknown>)[key] = next[key];
   return changed;
+}
+
+/**
+ * Remarks on the content, never blocking a save (decision of 06.12.): what a background of the
+ * campaign's edition usually gives. From 2024 that is an origin feat, two skills and one tool;
+ * before, the rules leave it open. Each names the editor section it belongs to.
+ */
+export type Remark = { section: "proficiencies" | "feat"; key: string };
+
+export function remarksOf(form: BackgroundForm, edition: number | null): Remark[] {
+  if (edition === null || edition < EDITION_2024) return [];
+  const granted = (type: ProficiencyRow["type"]) =>
+    form.proficiencyGrants
+      .filter((row) => row.type === type)
+      .reduce((sum, row) => sum + (row.selectionMode === "CHOOSE" ? (numberOf(row.choiceCount) ?? 0) : row.options.filter((option) => option.code || option.assetId).length), 0);
+  const remarks: Remark[] = [];
+  if (granted("SKILL") !== 2) remarks.push({ section: "proficiencies", key: "twoSkills" });
+  if (granted("TOOL") !== 1) remarks.push({ section: "proficiencies", key: "oneTool" });
+  if (!form.featGrants.length) remarks.push({ section: "feat", key: "originFeat" });
+  return remarks;
 }
 
 /**

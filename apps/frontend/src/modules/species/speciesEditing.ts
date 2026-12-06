@@ -3,7 +3,6 @@ import { reactive, type Ref, watch } from "vue";
 
 import { errorMessageKey, isApiError } from "@/core/api/errors";
 import { campaignKey } from "@/core/api/queryClient";
-import { useAppI18n } from "@/core/i18n";
 import { MOVEMENT_MODES } from "@/core/rules/vocabulary";
 import { freeKey, numberOf } from "@/core/ui/formRows";
 import { useVersionedForm } from "@/core/ui/versionedForm";
@@ -12,6 +11,7 @@ import { blankGrant, checkGrant, grantOf, grantRowOf, type GrantRow, plainBindin
 import { createSpecies, type CreateSpeciesBody, type FullSpecies, updateSpecies, type UpdateSpeciesBody } from "./api";
 import { SPECIES_SIZES } from "./format";
 import { editableSpeciesQuery } from "./queries";
+import { useSpeciesI18n } from "./i18n";
 
 const NAME_MAX = 160;
 const SUMMARY_MAX = 500;
@@ -238,7 +238,7 @@ const DEFINITION = ["sizeOptions", "movementModes", "ageProfile", "physicalProfi
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** A create request, without empty values. */
-function createBodyOf(form: SpeciesForm): Record<string, unknown> {
+export function createBodyOf(form: SpeciesForm): Record<string, unknown> {
   return Object.fromEntries(Object.entries(valuesOf(form)).filter(([, value]) => value !== null));
 }
 
@@ -249,6 +249,28 @@ export function changesOf(form: SpeciesForm, base: SpeciesForm): Partial<Values>
   const changed = Object.fromEntries(Object.entries(next).filter(([key, value]) => !same(value, before[key as keyof Values]))) as Partial<Values>;
   if (DEFINITION.some((key) => key in changed)) for (const key of DEFINITION) (changed as Record<string, unknown>)[key] = next[key];
   return changed;
+}
+
+/**
+ * What an API refusal names: a taken code (409 `codeTaken`), or the fields (and grant rows, as
+ * `featureGrants.<index>.<field>`) its issues point to: a 400's schema issues, a 409's rules of
+ * referenced features (ability increases from 2024, class levels). Null for anything else.
+ */
+export function refusalOf(error: unknown): { codeTaken: true } | { fields: SpeciesErrorField[]; parts: string[] } | null {
+  if (!isApiError(error)) return null;
+  const details = error.details as { reason?: unknown; issues?: unknown } | unknown[] | null | undefined;
+  if (error.status === 409 && !Array.isArray(details) && details?.reason === "codeTaken") return { codeTaken: true };
+  const issues = Array.isArray(details) ? details : !Array.isArray(details) && Array.isArray(details?.issues) ? details.issues : null;
+  if ((error.status !== 400 && error.status !== 409) || !issues) return null;
+  const fields: SpeciesErrorField[] = [];
+  const parts: string[] = [];
+  for (const issue of issues as Array<{ instancePath?: unknown; path?: unknown }>) {
+    const path = typeof issue.instancePath === "string" ? issue.instancePath.split("/").slice(1) : Array.isArray(issue.path) ? issue.path.map(String) : [];
+    const field = fieldOf(path.join("."));
+    if (field && !fields.includes(field)) fields.push(field);
+    if (field === "featureGrants" && path.length > 2) parts.push(`featureGrants.${path[1]}.${path[2] === "minimumCharacterLevel" ? "level" : path[2]}`);
+  }
+  return { fields, parts };
 }
 
 /** Message keys of the checks (`species.editor.errors.<key>`) with their parameters. */
@@ -368,7 +390,7 @@ export function useSpeciesEditing(options: {
   variants: Ref<readonly VariantBinding[]>;
   key: () => unknown;
 }) {
-  const { t } = useAppI18n();
+  const { t } = useSpeciesI18n();
   const queryClient = useQueryClient();
   const createMutation = useMutation({ mutationFn: (args: Parameters<typeof createSpecies>) => createSpecies(...args) });
   const updateMutation = useMutation({ mutationFn: (args: Parameters<typeof updateSpecies>) => updateSpecies(...args) });
@@ -429,25 +451,15 @@ export function useSpeciesEditing(options: {
 
   /** Marks the fields the API names (a rule the form doesn't know), else says it in general. */
   function messageOf(error: unknown): string {
-    if (!isApiError(error)) return t(errorMessageKey(error));
-    const details = error.details as { reason?: unknown; issues?: unknown } | unknown[] | null | undefined;
-    if (error.status === 409 && !Array.isArray(details) && details?.reason === "codeTaken") {
+    const refusal = refusalOf(error);
+    if (!refusal) return t(errorMessageKey(error));
+    if ("codeTaken" in refusal) {
       errors.name = t("species.editor.errors.codeTaken");
       return t("species.editor.errors.codeTaken");
     }
-    // 400: the schema's issues; 409: rules of referenced features (ability increases from 2024, class levels).
-    const issues = Array.isArray(details) ? details : !Array.isArray(details) && Array.isArray(details?.issues) ? details.issues : null;
-    if ((error.status === 400 || error.status === 409) && issues) {
-      for (const issue of issues as Array<{ instancePath?: unknown; path?: unknown }>) {
-        const path =
-          typeof issue.instancePath === "string" ? issue.instancePath.split("/").slice(1) : Array.isArray(issue.path) ? issue.path.map(String) : [];
-        const field = fieldOf(path.join("."));
-        if (field && !errors[field]) errors[field] = t("species.editor.errors.rule");
-        if (field === "featureGrants" && path.length > 2) partErrors[`featureGrants.${path[1]}.${path[2] === "minimumCharacterLevel" ? "level" : path[2]}`] = t("species.editor.errors.rule");
-      }
-      return t("species.editor.errors.refused");
-    }
-    return t(errorMessageKey(error));
+    for (const field of refusal.fields) if (!errors[field]) errors[field] = t("species.editor.errors.rule");
+    for (const part of refusal.parts) partErrors[part] = t("species.editor.errors.rule");
+    return t("species.editor.errors.refused");
   }
 
   /** Saves and returns the stored species, or null when nothing was sent or the API refused it. */

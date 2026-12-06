@@ -10,6 +10,7 @@ import { computed } from "vue";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
+import { useDistance } from "@/modules/campaign-settings/distance";
 
 import type { FullSpell } from "../api";
 import { type EffectRow, partsOf, type StepRow, type TrackRow } from "../spellParts";
@@ -30,12 +31,13 @@ const targetName = (key: string) => {
 };
 const effectName = (key: string) => t("spells.editor.effectN", { n: parts.value.effects.findIndex((row) => row.key === key) + 1 });
 
+const distance = useDistance();
 const stepValue = (track: TrackRow, step: StepRow) => {
   switch (track.valueType) {
     case "DIE":
       return rules.dice(Number(step.count), Number(step.faces));
     case "DISTANCE":
-      return `${number(Number(step.distance))} ${t(`spells.editor.distanceUnits.${step.unit}`)}`;
+      return step.unit === "ft" ? distance.format(Number(step.distance)) : `${number(Number(step.distance))} ${t(`spells.editor.distanceUnits.${step.unit}`)}`;
     case "TEXT":
       return step.text;
     default:
@@ -82,7 +84,7 @@ function describe(row: EffectRow): string {
     case "GRANT": {
       const value =
         row.grantType === "SENSE"
-          ? `${rules.sense(row.grantValue)} ${number(Number(row.senseRange))} ${t("spells.editor.rangeUnits.FEET")}`
+          ? `${rules.sense(row.grantValue)} ${distance.format(Number(row.senseRange))}`
           : row.grantType === "CONDITION" || row.grantType === "CONDITION_IMMUNITY"
             ? rules.condition(row.grantValue)
             : ["RESISTANCE", "IMMUNITY", "VULNERABILITY"].includes(row.grantType)
@@ -99,7 +101,7 @@ function describe(row: EffectRow): string {
     case "ADVANTAGE":
       return t("spells.dialog.effectAdvantage", { mode: rules.advantageMode(row.mode), on: rules.stat(row.stat) });
     case "MOVEMENT":
-      return `${rules.movementMode(row.movementMode)}: ${number(Number(row.amount))} ${t("spells.editor.rangeUnits.FEET")}`;
+      return `${rules.movementMode(row.movementMode)}: ${distance.format(Number(row.amount))}`;
     case "INFORMATION":
       return row.message;
   }

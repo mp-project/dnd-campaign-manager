@@ -11,15 +11,15 @@ import SelectInput from "@/components/base/SelectInput.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
-import { useAppI18n } from "@/core/i18n";
 
 import { CREATURE_TYPES, useSpeciesFormat } from "../format";
 import type { SpeciesErrors, SpeciesForm } from "../speciesEditing";
+import { useSpeciesI18n } from "../i18n";
 
 const form = defineModel<SpeciesForm>("form", { required: true });
 defineProps<{ errors: SpeciesErrors; part: "basics" | "text" }>();
 
-const { t } = useAppI18n();
+const { t } = useSpeciesI18n();
 const format = useSpeciesFormat();
 const statusOptions = computed(() => [
   { value: "ACTIVE" as const, label: t("common.status.ACTIVE") },

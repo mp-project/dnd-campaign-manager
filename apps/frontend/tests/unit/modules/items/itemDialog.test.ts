@@ -108,7 +108,7 @@ describe("ItemDialog", () => {
 
     expect(text).toContain("Waffe");
     expect(text).toContain("Selten");
-    expect(text).toContain("Einstimmung erforderlich");
+    expect(text).toContain("Erfordert Einstimmung");
     expect(text).toContain("1W6 Gleißend");
     expect(text).toContain("Wenn eingestimmt");
     expect(text).toContain("750 GM");

@@ -25,18 +25,18 @@ import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useReferences, warningOf } from "@/core/content/references";
-import { useAppI18n } from "@/core/i18n";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 
 import type { SpeciesVariant } from "../api";
 import { speciesAssets, useSpeciesFormat } from "../format";
 import { speciesQuery, speciesVariantsQuery } from "../queries";
+import { useSpeciesI18n } from "../i18n";
 
 const open = defineModel<boolean>({ required: true });
 const props = defineProps<{ campaignId: string; speciesId: string; editTo?: RouteLocationRaw }>();
 
-const { t } = useAppI18n();
+const { t } = useSpeciesI18n();
 const sectionId = useId();
 const format = useSpeciesFormat();
 const query = useCampaignQuery(() => props.campaignId, (id) => speciesQuery(id, props.speciesId));
@@ -96,9 +96,12 @@ const sections = computed(() => {
   const html = new Map(it.textSectionsHtml.map((section) => [section.key, section.contentHtml]));
   return byOrder(it.textSections).map((section) => ({ ...section, html: html.get(section.key) ?? "" }));
 });
-/** Who sees a custom variant: once it and its species are released. */
-const variantVisibility = (variant: SpeciesVariant) =>
-  variant.view === "FULL" && (variant.scope === "SYSTEM" || variant.releasedToPlayers) ? ("all" as const) : ("gm" as const);
+/** Who sees a variant: global ones every player, custom ones once it and its species are released. */
+const variantVisibility = (variant: SpeciesVariant) => {
+  const it = species.value;
+  const speciesShown = it?.view === "FULL" && (it.scope === "SYSTEM" || it.releasedToPlayers);
+  return variant.view === "FULL" && (variant.scope === "SYSTEM" || (speciesShown && variant.releasedToPlayers)) ? ("all" as const) : ("gm" as const);
+};
 
 // i18n-dynamic: species.grantOperations.*, species.source.*
 </script>

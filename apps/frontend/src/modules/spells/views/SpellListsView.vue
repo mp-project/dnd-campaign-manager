@@ -35,6 +35,7 @@ import { useFormat } from "@/core/i18n/format";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
+import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 import { archiveSpellList, restoreSpellList, type SpellListFilter, type SpellListListItem, updateSpellList } from "../api";
 import SpellsTabs from "../components/SpellsTabs.vue";
@@ -204,6 +205,10 @@ const visibilityOf = (list: FullList) => (list.scope === "SYSTEM" || list.releas
 
   <SpellsTabs />
 
+  <CampaignReadOnlyNote
+    v-if="!player"
+    class="mb-4"
+  />
   <ListToolbar
     v-model:query="term"
     v-model:active="active"

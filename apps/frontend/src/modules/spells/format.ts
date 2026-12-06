@@ -1,5 +1,6 @@
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
+import { useDistance } from "@/modules/campaign-settings/distance";
 
 import type { SpellListItem } from "./api";
 
@@ -24,6 +25,7 @@ type Timing = Pick<
 export function useSpellFormat() {
   const { t } = useAppI18n();
   const { number } = useFormat();
+  const distance = useDistance();
 
   // i18n-dynamic: spells.castingTimes.*, spells.ranges.*, spells.rangeUnits.*, spells.durations.*, spells.durationUnits.*
   const duration = (spell: Timing) => {
@@ -40,10 +42,13 @@ export function useSpellFormat() {
       spell.castingTimeType === "MINUTE" || spell.castingTimeType === "HOUR"
         ? t(`spells.castingTimes.${spell.castingTimeType}`, spell.castingTimeAmount, { count: number(spell.castingTimeAmount) })
         : t(`spells.castingTimes.${spell.castingTimeType}`),
-    range: (spell: Timing) =>
-      spell.rangeType === "DISTANCE" && spell.rangeDistance !== null && spell.rangeUnit
-        ? t(`spells.rangeUnits.${spell.rangeUnit}`, spell.rangeDistance, { count: number(spell.rangeDistance) })
-        : t(`spells.ranges.${spell.rangeType}`),
+    /** Feet and miles in the campaign's unit (`useDistance`); ranges written in metres stay as written. */
+    range: (spell: Timing) => {
+      if (spell.rangeType !== "DISTANCE" || spell.rangeDistance === null || !spell.rangeUnit) return t(`spells.ranges.${spell.rangeType}`);
+      if (spell.rangeUnit === "FEET") return distance.format(spell.rangeDistance);
+      if (spell.rangeUnit === "MILES") return distance.formatMiles(spell.rangeDistance);
+      return t(`spells.rangeUnits.${spell.rangeUnit}`, spell.rangeDistance, { count: number(spell.rangeDistance) });
+    },
     duration,
     /** The duration with concentration in front, as in the rules ("Konzentration, bis zu 1 Minute"). */
     fullDuration: (spell: Timing) =>

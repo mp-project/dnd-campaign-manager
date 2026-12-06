@@ -47,7 +47,7 @@ const listFilterShape = ItemBaseSchema.pick({
     /** The item of this asset (a search hit or mention names the asset). */
     assetId: uuidDto.optional(),
     magical: booleanQueryDto.optional(),
-    /** Items with any of these attunement modes (`NONE`, `OPTIONAL`, `REQUIRED`). */
+    /** Items with any of these attunement modes (`NONE`, `REQUIRED`). */
     attunement: enumListQueryDto(ItemBaseSchema.shape.attunementMode).optional(),
     /** Items with an effect of this payload type. */
     effect: z.enum(EFFECT_PAYLOAD_TYPES).optional(),

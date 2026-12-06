@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { reactive, type Ref, watch } from "vue";
 
 import { errorMessageKey, isApiError } from "@/core/api/errors";
+import { forbiddenRuleOf } from "@/core/content/forbidden";
 import { campaignKey } from "@/core/api/queryClient";
 import { useAppI18n } from "@/core/i18n";
 import { numberOf } from "@/core/ui/formRows";
@@ -328,13 +329,28 @@ export function useBackgroundEditing(options: {
       errors.name = t("backgrounds.editor.errors.codeTaken");
       return t("backgrounds.editor.errors.codeTaken");
     }
-    if (error.status === 400 && Array.isArray(error.details)) {
-      for (const issue of error.details as Array<{ instancePath?: unknown; path?: unknown }>) {
+    // A 400's schema issues, or a 409's rules of referenced content (a feat of another category, a
+    // feature that depends on a class level …), each with the rule it breaks where the API names it.
+    const issues =
+      error.status === 400 && Array.isArray(error.details)
+        ? error.details
+        : error.status === 409
+          ? (error.details as { issues?: unknown } | null | undefined)?.issues
+          : null;
+    if (Array.isArray(issues) && issues.length > 0) {
+      for (const issue of issues as Array<{ instancePath?: unknown; path?: unknown; code?: unknown }>) {
         const path =
           typeof issue.instancePath === "string" ? issue.instancePath.split("/").slice(1) : Array.isArray(issue.path) ? issue.path.map(String) : [];
         const field = fieldOf(path.join("."));
-        if (field && !errors[field]) errors[field] = t("backgrounds.editor.errors.rule");
-        if (field && path.length > 1 && field !== "abilities") partErrors[path.join(".")] = t("backgrounds.editor.errors.rule");
+        const rule = forbiddenRuleOf(issue.code);
+        // i18n-dynamic: backgrounds.editor.errors.forbidden.*
+        const message = rule ? t(`backgrounds.editor.errors.forbidden.${rule}` as never) : t("backgrounds.editor.errors.rule");
+        if (field && !errors[field]) errors[field] = path.length > 1 ? t("backgrounds.editor.errors.rows") : message;
+        if (field && path.length > 1 && field !== "abilities") {
+          partErrors[path.join(".")] = message;
+          // An entry of a list (`featAssetIds.2`) is shown at its list.
+          if (path.length > 3) partErrors[path.slice(0, 3).join(".")] = message;
+        }
       }
       return t("backgrounds.editor.errors.refused");
     }

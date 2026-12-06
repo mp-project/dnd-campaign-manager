@@ -219,6 +219,13 @@
       "beforeTarget": "Not earlier than the feature it changes.",
       "rows": "Please check the marked entries.",
       "rule": "That doesn't fit the rules.",
+      "forbidden": {
+        "USES_CLASS_LEVEL": "This feature depends on a class level; species can't grant it.",
+        "RAISES_ABILITY_SCORE": "From 2024 on, species don't raise ability scores; the background does.",
+        "FEAT_CATEGORY": "This feat has a category that isn't allowed here.",
+        "ITEM_CATEGORY": "This item has a category that isn't allowed here.",
+        "TOOL_CATEGORY": "This tool has a category that isn't allowed here."
+      },
       "refused": "The species wasn't saved: please check the marked sections.",
       "codeTaken": "The campaign already has a species with this name.",
       "variantNameRequired": "Give the variant a name.",

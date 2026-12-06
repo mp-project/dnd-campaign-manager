@@ -510,6 +510,10 @@ describe("species", () => {
 
       expect(modern.statusCode).toBe(409);
       expect(JSON.stringify(modern.json())).toContain("ability score increases");
+      // The issue names the rule, so the editor can say it at the field.
+      expect(modern.json().error.details.issues).toContainEqual(
+        expect.objectContaining({ path: ["featureGrants", 0, "featureAssetId"], code: "RAISES_ABILITY_SCORE" }),
+      );
       await createOk(grant(oldAsi.assetId), GM, campaignUrl(ID.oldCampaign));
 
       const systemOld = await createSystemFeature([ID.oldRuleset], { name: "ASI", ...asiEffect() });
@@ -1074,6 +1078,9 @@ describe("species", () => {
 
       expect(refused.statusCode).toBe(409);
       expect(JSON.stringify(refused.json())).toContain("class level");
+      expect(refused.json().error.details.issues).toContainEqual(
+        expect.objectContaining({ path: ["featureGrants", 0, "featureAssetId"], code: "USES_CLASS_LEVEL" }),
+      );
 
       const byCharacter = await createFeature({ name: "Breath", ...classScaling("CHARACTER_LEVEL") });
 

@@ -17,7 +17,8 @@ import {
   toolCategoryProperty,
 } from "#src/modules/items/index";
 
-export type DefinitionIssue = { path: (string | number)[]; message: string };
+/** `code` names what a referenced asset is that its place forbids (a `ContentProperty` code). */
+export type DefinitionIssue = { path: (string | number)[]; message: string; code?: string };
 
 export type CustomizationMode = (typeof BACKGROUND_CUSTOMIZATION_MODES)[number];
 

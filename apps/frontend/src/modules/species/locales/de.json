@@ -219,6 +219,13 @@
       "beforeTarget": "Nicht früher als das Merkmal, das es ändert.",
       "rows": "Bitte prüfe die markierten Einträge.",
       "rule": "Das passt nicht zu den Regeln.",
+      "forbidden": {
+        "USES_CLASS_LEVEL": "Dieses Merkmal hängt von einer Klassenstufe ab; Spezies können es nicht gewähren.",
+        "RAISES_ABILITY_SCORE": "Ab 2024 erhöhen Spezies keine Attributswerte, das übernimmt der Hintergrund.",
+        "FEAT_CATEGORY": "Dieses Talent hat eine Kategorie, die hier nicht erlaubt ist.",
+        "ITEM_CATEGORY": "Dieser Gegenstand hat eine Kategorie, die hier nicht erlaubt ist.",
+        "TOOL_CATEGORY": "Dieses Werkzeug hat eine Kategorie, die hier nicht erlaubt ist."
+      },
       "refused": "Die Spezies wurde nicht gespeichert: Bitte prüfe die markierten Abschnitte.",
       "codeTaken": "Eine Spezies mit diesem Namen gibt es in der Kampagne schon.",
       "variantNameRequired": "Gib der Variante einen Namen.",

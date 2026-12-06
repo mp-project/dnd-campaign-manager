@@ -788,13 +788,18 @@ export class SpeciesService {
       }
 
       if (feature.usesClassLevel) {
-        ownIssues.push({ path: [...path, "featureAssetId"], message: CLASS_LEVEL_MESSAGE });
+        ownIssues.push({
+          path: [...path, "featureAssetId"],
+          message: CLASS_LEVEL_MESSAGE,
+          code: FEATURE_PROPERTIES.usesClassLevel.code,
+        });
       }
 
       if (abilityRuleApplies && feature.raisesAbilityScore) {
         ownIssues.push({
           path: [...path, "featureAssetId"],
           message: `Species of rulesets from ${ABILITY_INCREASE_FREE_EDITION_YEAR} on grant no ability score increases; they come from the background`,
+          code: FEATURE_PROPERTIES.raisesAbilityScore.code,
         });
       }
 

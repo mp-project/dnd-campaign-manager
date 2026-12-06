@@ -663,6 +663,7 @@ export class BackgroundsService {
         .map((property) => ({
           path: reference.path,
           message: `Not allowed here: the asset ${property.phrase}`,
+          code: property.code,
         })),
     );
   }

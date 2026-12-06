@@ -17,7 +17,7 @@ import {
 } from "./api";
 import { useSpeciesI18n } from "./i18n";
 import { editableVariantQuery } from "./queries";
-import { type Issue, refusalOf, type SpeciesGrantRow, type VariantBinding } from "./speciesEditing";
+import { type Issue, refusalOf, ruleText, type SpeciesGrantRow, type VariantBinding } from "./speciesEditing";
 
 const NAME_MAX = 160;
 const SUMMARY_MAX = 500;
@@ -239,7 +239,7 @@ export function useVariantEditing(options: {
       const own = field in VARIANT_FIELD_SECTIONS ? (field as VariantErrorField) : null;
       if (own && !errors[own]) errors[own] = t("species.editor.errors.rule");
     }
-    for (const part of refusal.parts) partErrors[part] = t("species.editor.errors.rule");
+    for (const part of refusal.parts) partErrors[part] = ruleText(t, refusal.forbidden[part]);
     return t("species.variants.errors.refused");
   }
 

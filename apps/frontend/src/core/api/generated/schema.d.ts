@@ -38342,6 +38342,7 @@ export interface operations {
                         issues: {
                             path: (string | number)[];
                             message: string;
+                            code?: string;
                         }[];
                     };
                 };
@@ -39903,6 +39904,7 @@ export interface operations {
                         issues: {
                             path: (string | number)[];
                             message: string;
+                            code?: string;
                         }[];
                     };
                 };
@@ -41677,6 +41679,7 @@ export interface operations {
                         issues: {
                             path: (string | number)[];
                             message: string;
+                            code?: string;
                         }[];
                     };
                 };
@@ -43088,6 +43091,7 @@ export interface operations {
                         issues: {
                             path: (string | number)[];
                             message: string;
+                            code?: string;
                         }[];
                     };
                 };
@@ -80397,6 +80401,7 @@ export interface operations {
                         issues: {
                             path: (string | number)[];
                             message: string;
+                            code?: string;
                         }[];
                     };
                 };
@@ -85299,6 +85304,7 @@ export interface operations {
                         issues: {
                             path: (string | number)[];
                             message: string;
+                            code?: string;
                         }[];
                     };
                 };

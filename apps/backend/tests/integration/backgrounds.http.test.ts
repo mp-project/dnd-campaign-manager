@@ -300,15 +300,16 @@ describe("backgrounds", () => {
       ).toBe(409);
 
       const general = await createIn("feats", { name: "Alert", category: "GENERAL" });
+      const notOrigin = await inject(GM, "POST", campaignUrl(), {
+        ...acolyte2024(f),
+        featGrants: [{ key: "origin_feat", selectionMode: "FIXED", featAssetId: general.assetId }],
+      });
 
-      expect(
-        (
-          await inject(GM, "POST", campaignUrl(), {
-            ...acolyte2024(f),
-            featGrants: [{ key: "origin_feat", selectionMode: "FIXED", featAssetId: general.assetId }],
-          })
-        ).statusCode,
-      ).toBe(409);
+      expect(notOrigin.statusCode).toBe(409);
+      // The issue names what the feat is that its place forbids, for a text at the field.
+      expect(notOrigin.json().error.details.issues).toContainEqual(
+        expect.objectContaining({ path: ["featGrants", 0, "featAssetId"], code: "FEAT_CATEGORY_GENERAL" }),
+      );
 
       // 2014: no distributed increases; customization is allowed.
       expect(

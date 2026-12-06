@@ -92,10 +92,30 @@ describe("refusalOf", () => {
     expect(refusalOf(refused(400, [{ instancePath: "/featureGrants/1/minimumCharacterLevel" }, { instancePath: "/name" }]))).toEqual({
       fields: ["featureGrants", "name"],
       parts: ["featureGrants.1.level"],
+      forbidden: {},
     });
     expect(refusalOf(refused(409, { issues: [{ path: ["featureGrants", 0, "featureAssetId"] }] }))).toEqual({
       fields: ["featureGrants"],
       parts: ["featureGrants.0.featureAssetId"],
+      forbidden: {},
+    });
+  });
+
+  it("names the rule a forbidden feature breaks at its row", () => {
+    expect(
+      refusalOf(
+        refused(409, {
+          issues: [
+            { path: ["featureGrants", 0, "featureAssetId"], code: "USES_CLASS_LEVEL" },
+            { path: ["featureGrants", 2, "featureAssetId"], code: "RAISES_ABILITY_SCORE" },
+            { path: ["featureGrants", 3, "featureAssetId"], code: "SOMETHING_NEW" },
+          ],
+        }),
+      ),
+    ).toEqual({
+      fields: ["featureGrants"],
+      parts: ["featureGrants.0.featureAssetId", "featureGrants.2.featureAssetId", "featureGrants.3.featureAssetId"],
+      forbidden: { "featureGrants.0.featureAssetId": "USES_CLASS_LEVEL", "featureGrants.2.featureAssetId": "RAISES_ABILITY_SCORE" },
     });
   });
 

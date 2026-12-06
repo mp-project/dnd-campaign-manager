@@ -6,7 +6,8 @@ import type {
   SpeciesFeatureGrant,
 } from "#src/modules/species/domain/dto/SpeciesDefinitionDto";
 
-export type DefinitionIssue = { path: (string | number)[]; message: string };
+/** `code` names what a referenced asset is that its place forbids (a `ContentProperty` code). */
+export type DefinitionIssue = { path: (string | number)[]; message: string; code?: string };
 
 /** Core values the definition parts depend on. */
 type SpeciesSettings = { lifespanMode: "RULESET_DEFAULT" | "SPECIES_SPECIFIC" | "UNSPECIFIED" };

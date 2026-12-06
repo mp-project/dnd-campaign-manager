@@ -141,6 +141,13 @@
       "rows": "Bitte prüfe die markierten Einträge.",
       "codeTaken": "Ein eigener Hintergrund mit diesem Namen existiert schon.",
       "rule": "Das passt nicht zu den Regeln des Hintergrunds.",
+      "forbidden": {
+        "USES_CLASS_LEVEL": "Dieses Merkmal hängt von einer Klassenstufe ab; Hintergründe können es nicht gewähren.",
+        "RAISES_ABILITY_SCORE": "Ab 2024 erhöhen Merkmale eines Hintergrunds keine Attributswerte, das regelt der Abschnitt Attributswerte.",
+        "FEAT_CATEGORY": "Dieses Talent hat eine Kategorie, die hier nicht erlaubt ist.",
+        "ITEM_CATEGORY": "Dieser Gegenstand hat eine Kategorie, die hier nicht erlaubt ist.",
+        "TOOL_CATEGORY": "Dieses Werkzeug hat eine Kategorie, die hier nicht erlaubt ist."
+      },
       "refused": "Der Hintergrund wurde nicht gespeichert; bitte prüfe die markierten Felder.",
       "selfTarget": "Ein Merkmal kann sich nicht selbst verbessern oder ersetzen.",
       "optionsNeeded": "Nenne mindestens eine Option.",

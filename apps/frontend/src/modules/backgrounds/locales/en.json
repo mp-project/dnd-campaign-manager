@@ -141,6 +141,13 @@
       "rows": "Please check the marked entries.",
       "codeTaken": "An own background with this name already exists.",
       "rule": "This doesn't fit the background's rules.",
+      "forbidden": {
+        "USES_CLASS_LEVEL": "This feature depends on a class level; backgrounds can't grant it.",
+        "RAISES_ABILITY_SCORE": "From 2024 on, a background's features don't raise ability scores; the ability scores section does.",
+        "FEAT_CATEGORY": "This feat has a category that isn't allowed here.",
+        "ITEM_CATEGORY": "This item has a category that isn't allowed here.",
+        "TOOL_CATEGORY": "This tool has a category that isn't allowed here."
+      },
       "refused": "The background wasn't saved; please check the marked fields.",
       "selfTarget": "A feature can't upgrade or replace itself.",
       "optionsNeeded": "Name at least one option.",

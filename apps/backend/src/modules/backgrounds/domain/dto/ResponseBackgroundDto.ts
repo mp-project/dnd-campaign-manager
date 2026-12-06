@@ -177,6 +177,8 @@ export const ResponseBackgroundListSchema = standardListResponseDto(
 const issueDto = z.strictObject({
   path: z.array(z.union([z.string(), z.number()])),
   message: z.string(),
+  /** What a referenced asset is that its place forbids (`USES_CLASS_LEVEL` …), for a text at the field. */
+  code: z.string().optional(),
 });
 
 export const ResponseBackgroundValidationSchema = z.strictObject({

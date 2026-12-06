@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { reactive, type Ref, watch } from "vue";
 
 import { errorMessageKey, isApiError } from "@/core/api/errors";
+import { type ForbiddenRule, forbiddenRuleOf } from "@/core/content/forbidden";
 import { campaignKey } from "@/core/api/queryClient";
 import { MOVEMENT_MODES } from "@/core/rules/vocabulary";
 import { freeKey, numberOf } from "@/core/ui/formRows";
@@ -254,9 +255,12 @@ export function changesOf(form: SpeciesForm, base: SpeciesForm): Partial<Values>
 /**
  * What an API refusal names: a taken code (409 `codeTaken`), or the fields (and grant rows, as
  * `featureGrants.<index>.<field>`) its issues point to: a 400's schema issues, a 409's rules of
- * referenced features (ability increases from 2024, class levels). Null for anything else.
+ * referenced features (ability increases from 2024, class levels), with the rule a forbidden
+ * feature breaks by row (`forbidden`). Null for anything else.
  */
-export function refusalOf(error: unknown): { codeTaken: true } | { fields: SpeciesErrorField[]; parts: string[] } | null {
+export function refusalOf(
+  error: unknown,
+): { codeTaken: true } | { fields: SpeciesErrorField[]; parts: string[]; forbidden: Record<string, ForbiddenRule> } | null {
   if (!isApiError(error)) return null;
   const details = error.details as { reason?: unknown; issues?: unknown } | unknown[] | null | undefined;
   if (error.status === 409 && !Array.isArray(details) && details?.reason === "codeTaken") return { codeTaken: true };
@@ -264,14 +268,25 @@ export function refusalOf(error: unknown): { codeTaken: true } | { fields: Speci
   if ((error.status !== 400 && error.status !== 409) || !issues) return null;
   const fields: SpeciesErrorField[] = [];
   const parts: string[] = [];
-  for (const issue of issues as Array<{ instancePath?: unknown; path?: unknown }>) {
+  const forbidden: Record<string, ForbiddenRule> = {};
+  for (const issue of issues as Array<{ instancePath?: unknown; path?: unknown; code?: unknown }>) {
     const path = typeof issue.instancePath === "string" ? issue.instancePath.split("/").slice(1) : Array.isArray(issue.path) ? issue.path.map(String) : [];
     const field = fieldOf(path.join("."));
     if (field && !fields.includes(field)) fields.push(field);
-    if (field === "featureGrants" && path.length > 2) parts.push(`featureGrants.${path[1]}.${path[2] === "minimumCharacterLevel" ? "level" : path[2]}`);
+    if (field === "featureGrants" && path.length > 2) {
+      const part = `featureGrants.${path[1]}.${path[2] === "minimumCharacterLevel" ? "level" : path[2]}`;
+      parts.push(part);
+      const rule = forbiddenRuleOf(issue.code);
+      if (rule) forbidden[part] = rule;
+    }
   }
-  return { fields, parts };
+  return { fields, parts, forbidden };
 }
+
+// i18n-dynamic: species.editor.errors.forbidden.*
+/** The text at a row the API refused: the rule a forbidden feature breaks, else in general. */
+export const ruleText = (t: ReturnType<typeof useSpeciesI18n>["t"], rule: ForbiddenRule | undefined) =>
+  rule ? t(`species.editor.errors.forbidden.${rule}` as never) : t("species.editor.errors.rule");
 
 /** Message keys of the checks (`species.editor.errors.<key>`) with their parameters. */
 export type Issue = { key: string; params?: Record<string, number> };
@@ -458,7 +473,7 @@ export function useSpeciesEditing(options: {
       return t("species.editor.errors.codeTaken");
     }
     for (const field of refusal.fields) if (!errors[field]) errors[field] = t("species.editor.errors.rule");
-    for (const part of refusal.parts) partErrors[part] = t("species.editor.errors.rule");
+    for (const part of refusal.parts) partErrors[part] = ruleText(t, refusal.forbidden[part]);
     return t("species.editor.errors.refused");
   }
 

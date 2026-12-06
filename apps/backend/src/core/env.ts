@@ -77,6 +77,11 @@ const envSchema = z
     TEST_DATABASE_URL: optionalUrlString,
     // Clerk (sign-in, registration, waitlist). Without the secret key no request is signed in.
     CLERK_SECRET_KEY: optionalNonEmptyString,
+    /**
+     * Local load tests only: tokens `load-test:<secret>:<n>` sign in as the synthetic account n
+     * (`LoadTestIdentityPort`). Refused at start outside NODE_ENV=development.
+     */
+    LOAD_TEST_IDENTITY_SECRET: optionalNonEmptyString,
     // PEM public key of the instance; verifies session tokens without fetching the JWKS.
     CLERK_JWT_KEY: optionalNonEmptyString,
     // Frontend origins whose session tokens are accepted (comma separated; `azp` claim).
@@ -172,6 +177,22 @@ const envSchema = z
     // Missing settings of a single integration (Clerk, S3, mail, Redis, telemetry) never stop the
     // app: that part is switched off and named at start (`missingIntegrations`). Only a value that
     // is set but wrong is refused here.
+    if (env.LOAD_TEST_IDENTITY_SECRET !== undefined) {
+      if (env.NODE_ENV !== "development") {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["LOAD_TEST_IDENTITY_SECRET"],
+          message: "LOAD_TEST_IDENTITY_SECRET is only allowed with NODE_ENV=development",
+        });
+      } else if (env.LOAD_TEST_IDENTITY_SECRET.length < 32) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["LOAD_TEST_IDENTITY_SECRET"],
+          message: "LOAD_TEST_IDENTITY_SECRET must be at least 32 characters",
+        });
+      }
+    }
+
     if (isProductionLikeNodeEnv(env.NODE_ENV) && env.STORAGE_DRIVER !== "s3") {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

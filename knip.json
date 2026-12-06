@@ -58,5 +58,8 @@
       "enumMembers",
       "namespaceMembers"
     ]
-  }
+  },
+  "ignoreBinaries": [
+    "k6"
+  ]
 }

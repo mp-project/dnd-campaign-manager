@@ -85,6 +85,7 @@
   },
   "devDependencies": {
     "@dnd/contracts": "0.1.0",
+    "@opentelemetry/sdk-metrics": "^3.1.1",
     "@swc/core": "^1.13.5",
     "@swc/jest": "^0.2.39",
     "@types/jest": "^30.0.0",

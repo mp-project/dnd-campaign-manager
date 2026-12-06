@@ -165,3 +165,6 @@ auth.local.json
 .auth/
 # Playwright MCP output (screenshots, snapshots, traces may show account data)
 .playwright-mcp/
+
+# Accounts and campaigns of the local load tests (npm run load:seed)
+tests/load/.seed.json

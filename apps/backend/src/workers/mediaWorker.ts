@@ -7,7 +7,7 @@ import type { Pool } from "pg";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import { type AppEnv, getEnv } from "#core/env";
-import { eventQueue, pruneOutbox, relayOutbox, startEventWorker } from "#core/events/jobs";
+import { eventQueue, observeEventMetrics, pruneOutbox, relayOutbox, startEventWorker } from "#core/events/jobs";
 import { OutboxSignal } from "#core/events/outboxSignal";
 import { runWithLogContext } from "#core/log/logContext";
 import { type AppLogger, createLogger, loggerSettingsFromEnv } from "#core/log/logger";
@@ -101,6 +101,7 @@ async function startDurableEvents(
     bus,
     logger: app.log,
   });
+  const stopMetrics = observeEventMetrics(container.db, queue);
   let prunedAt = 0;
   const outboxSignal = new OutboxSignal(pool, logger);
 
@@ -121,6 +122,7 @@ async function startDurableEvents(
   return {
     loop,
     close: async () => {
+      stopMetrics();
       await outboxSignal.close();
       await worker.close();
       await queue.close();

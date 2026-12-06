@@ -37,7 +37,10 @@
     "db:generate": "npm run db:generate --workspace @dnd/backend",
     "db:migrate": "npm run db:migrate --workspace @dnd/backend",
     "db:migrate:prod": "npm run db:migrate:prod --workspace @dnd/backend",
-    "db:seed": "npm run db:seed --workspace @dnd/backend"
+    "db:seed": "npm run db:seed --workspace @dnd/backend",
+    "load:seed": "node tests/load/seed.mjs",
+    "load:sockets": "node tests/load/sockets.mjs",
+    "load:rest": "k6 run tests/load/rest.k6.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.37.0",
@@ -50,6 +53,7 @@
     "knip": "6.50.0",
     "prettier": "^3.6.2",
     "rimraf": "^6.0.1",
+    "socket.io-client": "^4.8.4",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.46.1",
     "vue-eslint-parser": "^10.2.0",

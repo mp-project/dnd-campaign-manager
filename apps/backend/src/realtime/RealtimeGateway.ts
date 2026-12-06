@@ -12,6 +12,7 @@ import type { CampaignAccessFacts } from "#core/app/container";
 import type { AppLogger } from "#core/log/logger";
 import { reportError } from "#core/log/reportError";
 import { isSysAdminRole } from "#core/permissions/roles";
+import { appMetrics } from "#core/telemetry/metrics";
 import type {
   CampaignJoinResult,
   RealtimeClientToServerEvents,
@@ -144,6 +145,7 @@ export function attachRealtimeGateway(io: RealtimeServer, deps: RealtimeGatewayD
   io.use((socket, next) => {
     if (deps.isAvailable && !deps.isAvailable()) {
       logEvent(LOG_EVENTS.realtime.socketRefused, { code: "UNAVAILABLE" }, { logger: deps.logger, outcome: "denied", actor: "anonymous" });
+      appMetrics.realtime.refused.add(1, { code: "UNAVAILABLE" });
       next(new HandshakeError({ code: "UNAVAILABLE" }));
       return;
     }
@@ -154,6 +156,7 @@ export function attachRealtimeGateway(io: RealtimeServer, deps: RealtimeGatewayD
       (data) => {
         if (!data) {
           logEvent(LOG_EVENTS.realtime.socketRefused, { code: "UNAUTHENTICATED" }, { logger: deps.logger, outcome: "denied", actor: "anonymous" });
+          appMetrics.realtime.refused.add(1, { code: "UNAUTHENTICATED" });
           next(new HandshakeError({ code: "UNAUTHENTICATED" }));
           return;
         }
@@ -164,6 +167,7 @@ export function attachRealtimeGateway(io: RealtimeServer, deps: RealtimeGatewayD
       (error: unknown) => {
         // Usually the database; the client tries again later.
         reportError(deps.logger, error, "Realtime handshake failed", { task: "realtime.handshake" });
+        appMetrics.realtime.refused.add(1, { code: "UNAVAILABLE" });
         next(new HandshakeError({ code: "UNAVAILABLE" }));
       },
     );
@@ -200,7 +204,9 @@ export function attachRealtimeGateway(io: RealtimeServer, deps: RealtimeGatewayD
       }
     }
 
+    appMetrics.realtime.connections.add(1);
     socket.on("disconnect", (reason) => {
+      appMetrics.realtime.connections.add(-1);
       if (expiryTimer) clearTimeout(expiryTimer);
       log(LOG_EVENTS.realtime.socketDisconnected, socket, { id: socket.id, reason: String(reason) });
     });
@@ -211,16 +217,19 @@ export function attachRealtimeGateway(io: RealtimeServer, deps: RealtimeGatewayD
       const now = Date.now();
       while (joinTimes.length > 0 && joinTimes[0]! < now - 60_000) joinTimes.shift();
       if (joinTimes.length >= MAX_JOINS_PER_MINUTE) {
+        appMetrics.realtime.joins.add(1, { outcome: "limited" });
         ack({ ok: false, reason: "tooMany" });
         return;
       }
       joinTimes.push(now);
 
       inOrder(() => joinCampaign(socket, campaignId)).then((result) => {
+        appMetrics.realtime.joins.add(1, { outcome: result.ok ? "joined" : result.reason });
         if (!result.ok) log(LOG_EVENTS.realtime.campaignRefused, socket, { id: socket.id, reason: result.reason }, "denied", campaignId);
         ack(result);
       }, (error: unknown) => {
         reportError(deps.logger, error, "Realtime campaign join failed", { task: "realtime.join" });
+        appMetrics.realtime.joins.add(1, { outcome: "failed" });
         // Like a refused one: the client stays on the minute check and asks again after reconnecting.
         ack({ ok: false, reason: "notFound" });
       });

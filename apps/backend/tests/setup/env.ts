@@ -18,6 +18,10 @@ for (const [key, value] of Object.entries(defaults)) {
   process.env[key] ??= value;
 }
 
+// Local load-test accounts are for development only (refused under NODE_ENV=test); a secret in the
+// developer's `.env` must not stop the tests. Empty counts as not set, and dotenv keeps it.
+process.env.LOAD_TEST_IDENTITY_SECRET = "";
+
 // The configured test database and Redis are the base: kept once per process, because this file
 // runs again for every test file of a worker.
 process.env.TEST_DATABASE_BASE_URL ??=

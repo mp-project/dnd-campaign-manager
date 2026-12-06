@@ -19,7 +19,7 @@ const props = withDefaults(
   defineProps<{ title: string; width?: string; closeLabel?: string; busy?: boolean; fullOnMobile?: boolean }>(),
   { width: "560px", closeLabel: undefined },
 );
-defineSlots<{ default(): unknown; footer?(): unknown }>();
+defineSlots<{ default(): unknown; footer?(): unknown; actions?(): unknown }>();
 
 const dialog = ref<HTMLElement>();
 let returnFocus: HTMLElement | null = null;
@@ -72,6 +72,8 @@ watch(open, async (isOpen) => {
         >
           <div class="mb-4 flex items-start gap-3">
             <h2 class="section-title flex-1 text-[1.5rem]!">{{ title }}</h2>
+            <!-- Further buttons of the head, before closing (e.g. pinning a peek). -->
+            <slot name="actions" />
             <CloseButton
               :label="closeLabel"
               :disabled="busy"

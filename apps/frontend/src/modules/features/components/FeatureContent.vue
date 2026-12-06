@@ -31,92 +31,97 @@ const sections = computed(() => [...(feature.value?.sections ?? [])].sort((a, b)
 </script>
 
 <template>
-  <SkeletonSwitch :loading="query.isPending.value">
-    <template #skeleton>
-      <div class="grid gap-3">
-        <Skeleton shape="chip" />
-        <Skeleton
-          shape="text"
-          :lines="4"
-        />
-      </div>
-    </template>
-    <InfoNote
-      v-if="query.isError.value"
-      tone="danger"
+  <!-- A container: the layout follows the room of the frame (dialog, column, sheet), not the screen. -->
+  <div class="@container">
+    <SkeletonSwitch
+      :loading="query.isPending.value"
     >
-      {{ t(errorMessageKey(query.error.value)) }}
-    </InfoNote>
-    <div
-      v-else-if="feature"
-      class="grid gap-6"
-    >
-      <div class="flex items-start gap-4">
-        <Icon
-          name="nav-regelwerk"
-          :size="40"
-          class="shrink-0 text-brand"
-        />
-        <div class="flex min-w-0 flex-col gap-3">
-          <div class="flex flex-wrap gap-2">
-            <Badge tone="sand">
-              {{ t(`features.types.${feature.featureType}`) }}
-            </Badge>
-            <StatusBadge
-              v-if="feature.view === 'FULL' && feature.status !== 'ACTIVE'"
-              :status="feature.status"
-            />
-            <VisibilityLabel
-              v-if="feature.view === 'FULL'"
-              :value="feature.scope === 'SYSTEM' || feature.releasedToPlayers ? 'all' : 'gm'"
-              short
-              :size="16"
-              class="text-[0.8125rem] text-ink-2"
-            />
-          </div>
-          <p
-            v-if="feature.summary"
-            class="font-heading text-[1.125rem] leading-snug text-heading italic"
-          >
-            {{ feature.summary }}
-          </p>
-          <p
-            v-else-if="!feature.descriptionHtml && !sections.length"
-            class="text-ink-2"
-          >
-            {{ t("features.dialog.noDescription") }}
-          </p>
+      <template #skeleton>
+        <div class="grid gap-3">
+          <Skeleton shape="chip" />
+          <Skeleton
+            shape="text"
+            :lines="4"
+          />
         </div>
+      </template>
+      <InfoNote
+        v-if="query.isError.value"
+        tone="danger"
+      >
+        {{ t(errorMessageKey(query.error.value)) }}
+      </InfoNote>
+      <div
+        v-else-if="feature"
+        class="grid gap-6"
+      >
+        <div class="flex items-start gap-4">
+          <Icon
+            name="nav-regelwerk"
+            :size="40"
+            class="shrink-0 text-brand"
+          />
+          <div class="flex min-w-0 flex-col gap-3">
+            <div class="flex flex-wrap gap-2">
+              <Badge tone="sand">
+                {{ t(`features.types.${feature.featureType}`) }}
+              </Badge>
+              <StatusBadge
+                v-if="feature.view === 'FULL' && feature.status !== 'ACTIVE'"
+                :status="feature.status"
+              />
+              <VisibilityLabel
+                v-if="feature.view === 'FULL'"
+                :value="feature.scope === 'SYSTEM' || feature.releasedToPlayers ? 'all' : 'gm'"
+                short
+                :size="16"
+                class="text-[0.8125rem] text-ink-2"
+              />
+            </div>
+            <p
+              v-if="feature.summary"
+              class="font-heading text-[1.125rem] leading-snug text-heading italic"
+            >
+              {{ feature.summary }}
+            </p>
+            <p
+              v-else-if="!feature.descriptionHtml && !sections.length"
+              class="text-ink-2"
+            >
+              {{ t("features.dialog.noDescription") }}
+            </p>
+          </div>
+        </div>
+
+        <section
+          v-if="feature.descriptionHtml"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-description`"
+        >
+          <h3
+            :id="`${sectionId}-description`"
+            class="dialog-heading"
+          >
+            {{ t("features.dialog.description") }}
+          </h3>
+          <SafeHtml :html="feature.descriptionHtml" />
+        </section>
+
+        <section
+          v-for="section in sections"
+          :key="section.key"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-${section.key}`"
+        >
+          <h3
+            :id="`${sectionId}-${section.key}`"
+            class="dialog-heading"
+          >
+            {{ section.title }}
+          </h3>
+          <SafeHtml :html="section.contentHtml" />
+        </section>
       </div>
-
-      <section
-        v-if="feature.descriptionHtml"
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-description`"
-      >
-        <h3
-          :id="`${sectionId}-description`"
-          class="dialog-heading"
-        >
-          {{ t("features.dialog.description") }}
-        </h3>
-        <SafeHtml :html="feature.descriptionHtml" />
-      </section>
-
-      <section
-        v-for="section in sections"
-        :key="section.key"
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-${section.key}`"
-      >
-        <h3
-          :id="`${sectionId}-${section.key}`"
-          class="dialog-heading"
-        >
-          {{ section.title }}
-        </h3>
-        <SafeHtml :html="section.contentHtml" />
-      </section>
-    </div>
-  </SkeletonSwitch>
+    </SkeletonSwitch>
+  </div>
 </template>

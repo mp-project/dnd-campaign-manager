@@ -83,104 +83,109 @@ const loading = computed(
 </script>
 
 <template>
-  <SkeletonSwitch :loading="loading">
-    <template #skeleton>
-      <div class="grid gap-3">
-        <Skeleton shape="chip" />
-        <Skeleton
-          shape="text"
-          :lines="4"
-        />
-      </div>
-    </template>
-    <div
-      v-if="variant && species.data.value"
-      class="grid gap-5"
+  <!-- A container: the layout follows the room of the frame (dialog, column, sheet), not the screen. -->
+  <div class="@container">
+    <SkeletonSwitch
+      :loading="loading"
     >
-      <p class="meta">
-        {{ t("species.variants.of", { species: species.data.value.name, group: group?.name ?? variant.variantGroupCode }) }}
-      </p>
+      <template #skeleton>
+        <div class="grid gap-3">
+          <Skeleton shape="chip" />
+          <Skeleton
+            shape="text"
+            :lines="4"
+          />
+        </div>
+      </template>
       <div
-        v-if="variant.view === 'FULL'"
-        class="flex flex-wrap items-center gap-2"
+        v-if="variant && species.data.value"
+        class="grid gap-5"
       >
-        <Badge
-          v-if="variant.status === 'ARCHIVED'"
-          tone="sand"
-        >
-          {{ t("species.variants.deactivated") }}
-        </Badge>
-        <VisibilityLabel
-          :value="variantVisibility(species.data.value, variant)"
-          short
-          :size="16"
-          class="text-[0.8125rem] text-ink-2"
-        />
-      </div>
-      <p
-        v-if="variant.summary"
-        class="font-heading text-[1.0625rem] leading-snug text-heading italic"
-      >
-        {{ variant.summary }}
-      </p>
-      <SafeHtml
-        v-if="variant.descriptionHtml"
-        :html="variant.descriptionHtml"
-      />
-      <section
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-features`"
-      >
-        <h3
-          :id="`${sectionId}-features`"
-          class="dialog-heading"
-        >
-          {{ t("species.variants.features") }}
-        </h3>
-        <p
-          v-if="!grants.length"
-          class="text-ink-2"
-        >
-          {{ t("species.variants.noFeatures") }}
+        <p class="meta">
+          {{ t("species.variants.of", { species: species.data.value.name, group: group?.name ?? variant.variantGroupCode }) }}
         </p>
-        <ul
-          v-else
-          class="grid gap-1"
+        <div
+          v-if="variant.view === 'FULL'"
+          class="flex flex-wrap items-center gap-2"
         >
-          <li
-            v-for="grant in grants"
-            :key="grant.key"
-            class="flex items-start gap-2"
+          <Badge
+            v-if="variant.status === 'ARCHIVED'"
+            tone="sand"
           >
-            <Icon
-              name="ui-sparkle"
-              :size="18"
-              class="mt-0.5 shrink-0 text-brand"
-            />
-            <div class="min-w-0">
-              <ReferenceName
-                class="font-semibold"
-                :name="references.nameOf(grant.featureAssetId)"
-                :open="references.openerOf(grant.featureAssetId)"
+            {{ t("species.variants.deactivated") }}
+          </Badge>
+          <VisibilityLabel
+            :value="variantVisibility(species.data.value, variant)"
+            short
+            :size="16"
+            class="text-[0.8125rem] text-ink-2"
+          />
+        </div>
+        <p
+          v-if="variant.summary"
+          class="font-heading text-[1.0625rem] leading-snug text-heading italic"
+        >
+          {{ variant.summary }}
+        </p>
+        <SafeHtml
+          v-if="variant.descriptionHtml"
+          :html="variant.descriptionHtml"
+        />
+        <section
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-features`"
+        >
+          <h3
+            :id="`${sectionId}-features`"
+            class="dialog-heading"
+          >
+            {{ t("species.variants.features") }}
+          </h3>
+          <p
+            v-if="!grants.length"
+            class="text-ink-2"
+          >
+            {{ t("species.variants.noFeatures") }}
+          </p>
+          <ul
+            v-else
+            class="grid gap-1"
+          >
+            <li
+              v-for="grant in grants"
+              :key="grant.key"
+              class="flex items-start gap-2"
+            >
+              <Icon
+                name="ui-sparkle"
+                :size="18"
+                class="mt-0.5 shrink-0 text-brand"
               />
-              <span
-                v-if="format.level(grant.minimumCharacterLevel)"
-                class="meta"
-              > · {{ format.level(grant.minimumCharacterLevel) }}</span>
-              <span
-                v-if="grant.operation !== 'GRANT' && grant.targetFeatureAssetId"
-                class="meta"
-              > · {{ t(`species.grantOperations.${grant.operation as 'UPGRADE' | 'REPLACE'}`, { name: references.nameOf(grant.targetFeatureAssetId) }) }}</span>
-              <UnavailableNote
-                v-if="warning(grant.featureAssetId)"
-                :reason="warning(grant.featureAssetId)!"
-              />
-            </div>
-          </li>
-        </ul>
-      </section>
-    </div>
-  </SkeletonSwitch>
+              <div class="min-w-0">
+                <ReferenceName
+                  class="font-semibold"
+                  :name="references.nameOf(grant.featureAssetId)"
+                  :open="references.openerOf(grant.featureAssetId)"
+                />
+                <span
+                  v-if="format.level(grant.minimumCharacterLevel)"
+                  class="meta"
+                > · {{ format.level(grant.minimumCharacterLevel) }}</span>
+                <span
+                  v-if="grant.operation !== 'GRANT' && grant.targetFeatureAssetId"
+                  class="meta"
+                > · {{ t(`species.grantOperations.${grant.operation as 'UPGRADE' | 'REPLACE'}`, { name: references.nameOf(grant.targetFeatureAssetId) }) }}</span>
+                <UnavailableNote
+                  v-if="warning(grant.featureAssetId)"
+                  :reason="warning(grant.featureAssetId)!"
+                />
+              </div>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </SkeletonSwitch>
+  </div>
 </template>
 
 <style scoped>

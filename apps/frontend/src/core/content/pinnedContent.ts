@@ -11,6 +11,9 @@ import { closeContentPeek } from "@/core/content/contentPeek";
  * asset), per campaign and browser session, never where the windows lay; at most `MAX_PINNED`.
  */
 export const MAX_PINNED = 8;
+/** Width of the docked column and of the edge with its icons (desktop; the work surface gives way). */
+export const DOCK_WIDTH = 400;
+export const EDGE_WIDTH = 52;
 
 export type PinnedRect = { x: number; y: number; width: number; height: number };
 export type PinnedWindow = {
@@ -137,6 +140,8 @@ export const usePinnedContent = defineStore("pinnedContent", () => {
   /** Icons at the edge: minimized windows, and the docked ones while the column is collapsed. */
   const atEdge = computed(() => windows.value.filter((entry) => entry.minimized || (collapsed.value && !entry.floating)));
   const dockOpen = computed(() => !collapsed.value && docked.value.length > 0);
+  /** Room on the right the work surface leaves on the desktop: the edge once anything is pinned, plus the open column. */
+  const reserved = computed(() => (windows.value.length ? EDGE_WIDTH : 0) + (dockOpen.value ? DOCK_WIDTH : 0));
 
   return {
     campaignId,
@@ -156,5 +161,6 @@ export const usePinnedContent = defineStore("pinnedContent", () => {
     floating,
     atEdge,
     dockOpen,
+    reserved,
   };
 });

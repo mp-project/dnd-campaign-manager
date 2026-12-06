@@ -194,373 +194,378 @@ const sections = computed(() => {
 </script>
 
 <template>
-  <SkeletonSwitch :loading="query.isPending.value">
-    <template #skeleton>
-      <div class="grid gap-5 sm:grid-cols-[9rem_minmax(0,1fr)]">
-        <Skeleton
-          shape="block"
-          height="9rem"
-        />
-        <div class="grid content-start gap-3">
-          <Skeleton shape="chip" />
+  <!-- A container: the layout follows the room of the frame (dialog, column, sheet), not the screen. -->
+  <div class="@container">
+    <SkeletonSwitch
+      :loading="query.isPending.value"
+    >
+      <template #skeleton>
+        <div class="grid gap-5 @md:grid-cols-[9rem_minmax(0,1fr)]">
           <Skeleton
-            shape="text"
-            :lines="3"
+            shape="block"
+            height="9rem"
           />
-        </div>
-      </div>
-    </template>
-    <InfoNote
-      v-if="query.isError.value"
-      tone="danger"
-    >
-      {{ t(errorMessageKey(query.error.value)) }}
-    </InfoNote>
-    <div
-      v-else-if="species"
-      class="grid gap-6"
-    >
-      <div class="grid gap-5 sm:grid-cols-[9rem_minmax(0,1fr)]">
-        <div class="mx-auto flex aspect-square w-36 items-center justify-center overflow-hidden rounded-card border border-line bg-parchment-sunk sm:w-full">
-          <MediaImage
-            v-if="cover"
-            :campaign-id="campaignId"
-            :media-id="cover.mediaId"
-            :alt="cover.altText ?? ''"
-            variant="display"
-            fit="contain"
-            class="size-full p-2"
-          />
-          <Icon
-            v-else
-            name="nav-spezies"
-            :size="56"
-            class="text-brand"
-          />
-        </div>
-        <div class="flex min-w-0 flex-col gap-3">
-          <div class="flex flex-wrap gap-2">
-            <Badge
-              :tone="species.scope === 'SYSTEM' ? 'gold' : 'violet'"
-              :icon="species.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
-            >
-              {{ t(`species.source.${species.scope}`) }}
-            </Badge>
-            <StatusBadge
-              v-if="species.view === 'FULL' && species.status !== 'ACTIVE'"
-              :status="species.status"
+          <div class="grid content-start gap-3">
+            <Skeleton shape="chip" />
+            <Skeleton
+              shape="text"
+              :lines="3"
             />
           </div>
-          <p
-            v-if="species.summary"
-            class="border-t border-gold-soft pt-3 font-heading text-[1.125rem] leading-snug text-heading italic"
-          >
-            {{ species.summary }}
-          </p>
-          <p
-            v-else-if="!species.descriptionHtml"
-            class="border-t border-gold-soft pt-3 text-ink-2"
-          >
-            {{ t("species.dialog.noDescription") }}
-          </p>
         </div>
-      </div>
-
-      <section
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-values`"
-      >
-        <h3
-          :id="`${sectionId}-values`"
-          class="dialog-heading"
-        >
-          {{ t("species.dialog.values") }}
-        </h3>
-        <ul class="grid gap-2 sm:grid-cols-3">
-          <li
-            v-for="tile in tiles"
-            :key="tile.label"
-            class="card-sunk flex flex-col px-3 py-2"
-          >
-            <span class="text-[0.8125rem] text-ink-2">{{ tile.label }}</span>
-            <span class="font-heading text-[1.125rem] leading-tight font-bold text-heading">{{ tile.value }}</span>
-            <span
-              v-if="tile.hint"
-              class="meta"
-            >{{ tile.hint }}</span>
-          </li>
-        </ul>
-      </section>
-
-      <section
-        v-if="grants.length"
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-grants`"
-      >
-        <h3
-          :id="`${sectionId}-grants`"
-          class="dialog-heading"
-        >
-          {{ t("species.dialog.grants") }}
-        </h3>
-        <ul class="grid gap-1">
-          <li
-            v-for="grant in grants"
-            :key="grant.key"
-            class="flex items-start gap-2"
-          >
-            <Icon
-              name="ui-sparkle"
-              :size="18"
-              class="mt-0.5 shrink-0 text-brand"
-            />
-            <div class="min-w-0">
-              <ReferenceName
-                class="font-semibold"
-                :name="nameOf(grant.featureAssetId)"
-                :open="references.openerOf(grant.featureAssetId)"
-              />
-              <span
-                v-if="format.level(grant.minimumCharacterLevel)"
-                class="meta"
-              > · {{ format.level(grant.minimumCharacterLevel) }}</span>
-              <span
-                v-if="grant.operation !== 'GRANT' && grant.targetFeatureAssetId"
-                class="meta"
-              > · {{ t(`species.grantOperations.${grant.operation as 'UPGRADE' | 'REPLACE'}`, { name: nameOf(grant.targetFeatureAssetId) }) }}</span>
-              <UnavailableNote
-                v-if="warning(grant.featureAssetId)"
-                :reason="warning(grant.featureAssetId)!"
-              />
-            </div>
-          </li>
-        </ul>
-      </section>
-
-      <section
-        v-for="group in groups"
-        :key="group.code"
-        class="grid gap-3"
-        :aria-labelledby="`${sectionId}-group-${group.code}`"
-      >
-        <h3
-          :id="`${sectionId}-group-${group.code}`"
-          class="dialog-heading"
-        >
-          {{ group.name }}
-        </h3>
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <p class="meta">
-            {{ format.groupChoice(group) }}
-          </p>
-          <BaseButton
-            v-if="manages"
-            size="sm"
-            variant="ghost"
-            icon="aktion-hinzufuegen"
-            :to="variantEditTo!(null, group.code)"
-            :aria-label="t('species.variants.addTo', { group: group.name })"
-          >
-            {{ t("species.variants.add") }}
-          </BaseButton>
-        </div>
-        <p
-          v-if="!group.variants.length"
-          class="text-ink-2"
-        >
-          {{ t("species.variants.emptyGroup") }}
-        </p>
-        <article
-          v-for="variant in group.variants"
-          :key="variant.id"
-          class="grid gap-2 rounded-card border px-4 py-3"
-          :class="isDeactivated(variant) ? 'border-dashed border-line-strong bg-parchment-sunk' : 'border-line bg-parchment-card'"
-        >
-          <div class="flex flex-wrap items-start gap-x-3 gap-y-2">
-            <div
-              class="min-w-0 flex-1"
-              :class="isDeactivated(variant) && 'opacity-80'"
-            >
-              <div class="flex flex-wrap items-center gap-2">
-                <h4 class="font-heading text-[1.0625rem] font-bold text-heading">
-                  <ReferenceName
-                    :name="variant.name"
-                    :open="() => openVariant(variant)"
-                  />
-                </h4>
-                <template v-if="variant.view === 'FULL' && species">
-                  <Badge
-                    v-if="isDeactivated(variant)"
-                    tone="sand"
-                  >
-                    {{ t("species.variants.deactivated") }}
-                  </Badge>
-                  <StatusBadge
-                    v-else-if="variant.status !== 'ACTIVE'"
-                    :status="variant.status"
-                  />
-                  <VisibilityLabel
-                    :value="variantVisibility(species, variant)"
-                    short
-                    :size="16"
-                    class="text-[0.8125rem] text-ink-2"
-                  />
-                </template>
-              </div>
-              <p
-                v-if="variant.summary"
-                class="text-ink-2"
-              >
-                {{ variant.summary }}
-              </p>
-            </div>
-            <div
-              v-if="manages"
-              class="flex items-center gap-1"
-            >
-              <ToggleSwitch
-                :model-value="!isDeactivated(variant)"
-                :label="t('species.variants.active')"
-                :aria-label="t('species.variants.activeOf', { name: variant.name })"
-                :disabled="variantBusy"
-                @update:model-value="setActive(variant, $event)"
-              />
-              <!-- Deactivated variants can't change; the place stays so the switches line up. -->
-              <span
-                v-if="isDeactivated(variant)"
-                class="inline-block size-9"
-                aria-hidden="true"
-              />
-              <IconButton
-                v-else
-                icon="aktion-bearbeiten"
-                size="sm"
-                :label="t('species.variants.edit', { name: variant.name })"
-                :to="variantEditTo!(variant.id)"
-              />
-              <IconButton
-                icon="aktion-loeschen"
-                size="sm"
-                :label="t('species.variants.delete', { name: variant.name })"
-                :disabled="variantBusy"
-                @click="blocked = null; toDelete = variant"
-              />
-            </div>
-          </div>
-          <div
-            v-if="blocked?.id === variant.id"
-            role="alert"
-            class="grid gap-2 rounded-control bg-danger-soft px-4 py-3 text-ink"
-          >
-            <p>
-              {{
-                blocked.names.length
-                  ? t("species.variants.blocked", { name: variant.name, names: blocked.names.join(", ") })
-                  : t("species.variants.blockedUnnamed", { name: variant.name })
-              }}
-            </p>
-            <div class="flex flex-wrap gap-2">
-              <BaseButton
-                v-if="!isDeactivated(variant)"
-                size="sm"
-                variant="primary"
-                :disabled="variantBusy"
-                @click="setActive(variant, false)"
-              >
-                {{ t("species.variants.deactivate") }}
-              </BaseButton>
-              <BaseButton
-                size="sm"
-                variant="ghost"
-                @click="blocked = null"
-              >
-                {{ t("common.actions.cancel") }}
-              </BaseButton>
-            </div>
-          </div>
-        </article>
-      </section>
-
+      </template>
       <InfoNote
-        v-if="variantFailure"
+        v-if="query.isError.value"
         tone="danger"
-        announce
       >
-        {{ variantFailure }}
+        {{ t(errorMessageKey(query.error.value)) }}
       </InfoNote>
-
-      <section
-        v-if="age || physique.length || species.ageProfile?.notes || species.physicalProfile?.notes"
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-details`"
+      <div
+        v-else-if="species"
+        class="grid gap-6"
       >
-        <h3
-          :id="`${sectionId}-details`"
-          class="dialog-heading"
+        <div class="grid gap-5 @md:grid-cols-[9rem_minmax(0,1fr)]">
+          <div class="mx-auto flex aspect-square w-36 items-center justify-center overflow-hidden rounded-card border border-line bg-parchment-sunk @md:w-full">
+            <MediaImage
+              v-if="cover"
+              :campaign-id="campaignId"
+              :media-id="cover.mediaId"
+              :alt="cover.altText ?? ''"
+              variant="display"
+              fit="contain"
+              class="size-full p-2"
+            />
+            <Icon
+              v-else
+              name="nav-spezies"
+              :size="56"
+              class="text-brand"
+            />
+          </div>
+          <div class="flex min-w-0 flex-col gap-3">
+            <div class="flex flex-wrap gap-2">
+              <Badge
+                :tone="species.scope === 'SYSTEM' ? 'gold' : 'violet'"
+                :icon="species.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
+              >
+                {{ t(`species.source.${species.scope}`) }}
+              </Badge>
+              <StatusBadge
+                v-if="species.view === 'FULL' && species.status !== 'ACTIVE'"
+                :status="species.status"
+              />
+            </div>
+            <p
+              v-if="species.summary"
+              class="border-t border-gold-soft pt-3 font-heading text-[1.125rem] leading-snug text-heading italic"
+            >
+              {{ species.summary }}
+            </p>
+            <p
+              v-else-if="!species.descriptionHtml"
+              class="border-t border-gold-soft pt-3 text-ink-2"
+            >
+              {{ t("species.dialog.noDescription") }}
+            </p>
+          </div>
+        </div>
+
+        <section
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-values`"
         >
-          {{ t("species.dialog.details") }}
-        </h3>
-        <dl class="grid gap-2 sm:grid-cols-[11rem_minmax(0,1fr)]">
-          <template v-if="age || species.ageProfile?.notes">
-            <dt class="font-semibold">
-              {{ t("species.dialog.age") }}
-            </dt>
-            <dd>
-              {{ age }}
-              <span
-                v-if="species.ageProfile?.notes"
-                class="block text-ink-2"
-              >{{ species.ageProfile.notes }}</span>
-            </dd>
-          </template>
-          <template
-            v-for="row in physique"
-            :key="row.label"
+          <h3
+            :id="`${sectionId}-values`"
+            class="dialog-heading"
           >
-            <dt class="font-semibold">
-              {{ row.label }}
-            </dt>
-            <dd>{{ row.value }}</dd>
-          </template>
-          <template v-if="species.physicalProfile?.notes">
-            <dt class="font-semibold">
-              {{ t("species.dialog.physique") }}
-            </dt>
-            <dd>{{ species.physicalProfile.notes }}</dd>
-          </template>
-        </dl>
-      </section>
+            {{ t("species.dialog.values") }}
+          </h3>
+          <ul class="grid gap-2 @md:grid-cols-3">
+            <li
+              v-for="tile in tiles"
+              :key="tile.label"
+              class="card-sunk flex flex-col px-3 py-2"
+            >
+              <span class="text-[0.8125rem] text-ink-2">{{ tile.label }}</span>
+              <span class="font-heading text-[1.125rem] leading-tight font-bold text-heading">{{ tile.value }}</span>
+              <span
+                v-if="tile.hint"
+                class="meta"
+              >{{ tile.hint }}</span>
+            </li>
+          </ul>
+        </section>
 
-      <section
-        v-if="species.descriptionHtml"
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-description`"
-      >
-        <h3
-          :id="`${sectionId}-description`"
-          class="dialog-heading"
+        <section
+          v-if="grants.length"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-grants`"
         >
-          {{ t("species.dialog.description") }}
-        </h3>
-        <SafeHtml :html="species.descriptionHtml" />
-      </section>
+          <h3
+            :id="`${sectionId}-grants`"
+            class="dialog-heading"
+          >
+            {{ t("species.dialog.grants") }}
+          </h3>
+          <ul class="grid gap-1">
+            <li
+              v-for="grant in grants"
+              :key="grant.key"
+              class="flex items-start gap-2"
+            >
+              <Icon
+                name="ui-sparkle"
+                :size="18"
+                class="mt-0.5 shrink-0 text-brand"
+              />
+              <div class="min-w-0">
+                <ReferenceName
+                  class="font-semibold"
+                  :name="nameOf(grant.featureAssetId)"
+                  :open="references.openerOf(grant.featureAssetId)"
+                />
+                <span
+                  v-if="format.level(grant.minimumCharacterLevel)"
+                  class="meta"
+                > · {{ format.level(grant.minimumCharacterLevel) }}</span>
+                <span
+                  v-if="grant.operation !== 'GRANT' && grant.targetFeatureAssetId"
+                  class="meta"
+                > · {{ t(`species.grantOperations.${grant.operation as 'UPGRADE' | 'REPLACE'}`, { name: nameOf(grant.targetFeatureAssetId) }) }}</span>
+                <UnavailableNote
+                  v-if="warning(grant.featureAssetId)"
+                  :reason="warning(grant.featureAssetId)!"
+                />
+              </div>
+            </li>
+          </ul>
+        </section>
 
-      <section
-        v-for="section in sections"
-        :key="section.key"
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-section-${section.key}`"
-      >
-        <h3
-          :id="`${sectionId}-section-${section.key}`"
-          class="dialog-heading"
+        <section
+          v-for="group in groups"
+          :key="group.code"
+          class="grid gap-3"
+          :aria-labelledby="`${sectionId}-group-${group.code}`"
         >
-          {{ section.title }}
-        </h3>
-        <SafeHtml :html="section.html" />
-      </section>
-    </div>
-  </SkeletonSwitch>
+          <h3
+            :id="`${sectionId}-group-${group.code}`"
+            class="dialog-heading"
+          >
+            {{ group.name }}
+          </h3>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="meta">
+              {{ format.groupChoice(group) }}
+            </p>
+            <BaseButton
+              v-if="manages"
+              size="sm"
+              variant="ghost"
+              icon="aktion-hinzufuegen"
+              :to="variantEditTo!(null, group.code)"
+              :aria-label="t('species.variants.addTo', { group: group.name })"
+            >
+              {{ t("species.variants.add") }}
+            </BaseButton>
+          </div>
+          <p
+            v-if="!group.variants.length"
+            class="text-ink-2"
+          >
+            {{ t("species.variants.emptyGroup") }}
+          </p>
+          <article
+            v-for="variant in group.variants"
+            :key="variant.id"
+            class="grid gap-2 rounded-card border px-4 py-3"
+            :class="isDeactivated(variant) ? 'border-dashed border-line-strong bg-parchment-sunk' : 'border-line bg-parchment-card'"
+          >
+            <div class="flex flex-wrap items-start gap-x-3 gap-y-2">
+              <div
+                class="min-w-0 flex-1"
+                :class="isDeactivated(variant) && 'opacity-80'"
+              >
+                <div class="flex flex-wrap items-center gap-2">
+                  <h4 class="font-heading text-[1.0625rem] font-bold text-heading">
+                    <ReferenceName
+                      :name="variant.name"
+                      :open="() => openVariant(variant)"
+                    />
+                  </h4>
+                  <template v-if="variant.view === 'FULL' && species">
+                    <Badge
+                      v-if="isDeactivated(variant)"
+                      tone="sand"
+                    >
+                      {{ t("species.variants.deactivated") }}
+                    </Badge>
+                    <StatusBadge
+                      v-else-if="variant.status !== 'ACTIVE'"
+                      :status="variant.status"
+                    />
+                    <VisibilityLabel
+                      :value="variantVisibility(species, variant)"
+                      short
+                      :size="16"
+                      class="text-[0.8125rem] text-ink-2"
+                    />
+                  </template>
+                </div>
+                <p
+                  v-if="variant.summary"
+                  class="text-ink-2"
+                >
+                  {{ variant.summary }}
+                </p>
+              </div>
+              <div
+                v-if="manages"
+                class="flex items-center gap-1"
+              >
+                <ToggleSwitch
+                  :model-value="!isDeactivated(variant)"
+                  :label="t('species.variants.active')"
+                  :aria-label="t('species.variants.activeOf', { name: variant.name })"
+                  :disabled="variantBusy"
+                  @update:model-value="setActive(variant, $event)"
+                />
+                <!-- Deactivated variants can't change; the place stays so the switches line up. -->
+                <span
+                  v-if="isDeactivated(variant)"
+                  class="inline-block size-9"
+                  aria-hidden="true"
+                />
+                <IconButton
+                  v-else
+                  icon="aktion-bearbeiten"
+                  size="sm"
+                  :label="t('species.variants.edit', { name: variant.name })"
+                  :to="variantEditTo!(variant.id)"
+                />
+                <IconButton
+                  icon="aktion-loeschen"
+                  size="sm"
+                  :label="t('species.variants.delete', { name: variant.name })"
+                  :disabled="variantBusy"
+                  @click="blocked = null; toDelete = variant"
+                />
+              </div>
+            </div>
+            <div
+              v-if="blocked?.id === variant.id"
+              role="alert"
+              class="grid gap-2 rounded-control bg-danger-soft px-4 py-3 text-ink"
+            >
+              <p>
+                {{
+                  blocked.names.length
+                    ? t("species.variants.blocked", { name: variant.name, names: blocked.names.join(", ") })
+                    : t("species.variants.blockedUnnamed", { name: variant.name })
+                }}
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <BaseButton
+                  v-if="!isDeactivated(variant)"
+                  size="sm"
+                  variant="primary"
+                  :disabled="variantBusy"
+                  @click="setActive(variant, false)"
+                >
+                  {{ t("species.variants.deactivate") }}
+                </BaseButton>
+                <BaseButton
+                  size="sm"
+                  variant="ghost"
+                  @click="blocked = null"
+                >
+                  {{ t("common.actions.cancel") }}
+                </BaseButton>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <InfoNote
+          v-if="variantFailure"
+          tone="danger"
+          announce
+        >
+          {{ variantFailure }}
+        </InfoNote>
+
+        <section
+          v-if="age || physique.length || species.ageProfile?.notes || species.physicalProfile?.notes"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-details`"
+        >
+          <h3
+            :id="`${sectionId}-details`"
+            class="dialog-heading"
+          >
+            {{ t("species.dialog.details") }}
+          </h3>
+          <dl class="grid gap-2 @md:grid-cols-[11rem_minmax(0,1fr)]">
+            <template v-if="age || species.ageProfile?.notes">
+              <dt class="font-semibold">
+                {{ t("species.dialog.age") }}
+              </dt>
+              <dd>
+                {{ age }}
+                <span
+                  v-if="species.ageProfile?.notes"
+                  class="block text-ink-2"
+                >{{ species.ageProfile.notes }}</span>
+              </dd>
+            </template>
+            <template
+              v-for="row in physique"
+              :key="row.label"
+            >
+              <dt class="font-semibold">
+                {{ row.label }}
+              </dt>
+              <dd>{{ row.value }}</dd>
+            </template>
+            <template v-if="species.physicalProfile?.notes">
+              <dt class="font-semibold">
+                {{ t("species.dialog.physique") }}
+              </dt>
+              <dd>{{ species.physicalProfile.notes }}</dd>
+            </template>
+          </dl>
+        </section>
+
+        <section
+          v-if="species.descriptionHtml"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-description`"
+        >
+          <h3
+            :id="`${sectionId}-description`"
+            class="dialog-heading"
+          >
+            {{ t("species.dialog.description") }}
+          </h3>
+          <SafeHtml :html="species.descriptionHtml" />
+        </section>
+
+        <section
+          v-for="section in sections"
+          :key="section.key"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-section-${section.key}`"
+        >
+          <h3
+            :id="`${sectionId}-section-${section.key}`"
+            class="dialog-heading"
+          >
+            {{ section.title }}
+          </h3>
+          <SafeHtml :html="section.html" />
+        </section>
+      </div>
+    </SkeletonSwitch>
+  </div>
 
   <ModalDialog
     v-model="deleteOpen"

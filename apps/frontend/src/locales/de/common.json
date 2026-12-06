@@ -469,5 +469,24 @@
       "thieves-cant": "Diebessprache",
       "undercommon": "Gemeinsprache der Unterreiche"
     }
+  },
+  "pinned": {
+    "pin": "Als Fenster anheften (bleibt offen, zum Vergleichen)",
+    "showPinned": "Angeheftetes Fenster zeigen",
+    "region": "Angeheftete Fenster",
+    "count": "Angeheftet · {count} von {max}",
+    "collapse": "Leiste der angehefteten Fenster einklappen",
+    "expand": "Leiste der angehefteten Fenster ausklappen",
+    "open": "{name} öffnen",
+    "float": "Frei verschieben",
+    "dock": "Andocken (zurück in die Leiste)",
+    "minimize": "Minimieren",
+    "minimizeSheet": "Minimieren (zurück in den Knopf)",
+    "close": "{name} schließen",
+    "drag": "Ziehen, um das Fenster frei zu verschieben",
+    "resize": "Größe ändern",
+    "bundle": "Ein angeheftetes Fenster | {count} angeheftete Fenster",
+    "closeFan": "Fächer schließen",
+    "morePage": "Weitere Fenster (Seite {page} von {pages})"
   }
 }

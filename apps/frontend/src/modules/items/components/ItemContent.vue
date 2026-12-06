@@ -150,224 +150,229 @@ const facts = computed<Row[]>(() => {
 </script>
 
 <template>
-  <SkeletonSwitch :loading="query.isPending.value">
-    <template #skeleton>
-      <div class="grid gap-5 sm:grid-cols-[13rem_minmax(0,1fr)]">
-        <Skeleton
-          shape="block"
-          height="13rem"
-        />
-        <div class="grid content-start gap-3">
-          <Skeleton shape="chip" />
-          <Skeleton
-            shape="text"
-            :lines="2"
-          />
+  <!-- A container: the layout follows the room of the frame (dialog, column, sheet), not the screen. -->
+  <div class="@container">
+    <SkeletonSwitch
+      :loading="query.isPending.value"
+    >
+      <template #skeleton>
+        <div class="grid gap-5 @md:grid-cols-[13rem_minmax(0,1fr)]">
           <Skeleton
             shape="block"
-            height="5rem"
+            height="13rem"
           />
+          <div class="grid content-start gap-3">
+            <Skeleton shape="chip" />
+            <Skeleton
+              shape="text"
+              :lines="2"
+            />
+            <Skeleton
+              shape="block"
+              height="5rem"
+            />
+          </div>
         </div>
-      </div>
-    </template>
-    <InfoNote
-      v-if="query.isError.value"
-      tone="danger"
-    >
-      {{ t(errorMessageKey(query.error.value)) }}
-    </InfoNote>
-    <div
-      v-else-if="item"
-      class="grid gap-6"
-    >
-      <div class="grid gap-5 sm:grid-cols-[13rem_minmax(0,1fr)]">
-        <div class="mx-auto flex aspect-square w-48 items-center justify-center overflow-hidden rounded-card border border-line bg-parchment-sunk sm:w-full">
-          <MediaImage
-            v-if="cover"
-            :campaign-id="campaignId"
-            :media-id="cover.mediaId"
-            :alt="cover.altText ?? ''"
-            variant="display"
-            fit="contain"
-            class="size-full p-2"
-          />
-          <Icon
-            v-else
-            :name="ITEM_CATEGORY_LOOK[item.category].icon"
-            :size="56"
-            class="text-gold"
-          />
-        </div>
-        <div class="flex min-w-0 flex-col gap-3">
-          <p class="eyebrow flex items-center gap-1.5 text-gold">
+      </template>
+      <InfoNote
+        v-if="query.isError.value"
+        tone="danger"
+      >
+        {{ t(errorMessageKey(query.error.value)) }}
+      </InfoNote>
+      <div
+        v-else-if="item"
+        class="grid gap-6"
+      >
+        <div class="grid gap-5 @md:grid-cols-[13rem_minmax(0,1fr)]">
+          <div class="mx-auto flex aspect-square w-48 items-center justify-center overflow-hidden rounded-card border border-line bg-parchment-sunk @md:w-full">
+            <MediaImage
+              v-if="cover"
+              :campaign-id="campaignId"
+              :media-id="cover.mediaId"
+              :alt="cover.altText ?? ''"
+              variant="display"
+              fit="contain"
+              class="size-full p-2"
+            />
             <Icon
+              v-else
               :name="ITEM_CATEGORY_LOOK[item.category].icon"
+              :size="56"
+              class="text-gold"
+            />
+          </div>
+          <div class="flex min-w-0 flex-col gap-3">
+            <p class="eyebrow flex items-center gap-1.5 text-gold">
+              <Icon
+                :name="ITEM_CATEGORY_LOOK[item.category].icon"
+                :size="16"
+              />
+              {{ t(`items.categories.${item.category}`) }}
+            </p>
+            <div
+              v-if="item.rarity || item.attunementMode !== 'NONE' || item.isMagical || (item.view === 'FULL' && item.status !== 'ACTIVE')"
+              class="flex flex-wrap gap-2"
+            >
+              <Badge
+                v-if="item.rarity"
+                :tone="ITEM_RARITY_TONE[item.rarity]"
+              >
+                {{ t(`items.rarities.${item.rarity}`) }}
+              </Badge>
+              <Badge
+                v-if="item.attunementMode === ATTUNEMENT_REQUIRED"
+                tone="outline"
+                icon="ui-sparkle"
+              >
+                {{ t(ATTUNEMENT_LABEL) }}
+              </Badge>
+              <Badge
+                v-if="item.isMagical && item.category !== 'MAGIC_ITEM'"
+                tone="violet"
+              >
+                {{ t("items.dialog.magical") }}
+              </Badge>
+              <StatusBadge
+                v-if="item.view === 'FULL' && item.status !== 'ACTIVE'"
+                :status="item.status"
+              />
+            </div>
+            <p
+              v-if="item.summary"
+              class="border-t border-gold-soft pt-3 font-heading text-[1.125rem] leading-snug text-heading italic"
+            >
+              {{ item.summary }}
+            </p>
+            <p
+              v-else-if="!item.descriptionHtml"
+              class="border-t border-gold-soft pt-3 text-ink-2"
+            >
+              {{ t("items.dialog.noDescription") }}
+            </p>
+          </div>
+        </div>
+
+        <section
+          v-if="tiles.length || (item.category === 'WEAPON' && item.weaponProperties.length)"
+          class="grid gap-3"
+          :aria-labelledby="`${sectionId}-values`"
+        >
+          <h3
+            :id="`${sectionId}-values`"
+            class="dialog-heading"
+          >
+            {{ t("items.dialog.values") }}
+          </h3>
+          <ul
+            v-if="tiles.length"
+            class="grid grid-cols-2 gap-2 @md:grid-cols-3"
+          >
+            <li
+              v-for="tile in tiles"
+              :key="tile.label"
+              class="card-sunk flex flex-col px-3 py-2"
+            >
+              <span class="text-[0.8125rem] text-ink-2">{{ tile.label }}</span>
+              <span class="num font-heading text-[1.5rem] leading-tight font-bold text-heading">{{ tile.value }}</span>
+              <span
+                v-if="tile.hint"
+                class="meta"
+              >{{ tile.hint }}</span>
+            </li>
+          </ul>
+          <div
+            v-if="item.category === 'WEAPON' && item.weaponProperties.length"
+            class="flex flex-wrap items-center gap-2"
+          >
+            <span class="text-[0.875rem] text-ink-2">{{ t("items.dialog.properties") }}</span>
+            <Badge
+              v-for="property in item.weaponProperties"
+              :key="property"
+              tone="outline"
+            >
+              {{ t(`items.weaponProperties.${property}`) }}
+            </Badge>
+          </div>
+        </section>
+
+        <section
+          v-if="facts.length"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-details`"
+        >
+          <h3
+            :id="`${sectionId}-details`"
+            class="dialog-heading"
+          >
+            {{ t("items.dialog.details") }}
+          </h3>
+          <dl class="grid gap-x-8 @md:grid-cols-2">
+            <div
+              v-for="row in facts"
+              :key="row.label"
+              class="flex items-baseline justify-between gap-4 border-b border-line py-1.5"
+            >
+              <dt class="text-ink-2">
+                {{ row.label }}
+              </dt>
+              <dd class="num text-right font-semibold">
+                {{ row.value }}
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <ItemWorkings
+          :campaign-id="campaignId"
+          :item="item"
+          heading-class="dialog-heading"
+          :heading-id="`${sectionId}-effects`"
+        />
+
+        <section
+          v-if="item.descriptionHtml || item.toolUses"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-description`"
+        >
+          <h3
+            :id="`${sectionId}-description`"
+            class="dialog-heading"
+          >
+            {{ t("items.dialog.description") }}
+          </h3>
+          <SafeHtml
+            v-if="item.descriptionHtml"
+            :html="item.descriptionHtml"
+          />
+          <p
+            v-if="item.toolUses"
+            class="whitespace-pre-line"
+          >
+            <span class="font-semibold">{{ t("items.dialog.toolUses") }}:</span> {{ item.toolUses }}
+          </p>
+        </section>
+
+        <section
+          v-if="item.view === 'FULL' && item.gmNotesHtml"
+          class="rounded-card border border-line bg-parchment-sunk px-4 py-3"
+          :aria-labelledby="`${sectionId}-notes`"
+        >
+          <h3
+            :id="`${sectionId}-notes`"
+            class="mb-1.5 flex items-center gap-1.5 text-[0.875rem] font-semibold text-ink-2"
+          >
+            <Icon
+              name="ui-lock"
               :size="16"
             />
-            {{ t(`items.categories.${item.category}`) }}
-          </p>
-          <div
-            v-if="item.rarity || item.attunementMode !== 'NONE' || item.isMagical || (item.view === 'FULL' && item.status !== 'ACTIVE')"
-            class="flex flex-wrap gap-2"
-          >
-            <Badge
-              v-if="item.rarity"
-              :tone="ITEM_RARITY_TONE[item.rarity]"
-            >
-              {{ t(`items.rarities.${item.rarity}`) }}
-            </Badge>
-            <Badge
-              v-if="item.attunementMode === ATTUNEMENT_REQUIRED"
-              tone="outline"
-              icon="ui-sparkle"
-            >
-              {{ t(ATTUNEMENT_LABEL) }}
-            </Badge>
-            <Badge
-              v-if="item.isMagical && item.category !== 'MAGIC_ITEM'"
-              tone="violet"
-            >
-              {{ t("items.dialog.magical") }}
-            </Badge>
-            <StatusBadge
-              v-if="item.view === 'FULL' && item.status !== 'ACTIVE'"
-              :status="item.status"
-            />
-          </div>
-          <p
-            v-if="item.summary"
-            class="border-t border-gold-soft pt-3 font-heading text-[1.125rem] leading-snug text-heading italic"
-          >
-            {{ item.summary }}
-          </p>
-          <p
-            v-else-if="!item.descriptionHtml"
-            class="border-t border-gold-soft pt-3 text-ink-2"
-          >
-            {{ t("items.dialog.noDescription") }}
-          </p>
-        </div>
+            {{ t("items.dialog.gmNotes") }}
+          </h3>
+          <SafeHtml :html="item.gmNotesHtml" />
+        </section>
       </div>
-
-      <section
-        v-if="tiles.length || (item.category === 'WEAPON' && item.weaponProperties.length)"
-        class="grid gap-3"
-        :aria-labelledby="`${sectionId}-values`"
-      >
-        <h3
-          :id="`${sectionId}-values`"
-          class="dialog-heading"
-        >
-          {{ t("items.dialog.values") }}
-        </h3>
-        <ul
-          v-if="tiles.length"
-          class="grid grid-cols-2 gap-2 sm:grid-cols-3"
-        >
-          <li
-            v-for="tile in tiles"
-            :key="tile.label"
-            class="card-sunk flex flex-col px-3 py-2"
-          >
-            <span class="text-[0.8125rem] text-ink-2">{{ tile.label }}</span>
-            <span class="num font-heading text-[1.5rem] leading-tight font-bold text-heading">{{ tile.value }}</span>
-            <span
-              v-if="tile.hint"
-              class="meta"
-            >{{ tile.hint }}</span>
-          </li>
-        </ul>
-        <div
-          v-if="item.category === 'WEAPON' && item.weaponProperties.length"
-          class="flex flex-wrap items-center gap-2"
-        >
-          <span class="text-[0.875rem] text-ink-2">{{ t("items.dialog.properties") }}</span>
-          <Badge
-            v-for="property in item.weaponProperties"
-            :key="property"
-            tone="outline"
-          >
-            {{ t(`items.weaponProperties.${property}`) }}
-          </Badge>
-        </div>
-      </section>
-
-      <section
-        v-if="facts.length"
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-details`"
-      >
-        <h3
-          :id="`${sectionId}-details`"
-          class="dialog-heading"
-        >
-          {{ t("items.dialog.details") }}
-        </h3>
-        <dl class="grid gap-x-8 sm:grid-cols-2">
-          <div
-            v-for="row in facts"
-            :key="row.label"
-            class="flex items-baseline justify-between gap-4 border-b border-line py-1.5"
-          >
-            <dt class="text-ink-2">
-              {{ row.label }}
-            </dt>
-            <dd class="num text-right font-semibold">
-              {{ row.value }}
-            </dd>
-          </div>
-        </dl>
-      </section>
-
-      <ItemWorkings
-        :campaign-id="campaignId"
-        :item="item"
-        heading-class="dialog-heading"
-        :heading-id="`${sectionId}-effects`"
-      />
-
-      <section
-        v-if="item.descriptionHtml || item.toolUses"
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-description`"
-      >
-        <h3
-          :id="`${sectionId}-description`"
-          class="dialog-heading"
-        >
-          {{ t("items.dialog.description") }}
-        </h3>
-        <SafeHtml
-          v-if="item.descriptionHtml"
-          :html="item.descriptionHtml"
-        />
-        <p
-          v-if="item.toolUses"
-          class="whitespace-pre-line"
-        >
-          <span class="font-semibold">{{ t("items.dialog.toolUses") }}:</span> {{ item.toolUses }}
-        </p>
-      </section>
-
-      <section
-        v-if="item.view === 'FULL' && item.gmNotesHtml"
-        class="rounded-card border border-line bg-parchment-sunk px-4 py-3"
-        :aria-labelledby="`${sectionId}-notes`"
-      >
-        <h3
-          :id="`${sectionId}-notes`"
-          class="mb-1.5 flex items-center gap-1.5 text-[0.875rem] font-semibold text-ink-2"
-        >
-          <Icon
-            name="ui-lock"
-            :size="16"
-          />
-          {{ t("items.dialog.gmNotes") }}
-        </h3>
-        <SafeHtml :html="item.gmNotesHtml" />
-      </section>
-    </div>
-  </SkeletonSwitch>
+    </SkeletonSwitch>
+  </div>
 </template>
 
 <style scoped>

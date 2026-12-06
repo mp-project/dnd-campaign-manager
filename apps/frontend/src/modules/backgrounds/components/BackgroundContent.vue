@@ -76,273 +76,278 @@ const warning = (assetId: string) => (background.value?.view === "FULL" ? warnin
 </script>
 
 <template>
-  <SkeletonSwitch :loading="query.isPending.value">
-    <template #skeleton>
-      <div class="grid gap-5 sm:grid-cols-[9rem_minmax(0,1fr)]">
-        <Skeleton
-          shape="block"
-          height="9rem"
-        />
-        <div class="grid content-start gap-3">
-          <Skeleton shape="chip" />
+  <!-- A container: the layout follows the room of the frame (dialog, column, sheet), not the screen. -->
+  <div class="@container">
+    <SkeletonSwitch
+      :loading="query.isPending.value"
+    >
+      <template #skeleton>
+        <div class="grid gap-5 @md:grid-cols-[9rem_minmax(0,1fr)]">
           <Skeleton
-            shape="text"
-            :lines="3"
+            shape="block"
+            height="9rem"
           />
-        </div>
-      </div>
-    </template>
-    <InfoNote
-      v-if="query.isError.value"
-      tone="danger"
-    >
-      {{ t(errorMessageKey(query.error.value)) }}
-    </InfoNote>
-    <div
-      v-else-if="background"
-      class="grid gap-6"
-    >
-      <div class="grid gap-5 sm:grid-cols-[9rem_minmax(0,1fr)]">
-        <div class="mx-auto flex aspect-square w-36 items-center justify-center overflow-hidden rounded-card border border-line bg-parchment-sunk sm:w-full">
-          <MediaImage
-            v-if="cover"
-            :campaign-id="campaignId"
-            :media-id="cover.mediaId"
-            :alt="cover.altText ?? ''"
-            variant="display"
-            fit="contain"
-            class="size-full p-2"
-          />
-          <Icon
-            v-else
-            name="nav-hintergruende"
-            :size="56"
-            class="text-brand"
-          />
-        </div>
-        <div class="flex min-w-0 flex-col gap-3">
-          <div class="flex flex-wrap gap-2">
-            <Badge
-              :tone="background.scope === 'SYSTEM' ? 'gold' : 'violet'"
-              :icon="background.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
-            >
-              {{ t(`backgrounds.source.${background.scope}`) }}
-            </Badge>
-            <Badge
-              v-if="background.customizationMode === 'RULESET_CUSTOMIZABLE'"
-              tone="sand"
-            >
-              {{ t("backgrounds.customizable") }}
-            </Badge>
-            <StatusBadge
-              v-if="background.view === 'FULL' && background.status !== 'ACTIVE'"
-              :status="background.status"
+          <div class="grid content-start gap-3">
+            <Skeleton shape="chip" />
+            <Skeleton
+              shape="text"
+              :lines="3"
             />
           </div>
-          <p
-            v-if="background.summary"
-            class="border-t border-gold-soft pt-3 font-heading text-[1.125rem] leading-snug text-heading italic"
-          >
-            {{ background.summary }}
-          </p>
-          <p
-            v-else-if="!background.descriptionHtml"
-            class="border-t border-gold-soft pt-3 text-ink-2"
-          >
-            {{ t("backgrounds.dialog.noDescription") }}
-          </p>
         </div>
-      </div>
-
-      <section
-        v-if="abilities || proficiencies.length || feats.length"
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-gains`"
+      </template>
+      <InfoNote
+        v-if="query.isError.value"
+        tone="danger"
       >
-        <h3
-          :id="`${sectionId}-gains`"
-          class="dialog-heading"
-        >
-          {{ t("backgrounds.dialog.gains") }}
-        </h3>
-        <dl class="grid gap-2 sm:grid-cols-[11rem_minmax(0,1fr)]">
-          <template v-if="abilities">
-            <dt class="font-semibold">
-              {{ t("backgrounds.dialog.abilities") }}
-            </dt>
-            <dd>{{ abilities }}</dd>
-          </template>
-          <template
-            v-for="grant in proficiencies"
-            :key="grant.key"
-          >
-            <dt class="font-semibold">
-              {{ t(`backgrounds.proficiencyTypes.${grant.type}`) }}
-            </dt>
-            <dd>{{ format.proficiency(grant, references.inlineNameOf) }}</dd>
-          </template>
-          <template
-            v-for="grant in feats"
-            :key="grant.key"
-          >
-            <dt class="font-semibold">
-              {{ t("backgrounds.dialog.feat") }}
-            </dt>
-            <dd>{{ format.feat(grant, references.inlineNameOf) }}</dd>
-          </template>
-        </dl>
-      </section>
-
-      <section
-        v-if="grants.length"
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-grants`"
+        {{ t(errorMessageKey(query.error.value)) }}
+      </InfoNote>
+      <div
+        v-else-if="background"
+        class="grid gap-6"
       >
-        <h3
-          :id="`${sectionId}-grants`"
-          class="dialog-heading"
-        >
-          {{ t("backgrounds.dialog.grants") }}
-        </h3>
-        <ul class="grid gap-1">
-          <li
-            v-for="grant in grants"
-            :key="grant.key"
-            class="flex items-start gap-2"
-          >
-            <Icon
-              name="ui-sparkle"
-              :size="18"
-              class="mt-0.5 shrink-0 text-brand"
+        <div class="grid gap-5 @md:grid-cols-[9rem_minmax(0,1fr)]">
+          <div class="mx-auto flex aspect-square w-36 items-center justify-center overflow-hidden rounded-card border border-line bg-parchment-sunk @md:w-full">
+            <MediaImage
+              v-if="cover"
+              :campaign-id="campaignId"
+              :media-id="cover.mediaId"
+              :alt="cover.altText ?? ''"
+              variant="display"
+              fit="contain"
+              class="size-full p-2"
             />
-            <div class="min-w-0">
-              <ReferenceName
-                class="font-semibold"
-                :name="nameOf(grant.featureAssetId)"
-                :open="references.openerOf(grant.featureAssetId)"
-              />
-              <span
-                v-if="grant.operation !== 'GRANT' && grant.targetFeatureAssetId"
-                class="meta"
-              > · {{ t(`backgrounds.grantOperations.${grant.operation as 'UPGRADE' | 'REPLACE'}`, { name: nameOf(grant.targetFeatureAssetId) }) }}</span>
-              <UnavailableNote
-                v-if="warning(grant.featureAssetId)"
-                :reason="warning(grant.featureAssetId)!"
+            <Icon
+              v-else
+              name="nav-hintergruende"
+              :size="56"
+              class="text-brand"
+            />
+          </div>
+          <div class="flex min-w-0 flex-col gap-3">
+            <div class="flex flex-wrap gap-2">
+              <Badge
+                :tone="background.scope === 'SYSTEM' ? 'gold' : 'violet'"
+                :icon="background.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
+              >
+                {{ t(`backgrounds.source.${background.scope}`) }}
+              </Badge>
+              <Badge
+                v-if="background.customizationMode === 'RULESET_CUSTOMIZABLE'"
+                tone="sand"
+              >
+                {{ t("backgrounds.customizable") }}
+              </Badge>
+              <StatusBadge
+                v-if="background.view === 'FULL' && background.status !== 'ACTIVE'"
+                :status="background.status"
               />
             </div>
-          </li>
-        </ul>
-      </section>
-
-      <section
-        v-if="equipment.length"
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-equipment`"
-      >
-        <h3
-          :id="`${sectionId}-equipment`"
-          class="dialog-heading"
-        >
-          {{ t("backgrounds.dialog.equipment") }}
-        </h3>
-        <p
-          v-if="equipment.length > 1"
-          class="meta"
-        >
-          {{ t("backgrounds.dialog.equipmentChoose") }}
-        </p>
-        <ul class="grid gap-2">
-          <li
-            v-for="option in equipment"
-            :key="option.code"
-          >
-            <span class="font-semibold">{{ option.name }}</span>
-            <span class="text-ink-2">: {{ format.equipment(option, references.inlineNameOf) }}</span>
-          </li>
-        </ul>
-      </section>
-
-      <section
-        v-if="background.descriptionHtml"
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-description`"
-      >
-        <h3
-          :id="`${sectionId}-description`"
-          class="dialog-heading"
-        >
-          {{ t("backgrounds.dialog.description") }}
-        </h3>
-        <SafeHtml :html="background.descriptionHtml" />
-      </section>
-
-      <section
-        v-for="section in sections"
-        :key="section.key"
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-section-${section.key}`"
-      >
-        <h3
-          :id="`${sectionId}-section-${section.key}`"
-          class="dialog-heading flex items-center gap-2"
-        >
-          {{ section.title }}
-          <Badge
-            v-if="section.gmOnly"
-            tone="neutral"
-            icon="ui-lock"
-          >
-            {{ t("backgrounds.dialog.gmOnly") }}
-          </Badge>
-        </h3>
-        <SafeHtml :html="section.html" />
-      </section>
-
-      <section
-        v-for="table in tables"
-        :key="table.key"
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-table-${table.key}`"
-      >
-        <h3
-          :id="`${sectionId}-table-${table.key}`"
-          class="dialog-heading"
-        >
-          {{ table.title }}
-        </h3>
-        <table class="table">
-          <thead>
-            <tr>
-              <th
-                v-if="table.rollDie"
-                scope="col"
-                class="w-20"
-              >
-                {{ t("backgrounds.dialog.die", { faces: number(table.rollDie) }) }}
-              </th>
-              <th scope="col">
-                {{ t(`backgrounds.promptTypes.${table.promptType}`) }}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="(option, index) in table.options"
-              :key="index"
+            <p
+              v-if="background.summary"
+              class="border-t border-gold-soft pt-3 font-heading text-[1.125rem] leading-snug text-heading italic"
             >
-              <td
-                v-if="table.rollDie"
-                class="num"
+              {{ background.summary }}
+            </p>
+            <p
+              v-else-if="!background.descriptionHtml"
+              class="border-t border-gold-soft pt-3 text-ink-2"
+            >
+              {{ t("backgrounds.dialog.noDescription") }}
+            </p>
+          </div>
+        </div>
+
+        <section
+          v-if="abilities || proficiencies.length || feats.length"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-gains`"
+        >
+          <h3
+            :id="`${sectionId}-gains`"
+            class="dialog-heading"
+          >
+            {{ t("backgrounds.dialog.gains") }}
+          </h3>
+          <dl class="grid gap-2 @md:grid-cols-[11rem_minmax(0,1fr)]">
+            <template v-if="abilities">
+              <dt class="font-semibold">
+                {{ t("backgrounds.dialog.abilities") }}
+              </dt>
+              <dd>{{ abilities }}</dd>
+            </template>
+            <template
+              v-for="grant in proficiencies"
+              :key="grant.key"
+            >
+              <dt class="font-semibold">
+                {{ t(`backgrounds.proficiencyTypes.${grant.type}`) }}
+              </dt>
+              <dd>{{ format.proficiency(grant, references.inlineNameOf) }}</dd>
+            </template>
+            <template
+              v-for="grant in feats"
+              :key="grant.key"
+            >
+              <dt class="font-semibold">
+                {{ t("backgrounds.dialog.feat") }}
+              </dt>
+              <dd>{{ format.feat(grant, references.inlineNameOf) }}</dd>
+            </template>
+          </dl>
+        </section>
+
+        <section
+          v-if="grants.length"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-grants`"
+        >
+          <h3
+            :id="`${sectionId}-grants`"
+            class="dialog-heading"
+          >
+            {{ t("backgrounds.dialog.grants") }}
+          </h3>
+          <ul class="grid gap-1">
+            <li
+              v-for="grant in grants"
+              :key="grant.key"
+              class="flex items-start gap-2"
+            >
+              <Icon
+                name="ui-sparkle"
+                :size="18"
+                class="mt-0.5 shrink-0 text-brand"
+              />
+              <div class="min-w-0">
+                <ReferenceName
+                  class="font-semibold"
+                  :name="nameOf(grant.featureAssetId)"
+                  :open="references.openerOf(grant.featureAssetId)"
+                />
+                <span
+                  v-if="grant.operation !== 'GRANT' && grant.targetFeatureAssetId"
+                  class="meta"
+                > · {{ t(`backgrounds.grantOperations.${grant.operation as 'UPGRADE' | 'REPLACE'}`, { name: nameOf(grant.targetFeatureAssetId) }) }}</span>
+                <UnavailableNote
+                  v-if="warning(grant.featureAssetId)"
+                  :reason="warning(grant.featureAssetId)!"
+                />
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <section
+          v-if="equipment.length"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-equipment`"
+        >
+          <h3
+            :id="`${sectionId}-equipment`"
+            class="dialog-heading"
+          >
+            {{ t("backgrounds.dialog.equipment") }}
+          </h3>
+          <p
+            v-if="equipment.length > 1"
+            class="meta"
+          >
+            {{ t("backgrounds.dialog.equipmentChoose") }}
+          </p>
+          <ul class="grid gap-2">
+            <li
+              v-for="option in equipment"
+              :key="option.code"
+            >
+              <span class="font-semibold">{{ option.name }}</span>
+              <span class="text-ink-2">: {{ format.equipment(option, references.inlineNameOf) }}</span>
+            </li>
+          </ul>
+        </section>
+
+        <section
+          v-if="background.descriptionHtml"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-description`"
+        >
+          <h3
+            :id="`${sectionId}-description`"
+            class="dialog-heading"
+          >
+            {{ t("backgrounds.dialog.description") }}
+          </h3>
+          <SafeHtml :html="background.descriptionHtml" />
+        </section>
+
+        <section
+          v-for="section in sections"
+          :key="section.key"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-section-${section.key}`"
+        >
+          <h3
+            :id="`${sectionId}-section-${section.key}`"
+            class="dialog-heading flex items-center gap-2"
+          >
+            {{ section.title }}
+            <Badge
+              v-if="section.gmOnly"
+              tone="neutral"
+              icon="ui-lock"
+            >
+              {{ t("backgrounds.dialog.gmOnly") }}
+            </Badge>
+          </h3>
+          <SafeHtml :html="section.html" />
+        </section>
+
+        <section
+          v-for="table in tables"
+          :key="table.key"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-table-${table.key}`"
+        >
+          <h3
+            :id="`${sectionId}-table-${table.key}`"
+            class="dialog-heading"
+          >
+            {{ table.title }}
+          </h3>
+          <table class="table">
+            <thead>
+              <tr>
+                <th
+                  v-if="table.rollDie"
+                  scope="col"
+                  class="w-20"
+                >
+                  {{ t("backgrounds.dialog.die", { faces: number(table.rollDie) }) }}
+                </th>
+                <th scope="col">
+                  {{ t(`backgrounds.promptTypes.${table.promptType}`) }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="(option, index) in table.options"
+                :key="index"
               >
-                {{ roll(option) }}
-              </td>
-              <td>{{ option.text }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
-    </div>
-  </SkeletonSwitch>
+                <td
+                  v-if="table.rollDie"
+                  class="num"
+                >
+                  {{ roll(option) }}
+                </td>
+                <td>{{ option.text }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </SkeletonSwitch>
+  </div>
 </template>
 
 <style scoped>

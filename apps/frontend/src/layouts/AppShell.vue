@@ -16,6 +16,8 @@ import MobileHeader from "@/components/layout/MobileHeader.vue";
 import MobileNavPanel from "@/components/layout/MobileNavPanel.vue";
 import ParchmentFrame from "@/components/layout/ParchmentFrame.vue";
 import ShellParts from "@/components/layout/ShellParts.vue";
+import PinnedWindowsHost from "@/app/contentWindows/PinnedWindowsHost.vue";
+import { usePinnedContent } from "@/core/content/pinnedContent";
 import { useAppI18n } from "@/core/i18n";
 import { useNavigation } from "@/core/navigation/navigation";
 import { useScrollToTopOnNewPage } from "@/core/ui/pageScroll";
@@ -23,6 +25,7 @@ import { useShellStore } from "@/core/ui/shell";
 
 const { t } = useAppI18n();
 const route = useRoute();
+const pins = usePinnedContent();
 const shell = useShellStore();
 const nav = useNavigation();
 const inCampaign = computed(() => route.meta.area === "campaign");
@@ -43,11 +46,15 @@ useScrollToTopOnNewPage(scroller);
     <div class="flex min-w-0 flex-1 flex-col">
       <AppTopbar />
       <MobileHeader />
-      <div class="relative min-h-0 flex-1">
+      <!-- --pinned-room: room for pinned windows on the right (desktop); the work surface gives way. -->
+      <div
+        class="relative min-h-0 flex-1"
+        :style="{ '--pinned-room': `${pins.reserved}px` }"
+      >
         <main
           id="main"
           ref="scroller"
-          class="scroll-thin-light absolute inset-0 overflow-x-hidden overflow-y-auto bg-backdrop p-1.5 md:p-1"
+          class="scroll-thin-light absolute inset-0 overflow-x-hidden overflow-y-auto bg-backdrop p-1.5 md:right-(--pinned-room) md:p-1"
         >
           <ParchmentFrame
             class="min-h-full"
@@ -57,6 +64,8 @@ useScrollToTopOnNewPage(scroller);
           </ParchmentFrame>
         </main>
         <ShellParts place="surface" />
+        <!-- Pinned windows: column on the right, edge icons, floating ones; on phones the button with the fan. -->
+        <PinnedWindowsHost />
         <!-- Drawers and mobile editor pages lie above the work surface. On mobile the top and bottom
              bars give way to an open editor (room above the keyboard). -->
         <div

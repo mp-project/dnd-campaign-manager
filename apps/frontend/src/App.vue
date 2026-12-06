@@ -3,7 +3,7 @@ import ValueEditor from "@/components/base/ValueEditor.vue";
 import ExternalLinkDialog from "@/components/content/ExternalLinkDialog.vue";
 import ToastHost from "@/components/content/ToastHost.vue";
 
-import ContentPeekHost from "./app/ContentPeekHost.vue";
+import ContentPeekHost from "./app/contentWindows/ContentPeekHost.vue";
 </script>
 
 <template>

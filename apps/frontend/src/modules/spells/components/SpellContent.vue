@@ -106,206 +106,211 @@ const sections = computed(() => [...(spell.value?.sections ?? [])].sort((a, b) =
 </script>
 
 <template>
-  <SkeletonSwitch :loading="query.isPending.value">
-    <template #skeleton>
-      <div class="grid gap-5 sm:grid-cols-[10rem_minmax(0,1fr)]">
-        <Skeleton
-          shape="block"
-          height="10rem"
-        />
-        <div class="grid content-start gap-3">
-          <Skeleton shape="chip" />
-          <Skeleton
-            shape="text"
-            :lines="2"
-          />
+  <!-- A container: the layout follows the room of the frame (dialog, column, sheet), not the screen. -->
+  <div class="@container">
+    <SkeletonSwitch
+      :loading="query.isPending.value"
+    >
+      <template #skeleton>
+        <div class="grid gap-5 @md:grid-cols-[10rem_minmax(0,1fr)]">
           <Skeleton
             shape="block"
-            height="5rem"
+            height="10rem"
           />
+          <div class="grid content-start gap-3">
+            <Skeleton shape="chip" />
+            <Skeleton
+              shape="text"
+              :lines="2"
+            />
+            <Skeleton
+              shape="block"
+              height="5rem"
+            />
+          </div>
         </div>
-      </div>
-    </template>
-    <InfoNote
-      v-if="query.isError.value"
-      tone="danger"
-    >
-      {{ t(errorMessageKey(query.error.value)) }}
-    </InfoNote>
-    <div
-      v-else-if="spell"
-      class="grid gap-6"
-    >
-      <div class="grid gap-5 sm:grid-cols-[10rem_minmax(0,1fr)]">
-        <div class="mx-auto flex aspect-square w-40 items-center justify-center overflow-hidden rounded-card border border-line bg-parchment-sunk sm:w-full">
-          <MediaImage
-            v-if="cover"
-            :campaign-id="campaignId"
-            :media-id="cover.mediaId"
-            :alt="cover.altText ?? ''"
-            variant="display"
-            fit="contain"
-            class="size-full p-2"
-          />
-          <Icon
-            v-else
-            :name="SPELL_SCHOOL_ICON[spell.school]"
-            :size="56"
-            class="text-brand"
-          />
-        </div>
-        <div class="flex min-w-0 flex-col gap-3">
-          <p class="eyebrow flex items-center gap-1.5 text-gold">
+      </template>
+      <InfoNote
+        v-if="query.isError.value"
+        tone="danger"
+      >
+        {{ t(errorMessageKey(query.error.value)) }}
+      </InfoNote>
+      <div
+        v-else-if="spell"
+        class="grid gap-6"
+      >
+        <div class="grid gap-5 @md:grid-cols-[10rem_minmax(0,1fr)]">
+          <div class="mx-auto flex aspect-square w-40 items-center justify-center overflow-hidden rounded-card border border-line bg-parchment-sunk @md:w-full">
+            <MediaImage
+              v-if="cover"
+              :campaign-id="campaignId"
+              :media-id="cover.mediaId"
+              :alt="cover.altText ?? ''"
+              variant="display"
+              fit="contain"
+              class="size-full p-2"
+            />
             <Icon
+              v-else
               :name="SPELL_SCHOOL_ICON[spell.school]"
-              :size="16"
-            />
-            {{ spell.level === 0 ? t("spells.dialog.cantripOf", { school: t(`spells.schools.${spell.school}`) }) : t("spells.dialog.levelOf", { level: spell.level, school: t(`spells.schools.${spell.school}`) }) }}
-          </p>
-          <div
-            v-if="spell.isRitual || spell.requiresConcentration || (spell.view === 'FULL' && spell.status !== 'ACTIVE')"
-            class="flex flex-wrap gap-2"
-          >
-            <Badge
-              v-if="spell.isRitual"
-              tone="outline"
-              icon="orig-buch"
-            >
-              {{ t("spells.ritual") }}
-            </Badge>
-            <Badge
-              v-if="spell.requiresConcentration"
-              tone="outline"
-              icon="ui-target"
-            >
-              {{ t("spells.concentration") }}
-            </Badge>
-            <StatusBadge
-              v-if="spell.view === 'FULL' && spell.status !== 'ACTIVE'"
-              :status="spell.status"
+              :size="56"
+              class="text-brand"
             />
           </div>
-          <p
-            v-if="spell.summary"
-            class="border-t border-gold-soft pt-3 font-heading text-[1.125rem] leading-snug text-heading italic"
-          >
-            {{ spell.summary }}
-          </p>
-          <p
-            v-else-if="!spell.descriptionHtml"
-            class="border-t border-gold-soft pt-3 text-ink-2"
-          >
-            {{ t("spells.dialog.noDescription") }}
-          </p>
+          <div class="flex min-w-0 flex-col gap-3">
+            <p class="eyebrow flex items-center gap-1.5 text-gold">
+              <Icon
+                :name="SPELL_SCHOOL_ICON[spell.school]"
+                :size="16"
+              />
+              {{ spell.level === 0 ? t("spells.dialog.cantripOf", { school: t(`spells.schools.${spell.school}`) }) : t("spells.dialog.levelOf", { level: spell.level, school: t(`spells.schools.${spell.school}`) }) }}
+            </p>
+            <div
+              v-if="spell.isRitual || spell.requiresConcentration || (spell.view === 'FULL' && spell.status !== 'ACTIVE')"
+              class="flex flex-wrap gap-2"
+            >
+              <Badge
+                v-if="spell.isRitual"
+                tone="outline"
+                icon="orig-buch"
+              >
+                {{ t("spells.ritual") }}
+              </Badge>
+              <Badge
+                v-if="spell.requiresConcentration"
+                tone="outline"
+                icon="ui-target"
+              >
+                {{ t("spells.concentration") }}
+              </Badge>
+              <StatusBadge
+                v-if="spell.view === 'FULL' && spell.status !== 'ACTIVE'"
+                :status="spell.status"
+              />
+            </div>
+            <p
+              v-if="spell.summary"
+              class="border-t border-gold-soft pt-3 font-heading text-[1.125rem] leading-snug text-heading italic"
+            >
+              {{ spell.summary }}
+            </p>
+            <p
+              v-else-if="!spell.descriptionHtml"
+              class="border-t border-gold-soft pt-3 text-ink-2"
+            >
+              {{ t("spells.dialog.noDescription") }}
+            </p>
+          </div>
         </div>
-      </div>
 
-      <section
-        class="grid gap-3"
-        :aria-labelledby="`${sectionId}-values`"
-      >
-        <h3
-          :id="`${sectionId}-values`"
-          class="dialog-heading"
+        <section
+          class="grid gap-3"
+          :aria-labelledby="`${sectionId}-values`"
         >
-          {{ t("spells.dialog.values") }}
-        </h3>
-        <ul class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <li
-            v-for="tile in tiles"
-            :key="tile.label"
-            class="card-sunk flex flex-col px-3 py-2"
+          <h3
+            :id="`${sectionId}-values`"
+            class="dialog-heading"
           >
-            <span class="text-[0.8125rem] text-ink-2">{{ tile.label }}</span>
-            <span class="font-heading text-[1.125rem] leading-tight font-bold text-heading">{{ tile.value }}</span>
-            <span
-              v-if="tile.hint"
-              class="meta"
-            >{{ tile.hint }}</span>
-          </li>
-        </ul>
-      </section>
-
-      <section
-        v-if="facts.length"
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-details`"
-      >
-        <h3
-          :id="`${sectionId}-details`"
-          class="dialog-heading"
-        >
-          {{ t("spells.dialog.details") }}
-        </h3>
-        <dl class="grid gap-x-8">
-          <div
-            v-for="(row, index) in facts"
-            :key="index"
-            class="flex items-baseline justify-between gap-4 border-b border-line py-1.5"
-          >
-            <dt class="shrink-0 text-ink-2">
-              {{ row.label }}
-            </dt>
-            <dd class="text-right">
-              <span class="font-semibold">{{ row.value }}</span>
+            {{ t("spells.dialog.values") }}
+          </h3>
+          <ul class="grid grid-cols-2 gap-2 @md:grid-cols-4">
+            <li
+              v-for="tile in tiles"
+              :key="tile.label"
+              class="card-sunk flex flex-col px-3 py-2"
+            >
+              <span class="text-[0.8125rem] text-ink-2">{{ tile.label }}</span>
+              <span class="font-heading text-[1.125rem] leading-tight font-bold text-heading">{{ tile.value }}</span>
               <span
-                v-if="row.hint"
-                class="meta block"
-              >{{ row.hint }}</span>
-            </dd>
-          </div>
-        </dl>
-      </section>
+                v-if="tile.hint"
+                class="meta"
+              >{{ tile.hint }}</span>
+            </li>
+          </ul>
+        </section>
 
-      <SpellWorkings
-        :spell="spell"
-        :heading-id="`${sectionId}-workings`"
-      />
-
-      <section
-        v-if="spell.descriptionHtml"
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-description`"
-      >
-        <h3
-          :id="`${sectionId}-description`"
-          class="dialog-heading"
+        <section
+          v-if="facts.length"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-details`"
         >
-          {{ t("spells.dialog.description") }}
-        </h3>
-        <SafeHtml :html="spell.descriptionHtml" />
-      </section>
+          <h3
+            :id="`${sectionId}-details`"
+            class="dialog-heading"
+          >
+            {{ t("spells.dialog.details") }}
+          </h3>
+          <dl class="grid gap-x-8">
+            <div
+              v-for="(row, index) in facts"
+              :key="index"
+              class="flex items-baseline justify-between gap-4 border-b border-line py-1.5"
+            >
+              <dt class="shrink-0 text-ink-2">
+                {{ row.label }}
+              </dt>
+              <dd class="text-right">
+                <span class="font-semibold">{{ row.value }}</span>
+                <span
+                  v-if="row.hint"
+                  class="meta block"
+                >{{ row.hint }}</span>
+              </dd>
+            </div>
+          </dl>
+        </section>
 
-      <section
-        v-if="spell.higherLevelDescriptionHtml"
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-higher`"
-      >
-        <h3
-          :id="`${sectionId}-higher`"
-          class="dialog-heading"
-        >
-          {{ spell.level === 0 ? t("spells.dialog.cantripUpgrade") : t("spells.dialog.higherLevels") }}
-        </h3>
-        <SafeHtml :html="spell.higherLevelDescriptionHtml" />
-      </section>
+        <SpellWorkings
+          :spell="spell"
+          :heading-id="`${sectionId}-workings`"
+        />
 
-      <section
-        v-for="part in sections"
-        :key="part.key"
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-section-${part.key}`"
-      >
-        <h3
-          :id="`${sectionId}-section-${part.key}`"
-          class="dialog-heading"
+        <section
+          v-if="spell.descriptionHtml"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-description`"
         >
-          {{ part.title }}
-        </h3>
-        <SafeHtml :html="part.contentHtml" />
-      </section>
-    </div>
-  </SkeletonSwitch>
+          <h3
+            :id="`${sectionId}-description`"
+            class="dialog-heading"
+          >
+            {{ t("spells.dialog.description") }}
+          </h3>
+          <SafeHtml :html="spell.descriptionHtml" />
+        </section>
+
+        <section
+          v-if="spell.higherLevelDescriptionHtml"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-higher`"
+        >
+          <h3
+            :id="`${sectionId}-higher`"
+            class="dialog-heading"
+          >
+            {{ spell.level === 0 ? t("spells.dialog.cantripUpgrade") : t("spells.dialog.higherLevels") }}
+          </h3>
+          <SafeHtml :html="spell.higherLevelDescriptionHtml" />
+        </section>
+
+        <section
+          v-for="part in sections"
+          :key="part.key"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-section-${part.key}`"
+        >
+          <h3
+            :id="`${sectionId}-section-${part.key}`"
+            class="dialog-heading"
+          >
+            {{ part.title }}
+          </h3>
+          <SafeHtml :html="part.contentHtml" />
+        </section>
+      </div>
+    </SkeletonSwitch>
+  </div>
 </template>
 
 <style scoped>

@@ -3,14 +3,17 @@
  * One peek: the kind's body (`ContentView.body`, the same building block its list dialog wraps) in
  * a dialog over what is open, titled by the content's current name. Inside, the chain it was
  * opened from holds (`provideContentChain`), so nothing links back to what is already open.
- * Content the viewer can't use (any more) closes the peek with a note.
+ * Content the viewer can't use (any more) closes the peek with a note. The arrow up and out in the
+ * head pins it as a window (`usePinnedContent`; the peek closes), for the campaign of the page.
  */
 import { computed, watch } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
+import IconButton from "@/components/base/IconButton.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
 import { provideContentChain } from "@/core/content/contentChain";
 import { type ContentView, type PeekEntry, useContentOfAsset } from "@/core/content/contentPeek";
+import { usePinnedContent } from "@/core/content/pinnedContent";
 import { useReferences } from "@/core/content/references";
 import { useAppI18n } from "@/core/i18n";
 
@@ -18,6 +21,9 @@ const props = defineProps<{ entry: PeekEntry; view: ContentView }>();
 const emit = defineEmits<{ close: []; missing: [] }>();
 
 const { t } = useAppI18n();
+const pins = usePinnedContent();
+/** Pinning is offered where the windows show: on the pages of this peek's campaign. */
+const canPin = computed(() => pins.campaignId === props.entry.campaignId);
 provideContentChain(() => props.entry.chain);
 const found = useContentOfAsset(() => props.entry.campaignId, () => props.entry.assetId, () => props.view);
 const references = useReferences(() => props.entry.campaignId, () => [props.entry.assetId]);
@@ -48,6 +54,17 @@ const open = computed({
     :title="title"
     :width="view.width ?? '720px'"
   >
+    <template
+      v-if="canPin"
+      #actions
+    >
+      <IconButton
+        icon="ui-herausloesen"
+        :label="pins.isPinned(entry.assetId) ? t('common.pinned.showPinned') : t('common.pinned.pin')"
+        data-track="pinned.peek.pin"
+        @click="pins.pin(entry, entry.key)"
+      />
+    </template>
     <component
       :is="view.body"
       :campaign-id="entry.campaignId"

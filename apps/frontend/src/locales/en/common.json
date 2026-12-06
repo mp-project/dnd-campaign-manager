@@ -469,5 +469,24 @@
       "thieves-cant": "Thieves' Cant",
       "undercommon": "Undercommon"
     }
+  },
+  "pinned": {
+    "pin": "Pin as window (stays open, to compare)",
+    "showPinned": "Show pinned window",
+    "region": "Pinned windows",
+    "count": "Pinned · {count} of {max}",
+    "collapse": "Collapse the column of pinned windows",
+    "expand": "Expand the column of pinned windows",
+    "open": "Open {name}",
+    "float": "Move freely",
+    "dock": "Dock (back into the column)",
+    "minimize": "Minimize",
+    "minimizeSheet": "Minimize (back into the button)",
+    "close": "Close {name}",
+    "drag": "Drag to move the window freely",
+    "resize": "Resize",
+    "bundle": "One pinned window | {count} pinned windows",
+    "closeFan": "Close fan",
+    "morePage": "More windows (page {page} of {pages})"
   }
 }

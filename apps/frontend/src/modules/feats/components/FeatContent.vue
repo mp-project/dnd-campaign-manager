@@ -86,222 +86,227 @@ const howMany = (choice: { minimumSelections: number; maximumSelections: number 
 </script>
 
 <template>
-  <SkeletonSwitch :loading="query.isPending.value">
-    <template #skeleton>
-      <div class="grid gap-5 sm:grid-cols-[9rem_minmax(0,1fr)]">
-        <Skeleton
-          shape="block"
-          height="9rem"
-        />
-        <div class="grid content-start gap-3">
-          <Skeleton shape="chip" />
+  <!-- A container: the layout follows the room of the frame (dialog, column, sheet), not the screen. -->
+  <div class="@container">
+    <SkeletonSwitch
+      :loading="query.isPending.value"
+    >
+      <template #skeleton>
+        <div class="grid gap-5 @md:grid-cols-[9rem_minmax(0,1fr)]">
           <Skeleton
-            shape="text"
-            :lines="3"
+            shape="block"
+            height="9rem"
           />
-        </div>
-      </div>
-    </template>
-    <InfoNote
-      v-if="query.isError.value"
-      tone="danger"
-    >
-      {{ t(errorMessageKey(query.error.value)) }}
-    </InfoNote>
-    <div
-      v-else-if="feat"
-      class="grid gap-6"
-    >
-      <div class="grid gap-5 sm:grid-cols-[9rem_minmax(0,1fr)]">
-        <div class="mx-auto flex aspect-square w-36 items-center justify-center overflow-hidden rounded-card border border-line bg-parchment-sunk sm:w-full">
-          <MediaImage
-            v-if="cover"
-            :campaign-id="campaignId"
-            :media-id="cover.mediaId"
-            :alt="cover.altText ?? ''"
-            variant="display"
-            fit="contain"
-            class="size-full p-2"
-          />
-          <Icon
-            v-else
-            name="nav-talente"
-            :size="56"
-            class="text-brand"
-          />
-        </div>
-        <div class="flex min-w-0 flex-col gap-3">
-          <div class="flex flex-wrap gap-2">
-            <Badge :tone="FEAT_CATEGORY_TONE[feat.category]">
-              {{ t(`feats.categories.${feat.category}`) }}
-            </Badge>
-            <Badge
-              v-if="feat.minimumCharacterLevel"
-              tone="outline"
-              icon="ui-star"
-            >
-              {{ t("feats.fromLevel", { level: number(feat.minimumCharacterLevel) }) }}
-            </Badge>
-            <Badge
-              v-if="feat.repeatability.mode !== 'ONCE'"
-              tone="sand"
-              icon="ui-refresh"
-            >
-              {{ format.repeatability(feat.repeatability) }}
-            </Badge>
-            <StatusBadge
-              v-if="feat.view === 'FULL' && feat.status !== 'ACTIVE'"
-              :status="feat.status"
+          <div class="grid content-start gap-3">
+            <Skeleton shape="chip" />
+            <Skeleton
+              shape="text"
+              :lines="3"
             />
           </div>
-          <p
-            v-if="feat.summary"
-            class="border-t border-gold-soft pt-3 font-heading text-[1.125rem] leading-snug text-heading italic"
-          >
-            {{ feat.summary }}
-          </p>
-          <p
-            v-else-if="!feat.descriptionHtml"
-            class="border-t border-gold-soft pt-3 text-ink-2"
-          >
-            {{ t("feats.dialog.noDescription") }}
-          </p>
         </div>
-      </div>
-
-      <section
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-prerequisites`"
+      </template>
+      <InfoNote
+        v-if="query.isError.value"
+        tone="danger"
       >
-        <h3
-          :id="`${sectionId}-prerequisites`"
-          class="dialog-heading"
-        >
-          {{ t("feats.dialog.prerequisites") }}
-        </h3>
-        <ul
-          v-if="prerequisites.length"
-          class="grid gap-1"
-        >
-          <li
-            v-for="(line, index) in prerequisites"
-            :key="index"
-            class="flex items-start gap-2"
-          >
-            <Icon
-              name="ui-check-circle"
-              :size="18"
-              class="mt-0.5 shrink-0 text-brand"
+        {{ t(errorMessageKey(query.error.value)) }}
+      </InfoNote>
+      <div
+        v-else-if="feat"
+        class="grid gap-6"
+      >
+        <div class="grid gap-5 @md:grid-cols-[9rem_minmax(0,1fr)]">
+          <div class="mx-auto flex aspect-square w-36 items-center justify-center overflow-hidden rounded-card border border-line bg-parchment-sunk @md:w-full">
+            <MediaImage
+              v-if="cover"
+              :campaign-id="campaignId"
+              :media-id="cover.mediaId"
+              :alt="cover.altText ?? ''"
+              variant="display"
+              fit="contain"
+              class="size-full p-2"
             />
-            <span>{{ line }}</span>
-          </li>
-        </ul>
-        <p
-          v-else
-          class="text-ink-2"
-        >
-          {{ t("feats.dialog.noPrerequisites") }}
-        </p>
-        <p
-          v-if="prerequisites.length && feat.prerequisiteCheckMode === 'CONTINUOUS'"
-          class="meta"
-        >
-          {{ t("feats.dialog.continuous") }}
-        </p>
-      </section>
-
-      <section
-        v-if="choices.length"
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-choices`"
-      >
-        <h3
-          :id="`${sectionId}-choices`"
-          class="dialog-heading"
-        >
-          {{ t("feats.dialog.choices") }}
-        </h3>
-        <ul class="grid gap-3">
-          <li
-            v-for="choice in choices"
-            :key="choice.key"
-          >
-            <p>
-              <span class="font-semibold">{{ choice.label }}</span>
-              <span class="meta"> · {{ choiceDetails(choice) }}</span>
-            </p>
-            <p
-              v-if="choice.options.length"
-              class="text-ink-2"
-            >
-              {{ choice.options.map((option) => (option.linkedAssetId ? nameOf(option.linkedAssetId) : option.label)).join(", ") }}
-            </p>
-            <p
-              v-else-if="choice.optionFilter"
-              class="text-ink-2"
-            >
-              {{ t("feats.dialog.fromCatalog") }}
-            </p>
-          </li>
-        </ul>
-      </section>
-
-      <section
-        v-if="grants.length"
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-grants`"
-      >
-        <h3
-          :id="`${sectionId}-grants`"
-          class="dialog-heading"
-        >
-          {{ t("feats.dialog.grants") }}
-        </h3>
-        <ul class="grid gap-1">
-          <li
-            v-for="grant in grants"
-            :key="grant.key"
-            class="flex items-start gap-2"
-          >
             <Icon
-              name="ui-sparkle"
-              :size="18"
-              class="mt-0.5 shrink-0 text-brand"
+              v-else
+              name="nav-talente"
+              :size="56"
+              class="text-brand"
             />
-            <div class="min-w-0">
-              <ReferenceName
-                class="font-semibold"
-                :name="nameOf(grant.featureAssetId)"
-                :open="references.openerOf(grant.featureAssetId)"
-              />
-              <span
-                v-if="grant.operation !== 'GRANT' && grant.targetFeatureAssetId"
-                class="meta"
-              > · {{ t(`feats.grantOperations.${grant.operation as 'UPGRADE' | 'REPLACE'}`, { name: nameOf(grant.targetFeatureAssetId) }) }}</span>
-              <UnavailableNote
-                v-if="feat.view === 'FULL' && warningOf(references.get(grant.featureAssetId))"
-                :reason="warningOf(references.get(grant.featureAssetId))!"
+          </div>
+          <div class="flex min-w-0 flex-col gap-3">
+            <div class="flex flex-wrap gap-2">
+              <Badge :tone="FEAT_CATEGORY_TONE[feat.category]">
+                {{ t(`feats.categories.${feat.category}`) }}
+              </Badge>
+              <Badge
+                v-if="feat.minimumCharacterLevel"
+                tone="outline"
+                icon="ui-star"
+              >
+                {{ t("feats.fromLevel", { level: number(feat.minimumCharacterLevel) }) }}
+              </Badge>
+              <Badge
+                v-if="feat.repeatability.mode !== 'ONCE'"
+                tone="sand"
+                icon="ui-refresh"
+              >
+                {{ format.repeatability(feat.repeatability) }}
+              </Badge>
+              <StatusBadge
+                v-if="feat.view === 'FULL' && feat.status !== 'ACTIVE'"
+                :status="feat.status"
               />
             </div>
-          </li>
-        </ul>
-      </section>
+            <p
+              v-if="feat.summary"
+              class="border-t border-gold-soft pt-3 font-heading text-[1.125rem] leading-snug text-heading italic"
+            >
+              {{ feat.summary }}
+            </p>
+            <p
+              v-else-if="!feat.descriptionHtml"
+              class="border-t border-gold-soft pt-3 text-ink-2"
+            >
+              {{ t("feats.dialog.noDescription") }}
+            </p>
+          </div>
+        </div>
 
-      <section
-        v-if="feat.descriptionHtml"
-        class="grid gap-2"
-        :aria-labelledby="`${sectionId}-description`"
-      >
-        <h3
-          :id="`${sectionId}-description`"
-          class="dialog-heading"
+        <section
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-prerequisites`"
         >
-          {{ t("feats.dialog.description") }}
-        </h3>
-        <SafeHtml :html="feat.descriptionHtml" />
-      </section>
-    </div>
-  </SkeletonSwitch>
+          <h3
+            :id="`${sectionId}-prerequisites`"
+            class="dialog-heading"
+          >
+            {{ t("feats.dialog.prerequisites") }}
+          </h3>
+          <ul
+            v-if="prerequisites.length"
+            class="grid gap-1"
+          >
+            <li
+              v-for="(line, index) in prerequisites"
+              :key="index"
+              class="flex items-start gap-2"
+            >
+              <Icon
+                name="ui-check-circle"
+                :size="18"
+                class="mt-0.5 shrink-0 text-brand"
+              />
+              <span>{{ line }}</span>
+            </li>
+          </ul>
+          <p
+            v-else
+            class="text-ink-2"
+          >
+            {{ t("feats.dialog.noPrerequisites") }}
+          </p>
+          <p
+            v-if="prerequisites.length && feat.prerequisiteCheckMode === 'CONTINUOUS'"
+            class="meta"
+          >
+            {{ t("feats.dialog.continuous") }}
+          </p>
+        </section>
+
+        <section
+          v-if="choices.length"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-choices`"
+        >
+          <h3
+            :id="`${sectionId}-choices`"
+            class="dialog-heading"
+          >
+            {{ t("feats.dialog.choices") }}
+          </h3>
+          <ul class="grid gap-3">
+            <li
+              v-for="choice in choices"
+              :key="choice.key"
+            >
+              <p>
+                <span class="font-semibold">{{ choice.label }}</span>
+                <span class="meta"> · {{ choiceDetails(choice) }}</span>
+              </p>
+              <p
+                v-if="choice.options.length"
+                class="text-ink-2"
+              >
+                {{ choice.options.map((option) => (option.linkedAssetId ? nameOf(option.linkedAssetId) : option.label)).join(", ") }}
+              </p>
+              <p
+                v-else-if="choice.optionFilter"
+                class="text-ink-2"
+              >
+                {{ t("feats.dialog.fromCatalog") }}
+              </p>
+            </li>
+          </ul>
+        </section>
+
+        <section
+          v-if="grants.length"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-grants`"
+        >
+          <h3
+            :id="`${sectionId}-grants`"
+            class="dialog-heading"
+          >
+            {{ t("feats.dialog.grants") }}
+          </h3>
+          <ul class="grid gap-1">
+            <li
+              v-for="grant in grants"
+              :key="grant.key"
+              class="flex items-start gap-2"
+            >
+              <Icon
+                name="ui-sparkle"
+                :size="18"
+                class="mt-0.5 shrink-0 text-brand"
+              />
+              <div class="min-w-0">
+                <ReferenceName
+                  class="font-semibold"
+                  :name="nameOf(grant.featureAssetId)"
+                  :open="references.openerOf(grant.featureAssetId)"
+                />
+                <span
+                  v-if="grant.operation !== 'GRANT' && grant.targetFeatureAssetId"
+                  class="meta"
+                > · {{ t(`feats.grantOperations.${grant.operation as 'UPGRADE' | 'REPLACE'}`, { name: nameOf(grant.targetFeatureAssetId) }) }}</span>
+                <UnavailableNote
+                  v-if="feat.view === 'FULL' && warningOf(references.get(grant.featureAssetId))"
+                  :reason="warningOf(references.get(grant.featureAssetId))!"
+                />
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <section
+          v-if="feat.descriptionHtml"
+          class="grid gap-2"
+          :aria-labelledby="`${sectionId}-description`"
+        >
+          <h3
+            :id="`${sectionId}-description`"
+            class="dialog-heading"
+          >
+            {{ t("feats.dialog.description") }}
+          </h3>
+          <SafeHtml :html="feat.descriptionHtml" />
+        </section>
+      </div>
+    </SkeletonSwitch>
+  </div>
 </template>
 
 <style scoped>

@@ -8,6 +8,7 @@
  */
 import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
+import type { RouteLocationRaw } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -32,7 +33,12 @@ import { FEAT_CATEGORY_TONE } from "../model";
 import { featQuery } from "../queries";
 
 const open = defineModel<boolean>({ required: true });
-const props = defineProps<{ campaignId: string; featId: string }>();
+const props = defineProps<{
+  campaignId: string;
+  featId: string;
+  /** Where "Bearbeiten" leads (game master and editors, own feats); none: no such button. */
+  editTo?: RouteLocationRaw;
+}>();
 
 const { t } = useAppI18n();
 const { number } = useFormat();
@@ -306,7 +312,14 @@ const howMany = (choice: { minimumSelections: number; maximumSelections: number 
       </div>
     </SkeletonSwitch>
     <template #footer>
-      <span />
+      <BaseButton
+        v-if="editTo && feat?.view === 'FULL' && feat.scope === 'CAMPAIGN' && feat.status !== 'ARCHIVED'"
+        icon="aktion-bearbeiten"
+        :to="editTo"
+      >
+        {{ t("feats.editor.edit") }}
+      </BaseButton>
+      <span v-else />
       <BaseButton @click="open = false">
         {{ t("common.actions.close") }}
       </BaseButton>

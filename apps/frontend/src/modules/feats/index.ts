@@ -4,11 +4,13 @@ import { defineFrontendModule } from "@/core/modules";
 const list = () => import("./views/FeatsView.vue");
 const detail = () => import("./views/FeatDetailView.vue");
 const byAsset = () => import("./views/FeatByAssetView.vue");
+const editor = () => import("./views/FeatEditorView.vue");
 
 /**
  * Feats of the campaign's catalog. Game master and editors: `/k/<campaign>/kompendium/talente`
  * (release, copy, archive); players: `/k/<campaign>/spiel/kompendium/talente` (what they may read).
- * A feat opens in the dialog at `…/:feat`; `…/inhalt/:asset` opens a search hit.
+ * A feat opens in the dialog at `…/:feat`; `…/inhalt/:asset` opens a search hit. Own feats are
+ * written in the editor drawer (`…/neu`, `…/:feat/bearbeiten`).
  */
 export const featsModule = defineFrontendModule({
   name: "feats",
@@ -19,7 +21,11 @@ export const featsModule = defineFrontendModule({
         name: "campaign-feats",
         component: list,
         meta: { nav: "campaign-feats" },
-        children: [{ path: ":feat", name: "campaign-feats-feat", component: detail }],
+        children: [
+          { path: "neu", name: "campaign-feats-new", component: editor },
+          { path: ":feat/bearbeiten", name: "campaign-feats-edit", component: editor },
+          { path: ":feat", name: "campaign-feats-feat", component: detail },
+        ],
       },
       { path: "kompendium/talente/inhalt/:asset", name: "campaign-feats-asset", component: byAsset, meta: { nav: "campaign-feats" } },
     ],
@@ -56,6 +62,16 @@ export const featsModule = defineFrontendModule({
     },
   ],
   search: [
+    {
+      id: "campaign-feat-create",
+      kind: "action",
+      label: "feats.create",
+      keywords: "feats.search.createKeywords",
+      icon: "nav-talente",
+      route: "campaign-feats-new",
+      area: "campaign",
+      permission: "feats.create",
+    },
     {
       id: "campaign-feats",
       kind: "page",

@@ -377,33 +377,7 @@
     "features": "Gewährte Merkmale",
     "featuresHint": "Für Fähigkeiten, die mehr als eine einzelne Wirkung brauchen.",
     "addFeature": "Merkmal hinzufügen",
-    "featureN": "Merkmal {n}",
-    "removeFeature": "Merkmal {n} entfernen",
     "emptyFeatures": "Noch keine Merkmale.",
-    "feature": "Merkmal",
-    "featureSearch": "Merkmale des Regelwerks und der Kampagne.",
-    "operation": "Art",
-    "operations": {
-      "GRANT": "Gewährt das Merkmal",
-      "UPGRADE": "Verbessert ein Merkmal",
-      "REPLACE": "Ersetzt ein Merkmal"
-    },
-    "target": "Betroffenes Merkmal",
-    "parameters": "Parameter des Merkmals",
-    "parametersLoading": "Parameter werden geladen …",
-    "bindingSources": {
-      "STATIC": "Fester Wert",
-      "CONTEXT": "Vom Charakter"
-    },
-    "contextKey": "Wert des Charakters",
-    "contexts": {
-      "level": "Charakterstufe",
-      "proficiencyBonus": "Übungsbonus",
-      "ability": "{ability}",
-      "abilityModifier": "{ability}-Modifikator"
-    },
-    "rawBinding": "Wert wie gespeichert",
-    "noBindingEditor": "Parameter dieser Art lassen sich hier noch nicht setzen.",
     "spells": "Zauber",
     "spellsHint": "Zauber, die der Gegenstand wirkt, etwa ein Stab, Zauberstab oder eine Schriftrolle.",
     "addSpell": "Zauber hinzufügen",

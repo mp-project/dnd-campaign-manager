@@ -32,6 +32,8 @@ const listFilterShape = FeatureBaseSchema.pick({ featureType: true, status: true
   .partial()
   .extend({
     search: z.string().trim().min(1).max(200).optional(),
+    /** The feature of one asset: grants of other content name features by their asset. */
+    assetId: uuidDto.optional(),
   }).shape;
 
 /** `status` only applies to GMs and editors; players always get active features they may see. */

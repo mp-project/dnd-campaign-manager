@@ -1,0 +1,32 @@
+{
+  "grants": {
+    "feature": "Feature",
+    "featureN": "Feature {n}",
+    "featureSearch": "Features of the rulebook and the campaign.",
+    "removeFeature": "Remove feature {n}",
+    "operation": "Kind",
+    "operations": {
+      "GRANT": "Grants the feature",
+      "UPGRADE": "Upgrades a feature",
+      "REPLACE": "Replaces a feature"
+    },
+    "target": "Affected feature",
+    "parameters": "Parameters of the feature",
+    "parametersLoading": "Loading parameters …",
+    "contexts": {
+      "level": "Character level",
+      "proficiencyBonus": "Proficiency bonus",
+      "ability": "{ability}",
+      "abilityModifier": "{ability} modifier"
+    },
+    "contextKey": "Value of the character",
+    "bindingSources": {
+      "STATIC": "Fixed value",
+      "CONTEXT": "From the character",
+      "CHOICE": "From a choice"
+    },
+    "rawBinding": "Value as stored",
+    "noBindingEditor": "Parameters of this kind can’t be set here yet.",
+    "choiceKey": "Choice of the content"
+  }
+}

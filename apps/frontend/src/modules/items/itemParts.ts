@@ -1,5 +1,7 @@
 import type { FullItem } from "./api";
-import { ABILITIES, DAMAGE_TYPES } from "@/core/rules/vocabulary";
+import { freeKey, numberOf } from "@/core/ui/formRows";
+import { DAMAGE_TYPES } from "@/core/rules/vocabulary";
+import { checkGrant, plainBindingOf, grantOf, grantRowOf, type GrantRow as BaseGrantRow } from "@/modules/features/grants";
 
 /**
  * The parts of an item beyond its columns, as the editor's form holds them: effects as templates
@@ -30,15 +32,8 @@ export const ON_USE_TYPES: ReadonlySet<EffectType> = new Set(["HEAL", "DAMAGE"])
 
 export const GRANT_TYPES = ["RESISTANCE", "IMMUNITY", "VULNERABILITY", "CONDITION_IMMUNITY", "SENSE", "LANGUAGE", "PROFICIENCY"] as const;
 type GrantType = (typeof GRANT_TYPES)[number];
-export const GRANT_OPERATIONS = ["GRANT", "UPGRADE", "REPLACE"] as const;
 export const RECHARGE_TIMINGS = ["DAWN", "DUSK", "SHORT_REST", "LONG_REST", "SPECIAL"] as const;
 export const REGAIN_TYPES = ["ALL", "DICE", "FIXED"] as const;
-/** Context values a feature parameter may take from the actor, as the API allows them. */
-export const BINDING_CONTEXT_KEYS = [
-  "level.character",
-  "proficiencyBonus",
-  ...ABILITIES.flatMap((ability) => [`ability.${ability}`, `ability.${ability}.modifier`]),
-] as const;
 
 const DAMAGE_TYPE_SET = new Set<string>(DAMAGE_TYPES);
 
@@ -67,25 +62,8 @@ export type EffectRow = {
   kept: Effect | null;
 };
 
-export type BindingRow = {
-  parameterKey: string;
-  source: "STATIC" | "CONTEXT";
-  /** How the static value is typed: a number, a switch, text, or a value kept as stored. */
-  kind: "NUMBER" | "BOOLEAN" | "TEXT" | "RAW";
-  text: string;
-  flag: boolean;
-  raw: unknown;
-  contextKey: string;
-};
-
-export type GrantRow = {
-  key: string;
-  featureAssetId: string | null;
-  operation: (typeof GRANT_OPERATIONS)[number];
-  targetFeatureAssetId: string | null;
-  activation: PassiveActivation;
-  bindings: BindingRow[];
-};
+/** A granted feature with the item's own part: when it works. */
+type GrantRow = BaseGrantRow & { activation: PassiveActivation };
 
 export type SpellRow = {
   key: string;
@@ -213,19 +191,6 @@ function effectRowOf(effect: Effect): EffectRow {
   }
 }
 
-function bindingRowOf(binding: Grant["bindings"][number]): BindingRow {
-  const value = binding.staticValue;
-  return {
-    parameterKey: binding.parameterKey,
-    source: binding.bindingSource,
-    kind: typeof value === "number" ? "NUMBER" : typeof value === "boolean" ? "BOOLEAN" : typeof value === "string" ? "TEXT" : "RAW",
-    text: typeof value === "number" || typeof value === "string" ? String(value) : "",
-    flag: value === true,
-    raw: value,
-    contextKey: binding.contextKey ?? "",
-  };
-}
-
 function blankRecharge(): RechargeForm {
   return { enabled: false, timing: "DAWN", regain: "DICE", count: "1", faces: "6", bonus: "0", amount: "", note: "" };
 }
@@ -257,14 +222,7 @@ export function partsOf(item: FullItem): ItemPartsForm {
   const sentience = item.sentience;
   return {
     effects: byOrder(item.effects).map(effectRowOf),
-    featureGrants: byOrder(item.featureGrants).map((grant) => ({
-      key: grant.key,
-      featureAssetId: grant.featureAssetId,
-      operation: grant.operation,
-      targetFeatureAssetId: grant.targetFeatureAssetId,
-      activation: grant.activation,
-      bindings: grant.bindings.map(bindingRowOf),
-    })),
+    featureGrants: byOrder(item.featureGrants).map((grant) => ({ ...grantRowOf(grant), activation: grant.activation })),
     spells: byOrder(item.spells).map((spell) => ({
       key: spell.key,
       spellAssetId: spell.spellAssetId,
@@ -303,11 +261,6 @@ export function partsOf(item: FullItem): ItemPartsForm {
   };
 }
 
-/** A typed number, or null for an empty field (NaN for something that isn't one). */
-export function numberOf(value: string): number | null {
-  const trimmed = value.trim().replace(",", ".");
-  return trimmed === "" ? null : Number(trimmed);
-}
 
 function payloadOf(row: EffectRow): Payload {
   const amount = numberOf(row.amount);
@@ -340,15 +293,6 @@ function payloadOf(row: EffectRow): Payload {
   }
 }
 
-function bindingOf(row: BindingRow): Grant["bindings"][number] {
-  if (row.source === "CONTEXT") {
-    return { parameterKey: row.parameterKey, bindingSource: "CONTEXT", staticValue: null, contextKey: row.contextKey || null };
-  }
-  const value =
-    row.kind === "RAW" ? row.raw : row.kind === "BOOLEAN" ? row.flag : row.kind === "NUMBER" ? numberOf(row.text) : row.text.trim();
-  return { parameterKey: row.parameterKey, bindingSource: "STATIC", staticValue: (value ?? null) as never, contextKey: null };
-}
-
 /**
  * What the parts stand for, as the API takes them. A recharge only for items with charges, a mind
  * only for magical ones; entries are ordered as listed.
@@ -372,13 +316,9 @@ export function partValuesOf(parts: ItemPartsForm, item: { magical: boolean; cha
     ),
     featureGrants: parts.featureGrants.map(
       (row, index): Grant => ({
-        key: row.key,
-        featureAssetId: row.featureAssetId ?? "",
-        operation: row.operation,
-        targetFeatureAssetId: row.operation === "GRANT" ? null : row.targetFeatureAssetId,
+        ...grantOf(row, index),
         activation: row.activation,
-        displayOrder: index,
-        bindings: row.bindings.map(bindingOf),
+        bindings: row.bindings.map((binding) => plainBindingOf(binding) as Grant["bindings"][number]),
       }),
     ),
     spells: parts.spells.map(
@@ -423,13 +363,6 @@ export function partValuesOf(parts: ItemPartsForm, item: { magical: boolean; cha
   };
 }
 
-/** A key not used by the rows yet: `<prefix>_<n>`. */
-export function freeKey(prefix: string, rows: readonly { key: string }[]): string {
-  const used = new Set(rows.map((row) => row.key));
-  let index = rows.length + 1;
-  while (used.has(`${prefix}_${index}`)) index += 1;
-  return `${prefix}_${index}`;
-}
 
 /** Message keys of the checks; the editor translates them (with `min`/`max` where given). */
 export type PartIssue = {
@@ -519,24 +452,8 @@ export function checkParts(
 
   parts.featureGrants.forEach((row, index) => {
     const at = (field: string) => `featureGrants.${index}.${field}`;
-    if (!row.featureAssetId) add(at("featureAssetId"), required);
-    if (row.operation !== "GRANT") {
-      if (!row.targetFeatureAssetId) add(at("targetFeatureAssetId"), required);
-      else if (row.targetFeatureAssetId === row.featureAssetId) add(at("targetFeatureAssetId"), { key: "selfTarget" });
-    }
+    checkGrant(row, at, (path, issue) => add(path, issue as PartIssue));
     attuned(at("activation"), row.activation);
-    row.bindings.forEach((binding, bindingIndex) => {
-      const path = at(`bindings.${bindingIndex}`);
-      if (binding.source === "CONTEXT") {
-        if (!binding.contextKey) add(path, required);
-      } else if (binding.kind === "NUMBER") {
-        const number = numberOf(binding.text);
-        if (number === null) add(path, required);
-        else if (Number.isNaN(number)) add(path, { key: "number" });
-      } else if (binding.kind === "TEXT") {
-        tooLong(path, binding.text, 200, true);
-      }
-    });
   });
 
   parts.spells.forEach((row, index) => {
@@ -571,3 +488,5 @@ export function checkParts(
 
   return issues;
 }
+
+export { freeKey, numberOf };

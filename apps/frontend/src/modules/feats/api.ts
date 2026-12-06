@@ -64,3 +64,30 @@ export function forkFeat(campaignId: string, featId: string) {
     }),
   );
 }
+
+type BodyOf<Operation extends keyof operations> = NonNullable<
+  operations[Operation]["requestBody"]
+>["content"]["application/json"];
+export type CreateFeatBody = BodyOf<"createCampaignFeat">;
+export type UpdateFeatBody = BodyOf<"updateCampaignFeat">;
+
+/** The full view of a feat (the editor's source). */
+export type FullFeat = Extract<Awaited<ReturnType<typeof getFeat>>, { view: "FULL" }>;
+
+/** One of the campaign's own feats, in the full view (drafts and archived ones included). */
+export function getFeat(campaignId: string, featId: string) {
+  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/feats/{featId}", { params: { path: { campaignId, featId } } }));
+}
+
+// The generated bodies hold recursive values (the prerequisite tree, static binding values), which
+// openapi-fetch widens differently than `operations` does; the shape is the same.
+export function createFeat(campaignId: string, body: CreateFeatBody) {
+  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/feats", { params: { path: { campaignId } }, body: body as never }));
+}
+
+/** Sends both versions of the last answer: the feat's and its asset's. */
+export function updateFeat(campaignId: string, featId: string, body: UpdateFeatBody) {
+  return unwrap(
+    api.PATCH("/api/v1/campaigns/{campaignId}/feats/{featId}", { params: { path: { campaignId, featId } }, body: body as never }),
+  );
+}

@@ -6,25 +6,29 @@
 import { computed, useId } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
+import FormField from "@/components/base/FormField.vue";
 import Icon from "@/components/base/Icon.vue";
 import type { IconName } from "@/components/base/iconNames";
+import SelectInput from "@/components/base/SelectInput.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { useAppI18n } from "@/core/i18n";
+import FeatureGrantRow from "@/modules/features/components/FeatureGrantRow.vue";
 
 import type { ItemErrors, ItemForm } from "../itemEditing";
-import { freeKey } from "../itemParts";
+import { freeKey, PASSIVE_ACTIVATIONS } from "../itemParts";
 import ItemEffects from "./ItemEffects.vue";
-import ItemGrantRow from "./ItemGrantRow.vue";
 import ItemSpellRow from "./ItemSpellRow.vue";
 
 const form = defineModel<ItemForm>("form", { required: true });
-defineProps<{
+const props = defineProps<{
   campaignId: string;
   errors: ItemErrors;
   partErrors: Record<string, string>;
 }>();
 
 const { t } = useAppI18n();
+// i18n-dynamic: items.parts.activations.*
+const activationOptions = PASSIVE_ACTIVATIONS.map((value) => ({ value, label: t(`items.parts.activations.${value}`) }));
 const headingId = useId();
 const charged = computed(() => form.value.chargesMaximum.trim() !== "");
 
@@ -95,15 +99,31 @@ function addSpell(): void {
         >
           {{ t("items.parts.emptyFeatures") }}
         </p>
-        <ItemGrantRow
+        <FeatureGrantRow
           v-for="(grant, index) in form.featureGrants"
           :key="grant.key"
-          v-model="form.featureGrants[index]!"
+          :model-value="grant"
           :campaign-id="campaignId"
           :index="index"
           :errors="partErrors"
           @remove="form.featureGrants = form.featureGrants.filter((_, at) => at !== index)"
-        />
+        >
+          <template #options>
+            <FormField
+              v-slot="f"
+              :label="t('items.parts.activation')"
+              :error="props.partErrors[`featureGrants.${index}.activation`] ?? ''"
+            >
+              <SelectInput
+                :id="f.id"
+                v-model="grant.activation"
+                :options="activationOptions"
+                :invalid="f.invalid"
+                :aria-describedby="f.describedby"
+              />
+            </FormField>
+          </template>
+        </FeatureGrantRow>
         <div>
           <BaseButton
             icon="aktion-hinzufuegen"

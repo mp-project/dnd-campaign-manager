@@ -1,0 +1,32 @@
+{
+  "grants": {
+    "feature": "Merkmal",
+    "featureN": "Merkmal {n}",
+    "featureSearch": "Merkmale des Regelwerks und der Kampagne.",
+    "removeFeature": "Merkmal {n} entfernen",
+    "operation": "Art",
+    "operations": {
+      "GRANT": "Gewährt das Merkmal",
+      "UPGRADE": "Verbessert ein Merkmal",
+      "REPLACE": "Ersetzt ein Merkmal"
+    },
+    "target": "Betroffenes Merkmal",
+    "parameters": "Parameter des Merkmals",
+    "parametersLoading": "Parameter werden geladen …",
+    "contexts": {
+      "level": "Charakterstufe",
+      "proficiencyBonus": "Übungsbonus",
+      "ability": "{ability}",
+      "abilityModifier": "{ability}-Modifikator"
+    },
+    "contextKey": "Wert des Charakters",
+    "bindingSources": {
+      "STATIC": "Fester Wert",
+      "CONTEXT": "Vom Charakter",
+      "CHOICE": "Aus einer Wahl"
+    },
+    "rawBinding": "Wert wie gespeichert",
+    "noBindingEditor": "Parameter dieser Art lassen sich hier noch nicht setzen.",
+    "choiceKey": "Wahl des Inhalts"
+  }
+}

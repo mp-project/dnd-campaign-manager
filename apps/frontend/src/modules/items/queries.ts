@@ -3,7 +3,7 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/vue-query";
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { campaignKey } from "@/core/api/queryClient";
 
-import { getCatalogFeature, getCatalogItem, getItem, type ItemCatalogFilter, listCampaignItems, listItemCatalog } from "./api";
+import { getCatalogItem, getItem, type ItemCatalogFilter, listCampaignItems, listItemCatalog } from "./api";
 
 const PAGE_SIZE = 50;
 
@@ -42,11 +42,3 @@ export function editableItemQuery(campaignId: string, itemId: string) {
   });
 }
 
-/** A feature of the catalog, for the parameters a granted feature asks to be bound. */
-export function catalogFeatureQuery(campaignId: string, featureId: string) {
-  return queryOptions({
-    queryKey: campaignKey(campaignId, "features", "detail", featureId),
-    queryFn: () => getCatalogFeature(campaignId, featureId),
-    ...cachePolicy("content"),
-  });
-}

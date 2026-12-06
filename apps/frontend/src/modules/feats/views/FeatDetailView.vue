@@ -8,12 +8,20 @@ import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCan } from "@/core/permissions/useCan";
 
 import FeatDialog from "../components/FeatDialog.vue";
 
 const route = useRoute();
 const router = useRouter();
-const { campaignId } = useCurrentCampaign();
+const { campaign, campaignId } = useCurrentCampaign();
+const { can } = useCan();
+/** Game master and editors open the editor from here, unless the campaign is read-only. */
+const editTo = computed(() =>
+  route.meta.area === "campaign" && can("feats.update") && !campaign.value?.readOnly
+    ? { name: "campaign-feats-edit", params: { campaign: route.params.campaign, feat: route.params.feat }, query: route.query }
+    : undefined,
+);
 const featId = computed(() => (typeof route.params.feat === "string" ? parseRefSegment(route.params.feat)?.id : undefined));
 
 const open = computed({
@@ -30,5 +38,6 @@ const open = computed({
     v-model="open"
     :campaign-id="campaignId"
     :feat-id="featId"
+    :edit-to="editTo"
   />
 </template>

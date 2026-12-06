@@ -1,5 +1,6 @@
 import { type Ability, DIE_FACES } from "@/core/rules/vocabulary";
 
+import { freeKey, numberOf } from "@/core/ui/formRows";
 import type { FullSpell } from "./api";
 
 /**
@@ -105,19 +106,7 @@ const argsOf = (expression: unknown, type: string): unknown[] | null => {
   return node.type === type && Array.isArray(node.args) && node.args.length === 2 ? node.args : null;
 };
 
-/** A typed number, or null for an empty field (NaN for something that isn't one). */
-export function numberOf(value: string): number | null {
-  const trimmed = value.trim().replace(",", ".");
-  return trimmed === "" ? null : Number(trimmed);
-}
 
-/** A key not used by `rows` yet (`<prefix>_<n>`). */
-export function freeKey(prefix: string, rows: readonly { key: string }[]): string {
-  const used = new Set(rows.map((row) => row.key));
-  let index = rows.length + 1;
-  while (used.has(`${prefix}_${index}`)) index += 1;
-  return `${prefix}_${index}`;
-}
 
 export function blankEffect(key: string, type: SpellEffectType = "DAMAGE"): EffectRow {
   return {
@@ -533,3 +522,5 @@ export function checkParts(parts: SpellPartsForm, spellLevel: number, targetKeys
 
 /** Damage types as option codes of a `DAMAGE_TYPE` choice (codes are lower case). */
 export const damageTypeCode = (type: string) => type.toLowerCase();
+
+export { freeKey, numberOf };

@@ -46,6 +46,7 @@ export class FeatureListing extends ContentListing<FeatureListTypes> {
       cursor: query.cursor,
       featureType: query.featureType,
       search: query.search,
+      assetId: query.assetId,
     };
   }
 

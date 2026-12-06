@@ -3,7 +3,7 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/vue-query";
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { campaignKey } from "@/core/api/queryClient";
 
-import { type FeatCatalogFilter, getCatalogFeat, getFeatCategories, listCampaignFeats, listFeatCatalog } from "./api";
+import { type FeatCatalogFilter, getCatalogFeat, getFeat, getFeatCategories, listCampaignFeats, listFeatCatalog } from "./api";
 
 const PAGE_SIZE = 50;
 
@@ -39,5 +39,14 @@ export function featCategoriesQuery(campaignId: string) {
     queryKey: campaignKey(campaignId, "feats", "categories"),
     queryFn: () => getFeatCategories(campaignId),
     ...cachePolicy("static"),
+  });
+}
+
+/** One of the campaign's own feats in the full view, for the editor (fresh each time it opens). */
+export function editableFeatQuery(campaignId: string, featId: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "feats", "editable", featId),
+    queryFn: () => getFeat(campaignId, featId),
+    ...cachePolicy("private"),
   });
 }

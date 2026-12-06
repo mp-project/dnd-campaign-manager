@@ -3,7 +3,8 @@
  * The feats of the campaign's catalog: global feats for its ruleset and its own ones. Game master
  * and editors (`/k/<campaign>/kompendium/talente`) see every one with its source, release and
  * status, release custom feats to players, copy any feat into a custom draft and archive/restore
- * their own. Players (`…/spiel/kompendium/talente`) see the player view of what they may read. A
+ * their own; own feats are written in the editor drawer (`…/neu`, `…/:feat/bearbeiten`). Players
+ * (`…/spiel/kompendium/talente`) see the player view of what they may read. A
  * row opens the feat dialog (`…/:feat`). Search and filters ask the server; ordered by code.
  */
 import { toRefSegment } from "@dnd/contracts";
@@ -132,6 +133,11 @@ const viewRoute = (feat: FeatListItem) => ({
   params: { ...params.value, feat: toRefSegment(feat.id) },
   query: route.query,
 });
+const editRoute = (feat: FeatListItem) => ({
+  name: "campaign-feats-edit",
+  params: { ...params.value, feat: toRefSegment(feat.id) },
+  query: route.query,
+});
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("feats.title") },
@@ -212,6 +218,7 @@ function menu(feat: FeatListItem): DropdownItem[] {
   const own = feat.scope === "CAMPAIGN";
   return [
     view,
+    ...(own && can("feats.update") ? [{ label: t("feats.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(feat) }] : []),
     ...(own && can("feats.update")
       ? [
           feat.releasedToPlayers
@@ -248,6 +255,8 @@ const visibilityOf = (feat: FullFeat) => (feat.scope === "SYSTEM" || feat.releas
     icon="nav-talente"
     :subtitle="player ? t('feats.playerSubtitle') : t('feats.subtitle')"
     :breadcrumb="breadcrumb"
+    :create-label="writable && can('feats.create') ? t('feats.create') : undefined"
+    :create-to="{ name: 'campaign-feats-new', params, query: route.query }"
   />
 
   <ListToolbar
@@ -449,7 +458,19 @@ const visibilityOf = (feat: FullFeat) => (feat.scope === "SYSTEM" || feat.releas
           v-else
           icon="nav-talente"
           :text="player ? t('feats.emptyPlayer') : t('feats.empty')"
-        />
+        >
+          <template
+            v-if="writable && can('feats.create')"
+            #action
+          >
+            <BaseButton
+              icon="aktion-hinzufuegen"
+              :to="{ name: 'campaign-feats-new', params, query: route.query }"
+            >
+              {{ t("feats.create") }}
+            </BaseButton>
+          </template>
+        </EmptyState>
       </template>
     </DataTable>
     <div

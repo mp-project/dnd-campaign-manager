@@ -22,6 +22,8 @@ export type FeatureListFilter = {
   cursor?: string | undefined;
   featureType?: FeatureType | undefined;
   search?: string | undefined;
+  /** The feature of one asset (a grant names features by their asset). */
+  assetId?: string | undefined;
   /** Which features, as a condition on their asset (e.g. `ContentAccess.listWhere`). */
   where: SQL;
 };
@@ -73,6 +75,7 @@ export class FeaturesRepository {
           isNull(features.deletedAt),
           filter.where,
           filter.featureType ? eq(features.featureType, filter.featureType) : undefined,
+          filter.assetId ? eq(features.assetId, filter.assetId) : undefined,
           filter.search
             ? or(
                 ilike(assets.title, `%${escapeLike(filter.search)}%`),

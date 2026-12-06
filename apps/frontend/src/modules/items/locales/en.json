@@ -377,33 +377,7 @@
     "features": "Granted features",
     "featuresHint": "For abilities that need more than a single effect.",
     "addFeature": "Add feature",
-    "featureN": "Feature {n}",
-    "removeFeature": "Remove feature {n}",
     "emptyFeatures": "No features yet.",
-    "feature": "Feature",
-    "featureSearch": "Features of the rulebook and the campaign.",
-    "operation": "Kind",
-    "operations": {
-      "GRANT": "Grants the feature",
-      "UPGRADE": "Upgrades a feature",
-      "REPLACE": "Replaces a feature"
-    },
-    "target": "Affected feature",
-    "parameters": "Parameters of the feature",
-    "parametersLoading": "Loading parameters …",
-    "bindingSources": {
-      "STATIC": "Fixed value",
-      "CONTEXT": "From the character"
-    },
-    "contextKey": "Value of the character",
-    "contexts": {
-      "level": "Character level",
-      "proficiencyBonus": "Proficiency bonus",
-      "ability": "{ability}",
-      "abilityModifier": "{ability} modifier"
-    },
-    "rawBinding": "Value as stored",
-    "noBindingEditor": "Parameters of this kind can’t be set here yet.",
     "spells": "Spells",
     "spellsHint": "Spells the item casts, such as a staff, wand or scroll.",
     "addSpell": "Add spell",

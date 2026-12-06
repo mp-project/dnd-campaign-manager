@@ -776,6 +776,9 @@ describe("features", () => {
         "rage-2024",
       ]);
       expect((await get(`${catalogUrl()}?scope=CAMPAIGN`)).json().data).toHaveLength(1);
+      // Grants name features by their asset: the catalog finds the feature of one asset, if readable.
+      expect((await get(`${catalogUrl()}?assetId=${current.assetId}`)).json().data.map((item: FeatureBody) => item.code)).toEqual(["rage-2024"]);
+      expect((await get(`${catalogUrl()}?assetId=${old.assetId}`)).json().data).toEqual([]);
       expect((await get(`${catalogUrl()}/${current.id}`)).statusCode).toBe(200);
       expect((await get(`${catalogUrl()}/${old.id}`)).statusCode).toBe(404);
       expect((await get(`${catalogUrl()}/${draft.id}`)).statusCode).toBe(404);

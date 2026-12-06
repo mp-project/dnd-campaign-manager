@@ -37,7 +37,7 @@ const roll = (row: EffectRow) =>
     .filter(Boolean)
     .join(" + ");
 
-// i18n-dynamic: common.rules.advantageModes.*, common.rules.grantTypes.*, common.rules.conditions.*, common.rules.senses.*, common.rules.movementModes.*, common.rules.damageTypes.*, items.parts.activations.*, items.parts.timings.*, items.parts.operations.*
+// i18n-dynamic: common.rules.advantageModes.*, common.rules.grantTypes.*, common.rules.conditions.*, common.rules.senses.*, common.rules.movementModes.*, common.rules.damageTypes.*, items.parts.activations.*, items.parts.timings.*, features.grants.operations.*
 /** One effect as a short sentence. */
 function describe(row: EffectRow): string {
   if (row.kept) return row.kept.label ?? t("items.dialog.effectKept");
@@ -171,7 +171,7 @@ const shown = computed(
               <span
                 v-if="grant.targetFeatureAssetId"
                 class="text-ink-2"
-              > · {{ t(`items.parts.operations.${grant.operation}`) }}: {{ nameOf(grant.targetFeatureAssetId) }}</span>
+              > · {{ t(`features.grants.operations.${grant.operation}`) }}: {{ nameOf(grant.targetFeatureAssetId) }}</span>
             </span>
             <Badge tone="outline">{{ t(`items.parts.activations.${grant.activation}`) }}</Badge>
           </span>

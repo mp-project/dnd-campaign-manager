@@ -86,6 +86,11 @@ export type SearchContentKind = {
    * as parameters; the view without a route doesn't find the kind.
    */
   routes: Partial<Record<"campaign" | "player", string>>;
+  /**
+   * The kind's dialog over what is open (`definePeek`), for references in dialogs and mentions;
+   * without it they open through `routes`.
+   */
+  peek?: Component;
 };
 
 /** A page or action of the general search (`FrontendModule.search`). */

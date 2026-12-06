@@ -1,5 +1,10 @@
+import { defineAsyncComponent } from "vue";
+
 import { campaignKey } from "@/core/api/queryClient";
+import { definePeek } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
+
+import { listSpeciesCatalog } from "./api";
 
 const list = () => import("./views/SpeciesView.vue");
 const detail = () => import("./views/SpeciesDetailView.vue");
@@ -91,6 +96,12 @@ export const speciesModule = defineFrontendModule({
       label: "species.nav.species",
       icon: "nav-spezies",
       routes: { campaign: "campaign-species-asset", player: "player-species-asset" },
+      peek: definePeek({
+        resource: "species",
+        find: async (campaignId, assetId) => (await listSpeciesCatalog(campaignId, { assetId, limit: 1 })).data[0],
+        dialog: defineAsyncComponent(() => import("./components/SpeciesDialog.vue")),
+        idProp: "speciesId",
+      }),
     },
   ],
   realtime: [

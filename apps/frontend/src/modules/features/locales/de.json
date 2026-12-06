@@ -28,5 +28,37 @@
     "rawBinding": "Wert wie gespeichert",
     "noBindingEditor": "Parameter dieser Art lassen sich hier noch nicht setzen.",
     "choiceKey": "Wahl des Inhalts"
+  },
+  "nav": {
+    "features": "Merkmale"
+  },
+  "types": {
+    "PASSIVE": "Passiv",
+    "ACTIVE": "Aktion",
+    "REACTION": "Reaktion",
+    "RESOURCE": "Ressource",
+    "RULE": "Regel"
+  },
+  "dialog": {
+    "title": "Merkmal",
+    "description": "Beschreibung",
+    "noDescription": "Zu diesem Merkmal gibt es noch keine Beschreibung."
+  },
+  "create": {
+    "title": "Neues Merkmal",
+    "name": "Name",
+    "type": "Art",
+    "typeHint": "Wie das Merkmal wirkt; Werte und Wirkungen kommen mit dem vollständigen Merkmal-Editor.",
+    "summary": "Kurzbeschreibung",
+    "description": "Beschreibung",
+    "release": "Spieler sehen das Merkmal, sobald der Inhalt freigegeben ist, der es gewährt.",
+    "action": "Merkmal anlegen",
+    "open": "Neues Merkmal anlegen",
+    "errors": {
+      "name": "Bitte gib einen Namen ein.",
+      "nameLong": "Der Name darf höchstens 160 Zeichen lang sein.",
+      "summaryLong": "Die Kurzbeschreibung darf höchstens 500 Zeichen lang sein.",
+      "codeTaken": "Ein eigenes Merkmal mit diesem Namen existiert schon."
+    }
   }
 }

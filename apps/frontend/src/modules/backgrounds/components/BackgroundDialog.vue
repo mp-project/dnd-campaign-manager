@@ -23,11 +23,12 @@ import UnavailableNote from "@/components/content/UnavailableNote.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
-import { useReferences, warningOf } from "@/core/content/references";
+import { useContentReferences, warningOf } from "@/core/content/references";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
+import ReferenceName from "@/components/content/ReferenceName.vue";
 
 import { backgroundAssets, useBackgroundFormat } from "../format";
 import { backgroundQuery } from "../queries";
@@ -55,11 +56,8 @@ const covers = useQuery(
 const cover = computed(() => (background.value ? (covers.data.value?.get(background.value.assetId) ?? null) : null));
 
 /** Tools, feats, features and items the background names, by their current name. */
-const references = useReferences(() => props.campaignId, computed(() => (background.value ? backgroundAssets(background.value) : [])));
-const nameOf = (assetId: string) => {
-  const state = references.get(assetId);
-  return state?.available ? state.name : t("backgrounds.dialog.hidden");
-};
+const references = useContentReferences(() => props.campaignId, computed(() => (background.value ? backgroundAssets(background.value) : [])));
+const { nameOf } = references;
 
 const byOrder = <T extends { displayOrder: number }>(items: readonly T[] | undefined) => [...(items ?? [])].sort((a, b) => a.displayOrder - b.displayOrder);
 const abilities = computed(() => (background.value ? format.abilityRule(background.value.abilityRule) : ""));
@@ -192,7 +190,7 @@ const warning = (assetId: string) => (background.value?.view === "FULL" ? warnin
               <dt class="font-semibold">
                 {{ t(`backgrounds.proficiencyTypes.${grant.type}`) }}
               </dt>
-              <dd>{{ format.proficiency(grant, nameOf) }}</dd>
+              <dd>{{ format.proficiency(grant, references.inlineNameOf) }}</dd>
             </template>
             <template
               v-for="grant in feats"
@@ -201,7 +199,7 @@ const warning = (assetId: string) => (background.value?.view === "FULL" ? warnin
               <dt class="font-semibold">
                 {{ t("backgrounds.dialog.feat") }}
               </dt>
-              <dd>{{ format.feat(grant, nameOf) }}</dd>
+              <dd>{{ format.feat(grant, references.inlineNameOf) }}</dd>
             </template>
           </dl>
         </section>
@@ -229,7 +227,11 @@ const warning = (assetId: string) => (background.value?.view === "FULL" ? warnin
                 class="mt-0.5 shrink-0 text-brand"
               />
               <div class="min-w-0">
-                <span class="font-semibold">{{ nameOf(grant.featureAssetId) }}</span>
+                <ReferenceName
+                  class="font-semibold"
+                  :name="nameOf(grant.featureAssetId)"
+                  :open="references.openerOf(grant.featureAssetId)"
+                />
                 <span
                   v-if="grant.operation !== 'GRANT' && grant.targetFeatureAssetId"
                   class="meta"
@@ -266,7 +268,7 @@ const warning = (assetId: string) => (background.value?.view === "FULL" ? warnin
               :key="option.code"
             >
               <span class="font-semibold">{{ option.name }}</span>
-              <span class="text-ink-2">: {{ format.equipment(option, nameOf) }}</span>
+              <span class="text-ink-2">: {{ format.equipment(option, references.inlineNameOf) }}</span>
             </li>
           </ul>
         </section>

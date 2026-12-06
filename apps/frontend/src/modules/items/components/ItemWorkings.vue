@@ -9,12 +9,13 @@ import { computed } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
 import UnavailableNote from "@/components/content/UnavailableNote.vue";
-import { useReferences, warningOf } from "@/core/content/references";
+import { useContentReferences, warningOf } from "@/core/content/references";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
 import { ABILITIES } from "@/core/rules/vocabulary";
 import { useDistance } from "@/modules/campaign-settings/distance";
+import ReferenceName from "@/components/content/ReferenceName.vue";
 
 import type { FullItem } from "../api";
 import { useItemFormat } from "../format";
@@ -77,11 +78,8 @@ const referenceIds = computed(() => [
   ...props.item.featureGrants.flatMap((grant) => [grant.featureAssetId, ...(grant.targetFeatureAssetId ? [grant.targetFeatureAssetId] : [])]),
   ...props.item.spells.map((spell) => spell.spellAssetId),
 ]);
-const references = useReferences(() => props.campaignId, referenceIds);
-const nameOf = (id: string) => {
-  const state = references.get(id);
-  return state?.available ? state.name : state ? t("common.reference.unknown") : "…";
-};
+const references = useContentReferences(() => props.campaignId, referenceIds);
+const { nameOf } = references;
 
 const recharge = computed(() => {
   const value = props.item.recharge;
@@ -169,7 +167,11 @@ const shown = computed(
         >
           <span class="flex flex-wrap items-baseline justify-between gap-x-4">
             <span>
-              <span class="font-semibold text-heading">{{ nameOf(grant.featureAssetId) }}</span>
+              <ReferenceName
+                class="font-semibold text-heading"
+                :name="nameOf(grant.featureAssetId)"
+                :open="references.openerOf(grant.featureAssetId)"
+              />
               <span
                 v-if="grant.targetFeatureAssetId"
                 class="text-ink-2"
@@ -199,7 +201,11 @@ const shown = computed(
         >
           <span class="flex flex-wrap items-baseline justify-between gap-x-4">
             <span>
-              <span class="font-semibold text-heading">{{ nameOf(spell.spellAssetId) }}</span>
+              <ReferenceName
+                class="font-semibold text-heading"
+                :name="nameOf(spell.spellAssetId)"
+                :open="references.openerOf(spell.spellAssetId)"
+              />
               <span
                 v-if="spellDetail(spell)"
                 class="text-ink-2"

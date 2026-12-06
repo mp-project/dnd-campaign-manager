@@ -96,7 +96,6 @@
   },
   "dialog": {
     "title": "Spezies",
-    "hidden": "Verborgenes Merkmal",
     "noDescription": "Noch keine Beschreibung.",
     "values": "Werte",
     "size": "Größe",

@@ -2,11 +2,14 @@
 import ValueEditor from "@/components/base/ValueEditor.vue";
 import ExternalLinkDialog from "@/components/content/ExternalLinkDialog.vue";
 import ToastHost from "@/components/content/ToastHost.vue";
+
+import ContentPeekHost from "./app/ContentPeekHost.vue";
 </script>
 
 <template>
   <RouterView />
   <ValueEditor />
   <ExternalLinkDialog />
+  <ContentPeekHost />
   <ToastHost />
 </template>

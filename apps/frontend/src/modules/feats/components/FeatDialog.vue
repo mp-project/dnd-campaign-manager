@@ -22,11 +22,12 @@ import UnavailableNote from "@/components/content/UnavailableNote.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
-import { useReferences, warningOf } from "@/core/content/references";
+import { useContentReferences, warningOf } from "@/core/content/references";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
+import ReferenceName from "@/components/content/ReferenceName.vue";
 
 import { prerequisiteAssets, useFeatFormat } from "../format";
 import { FEAT_CATEGORY_TONE } from "../model";
@@ -64,18 +65,15 @@ const referenced = computed(() => {
     ...it.choices.flatMap((choice) => choice.options.flatMap((option) => (option.linkedAssetId ? [option.linkedAssetId] : []))),
   ];
 });
-const references = useReferences(() => props.campaignId, referenced);
-const nameOf = (assetId: string) => {
-  const state = references.get(assetId);
-  return state?.available ? state.name : t("feats.prerequisites.hidden");
-};
+const references = useContentReferences(() => props.campaignId, referenced);
+const { nameOf } = references;
 
 const prerequisites = computed(() => {
   const it = feat.value;
   if (!it) return [];
   return [
     ...(it.minimumCharacterLevel ? [t("feats.prerequisites.level", { level: number(it.minimumCharacterLevel) })] : []),
-    ...(it.prerequisites ? [format.prerequisite(it.prerequisites, nameOf)] : []),
+    ...(it.prerequisites ? [format.prerequisite(it.prerequisites, references.inlineNameOf)] : []),
   ];
 });
 const choices = computed(() => [...(feat.value?.choices ?? [])].sort((a, b) => a.displayOrder - b.displayOrder));
@@ -282,7 +280,11 @@ const howMany = (choice: { minimumSelections: number; maximumSelections: number 
                 class="mt-0.5 shrink-0 text-brand"
               />
               <div class="min-w-0">
-                <span class="font-semibold">{{ nameOf(grant.featureAssetId) }}</span>
+                <ReferenceName
+                  class="font-semibold"
+                  :name="nameOf(grant.featureAssetId)"
+                  :open="references.openerOf(grant.featureAssetId)"
+                />
                 <span
                   v-if="grant.operation !== 'GRANT' && grant.targetFeatureAssetId"
                   class="meta"

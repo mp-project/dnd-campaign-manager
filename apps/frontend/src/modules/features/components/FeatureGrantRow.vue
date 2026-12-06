@@ -8,7 +8,7 @@
  * only the content has (an item's activation), beside the kind of grant.
  */
 import { useQuery } from "@tanstack/vue-query";
-import { computed } from "vue";
+import { computed, ref } from "vue";
 
 import FormField from "@/components/base/FormField.vue";
 import IconButton from "@/components/base/IconButton.vue";
@@ -17,11 +17,13 @@ import SelectInput from "@/components/base/SelectInput.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import { useAppI18n } from "@/core/i18n";
+import { useCan } from "@/core/permissions/useCan";
 import { ABILITIES } from "@/core/rules/vocabulary";
 import ContentReferenceInput from "@/modules/search/components/ContentReferenceInput.vue";
 
 import { BINDING_CONTEXT_KEYS, type BindingRow, GRANT_OPERATIONS, type GrantRow } from "../grants";
 import { grantedFeatureQuery } from "../queries";
+import CreateFeatureDialog from "./CreateFeatureDialog.vue";
 
 const row = defineModel<GrantRow>({ required: true });
 const props = defineProps<{
@@ -33,6 +35,16 @@ const props = defineProps<{
   choices?: readonly { key: string; label: string }[];
 }>();
 const emit = defineEmits<{ remove: [] }>();
+
+/** A new own feature from here (the short editor), chosen at once; only where features may be created. */
+const { can } = useCan();
+const canCreate = computed(() => can("features.create"));
+const creating = ref(false);
+const createName = ref("");
+function startCreate(term: string): void {
+  createName.value = term;
+  creating.value = true;
+}
 
 const { t } = useAppI18n();
 // i18n-dynamic: features.grants.operations.*, features.grants.bindingSources.*
@@ -118,7 +130,9 @@ function chooseFeature(id: string | null): void {
           icon="nav-talente"
           :hint="t('features.grants.featureSearch')"
           :invalid="!!error('featureAssetId')"
+          :create-label="canCreate ? t('features.create.open') : undefined"
           @update:model-value="chooseFeature"
+          @create="startCreate"
         />
       </FormField>
       <IconButton
@@ -251,5 +265,11 @@ function chooseFeature(id: string | null): void {
         </div>
       </div>
     </section>
+    <CreateFeatureDialog
+      v-model="creating"
+      :campaign-id="campaignId"
+      :name="createName"
+      @created="chooseFeature"
+    />
   </fieldset>
 </template>

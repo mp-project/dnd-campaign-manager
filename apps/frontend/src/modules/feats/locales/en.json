@@ -68,8 +68,7 @@
     "species": "Species {name}",
     "feat": "Feat {name}",
     "spellcasting": "Ability to cast spells",
-    "level": "character level {level} or higher",
-    "hidden": "hidden content"
+    "level": "character level {level} or higher"
   },
   "choiceTypes": {
     "ABILITY_SCORE": "Ability score",

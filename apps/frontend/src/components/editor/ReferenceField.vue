@@ -100,6 +100,16 @@ function pick(candidate: LinkCandidate): void {
       :hint="hint ?? t('common.reference.hint')"
       :autofocus="open"
       @pick="pick"
-    />
+    >
+      <template
+        v-if="$slots.create"
+        #footer
+      >
+        <slot
+          name="create"
+          :term="term"
+        />
+      </template>
+    </LinkPicker>
   </div>
 </template>

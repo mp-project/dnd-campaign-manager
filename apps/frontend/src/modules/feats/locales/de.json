@@ -68,8 +68,7 @@
     "species": "Spezies {name}",
     "feat": "Talent {name}",
     "spellcasting": "Fähigkeit, Zauber zu wirken",
-    "level": "ab Charakterstufe {level}",
-    "hidden": "verborgener Inhalt"
+    "level": "ab Charakterstufe {level}"
   },
   "choiceTypes": {
     "ABILITY_SCORE": "Attributswert",

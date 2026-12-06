@@ -1,5 +1,10 @@
+import { defineAsyncComponent } from "vue";
+
 import { campaignKey } from "@/core/api/queryClient";
+import { definePeek } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
+
+import { listSpellCatalog } from "./api";
 
 const list = () => import("./views/SpellsView.vue");
 const detail = () => import("./views/SpellDetailView.vue");
@@ -123,6 +128,12 @@ export const spellsModule = defineFrontendModule({
       label: "spells.nav.spells",
       icon: "nav-zauber",
       routes: { campaign: "campaign-spells-asset", player: "player-spells-asset" },
+      peek: definePeek({
+        resource: "spells",
+        find: async (campaignId, assetId) => (await listSpellCatalog(campaignId, { assetId, limit: 1 })).data[0],
+        dialog: defineAsyncComponent(() => import("./components/SpellDialog.vue")),
+        idProp: "spellId",
+      }),
     },
   ],
   realtime: [

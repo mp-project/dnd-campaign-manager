@@ -4,6 +4,8 @@ import { computed, type MaybeRefOrGetter, ref, toValue } from "vue";
 import { api, type ApiData, unwrap } from "@/core/api/client";
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { campaignKey } from "@/core/api/queryClient";
+import { useContentOpener } from "@/core/content/contentOpener";
+import { useAppI18n } from "@/core/i18n";
 import { type SearchAssetType, useSearch } from "@/core/search/useSearch";
 
 type Lookup = ApiData<"lookupCampaignAssets">;
@@ -51,6 +53,34 @@ export function useReferences(campaignId: MaybeRefOrGetter<string | null>, ids: 
     get: (id: string): ReferenceState | undefined => query.data.value?.get(id),
     loading: query.isPending,
   };
+}
+
+/**
+ * References as dialogs show them: `useReferences` plus the one wording for what the viewer can't
+ * read (`common.reference.unknown`, hidden and deleted content alike, so nothing is told apart)
+ * and how readable content opens (`useContentOpener`). Ids still loading show "…".
+ */
+export function useContentReferences(campaignId: MaybeRefOrGetter<string | null>, ids: MaybeRefOrGetter<readonly (string | null)[]>) {
+  const { t } = useAppI18n();
+  const opener = useContentOpener();
+  const references = useReferences(campaignId, () => toValue(ids).filter((id): id is string => !!id));
+
+  /** The name, or the one text for what can't be read; `inline` words it for the middle of a sentence. */
+  function nameOf(id: string | null, inline = false): string {
+    const state = id ? references.get(id) : undefined;
+    if (state?.available) return state.name;
+    if (id && !state) return "…";
+    return inline ? t("common.reference.unknownInline") : t("common.reference.unknown");
+  }
+
+  /** Opens readable content over what is open (`useContentOpener`); null where nothing opens. */
+  function openerOf(id: string | null): (() => void) | null {
+    const state = id ? references.get(id) : undefined;
+    if (!state?.available || !opener.canOpen(state)) return null;
+    return () => opener.open(state);
+  }
+
+  return { ...references, nameOf, inlineNameOf: (id: string | null) => nameOf(id, true), openerOf, warningOf: (id: string | null) => (id ? warningOf(references.get(id)) : null) };
 }
 
 /** The warning a reference needs: why it can't be followed, or archived content still readable. */

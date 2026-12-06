@@ -96,7 +96,6 @@
   },
   "dialog": {
     "title": "Species",
-    "hidden": "Hidden feature",
     "noDescription": "No description yet.",
     "values": "Values",
     "size": "Size",

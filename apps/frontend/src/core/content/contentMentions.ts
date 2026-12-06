@@ -1,13 +1,11 @@
-import { toRefSegment } from "@dnd/contracts";
 import { type MaybeRefOrGetter, onScopeDispose, provide, shallowReactive, toValue, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
 
 import { api, unwrap } from "@/core/api/client";
 import { logger } from "@/core/log";
+import { useContentOpener } from "@/core/content/contentOpener";
 import { MENTION_OPENER, MENTION_RESOLVER, type MentionRef, type MentionTarget } from "@/core/content/mentions";
 import { useAppI18n } from "@/core/i18n";
 import type { SearchContentKind } from "@/core/modules";
-import { kindOfHit, useSearchContentKinds } from "@/core/search/entries";
 
 type Found = { name: string; assetType: string; summary: string | null; facet: string | null } | null;
 
@@ -28,9 +26,6 @@ export function provideContentMentions(
   members: MaybeRefOrGetter<readonly { userId: string; displayName: string }[]> = [],
 ): void {
   const { t } = useAppI18n();
-  const route = useRoute();
-  const router = useRouter();
-  const kinds = useSearchContentKinds();
   const found = shallowReactive(new Map<string, Found>());
   const waiting = new Set<string>();
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -71,8 +66,8 @@ export function provideContentMentions(
     }
   }
 
-  const kindOf = (asset: NonNullable<Found>): SearchContentKind | undefined => kindOfHit(kinds, asset);
-  const view = () => (route.meta.area === "player" ? "player" : "campaign");
+  const opener = useContentOpener();
+  const kindOf = (asset: NonNullable<Found>): SearchContentKind | undefined => opener.kindOf(asset);
 
   provide(MENTION_RESOLVER, (mention: MentionRef): MentionTarget | null | undefined => {
     if (mention.type === "user") {
@@ -104,9 +99,6 @@ export function provideContentMentions(
 
   provide(MENTION_OPENER, (mention: MentionRef) => {
     const asset = found.get(mention.id);
-    const name = asset ? kindOf(asset)?.routes[view()] : undefined;
-    const segment = route.params.campaign;
-    if (!name || typeof segment !== "string") return;
-    void router.push({ name, params: { campaign: segment, asset: toRefSegment(mention.id) } });
+    if (asset) opener.open({ ...asset, id: mention.id });
   });
 }

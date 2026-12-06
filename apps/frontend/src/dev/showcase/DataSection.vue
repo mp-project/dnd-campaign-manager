@@ -22,6 +22,7 @@ import VisibilityLabel from "@/components/data/VisibilityLabel.vue";
 import EditorDrawer from "@/components/editor/EditorDrawer.vue";
 import LinkPicker, { type LinkCandidate } from "@/components/editor/LinkPicker.vue";
 import ReferenceField from "@/components/editor/ReferenceField.vue";
+import ReferenceName from "@/components/content/ReferenceName.vue";
 import UnavailableNote from "@/components/content/UnavailableNote.vue";
 import MentionPicker from "@/components/editor/MentionPicker.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
@@ -453,6 +454,21 @@ async function saveField(markdown: string): Promise<void> {
       </ShowcaseVariant>
       <ShowcaseVariant label="Nicht verfügbar">
         <UnavailableNote reason="UNAVAILABLE" />
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="ReferenceName"
+      description="Name verknüpften Inhalts: Link, wo er sich öffnen lässt, sonst Text"
+    >
+      <ShowcaseVariant label="Öffnet den Inhalt">
+        <ReferenceName
+          name="Dunkelsicht"
+          :open="() => undefined"
+        />
+      </ShowcaseVariant>
+      <ShowcaseVariant label="Nicht lesbar">
+        <ReferenceName name="Nicht verfügbarer Inhalt" />
       </ShowcaseVariant>
     </ShowcaseComponent>
 

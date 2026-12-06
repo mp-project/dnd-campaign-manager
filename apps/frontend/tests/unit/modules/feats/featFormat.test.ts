@@ -45,7 +45,7 @@ describe("feat format", () => {
     const names: Record<string, string> = { [FIGHTER]: "Kämpfer", [ELF]: "Elf" };
 
     expect(format.prerequisite(tree, (id) => names[id] ?? "?")).toBe(
-      "Stärke mindestens 13 und (Kämpfer ab Stufe 4 oder Spezies Elf oder Talent verborgener Inhalt) und Übung mit schwerer Rüstung und nicht: Fähigkeit, Zauber zu wirken",
+      "Stärke mindestens 13 und (Kämpfer ab Stufe 4 oder Spezies Elf oder Talent nicht verfügbarer Inhalt) und Übung mit schwerer Rüstung und nicht: Fähigkeit, Zauber zu wirken",
     );
   });
 

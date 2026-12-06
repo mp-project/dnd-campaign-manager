@@ -24,9 +24,10 @@ import VisibilityLabel from "@/components/data/VisibilityLabel.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
-import { useReferences, warningOf } from "@/core/content/references";
+import { useContentReferences, warningOf } from "@/core/content/references";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
+import ReferenceName from "@/components/content/ReferenceName.vue";
 
 import type { SpeciesVariant } from "../api";
 import { speciesAssets, useSpeciesFormat } from "../format";
@@ -52,14 +53,11 @@ const covers = useQuery(
 const cover = computed(() => (species.value ? (covers.data.value?.get(species.value.assetId) ?? null) : null));
 
 /** Features the species and its variants grant, by their current name. */
-const references = useReferences(
+const references = useContentReferences(
   () => props.campaignId,
   computed(() => (species.value ? speciesAssets(species.value, variants.value) : [])),
 );
-const nameOf = (assetId: string) => {
-  const state = references.get(assetId);
-  return state?.available ? state.name : t("species.dialog.hidden");
-};
+const { nameOf } = references;
 /** A feature that no longer works for the campaign, said to those who may change the species. */
 const warning = (assetId: string) => (species.value?.view === "FULL" ? warningOf(references.get(assetId)) : null);
 
@@ -233,7 +231,11 @@ const variantVisibility = (variant: SpeciesVariant) => {
                 class="mt-0.5 shrink-0 text-brand"
               />
               <div class="min-w-0">
-                <span class="font-semibold">{{ nameOf(grant.featureAssetId) }}</span>
+                <ReferenceName
+                  class="font-semibold"
+                  :name="nameOf(grant.featureAssetId)"
+                  :open="references.openerOf(grant.featureAssetId)"
+                />
                 <span
                   v-if="format.level(grant.minimumCharacterLevel)"
                   class="meta"
@@ -313,7 +315,11 @@ const variantVisibility = (variant: SpeciesVariant) => {
                   class="mt-0.5 shrink-0 text-brand"
                 />
                 <div class="min-w-0">
-                  <span class="font-semibold">{{ nameOf(grant.featureAssetId) }}</span>
+                  <ReferenceName
+                    class="font-semibold"
+                    :name="nameOf(grant.featureAssetId)"
+                    :open="references.openerOf(grant.featureAssetId)"
+                  />
                   <span
                     v-if="format.level(grant.minimumCharacterLevel)"
                     class="meta"

@@ -88,7 +88,6 @@
   },
   "dialog": {
     "title": "Background",
-    "hidden": "(not visible)",
     "noDescription": "No description yet.",
     "gains": "What the background gives",
     "abilities": "Ability scores",

@@ -334,7 +334,8 @@
     "remove": "Auswahl entfernen",
     "hint": "Aus der Liste wählen oder nach dem Namen suchen.",
     "rulebook": "Regelwerk",
-    "own": "Eigener Inhalt"
+    "own": "Eigener Inhalt",
+    "unknownInline": "nicht verfügbarer Inhalt"
   },
   "rules": {
     "damageTypes": {

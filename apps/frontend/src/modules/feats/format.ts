@@ -44,7 +44,7 @@ export function useFeatFormat() {
    * referenced class, species or feat (null: one the viewer may not see).
    */
   function prerequisite(node: PrerequisiteNode, nameOf: (assetId: string) => string, nested = false): string {
-    const name = (assetId: string | null) => (assetId ? nameOf(assetId) : t("feats.prerequisites.hidden"));
+    const name = (assetId: string | null) => (assetId ? nameOf(assetId) : t("common.reference.unknownInline"));
     switch (node.type) {
       case "ALL":
       case "ANY": {

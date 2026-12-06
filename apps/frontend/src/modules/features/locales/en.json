@@ -28,5 +28,37 @@
     "rawBinding": "Value as stored",
     "noBindingEditor": "Parameters of this kind can’t be set here yet.",
     "choiceKey": "Choice of the content"
+  },
+  "nav": {
+    "features": "Features"
+  },
+  "types": {
+    "PASSIVE": "Passive",
+    "ACTIVE": "Action",
+    "REACTION": "Reaction",
+    "RESOURCE": "Resource",
+    "RULE": "Rule"
+  },
+  "dialog": {
+    "title": "Feature",
+    "description": "Description",
+    "noDescription": "This feature has no description yet."
+  },
+  "create": {
+    "title": "New feature",
+    "name": "Name",
+    "type": "Kind",
+    "typeHint": "How the feature works; values and effects come with the full feature editor.",
+    "summary": "Short description",
+    "description": "Description",
+    "release": "Players see the feature once the content granting it is released.",
+    "action": "Create feature",
+    "open": "Create new feature",
+    "errors": {
+      "name": "Please enter a name.",
+      "nameLong": "The name may be at most 160 characters long.",
+      "summaryLong": "The short description may be at most 500 characters long.",
+      "codeTaken": "An own feature with this name already exists."
+    }
   }
 }

@@ -7,6 +7,7 @@
  */
 import { computed, ref } from "vue";
 
+import BaseButton from "@/components/base/BaseButton.vue";
 import type { IconName } from "@/components/base/iconNames";
 import ReferenceField from "@/components/editor/ReferenceField.vue";
 import { useReferenceSearch, useReferences, warningOf } from "@/core/content/references";
@@ -23,7 +24,10 @@ const props = defineProps<{
   invalid?: boolean;
   /** Ids that may not be chosen here (the content itself, one chosen beside it). */
   exclude?: readonly string[];
+  /** Label of a button below the hits that offers to create new content instead (`create`, with the typed term). */
+  createLabel?: string;
 }>();
+const emit = defineEmits<{ create: [term: string] }>();
 const { t } = useAppI18n();
 
 const open = ref(false);
@@ -62,5 +66,20 @@ const hits = computed(() =>
     :invalid="invalid"
     @pick="model = $event.id"
     @clear="model = null"
-  />
+  >
+    <template
+      v-if="createLabel"
+      #create="{ term }"
+    >
+      <BaseButton
+        variant="ghost"
+        size="sm"
+        icon="aktion-hinzufuegen"
+        class="self-start"
+        @click="emit('create', term)"
+      >
+        {{ createLabel }}
+      </BaseButton>
+    </template>
+  </ReferenceField>
 </template>

@@ -125,6 +125,11 @@ const viewRoute = (background: BackgroundListItem) => ({
   params: { ...params.value, background: toRefSegment(background.id) },
   query: route.query,
 });
+const editRoute = (background: BackgroundListItem) => ({
+  name: "campaign-backgrounds-edit",
+  params: { ...params.value, background: toRefSegment(background.id) },
+  query: route.query,
+});
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("backgrounds.title") },
@@ -202,6 +207,9 @@ function menu(background: BackgroundListItem): DropdownItem[] {
   return [
     view,
     ...(own && can("backgrounds.update")
+      ? [{ label: t("backgrounds.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(background) }]
+      : []),
+    ...(own && can("backgrounds.update")
       ? [
           background.releasedToPlayers
             ? { label: t("backgrounds.actions.withdraw"), icon: "ui-eye-off" as const, action: () => void release(background, false, id) }
@@ -237,6 +245,8 @@ const visibilityOf = (background: FullBackground) => (background.scope === "SYST
     icon="nav-hintergruende"
     :subtitle="player ? t('backgrounds.playerSubtitle') : t('backgrounds.subtitle')"
     :breadcrumb="breadcrumb"
+    :create-label="writable && can('backgrounds.create') ? t('backgrounds.create') : undefined"
+    :create-to="{ name: 'campaign-backgrounds-new', params, query: route.query }"
   />
 
   <ListToolbar
@@ -432,7 +442,19 @@ const visibilityOf = (background: FullBackground) => (background.scope === "SYST
           v-else
           icon="nav-hintergruende"
           :text="player ? t('backgrounds.emptyPlayer') : t('backgrounds.empty')"
-        />
+        >
+          <template
+            v-if="writable && can('backgrounds.create')"
+            #action
+          >
+            <BaseButton
+              icon="aktion-hinzufuegen"
+              :to="{ name: 'campaign-backgrounds-new', params, query: route.query }"
+            >
+              {{ t("backgrounds.create") }}
+            </BaseButton>
+          </template>
+        </EmptyState>
       </template>
     </DataTable>
     <div

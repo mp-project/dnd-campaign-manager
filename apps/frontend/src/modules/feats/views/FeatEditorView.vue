@@ -26,13 +26,14 @@ import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
 import FeatureGrantRow from "@/modules/features/components/FeatureGrantRow.vue";
+import { blankGrant } from "@/modules/features/grants";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 
 import type { FullFeat } from "../api";
 import FeatChoicesSection from "../components/FeatChoicesSection.vue";
 import FeatFields from "../components/FeatFields.vue";
 import PrerequisiteGroup from "../components/PrerequisiteGroup.vue";
-import { blankGrant, CHECK_MODES, FIELD_SECTIONS, type FeatErrorField, type FeatSection, useFeatEditing } from "../featEditing";
+import { CHECK_MODES, FIELD_SECTIONS, type FeatErrorField, type FeatSection, useFeatEditing } from "../featEditing";
 import { FEAT_CATEGORIES } from "../model";
 import { editableFeatQuery, featCategoriesQuery } from "../queries";
 

@@ -1,5 +1,5 @@
 import { ABILITIES } from "@/core/rules/vocabulary";
-import { numberOf } from "@/core/ui/formRows";
+import { freeKey, numberOf } from "@/core/ui/formRows";
 
 /**
  * Features granted by other content (items, feats, later species, backgrounds, classes) as the
@@ -60,6 +60,15 @@ function bindingRowOf(binding: StoredBinding): BindingRow {
     choiceKey: binding.choiceKey ?? "",
   };
 }
+
+/** A new grant with a key none of `keys` has (grant keys of the content, of every kind). */
+export const blankGrant = (keys: readonly { key: string }[]): GrantRow => ({
+  key: freeKey("feature", keys),
+  featureAssetId: null,
+  operation: "GRANT",
+  targetFeatureAssetId: null,
+  bindings: [],
+});
 
 /** The common part of a stored grant, as a row. */
 export function grantRowOf(grant: {

@@ -9,6 +9,7 @@
  */
 import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
+import type { RouteLocationRaw } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -32,7 +33,12 @@ import { backgroundAssets, useBackgroundFormat } from "../format";
 import { backgroundQuery } from "../queries";
 
 const open = defineModel<boolean>({ required: true });
-const props = defineProps<{ campaignId: string; backgroundId: string }>();
+const props = defineProps<{
+  campaignId: string;
+  backgroundId: string;
+  /** Where "Bearbeiten" leads (game master and editors, own backgrounds); none: no such button. */
+  editTo?: RouteLocationRaw;
+}>();
 
 const { t } = useAppI18n();
 const { number } = useFormat();
@@ -347,7 +353,14 @@ const warning = (assetId: string) => (background.value?.view === "FULL" ? warnin
       </div>
     </SkeletonSwitch>
     <template #footer>
-      <span />
+      <BaseButton
+        v-if="editTo && background?.view === 'FULL' && background.scope === 'CAMPAIGN' && background.status !== 'ARCHIVED'"
+        icon="aktion-bearbeiten"
+        :to="editTo"
+      >
+        {{ t("backgrounds.editor.edit") }}
+      </BaseButton>
+      <span v-else />
       <BaseButton @click="open = false">
         {{ t("common.actions.close") }}
       </BaseButton>

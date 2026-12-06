@@ -8,12 +8,20 @@ import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCan } from "@/core/permissions/useCan";
 
 import BackgroundDialog from "../components/BackgroundDialog.vue";
 
 const route = useRoute();
 const router = useRouter();
-const { campaignId } = useCurrentCampaign();
+const { campaign, campaignId } = useCurrentCampaign();
+const { can } = useCan();
+/** Game master and editors open the editor from here, unless the campaign is read-only. */
+const editTo = computed(() =>
+  route.meta.area === "campaign" && can("backgrounds.update") && !campaign.value?.readOnly
+    ? { name: "campaign-backgrounds-edit", params: { campaign: route.params.campaign, background: route.params.background }, query: route.query }
+    : undefined,
+);
 const backgroundId = computed(() => (typeof route.params.background === "string" ? parseRefSegment(route.params.background)?.id : undefined));
 
 const open = computed({
@@ -30,5 +38,6 @@ const open = computed({
     v-model="open"
     :campaign-id="campaignId"
     :background-id="backgroundId"
+    :edit-to="editTo"
   />
 </template>

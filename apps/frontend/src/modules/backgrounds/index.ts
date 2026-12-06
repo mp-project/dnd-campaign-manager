@@ -4,12 +4,14 @@ import { defineFrontendModule } from "@/core/modules";
 const list = () => import("./views/BackgroundsView.vue");
 const detail = () => import("./views/BackgroundDetailView.vue");
 const byAsset = () => import("./views/BackgroundByAssetView.vue");
+const editor = () => import("./views/BackgroundEditorView.vue");
 
 /**
  * Backgrounds of the campaign's catalog. Game master and editors:
  * `/k/<campaign>/kompendium/hintergruende` (release, copy, archive); players:
  * `/k/<campaign>/spiel/kompendium/hintergruende` (what they may read). A background opens in the
- * dialog at `…/:background`; `…/inhalt/:asset` opens a search hit.
+ * dialog at `…/:background`; `…/inhalt/:asset` opens a search hit. Own backgrounds are written in
+ * the editor drawer (`…/neu`, `…/:background/bearbeiten`).
  */
 export const backgroundsModule = defineFrontendModule({
   name: "backgrounds",
@@ -20,7 +22,11 @@ export const backgroundsModule = defineFrontendModule({
         name: "campaign-backgrounds",
         component: list,
         meta: { nav: "campaign-backgrounds" },
-        children: [{ path: ":background", name: "campaign-backgrounds-background", component: detail }],
+        children: [
+          { path: "neu", name: "campaign-backgrounds-new", component: editor },
+          { path: ":background/bearbeiten", name: "campaign-backgrounds-edit", component: editor },
+          { path: ":background", name: "campaign-backgrounds-background", component: detail },
+        ],
       },
       { path: "kompendium/hintergruende/inhalt/:asset", name: "campaign-backgrounds-asset", component: byAsset, meta: { nav: "campaign-backgrounds" } },
     ],
@@ -57,6 +63,16 @@ export const backgroundsModule = defineFrontendModule({
     },
   ],
   search: [
+    {
+      id: "campaign-background-create",
+      kind: "action",
+      label: "backgrounds.create",
+      keywords: "backgrounds.search.createKeywords",
+      icon: "nav-hintergruende",
+      route: "campaign-backgrounds-new",
+      area: "campaign",
+      permission: "backgrounds.create",
+    },
     {
       id: "campaign-backgrounds",
       kind: "page",

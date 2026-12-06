@@ -116,13 +116,6 @@ export const blankOption = (rows: readonly OptionRow[]): OptionRow => ({
   label: "",
   linkedAssetId: null,
 });
-export const blankGrant = (rows: readonly GrantRow[]): GrantRow => ({
-  key: freeKey("feature", rows),
-  featureAssetId: null,
-  operation: "GRANT",
-  targetFeatureAssetId: null,
-  bindings: [],
-});
 
 function formOf(feat: FullFeat): FeatForm {
   return {

@@ -13,6 +13,7 @@ import SelectInput from "@/components/base/SelectInput.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { useAppI18n } from "@/core/i18n";
 import FeatureGrantRow from "@/modules/features/components/FeatureGrantRow.vue";
+import { blankGrant } from "@/modules/features/grants";
 
 import type { ItemErrors, ItemForm } from "../itemEditing";
 import { freeKey, PASSIVE_ACTIVATIONS } from "../itemParts";
@@ -41,7 +42,7 @@ const parts: { id: "effects" | "featureGrants" | "spells"; title: "effects" | "f
 function addGrant(): void {
   form.value.featureGrants = [
     ...form.value.featureGrants,
-    { key: freeKey("feature", form.value.featureGrants), featureAssetId: null, operation: "GRANT", targetFeatureAssetId: null, activation: "EQUIPPED", bindings: [] },
+    { ...blankGrant(form.value.featureGrants), activation: "EQUIPPED" },
   ];
 }
 

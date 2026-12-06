@@ -3,7 +3,7 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/vue-query";
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { campaignKey } from "@/core/api/queryClient";
 
-import { type BackgroundCatalogFilter, getCatalogBackground, listBackgroundCatalog, listCampaignBackgrounds } from "./api";
+import { type BackgroundCatalogFilter, getBackground, getCatalogBackground, listBackgroundCatalog, listCampaignBackgrounds } from "./api";
 
 const PAGE_SIZE = 50;
 
@@ -30,5 +30,14 @@ export function backgroundQuery(campaignId: string, backgroundId: string) {
     queryKey: campaignKey(campaignId, "backgrounds", "detail", backgroundId),
     queryFn: () => getCatalogBackground(campaignId, backgroundId),
     ...cachePolicy("content"),
+  });
+}
+
+/** One of the campaign's own backgrounds in the full view, as the editor starts from it. */
+export function editableBackgroundQuery(campaignId: string, backgroundId: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "backgrounds", "editable", backgroundId),
+    queryFn: () => getBackground(campaignId, backgroundId),
+    ...cachePolicy("private"),
   });
 }

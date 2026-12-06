@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { FullFeat } from "@/modules/feats/api";
-import { blankChoice, blankForm, blankGrant, changesOf, checkFeat, type FeatForm } from "@/modules/feats/featEditing";
+import { blankChoice, blankForm, changesOf, checkFeat, type FeatForm } from "@/modules/feats/featEditing";
+import { blankGrant } from "@/modules/features/grants";
 import { blankRow, groupOf, prerequisitesOf } from "@/modules/feats/featPrerequisites";
 
 type PrerequisiteNode = NonNullable<FullFeat["prerequisites"]>;

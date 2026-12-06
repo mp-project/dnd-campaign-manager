@@ -33,7 +33,6 @@ export const ITEM_RARITY_TONE: Record<ItemRarity, BadgeTone> = {
 export const ITEM_RARITIES = Object.keys(ITEM_RARITY_TONE) as ItemRarity[];
 
 // Value lists of the editor, in the order they are offered; labels in `items.<list>.<CODE>`.
-export const CURRENCIES = ["CP", "SP", "EP", "GP", "PP"] as const;
 export const WEAPON_CATEGORIES = ["SIMPLE", "MARTIAL"] as const;
 export const COMBAT_TYPES = ["MELEE", "RANGED"] as const;
 export const WEAPON_PROPERTIES = [

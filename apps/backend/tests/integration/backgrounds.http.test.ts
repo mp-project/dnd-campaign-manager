@@ -429,6 +429,12 @@ describe("backgrounds", () => {
 
       expect((await list("ability=wis")).data.map((entry) => entry.id)).toEqual([item.id]);
       expect((await list("ability=str")).data).toEqual([]);
+      expect((await list("ability=str&ability=wis")).data.map((entry) => entry.id)).toEqual([item.id]);
+      expect((await list("ability=str,cha")).data.map((entry) => entry.id)).toEqual([item.id]);
+      expect((await list(`assetId=${item.assetId}`)).data.map((entry) => entry.id)).toEqual([item.id]);
+      expect((await list("assetId=00000000-0000-4000-8000-000000000099")).data).toEqual([]);
+      // Lists name the skills every character gets, not the ones to choose.
+      expect((await list("")).data[0]).toMatchObject({ skills: ["insight", "religion"] });
       expect((await list("abilityMode=CHOOSE_2024")).data[0]?.abilities).toEqual(["int", "wis", "cha"]);
 
       const validation = await expectStatus<{ valid: boolean; issues: unknown[] }>(
@@ -445,6 +451,40 @@ describe("backgrounds", () => {
       expect(
         (await expectStatus<{ valid: boolean }>(await inject(GM, "POST", `${itemUrl(item)}/validate`), 200)).valid,
       ).toBe(false);
+    });
+  });
+
+  describe("copies", () => {
+    it("copies a background of the catalog into a custom draft with the next free code and its pictures", async () => {
+      const f = await fixtures();
+      const source = await createOk(acolyte2024(f));
+
+      expect((await inject(PLAYER, "POST", `${catalogUrl()}/${source.id}/fork`, {})).statusCode).toBe(403);
+
+      const fork = await expectStatus<Body & Record<string, unknown>>(
+        await inject(GM, "POST", `${catalogUrl()}/${source.id}/fork`, { name: "Acolyte (house)" }),
+        201,
+      );
+
+      expect(fork).toMatchObject({
+        campaignId: ID.campaign,
+        scope: "CAMPAIGN",
+        name: "Acolyte (house)",
+        code: `${source.code}-2`,
+        status: "DRAFT",
+        releasedToPlayers: false,
+      });
+      for (const part of ["sections", "abilityRule", "proficiencyGrants", "featGrants", "equipmentOptions", "promptTables"]) {
+        expect(fork[part]).toEqual((source as Record<string, unknown>)[part]);
+      }
+
+      const again = await expectStatus<Body>(await inject(GM, "POST", `${catalogUrl()}/${fork.id}/fork`, {}), 201);
+      expect(again).toMatchObject({ name: "Acolyte (house)", code: `${source.code}-2-2` });
+
+      // A code given by hand that is taken says so.
+      const taken = await inject(GM, "POST", `${catalogUrl()}/${source.id}/fork`, { code: source.code });
+      expect(taken.statusCode).toBe(409);
+      expect(taken.json().error.details).toEqual({ reason: "codeTaken" });
     });
   });
 

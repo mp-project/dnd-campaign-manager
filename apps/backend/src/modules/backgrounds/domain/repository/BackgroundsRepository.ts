@@ -24,7 +24,8 @@ export type BackgroundListFilter = {
   cursor?: string | undefined;
   customizationMode?: CustomizationMode | undefined;
   abilityMode?: AbilityRuleMode | undefined;
-  ability?: string | undefined;
+  ability?: readonly string[] | undefined;
+  assetId?: string | undefined;
   search?: string | undefined;
   /** Which entries, as a condition on their asset (e.g. `ContentAccess.listWhere`). */
   where: SQL;
@@ -70,6 +71,27 @@ export class BackgroundsRepository {
     );
   }
 
+  /** Codes of the campaign's backgrounds that are `base` or `base-<n>`; for the next free code of a copy. */
+  async listCampaignCodesLike(db: AppDatabase, input: { campaignId: string; base: string }): Promise<string[]> {
+    const rows = await db
+      .select({ code: backgrounds.code })
+      .from(backgrounds)
+      .where(
+        and(
+          isNull(backgrounds.deletedAt),
+          eq(backgrounds.campaignId, input.campaignId),
+          or(eq(backgrounds.code, input.base), ilike(backgrounds.code, `${escapeLike(input.base)}-%`)),
+        ),
+      );
+
+    return rows.map((row) => row.code);
+  }
+
+  /** Keeps two copies from taking the same free code of a campaign at the same time. */
+  async lockCampaignCode(db: AppDatabase, campaignId: string, base: string): Promise<void> {
+    await lockForKey(db, `backgrounds.campaignCode:${campaignId}:${base}`);
+  }
+
   /** Keeps two transactions from giving global backgrounds the same code at the same time. */
   async lockSystemCode(db: AppDatabase, code: string): Promise<void> {
     await lockForKey(db, `backgrounds.code:${code}`);
@@ -83,10 +105,15 @@ export class BackgroundsRepository {
           filter.where,
           filter.customizationMode ? eq(backgrounds.customizationMode, filter.customizationMode) : undefined,
           filter.abilityMode ? sql`${backgrounds.abilityRule} ->> 'mode' = ${filter.abilityMode}` : undefined,
-          filter.ability
-            ? sql`(${backgrounds.abilityRule} -> 'allowedAbilities' ? ${filter.ability}
-                or jsonb_path_exists(${backgrounds.abilityRule}, '$.increases[*] ? (@.ability == $ability)',
-                  jsonb_build_object('ability', ${filter.ability}::text)))`
+          filter.assetId ? eq(backgrounds.assetId, filter.assetId) : undefined,
+          filter.ability?.length
+            ? sql`(${backgrounds.abilityRule} -> 'allowedAbilities' ?| ${sql.param([...filter.ability])}::text[]
+                or exists (
+                  select 1 from jsonb_array_elements(
+                    case when jsonb_typeof(${backgrounds.abilityRule} -> 'increases') = 'array'
+                      then ${backgrounds.abilityRule} -> 'increases' else '[]'::jsonb end
+                  ) as increase(value)
+                  where increase.value ->> 'ability' = any(${sql.param([...filter.ability])}::text[])))`
             : undefined,
           filter.search
             ? or(

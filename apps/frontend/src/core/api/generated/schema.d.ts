@@ -4366,6 +4366,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/catalog/backgrounds/{backgroundId}/fork": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["forkBackground"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaignId}/backgrounds/{backgroundId}/usages": {
         parameters: {
             query?: never;
@@ -77654,7 +77670,8 @@ export interface operations {
                 customizationMode?: "FIXED" | "RULESET_CUSTOMIZABLE";
                 search?: string;
                 abilityMode?: "NONE" | "FIXED" | "CHOOSE_2024";
-                ability?: "str" | "dex" | "con" | "int" | "wis" | "cha";
+                ability?: ("str" | "dex" | "con" | "int" | "wis" | "cha")[];
+                assetId?: string;
                 limit?: number;
                 cursor?: string;
             };
@@ -77714,6 +77731,7 @@ export interface operations {
                             /** @enum {string|null} */
                             abilityMode: "NONE" | "FIXED" | "CHOOSE_2024" | null;
                             abilities: ("str" | "dex" | "con" | "int" | "wis" | "cha")[];
+                            skills: string[];
                         } | {
                             /** Format: uuid */
                             id: string;
@@ -77733,6 +77751,7 @@ export interface operations {
                             /** @enum {string|null} */
                             abilityMode: "NONE" | "FIXED" | "CHOOSE_2024" | null;
                             abilities: ("str" | "dex" | "con" | "int" | "wis" | "cha")[];
+                            skills: string[];
                         })[];
                         pageInfo: {
                             limit: number;
@@ -79999,6 +80018,331 @@ export interface operations {
             };
         };
     };
+    forkBackground: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                backgroundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    code?: string;
+                    /**
+                     * @default DRAFT
+                     * @enum {string}
+                     */
+                    status?: "DRAFT" | "ACTIVE";
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string | null;
+                        /** @enum {string} */
+                        scope: "SYSTEM" | "CAMPAIGN";
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        sourceReference: {
+                            [key: string]: unknown;
+                        } | null;
+                        /** @enum {string} */
+                        rulesetPolicy: "NEUTRAL" | "RESTRICTED";
+                        rulesetIds: string[];
+                        /** Format: uuid */
+                        assetFamilyId: string | null;
+                        releasedToPlayers: boolean;
+                        code: string;
+                        description: string | null;
+                        /** @enum {string} */
+                        customizationMode: "FIXED" | "RULESET_CUSTOMIZABLE";
+                        displayOrder: number;
+                        sections: {
+                            key: string;
+                            title: string;
+                            content: string;
+                            /** @default false */
+                            gmOnly: boolean;
+                            /** @default 0 */
+                            displayOrder: number;
+                        }[];
+                        abilityRule: {
+                            /** @enum {string} */
+                            mode: "NONE";
+                        } | {
+                            /** @enum {string} */
+                            mode: "FIXED";
+                            increases: {
+                                /** @enum {string} */
+                                ability: "str" | "dex" | "con" | "int" | "wis" | "cha";
+                                amount: number;
+                            }[];
+                        } | {
+                            /** @enum {string} */
+                            mode: "CHOOSE_2024";
+                            allowedAbilities: ("str" | "dex" | "con" | "int" | "wis" | "cha")[];
+                            /**
+                             * @default 3
+                             * @enum {number}
+                             */
+                            totalIncrease: 3;
+                            /**
+                             * @default 2
+                             * @enum {number}
+                             */
+                            maximumPerAbility: 2;
+                        };
+                        proficiencyGrants: {
+                            key: string;
+                            /** @enum {string} */
+                            type: "SKILL" | "TOOL" | "LANGUAGE";
+                            /** @enum {string} */
+                            selectionMode: "FIXED" | "CHOOSE";
+                            /** @default null */
+                            choiceCount: number | null;
+                            /** @default 0 */
+                            displayOrder: number;
+                            options: {
+                                /** @default null */
+                                code: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @default null
+                                 */
+                                assetId: string | null;
+                            }[];
+                        }[];
+                        featGrants: {
+                            key: string;
+                            /** @enum {string} */
+                            selectionMode: "FIXED" | "CHOOSE";
+                            /**
+                             * Format: uuid
+                             * @default null
+                             */
+                            featAssetId: string | null;
+                            /** @default null */
+                            optionFilter: {
+                                categories: ("ORIGIN" | "GENERAL" | "FIGHTING_STYLE" | "EPIC_BOON")[];
+                                /** @default [] */
+                                featAssetIds: string[];
+                            } | null;
+                            /** @default 0 */
+                            displayOrder: number;
+                        }[];
+                        featureGrants: {
+                            key: string;
+                            /** Format: uuid */
+                            featureAssetId: string;
+                            /**
+                             * @default GRANT
+                             * @enum {string}
+                             */
+                            operation: "GRANT" | "UPGRADE" | "REPLACE";
+                            /**
+                             * Format: uuid
+                             * @default null
+                             */
+                            targetFeatureAssetId: string | null;
+                            /** @default 0 */
+                            displayOrder: number;
+                            bindings: {
+                                parameterKey: string;
+                                /** @enum {string} */
+                                bindingSource: "STATIC" | "CONTEXT";
+                                /** @default null */
+                                staticValue: components["schemas"]["JsonValue"];
+                                /** @default null */
+                                contextKey: string | null;
+                            }[];
+                        }[];
+                        equipmentOptions: {
+                            code: string;
+                            name: string;
+                            /** @enum {string} */
+                            optionType: "EQUIPMENT" | "CURRENCY" | "MIXED";
+                            /** @default null */
+                            currency: {
+                                [key: string]: number;
+                            } | null;
+                            /** @default 0 */
+                            displayOrder: number;
+                            entries: {
+                                key: string;
+                                /**
+                                 * Format: uuid
+                                 * @default null
+                                 */
+                                itemAssetId: string | null;
+                                /** @default 1 */
+                                quantity: number;
+                                /** @default null */
+                                choiceFilter: {
+                                    /** @default [] */
+                                    categories: ("WEAPON" | "ARMOR" | "SHIELD" | "TOOL" | "ADVENTURING_GEAR" | "CONTAINER" | "CONSUMABLE" | "MOUNT" | "VEHICLE" | "TREASURE" | "MAGIC_ITEM" | "CUSTOM")[];
+                                    /** @default [] */
+                                    toolCategories: ("ARTISANS_TOOLS" | "GAMING_SET" | "MUSICAL_INSTRUMENT" | "OTHER")[];
+                                    /** @default [] */
+                                    itemAssetIds: string[];
+                                } | null;
+                            }[];
+                        }[];
+                        promptTables: {
+                            key: string;
+                            /** @enum {string} */
+                            promptType: "PERSONALITY_TRAIT" | "IDEAL" | "BOND" | "FLAW" | "OTHER";
+                            title: string;
+                            /** @default null */
+                            rollDie: number | null;
+                            /** @default 0 */
+                            displayOrder: number;
+                            options: {
+                                /** @default null */
+                                rollMin: number | null;
+                                /** @default null */
+                                rollMax: number | null;
+                                text: string;
+                            }[];
+                        }[];
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        descriptionHtml: string | null;
+                        sectionsHtml: {
+                            key: string;
+                            contentHtml: string;
+                        }[];
+                        selectable: boolean;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
     getCampaignBackgroundUsages: {
         parameters: {
             query?: never;
@@ -80149,7 +80493,8 @@ export interface operations {
                 customizationMode?: "FIXED" | "RULESET_CUSTOMIZABLE";
                 search?: string;
                 abilityMode?: "NONE" | "FIXED" | "CHOOSE_2024";
-                ability?: "str" | "dex" | "con" | "int" | "wis" | "cha";
+                ability?: ("str" | "dex" | "con" | "int" | "wis" | "cha")[];
+                assetId?: string;
                 scope?: "SYSTEM" | "CAMPAIGN";
                 limit?: number;
                 cursor?: string;
@@ -80210,6 +80555,7 @@ export interface operations {
                             /** @enum {string|null} */
                             abilityMode: "NONE" | "FIXED" | "CHOOSE_2024" | null;
                             abilities: ("str" | "dex" | "con" | "int" | "wis" | "cha")[];
+                            skills: string[];
                         } | {
                             /** Format: uuid */
                             id: string;
@@ -80229,6 +80575,7 @@ export interface operations {
                             /** @enum {string|null} */
                             abilityMode: "NONE" | "FIXED" | "CHOOSE_2024" | null;
                             abilities: ("str" | "dex" | "con" | "int" | "wis" | "cha")[];
+                            skills: string[];
                         })[];
                         pageInfo: {
                             limit: number;
@@ -82233,7 +82580,8 @@ export interface operations {
                 customizationMode?: "FIXED" | "RULESET_CUSTOMIZABLE";
                 search?: string;
                 abilityMode?: "NONE" | "FIXED" | "CHOOSE_2024";
-                ability?: "str" | "dex" | "con" | "int" | "wis" | "cha";
+                ability?: ("str" | "dex" | "con" | "int" | "wis" | "cha")[];
+                assetId?: string;
                 rulesetId?: string;
                 limit?: number;
                 cursor?: string;
@@ -82292,6 +82640,7 @@ export interface operations {
                             /** @enum {string|null} */
                             abilityMode: "NONE" | "FIXED" | "CHOOSE_2024" | null;
                             abilities: ("str" | "dex" | "con" | "int" | "wis" | "cha")[];
+                            skills: string[];
                         } | {
                             /** Format: uuid */
                             id: string;
@@ -82311,6 +82660,7 @@ export interface operations {
                             /** @enum {string|null} */
                             abilityMode: "NONE" | "FIXED" | "CHOOSE_2024" | null;
                             abilities: ("str" | "dex" | "con" | "int" | "wis" | "cha")[];
+                            skills: string[];
                         })[];
                         pageInfo: {
                             limit: number;

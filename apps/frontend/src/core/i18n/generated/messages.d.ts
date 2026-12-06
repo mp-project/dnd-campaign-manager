@@ -2,6 +2,7 @@
 
 export type MessageSchema = {
   "auth": typeof import("../../../modules/auth/locales/de.json");
+  "backgrounds": typeof import("../../../modules/backgrounds/locales/de.json");
   "campaign-invitations": typeof import("../../../modules/campaign-invitations/locales/de.json");
   "campaign-memberships": typeof import("../../../modules/campaign-memberships/locales/de.json");
   "campaign-settings": typeof import("../../../modules/campaign-settings/locales/de.json");

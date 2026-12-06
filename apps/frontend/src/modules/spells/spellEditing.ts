@@ -36,7 +36,6 @@ export const REQUIREMENT_TYPES = ["FOCUS", "FREE_HAND", "SPECIAL"] as const sati
 export const TARGET_TYPES = ["SELF", "CREATURE", "OBJECT", "POINT", "AREA"] as const satisfies readonly Target["targetType"][];
 export const AREA_SHAPES = ["CONE", "CUBE", "CYLINDER", "EMANATION", "LINE", "SPHERE"] as const satisfies readonly Area["shape"][];
 export const AREA_UNITS = ["FEET", "METERS"] as const satisfies readonly Area["unit"][];
-export const CURRENCIES = ["CP", "SP", "EP", "GP", "PP"] as const satisfies readonly NonNullable<Material["currency"]>[];
 
 /** A material component as typed: numbers as text. */
 export type MaterialRow = {

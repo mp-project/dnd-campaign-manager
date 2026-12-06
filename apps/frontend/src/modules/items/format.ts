@@ -11,9 +11,8 @@ export function useItemFormat() {
   const rules = useRuleLabels();
 
   return {
-    // i18n-dynamic: items.currencies.*
     cost: (item: Pick<ItemListItem, "costAmount" | "costCurrency">) =>
-      item.costAmount === null ? "" : `${number(item.costAmount)} ${item.costCurrency ? t(`items.currencies.${item.costCurrency}`) : ""}`.trim(),
+      item.costAmount === null ? "" : `${number(item.costAmount)} ${item.costCurrency ? rules.currency(item.costCurrency) : ""}`.trim(),
     weight: (weight: number | null) => (weight === null ? "" : t("items.dialog.weightValue", { weight: number(weight) })),
     dice: rules.dice,
   };

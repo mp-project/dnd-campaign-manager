@@ -8,6 +8,54 @@
 export const ABILITIES = ["str", "dex", "con", "int", "wis", "cha"] as const;
 export type Ability = (typeof ABILITIES)[number];
 
+export const CURRENCIES = ["CP", "SP", "EP", "GP", "PP"] as const;
+
+/** Skills as content stores them (backgrounds, later classes and characters), with their ability. */
+export const SKILL_ABILITIES = {
+  acrobatics: "dex",
+  "animal-handling": "wis",
+  arcana: "int",
+  athletics: "str",
+  deception: "cha",
+  history: "int",
+  insight: "wis",
+  intimidation: "cha",
+  investigation: "int",
+  medicine: "wis",
+  nature: "int",
+  perception: "wis",
+  performance: "cha",
+  persuasion: "cha",
+  religion: "int",
+  "sleight-of-hand": "dex",
+  stealth: "dex",
+  survival: "wis",
+} as const satisfies Record<string, Ability>;
+export const SKILLS = Object.keys(SKILL_ABILITIES) as (keyof typeof SKILL_ABILITIES)[];
+
+/** The languages of the rules (standard first, then rare ones); content may store others. */
+export const LANGUAGES = [
+  "common",
+  "common-sign-language",
+  "draconic",
+  "dwarvish",
+  "elvish",
+  "giant",
+  "gnomish",
+  "goblin",
+  "halfling",
+  "orc",
+  "abyssal",
+  "celestial",
+  "deep-speech",
+  "druidic",
+  "infernal",
+  "primordial",
+  "sylvan",
+  "thieves-cant",
+  "undercommon",
+] as const;
+
 export const DAMAGE_TYPES = [
   "ACID",
   "BLUDGEONING",

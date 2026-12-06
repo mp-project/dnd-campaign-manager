@@ -147,13 +147,6 @@
     "FEET": "{count} Fuß | {count} Fuß",
     "METERS": "{count} m | {count} m"
   },
-  "currencies": {
-    "CP": "KM",
-    "SP": "SM",
-    "EP": "EM",
-    "GP": "GM",
-    "PP": "PM"
-  },
   "dialog": {
     "title": "Zauber",
     "values": "Wirken",

@@ -45,6 +45,7 @@ export class BackgroundListing extends ContentListing<BackgroundListTypes> {
       customizationMode: query.customizationMode,
       abilityMode: query.abilityMode,
       ability: query.ability,
+      assetId: query.assetId,
       search: query.search,
     };
   }

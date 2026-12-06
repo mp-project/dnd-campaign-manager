@@ -1,0 +1,100 @@
+{
+  "nav": {
+    "backgrounds": "Hintergründe"
+  },
+  "title": "Hintergründe",
+  "subtitle": "Hintergründe des Regelwerks und eigene Hintergründe der Kampagne",
+  "playerSubtitle": "Hintergründe aus dem Regelwerk und die, die deine Spielleitung freigegeben hat.",
+  "search": {
+    "placeholder": "Hintergründe durchsuchen …",
+    "page": "Hintergründe",
+    "pageKeywords": "Kompendium Herkunft Fertigkeiten Herkunftstalent Ausrüstung"
+  },
+  "filter": {
+    "ability": "Attribut",
+    "source": "Quelle",
+    "archived": "Archiviert"
+  },
+  "source": {
+    "SYSTEM": "Regelwerk",
+    "CAMPAIGN": "Eigener Inhalt"
+  },
+  "customizable": "Anpassbar",
+  "columns": {
+    "name": "Name",
+    "abilities": "Attributswerte",
+    "skills": "Fertigkeiten",
+    "source": "Quelle"
+  },
+  "actions": {
+    "menu": "Aktionen für {name}",
+    "view": "Ansehen",
+    "release": "Für Spieler freigeben",
+    "withdraw": "Freigabe zurückziehen",
+    "fork": "Als eigenen Entwurf kopieren",
+    "archive": "Archivieren",
+    "restore": "Wiederherstellen"
+  },
+  "toast": {
+    "released": "{name} ist für Spieler freigegeben.",
+    "withdrawn": "Freigabe von {name} zurückgezogen.",
+    "restored": "{name} wiederhergestellt.",
+    "archived": "{name} archiviert.",
+    "forked": "{name} als eigener Entwurf angelegt."
+  },
+  "archive": {
+    "title": "Hintergrund archivieren",
+    "text": "{name} verschwindet aus dem Kompendium. Du kannst den Hintergrund unter „Archiviert“ wiederherstellen.",
+    "confirm": "Archivieren"
+  },
+  "count": "Ein Hintergrund | {count} Hintergründe",
+  "shown": "{count} Hintergrund angezeigt | {count} Hintergründe angezeigt",
+  "caption": "Hintergründe der Kampagne",
+  "empty": "Noch keine Hintergründe. Das Regelwerk bringt keine mit.",
+  "emptyPlayer": "Noch keine Hintergründe sichtbar.",
+  "emptyFilter": "Kein Hintergrund passt zu Suche und Filtern.",
+  "loadMore": "Mehr laden",
+  "proficiencyTypes": {
+    "SKILL": "Fertigkeiten",
+    "TOOL": "Werkzeug",
+    "LANGUAGE": "Sprachen"
+  },
+  "promptTypes": {
+    "PERSONALITY_TRAIT": "Persönlichkeitsmerkmal",
+    "IDEAL": "Ideal",
+    "BOND": "Bindung",
+    "FLAW": "Makel",
+    "OTHER": "Eintrag"
+  },
+  "grantOperations": {
+    "UPGRADE": "verbessert {name}",
+    "REPLACE": "ersetzt {name}"
+  },
+  "format": {
+    "chooseAbilities": "+{total} verteilt auf {abilities} (höchstens +{maximum} auf eines)",
+    "chooseOf": "{count} nach Wahl: {options}",
+    "chooseAny": {
+      "SKILL": "Eine Fertigkeit nach Wahl | {count} Fertigkeiten nach Wahl",
+      "TOOL": "Ein Werkzeug nach Wahl | {count} Werkzeuge nach Wahl",
+      "LANGUAGE": "Eine Sprache nach Wahl | {count} Sprachen nach Wahl"
+    },
+    "featOf": "Ein Talent nach Wahl: {feats}",
+    "featOfCategory": "Ein Talent nach Wahl: {categories}",
+    "itemOfChoice": "ein Gegenstand nach Wahl ({kinds})",
+    "itemsAndCoins": "{items}; dazu {coins}"
+  },
+  "dialog": {
+    "title": "Hintergrund",
+    "hidden": "(nicht sichtbar)",
+    "noDescription": "Noch keine Beschreibung.",
+    "gains": "Was der Hintergrund gibt",
+    "abilities": "Attributswerte",
+    "feat": "Talent",
+    "grants": "Merkmale",
+    "equipment": "Ausrüstung",
+    "equipmentChoose": "Eine der Möglichkeiten wählen:",
+    "description": "Beschreibung",
+    "gmOnly": "Nur SL",
+    "die": "W{faces}"
+  }
+}

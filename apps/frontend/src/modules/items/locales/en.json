@@ -114,13 +114,6 @@
     "spellDc": "DC {dc}",
     "spellAttack": "Attack {bonus}"
   },
-  "currencies": {
-    "CP": "cp",
-    "SP": "sp",
-    "EP": "ep",
-    "GP": "gp",
-    "PP": "pp"
-  },
   "attunement": {
     "NONE": "No",
     "OPTIONAL": "Optional",

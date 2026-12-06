@@ -37,3 +37,15 @@ export const CreateBackgroundSchema = BackgroundBaseSchema.pick({ name: true })
   });
 
 export type CreateBackgroundDto = z.infer<typeof CreateBackgroundSchema>;
+
+/**
+ * A custom copy of a background the campaign may use, with its whole definition. Name and code
+ * default to those of the source (the code with the next free number).
+ */
+export const ForkBackgroundSchema = z.strictObject({
+  name: BackgroundBaseSchema.shape.name.optional(),
+  code: BackgroundBaseSchema.shape.code.optional(),
+  status: AssetEditableStatusSchema.default("DRAFT"),
+});
+
+export type ForkBackgroundDto = z.infer<typeof ForkBackgroundSchema>;

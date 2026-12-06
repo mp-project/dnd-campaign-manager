@@ -11,6 +11,7 @@ export type RealtimeResource =
   | "campaign"
   | "campaign-memberships"
   | "campaign-settings"
+  | "backgrounds"
   | "content-shares"
   | "feats"
   | "notes"

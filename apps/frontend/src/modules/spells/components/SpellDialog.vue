@@ -57,7 +57,7 @@ const cover = computed(() => (spell.value ? (covers.data.value?.get(spell.value.
 
 type Row = { label: string; value: string; hint?: string };
 
-// i18n-dynamic: spells.schools.*, spells.requirements.*, spells.targetTypes.*, spells.areaShapes.*, spells.areaUnits.*, spells.currencies.*
+// i18n-dynamic: spells.schools.*, spells.requirements.*, spells.targetTypes.*, spells.areaShapes.*, spells.areaUnits.*, common.rules.currencies.*
 /** Casting time, range, components and duration: what a player needs at the table. */
 const tiles = computed<Row[]>(() => {
   const it = spell.value;
@@ -83,7 +83,7 @@ const facts = computed<Row[]>(() => {
   if (!it) return [];
   const rows: Row[] = [];
   for (const material of it.materials) {
-    const cost = material.costAmount !== null && material.currency ? `${number(material.costAmount)} ${t(`spells.currencies.${material.currency}`)}` : "";
+    const cost = material.costAmount !== null && material.currency ? `${number(material.costAmount)} ${t(`common.rules.currencies.${material.currency}`)}` : "";
     const notes = [cost, material.consumed && t("spells.dialog.consumed"), material.replaceableByFocus && t("spells.dialog.focusAllowed")].filter(Boolean);
     rows.push({ label: t("spells.dialog.material"), value: material.description, ...(notes.length ? { hint: notes.join(" · ") } : {}) });
   }

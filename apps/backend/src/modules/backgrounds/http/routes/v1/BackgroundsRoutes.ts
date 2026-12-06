@@ -4,7 +4,7 @@ import { READS_ONLY } from "#core/campaign/campaignWrites";
 import { errorResponses } from "#core/http/errorResponses";
 import { sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseAssetUsagesSchema } from "#src/modules/asset-links/index";
-import { CreateBackgroundSchema } from "#src/modules/backgrounds/domain/dto/CreateBackgroundDto";
+import { CreateBackgroundSchema, ForkBackgroundSchema } from "#src/modules/backgrounds/domain/dto/CreateBackgroundDto";
 import {
   BackgroundFeatOptionsSchema,
   RequestBackgroundCatalogQuerySchema,
@@ -33,6 +33,7 @@ import {
 } from "#src/modules/backgrounds/domain/dto/UpdateBackgroundDto";
 import type { CreateBackgroundController } from "#src/modules/backgrounds/http/controller/CreateBackgroundController";
 import type { DeleteBackgroundController } from "#src/modules/backgrounds/http/controller/DeleteBackgroundController";
+import type { ForkBackgroundController } from "#src/modules/backgrounds/http/controller/ForkBackgroundController";
 import type { GetBackgroundController } from "#src/modules/backgrounds/http/controller/GetBackgroundController";
 import type { GetBackgroundFeatOptionsController } from "#src/modules/backgrounds/http/controller/GetBackgroundFeatOptionsController";
 import type { GetBackgroundSectionController } from "#src/modules/backgrounds/http/controller/GetBackgroundSectionController";
@@ -63,6 +64,7 @@ type BackgroundsRouteControllers = {
   deleteBackgroundController: DeleteBackgroundController;
   restoreBackgroundController: RestoreBackgroundController;
   validateBackgroundController: ValidateBackgroundController;
+  forkBackgroundController: ForkBackgroundController;
 };
 
 const security = [{ bearerAuth: [] }] as const;
@@ -203,6 +205,22 @@ export function registerBackgroundsRoutes(app: FastifyInstance, controllers: Bac
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.validateBackgroundController.handle(request)),
+  );
+
+  app.post(
+    "/campaigns/:campaignId/catalog/backgrounds/:backgroundId/fork",
+    {
+      config: { permission: { key: BACKGROUNDS_PERMISSIONS.fork } },
+      schema: {
+        tags,
+        operationId: "forkBackground",
+        security,
+        params: RequestCampaignBackgroundParamsSchema,
+        body: ForkBackgroundSchema,
+        response: { 201: ResponseBackgroundFullSchema, ...writeErrorResponses },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.forkBackgroundController.handle(request)),
   );
 
   app.get(

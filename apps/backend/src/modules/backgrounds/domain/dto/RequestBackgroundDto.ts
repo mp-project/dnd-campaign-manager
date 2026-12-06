@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { paginationDto, uuidDto } from "#core/http/dto";
+import { enumListQueryDto, paginationDto, uuidDto } from "#core/http/dto";
 import { AssetBaseSchema } from "#src/modules/assets/index";
 import { BackgroundBaseSchema } from "#src/modules/backgrounds/domain/dto/BaseBackgroundDto";
 import { ABILITY_RULE_MODES } from "#src/modules/backgrounds/domain/dto/BackgroundDefinitionDto";
@@ -32,8 +32,13 @@ const listFilterShape = BackgroundBaseSchema.pick({ status: true, customizationM
   .extend({
     search: z.string().trim().min(1).max(200).optional(),
     abilityMode: z.enum(ABILITY_RULE_MODES).optional(),
-    /** Backgrounds whose ability rule names this ability (fixed or to choose from). */
-    ability: z.enum(ABILITIES).optional(),
+    /**
+     * One or more abilities (repeated parameter or comma list): backgrounds whose ability rule
+     * names any of them (fixed or to choose from).
+     */
+    ability: enumListQueryDto(z.enum(ABILITIES)).optional(),
+    /** The background of this asset (opening a search hit). */
+    assetId: uuidDto.optional(),
   }).shape;
 
 /** `status` only applies to GMs and editors; players always get active backgrounds they may see. */

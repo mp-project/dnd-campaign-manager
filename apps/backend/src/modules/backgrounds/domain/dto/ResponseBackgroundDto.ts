@@ -123,6 +123,8 @@ export const ResponseBackgroundSchema = z.discriminatedUnion("view", [
 const listSummaryShape = {
   abilityMode: z.enum(ABILITY_RULE_MODES).nullable(),
   abilities: z.array(z.enum(ABILITIES)),
+  /** Skills every character with the background gets (fixed skill grants), as codes. */
+  skills: z.array(z.string()),
 };
 
 /** List entry for GMs and editors: everything to sort and pick a background, but no definition. */
@@ -360,6 +362,17 @@ function renderedOf(definition: BackgroundDefinition) {
 }
 
 /** Mode and abilities of the ability rule, read without parsing the whole definition. */
+/** Codes of the fixed skill grants; read defensively, so an unparsable part can't break lists. */
+function fixedSkillsOf(grants: unknown): string[] {
+  if (!Array.isArray(grants)) return [];
+
+  return grants.flatMap((grant: { type?: unknown; selectionMode?: unknown; options?: unknown }) =>
+    grant?.type === "SKILL" && grant.selectionMode === "FIXED" && Array.isArray(grant.options)
+      ? grant.options.flatMap((option: { code?: unknown }) => (typeof option?.code === "string" ? [option.code] : []))
+      : [],
+  );
+}
+
 function listSummaryOf(row: BackgroundRow) {
   const rule = (row.abilityRule ?? {}) as {
     mode?: unknown;
@@ -379,6 +392,7 @@ function listSummaryOf(row: BackgroundRow) {
       ? (rule.mode as (typeof ABILITY_RULE_MODES)[number])
       : null,
     abilities: named.filter(isAbility),
+    skills: fixedSkillsOf(row.proficiencyGrants),
   };
 }
 

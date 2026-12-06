@@ -35,6 +35,11 @@ export function useFormat() {
     return new Intl.NumberFormat(intlLocale.value, options).format(value);
   }
 
+  /** Several names as one phrase of the language: "A, B und C", or "A, B oder C" for a choice. */
+  function list(items: readonly string[], type: "conjunction" | "disjunction" = "conjunction"): string {
+    return new Intl.ListFormat(intlLocale.value, { style: "long", type }).format(items.filter(Boolean));
+  }
+
   /**
    * File and storage sizes, counted in steps of 1024 as the server does, named like the plans
    * (GB, MB): 5 GiB shows as "5 GB".
@@ -73,5 +78,5 @@ export function useFormat() {
     return format.format(seconds, "second");
   }
 
-  return { date, number, bytes, relative };
+  return { date, number, list, bytes, relative };
 }

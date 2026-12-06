@@ -419,6 +419,54 @@
       "ADVANTAGE": "Vorteil",
       "DISADVANTAGE": "Nachteil"
     },
-    "dice": "{count}W{faces}"
+    "dice": "{count}W{faces}",
+    "currencies": {
+      "CP": "KM",
+      "SP": "SM",
+      "EP": "EM",
+      "GP": "GM",
+      "PP": "PM"
+    },
+    "skills": {
+      "acrobatics": "Akrobatik",
+      "animal-handling": "Mit Tieren umgehen",
+      "arcana": "Arkane Kunde",
+      "athletics": "Athletik",
+      "deception": "Täuschen",
+      "history": "Geschichte",
+      "insight": "Motiv erkennen",
+      "intimidation": "Einschüchtern",
+      "investigation": "Nachforschungen",
+      "medicine": "Heilkunde",
+      "nature": "Naturkunde",
+      "perception": "Wahrnehmung",
+      "performance": "Auftreten",
+      "persuasion": "Überzeugen",
+      "religion": "Religion",
+      "sleight-of-hand": "Fingerfertigkeit",
+      "stealth": "Heimlichkeit",
+      "survival": "Überlebenskunst"
+    },
+    "languages": {
+      "common": "Gemeinsprache",
+      "common-sign-language": "Gemeinsame Zeichensprache",
+      "draconic": "Drakonisch",
+      "dwarvish": "Zwergisch",
+      "elvish": "Elfisch",
+      "giant": "Riesisch",
+      "gnomish": "Gnomisch",
+      "goblin": "Goblinisch",
+      "halfling": "Halblingisch",
+      "orc": "Orkisch",
+      "abyssal": "Abyssisch",
+      "celestial": "Celestisch",
+      "deep-speech": "Tiefensprache",
+      "druidic": "Druidisch",
+      "infernal": "Infernalisch",
+      "primordial": "Urtümlich",
+      "sylvan": "Sylvanisch",
+      "thieves-cant": "Diebessprache",
+      "undercommon": "Gemeinsprache der Unterreiche"
+    }
   }
 }

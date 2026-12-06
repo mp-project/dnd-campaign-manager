@@ -27,7 +27,10 @@ const feat = {
   ...contentActions("feat"),
   fork: defineActionEvent({ type: "feat.forked", action: "feat.fork", subject: "feat" }),
 };
-const background = contentActions("background");
+const background = {
+  ...contentActions("background"),
+  fork: defineActionEvent({ type: "background.forked", action: "background.fork", subject: "background" }),
+};
 
 const species = {
   ...contentActions("species"),

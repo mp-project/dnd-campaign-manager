@@ -54,6 +54,7 @@ describe("backgrounds module dependency injection", () => {
         "features",
         "feats",
         "items",
+        "media",
       ]);
 
       const tracked = (container.ports.history?.listEntities() ?? []).find((item) => item.type === "background");

@@ -69,6 +69,8 @@ describe("i18n runtime", () => {
     const de = await withI18n("de", () => useFormat());
     expect(de.date("2026-11-15T23:30:00Z", "dateTime")).toBe("16.11.2026, 00:30");
     expect(de.number(1234.5)).toBe("1.234,5");
+    expect(de.list(["A", "B", "C"])).toBe("A, B und C");
+    expect(de.list(["A", "", "B"], "disjunction")).toBe("A oder B");
     // Sizes count in steps of 1024, named like the plans.
     const spaced = (text: string) => text.replace(/\s/gu, " ");
     expect(spaced(de.bytes(5 * 1024 ** 3))).toBe("5 GB");

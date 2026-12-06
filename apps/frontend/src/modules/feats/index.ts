@@ -57,7 +57,7 @@ export const featsModule = defineFrontendModule({
       label: "feats.nav.feats",
       icon: "nav-talente",
       route: "player-feats",
-      order: 52,
+      order: 53,
       permission: "feats.read",
     },
   ],

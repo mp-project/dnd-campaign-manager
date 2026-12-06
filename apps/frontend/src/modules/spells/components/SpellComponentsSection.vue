@@ -13,7 +13,8 @@ import TextInput from "@/components/base/TextInput.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import { useAppI18n } from "@/core/i18n";
 
-import { blankMaterial, CURRENCIES, REQUIREMENT_TYPES, type SpellErrors, type SpellForm } from "../spellEditing";
+import { CURRENCIES } from "@/core/rules/vocabulary";
+import { blankMaterial, REQUIREMENT_TYPES, type SpellErrors, type SpellForm } from "../spellEditing";
 import { numberOf } from "../spellParts";
 
 const form = defineModel<SpellForm>("form", { required: true });
@@ -24,7 +25,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useAppI18n();
-// i18n-dynamic: spells.currencies.*, spells.requirements.*
+// i18n-dynamic: common.rules.currencies.*, spells.requirements.*
 const options = <V extends string>(values: readonly V[], prefix: string) =>
   values.map((value) => ({ value, label: t(`${prefix}.${value}` as never) }));
 const partError = (path: string) => props.partErrors[path] ?? "";
@@ -131,7 +132,7 @@ function toggleMaterial(on: boolean): void {
             <SelectInput
               :id="f.id"
               v-model="row.currency"
-              :options="options(CURRENCIES, 'spells.currencies')"
+              :options="options(CURRENCIES, 'common.rules.currencies')"
             />
           </FormField>
         </div>

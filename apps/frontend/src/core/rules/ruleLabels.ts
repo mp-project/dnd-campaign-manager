@@ -1,6 +1,6 @@
 import { useAppI18n } from "@/core/i18n";
 
-import { ABILITIES, ADVANTAGE_MODES, CONDITIONS, DAMAGE_TYPES, MOVEMENT_MODES, SENSES } from "./vocabulary";
+import { ABILITIES, ADVANTAGE_MODES, CONDITIONS, CURRENCIES, DAMAGE_TYPES, LANGUAGES, MOVEMENT_MODES, SENSES, SKILLS } from "./vocabulary";
 
 /** Kinds of things an effect grants (`GRANT`); modules offer the ones that fit their content. */
 const GRANT_KINDS = [
@@ -36,7 +36,7 @@ export function useRuleLabels() {
   const labelOf =
     (list: readonly string[], prefix: string) =>
     (key: string): string =>
-      // i18n-dynamic: common.rules.abilities.*, common.rules.damageTypes.*, common.rules.conditions.*, common.rules.senses.*, common.rules.movementModes.*, common.rules.grantTypes.*, common.rules.advantageModes.*
+      // i18n-dynamic: common.rules.abilities.*, common.rules.damageTypes.*, common.rules.conditions.*, common.rules.senses.*, common.rules.movementModes.*, common.rules.grantTypes.*, common.rules.advantageModes.*, common.rules.currencies.*, common.rules.skills.*, common.rules.languages.*
       list.includes(key) ? t(`${prefix}.${key}` as never) : key;
   const ability = labelOf(ABILITIES, "common.rules.abilities");
   return {
@@ -47,6 +47,10 @@ export function useRuleLabels() {
     movementMode: labelOf(MOVEMENT_MODES, "common.rules.movementModes"),
     grantType: labelOf(GRANT_KINDS, "common.rules.grantTypes"),
     advantageMode: labelOf(ADVANTAGE_MODES, "common.rules.advantageModes"),
+    /** A currency's short name (`GM`, `gp`). */
+    currency: labelOf(CURRENCIES, "common.rules.currencies"),
+    skill: labelOf(SKILLS, "common.rules.skills"),
+    language: labelOf(LANGUAGES, "common.rules.languages"),
     /** Dice as the rules write them (`2W6`, `2d6`); without a count only the die (`W6`). */
     dice: (count: number | string, faces: number | string) => t("common.rules.dice", { count, faces }),
     /** A value effects change (`ac`, `save.dex`, `ability.str` …). */

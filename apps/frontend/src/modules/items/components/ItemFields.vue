@@ -19,7 +19,7 @@ import Icon from "@/components/base/Icon.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { useAppI18n } from "@/core/i18n";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
-import { ABILITIES, DAMAGE_TYPES, DIE_FACES } from "@/core/rules/vocabulary";
+import { ABILITIES, CURRENCIES, DAMAGE_TYPES, DIE_FACES } from "@/core/rules/vocabulary";
 
 import { type ItemErrors, type ItemForm, magicalOf, rangedOf } from "../itemEditing";
 import {
@@ -27,7 +27,6 @@ import {
   ATTUNEMENT_MODES,
   CAPACITY_UNITS,
   COMBAT_TYPES,
-  CURRENCIES,
   DEXTERITY_MODES,
   ITEM_CATEGORIES,
   ITEM_CATEGORY_LOOK,
@@ -66,12 +65,12 @@ function choice<K extends Choice>(key: K) {
 }
 
 // i18n-dynamic: items.parts.timings.*, items.parts.regains.*, items.parts.personality, items.parts.purpose, items.parts.conflict
-// i18n-dynamic: items.categories.*, items.currencies.*, items.weaponCategories.*, items.combatTypes.*, common.rules.damageTypes.*, items.weaponProperties.*, items.masteries.*, items.armorCategories.*, items.dexterityModes.*, items.toolCategories.*, common.rules.abilities.*, items.capacityUnits.*, items.magicItemTypes.*, items.rarities.*, items.attunement.*, items.editor.damageModes.*
+// i18n-dynamic: items.categories.*, common.rules.currencies.*, items.weaponCategories.*, items.combatTypes.*, common.rules.damageTypes.*, items.weaponProperties.*, items.masteries.*, items.armorCategories.*, items.dexterityModes.*, items.toolCategories.*, common.rules.abilities.*, items.capacityUnits.*, items.magicItemTypes.*, items.rarities.*, items.attunement.*, items.editor.damageModes.*
 const options = <V extends string>(values: readonly V[], prefix: string) =>
   values.map((value) => ({ value, label: t(`${prefix}.${value}` as never) }));
 
 const categoryOptions = computed(() => options(ITEM_CATEGORIES, "items.categories"));
-const currencyOptions = computed(() => options(CURRENCIES, "items.currencies"));
+const currencyOptions = computed(() => options(CURRENCIES, "common.rules.currencies"));
 const statusOptions = computed(() => [
   { value: "ACTIVE" as const, label: t("common.status.ACTIVE") },
   { value: "DRAFT" as const, label: t("common.status.DRAFT") },

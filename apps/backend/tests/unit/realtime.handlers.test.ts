@@ -1,6 +1,7 @@
 import type { HistoryChangedEvent } from "#core/history/events";
 import type { RealtimeBroker } from "#core/realtime/index";
 import { PublishAccountChangesHandler } from "#src/modules/auth/events/PublishAccountChangesHandler";
+import { PublishBackgroundChangesHandler } from "#src/modules/backgrounds/events/PublishBackgroundChangesHandler";
 import { PublishCampaignChangesHandler } from "#src/modules/campaigns/events/PublishCampaignChangesHandler";
 import type { ContentShareChangedEvent } from "#src/modules/content-shares/events/ContentShareChangedEvent";
 import { PublishShareChangesHandler } from "#src/modules/content-shares/events/PublishShareChangesHandler";
@@ -137,6 +138,27 @@ describe("realtime handlers", () => {
     expect(broker.invalidate).toHaveBeenCalledWith(
       { kind: "campaignMembers", campaignId: CAMPAIGN },
       { resource: "feats", campaignId: CAMPAIGN },
+    );
+  });
+
+  it("tell the campaign about changed backgrounds without naming them", async () => {
+    const broker = recordingBroker();
+    const handler = new PublishBackgroundChangesHandler(broker);
+    const assetOf = (action: string) => {
+      const event = historyEvent("asset", ["releasedToPlayers"], CAMPAIGN);
+      return { ...event, payload: { ...event.payload, action } };
+    };
+
+    await handler.handle(historyEvent("background", ["abilityRule"], CAMPAIGN));
+    await handler.handle(assetOf("background.update"));
+    // Other content's assets and global backgrounds send nothing.
+    await handler.handle(assetOf("feat.update"));
+    await handler.handle(historyEvent("background", ["abilityRule"], null));
+
+    expect(broker.invalidate).toHaveBeenCalledTimes(2);
+    expect(broker.invalidate).toHaveBeenCalledWith(
+      { kind: "campaignMembers", campaignId: CAMPAIGN },
+      { resource: "backgrounds", campaignId: CAMPAIGN },
     );
   });
 });

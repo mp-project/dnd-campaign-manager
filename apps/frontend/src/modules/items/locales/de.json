@@ -114,13 +114,6 @@
     "spellDc": "SG {dc}",
     "spellAttack": "Angriff {bonus}"
   },
-  "currencies": {
-    "CP": "KM",
-    "SP": "SM",
-    "EP": "EM",
-    "GP": "GM",
-    "PP": "PM"
-  },
   "attunement": {
     "NONE": "Nein",
     "OPTIONAL": "Möglich",

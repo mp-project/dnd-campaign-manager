@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 
+import { nextFreeCode } from "#core/content/freeCode";
 import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
@@ -523,16 +524,8 @@ export class SpellsService {
 
   private async freeCampaignCode(tx: AppDatabase, campaignId: string, base: string): Promise<string> {
     await this.repository.lockCampaignCode(tx, campaignId, base);
-    const taken = new Set(await this.repository.listCampaignCodesLike(tx, { campaignId, base }));
 
-    if (!taken.has(base)) return base;
-
-    for (let suffix = 2; ; suffix += 1) {
-      const ending = `-${suffix}`;
-      const code = `${base.slice(0, SPELL_CODE_MAX_LENGTH - ending.length).replace(/-+$/, "")}${ending}`;
-
-      if (!taken.has(code)) return code;
-    }
+    return nextFreeCode(base, await this.repository.listCampaignCodesLike(tx, { campaignId, base }), SPELL_CODE_MAX_LENGTH);
   }
 
   async createSpellList(

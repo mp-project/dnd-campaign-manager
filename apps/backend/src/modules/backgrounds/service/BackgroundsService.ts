@@ -39,7 +39,8 @@ import type {
   BackgroundDefinition,
   BackgroundFeatureGrant,
 } from "#src/modules/backgrounds/domain/dto/BackgroundDefinitionDto";
-import type { CreateBackgroundDto } from "#src/modules/backgrounds/domain/dto/CreateBackgroundDto";
+import type { CreateBackgroundDto, ForkBackgroundDto } from "#src/modules/backgrounds/domain/dto/CreateBackgroundDto";
+import { nextFreeCode } from "#core/content/freeCode";
 import type { UpdateBackgroundDto } from "#src/modules/backgrounds/domain/dto/UpdateBackgroundDto";
 import type {
   BackgroundRecord,
@@ -59,6 +60,9 @@ import { checkTypedValue, FEATURE_PROPERTIES, type FeaturesService } from "#src/
 import type { ItemsService } from "#src/modules/items/index";
 
 const ASSET_FIELD_NAMES: Record<string, string> = { title: "name" };
+
+/** Longest background code (`BackgroundBaseSchema.code`). */
+const BACKGROUND_CODE_MAX_LENGTH = 100;
 
 /** Fields of the asset that backgrounds show as their own. */
 const ASSET_FIELDS = [
@@ -295,6 +299,48 @@ export class BackgroundsService {
   /** Id of the acting user, after `assertCanWrite` checked the rights. */
   actorIdOf(context: RequestContext): string {
     return this.assets.assertAuthenticated(context);
+  }
+
+  /**
+   * A custom copy of a background in the campaign: the asset's fields and the whole definition; the
+   * code is the source's with the next free number unless given. Not released, a draft unless asked.
+   */
+  async forkBackground(
+    scope: ActionScope,
+    params: { actorId: string; campaignId: string; source: BackgroundWithAsset },
+    input: ForkBackgroundDto,
+  ): Promise<BackgroundRecord> {
+    const { background: source, asset } = params.source;
+    let code = input.code;
+
+    if (code === undefined) {
+      await this.repository.lockCampaignCode(scope.tx, params.campaignId, source.code);
+      code = nextFreeCode(
+        source.code,
+        await this.repository.listCampaignCodesLike(scope.tx, { campaignId: params.campaignId, base: source.code }),
+        BACKGROUND_CODE_MAX_LENGTH,
+      );
+    }
+
+    return this.createBackground(scope, { actorId: params.actorId, campaignId: params.campaignId }, {
+      name: input.name ?? asset.title,
+      code,
+      summary: asset.summary,
+      description: source.description,
+      customizationMode: source.customizationMode,
+      displayOrder: source.displayOrder,
+      status: input.status,
+      releasedToPlayers: false,
+      ...(asset.sourceReference ? { sourceReference: asset.sourceReference as CreateBackgroundDto["sourceReference"] } : {}),
+      rulesetPolicy: asset.rulesetPolicy,
+      sections: source.sections as CreateBackgroundDto["sections"],
+      abilityRule: source.abilityRule as CreateBackgroundDto["abilityRule"],
+      proficiencyGrants: source.proficiencyGrants as CreateBackgroundDto["proficiencyGrants"],
+      featGrants: source.featGrants as CreateBackgroundDto["featGrants"],
+      featureGrants: source.featureGrants as CreateBackgroundDto["featureGrants"],
+      equipmentOptions: source.equipmentOptions as CreateBackgroundDto["equipmentOptions"],
+      promptTables: source.promptTables as CreateBackgroundDto["promptTables"],
+    });
   }
 
   /** Asset and background in the transaction of the action; any failure undoes both. */
@@ -694,7 +740,7 @@ export class BackgroundsService {
       const code = findPgErrorCode(error);
 
       if (code === "23505") {
-        throw new ConflictError("Background code is already in use");
+        throw new ConflictError("Background code is already in use", { reason: "codeTaken" }, { cause: error });
       }
 
       if (code === "23503") {

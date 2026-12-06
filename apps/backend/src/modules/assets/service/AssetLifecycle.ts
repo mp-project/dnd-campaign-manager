@@ -230,6 +230,7 @@ export class AssetLifecycle {
     }
 
     await this.types.runDeleteGuards(current, scope.tx);
+    await this.types.runDeleteHooks(scope, current);
     await scope.softDelete(this.trackedAsset, params.assetId);
   }
 

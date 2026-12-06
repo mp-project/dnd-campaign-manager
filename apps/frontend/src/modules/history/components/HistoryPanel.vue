@@ -36,7 +36,7 @@ const { t } = useAppI18n();
 const format = useFormat();
 const toast = useToast();
 const queryClient = useQueryClient();
-const { isGameMaster, role } = useCan();
+const { isGameMaster, isAdministrator } = useCan();
 
 const history = useCampaignInfiniteQuery(
   () => props.campaignId,
@@ -47,10 +47,8 @@ const members = useCampaignQuery(() => props.campaignId, membersQuery);
 const entries = computed(() => entriesOf(history.data.value?.pages.flatMap((page) => page.data) ?? []));
 const latest = computed(() => latestVersions(entries.value));
 const names = computed(() => new Map((members.data.value?.data ?? []).map((member) => [member.userId, member.displayName])));
-/** Administrators have no role in a campaign they aren't a member of. */
-const administrator = computed(() => role.value === null);
 /** Restoring a version is the game master's (and administrators'). */
-const canRestore = computed(() => isGameMaster.value || administrator.value);
+const canRestore = computed(() => isGameMaster.value || isAdministrator.value);
 const hidden = computed(() => history.isError.value && isApiError(history.error.value) && history.error.value.status === 404);
 
 function actorOf(entry: HistoryEntry): string {
@@ -237,7 +235,7 @@ function changesOf(field: ChangedField) {
                 {{ t("history.view") }}
               </BaseButton>
               <BaseButton
-                v-if="undoable(entry, administrator)"
+                v-if="undoable(entry, isAdministrator)"
                 size="sm"
                 variant="ghost"
                 icon="ui-refresh"

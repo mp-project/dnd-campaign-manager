@@ -255,8 +255,10 @@ export function startEventWorker(params: {
           try {
             await bus.handleDurable(event, job.name);
             logEvent(LOG_EVENTS.job.completed, { ...content, durationMs: Date.now() - started });
-            appMetrics.events.duration.record(Date.now() - started, { handler: job.name });
+            appMetrics.events.duration.record(Date.now() - started, { handler: job.name, outcome: "completed" });
           } catch (error) {
+            // Failed runs too, so a handler that slows down until it times out shows in the duration.
+            appMetrics.events.duration.record(Date.now() - started, { handler: job.name, outcome: "failed" });
             logEvent(
               LOG_EVENTS.job.failed,
               { ...content, durationMs: Date.now() - started },

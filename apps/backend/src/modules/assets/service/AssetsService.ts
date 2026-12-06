@@ -39,6 +39,7 @@ import {
   type AssetArchiveGuard,
   type AssetDeactivateHook,
   type AssetDeleteGuard,
+  type AssetDeleteHook,
   type AssetVisibilityProvider,
   type ContentTypeDefinition,
   ContentTypeRegistry,
@@ -132,6 +133,10 @@ export class AssetsService {
 
   registerDeleteGuard(guard: AssetDeleteGuard): void {
     this.types.registerDeleteGuard(guard);
+  }
+
+  registerDeleteHook(hook: AssetDeleteHook): void {
+    this.types.registerDeleteHook(hook);
   }
 
   /**

@@ -31,19 +31,37 @@ export type FormulaIssue = { key: "formula" } | { key: "unknownVariable"; params
 
 type Token = { kind: "number"; value: number } | { kind: "name"; value: string } | { kind: "symbol"; value: string };
 
+/**
+ * The tokens of a formula. A decimal comma (`1,5`) counts only outside a function's parentheses:
+ * there the comma separates the arguments, so `max(1,2)` is two numbers, not 1.2.
+ */
 function tokens(text: string): Token[] | null {
   const result: Token[] = [];
-  const pattern = /\s*(?:(\d+(?:[.,]\d+)?)|([A-Za-z_][A-Za-z0-9_.]*)|([-+*/(),]))/y;
+  const pattern = /\s*(?:(\d+(?:\.\d+)?)|([A-Za-z_][A-Za-z0-9_.]*)|([-+*/(),]))/y;
+  // Open parentheses, innermost last: whether each belongs to a function call.
+  const calls: boolean[] = [];
   let at = 0;
   while (at < text.length) {
     if (/^\s*$/.test(text.slice(at))) break;
     pattern.lastIndex = at;
     const match = pattern.exec(text);
     if (!match) return null;
-    if (match[1] !== undefined) result.push({ kind: "number", value: Number(match[1].replace(",", ".")) });
-    else if (match[2] !== undefined) result.push({ kind: "name", value: match[2] });
-    else result.push({ kind: "symbol", value: match[3]! });
     at = pattern.lastIndex;
+    if (match[1] !== undefined) {
+      let number = match[1];
+      const decimal = !calls.at(-1) && !number.includes(".") ? /^,(\d+)/.exec(text.slice(at)) : null;
+      if (decimal) {
+        number = `${number}.${decimal[1]}`;
+        at += decimal[0].length;
+      }
+      result.push({ kind: "number", value: Number(number) });
+    } else if (match[2] !== undefined) result.push({ kind: "name", value: match[2] });
+    else {
+      const symbol = match[3]!;
+      if (symbol === "(") calls.push(result.at(-1)?.kind === "name");
+      if (symbol === ")") calls.pop();
+      result.push({ kind: "symbol", value: symbol });
+    }
   }
   return result;
 }
@@ -84,7 +102,11 @@ export function parseFormula(text: string): Formula | null {
       at += 1;
       const inner = unary();
       if (!inner) return null;
-      return inner.type === "CONST" ? { type: "CONST", value: -inner.value } : { type: "SUBTRACT", args: [{ type: "CONST", value: 0 }, inner] };
+      if (inner.type === "CONST") return { type: "CONST", value: -inner.value };
+      // Its own node, as it prints (`-x - y` is (0 - x) - y, not 0 - x - y).
+      const negated: Formula = { type: "SUBTRACT", args: [{ type: "CONST", value: 0 }, inner] };
+      grouped.add(negated);
+      return negated;
     }
     return atom();
   }

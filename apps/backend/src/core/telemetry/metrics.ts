@@ -59,7 +59,7 @@ export const appMetrics = {
       description: "Durable event handler runs",
       unit: "{run}",
     }),
-    /** Handler run time, by `handler`. */
+    /** Handler run time, by `handler` and `outcome` (completed, failed). */
     duration: meter.createHistogram("questaria.events.duration", {
       description: "Durable event handler run time",
       unit: "ms",

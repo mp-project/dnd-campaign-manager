@@ -76,7 +76,6 @@ export class ClassesRepository {
     await lockForKey(db, `classes.code:${code}`);
   }
 
-  /** Keeps the class row from changing until the transaction ends; other share locks still pass. */
   /** Codes of the campaign's classes that are `base` or `base-<n>`; for the next free code of a copy. */
   async listCampaignCodesLike(db: AppDatabase, input: { campaignId: string; base: string }): Promise<string[]> {
     const rows = await db
@@ -98,6 +97,7 @@ export class ClassesRepository {
     await lockForKey(db, `classes.campaignCode:${campaignId}:${base}`);
   }
 
+  /** Keeps the class row from changing until the transaction ends; other share locks still pass. */
   async lockShared(db: AppDatabase, classId: string): Promise<void> {
     await db.execute(sql`select 1 from ${classes} where ${classes.id} = ${classId} for share`);
   }

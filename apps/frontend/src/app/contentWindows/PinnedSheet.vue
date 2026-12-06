@@ -9,7 +9,7 @@ import CloseButton from "@/components/base/CloseButton.vue";
 import IconButton from "@/components/base/IconButton.vue";
 import type { IconName } from "@/components/base/iconNames";
 import { provideContentChain } from "@/core/content/contentChain";
-import { type ContentView, useContentOfAsset } from "@/core/content/contentPeek";
+import { contentGone, type ContentView, useContentOfAsset } from "@/core/content/contentPeek";
 import { type PinnedWindow, usePinnedContent } from "@/core/content/pinnedContent";
 import { useAppI18n } from "@/core/i18n";
 import { useOverlay } from "@/core/ui/overlayStack";
@@ -39,7 +39,7 @@ useOverlay({
 provideContentChain(() => props.window.assetId);
 const found = useContentOfAsset(() => props.campaignId, () => props.window.assetId, () => props.view);
 watch(
-  () => found.data.value === null || found.isError.value,
+  () => contentGone(found),
   (missing) => {
     if (missing) emit("missing");
   },

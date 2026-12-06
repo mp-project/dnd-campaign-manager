@@ -1,3 +1,4 @@
+import { isApiError } from "@/core/api/errors";
 import { useQuery } from "@tanstack/vue-query";
 import { type Component, computed, type MaybeRefOrGetter, shallowReactive, toValue } from "vue";
 
@@ -79,4 +80,14 @@ export function useContentOfAsset(
       };
     }),
   );
+}
+
+/**
+ * Whether content a window shows is gone for the viewer: deleted, or no longer readable (403/404).
+ * A network or server error isn't: the window keeps what it showed and the query tries again.
+ */
+export function contentGone(found: { data: { value: unknown }; error: { value: unknown } }): boolean {
+  if (found.data.value === null) return true;
+  const error = found.error.value;
+  return isApiError(error) && (error.status === 403 || error.status === 404);
 }

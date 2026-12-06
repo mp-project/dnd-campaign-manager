@@ -640,6 +640,20 @@ describe("history module", () => {
         expect(await fieldRows(item.id, "name")).toHaveLength(3);
       });
 
+      it("refuses undoing an undo, also for administrators", async () => {
+        const item = await createItem();
+
+        await updateItem(item.id, { set: { name: "Boss" } });
+        await post(GM, `/history/events/${(await latestEvent(item.id)).id}/revert`);
+
+        const undo = await latestEvent(item.id);
+
+        expect((await post(GM, `/history/events/${undo.id}/revert`)).statusCode).toBe(409);
+        expect((await post(ADMIN, `/history/events/${undo.id}/revert`)).statusCode).toBe(409);
+        expect((await post(ADMIN, `/history/actions/${undo.actionId}/revert`)).statusCode).toBe(409);
+        expect((await currentItem(item.id)).name).toBe("Goblin");
+      });
+
       it("rejects undoing a value someone changed later", async () => {
         const item = await createItem();
 
@@ -692,20 +706,6 @@ describe("history module", () => {
         expect((await post(GM, `/history/events/${event.id}/revert`)).statusCode).toBe(200);
         expect((await post(GM, `/history/events/${event.id}/revert`)).statusCode).toBe(409);
         expect((await currentItem(item.id)).hp).toBe(10);
-      });
-
-      it("can undo a revert", async () => {
-        const item = await createItem();
-
-        await updateItem(item.id, { set: { name: "Boss" } });
-        await post(GM, `/history/events/${(await latestEvent(item.id)).id}/revert`);
-
-        expect((await currentItem(item.id)).name).toBe("Goblin");
-
-        const response = await post(GM, `/history/events/${(await latestEvent(item.id)).id}/revert`);
-
-        expect(response.statusCode).toBe(200);
-        expect((await currentItem(item.id)).name).toBe("Boss");
       });
 
       it("cannot undo the first version", async () => {

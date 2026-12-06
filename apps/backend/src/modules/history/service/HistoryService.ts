@@ -548,6 +548,12 @@ export class HistoryService implements HistoryPort {
     fields: readonly ChangeFieldRow[],
     tx: AppDatabase,
   ): Promise<void> {
+    // An undo is final: what it undid is changed again directly, not by undoing the undo. Checked
+    // before the rights: whoever gets here reads the history, and the answer is the same for all.
+    if (!event.revertible || event.action === "history.revert") {
+      throw new ConflictError("This action cannot be undone");
+    }
+
     const names = fields.map((item) => item.field);
     const allowed =
       (await this.passesAsAdmin(context, entity, row, tx)) ||
@@ -561,10 +567,6 @@ export class HistoryService implements HistoryPort {
 
     if (!allowed) {
       throw new ForbiddenError("Insufficient permissions");
-    }
-
-    if (!event.revertible) {
-      throw new ConflictError("This action cannot be undone");
     }
 
     const blocked = fields

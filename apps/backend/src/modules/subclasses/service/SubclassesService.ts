@@ -1,3 +1,5 @@
+import { nextFreeCode } from "#core/content/freeCode";
+import { SUBCLASS_CODE_MAX_LENGTH } from "#src/modules/subclasses/domain/entities/SubclassesTable";
 import type { SQL } from "drizzle-orm";
 
 import type { PublicService } from "#core/app/publicService";
@@ -439,12 +441,17 @@ export class SubclassesService {
       await this.listReadableForClass(params.access, params.sourceClassId, "CATALOG", scope.tx)
     ).filter(({ asset }) => asset.status !== "ARCHIVED");
     const copied: { fromAssetId: string; toAssetId: string }[] = [];
+    // A custom subclass of a global class may share its code with a global one; in the copy both
+    // belong to one class, where codes are unique, so a repeated code gets the next free one.
+    const codes = new Set<string>();
 
     for (const { subclass, asset } of sources) {
+      const code = nextFreeCode(subclass.code, codes, SUBCLASS_CODE_MAX_LENGTH);
+      codes.add(code);
       const created = await this.createSubclass(scope, { actorId: params.actorId, campaignId: params.campaignId }, {
         name: asset.title,
         classId: params.copyClassId,
-        code: subclass.code,
+        code,
         summary: asset.summary,
         description: subclass.description,
         displayOrder: subclass.displayOrder,
@@ -490,7 +497,7 @@ export class SubclassesService {
         : undefined;
     const rulesetIds = input.rulesetIds ?? classRulesets;
     const code =
-      input.code ?? slugify(input.name, { fallback: "subclass" }).slice(0, 100).replace(/-+$/, "");
+      input.code ?? slugify(input.name, { fallback: "subclass" }).slice(0, SUBCLASS_CODE_MAX_LENGTH).replace(/-+$/, "");
     const { asset } = await this.assets.createBase(
       scope,
       { actorId: params.actorId, campaignId: params.campaignId },

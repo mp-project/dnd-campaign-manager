@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { closeAllContentPeeks, closeContentPeek, contentPeeks, openContentPeek } from "@/core/content/contentPeek";
+import { ApiError } from "@/core/api/errors";
+import { closeAllContentPeeks, closeContentPeek, contentGone, contentPeeks, openContentPeek } from "@/core/content/contentPeek";
 
 const peek = (assetId: string) => ({ campaignId: "c", assetId, assetType: "FEATURE" });
 
@@ -32,5 +33,19 @@ describe("content peeks", () => {
     openContentPeek(peek("b"));
     closeAllContentPeeks();
     expect(contentPeeks).toHaveLength(0);
+  });
+});
+
+describe("content gone", () => {
+  const state = (data: unknown, error: unknown = null) => ({ data: { value: data }, error: { value: error } });
+  const failure = (status: number) => new ApiError({ status, code: "NOT_FOUND", message: "x" });
+
+  it("counts deleted and unreadable content as gone, not network or server errors", () => {
+    expect(contentGone(state(null))).toBe(true);
+    expect(contentGone(state({ id: "a" }, failure(404)))).toBe(true);
+    expect(contentGone(state(undefined, failure(403)))).toBe(true);
+    expect(contentGone(state({ id: "a" }, failure(503)))).toBe(false);
+    expect(contentGone(state({ id: "a" }, new TypeError("Failed to fetch")))).toBe(false);
+    expect(contentGone(state(undefined))).toBe(false);
   });
 });

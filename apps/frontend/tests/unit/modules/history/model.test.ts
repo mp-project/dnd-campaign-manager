@@ -125,14 +125,18 @@ describe("undoable", () => {
 
   it("offers the content's own actions and undoing on its own row", () => {
     expect(undoable(entry("class.update", [{ entityType: "asset", fields: 1 }, { entityType: "class", fields: 1 }]), false)).toBe(true);
-    expect(undoable(entry("history.revert", [{ entityType: "class", fields: 1 }]), false)).toBe(true);
     expect(undoable(entry("history.restore", [{ entityType: "class", fields: 1 }]), false)).toBe(true);
   });
 
-  it("leaves undoing an undo of the asset row to administrators", () => {
-    const undo = entry("history.revert", [{ entityType: "asset", fields: 1 }, { entityType: "class", fields: 1 }]);
-    expect(undoable(undo, false)).toBe(false);
-    expect(undoable(undo, true)).toBe(true);
+  it("never offers undoing an undo", () => {
+    expect(undoable(entry("history.revert", [{ entityType: "class", fields: 1 }]), false)).toBe(false);
+    expect(undoable(entry("history.revert", [{ entityType: "asset", fields: 1 }]), true)).toBe(false);
+  });
+
+  it("leaves a restore or a metadata change of the asset row to administrators", () => {
+    const restore = entry("history.restore", [{ entityType: "asset", fields: 1 }]);
+    expect(undoable(restore, false)).toBe(false);
+    expect(undoable(restore, true)).toBe(true);
     expect(undoable(entry("asset.update", [{ entityType: "asset", fields: 1 }]), false)).toBe(false);
   });
 });

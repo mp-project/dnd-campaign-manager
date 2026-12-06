@@ -12,7 +12,7 @@ import { computed, ref, watch } from "vue";
 import CloseButton from "@/components/base/CloseButton.vue";
 import IconButton from "@/components/base/IconButton.vue";
 import { provideContentChain } from "@/core/content/contentChain";
-import { type ContentView, useContentOfAsset } from "@/core/content/contentPeek";
+import { contentGone, type ContentView, useContentOfAsset } from "@/core/content/contentPeek";
 import { DOCK_WIDTH, type PinnedRect, type PinnedWindow, usePinnedContent } from "@/core/content/pinnedContent";
 import { useAppI18n } from "@/core/i18n";
 import type { IconName } from "@/components/base/iconNames";
@@ -35,7 +35,7 @@ const box = ref<HTMLElement>();
 provideContentChain(() => props.window.assetId);
 const found = useContentOfAsset(() => props.campaignId, () => props.window.assetId, () => props.view);
 watch(
-  () => found.data.value === null || found.isError.value,
+  () => contentGone(found),
   (missing) => {
     if (missing) emit("missing");
   },

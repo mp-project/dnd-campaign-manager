@@ -93,6 +93,10 @@ async function registerMediaModule(
   );
   const quota = new MediaQuotaService(container.db, repository, container.ports.entitlements);
   quota.registerUsage();
+  assetsService.registerDeleteHook({
+    name: "media",
+    onDelete: (scope, asset) => service.detachAllOfAsset(scope, asset.id),
+  });
   const uploadService = new MediaUploadService(
     container.db,
     container.transactionManager,

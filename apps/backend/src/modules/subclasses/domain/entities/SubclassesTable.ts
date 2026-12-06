@@ -19,6 +19,7 @@ import { classes } from "../../../classes/domain/entities/ClassesTable.js";
 
 /** Upper bound in characters; the DTOs use the same value. */
 export const SUBCLASS_DESCRIPTION_MAX_LENGTH = 50_000;
+export const SUBCLASS_CODE_MAX_LENGTH = 100;
 
 /**
  * Parts of the definition, each stored as one jsonb value and validated by the DTOs. They refer to

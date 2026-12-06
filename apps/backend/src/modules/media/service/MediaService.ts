@@ -458,6 +458,16 @@ export class MediaService {
     );
   }
 
+  /**
+   * Ends every picture assignment of an asset deleted for good (delete hook of the assets kernel);
+   * the files stay, like on `detach`.
+   */
+  async detachAllOfAsset(scope: ActionScope, assetId: string): Promise<void> {
+    for (const { assignment } of await this.repository.listAssignmentsOfAsset(scope.tx, assetId)) {
+      await scope.softDelete(this.trackedAssignment, assignment.id);
+    }
+  }
+
   /** Removes the assignment only; the file stays. Also works on archived assets. */
   async detach(scope: ActionScope, params: AssignmentPath): Promise<void> {
     const assignment = await this.repository.findAssignmentById(scope.tx, params.assignmentId);

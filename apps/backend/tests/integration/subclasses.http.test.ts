@@ -2,9 +2,11 @@ import { eq } from "drizzle-orm";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import {
+  assetMedia,
   assets,
   campaignMemberships,
   campaigns,
+  mediaFiles,
   rulesets,
   subclasses,
   users,
@@ -587,6 +589,41 @@ describe("subclasses", () => {
       expect((await inject(GM, "DELETE", `/api/v1/campaigns/${ID.campaign}/assets/${base.assetId}/links/${created.id}`)).statusCode).toBe(204);
       expect((await purge(archivedZealot)).statusCode).toBe(204);
     });
+
+    it("ends the picture assignments of a deleted subclass, the file stays", async () => {
+      const base = await createClass();
+      const berserker = await createOk({ classId: base.id });
+      const [file] = await db
+        .insert(mediaFiles)
+        .values({
+          campaignId: ID.campaign,
+          scope: "CAMPAIGN",
+          storageKey: `media/${ID.campaign}/cover.pdf`,
+          originalName: "cover.pdf",
+          mimeType: "application/pdf",
+          sizeBytes: 4,
+          sha256: "a".repeat(64),
+          status: "READY",
+          uploadedBy: ID.gm,
+        })
+        .returning();
+      const attached = await inject(GM, "POST", `/api/v1/campaigns/${ID.campaign}/assets/${berserker.assetId}/media`, {
+        mediaId: file!.id,
+        role: "GALLERY",
+      });
+
+      expect(attached.statusCode).toBe(201);
+
+      const current = await expectStatus<Body>(await inject(GM, "GET", itemUrl(berserker)), 200);
+
+      expect((await inject(GM, "POST", `${itemUrl(current)}/purge`, { expectedAssetVersion: current.assetVersion })).statusCode).toBe(204);
+
+      const assignments = await db.select().from(assetMedia).where(eq(assetMedia.assetId, berserker.assetId));
+
+      expect(assignments).toHaveLength(1);
+      expect(assignments[0]?.deletedAt).not.toBeNull();
+      expect((await db.select().from(mediaFiles).where(eq(mediaFiles.id, file!.id)))[0]?.deletedAt).toBeNull();
+    });
   });
 
   describe("copying a class", () => {
@@ -647,6 +684,17 @@ describe("subclasses", () => {
 
       expect(again).toMatchObject({ name: "Barbarian (house)", code: "barbarian-2" });
       expect((await inject(GM, "POST", forkUrl(global.id), { code: "barbarian" })).statusCode).toBe(409);
+    });
+
+    it("gives a custom subclass sharing a global one's code the next free code in the copy", async () => {
+      const global = await createSystemClass({ name: "Fighter", code: "fighter" });
+      await createOk({ classId: global.id, name: "Champion", code: "champion" }, ADMIN, systemUrl);
+      await createOk({ classId: global.id, name: "Champion (house)", code: "champion" });
+
+      const copy = await expectStatus<ClassBody>(await inject(GM, "POST", forkUrl(global.id), {}), 201);
+      const copied = (await inject(GM, "GET", classSubclassesUrl(copy.id))).json().data as (Body & Record<string, unknown>)[];
+
+      expect(copied.map((item) => item.code).sort()).toEqual(["champion", "champion-2"]);
     });
   });
 

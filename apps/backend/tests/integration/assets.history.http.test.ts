@@ -376,15 +376,15 @@ describe("assets history", () => {
         });
       });
 
-      it("lets an administrator undo a reset like any other entry", async () => {
+      it("refuses undoing a reset, administrators included: an undo is final", async () => {
         await archive(draft, 1);
         await revert(await latestEventId(draft));
 
-        expect((await revert(await latestEventId(draft))).statusCode).toBe(200);
+        expect((await revert(await latestEventId(draft))).statusCode).toBe(409);
 
         const [row] = await db.select().from(assets).where(eq(assets.id, draft));
 
-        expect(row).toMatchObject({ status: "ARCHIVED", version: 4 });
+        expect(row).toMatchObject({ status: "DRAFT", version: 3 });
       });
     });
 

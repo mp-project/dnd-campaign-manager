@@ -147,12 +147,13 @@ export function rowPart(entityType: string): "asset" | "assetLink" | "assetMedia
 }
 
 /**
- * Whether the campaign may undo an entry (administrators may undo more): nothing was only created,
- * it isn't undone yet, and on the content's asset row only the content's own actions, archiving and
- * restoring are undone by the campaign (undoing an undo or a restore there is the administrators').
+ * Whether an entry may be undone: something was changed (not only created), it isn't undone yet and
+ * it is no undo itself (an undo is final, for everybody). On the content's asset row the campaign
+ * undoes only the content's own actions, archiving and restoring; a restore or `asset.update` there
+ * is the administrators'.
  */
 export function undoable(entry: HistoryEntry, administrator: boolean): boolean {
-  if (entry.creation || entry.undone) return false;
+  if (entry.creation || entry.undone || entry.action === "history.revert") return false;
   if (administrator) return true;
   const touchesAsset = entry.rows.some((row) => row.entityType === "asset" && !row.created && row.fields.length > 0);
   return !touchesAsset || !(entry.action.startsWith("history.") || entry.action === "asset.update");

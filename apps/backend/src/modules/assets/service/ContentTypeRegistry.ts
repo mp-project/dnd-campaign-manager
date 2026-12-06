@@ -2,6 +2,7 @@ import { type SQL, sql } from "drizzle-orm";
 import type { ZodType } from "zod";
 import type { ContentViewer } from "#core/content/viewer";
 import type { AppDatabase } from "#core/db/pool";
+import type { ActionScope } from "#core/history/types";
 import type { AssetRow, AssetsRepository } from "#src/modules/assets/domain/repository/AssetsRepository";
 import { CAMPAIGN_REVERTIBLE_ASSET_ACTIONS } from "#src/modules/assets/history/TrackedAsset";
 
@@ -41,6 +42,15 @@ export type AssetArchiveGuard = {
 export type AssetDeleteGuard = {
   name: string;
   assertCanDelete(asset: AssetRow, db: AppDatabase): Promise<void>;
+};
+
+/**
+ * Ends what belongs to an asset that is deleted for good (`deleteBase`), for example its picture
+ * assignments, in the same action after the delete guards let it go; tracked rows through `scope`.
+ */
+export type AssetDeleteHook = {
+  name: string;
+  onDelete(scope: ActionScope, asset: AssetRow): Promise<void>;
 };
 
 /**
@@ -219,6 +229,7 @@ export class ContentTypeRegistry {
   private readonly visibilityProviders: AssetVisibilityProvider[] = [];
   private readonly archiveGuards: AssetArchiveGuard[] = [];
   private readonly deleteGuards: AssetDeleteGuard[] = [];
+  private readonly deleteHooks: AssetDeleteHook[] = [];
   private readonly deactivateHooks: AssetDeactivateHook[] = [];
   private readonly releasableTypes = new Set<AssetType>();
   /** Released types whose release follows other content (`releasedWith`). */
@@ -287,6 +298,14 @@ export class ContentTypeRegistry {
     this.deleteGuards.push(guard);
   }
 
+  registerDeleteHook(hook: AssetDeleteHook): void {
+    if (this.deleteHooks.some((existing) => existing.name === hook.name)) {
+      throw new Error(`Asset delete hook '${hook.name}' is already registered`);
+    }
+
+    this.deleteHooks.push(hook);
+  }
+
   registerDeactivateHook(hook: AssetDeactivateHook): void {
     if (this.deactivateHooks.some((existing) => existing.name === hook.name)) {
       throw new Error(`Asset deactivate hook '${hook.name}' is already registered`);
@@ -304,6 +323,12 @@ export class ContentTypeRegistry {
   async runDeleteGuards(asset: AssetRow, db: AppDatabase): Promise<void> {
     for (const guard of this.deleteGuards) {
       await guard.assertCanDelete(asset, db);
+    }
+  }
+
+  async runDeleteHooks(scope: ActionScope, asset: AssetRow): Promise<void> {
+    for (const hook of this.deleteHooks) {
+      await hook.onDelete(scope, asset);
     }
   }
 

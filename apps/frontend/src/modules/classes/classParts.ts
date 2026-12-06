@@ -1,6 +1,6 @@
 import { ABILITIES, ARMOR_TRAININGS, CURRENCIES, DIE_FACES, SKILLS, WEAPON_TRAININGS } from "@/core/rules/vocabulary";
 import { freeKey, numberOf } from "@/core/ui/formRows";
-import { classBindingOf, grantOf, grantRowOf, type GrantRow } from "@/modules/features/grants";
+import { checkGrant, classBindingOf, grantOf, grantRowOf, type GrantRow } from "@/modules/features/grants";
 
 import type { FullClass } from "./api";
 
@@ -127,7 +127,7 @@ type SpellLevelRow = {
 };
 
 export type CastingForm = {
-  castingType: "NONE" | "FULL" | "HALF" | "PACT";
+  castingType: "NONE" | "FULL" | "HALF" | "THIRD" | "PACT";
   ability: Ability | "";
   unlockLevel: string;
   preparationMode: (typeof PREPARATION_MODES)[number];
@@ -143,6 +143,16 @@ export type CastingForm = {
   /** Highest spell slot grade of the table (0: none). */
   slotGrades: number;
   levels: Record<number, SpellLevelRow>;
+};
+
+/** What the sections shared by the class and subclass editors read: the table, features, choices, spellcasting. */
+export type SectionForm = {
+  /** The class's highest level (a subclass's form carries its class's). */
+  maximumLevel: string;
+  tracks: TrackRow[];
+  grants: ClassGrantRow[];
+  choices: ChoiceRow[];
+  casting: CastingForm;
 };
 
 export type DefinitionForm = {
@@ -220,7 +230,14 @@ function blankCasting(): CastingForm {
   };
 }
 
-function castingOf(spellcasting: Definition["spellcasting"]): CastingForm {
+/** Stored spellcasting of a class or subclass. */
+type StoredCasting = Omit<NonNullable<Definition["spellcasting"]>, "castingType" | "spellcastingAbility" | "preparationMode"> & {
+  castingType: CastingForm["castingType"];
+  spellcastingAbility: Ability | null;
+  preparationMode: CastingForm["preparationMode"] | "NONE";
+};
+
+export function castingOf(spellcasting: StoredCasting | null): CastingForm {
   if (!spellcasting || spellcasting.castingType === "NONE") return blankCasting();
   const levels: Record<number, SpellLevelRow> = {};
   for (const entry of spellcasting.levels) {
@@ -266,7 +283,7 @@ function entriesOf(entries: FullClass["startingEquipment"][number]["entries"]): 
   }));
 }
 
-function grantRowsOf(levels: Definition["levels"]): ClassGrantRow[] {
+export function grantRowsOf(levels: Definition["levels"]): ClassGrantRow[] {
   return levels.flatMap((level) =>
     byOrder(level.featureGrants).map((grant: StoredGrant) => ({
       ...grantRowOf({ ...grant, operation: grant.grantOperation, bindings: grant.bindings }),
@@ -277,7 +294,7 @@ function grantRowsOf(levels: Definition["levels"]): ClassGrantRow[] {
   );
 }
 
-function choiceRowOf(choice: StoredChoice): ChoiceRow {
+export function choiceRowOf(choice: StoredChoice): ChoiceRow {
   return {
     key: choice.key,
     choiceType: choice.choiceType as ChoiceType,
@@ -289,6 +306,16 @@ function choiceRowOf(choice: StoredChoice): ChoiceRow {
     filterTypes: [...(choice.optionFilter?.assetTypes ?? [])],
     options: choice.options.map((option) => ({ code: option.code, label: option.label, linkedAssetId: option.linkedAssetId })),
   };
+}
+
+export function trackRowsOf(tracks: Definition["progressionTracks"]): TrackRow[] {
+  return byOrder(tracks).map((track) => ({
+    key: track.key,
+    label: track.label,
+    valueType: track.valueType,
+    unit: track.unit ?? "",
+    values: Object.fromEntries(track.values.map((entry) => [entry.level, trackText(track.valueType, entry.value)])),
+  }));
 }
 
 /** The definition parts of a stored class as the form's rows. */
@@ -313,13 +340,7 @@ export function definitionFormOf(item: FullClass): DefinitionForm {
       currencyCode: option.currencyCode ?? "",
       entries: entriesOf(option.entries),
     })),
-    tracks: byOrder(item.progressionTracks).map((track) => ({
-      key: track.key,
-      label: track.label,
-      valueType: track.valueType,
-      unit: track.unit ?? "",
-      values: Object.fromEntries(track.values.map((entry) => [entry.level, trackText(track.valueType, entry.value)])),
-    })),
+    tracks: trackRowsOf(item.progressionTracks),
     grants: grantRowsOf(item.levels),
     choices: byOrder(item.choices.filter((choice) => choice.choiceType !== "SUBCLASS")).map(choiceRowOf),
     subclassChoice: { key: subclass?.key ?? "subclass", replacementPolicy: subclass?.replacementPolicy ?? "NONE" },
@@ -415,7 +436,7 @@ function trackValueOf(valueType: TrackRow["valueType"], typed: string): unknown 
 /** The levels of a level-bound value up to the maximum level. */
 const upTo = (maximum: number) => Array.from({ length: maximum }, (_, index) => index + 1);
 
-function spellcastingOf(casting: CastingForm, maximum: number) {
+export function spellcastingOf(casting: CastingForm, maximum: number) {
   if (casting.castingType === "NONE") return null;
   const pact = casting.castingType === "PACT";
   const unlock = numberOf(casting.unlockLevel) ?? 1;
@@ -472,13 +493,13 @@ function entriesFor(entries: readonly EntryRow[]) {
 }
 
 /** The definition parts as the API takes them; `maximum` is the class's maximum level. */
-export function definitionOf(form: DefinitionForm, maximum: number, subclassLevel: number): Definition & { primaryAbilities: FullClass["primaryAbilities"] } {
-  const levels = upTo(maximum).map((level) => ({
+/** The grants of each of the levels (a class: every level, a subclass: those with grants). */
+export function levelsOf(grants: readonly ClassGrantRow[], levels: readonly number[]) {
+  return levels.map((level) => ({
     level,
-    featureGrants: form.grants
-      .map((row, index) => ({ row, index }))
-      .filter(({ row }) => numberOf(row.level) === level)
-      .map(({ row }, displayOrder) => ({
+    featureGrants: grants
+      .filter((row) => numberOf(row.level) === level)
+      .map((row, displayOrder) => ({
         key: row.key,
         featureAssetId: row.featureAssetId ?? "",
         grantOperation: row.operation,
@@ -489,7 +510,50 @@ export function definitionOf(form: DefinitionForm, maximum: number, subclassLeve
         bindings: row.bindings.map(classBindingOf),
       })),
   }));
-  const grantLevel = new Map(form.grants.map((row) => [row.key, numberOf(row.level)]));
+}
+
+/** The choices; one tied to a grant takes the grant's level. Orders start at `firstOrder`. */
+export function choicesOf(rows: readonly ChoiceRow[], grants: readonly ClassGrantRow[], firstOrder = 0) {
+  const grantLevel = new Map(grants.map((row) => [row.key, numberOf(row.level)]));
+  return rows.map((row, index) => {
+    const allowed = CHOICE_ASSET_TYPES[row.choiceType] as readonly string[];
+    const filter = row.filterTypes.filter((type) => allowed.includes(type));
+    return {
+      key: row.key,
+      level: row.grantKey ? (grantLevel.get(row.grantKey) ?? null) : numberOf(row.level),
+      grantKey: row.grantKey || null,
+      choiceType: row.choiceType,
+      minimumSelections: numberOf(row.minimum) ?? 0,
+      maximumSelections: numberOf(row.maximum) ?? 1,
+      replacementPolicy: row.replacementPolicy,
+      optionFilter: filter.length ? { assetTypes: filter as never } : null,
+      displayOrder: index + firstOrder,
+      options: row.options.map((option) => ({
+        code: option.code,
+        label: option.label.trim(),
+        linkedAssetId: allowed.length ? option.linkedAssetId : null,
+      })),
+    };
+  });
+}
+
+/** The columns with their values up to the maximum level. */
+export function tracksOf(rows: readonly TrackRow[], maximum: number) {
+  return rows.map((row, displayOrder) => ({
+    key: row.key,
+    label: row.label.trim(),
+    valueType: row.valueType,
+    unit: row.valueType === "DISTANCE" || row.valueType === "DIE" ? null : row.unit.trim() || null,
+    displayOrder,
+    values: upTo(maximum).flatMap((level) => {
+      const value = trackValueOf(row.valueType, row.values[level] ?? "");
+      return value === null ? [] : [{ level, value }];
+    }),
+  }));
+}
+
+export function definitionOf(form: DefinitionForm, maximum: number, subclassLevel: number): Definition & { primaryAbilities: FullClass["primaryAbilities"] } {
+  const levels = levelsOf(form.grants, upTo(maximum));
   const choices: Definition["choices"] = [
     {
       key: form.subclassChoice.key,
@@ -503,26 +567,7 @@ export function definitionOf(form: DefinitionForm, maximum: number, subclassLeve
       displayOrder: 0,
       options: [],
     },
-    ...form.choices.map((row, index) => {
-      const allowed = CHOICE_ASSET_TYPES[row.choiceType] as readonly string[];
-      const filter = row.filterTypes.filter((type) => allowed.includes(type));
-      return {
-        key: row.key,
-        level: row.grantKey ? (grantLevel.get(row.grantKey) ?? null) : numberOf(row.level),
-        grantKey: row.grantKey || null,
-        choiceType: row.choiceType,
-        minimumSelections: numberOf(row.minimum) ?? 0,
-        maximumSelections: numberOf(row.maximum) ?? 1,
-        replacementPolicy: row.replacementPolicy,
-        optionFilter: filter.length ? { assetTypes: filter as never } : null,
-        displayOrder: index + 1,
-        options: row.options.map((option) => ({
-          code: option.code,
-          label: option.label.trim(),
-          linkedAssetId: allowed.length ? option.linkedAssetId : null,
-        })),
-      };
-    }),
+    ...choicesOf(form.choices, form.grants, 1),
   ];
   return {
     primaryAbilities: { combinationMode: form.primaryMode, abilities: ABILITIES.filter((ability) => form.primaryAbilities.includes(ability)) },
@@ -547,17 +592,7 @@ export function definitionOf(form: DefinitionForm, maximum: number, subclassLeve
         entries: row.optionType === "CURRENCY" ? [] : entriesFor(row.entries),
       };
     }),
-    progressionTracks: form.tracks.map((row, displayOrder) => ({
-      key: row.key,
-      label: row.label.trim(),
-      valueType: row.valueType,
-      unit: row.valueType === "DISTANCE" || row.valueType === "DIE" ? null : row.unit.trim() || null,
-      displayOrder,
-      values: upTo(maximum).flatMap((level) => {
-        const value = trackValueOf(row.valueType, row.values[level] ?? "");
-        return value === null ? [] : [{ level, value }];
-      }),
-    })),
+    progressionTracks: tracksOf(form.tracks, maximum),
     levels,
     choices,
     spellcasting: spellcastingOf(form.casting, maximum),
@@ -650,12 +685,12 @@ export function checkTracks(rows: readonly TrackRow[], maximum: number, add: Add
   });
 }
 
-export function checkChoices(rows: readonly ChoiceRow[], grants: readonly ClassGrantRow[], maximum: number, add: Add): void {
+export function checkChoices(rows: readonly ChoiceRow[], grants: readonly ClassGrantRow[], maximum: number, add: Add, minimumLevel = 1): void {
   const grantKeys = new Set(grants.map((grant) => grant.key));
   rows.forEach((row, index) => {
     const at = `choices.${index}`;
     if (row.grantKey && !grantKeys.has(row.grantKey)) add(`${at}.grantKey`, { key: "unknownGrant" });
-    if (!row.grantKey) add(`${at}.level`, whole(row.level, 1, maximum, false));
+    if (!row.grantKey) add(`${at}.level`, whole(row.level, minimumLevel, maximum, false));
     add(`${at}.minimum`, whole(row.minimum, 0, 50));
     add(`${at}.maximum`, whole(row.maximum, 1, 50));
     const minimum = numberOf(row.minimum);
@@ -668,10 +703,10 @@ export function checkChoices(rows: readonly ChoiceRow[], grants: readonly ClassG
   });
 }
 
-export function checkCasting(casting: CastingForm, maximum: number, add: Add): void {
+export function checkCasting(casting: CastingForm, maximum: number, add: Add, minimumLevel = 1): void {
   if (casting.castingType === "NONE") return;
   if (!casting.ability) add("casting.ability", { key: "required" });
-  add("casting.unlockLevel", whole(casting.unlockLevel, 1, maximum));
+  add("casting.unlockLevel", whole(casting.unlockLevel, minimumLevel, maximum));
   if (casting.castingType !== "PACT") {
     add("casting.numerator", whole(casting.numerator, 1, 10));
     add("casting.denominator", whole(casting.denominator, 1, 10));
@@ -696,6 +731,20 @@ export function checkCasting(casting: CastingForm, maximum: number, add: Add): v
       row.slots.slice(0, casting.slotGrades).forEach((slot, grade) => add(`${at}.slots.${grade}`, whole(slot, 0, 20, false)));
     }
   }
+}
+
+/** Grant rows: unique keys, a level in range, a known condition choice, the grant's own rules. */
+export function checkGrantRows(rows: readonly ClassGrantRow[], choices: readonly ChoiceRow[], levels: { minimum: number; maximum: number }, add: Add): void {
+  const choiceKeys = new Set(choices.map((choice) => choice.key));
+  const keys = new Set<string>();
+  rows.forEach((row, index) => {
+    const at = (field: string) => `grants.${index}.${field}`;
+    if (keys.has(row.key)) add(`grants.${index}`, { key: "duplicate" });
+    keys.add(row.key);
+    add(at("level"), whole(row.level, levels.minimum, levels.maximum));
+    if (row.choiceKey && !choiceKeys.has(row.choiceKey)) add(at("choiceKey"), { key: "unknownChoice" });
+    checkGrant(row, at, add);
+  });
 }
 
 export function checkMulticlass(rows: DefinitionForm["requirements"], add: Add): void {

@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="F extends SectionForm">
 /**
  * The features a class grants, each at a level: granted, upgrading or replacing another one, maybe
  * only when a choice of the class picks it, with parameters fixed, from the character (class level
@@ -14,14 +14,16 @@ import { useAppI18n } from "@/core/i18n";
 import { blankGrant } from "@/modules/features/grants";
 import FeatureGrantRow from "@/modules/features/components/FeatureGrantRow.vue";
 
-import type { ClassErrors, ClassForm } from "../classEditing";
 import { useChoiceLabel } from "../choiceLabel";
+import type { SectionForm } from "../classParts";
 
-const form = defineModel<ClassForm>("form", { required: true });
+const form = defineModel<F>("form", { required: true });
 const props = defineProps<{
   campaignId: string;
-  errors: ClassErrors;
+  errors: Partial<Record<string, string>>;
   partErrors: Record<string, string>;
+  /** The first level the content has (a subclass: the level it is chosen at). */
+  firstLevel?: number;
 }>();
 
 const { t } = useAppI18n();
@@ -37,7 +39,7 @@ const tracks = computed(() => form.value.tracks.map((track, index) => ({ key: tr
 
 function addGrant(): void {
   const last = form.value.grants[form.value.grants.length - 1];
-  form.value.grants = [...form.value.grants, { ...blankGrant(form.value.grants), level: last?.level ?? "1", choiceKey: "", isRequired: true }];
+  form.value.grants = [...form.value.grants, { ...blankGrant(form.value.grants), level: last?.level ?? String(props.firstLevel ?? 1), choiceKey: "", isRequired: true }];
 }
 
 function removeGrant(index: number): void {

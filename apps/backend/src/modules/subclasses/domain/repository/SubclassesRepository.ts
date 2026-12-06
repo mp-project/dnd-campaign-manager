@@ -28,6 +28,8 @@ type SubclassListFilter = {
   limit: number;
   cursor?: string | undefined;
   classId?: string | undefined;
+  /** One subclass by its asset (a search hit, a mention). */
+  assetId?: string | undefined;
   search?: string | undefined;
   /** Which entries, as a condition on their asset (e.g. `ContentAccess.listWhere`). */
   where: SQL;
@@ -72,6 +74,7 @@ export class SubclassesRepository {
           isNull(subclasses.deletedAt),
           filter.where,
           filter.classId ? eq(subclasses.classId, filter.classId) : undefined,
+          filter.assetId ? eq(subclasses.assetId, filter.assetId) : undefined,
           filter.search
             ? or(
                 ilike(assets.title, `%${escapeLike(filter.search)}%`),

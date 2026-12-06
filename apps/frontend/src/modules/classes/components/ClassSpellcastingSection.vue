@@ -1,6 +1,6 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="F extends SectionForm">
 /**
- * The spellcasting of a class: none, full, half or pact magic; the ability, from which level, how
+ * The spellcasting of a class or subclass: none, full, half, third (subclasses) or pact magic; the ability, from which level, how
  * spells are prepared, the spell list, rituals and the share of the class level counted for spell
  * slots of several classes; then the spell table from the first level on, with the columns the
  * class uses (cantrips, known or prepared spells, slots up to a grade, or pact slots).
@@ -19,15 +19,18 @@ import { ABILITIES } from "@/core/rules/vocabulary";
 import { numberOf } from "@/core/ui/formRows";
 import ContentReferenceInput from "@/modules/search/components/ContentReferenceInput.vue";
 
-import type { ClassErrors, ClassForm } from "../classEditing";
-import { blankSpellLevelRow, type CastingForm, PREPARATION_MODES, RITUAL_MODES, ROUNDING_MODES, SLOT_GRADES } from "../classParts";
+import { blankSpellLevelRow, type CastingForm, PREPARATION_MODES, RITUAL_MODES, ROUNDING_MODES, SLOT_GRADES, type SectionForm } from "../classParts";
 import { CASTING_TYPES } from "../model";
 
-const form = defineModel<ClassForm>("form", { required: true });
+const form = defineModel<F>("form", { required: true });
 const props = defineProps<{
   campaignId: string;
-  errors: ClassErrors;
+  errors: Partial<Record<string, string>>;
   partErrors: Record<string, string>;
+  /** The first level the content has (a subclass: the level it is chosen at). */
+  firstLevel?: number;
+  /** The kinds offered besides none; a class: full, half, pact; a subclass third casters too. */
+  kinds?: readonly Exclude<CastingForm["castingType"], "NONE">[];
 }>();
 
 const { t } = useAppI18n();
@@ -36,7 +39,9 @@ const edition = useCampaignEdition();
 const error = (path: string) => props.partErrors[path] ?? "";
 const casting = computed(() => form.value.casting);
 // i18n-dynamic: classes.casting.*, classes.editor.preparationModes.*, classes.ritualModes.*, classes.editor.roundingModes.*
-const typeOptions = [...CASTING_TYPES.filter((type) => type !== "NONE"), "NONE" as const].map((value) => ({ value, label: t(`classes.casting.${value}`) }));
+const typeOptions = computed(() =>
+  [...(props.kinds ?? CASTING_TYPES.filter((type) => type !== "NONE")), "NONE" as const].map((value) => ({ value, label: t(`classes.casting.${value}`) })),
+);
 const abilityOptions = ABILITIES.map((value) => ({ value, label: rules.ability(value) }));
 const preparationOptions = PREPARATION_MODES.map((value) => ({ value, label: t(`classes.editor.preparationModes.${value}`) }));
 const ritualOptions = [{ value: "", label: t("classes.editor.noRituals") }, ...RITUAL_MODES.filter((mode) => mode !== "NONE").map((value) => ({ value, label: t(`classes.ritualModes.${value}`) }))];
@@ -61,7 +66,7 @@ function set(level: number, change: (entry: ReturnType<typeof blankSpellLevelRow
   casting.value.levels = { ...casting.value.levels, [level]: entry };
 }
 
-/** Another kind: full casters count fully, half casters half (rounded up from 2024), pact magic not at all. */
+/** Another kind: full casters count fully, half casters half (rounded up from 2024), third casters a third, pact magic not at all. */
 function changeType(type: CastingForm["castingType"]): void {
   const it = casting.value;
   if (type === it.castingType) return;
@@ -69,10 +74,12 @@ function changeType(type: CastingForm["castingType"]): void {
   it.castingType = type;
   if (type === "NONE") return;
   if (!it.ability) it.ability = "int";
+  if (before === "NONE") it.unlockLevel = String(props.firstLevel ?? 1);
   if (type === "FULL") Object.assign(it, { numerator: "1", denominator: "1", rounding: "DOWN" });
   if (type === "HALF") Object.assign(it, { numerator: "1", denominator: "2", rounding: Number(edition.value ?? 0) >= 2024 ? "UP" : "DOWN" });
+  if (type === "THIRD") Object.assign(it, { numerator: "1", denominator: "3", rounding: "DOWN" });
   if (type === "PACT") Object.assign(it, { numerator: "", denominator: "", rounding: "", slotGrades: 0 });
-  else if (before === "PACT" || before === "NONE") it.slotGrades = type === "HALF" ? 5 : 9;
+  else if (before === "PACT" || before === "NONE") it.slotGrades = type === "HALF" ? 5 : type === "THIRD" ? 4 : 9;
 }
 const cell = (level: number, field: string) => `casting.levels.${level}.${field}`;
 </script>

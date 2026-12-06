@@ -6,7 +6,6 @@ import { campaignKey } from "@/core/api/queryClient";
 import { useAppI18n } from "@/core/i18n";
 import { numberOf } from "@/core/ui/formRows";
 import { useVersionedForm } from "@/core/ui/versionedForm";
-import { checkGrant } from "@/modules/features/grants";
 
 import { type CreateClassBody, createClass, type FullClass, type HitDie, updateClass, type UpdateClassBody } from "./api";
 import {
@@ -14,6 +13,7 @@ import {
   checkCasting,
   checkChoices,
   checkEquipment,
+  checkGrantRows,
   checkMulticlass,
   checkProficiencies,
   checkTracks,
@@ -203,16 +203,7 @@ export function checkClass(form: ClassForm): Map<string, Issue> {
   checkEquipment(form.equipment, add);
   checkTracks(form.tracks, maximum, add);
 
-  const choiceKeys = new Set(form.choices.map((choice) => choice.key));
-  const keys = new Set<string>();
-  form.grants.forEach((row, index) => {
-    const at = (field: string) => `grants.${index}.${field}`;
-    if (keys.has(row.key)) add(`grants.${index}`, { key: "duplicate" });
-    keys.add(row.key);
-    add(at("level"), whole(row.level, 1, maximum));
-    if (row.choiceKey && !choiceKeys.has(row.choiceKey)) add(at("choiceKey"), { key: "unknownChoice" });
-    checkGrant(row, at, add);
-  });
+  checkGrantRows(form.grants, form.choices, { minimum: 1, maximum }, add);
   checkChoices(form.choices, form.grants, maximum, add);
   checkCasting(form.casting, maximum, add);
   checkMulticlass(form.requirements, add);

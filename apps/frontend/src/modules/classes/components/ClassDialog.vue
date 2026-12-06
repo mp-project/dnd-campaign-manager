@@ -22,6 +22,8 @@ const props = defineProps<{
   classId: string;
   /** Where the editor is, for those who may change it; without it no edit button. */
   editTo?: RouteLocationRaw;
+  /** Where a subclass is written (null: a new one), for those who may change subclasses; with it the body manages them. */
+  subclassEditTo?: (subclassId: string | null) => RouteLocationRaw;
 }>();
 
 const { t } = useAppI18n();
@@ -50,6 +52,7 @@ provideContentChain(() => item.value?.assetId);
     <ClassContent
       :campaign-id="campaignId"
       :class-id="classId"
+      :subclass-edit-to="subclassEditTo"
     />
     <template #footer>
       <span />

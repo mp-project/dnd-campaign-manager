@@ -4,19 +4,22 @@ import { campaignKey } from "@/core/api/queryClient";
 import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
 
-import { listClassCatalog } from "./api";
+import { listCatalogSubclasses, listClassCatalog } from "./api";
 
 const list = () => import("./views/ClassesView.vue");
 const detail = () => import("./views/ClassDetailView.vue");
 const byAsset = () => import("./views/ClassByAssetView.vue");
 const editor = () => import("./views/ClassEditorView.vue");
+const subclassEditor = () => import("./views/SubclassEditorView.vue");
 
 /**
  * Classes of the campaign's catalog with their subclasses. Game master and editors:
  * `/k/<campaign>/kompendium/klassen` (release, copy with subclasses, archive, own classes in the
  * editor drawer at `…/neu` and `…/:class/bearbeiten`); players:
  * `/k/<campaign>/spiel/kompendium/klassen` (what they may read). A class opens in the dialog at
- * `…/:class`; `…/inhalt/:asset` opens a search hit.
+ * `…/:class`; `…/inhalt/:asset` opens a search hit. Subclasses are managed in the class dialog and
+ * written in their own drawer (`…/:class/unterklassen/neu`, `…/:class/unterklassen/:subclass/bearbeiten`);
+ * a subclass opens as a short overview (`SUBCLASS` content view).
  */
 export const classesModule = defineFrontendModule({
   name: "classes",
@@ -30,6 +33,8 @@ export const classesModule = defineFrontendModule({
         children: [
           { path: "neu", name: "campaign-classes-new", component: editor },
           { path: ":class/bearbeiten", name: "campaign-classes-edit", component: editor },
+          { path: ":class/unterklassen/neu", name: "campaign-classes-subclass-new", component: subclassEditor },
+          { path: ":class/unterklassen/:subclass/bearbeiten", name: "campaign-classes-subclass-edit", component: subclassEditor },
           { path: ":class", name: "campaign-classes-class", component: detail },
         ],
       },
@@ -92,6 +97,21 @@ export const classesModule = defineFrontendModule({
         body: defineAsyncComponent(() => import("./components/ClassContent.vue")),
         idProp: "classId",
         width: "760px",
+      }),
+    },
+    {
+      // Subclasses belong to their class and have no page of their own: they open as a short overview.
+      id: "subclasses",
+      assetType: "SUBCLASS",
+      label: "classes.subclasses.kind",
+      icon: "nav-klassen",
+      routes: {},
+      view: defineContentView({
+        resource: "classes",
+        find: async (campaignId, assetId) => (await listCatalogSubclasses(campaignId, { assetId, limit: 1 })).data[0],
+        body: defineAsyncComponent(() => import("./components/SubclassContent.vue")),
+        idProp: "subclassId",
+        width: "640px",
       }),
     },
   ],

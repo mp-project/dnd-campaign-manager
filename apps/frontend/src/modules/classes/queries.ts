@@ -3,7 +3,17 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/vue-query";
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { campaignKey } from "@/core/api/queryClient";
 
-import { type ClassCatalogFilter, getCampaignClass, getCatalogClass, listCampaignClasses, listClassCatalog, listClassSubclasses } from "./api";
+import {
+  type ClassCatalogFilter,
+  getCampaignClass,
+  getCampaignSubclass,
+  getCatalogClass,
+  getCatalogSubclass,
+  listCampaignClasses,
+  listCampaignSubclasses,
+  listClassCatalog,
+  listClassSubclasses,
+} from "./api";
 
 const PAGE_SIZE = 50;
 
@@ -47,6 +57,33 @@ export function editableClassQuery(campaignId: string, classId: string) {
   return queryOptions({
     queryKey: campaignKey(campaignId, "classes", "editable", classId),
     queryFn: () => getCampaignClass(campaignId, classId),
+    ...cachePolicy("private"),
+  });
+}
+
+/** One subclass in the view the viewer gets (its short overview). */
+export function subclassQuery(campaignId: string, subclassId: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "classes", "subclass", subclassId),
+    queryFn: () => getCatalogSubclass(campaignId, subclassId),
+    ...cachePolicy("content"),
+  });
+}
+
+/** The campaign's own deactivated (archived) subclasses of a class, for those who manage them. */
+export function archivedSubclassesQuery(campaignId: string, classId: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "classes", "subclasses", classId, "archived"),
+    queryFn: async () => (await listCampaignSubclasses(campaignId, { classId, status: "ARCHIVED", limit: 100 })).data,
+    ...cachePolicy("list"),
+  });
+}
+
+/** One of the campaign's own subclasses in the full view, as the editor starts from it. */
+export function editableSubclassQuery(campaignId: string, subclassId: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "classes", "editable-subclass", subclassId),
+    queryFn: () => getCampaignSubclass(campaignId, subclassId),
     ...cachePolicy("private"),
   });
 }

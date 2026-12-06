@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="F extends SectionForm">
 /**
  * The class's own columns of its table (rages, martial arts die, sneak attack …): a name, the kind
  * of value and an optional unit, then the values by level in a grid. A level without a value shows
@@ -15,13 +15,14 @@ import { useAppI18n } from "@/core/i18n";
 import { numberOf } from "@/core/ui/formRows";
 import DistanceInput from "@/modules/campaign-settings/components/DistanceInput.vue";
 
-import type { ClassErrors, ClassForm } from "../classEditing";
-import { blankTrack, TRACK_VALUE_TYPES, type TrackRow } from "../classParts";
+import { blankTrack, TRACK_VALUE_TYPES, type TrackRow, type SectionForm } from "../classParts";
 
-const form = defineModel<ClassForm>("form", { required: true });
+const form = defineModel<F>("form", { required: true });
 const props = defineProps<{
-  errors: ClassErrors;
+  errors: Partial<Record<string, string>>;
   partErrors: Record<string, string>;
+  /** The first level the content has (a subclass: the level it is chosen at). */
+  firstLevel?: number;
 }>();
 
 const { t } = useAppI18n();
@@ -30,7 +31,7 @@ const error = (path: string) => props.partErrors[path] ?? "";
 const typeOptions = TRACK_VALUE_TYPES.map((value) => ({ value, label: t(`classes.editor.trackTypes.${value}`) }));
 const levels = computed(() => {
   const maximum = Math.min(20, Math.max(1, Math.trunc(numberOf(form.value.maximumLevel) ?? 20) || 20));
-  return Array.from({ length: maximum }, (_, index) => index + 1);
+  return Array.from({ length: maximum }, (_, index) => index + 1).filter((level) => level >= (props.firstLevel ?? 1));
 });
 /** Errors in the grid, one line per column (the cell is marked). */
 const gridErrors = computed(() =>

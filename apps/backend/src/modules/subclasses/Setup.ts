@@ -34,9 +34,11 @@ import { SUBCLASS_ASSET_ACTIONS } from "#src/modules/subclasses/history/TrackedS
 import { CheckSubclassSelectionController } from "#src/modules/subclasses/http/controller/CheckSubclassSelectionController";
 import { CreateSubclassController } from "#src/modules/subclasses/http/controller/CreateSubclassController";
 import { DeleteSubclassController } from "#src/modules/subclasses/http/controller/DeleteSubclassController";
+import { PurgeSubclassController } from "#src/modules/subclasses/http/controller/PurgeSubclassController";
 import { GetSubclassController } from "#src/modules/subclasses/http/controller/GetSubclassController";
 import { GetSubclassSectionController } from "#src/modules/subclasses/http/controller/GetSubclassSectionController";
 import { GetSubclassUsagesController } from "#src/modules/subclasses/http/controller/GetSubclassUsagesController";
+import { ListCatalogSubclassesController } from "#src/modules/subclasses/http/controller/ListCatalogSubclassesController";
 import { ListCampaignSubclassesController } from "#src/modules/subclasses/http/controller/ListCampaignSubclassesController";
 import { ListClassSubclassesController } from "#src/modules/subclasses/http/controller/ListClassSubclassesController";
 import { ListSystemSubclassesController } from "#src/modules/subclasses/http/controller/ListSystemSubclassesController";
@@ -49,9 +51,11 @@ import { SubclassesService } from "#src/modules/subclasses/service/SubclassesSer
 import { CheckSubclassSelectionUseCase } from "#src/modules/subclasses/useCase/CheckSubclassSelectionUseCase";
 import { CreateSubclassUseCase } from "#src/modules/subclasses/useCase/CreateSubclassUseCase";
 import { DeleteSubclassUseCase } from "#src/modules/subclasses/useCase/DeleteSubclassUseCase";
+import { PurgeSubclassUseCase } from "#src/modules/subclasses/useCase/PurgeSubclassUseCase";
 import { GetSubclassSectionUseCase } from "#src/modules/subclasses/useCase/GetSubclassSectionUseCase";
 import { GetSubclassUsagesUseCase } from "#src/modules/subclasses/useCase/GetSubclassUsagesUseCase";
 import { GetSubclassUseCase } from "#src/modules/subclasses/useCase/GetSubclassUseCase";
+import { ListCatalogSubclassesUseCase } from "#src/modules/subclasses/useCase/ListCatalogSubclassesUseCase";
 import { ListCampaignSubclassesUseCase } from "#src/modules/subclasses/useCase/ListCampaignSubclassesUseCase";
 import { ListClassSubclassesUseCase } from "#src/modules/subclasses/useCase/ListClassSubclassesUseCase";
 import { ListSystemSubclassesUseCase } from "#src/modules/subclasses/useCase/ListSystemSubclassesUseCase";
@@ -153,6 +157,7 @@ async function registerSubclassesModule(
 
   app.register(async (subclassesApp) => {
     registerSubclassesRoutes(subclassesApp, {
+      listCatalogSubclassesController: new ListCatalogSubclassesController(new ListCatalogSubclassesUseCase(listing)),
       listCampaignSubclassesController: new ListCampaignSubclassesController(
         new ListCampaignSubclassesUseCase(listing),
       ),
@@ -187,6 +192,7 @@ async function registerSubclassesModule(
       restoreSubclassController: new RestoreSubclassController(
         new RestoreSubclassUseCase(history, service.writer),
       ),
+      purgeSubclassController: new PurgeSubclassController(new PurgeSubclassUseCase(history, service)),
       validateSubclassController: new ValidateSubclassController(
         new ValidateSubclassUseCase(service),
       ),

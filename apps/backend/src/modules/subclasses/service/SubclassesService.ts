@@ -145,6 +145,9 @@ export class SubclassesService {
       resolveRole: async (campaignId, actorId, tx) =>
         campaignRoleOf(await campaignAccess.findCampaignRole(campaignId, actorId, tx)),
       assertChangeable: async (row, tx) => {
+        // Deleting goes with its asset (deleted first), archived or not.
+        if (row.deletedAt) return;
+
         const asset = await assets.requireAsset(tx, row.assetId);
 
         if (asset.status === "ARCHIVED") {
@@ -405,6 +408,16 @@ export class SubclassesService {
     db: AppDatabase,
   ): Promise<string> {
     return this.assets.assertCanWrite(context, "EDIT", campaignId, db);
+  }
+
+  /**
+   * Deletes a subclass for good, active or archived: the kernel's delete guards refuse (409,
+   * `details.blockingUsages`) while anything uses, links or refers to it. Its history becomes
+   * unreadable; there is no undo.
+   */
+  async deleteSubclass(scope: ActionScope, found: SubclassWithAsset, expectedAssetVersion: number): Promise<void> {
+    await this.assets.deleteBase(scope, { assetId: found.asset.id, expectedVersion: expectedAssetVersion });
+    await scope.softDelete(this.trackedSubclass, found.subclass.id);
   }
 
   /** Id of the acting user, after `assertCanWrite` checked the rights. */

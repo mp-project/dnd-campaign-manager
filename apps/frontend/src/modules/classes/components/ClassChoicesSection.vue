@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="F extends SectionForm">
 /**
  * The choices a character makes with the class (skills, a fighting style, invocations …), besides
  * the subclass, which the class makes at its subclass level by itself. A choice is made at the
@@ -17,14 +17,15 @@ import { useAppI18n } from "@/core/i18n";
 import { useContentReferences } from "@/core/content/references";
 import ContentReferenceInput from "@/modules/search/components/ContentReferenceInput.vue";
 
-import type { ClassErrors, ClassForm } from "../classEditing";
-import { blankChoice, blankChoiceOption, CHOICE_ASSET_TYPES, CHOICE_TYPES, type ChoiceRow, REPLACEMENT_POLICIES } from "../classParts";
+import { blankChoice, blankChoiceOption, CHOICE_ASSET_TYPES, CHOICE_TYPES, type ChoiceRow, REPLACEMENT_POLICIES, type SectionForm } from "../classParts";
 
-const form = defineModel<ClassForm>("form", { required: true });
+const form = defineModel<F>("form", { required: true });
 const props = defineProps<{
   campaignId: string;
-  errors: ClassErrors;
+  errors: Partial<Record<string, string>>;
   partErrors: Record<string, string>;
+  /** The first level the content has (a subclass: the level it is chosen at). */
+  firstLevel?: number;
 }>();
 
 const { t } = useAppI18n();

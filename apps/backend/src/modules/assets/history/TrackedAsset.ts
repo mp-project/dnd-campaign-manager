@@ -100,7 +100,8 @@ export function createTrackedAsset(deps: TrackedAssetDeps) {
       }),
     },
     validate: (next, current) => {
-      if (current.status === "ARCHIVED" && next.status === "ARCHIVED") {
+      // Deleting for good (`deleteBase`) works on archived assets too.
+      if (current.status === "ARCHIVED" && next.status === "ARCHIVED" && !next.deletedAt) {
         throw new ConflictError("Archived assets cannot be modified");
       }
 

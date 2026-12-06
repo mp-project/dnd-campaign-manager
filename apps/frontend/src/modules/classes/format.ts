@@ -82,7 +82,9 @@ export function useClassFormat() {
     savingThrows: (codes: readonly string[]) => list(codes.map((code) => rules.ability(code))),
     // i18n-dynamic: classes.casting.*, classes.castingShort.*
     casting: (type: string, short = false) =>
-      (CASTING_TYPES as readonly string[]).includes(type) ? t(`classes.${short ? "castingShort" : "casting"}.${type as (typeof CASTING_TYPES)[number]}`) : type,
+      ([...CASTING_TYPES, "THIRD"] as readonly string[]).includes(type)
+        ? t(`classes.${short ? "castingShort" : "casting"}.${type as (typeof CASTING_TYPES)[number] | "THIRD"}`)
+        : type,
     /** A proficiency rule: what the character gets ("Leichte Rüstung, Schilde"), or how many of what to choose. */
     proficiency: (rule: ProficiencyRule, nameOf: NameOf): string => {
       const names = rule.options.map((option) => proficiencyOption(rule, option, nameOf));

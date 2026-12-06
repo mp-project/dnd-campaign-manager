@@ -415,6 +415,12 @@ describe("species", () => {
 
       expect(list.data.map((variant) => variant.code)).toEqual(["wood-elf"]);
       expect((await createVariant(item, { name: "Drow" })).statusCode).toBe(201);
+
+      // A deactivated (archived) variant goes as well once nothing links it.
+      const created = link.json() as { id: string };
+
+      expect((await inject(GM, "DELETE", `/api/v1/campaigns/${ID.campaign}/assets/${item.assetId}/links/${created.id}`)).statusCode).toBe(204);
+      expect((await purge(archivedWood)).statusCode).toBe(204);
     });
 
     it("refuses to remove a group or a granted feature that variants still need", async () => {

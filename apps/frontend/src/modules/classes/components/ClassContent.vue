@@ -6,38 +6,58 @@
  * (starting class and as another class), starting equipment, the class table (proficiency bonus,
  * features by their current name, the class's own columns), spellcasting with its table, the
  * choices, multiclassing, the subclasses and the description. Shared by the list's dialog, peeks
- * and pinned windows; character sheets will open it as well.
+ * and pinned windows; character sheets will open it as well. A subclass's name opens its short
+ * overview. The game master manages the campaign's own subclasses here (of global classes too):
+ * add, edit, a switch "Aktiv" (deactivated ones stay in place, dimmed; nobody chooses them anew,
+ * players don't see them) and delete, which only works while nothing uses or links the subclass
+ * and otherwise offers to deactivate it.
  */
-import { useQuery } from "@tanstack/vue-query";
-import { computed, useId } from "vue";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
+import { computed, ref, useId } from "vue";
+import type { RouteLocationRaw } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
+import BaseButton from "@/components/base/BaseButton.vue";
 import Icon from "@/components/base/Icon.vue";
+import IconButton from "@/components/base/IconButton.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
+import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
+import ModalDialog from "@/components/content/ModalDialog.vue";
 import ReferenceName from "@/components/content/ReferenceName.vue";
 import SafeHtml from "@/components/content/SafeHtml.vue";
 import UnavailableNote from "@/components/content/UnavailableNote.vue";
+import VisibilityLabel from "@/components/data/VisibilityLabel.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
-import { errorMessageKey } from "@/core/api/errors";
+import { blockingUsagesOf, errorMessageKey } from "@/core/api/errors";
+import { useErrorText } from "@/core/api/errorText";
+import { campaignKey } from "@/core/api/queryClient";
 import { useRuleset } from "@/core/campaign/campaign";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
+import { useContentOpener } from "@/core/content/contentOpener";
 import { useContentReferences, warningOf } from "@/core/content/references";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
+import { useToast } from "@/core/ui/toast";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 
+import { archiveSubclass, purgeSubclass, restoreSubclass, type SubclassListItem } from "../api";
 import { classAssets, useClassFormat } from "../format";
 import { CASTING_TONE } from "../model";
-import { classQuery, classSubclassesQuery } from "../queries";
+import { archivedSubclassesQuery, classQuery, classSubclassesQuery } from "../queries";
 
 const props = defineProps<{
   campaignId: string;
   classId: string;
+  /**
+   * Where a subclass is written (null: a new one), for those who may change subclasses; with it
+   * the body manages the campaign's own subclasses of the class.
+   */
+  subclassEditTo?: (subclassId: string | null) => RouteLocationRaw;
 }>();
 
 const { t } = useAppI18n();
@@ -48,7 +68,86 @@ const format = useClassFormat();
 const query = useCampaignQuery(() => props.campaignId, (id) => classQuery(id, props.classId));
 const item = computed(() => query.data.value);
 const subclassesQuery = useCampaignQuery(() => props.campaignId, (id) => classSubclassesQuery(id, props.classId));
-const subclasses = computed(() => [...(subclassesQuery.data.value?.data ?? [])].sort((a, b) => a.displayOrder - b.displayOrder));
+/** The game master and editors manage the campaign's own subclasses of a class that isn't archived. */
+const manages = computed(() => !!props.subclassEditTo && item.value?.view === "FULL" && item.value.status !== "ARCHIVED");
+const archivedQuery = useCampaignQuery(
+  () => props.campaignId,
+  (id) => archivedSubclassesQuery(id, props.classId),
+  () => manages.value,
+);
+/** What the catalog gives; those who manage see deactivated own subclasses in their place too. */
+const subclasses = computed<SubclassListItem[]>(() => {
+  const listed = subclassesQuery.data.value?.data ?? [];
+  const archived = manages.value ? (archivedQuery.data.value ?? []).filter((entry) => !listed.some((other) => other.id === entry.id)) : [];
+  return [...listed, ...(archived as SubclassListItem[])].sort((a, b) => a.displayOrder - b.displayOrder || a.name.localeCompare(b.name));
+});
+const opener = useContentOpener();
+const openSubclass = (subclass: SubclassListItem) => opener.open({ id: subclass.assetId, assetType: "SUBCLASS" });
+const isOwn = (subclass: SubclassListItem) => manages.value && subclass.view === "FULL" && subclass.scope === "CAMPAIGN";
+const isDeactivated = (subclass: SubclassListItem) => subclass.view === "FULL" && subclass.status === "ARCHIVED";
+/** Who sees a subclass: global ones every player, own ones once released (and not deactivated). */
+const visibilityOf = (subclass: SubclassListItem) =>
+  subclass.view === "FULL" && !isDeactivated(subclass) && (subclass.scope === "SYSTEM" || subclass.releasedToPlayers) ? "all" : "gm";
+
+const toast = useToast();
+const errorText = useErrorText();
+const queryClient = useQueryClient();
+const subclassFailure = ref("");
+const subclassBusy = ref(false);
+const archiveMutation = useMutation({ mutationFn: (args: Parameters<typeof archiveSubclass>) => archiveSubclass(...args) });
+const restoreMutation = useMutation({ mutationFn: (args: Parameters<typeof restoreSubclass>) => restoreSubclass(...args) });
+const purgeMutation = useMutation({ mutationFn: (args: Parameters<typeof purgeSubclass>) => purgeSubclass(...args) });
+const refresh = () => queryClient.invalidateQueries({ queryKey: campaignKey(props.campaignId, "classes") });
+
+/** The switch "Aktiv": deactivating archives the subclass (nobody chooses it anew), activating restores it. */
+async function setActive(subclass: SubclassListItem, active: boolean): Promise<void> {
+  if (subclass.view !== "FULL") return;
+  if (blocked.value?.id === subclass.id && !active) blocked.value = null;
+  subclassFailure.value = "";
+  subclassBusy.value = true;
+  try {
+    if (active) {
+      await restoreMutation.mutateAsync([props.campaignId, subclass.id, subclass.assetVersion]);
+      toast.show(t("classes.subclasses.toast.activated", { name: subclass.name }));
+    } else {
+      await archiveMutation.mutateAsync([props.campaignId, subclass.id, subclass.assetVersion]);
+      toast.show(t("classes.subclasses.toast.deactivated", { name: subclass.name }));
+    }
+  } catch (error) {
+    subclassFailure.value = errorText(error);
+  } finally {
+    subclassBusy.value = false;
+    await refresh();
+  }
+}
+
+/** Deleting asks first; refused while something uses or links the subclass (named, with "Deaktivieren" beside). */
+const toDelete = ref<SubclassListItem | null>(null);
+const blocked = ref<{ id: string; names: string[] } | null>(null);
+const deleteOpen = computed({
+  get: () => toDelete.value !== null,
+  set: (value: boolean) => {
+    if (!value) toDelete.value = null;
+  },
+});
+async function confirmDelete(): Promise<void> {
+  const subclass = toDelete.value;
+  if (subclass?.view !== "FULL") return;
+  subclassFailure.value = "";
+  subclassBusy.value = true;
+  try {
+    await purgeMutation.mutateAsync([props.campaignId, subclass.id, subclass.assetVersion]);
+    toast.show(t("classes.subclasses.toast.deleted", { name: subclass.name }));
+  } catch (error) {
+    const names = blockingUsagesOf(error);
+    if (names.length || (error as { status?: number }).status === 409) blocked.value = { id: subclass.id, names };
+    else subclassFailure.value = errorText(error);
+  } finally {
+    toDelete.value = null;
+    subclassBusy.value = false;
+    await refresh();
+  }
+}
 const covers = useQuery(
   computed(() => ({
     ...assetCoversQuery(props.campaignId, item.value ? [item.value.assetId] : []),
@@ -617,6 +716,19 @@ const multiclass = computed(() => {
           <p class="meta">
             {{ t("classes.dialog.subclassesHint", { level: number(item.subclassSelectionLevel) }) }}
           </p>
+          <div
+            v-if="manages"
+            class="flex justify-end"
+          >
+            <BaseButton
+              size="sm"
+              variant="ghost"
+              icon="aktion-hinzufuegen"
+              :to="subclassEditTo!(null)"
+            >
+              {{ t("classes.subclasses.add") }}
+            </BaseButton>
+          </div>
           <p
             v-if="subclassesQuery.isSuccess.value && !subclasses.length"
             class="text-ink-2"
@@ -630,23 +742,120 @@ const multiclass = computed(() => {
             <li
               v-for="subclass in subclasses"
               :key="subclass.id"
-              class="grid gap-0.5 rounded-card border border-line px-4 py-3"
+              class="grid gap-2 rounded-card border px-4 py-3"
+              :class="isDeactivated(subclass) ? 'border-dashed border-line-strong bg-parchment-sunk' : 'border-line'"
             >
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="font-heading text-[1.0625rem] font-bold text-heading">{{ subclass.name }}</span>
-                <StatusBadge
-                  v-if="subclass.view === 'FULL' && subclass.status !== 'ACTIVE'"
-                  :status="subclass.status"
-                />
+              <div class="flex flex-wrap items-start gap-x-3 gap-y-2">
+                <div
+                  class="grid min-w-0 flex-1 gap-0.5"
+                  :class="isDeactivated(subclass) && 'opacity-80'"
+                >
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h4 class="font-heading text-[1.0625rem] font-bold text-heading">
+                      <ReferenceName
+                        :name="subclass.name"
+                        :open="() => openSubclass(subclass)"
+                      />
+                    </h4>
+                    <template v-if="subclass.view === 'FULL'">
+                      <Badge
+                        v-if="isDeactivated(subclass)"
+                        tone="sand"
+                      >
+                        {{ t("classes.subclasses.deactivated") }}
+                      </Badge>
+                      <StatusBadge
+                        v-else-if="subclass.status !== 'ACTIVE'"
+                        :status="subclass.status"
+                      />
+                      <VisibilityLabel
+                        :value="visibilityOf(subclass)"
+                        short
+                        :size="16"
+                        class="text-[0.8125rem] text-ink-2"
+                      />
+                    </template>
+                  </div>
+                  <p
+                    v-if="subclass.summary"
+                    class="text-ink-2"
+                  >
+                    {{ subclass.summary }}
+                  </p>
+                </div>
+                <div
+                  v-if="isOwn(subclass)"
+                  class="flex items-center gap-1"
+                >
+                  <ToggleSwitch
+                    :model-value="!isDeactivated(subclass)"
+                    :label="t('classes.subclasses.active')"
+                    :aria-label="t('classes.subclasses.activeOf', { name: subclass.name })"
+                    :disabled="subclassBusy"
+                    @update:model-value="setActive(subclass, $event)"
+                  />
+                  <!-- Deactivated subclasses can't change; the place stays so the switches line up. -->
+                  <span
+                    v-if="isDeactivated(subclass)"
+                    class="inline-block size-9"
+                    aria-hidden="true"
+                  />
+                  <IconButton
+                    v-else
+                    icon="aktion-bearbeiten"
+                    size="sm"
+                    :label="t('classes.subclasses.edit', { name: subclass.name })"
+                    :to="subclassEditTo!(subclass.id)"
+                  />
+                  <IconButton
+                    icon="aktion-loeschen"
+                    size="sm"
+                    :label="t('classes.subclasses.delete', { name: subclass.name })"
+                    :disabled="subclassBusy"
+                    @click="blocked = null; toDelete = subclass"
+                  />
+                </div>
               </div>
-              <p
-                v-if="subclass.summary"
-                class="text-ink-2"
+              <div
+                v-if="blocked?.id === subclass.id"
+                role="alert"
+                class="grid gap-2 rounded-control bg-danger-soft px-4 py-3 text-ink"
               >
-                {{ subclass.summary }}
-              </p>
+                <p>
+                  {{
+                    blocked.names.length
+                      ? t("classes.subclasses.blocked", { name: subclass.name, names: blocked.names.join(", ") })
+                      : t("classes.subclasses.blockedUnnamed", { name: subclass.name })
+                  }}
+                </p>
+                <div class="flex flex-wrap gap-2">
+                  <BaseButton
+                    v-if="!isDeactivated(subclass)"
+                    size="sm"
+                    variant="primary"
+                    :disabled="subclassBusy"
+                    @click="setActive(subclass, false)"
+                  >
+                    {{ t("classes.subclasses.deactivate") }}
+                  </BaseButton>
+                  <BaseButton
+                    size="sm"
+                    variant="ghost"
+                    @click="blocked = null"
+                  >
+                    {{ t("common.actions.cancel") }}
+                  </BaseButton>
+                </div>
+              </div>
             </li>
           </ul>
+          <InfoNote
+            v-if="subclassFailure"
+            tone="danger"
+            announce
+          >
+            {{ subclassFailure }}
+          </InfoNote>
         </section>
 
         <section
@@ -665,6 +874,30 @@ const multiclass = computed(() => {
       </div>
     </SkeletonSwitch>
   </div>
+
+  <ModalDialog
+    v-model="deleteOpen"
+    :title="t('classes.subclasses.deleteTitle', { name: toDelete?.name ?? '' })"
+    :busy="subclassBusy"
+  >
+    <p>{{ t("classes.subclasses.deleteText") }}</p>
+    <template #footer>
+      <BaseButton
+        :disabled="subclassBusy"
+        @click="toDelete = null"
+      >
+        {{ t("common.actions.cancel") }}
+      </BaseButton>
+      <BaseButton
+        variant="danger"
+        icon="aktion-loeschen"
+        :loading="subclassBusy"
+        @click="confirmDelete"
+      >
+        {{ t("classes.subclasses.deleteConfirm") }}
+      </BaseButton>
+    </template>
+  </ModalDialog>
 </template>
 
 <style scoped>

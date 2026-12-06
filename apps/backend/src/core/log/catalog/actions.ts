@@ -25,7 +25,10 @@ const characterClass = {
   ...contentActions("class"),
   fork: defineActionEvent({ type: "class.forked", action: "class.fork", subject: "class" }),
 };
-const subclass = contentActions("subclass");
+const subclass = {
+  ...contentActions("subclass"),
+  purge: defineActionEvent({ type: "subclass.deleted", action: "subclass.purge", subject: "subclass" }),
+};
 const feat = {
   ...contentActions("feat"),
   fork: defineActionEvent({ type: "feat.forked", action: "feat.fork", subject: "feat" }),

@@ -25,13 +25,15 @@
     "FULL": "Full spellcasting",
     "HALF": "Half spellcasting",
     "PACT": "Pact magic",
+    "THIRD": "One-third spellcasting",
     "NONE": "No spellcasting"
   },
   "castingShort": {
     "FULL": "Full",
     "HALF": "Half",
     "PACT": "Pact",
-    "NONE": "–"
+    "NONE": "–",
+    "THIRD": "Third"
   },
   "columns": {
     "name": "Name",
@@ -379,8 +381,84 @@
       "rows": "Please check the marked entries.",
       "rule": "That doesn't fit the rules.",
       "refused": "The class was not saved: please check the marked sections.",
-      "codeTaken": "The campaign already has a class with this name."
+      "codeTaken": "The campaign already has a class with this name.",
+      "classCasts": "The class casts spells itself: a subclass can't bring its own spellcasting. Choose “No spellcasting”.",
+      "needsCaster": "Granted spells need spellcasting of the class or the subclass."
     }
   },
-  "create": "Create class"
+  "create": "Create class",
+  "subclasses": {
+    "kind": "Subclass",
+    "of": "Subclass of {name} · chosen at level {level}",
+    "add": "Add subclass",
+    "edit": "Edit {name}",
+    "active": "Active",
+    "activeOf": "{name} active",
+    "deactivated": "Deactivated · not selectable",
+    "delete": "Delete {name}",
+    "deleteTitle": "Delete {name}?",
+    "deleteText": "The subclass is deleted for good, with its history. This can't be undone. Deleting only works while nothing uses or links the subclass.",
+    "deleteConfirm": "Delete for good",
+    "blocked": "{name} can't be deleted while something uses or links it: {names}. You can deactivate it instead – then nobody can choose it anew.",
+    "blockedUnnamed": "{name} can't be deleted while something uses or links it. You can deactivate it instead – then nobody can choose it anew.",
+    "deactivate": "Deactivate",
+    "noFeatures": "This subclass grants nothing yet.",
+    "spells": "Spells",
+    "alwaysPreparedHint": "Spells of the subclass are always prepared and don't count against the limit, unless stated otherwise.",
+    "spellModes": {
+      "ALWAYS_PREPARED": "always prepared",
+      "ADDED_TO_LIST": "added to the spell list"
+    },
+    "toast": {
+      "saved": "{name} saved.",
+      "deactivated": "{name} deactivated – no longer selectable.",
+      "activated": "{name} is selectable again.",
+      "deleted": "{name} deleted."
+    },
+    "errors": {
+      "codeTaken": "This class already has a subclass with this name.",
+      "refused": "The subclass was not saved: please check the marked sections."
+    },
+    "editor": {
+      "titleNew": "Create subclass for {name}",
+      "titleEdit": "Edit subclass",
+      "save": "Save subclass",
+      "ofClass": "Subclass of {name}, chosen at level {level}. Its levels run from there to the class's highest level.",
+      "namePlaceholder": "e.g. Path of the Berserker",
+      "releaseHint": "Players see the subclass and may choose it once its class is visible to them as well.",
+      "pictureAfterSave": "You can add a picture once the subclass is saved.",
+      "linksAfterSave": "You can add links once the subclass is saved.",
+      "classCasts": "{name} casts spells itself; a subclass then brings no spellcasting of its own. Enter spells it grants under “Spells”.",
+      "spellsHint": "Spells the subclass grants from a level on (domain, oath, circle or patron spells). Only for casters: the class casts spells or the subclass brings its own spellcasting.",
+      "noSpells": "The subclass grants no spells.",
+      "spell": "Spell",
+      "spellMode": "Kind",
+      "spellModes": {
+        "ALWAYS_PREPARED": "Always prepared",
+        "ADDED_TO_LIST": "Added to the spell list"
+      },
+      "addSpell": "Add spell",
+      "removeSpell": "Remove spell",
+      "sectionsNav": {
+        "basics": "Basics",
+        "basicsHint": "Name, status, release",
+        "picture": "Picture",
+        "pictureHint": "Cover picture of the subclass",
+        "table": "Table",
+        "tableHint": "Own columns with values per level",
+        "features": "Features",
+        "featuresHint": "What the subclass grants at which level",
+        "choices": "Choices",
+        "choicesHint": "Skills, fighting styles, options …",
+        "spellcasting": "Spellcasting",
+        "spellcastingHint": "Own spellcasting of a class without spells",
+        "spells": "Spells",
+        "spellsHint": "Granted spells per level",
+        "text": "Description",
+        "textHint": "Description of the subclass",
+        "links": "Links",
+        "linksHint": "Linked content of the campaign"
+      }
+    }
+  }
 }

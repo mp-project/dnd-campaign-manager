@@ -25,13 +25,15 @@
     "FULL": "Volle Zauberwirkung",
     "HALF": "Halbe Zauberwirkung",
     "PACT": "Paktmagie",
+    "THIRD": "Drittel-Zauberwirkung",
     "NONE": "Kein Zauberwirken"
   },
   "castingShort": {
     "FULL": "Voll",
     "HALF": "Halb",
     "PACT": "Pakt",
-    "NONE": "–"
+    "NONE": "–",
+    "THIRD": "Drittel"
   },
   "columns": {
     "name": "Name",
@@ -379,8 +381,84 @@
       "rows": "Bitte prüfe die markierten Einträge.",
       "rule": "Das passt nicht zu den Regeln.",
       "refused": "Die Klasse wurde nicht gespeichert: Bitte prüfe die markierten Abschnitte.",
-      "codeTaken": "Eine Klasse mit diesem Namen gibt es in der Kampagne schon."
+      "codeTaken": "Eine Klasse mit diesem Namen gibt es in der Kampagne schon.",
+      "classCasts": "Die Klasse wirkt selbst Zauber: Eine Unterklasse kann kein eigenes Zauberwirken mitbringen. Wähle „Kein Zauberwirken“.",
+      "needsCaster": "Gewährte Zauber brauchen Zauberwirken der Klasse oder der Unterklasse."
     }
   },
-  "create": "Klasse erstellen"
+  "create": "Klasse erstellen",
+  "subclasses": {
+    "kind": "Unterklasse",
+    "of": "Unterklasse von {name} · gewählt ab Stufe {level}",
+    "add": "Unterklasse hinzufügen",
+    "edit": "{name} bearbeiten",
+    "active": "Aktiv",
+    "activeOf": "{name} aktiv",
+    "deactivated": "Deaktiviert · nicht wählbar",
+    "delete": "{name} löschen",
+    "deleteTitle": "{name} löschen?",
+    "deleteText": "Die Unterklasse wird endgültig gelöscht, mit ihrem Verlauf. Das lässt sich nicht rückgängig machen. Löschen geht nur, solange nichts die Unterklasse nutzt oder mit ihr verknüpft ist.",
+    "deleteConfirm": "Endgültig löschen",
+    "blocked": "{name} lässt sich nicht löschen, solange etwas sie nutzt oder mit ihr verknüpft ist: {names}. Du kannst sie stattdessen deaktivieren – dann kann sie niemand mehr neu wählen.",
+    "blockedUnnamed": "{name} lässt sich nicht löschen, solange etwas sie nutzt oder mit ihr verknüpft ist. Du kannst sie stattdessen deaktivieren – dann kann sie niemand mehr neu wählen.",
+    "deactivate": "Deaktivieren",
+    "noFeatures": "Diese Unterklasse gewährt noch nichts.",
+    "spells": "Zauber",
+    "alwaysPreparedHint": "Zauber der Unterklasse sind immer vorbereitet und zählen nicht zur Höchstzahl, sofern nicht anders angegeben.",
+    "spellModes": {
+      "ALWAYS_PREPARED": "immer vorbereitet",
+      "ADDED_TO_LIST": "zur Zauberliste hinzugefügt"
+    },
+    "toast": {
+      "saved": "{name} gespeichert.",
+      "deactivated": "{name} deaktiviert – nicht mehr neu wählbar.",
+      "activated": "{name} ist wieder wählbar.",
+      "deleted": "{name} gelöscht."
+    },
+    "errors": {
+      "codeTaken": "Eine Unterklasse mit diesem Namen gibt es bei dieser Klasse schon.",
+      "refused": "Die Unterklasse wurde nicht gespeichert: Bitte prüfe die markierten Abschnitte."
+    },
+    "editor": {
+      "titleNew": "Unterklasse für {name} erstellen",
+      "titleEdit": "Unterklasse bearbeiten",
+      "save": "Unterklasse speichern",
+      "ofClass": "Unterklasse von {name}, gewählt ab Stufe {level}. Ihre Stufen reichen von dort bis zur höchsten Stufe der Klasse.",
+      "namePlaceholder": "z. B. Pfad des Berserkers",
+      "releaseHint": "Spieler sehen die Unterklasse und können sie wählen, sobald auch ihre Klasse für sie sichtbar ist.",
+      "pictureAfterSave": "Ein Bild kannst du hinzufügen, sobald die Unterklasse gespeichert ist.",
+      "linksAfterSave": "Verknüpfungen kannst du hinzufügen, sobald die Unterklasse gespeichert ist.",
+      "classCasts": "{name} wirkt selbst Zauber; eine Unterklasse bringt dann kein eigenes Zauberwirken mit. Zauber, die sie gewährt, trägst du unter „Zauber“ ein.",
+      "spellsHint": "Zauber, die die Unterklasse ab einer Stufe gewährt (Domänen-, Eid-, Zirkel- oder Schutzherrenzauber). Nur für Zauberwirker: die Klasse wirkt Zauber oder die Unterklasse bringt eigenes Zauberwirken mit.",
+      "noSpells": "Die Unterklasse gewährt keine Zauber.",
+      "spell": "Zauber",
+      "spellMode": "Art",
+      "spellModes": {
+        "ALWAYS_PREPARED": "Immer vorbereitet",
+        "ADDED_TO_LIST": "Zur Zauberliste hinzugefügt"
+      },
+      "addSpell": "Zauber hinzufügen",
+      "removeSpell": "Zauber entfernen",
+      "sectionsNav": {
+        "basics": "Grunddaten",
+        "basicsHint": "Name, Status, Freigabe",
+        "picture": "Bild",
+        "pictureHint": "Titelbild der Unterklasse",
+        "table": "Tabelle",
+        "tableHint": "Eigene Spalten mit Werten je Stufe",
+        "features": "Merkmale",
+        "featuresHint": "Was die Unterklasse auf welcher Stufe gewährt",
+        "choices": "Wahlen",
+        "choicesHint": "Fertigkeiten, Kampfstile, Optionen …",
+        "spellcasting": "Zauberwirken",
+        "spellcastingHint": "Eigenes Zauberwirken einer Klasse ohne Zauber",
+        "spells": "Zauber",
+        "spellsHint": "Gewährte Zauber je Stufe",
+        "text": "Beschreibung",
+        "textHint": "Beschreibung der Unterklasse",
+        "links": "Verknüpfungen",
+        "linksHint": "Verknüpfte Inhalte der Kampagne"
+      }
+    }
+  }
 }

@@ -84,3 +84,70 @@ export function createClass(campaignId: string, body: CreateClassBody) {
 export function updateClass(campaignId: string, classId: string, body: UpdateClassBody) {
   return unwrap(api.PATCH("/api/v1/campaigns/{campaignId}/classes/{classId}", { params: { path: { campaignId, classId } }, body: body as never }));
 }
+
+// ---------------------------------------------------------------------------
+// Subclasses (managed from the class dialog; backend module `subclasses`)
+// ---------------------------------------------------------------------------
+
+export type SubclassListItem = ApiData<"listCatalogClassSubclasses">["data"][number];
+export type FullSubclass = Extract<ApiData<"getCampaignSubclass">, { view: "FULL" }>;
+export type CreateSubclassBody = NonNullable<operations["createCampaignSubclass"]["requestBody"]>["content"]["application/json"];
+export type UpdateSubclassBody = NonNullable<operations["updateCampaignSubclass"]["requestBody"]>["content"]["application/json"];
+
+/** Subclasses the campaign may choose; `assetId` finds the one of a search hit or mention. */
+export function listCatalogSubclasses(campaignId: string, query: { assetId?: string; classId?: string } & Paging) {
+  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/catalog/subclasses", { params: { path: { campaignId }, query } }));
+}
+
+/** The campaign's own subclasses of a class, for the archived ones (the catalog leaves them out). */
+export function listCampaignSubclasses(campaignId: string, query: { classId: string; status?: "ARCHIVED" } & Paging) {
+  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/subclasses", { params: { path: { campaignId }, query } }));
+}
+
+export function getCatalogSubclass(campaignId: string, subclassId: string) {
+  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/catalog/subclasses/{subclassId}", { params: { path: { campaignId, subclassId } } }));
+}
+
+/** One of the campaign's own subclasses, as its editor starts from it. */
+export function getCampaignSubclass(campaignId: string, subclassId: string) {
+  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/subclasses/{subclassId}", { params: { path: { campaignId, subclassId } } }));
+}
+
+export function createSubclass(campaignId: string, body: CreateSubclassBody) {
+  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/subclasses", { params: { path: { campaignId } }, body: body as never }));
+}
+
+/** Only the sent fields change; both versions come from the subclass the editor started from. */
+export function updateSubclass(campaignId: string, subclassId: string, body: UpdateSubclassBody) {
+  return unwrap(
+    api.PATCH("/api/v1/campaigns/{campaignId}/subclasses/{subclassId}", { params: { path: { campaignId, subclassId } }, body: body as never }),
+  );
+}
+
+/** Archives ("deactivates") a custom subclass: nobody chooses it anew; it can be restored. */
+export function archiveSubclass(campaignId: string, subclassId: string, expectedAssetVersion: number) {
+  return unwrap(
+    api.DELETE("/api/v1/campaigns/{campaignId}/subclasses/{subclassId}", {
+      params: { path: { campaignId, subclassId }, query: { expectedAssetVersion } },
+    }),
+  );
+}
+
+export function restoreSubclass(campaignId: string, subclassId: string, expectedAssetVersion: number) {
+  return unwrap(
+    api.POST("/api/v1/campaigns/{campaignId}/subclasses/{subclassId}/restore", {
+      params: { path: { campaignId, subclassId } },
+      body: { expectedAssetVersion },
+    }),
+  );
+}
+
+/** Deletes a custom subclass for good, only while nothing uses or links it (409 with `details.blockingUsages`). */
+export function purgeSubclass(campaignId: string, subclassId: string, expectedAssetVersion: number) {
+  return unwrap(
+    api.POST("/api/v1/campaigns/{campaignId}/subclasses/{subclassId}/purge", {
+      params: { path: { campaignId, subclassId } },
+      body: { expectedAssetVersion },
+    }),
+  );
+}

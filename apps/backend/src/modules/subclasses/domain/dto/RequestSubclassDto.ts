@@ -38,6 +38,12 @@ export const RequestCampaignSubclassesQuerySchema = z
   .strictObject(listFilterShape)
   .extend(paginationDto.shape);
 
+/** The subclasses the campaign may choose; `assetId` finds the one of a search hit or mention. */
+export const RequestCatalogSubclassesQuerySchema = z
+  .strictObject(SubclassBaseSchema.pick({ classId: true }).partial().shape)
+  .extend({ assetId: uuidDto.optional(), search: listFilterShape.search })
+  .extend(paginationDto.shape);
+
 /** `status` other than ACTIVE only applies to administrators. */
 export const RequestSystemSubclassesQuerySchema = z
   .strictObject(listFilterShape)
@@ -56,5 +62,6 @@ export const RequestSubclassSelectionCheckSchema = z.strictObject({
 });
 
 export type RequestCampaignSubclassesQueryDto = z.infer<typeof RequestCampaignSubclassesQuerySchema>;
+export type RequestCatalogSubclassesQueryDto = z.infer<typeof RequestCatalogSubclassesQuerySchema>;
 export type RequestSystemSubclassesQueryDto = z.infer<typeof RequestSystemSubclassesQuerySchema>;
 export type RequestSubclassSelectionCheckDto = z.infer<typeof RequestSubclassSelectionCheckSchema>;

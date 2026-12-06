@@ -3,7 +3,7 @@
  * `…/klassen/:class`: the class dialog over the list. Closing goes back to the list with its
  * filters, so a link to a class can be shared and the browser's back button closes it.
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -22,6 +22,14 @@ const editTo = computed(() =>
     ? { name: "campaign-classes-edit", params: { campaign: route.params.campaign, class: route.params.class }, query: route.query }
     : undefined,
 );
+/** Where the class's subclasses are written, for those who may change them (also for global classes). */
+const subclassEditTo = computed(() => {
+  if (route.meta.area !== "campaign" || !can("subclasses.update") || campaign.value?.readOnly) return undefined;
+  return (subclassId: string | null) =>
+    subclassId
+      ? { name: "campaign-classes-subclass-edit", params: { campaign: route.params.campaign, class: route.params.class, subclass: toRefSegment(subclassId) }, query: route.query }
+      : { name: "campaign-classes-subclass-new", params: { campaign: route.params.campaign, class: route.params.class }, query: route.query };
+});
 const classId = computed(() => (typeof route.params.class === "string" ? parseRefSegment(route.params.class)?.id : undefined));
 
 const open = computed({
@@ -39,5 +47,6 @@ const open = computed({
     :campaign-id="campaignId"
     :class-id="classId"
     :edit-to="editTo"
+    :subclass-edit-to="subclassEditTo"
   />
 </template>

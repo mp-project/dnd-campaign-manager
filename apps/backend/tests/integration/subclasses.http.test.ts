@@ -532,6 +532,63 @@ describe("subclasses", () => {
     });
   });
 
+  describe("catalog list", () => {
+    it("finds a subclass by its asset for those who may read it", async () => {
+      const base = await createClass();
+      const berserker = await createOk({ classId: base.id });
+      await createOk({ classId: base.id, name: "Path of the Zealot", code: "zealot" });
+      const listUrl = `/api/v1/campaigns/${ID.campaign}/catalog/subclasses`;
+      const names = async (as: TestActor, query: string) =>
+        (await expectStatus<{ data: Body[] }>(await inject(as, "GET", `${listUrl}?${query}`), 200)).data.map((item) => item.name);
+
+      expect(await names(GM, `assetId=${berserker.assetId}`)).toEqual(["Path of the Berserker"]);
+      expect(await names(GM, `classId=${base.id}`)).toEqual(["Path of the Berserker", "Path of the Zealot"]);
+      // Neither the class nor the subclass is released.
+      expect(await names(PLAYER, `assetId=${berserker.assetId}`)).toEqual([]);
+    });
+  });
+
+  describe("deleting for good", () => {
+    it("deletes an unused subclass, active or archived, and refuses while something links it", async () => {
+      const base = await createClass();
+      const berserker = await createOk({ classId: base.id });
+      const zealot = await createOk({ classId: base.id, name: "Path of the Zealot", code: "zealot" });
+      const purge = (item: Body, as: TestActor = GM) =>
+        inject(as, "POST", `${itemUrl(item)}/purge`, { expectedAssetVersion: item.assetVersion });
+
+      expect((await purge(berserker, PLAYER)).statusCode).toBe(403);
+      expect((await purge({ ...berserker, assetVersion: berserker.assetVersion + 1 })).statusCode).toBe(412);
+
+      // A link from other content keeps it, also while the subclass is archived.
+      const link = await inject(GM, "POST", `/api/v1/campaigns/${ID.campaign}/assets/${base.assetId}/links`, {
+        targetAssetId: zealot.assetId,
+        relationType: "RELATED_TO",
+      });
+
+      expect(link.statusCode).toBe(201);
+
+      const archivedZealot = await expectStatus<Body>(await remove(zealot, itemUrl(zealot)), 200);
+      const refused = await purge(archivedZealot);
+
+      expect(refused.statusCode).toBe(409);
+      expect(refused.json().error.details.blockingUsages).toEqual([
+        expect.objectContaining({ type: "RELATED_TO", assetId: base.assetId }),
+      ]);
+
+      // Unused: gone for good, with its history; the code is free again.
+      expect((await purge(berserker)).statusCode).toBe(204);
+      expect((await inject(GM, "GET", itemUrl(berserker))).statusCode).toBe(404);
+      expect((await inject(GM, "GET", `/api/v1/history/subclass/${berserker.id}`)).statusCode).toBe(404);
+      await createOk({ classId: base.id });
+
+      // A deactivated (archived) one goes as well once nothing links it.
+      const created = link.json() as { id: string };
+
+      expect((await inject(GM, "DELETE", `/api/v1/campaigns/${ID.campaign}/assets/${base.assetId}/links/${created.id}`)).statusCode).toBe(204);
+      expect((await purge(archivedZealot)).statusCode).toBe(204);
+    });
+  });
+
   describe("copying a class", () => {
     const forkUrl = (classId: string) => `/api/v1/campaigns/${ID.campaign}/catalog/classes/${classId}/fork`;
 

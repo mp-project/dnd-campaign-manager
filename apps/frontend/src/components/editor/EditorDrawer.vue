@@ -11,6 +11,9 @@
  * `unsaved` input they ask first (`useLeaveGuard`, also for browser back and closing the tab).
  * It joins the overlay stack (`useOverlay`): Esc that a popup inside used (mention suggestions,
  * a picker, a dropdown) leaves the drawer open, Tab stays inside, the page behind is inert.
+ * An editor that isn't a route (the feature editor, opened over whatever is open) passes
+ * `closeWith` and `layer="top"`: closing calls it (asking first with unsaved input), and the drawer
+ * lies above dialogs and peeks.
  * It slides in when it opens; closing leaves with the route, without a transition. While it is open,
  * the mobile shell hides its top bar and the bottom bar (`shell.editorOpen`), and with little height
  * (keyboard open) the head goes too, so there is room to write.
@@ -53,8 +56,22 @@ const props = withDefaults(
      * failed, or the campaign is read-only), so a click can't send an empty form as a new entry.
      */
     ready?: boolean;
+    /** Closes an editor that isn't a route (instead of leaving it). */
+    closeWith?: () => void;
+    /** `top`: among dialogs and peeks (same layer, opened later so above the one it came from), else over the work surface. */
+    layer?: "page" | "top";
   }>(),
-  { status: undefined, icon: undefined, saveLabel: undefined, closeTo: undefined, quote: undefined, width: "780px", ready: true },
+  {
+    status: undefined,
+    icon: undefined,
+    saveLabel: undefined,
+    closeTo: undefined,
+    quote: undefined,
+    width: "780px",
+    ready: true,
+    closeWith: undefined,
+    layer: "page",
+  },
 );
 const emit = defineEmits<{ save: [] }>();
 defineSlots<{ default(props: { section: string | undefined }): unknown; "footer-extra"?(): unknown }>();
@@ -82,6 +99,10 @@ watch(active, async () => {
  * after closing never reopens the editor.
  */
 function close(): void {
+  if (props.closeWith) {
+    leaveGuard.confirm(props.closeWith);
+    return;
+  }
   const back = (window.history.state as { back?: unknown } | null)?.back;
   if (!props.closeTo) {
     if (typeof back === "string") router.back();
@@ -144,10 +165,13 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport
-    to="#overlay-host"
+    :to="layer === 'top' ? 'body' : '#overlay-host'"
     defer
   >
-    <div class="absolute inset-0 z-30 flex justify-end">
+    <div
+      class="inset-0 flex justify-end"
+      :class="layer === 'top' ? 'fixed z-70' : 'absolute z-30'"
+    >
       <Transition
         name="fade"
         appear
@@ -316,6 +340,7 @@ onBeforeUnmount(() => {
         </ParchmentFrame>
       </Transition>
     </div>
+    <!-- Inside the drawer's teleport, so it is placed after the drawer and lies above it (also on the `top` layer). -->
+    <UnsavedChangesDialog :guard="leaveGuard" />
   </Teleport>
-  <UnsavedChangesDialog :guard="leaveGuard" />
 </template>

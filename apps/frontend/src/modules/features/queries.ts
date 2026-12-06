@@ -3,7 +3,7 @@ import { queryOptions } from "@tanstack/vue-query";
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { campaignKey } from "@/core/api/queryClient";
 
-import { getCatalogFeature, getCatalogFeatureOfAsset } from "./api";
+import { getCampaignFeature, getCatalogFeature, getCatalogFeatureOfAsset } from "./api";
 
 /** The feature a grant names (by its asset), for the parameters the grant binds. */
 export function grantedFeatureQuery(campaignId: string, assetId: string) {
@@ -20,5 +20,14 @@ export function featureQuery(campaignId: string, featureId: string) {
     queryKey: campaignKey(campaignId, "features", "detail", featureId),
     queryFn: () => getCatalogFeature(campaignId, featureId),
     ...cachePolicy("content"),
+  });
+}
+
+/** One of the campaign's own features, for its editor (full view with both versions). */
+export function editableFeatureQuery(campaignId: string, featureId: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "features", "editable", featureId),
+    queryFn: () => getCampaignFeature(campaignId, featureId),
+    ...cachePolicy("private"),
   });
 }

@@ -8,7 +8,7 @@ import ModalDialog from "@/components/content/ModalDialog.vue";
 import { useAppI18n } from "@/core/i18n";
 import type { LeaveGuard } from "@/core/ui/leaveGuard";
 
-const props = defineProps<{ guard: LeaveGuard }>();
+const props = defineProps<{ guard: Pick<LeaveGuard, "asking" | "stay" | "leave"> }>();
 const { t } = useAppI18n();
 
 function onOpen(open: boolean): void {

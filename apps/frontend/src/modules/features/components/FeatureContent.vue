@@ -3,10 +3,12 @@
  * The body of one feature, in the view the viewer gets: type, status and release (full view), the
  * short description, the text and the feature's own sections. Opens over other dialogs when a
  * species, feat, background or item names the feature (`defineContentView`, in peeks and pinned windows); features have no page yet.
+ * Game masters and editors open the feature editor over it ("Bearbeiten", own features of the campaign).
  */
 import { computed, useId } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
+import BaseButton from "@/components/base/BaseButton.vue";
 import Icon from "@/components/base/Icon.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
@@ -15,8 +17,12 @@ import SafeHtml from "@/components/content/SafeHtml.vue";
 import VisibilityLabel from "@/components/data/VisibilityLabel.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
+import { campaignQuery } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
+import { useCan } from "@/core/permissions/useCan";
+
+import { openFeatureEditor } from "../editor";
 
 import { featureQuery } from "../queries";
 
@@ -26,6 +32,12 @@ const { t } = useAppI18n();
 const sectionId = useId();
 const query = useCampaignQuery(() => props.campaignId, (id) => featureQuery(id, props.featureId));
 const feature = computed(() => query.data.value);
+const { can } = useCan();
+const campaign = useCampaignQuery(() => props.campaignId, campaignQuery);
+/** Own features of the campaign, for those who may change them while the campaign is writable. */
+const editable = computed(
+  () => feature.value?.view === "FULL" && feature.value.scope === "CAMPAIGN" && can("features.update") && campaign.data.value?.readOnly === null,
+);
 // i18n-dynamic: features.types.*
 const sections = computed(() => [...(feature.value?.sections ?? [])].sort((a, b) => a.displayOrder - b.displayOrder));
 </script>
@@ -77,6 +89,16 @@ const sections = computed(() => [...(feature.value?.sections ?? [])].sort((a, b)
                 :size="16"
                 class="text-[0.8125rem] text-ink-2"
               />
+              <BaseButton
+                v-if="editable"
+                size="sm"
+                icon="aktion-bearbeiten"
+                class="ml-auto"
+                data-track="features.content.edit"
+                @click="openFeatureEditor(campaignId, featureId)"
+              >
+                {{ t("common.actions.edit") }}
+              </BaseButton>
             </div>
             <p
               v-if="feature.summary"

@@ -9,9 +9,11 @@ import { findCatalogFeatureOfAsset } from "./api";
  * Features: what species, feats, backgrounds, classes and items grant. No page of their own yet
  * (the compendium list comes with classes); a referenced feature opens as its dialog over what is
  * open, and `FeatureGrantRow` is the shared building block of the editors that grant features.
+ * "Bearbeiten" in that view opens the full editor over whatever is open (`FeatureEditorHost`).
  */
 export const featuresModule = defineFrontendModule({
   name: "features",
+  shell: { surface: defineAsyncComponent(() => import("./components/FeatureEditorHost.vue")) },
   content: [
     {
       id: "features",

@@ -17,6 +17,8 @@ export type LeaveGuard = {
   stay: () => void;
   /** Drop the input and go where the user wanted to go. */
   leave: () => Promise<void>;
+  /** Runs `action` (closing an editor that isn't a route), asking first while input is unsaved. */
+  confirm: (action: () => void) => void;
 };
 
 export function useLeaveGuard(unsaved: () => boolean): LeaveGuard {
@@ -24,6 +26,7 @@ export function useLeaveGuard(unsaved: () => boolean): LeaveGuard {
   const asking = ref(false);
   reportUnsaved(() => (unsaved() ? "unsaved" : null));
   let pending: string | null = null;
+  let pendingAction: (() => void) | null = null;
   let allowed = false;
 
   function guard(to: { fullPath: string }, from: { fullPath: string }): boolean {
@@ -46,12 +49,29 @@ export function useLeaveGuard(unsaved: () => boolean): LeaveGuard {
   function stay(): void {
     asking.value = false;
     pending = null;
+    pendingAction = null;
+  }
+
+  function confirm(action: () => void): void {
+    if (!unsaved()) {
+      action();
+      return;
+    }
+    pending = null;
+    pendingAction = action;
+    asking.value = true;
   }
 
   async function leave(): Promise<void> {
     const target = pending;
+    const action = pendingAction;
     asking.value = false;
     pending = null;
+    pendingAction = null;
+    if (action) {
+      action();
+      return;
+    }
     if (!target) return;
     allowed = true;
     try {
@@ -62,5 +82,5 @@ export function useLeaveGuard(unsaved: () => boolean): LeaveGuard {
     }
   }
 
-  return { asking, stay, leave };
+  return { asking, stay, leave, confirm };
 }

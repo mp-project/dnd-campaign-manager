@@ -10,6 +10,11 @@ export type Ability = (typeof ABILITIES)[number];
 
 export const CURRENCIES = ["CP", "SP", "EP", "GP", "PP"] as const;
 
+/** Armor training codes of proficiencies (classes, later characters); the categories of armor items. */
+export const ARMOR_TRAININGS = ["light", "medium", "heavy", "shield"] as const;
+/** Weapon proficiency codes for whole categories; single weapons are items. */
+export const WEAPON_TRAININGS = ["simple", "martial"] as const;
+
 /** Skills as content stores them (backgrounds, later classes and characters), with their ability. */
 export const SKILL_ABILITIES = {
   acrobatics: "dex",

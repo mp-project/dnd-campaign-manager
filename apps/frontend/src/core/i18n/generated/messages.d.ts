@@ -7,6 +7,7 @@ export type MessageSchema = {
   "campaign-memberships": typeof import("../../../modules/campaign-memberships/locales/de.json");
   "campaign-settings": typeof import("../../../modules/campaign-settings/locales/de.json");
   "campaigns": typeof import("../../../modules/campaigns/locales/de.json");
+  "classes": typeof import("../../../modules/classes/locales/de.json");
   "common": typeof import("../../../locales/de/common.json");
   "contact": typeof import("../../../modules/contact/locales/de.json");
   "errors": typeof import("../../../locales/de/errors.json");

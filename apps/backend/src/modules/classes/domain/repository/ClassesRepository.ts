@@ -22,8 +22,10 @@ export type ClassPage = { items: ClassWithAsset[]; hasMore: boolean };
 export type ClassListFilter = {
   limit: number;
   cursor?: string | undefined;
-  hitDie?: ClassHitDie | undefined;
-  spellcastingType?: CastingType | undefined;
+  hitDie?: readonly ClassHitDie[] | undefined;
+  spellcastingType?: readonly CastingType[] | undefined;
+  primaryAbility?: readonly string[] | undefined;
+  assetId?: string | undefined;
   search?: string | undefined;
   /** Which entries, as a condition on their asset (e.g. `ContentAccess.listWhere`). */
   where: SQL;
@@ -75,6 +77,27 @@ export class ClassesRepository {
   }
 
   /** Keeps the class row from changing until the transaction ends; other share locks still pass. */
+  /** Codes of the campaign's classes that are `base` or `base-<n>`; for the next free code of a copy. */
+  async listCampaignCodesLike(db: AppDatabase, input: { campaignId: string; base: string }): Promise<string[]> {
+    const rows = await db
+      .select({ code: classes.code })
+      .from(classes)
+      .where(
+        and(
+          isNull(classes.deletedAt),
+          eq(classes.campaignId, input.campaignId),
+          or(eq(classes.code, input.base), ilike(classes.code, `${escapeLike(input.base)}-%`)),
+        ),
+      );
+
+    return rows.map((row) => row.code);
+  }
+
+  /** Keeps two copies from taking the same free code of a campaign at the same time. */
+  async lockCampaignCode(db: AppDatabase, campaignId: string, base: string): Promise<void> {
+    await lockForKey(db, `classes.campaignCode:${campaignId}:${base}`);
+  }
+
   async lockShared(db: AppDatabase, classId: string): Promise<void> {
     await db.execute(sql`select 1 from ${classes} where ${classes.id} = ${classId} for share`);
   }
@@ -85,10 +108,20 @@ export class ClassesRepository {
         and(
           isNull(classes.deletedAt),
           filter.where,
-          filter.hitDie ? eq(classes.hitDie, filter.hitDie) : undefined,
-          filter.spellcastingType
-            ? sql`coalesce(${classes.spellcasting} ->> 'castingType', 'NONE') = ${filter.spellcastingType}`
+          filter.hitDie?.length ? inArray(classes.hitDie, [...filter.hitDie]) : undefined,
+          filter.spellcastingType?.length
+            ? sql`coalesce(${classes.spellcasting} ->> 'castingType', 'NONE') in (${sql.join(
+                filter.spellcastingType.map((type) => sql`${type}`),
+                sql`, `,
+              )})`
             : undefined,
+          filter.primaryAbility?.length
+            ? sql`${classes.primaryAbilities} -> 'abilities' ?| ${sql`array[${sql.join(
+                filter.primaryAbility.map((ability) => sql`${ability}`),
+                sql`, `,
+              )}]::text[]`}`
+            : undefined,
+          filter.assetId ? eq(classes.assetId, filter.assetId) : undefined,
           filter.search
             ? or(
                 ilike(assets.title, `%${escapeLike(filter.search)}%`),

@@ -468,6 +468,16 @@
       "sylvan": "Sylvan",
       "thieves-cant": "Thieves' Cant",
       "undercommon": "Undercommon"
+    },
+    "armor": {
+      "light": "Light armor",
+      "medium": "Medium armor",
+      "heavy": "Heavy armor",
+      "shield": "Shields"
+    },
+    "weapons": {
+      "simple": "Simple weapons",
+      "martial": "Martial weapons"
     }
   },
   "pinned": {

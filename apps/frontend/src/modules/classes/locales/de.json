@@ -1,0 +1,159 @@
+{
+  "nav": {
+    "classes": "Klassen"
+  },
+  "title": "Klassen",
+  "subtitle": "Klassen des Regelwerks und eigene Klassen der Kampagne",
+  "playerSubtitle": "Klassen aus dem Regelwerk und die, die deine Spielleitung freigegeben hat.",
+  "search": {
+    "placeholder": "Klassen durchsuchen …",
+    "page": "Klassen",
+    "pageKeywords": "Klasse Unterklasse Trefferwürfel Zauberwirken"
+  },
+  "filter": {
+    "hitDie": "Trefferwürfel",
+    "primaryAbility": "Primärattribut",
+    "casting": "Zauberwirken",
+    "source": "Quelle",
+    "archived": "Archiviert"
+  },
+  "source": {
+    "SYSTEM": "Regelwerk",
+    "CAMPAIGN": "Eigener Inhalt"
+  },
+  "casting": {
+    "FULL": "Volle Zauberwirkung",
+    "HALF": "Halbe Zauberwirkung",
+    "PACT": "Paktmagie",
+    "NONE": "Kein Zauberwirken"
+  },
+  "castingShort": {
+    "FULL": "Voll",
+    "HALF": "Halb",
+    "PACT": "Pakt",
+    "NONE": "–"
+  },
+  "columns": {
+    "name": "Name",
+    "hitDie": "Trefferwürfel",
+    "primary": "Primärattribut",
+    "saves": "Rettungswürfe",
+    "casting": "Zauberwirken",
+    "source": "Quelle"
+  },
+  "count": "Eine Klasse | {count} Klassen",
+  "shown": "{count} Klasse angezeigt | {count} Klassen angezeigt",
+  "loadMore": "Mehr laden",
+  "empty": "Noch keine Klassen. Das Regelwerk bringt keine mit; lege deine erste eigene Klasse an.",
+  "emptyFilter": "Keine Klasse passt zu Suche und Filtern.",
+  "emptyPlayer": "Noch keine Klassen sichtbar.",
+  "caption": "Klassen der Kampagne",
+  "actions": {
+    "menu": "Aktionen für {name}",
+    "view": "Ansehen",
+    "release": "Für Spieler freigeben",
+    "withdraw": "Freigabe zurückziehen",
+    "fork": "Mit Unterklassen als eigenen Entwurf kopieren",
+    "archive": "Archivieren",
+    "restore": "Wiederherstellen"
+  },
+  "toast": {
+    "released": "{name} ist für Spieler freigegeben.",
+    "withdrawn": "Freigabe von {name} zurückgezogen.",
+    "restored": "{name} wiederhergestellt.",
+    "archived": "{name} archiviert.",
+    "forked": "{name} mit Unterklassen als eigener Entwurf angelegt."
+  },
+  "archive": {
+    "title": "Klasse archivieren",
+    "text": "{name} verschwindet aus dem Kompendium. Du kannst die Klasse unter „Archiviert“ wiederherstellen. Solange sie aktive Unterklassen hat, lässt sie sich nicht archivieren.",
+    "confirm": "Archivieren"
+  },
+  "dialog": {
+    "title": "Klasse",
+    "values": "Werte",
+    "hitDie": "Trefferwürfel",
+    "hitPoints": "Trefferpunkte",
+    "hitPointsValue": "{first} auf Stufe 1, danach {perLevel} je Stufe",
+    "primary": "Primärattribut",
+    "saves": "Rettungswürfe",
+    "proficiencies": "Übungen",
+    "multiclassProficiencies": "Als weitere Klasse",
+    "equipment": "Startausrüstung",
+    "levels": "Stufen",
+    "level": "Stufe",
+    "proficiencyBonus": "Übungsbonus",
+    "features": "Merkmale",
+    "subclassChoice": "Unterklasse",
+    "noFeatures": "–",
+    "spellcasting": "Zauberwirken",
+    "spellcastingAbility": "Zauberattribut",
+    "spellcastingFrom": "Ab Stufe",
+    "preparation": "Zauber",
+    "ritual": "Rituale",
+    "spellList": "Zauberliste",
+    "cantrips": "Zaubertricks",
+    "spellsKnown": "Bekannte Zauber",
+    "prepared": "Vorbereitete Zauber",
+    "slotGrade": "Grad {grade}",
+    "pactSlots": "Paktplätze",
+    "pactSlotsValue": "{count} × Grad {level}",
+    "multiclass": "Mehrere Klassen",
+    "multiclassRequirement": "Voraussetzung",
+    "subclasses": "Unterklassen",
+    "subclassesHint": "Gewählt ab Stufe {level}.",
+    "noSubclasses": "Noch keine Unterklassen.",
+    "fromLevel": "ab Stufe {level}",
+    "choices": "Wahlen",
+    "choose": "{count} wählen",
+    "chooseRange": "{min} bis {max} wählen",
+    "description": "Beschreibung",
+    "noDescription": "Noch keine Beschreibung."
+  },
+  "proficiency": {
+    "types": {
+      "ARMOR": "Rüstungen",
+      "WEAPON": "Waffen",
+      "TOOL": "Werkzeuge",
+      "SKILL": "Fertigkeiten",
+      "SAVING_THROW": "Rettungswürfe"
+    },
+    "choose": "{count} aus {options}",
+    "chooseAny": "{count} nach Wahl"
+  },
+  "preparation": {
+    "PREPARED": "vorbereitet",
+    "KNOWN": "bekannt",
+    "SPELLBOOK": "aus dem Zauberbuch",
+    "NONE": "–"
+  },
+  "ritualModes": {
+    "NONE": "keine",
+    "PREPARED": "vorbereitete Ritualzauber",
+    "SPELLBOOK": "Ritualzauber aus dem Zauberbuch"
+  },
+  "choiceTypes": {
+    "SKILL_PROFICIENCY": "Fertigkeit",
+    "TOOL_PROFICIENCY": "Werkzeug",
+    "EQUIPMENT": "Ausrüstung",
+    "FIGHTING_STYLE": "Kampfstil",
+    "WEAPON_MASTERY": "Waffenmeisterschaft",
+    "EXPERTISE": "Expertise",
+    "SUBCLASS": "Unterklasse",
+    "FEAT": "Talent",
+    "SPELL": "Zauber",
+    "INVOCATION": "Anrufung",
+    "METAMAGIC": "Metamagie",
+    "FEATURE_OPTION": "Option"
+  },
+  "equipment": {
+    "item": "{count} × {name}",
+    "itemChoice": "{count} Gegenstand nach Wahl | {count} Gegenstände nach Wahl",
+    "toolChoice": "{count} Werkzeug nach Wahl | {count} Werkzeuge nach Wahl",
+    "of": "{choice} ({categories})"
+  },
+  "grantOperations": {
+    "UPGRADE": "verbessert {name}",
+    "REPLACE": "ersetzt {name}"
+  }
+}

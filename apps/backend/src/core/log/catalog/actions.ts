@@ -21,7 +21,10 @@ function contentActions(subject: string, prefix = subject) {
 
 const note = contentActions("note");
 const feature = contentActions("feature");
-const characterClass = contentActions("class");
+const characterClass = {
+  ...contentActions("class"),
+  fork: defineActionEvent({ type: "class.forked", action: "class.fork", subject: "class" }),
+};
 const subclass = contentActions("subclass");
 const feat = {
   ...contentActions("feat"),

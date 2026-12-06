@@ -164,7 +164,11 @@ const ResponseClassListItemFullSchema = ResponseClassFullSchema.pick({
   assetFamilyId: true,
   releasedToPlayers: true,
   selectable: true,
-}).extend({ spellcastingType: castingTypeDto });
+}).extend({
+  spellcastingType: castingTypeDto,
+  /** Saving throws the class gives as starting class (fixed ones), as ability codes. */
+  savingThrows: z.array(z.string()),
+});
 
 const ResponseClassListItemPlayerSchema = ResponseClassPlayerSchema.pick({
   id: true,
@@ -178,7 +182,11 @@ const ResponseClassListItemPlayerSchema = ResponseClassPlayerSchema.pick({
   displayOrder: true,
   primaryAbilities: true,
   selectable: true,
-}).extend({ spellcastingType: castingTypeDto });
+}).extend({
+  spellcastingType: castingTypeDto,
+  /** Saving throws the class gives as starting class (fixed ones), as ability codes. */
+  savingThrows: z.array(z.string()),
+});
 
 export const ResponseClassListSchema = standardListResponseDto(
   z.discriminatedUnion("view", [ResponseClassListItemFullSchema, ResponseClassListItemPlayerSchema]),
@@ -292,6 +300,20 @@ const castingTypeOf = (row: Pick<ClassRow, "spellcasting">) =>
   ((row.spellcasting as { castingType?: string } | null)?.castingType ?? "NONE") as z.infer<
     typeof castingTypeDto
   >;
+
+/** Codes of the fixed saving throw proficiencies a starting class gets; read leniently from stored json. */
+function savingThrowsOf(rules: unknown): string[] {
+  if (!Array.isArray(rules)) return [];
+
+  return rules.flatMap((rule: { proficiencyType?: unknown; acquisitionMode?: unknown; selectionMode?: unknown; options?: unknown }) =>
+    rule?.proficiencyType === "SAVING_THROW" &&
+    rule.acquisitionMode === "STARTING_CLASS" &&
+    rule.selectionMode === "FIXED" &&
+    Array.isArray(rule.options)
+      ? rule.options.flatMap((option: { code?: unknown }) => (typeof option?.code === "string" ? [option.code] : []))
+      : [],
+  );
+}
 
 function coreOf(row: ClassRow) {
   return {
@@ -411,6 +433,7 @@ export function toClassListItemFullResponse({
     displayOrder: characterClass.displayOrder,
     primaryAbilities: PrimaryAbilitiesSchema.parse(characterClass.primaryAbilities),
     spellcastingType: castingTypeOf(characterClass),
+    savingThrows: savingThrowsOf(characterClass.proficiencies),
     rulesetPolicy: asset.rulesetPolicy,
     rulesetIds: [...rulesetIds].sort(),
     assetFamilyId: asset.assetFamilyId,
@@ -435,6 +458,7 @@ export function toClassListItemPlayerResponse({
     displayOrder: characterClass.displayOrder,
     primaryAbilities: PrimaryAbilitiesSchema.parse(characterClass.primaryAbilities),
     spellcastingType: castingTypeOf(characterClass),
+    savingThrows: savingThrowsOf(characterClass.proficiencies),
     selectable: asset.status === "ACTIVE",
   };
 }

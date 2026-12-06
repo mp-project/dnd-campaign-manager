@@ -468,6 +468,16 @@
       "sylvan": "Sylvanisch",
       "thieves-cant": "Diebessprache",
       "undercommon": "Gemeinsprache der Unterreiche"
+    },
+    "armor": {
+      "light": "Leichte Rüstung",
+      "medium": "Mittelschwere Rüstung",
+      "heavy": "Schwere Rüstung",
+      "shield": "Schilde"
+    },
+    "weapons": {
+      "simple": "Einfache Waffen",
+      "martial": "Kriegswaffen"
     }
   },
   "pinned": {

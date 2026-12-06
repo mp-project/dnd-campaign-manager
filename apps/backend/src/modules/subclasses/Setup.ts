@@ -15,6 +15,8 @@ import {
   CAMPAIGNS_MODULE_DEPENDENCIES,
   type CampaignsModuleDependencies,
 } from "#src/modules/campaigns/index";
+import { MEDIA_MODULE_DEPENDENCIES, type MediaModuleDependencies } from "#src/modules/media/index";
+import { PublishSubclassChangesHandler } from "#src/modules/subclasses/events/PublishSubclassChangesHandler";
 import {
   CLASSES_MODULE_DEPENDENCIES,
   type ClassesModuleDependencies,
@@ -86,6 +88,7 @@ async function registerSubclassesModule(
   const assetLinks = container.dependencies.require<AssetLinksModuleDependencies>(ASSET_LINKS_MODULE_DEPENDENCIES);
   const features = container.dependencies.require<FeaturesModuleDependencies>(FEATURES_MODULE_DEPENDENCIES);
   const classes = container.dependencies.require<ClassesModuleDependencies>(CLASSES_MODULE_DEPENDENCIES);
+  const media = container.dependencies.require<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES);
   const history = container.requirePort("history");
 
   const assetsService = assets.service;
@@ -116,6 +119,22 @@ async function registerSubclassesModule(
     verify: (asset, db) => service.verifyContent(asset, db),
     verifyDependents: (sources, db) => service.verifyDependents(sources, db),
   });
+
+  // A copy of a class takes the subclasses the campaign may use, with their pictures.
+  classes.service.registerForkStep(async (scope, { access, actorId, campaignId, source, copy }) => {
+    const copied = await service.forkForClass(scope, {
+      access,
+      actorId,
+      campaignId,
+      sourceClassId: source.characterClass.id,
+      copyClassId: copy.characterClass.id,
+    });
+
+    for (const pair of copied) {
+      await media.service.copyAssignments(scope, { campaignId, ...pair });
+    }
+  });
+  container.ports.eventBus.register(new PublishSubclassChangesHandler(container.ports.realtime));
 
   container.dependencies.set<SubclassesModuleDependencies>(SUBCLASSES_MODULE_DEPENDENCIES, {
     service,
@@ -192,6 +211,7 @@ export const subclassesModule: AppModule = {
     "asset-links",
     "features",
     "classes",
+    "media",
   ],
   register: registerSubclassesModule,
 };

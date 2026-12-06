@@ -4,7 +4,7 @@ import { READS_ONLY } from "#core/campaign/campaignWrites";
 import { errorResponses } from "#core/http/errorResponses";
 import { sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseAssetUsagesSchema } from "#src/modules/asset-links/index";
-import { CreateClassSchema } from "#src/modules/classes/domain/dto/CreateClassDto";
+import { CreateClassSchema, ForkClassSchema } from "#src/modules/classes/domain/dto/CreateClassDto";
 import {
   RequestCampaignClassesParamsSchema,
   RequestCampaignClassesQuerySchema,
@@ -28,6 +28,7 @@ import {
   UpdateClassSchema,
 } from "#src/modules/classes/domain/dto/UpdateClassDto";
 import type { CreateClassController } from "#src/modules/classes/http/controller/CreateClassController";
+import type { ForkClassController } from "#src/modules/classes/http/controller/ForkClassController";
 import type { DeleteClassController } from "#src/modules/classes/http/controller/DeleteClassController";
 import type { GetClassController } from "#src/modules/classes/http/controller/GetClassController";
 import type { GetClassSectionController } from "#src/modules/classes/http/controller/GetClassSectionController";
@@ -55,6 +56,7 @@ type ClassesRouteControllers = {
   validateClassController: ValidateClassController;
   getCampaignClassUsagesController: GetClassUsagesController;
   getCatalogClassUsagesController: GetClassUsagesController;
+  forkClassController: ForkClassController;
 };
 
 const security = [{ bearerAuth: [] }] as const;
@@ -278,6 +280,22 @@ export function registerClassesRoutes(
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.getCatalogClassUsagesController.handle(request)),
+  );
+
+  app.post(
+    "/campaigns/:campaignId/catalog/classes/:classId/fork",
+    {
+      config: { permission: { key: CLASSES_PERMISSIONS.fork } },
+      schema: {
+        tags,
+        operationId: "forkClass",
+        security,
+        params: RequestCampaignClassParamsSchema,
+        body: ForkClassSchema,
+        response: { 201: ResponseClassFullSchema, ...writeErrorResponses },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.forkClassController.handle(request)),
   );
 
   // ---------------------------------------------------------------------------

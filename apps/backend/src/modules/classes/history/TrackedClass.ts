@@ -18,7 +18,7 @@ import {
 } from "#src/modules/classes/domain/entities/ClassesTable";
 import type { ClassRow } from "#src/modules/classes/domain/repository/ClassesRepository";
 
-const CLASS_ENTITY_TYPE = "class";
+export const CLASS_ENTITY_TYPE = "class";
 
 export const CLASS_ACTIONS = actionNames(ACTION_EVENTS.class);
 

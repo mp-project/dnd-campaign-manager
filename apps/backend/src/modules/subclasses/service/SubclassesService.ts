@@ -413,6 +413,47 @@ export class SubclassesService {
   }
 
   /**
+   * Copies of a class's subclasses for a copy of the class (`ClassesService.registerForkStep`):
+   * every subclass of the source the campaign may use that is not archived, with code, texts and
+   * definition; not released (like the class copy), drafts stay drafts, rulesets from the copy.
+   * Returns pairs of source and copy asset, so the caller can copy the pictures.
+   */
+  async forkForClass(
+    scope: ActionScope,
+    params: { access: ContentAccess; actorId: string; campaignId: string; sourceClassId: string; copyClassId: string },
+  ): Promise<{ fromAssetId: string; toAssetId: string }[]> {
+    const sources = (
+      await this.listReadableForClass(params.access, params.sourceClassId, "CATALOG", scope.tx)
+    ).filter(({ asset }) => asset.status !== "ARCHIVED");
+    const copied: { fromAssetId: string; toAssetId: string }[] = [];
+
+    for (const { subclass, asset } of sources) {
+      const created = await this.createSubclass(scope, { actorId: params.actorId, campaignId: params.campaignId }, {
+        name: asset.title,
+        classId: params.copyClassId,
+        code: subclass.code,
+        summary: asset.summary,
+        description: subclass.description,
+        displayOrder: subclass.displayOrder,
+        status: asset.status === "DRAFT" ? "DRAFT" : "ACTIVE",
+        releasedToPlayers: false,
+        ...(asset.sourceReference
+          ? { sourceReference: asset.sourceReference as CreateSubclassDto["sourceReference"] }
+          : {}),
+        levels: subclass.levels as CreateSubclassDto["levels"],
+        progressionTracks: subclass.progressionTracks as CreateSubclassDto["progressionTracks"],
+        choices: subclass.choices as CreateSubclassDto["choices"],
+        spellcasting: subclass.spellcasting as CreateSubclassDto["spellcasting"],
+        spellGrants: subclass.spellGrants as CreateSubclassDto["spellGrants"],
+      });
+
+      copied.push({ fromAssetId: asset.id, toAssetId: created.asset.id });
+    }
+
+    return copied;
+  }
+
+  /**
    * Asset and subclass in the transaction of the action; any failure undoes both. The class must be
    * one the scope may build on: a global one, or for custom subclasses one of the campaign. Without
    * a ruleset policy the subclass takes that of its class (global ones also its rulesets), so it is

@@ -851,6 +851,13 @@ describe("classes", () => {
       ]);
       expect((await get(`${catalogUrl()}?spellcastingType=FULL`)).json().data).toHaveLength(0);
       expect((await get(`${catalogUrl()}?search=hunt`)).json().data).toHaveLength(1);
+      expect((await get(`${catalogUrl()}?hitDie=D10,D12`)).json().data).toHaveLength(2);
+      expect((await get(`${catalogUrl()}?spellcastingType=FULL&spellcastingType=NONE`)).json().data).toHaveLength(2);
+      expect((await get(`${catalogUrl()}?primaryAbility=str,cha`)).json().data).toHaveLength(2);
+      expect((await get(`${catalogUrl()}?primaryAbility=wis`)).json().data).toHaveLength(0);
+      expect((await get(`${catalogUrl()}?assetId=${custom.assetId}`)).json().data).toEqual([
+        expect.objectContaining({ id: custom.id }),
+      ]);
 
       // Everybody may read active global classes outside a campaign; drafts only administrators.
       expect((await get(systemUrl, PLAYER)).json().data).toHaveLength(2);
@@ -1018,6 +1025,9 @@ describe("classes", () => {
 
         return response.json();
       };
+
+      expect((await get(catalogUrl())).json().data).toEqual([expect.objectContaining({ savingThrows: ["str", "con"] })]);
+      expect((await get(catalogUrl(), PLAYER)).json().data).toEqual([]);
 
       const progression = await section("progression");
 

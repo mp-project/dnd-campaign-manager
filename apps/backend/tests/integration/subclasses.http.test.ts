@@ -532,6 +532,67 @@ describe("subclasses", () => {
     });
   });
 
+  describe("copying a class", () => {
+    const forkUrl = (classId: string) => `/api/v1/campaigns/${ID.campaign}/catalog/classes/${classId}/fork`;
+
+    it("copies a global class with the subclasses the campaign may use, unreleased, with the next free code", async () => {
+      const global = await createSystemClass({ name: "Barbarian", code: "barbarian", summary: "Rage" });
+      const feature = await createFeature(ADMIN, "/api/v1/features");
+      await createOk(
+        {
+          classId: global.id,
+          name: "Champion",
+          code: "champion",
+          levels: [{ level: 3, featureGrants: [grant("crit", feature.assetId)] }],
+        },
+        ADMIN,
+        systemUrl,
+      );
+      await createOk({ classId: global.id, name: "Hidden", code: "hidden", status: "DRAFT" }, ADMIN, systemUrl);
+      const archived = await createOk({ classId: global.id, name: "Old", code: "old" });
+      await expectStatus(await remove(archived, itemUrl(archived)), 200);
+      await createOk({ classId: global.id, name: "Homebrew", code: "homebrew", status: "DRAFT" });
+
+      expect((await inject(PLAYER, "POST", forkUrl(global.id), {})).statusCode).toBe(403);
+
+      const copy = await expectStatus<ClassBody & Record<string, unknown>>(
+        await inject(GM, "POST", forkUrl(global.id), {}),
+        201,
+      );
+
+      expect(copy).toMatchObject({
+        scope: "CAMPAIGN",
+        campaignId: ID.campaign,
+        name: "Barbarian",
+        code: "barbarian",
+        summary: "Rage",
+        status: "DRAFT",
+        releasedToPlayers: false,
+      });
+
+      const copied = (await inject(GM, "GET", classSubclassesUrl(copy.id))).json().data as (Body & Record<string, unknown>)[];
+
+      expect(copied.map((item) => [item.name, item.code, item.status, item.releasedToPlayers])).toEqual([
+        ["Champion", "champion", "ACTIVE", false],
+        ["Homebrew", "homebrew", "DRAFT", false],
+      ]);
+      const champion = await expectStatus<Body>(await inject(GM, "GET", `${campaignUrl()}/${copied[0]?.id}`), 200);
+
+      expect(champion.classId).toBe(copy.id);
+      expect(champion.levels).toEqual([
+        expect.objectContaining({ level: 3, featureGrants: [expect.objectContaining({ featureAssetId: feature.assetId })] }),
+      ]);
+
+      const again = await expectStatus<ClassBody & Record<string, unknown>>(
+        await inject(GM, "POST", forkUrl(copy.id), { name: "Barbarian (house)" }),
+        201,
+      );
+
+      expect(again).toMatchObject({ name: "Barbarian (house)", code: "barbarian-2" });
+      expect((await inject(GM, "POST", forkUrl(global.id), { code: "barbarian" })).statusCode).toBe(409);
+    });
+  });
+
   describe("catalog", () => {
     it("lists the subclasses of a class: global ones and the campaign's own, for players only released ones", async () => {
       const global = await createSystemClass();

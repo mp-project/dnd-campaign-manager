@@ -16,6 +16,7 @@ import { notificationsModule } from "@/modules/notifications";
 import { subscriptionsModule } from "@/modules/subscriptions";
 import { searchModule } from "@/modules/search";
 import { backgroundsModule } from "@/modules/backgrounds";
+import { classesModule } from "@/modules/classes";
 import { featsModule } from "@/modules/feats";
 import { featuresModule } from "@/modules/features";
 import { speciesModule } from "@/modules/species";
@@ -23,7 +24,7 @@ import { spellsModule } from "@/modules/spells";
 import { usersModule } from "@/modules/users";
 
 /** Every frontend module of the app; router and navigation are built from this list. */
-export const frontendModules: readonly FrontendModule[] = [landingModule, authModule, legalModule, contactModule, campaignsModule, campaignMembershipsModule, campaignInvitationsModule, campaignSettingsModule, assetLinksModule, notesModule, itemsModule, spellsModule, speciesModule, backgroundsModule, featsModule, featuresModule, usersModule, subscriptionsModule, notificationsModule, searchModule];
+export const frontendModules: readonly FrontendModule[] = [landingModule, authModule, legalModule, contactModule, campaignsModule, campaignMembershipsModule, campaignInvitationsModule, campaignSettingsModule, assetLinksModule, notesModule, itemsModule, spellsModule, classesModule, speciesModule, backgroundsModule, featsModule, featuresModule, usersModule, subscriptionsModule, notificationsModule, searchModule];
 
 export function navItemsOf(modules: readonly FrontendModule[]): NavItem[] {
   return modules.flatMap((module) => module.nav ?? []);

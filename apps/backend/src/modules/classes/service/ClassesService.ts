@@ -10,6 +10,7 @@ import { ConflictError, NotFoundError, ValidationError } from "#core/error/http/
 import { withBaseGroup } from "#core/history/baseGroup";
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
+import { nextFreeCode } from "#core/content/freeCode";
 import { warnFallback } from "#core/log/warnFallback";
 import type { AssetLinksService } from "#src/modules/asset-links/index";
 import {
@@ -30,7 +31,7 @@ import type {
   FeatureGrant,
   ProgressionTrack,
 } from "#src/modules/classes/domain/dto/ClassDefinitionDto";
-import { type CreateClassDto, fillLevels } from "#src/modules/classes/domain/dto/CreateClassDto";
+import { type CreateClassDto, fillLevels, type ForkClassDto } from "#src/modules/classes/domain/dto/CreateClassDto";
 import type { UpdateClassDto } from "#src/modules/classes/domain/dto/UpdateClassDto";
 import {
   boundAssetIds,
@@ -73,6 +74,17 @@ const TRACK_PARAMETER_TYPES: Record<string, readonly string[]> = {
   TEXT: ["TEXT"],
 };
 
+const CLASS_CODE_MAX_LENGTH = 100;
+
+/**
+ * What another module copies along when a class is copied into a campaign (the subclasses module
+ * its subclasses), inside the copy's action. `access` is the copying campaign's catalog view.
+ */
+type ClassForkStep = (
+  scope: ActionScope,
+  params: { access: ContentAccess; actorId: string; campaignId: string; source: ClassWithAsset; copy: ClassRecord },
+) => Promise<void>;
+
 /** The types of classes for the shared write use cases (`CreateContentUseCase` …). */
 export type ClassContent = {
   path: { campaignId: string | null; classId: string };
@@ -95,6 +107,7 @@ export class ClassesService {
   private readonly codes: UniqueSystemCodes<ClassWithAsset>;
   /** Loading and writing for the shared write use cases. */
   public readonly writer: ContentWriter<ClassContent>;
+  private readonly forkSteps: ClassForkStep[] = [];
 
   constructor(
     public readonly db: AppDatabase,
@@ -165,14 +178,16 @@ export class ClassesService {
   /**
    * A class of the campaign the viewer may read for this purpose (`ContentReadPurpose`): `MANAGE`
    * for the routes of the campaign's own classes, `CATALOG` for what the campaign may choose.
-   * Archived classes stay in the catalog while the campaign still uses them.
+   * Archived classes stay in the catalog while the campaign still uses them. Callers inside a
+   * transaction pass its handle as `db`.
    */
   async requireReadableClass(
     access: ContentAccess,
     classId: string,
     purpose: ContentReadPurpose,
+    db: AppDatabase = this.db,
   ): Promise<ClassWithAsset> {
-    return this.content.requireReadable(access, classId, purpose, this.db);
+    return this.content.requireReadable(access, classId, purpose, db);
   }
 
   /**
@@ -302,6 +317,65 @@ export class ClassesService {
     path: { campaignId: string | null; classId: string },
   ): Promise<ClassWithAsset> {
     return this.content.requireIn(db, path.campaignId, path.classId);
+  }
+
+  /** Registers what a module copies along with a class (see `ClassForkStep`); at module setup. */
+  registerForkStep(step: ClassForkStep): void {
+    this.forkSteps.push(step);
+  }
+
+  /**
+   * A custom copy of a class in the campaign: the asset's fields and the whole definition; the code
+   * is the source's with the next free number unless given. Not released, a draft unless asked.
+   * Then the registered fork steps copy what belongs to the class (its subclasses).
+   */
+  async forkClass(
+    scope: ActionScope,
+    params: { access: ContentAccess; actorId: string; campaignId: string; source: ClassWithAsset },
+    input: ForkClassDto,
+  ): Promise<ClassRecord> {
+    const { characterClass: source, asset } = params.source;
+    let code = input.code;
+
+    if (code === undefined) {
+      await this.repository.lockCampaignCode(scope.tx, params.campaignId, source.code);
+      code = nextFreeCode(
+        source.code,
+        await this.repository.listCampaignCodesLike(scope.tx, { campaignId: params.campaignId, base: source.code }),
+        CLASS_CODE_MAX_LENGTH,
+      );
+    }
+
+    const copy = await this.createClass(scope, { actorId: params.actorId, campaignId: params.campaignId }, {
+      name: input.name ?? asset.title,
+      code,
+      summary: asset.summary,
+      description: source.description,
+      maximumLevel: source.maximumLevel,
+      hitDie: source.hitDie,
+      firstLevelHitPoints: source.firstLevelHitPoints,
+      fixedHitPointsPerLevel: source.fixedHitPointsPerLevel,
+      subclassSelectionLevel: source.subclassSelectionLevel,
+      displayOrder: source.displayOrder,
+      status: input.status,
+      releasedToPlayers: false,
+      ...(asset.sourceReference ? { sourceReference: asset.sourceReference as CreateClassDto["sourceReference"] } : {}),
+      rulesetPolicy: asset.rulesetPolicy,
+      primaryAbilities: source.primaryAbilities as CreateClassDto["primaryAbilities"],
+      proficiencies: source.proficiencies as CreateClassDto["proficiencies"],
+      startingEquipment: source.startingEquipment as CreateClassDto["startingEquipment"],
+      progressionTracks: source.progressionTracks as CreateClassDto["progressionTracks"],
+      levels: source.levels as CreateClassDto["levels"],
+      choices: source.choices as CreateClassDto["choices"],
+      spellcasting: source.spellcasting as CreateClassDto["spellcasting"],
+      multiclass: source.multiclass as CreateClassDto["multiclass"],
+    });
+
+    for (const step of this.forkSteps) {
+      await step(scope, { ...params, copy });
+    }
+
+    return copy;
   }
 
   /** Asset and class in the transaction of the action; any failure undoes both. */

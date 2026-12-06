@@ -2383,6 +2383,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/catalog/classes/{classId}/fork": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["forkClass"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/classes": {
         parameters: {
             query?: never;
@@ -23225,10 +23241,12 @@ export interface operations {
     listCampaignClasses: {
         parameters: {
             query?: {
-                hitDie?: "D6" | "D8" | "D10" | "D12";
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                hitDie?: ("D6" | "D8" | "D10" | "D12")[];
                 search?: string;
-                spellcastingType?: "FULL" | "HALF" | "PACT" | "NONE";
+                spellcastingType?: ("FULL" | "HALF" | "PACT" | "NONE")[];
+                primaryAbility?: ("str" | "dex" | "con" | "int" | "wis" | "cha")[];
+                assetId?: string;
                 limit?: number;
                 cursor?: string;
             };
@@ -23292,6 +23310,7 @@ export interface operations {
                             selectable: boolean;
                             /** @enum {string} */
                             spellcastingType: "FULL" | "HALF" | "PACT" | "NONE";
+                            savingThrows: string[];
                         } | {
                             /** Format: uuid */
                             id: string;
@@ -23315,6 +23334,7 @@ export interface operations {
                             selectable: boolean;
                             /** @enum {string} */
                             spellcastingType: "FULL" | "HALF" | "PACT" | "NONE";
+                            savingThrows: string[];
                         })[];
                         pageInfo: {
                             limit: number;
@@ -26166,10 +26186,12 @@ export interface operations {
     listClassCatalog: {
         parameters: {
             query?: {
-                hitDie?: "D6" | "D8" | "D10" | "D12";
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                hitDie?: ("D6" | "D8" | "D10" | "D12")[];
                 search?: string;
-                spellcastingType?: "FULL" | "HALF" | "PACT" | "NONE";
+                spellcastingType?: ("FULL" | "HALF" | "PACT" | "NONE")[];
+                primaryAbility?: ("str" | "dex" | "con" | "int" | "wis" | "cha")[];
+                assetId?: string;
                 scope?: "SYSTEM" | "CAMPAIGN";
                 limit?: number;
                 cursor?: string;
@@ -26234,6 +26256,7 @@ export interface operations {
                             selectable: boolean;
                             /** @enum {string} */
                             spellcastingType: "FULL" | "HALF" | "PACT" | "NONE";
+                            savingThrows: string[];
                         } | {
                             /** Format: uuid */
                             id: string;
@@ -26257,6 +26280,7 @@ export interface operations {
                             selectable: boolean;
                             /** @enum {string} */
                             spellcastingType: "FULL" | "HALF" | "PACT" | "NONE";
+                            savingThrows: string[];
                         })[];
                         pageInfo: {
                             limit: number;
@@ -27937,13 +27961,397 @@ export interface operations {
             };
         };
     };
+    forkClass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                classId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    code?: string;
+                    /**
+                     * @default DRAFT
+                     * @enum {string}
+                     */
+                    status?: "DRAFT" | "ACTIVE";
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string | null;
+                        /** @enum {string} */
+                        scope: "SYSTEM" | "CAMPAIGN";
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        sourceReference: {
+                            [key: string]: unknown;
+                        } | null;
+                        /** @enum {string} */
+                        rulesetPolicy: "NEUTRAL" | "RESTRICTED";
+                        rulesetIds: string[];
+                        /** Format: uuid */
+                        assetFamilyId: string | null;
+                        releasedToPlayers: boolean;
+                        code: string;
+                        description: string | null;
+                        maximumLevel: number;
+                        /** @enum {string} */
+                        hitDie: "D6" | "D8" | "D10" | "D12";
+                        firstLevelHitPoints: number;
+                        fixedHitPointsPerLevel: number;
+                        subclassSelectionLevel: number;
+                        displayOrder: number;
+                        primaryAbilities: {
+                            /** @enum {string} */
+                            combinationMode: "ANY" | "ALL";
+                            abilities: ("str" | "dex" | "con" | "int" | "wis" | "cha")[];
+                        };
+                        proficiencies: {
+                            key: string;
+                            /** @enum {string} */
+                            acquisitionMode: "STARTING_CLASS" | "MULTICLASS";
+                            /** @enum {string} */
+                            proficiencyType: "ARMOR" | "WEAPON" | "TOOL" | "SKILL" | "SAVING_THROW";
+                            /** @enum {string} */
+                            selectionMode: "FIXED" | "CHOOSE";
+                            /** @default null */
+                            choiceCount: number | null;
+                            displayOrder: number;
+                            options: {
+                                /** @default null */
+                                code: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @default null
+                                 */
+                                assetId: string | null;
+                            }[];
+                        }[];
+                        startingEquipment: {
+                            code: string;
+                            name: string;
+                            /** @enum {string} */
+                            optionType: "EQUIPMENT" | "CURRENCY" | "MIXED";
+                            /** @default null */
+                            currencyAmount: number | null;
+                            /**
+                             * @default null
+                             * @enum {string|null}
+                             */
+                            currencyCode: "CP" | "SP" | "EP" | "GP" | "PP" | null;
+                            displayOrder: number;
+                            /** @default [] */
+                            entries: {
+                                /** @enum {string} */
+                                entryType: "FIXED_ITEM" | "ITEM_CHOICE" | "TOOL_CHOICE";
+                                /**
+                                 * Format: uuid
+                                 * @default null
+                                 */
+                                itemAssetId: string | null;
+                                /** @default 1 */
+                                quantity: number;
+                                /** @default null */
+                                choiceGroup: string | null;
+                                /** @default null */
+                                choiceCount: number | null;
+                                /** @default null */
+                                typedFilter: {
+                                    /** @default [] */
+                                    categories: string[];
+                                    /** @default [] */
+                                    codes: string[];
+                                } | null;
+                            }[];
+                        }[];
+                        progressionTracks: {
+                            key: string;
+                            label: string;
+                            /** @enum {string} */
+                            valueType: "INTEGER" | "DIE" | "BONUS" | "DISTANCE" | "TEXT";
+                            /** @default null */
+                            unit: string | null;
+                            displayOrder: number;
+                            /** @default [] */
+                            values: {
+                                level: number;
+                                value: components["schemas"]["JsonValue"];
+                            }[];
+                        }[];
+                        levels: {
+                            level: number;
+                            /** @default [] */
+                            featureGrants: {
+                                key: string;
+                                /** Format: uuid */
+                                featureAssetId: string;
+                                /** @enum {string} */
+                                grantOperation: "GRANT" | "UPGRADE" | "REPLACE";
+                                /**
+                                 * Format: uuid
+                                 * @default null
+                                 */
+                                targetFeatureAssetId: string | null;
+                                /** @default true */
+                                isRequired: boolean;
+                                /** @default null */
+                                choiceKey: string | null;
+                                displayOrder: number;
+                                /** @default [] */
+                                bindings: {
+                                    parameterKey: string;
+                                    /** @enum {string} */
+                                    bindingSource: "STATIC" | "CLASS_CHOICE" | "PROGRESSION_TRACK" | "CONTEXT";
+                                    /** @default null */
+                                    staticValue: components["schemas"]["JsonValue"];
+                                    /** @default null */
+                                    choiceKey: string | null;
+                                    /** @default null */
+                                    trackKey: string | null;
+                                    /** @default null */
+                                    contextKey: string | null;
+                                }[];
+                            }[];
+                        }[];
+                        choices: {
+                            key: string;
+                            /** @default null */
+                            level: number | null;
+                            /** @default null */
+                            grantKey: string | null;
+                            /** @enum {string} */
+                            choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
+                            minimumSelections: number;
+                            maximumSelections: number;
+                            /**
+                             * @default NONE
+                             * @enum {string}
+                             */
+                            replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
+                            /** @default null */
+                            optionFilter: {
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "SESSION")[];
+                            } | null;
+                            displayOrder: number;
+                            /** @default [] */
+                            options: {
+                                code: string;
+                                label: string;
+                                /**
+                                 * Format: uuid
+                                 * @default null
+                                 */
+                                linkedAssetId: string | null;
+                            }[];
+                        }[];
+                        spellcasting: {
+                            /** @enum {string} */
+                            castingType: "FULL" | "HALF" | "PACT" | "NONE";
+                            /**
+                             * @default null
+                             * @enum {string|null}
+                             */
+                            spellcastingAbility: "str" | "dex" | "con" | "int" | "wis" | "cha" | null;
+                            /** @default null */
+                            unlockLevel: number | null;
+                            /** @enum {string} */
+                            preparationMode: "PREPARED" | "KNOWN" | "SPELLBOOK" | "NONE";
+                            /**
+                             * Format: uuid
+                             * @default null
+                             */
+                            spellListAssetId: string | null;
+                            /**
+                             * @default null
+                             * @enum {string|null}
+                             */
+                            ritualMode: "NONE" | "PREPARED" | "SPELLBOOK" | null;
+                            /** @default null */
+                            multiclassNumerator: number | null;
+                            /** @default null */
+                            multiclassDenominator: number | null;
+                            /**
+                             * @default null
+                             * @enum {string|null}
+                             */
+                            multiclassRounding: "UP" | "DOWN" | "NONE" | null;
+                            /** @default [] */
+                            levels: {
+                                level: number;
+                                /** @default null */
+                                cantripsKnown: number | null;
+                                /** @default null */
+                                spellsKnown: number | null;
+                                /** @default null */
+                                preparedSpells: number | null;
+                                /** @default [] */
+                                spellSlots: number[];
+                                /** @default null */
+                                pactSlots: number | null;
+                                /** @default null */
+                                pactSlotLevel: number | null;
+                            }[];
+                        } | null;
+                        multiclass: {
+                            /**
+                             * @default ALL
+                             * @enum {string}
+                             */
+                            combinationMode: "ANY" | "ALL";
+                            /** @default [] */
+                            abilityRequirements: {
+                                /** @enum {string} */
+                                ability: "str" | "dex" | "con" | "int" | "wis" | "cha";
+                                minimum: number;
+                            }[];
+                        };
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        descriptionHtml: string | null;
+                        selectable: boolean;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
     listSystemClasses: {
         parameters: {
             query?: {
-                hitDie?: "D6" | "D8" | "D10" | "D12";
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                hitDie?: ("D6" | "D8" | "D10" | "D12")[];
                 search?: string;
-                spellcastingType?: "FULL" | "HALF" | "PACT" | "NONE";
+                spellcastingType?: ("FULL" | "HALF" | "PACT" | "NONE")[];
+                primaryAbility?: ("str" | "dex" | "con" | "int" | "wis" | "cha")[];
+                assetId?: string;
                 rulesetId?: string;
                 limit?: number;
                 cursor?: string;
@@ -28006,6 +28414,7 @@ export interface operations {
                             selectable: boolean;
                             /** @enum {string} */
                             spellcastingType: "FULL" | "HALF" | "PACT" | "NONE";
+                            savingThrows: string[];
                         } | {
                             /** Format: uuid */
                             id: string;
@@ -28029,6 +28438,7 @@ export interface operations {
                             selectable: boolean;
                             /** @enum {string} */
                             spellcastingType: "FULL" | "HALF" | "PACT" | "NONE";
+                            savingThrows: string[];
                         })[];
                         pageInfo: {
                             limit: number;

@@ -22,6 +22,8 @@ export type RealtimeResource =
   | "campaign-settings"
   /** The content shares of a campaign. */
   | "content-shares"
+  /** The campaign's classes and their subclasses (without ids: what a player sees depends on releases). */
+  | "classes"
   /** The campaign's backgrounds (without ids: what a player sees depends on releases). */
   | "backgrounds"
   /** The campaign's species and their variants (without ids: what a player sees depends on releases). */

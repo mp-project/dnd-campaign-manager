@@ -1,0 +1,159 @@
+{
+  "nav": {
+    "classes": "Classes"
+  },
+  "title": "Classes",
+  "subtitle": "Classes of the ruleset and the campaign's own classes",
+  "playerSubtitle": "Classes of the ruleset and those your game master released.",
+  "search": {
+    "placeholder": "Search classes …",
+    "page": "Classes",
+    "pageKeywords": "class subclass hit die spellcasting"
+  },
+  "filter": {
+    "hitDie": "Hit die",
+    "primaryAbility": "Primary ability",
+    "casting": "Spellcasting",
+    "source": "Source",
+    "archived": "Archived"
+  },
+  "source": {
+    "SYSTEM": "Ruleset",
+    "CAMPAIGN": "Own content"
+  },
+  "casting": {
+    "FULL": "Full spellcasting",
+    "HALF": "Half spellcasting",
+    "PACT": "Pact magic",
+    "NONE": "No spellcasting"
+  },
+  "castingShort": {
+    "FULL": "Full",
+    "HALF": "Half",
+    "PACT": "Pact",
+    "NONE": "–"
+  },
+  "columns": {
+    "name": "Name",
+    "hitDie": "Hit die",
+    "primary": "Primary ability",
+    "saves": "Saving throws",
+    "casting": "Spellcasting",
+    "source": "Source"
+  },
+  "count": "One class | {count} classes",
+  "shown": "{count} class shown | {count} classes shown",
+  "loadMore": "Load more",
+  "empty": "No classes yet. The ruleset brings none; create your first own class.",
+  "emptyFilter": "No class matches search and filters.",
+  "emptyPlayer": "No classes visible yet.",
+  "caption": "Classes of the campaign",
+  "actions": {
+    "menu": "Actions for {name}",
+    "view": "View",
+    "release": "Release to players",
+    "withdraw": "Withdraw release",
+    "fork": "Copy with subclasses as own draft",
+    "archive": "Archive",
+    "restore": "Restore"
+  },
+  "toast": {
+    "released": "{name} is released to players.",
+    "withdrawn": "Release of {name} withdrawn.",
+    "restored": "{name} restored.",
+    "archived": "{name} archived.",
+    "forked": "{name} created with subclasses as own draft."
+  },
+  "archive": {
+    "title": "Archive class",
+    "text": "{name} leaves the compendium. You can restore the class under “Archived”. While it has active subclasses it can't be archived.",
+    "confirm": "Archive"
+  },
+  "dialog": {
+    "title": "Class",
+    "values": "Values",
+    "hitDie": "Hit die",
+    "hitPoints": "Hit points",
+    "hitPointsValue": "{first} at level 1, then {perLevel} per level",
+    "primary": "Primary ability",
+    "saves": "Saving throws",
+    "proficiencies": "Proficiencies",
+    "multiclassProficiencies": "As another class",
+    "equipment": "Starting equipment",
+    "levels": "Levels",
+    "level": "Level",
+    "proficiencyBonus": "Proficiency bonus",
+    "features": "Features",
+    "subclassChoice": "Subclass",
+    "noFeatures": "–",
+    "spellcasting": "Spellcasting",
+    "spellcastingAbility": "Spellcasting ability",
+    "spellcastingFrom": "From level",
+    "preparation": "Spells",
+    "ritual": "Rituals",
+    "spellList": "Spell list",
+    "cantrips": "Cantrips",
+    "spellsKnown": "Spells known",
+    "prepared": "Prepared spells",
+    "slotGrade": "Level {grade}",
+    "pactSlots": "Pact slots",
+    "pactSlotsValue": "{count} × level {level}",
+    "multiclass": "Multiclassing",
+    "multiclassRequirement": "Requirement",
+    "subclasses": "Subclasses",
+    "subclassesHint": "Chosen from level {level}.",
+    "noSubclasses": "No subclasses yet.",
+    "fromLevel": "from level {level}",
+    "choices": "Choices",
+    "choose": "Choose {count}",
+    "chooseRange": "Choose {min} to {max}",
+    "description": "Description",
+    "noDescription": "No description yet."
+  },
+  "proficiency": {
+    "types": {
+      "ARMOR": "Armor",
+      "WEAPON": "Weapons",
+      "TOOL": "Tools",
+      "SKILL": "Skills",
+      "SAVING_THROW": "Saving throws"
+    },
+    "choose": "{count} of {options}",
+    "chooseAny": "{count} of your choice"
+  },
+  "preparation": {
+    "PREPARED": "prepared",
+    "KNOWN": "known",
+    "SPELLBOOK": "from the spellbook",
+    "NONE": "–"
+  },
+  "ritualModes": {
+    "NONE": "none",
+    "PREPARED": "prepared ritual spells",
+    "SPELLBOOK": "ritual spells from the spellbook"
+  },
+  "choiceTypes": {
+    "SKILL_PROFICIENCY": "Skill",
+    "TOOL_PROFICIENCY": "Tool",
+    "EQUIPMENT": "Equipment",
+    "FIGHTING_STYLE": "Fighting style",
+    "WEAPON_MASTERY": "Weapon mastery",
+    "EXPERTISE": "Expertise",
+    "SUBCLASS": "Subclass",
+    "FEAT": "Feat",
+    "SPELL": "Spell",
+    "INVOCATION": "Invocation",
+    "METAMAGIC": "Metamagic",
+    "FEATURE_OPTION": "Option"
+  },
+  "equipment": {
+    "item": "{count} × {name}",
+    "itemChoice": "{count} item of your choice | {count} items of your choice",
+    "toolChoice": "{count} tool of your choice | {count} tools of your choice",
+    "of": "{choice} ({categories})"
+  },
+  "grantOperations": {
+    "UPGRADE": "improves {name}",
+    "REPLACE": "replaces {name}"
+  }
+}

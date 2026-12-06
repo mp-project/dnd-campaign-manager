@@ -60,3 +60,15 @@ export const CreateClassSchema = ClassBaseSchema.pick({
   });
 
 export type CreateClassDto = z.infer<typeof CreateClassSchema>;
+
+/**
+ * Copy of a class of the catalog into a custom class of the campaign, with the subclasses the
+ * campaign may use. Name and code default to those of the source (the code with the next free number).
+ */
+export const ForkClassSchema = z.strictObject({
+  name: ClassBaseSchema.shape.name.optional(),
+  code: ClassBaseSchema.shape.code.optional(),
+  status: AssetEditableStatusSchema.default("DRAFT"),
+});
+
+export type ForkClassDto = z.infer<typeof ForkClassSchema>;

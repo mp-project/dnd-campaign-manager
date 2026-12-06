@@ -55,6 +55,7 @@ describe("subclasses module dependency injection", () => {
         "asset-links",
         "features",
         "classes",
+        "media",
       ]);
 
       const tracked = container.ports.history

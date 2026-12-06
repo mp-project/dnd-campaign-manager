@@ -41,6 +41,8 @@ export class ClassListing extends ContentListing<ClassListTypes> {
       cursor: query.cursor,
       hitDie: query.hitDie,
       spellcastingType: query.spellcastingType,
+      primaryAbility: query.primaryAbility,
+      assetId: query.assetId,
       search: query.search,
     };
   }

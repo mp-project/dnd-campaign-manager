@@ -9,10 +9,12 @@ import { listClassCatalog } from "./api";
 const list = () => import("./views/ClassesView.vue");
 const detail = () => import("./views/ClassDetailView.vue");
 const byAsset = () => import("./views/ClassByAssetView.vue");
+const editor = () => import("./views/ClassEditorView.vue");
 
 /**
  * Classes of the campaign's catalog with their subclasses. Game master and editors:
- * `/k/<campaign>/kompendium/klassen` (release, copy with subclasses, archive); players:
+ * `/k/<campaign>/kompendium/klassen` (release, copy with subclasses, archive, own classes in the
+ * editor drawer at `…/neu` and `…/:class/bearbeiten`); players:
  * `/k/<campaign>/spiel/kompendium/klassen` (what they may read). A class opens in the dialog at
  * `…/:class`; `…/inhalt/:asset` opens a search hit.
  */
@@ -25,7 +27,11 @@ export const classesModule = defineFrontendModule({
         name: "campaign-classes",
         component: list,
         meta: { nav: "campaign-classes" },
-        children: [{ path: ":class", name: "campaign-classes-class", component: detail }],
+        children: [
+          { path: "neu", name: "campaign-classes-new", component: editor },
+          { path: ":class/bearbeiten", name: "campaign-classes-edit", component: editor },
+          { path: ":class", name: "campaign-classes-class", component: detail },
+        ],
       },
       { path: "kompendium/klassen/inhalt/:asset", name: "campaign-classes-asset", component: byAsset, meta: { nav: "campaign-classes" } },
     ],

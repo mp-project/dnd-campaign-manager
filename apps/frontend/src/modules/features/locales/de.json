@@ -17,17 +17,21 @@
       "level": "Charakterstufe",
       "proficiencyBonus": "Übungsbonus",
       "ability": "{ability}",
-      "abilityModifier": "{ability}-Modifikator"
+      "abilityModifier": "{ability}-Modifikator",
+      "classLevel": "Klassenstufe",
+      "sourceLevel": "Stufe der gewährenden Klasse"
     },
     "contextKey": "Wert des Charakters",
     "bindingSources": {
       "STATIC": "Fester Wert",
       "CONTEXT": "Vom Charakter",
-      "CHOICE": "Aus einer Wahl"
+      "CHOICE": "Aus einer Wahl",
+      "TRACK": "Aus der Klassentabelle"
     },
     "rawBinding": "Wert wie gespeichert",
     "noBindingEditor": "Parameter dieser Art lassen sich hier noch nicht setzen.",
-    "choiceKey": "Wahl des Inhalts"
+    "choiceKey": "Wahl des Inhalts",
+    "trackKey": "Spalte der Klassentabelle"
   },
   "nav": {
     "features": "Merkmale"

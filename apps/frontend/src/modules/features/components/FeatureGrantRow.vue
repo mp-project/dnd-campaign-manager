@@ -33,6 +33,10 @@ const props = defineProps<{
   errors: Record<string, string>;
   /** The content's choices a parameter may take its value from; none: no such source. */
   choices?: readonly { key: string; label: string }[];
+  /** Columns of the content's table per level a parameter may take its value from (classes). */
+  tracks?: readonly { key: string; label: string; valueType: string }[];
+  /** The class level and the level of the granting content are values of the character too (classes, subclasses). */
+  classLevels?: boolean;
 }>();
 const emit = defineEmits<{ remove: [] }>();
 
@@ -64,10 +68,24 @@ const parameters = computed<Parameter[]>(() => (feature.data.value?.parameters ?
 
 const NUMBERS = new Set(["INTEGER", "DECIMAL"]);
 const choiceOptions = computed(() => (props.choices ?? []).map((choice) => ({ value: choice.key, label: choice.label || choice.key })));
+/** Kinds of parameters a column of each kind fills (the API's rule). */
+const TRACK_FILLS: Record<string, readonly string[]> = {
+  INTEGER: ["INTEGER", "DECIMAL"],
+  BONUS: ["INTEGER", "DECIMAL"],
+  DIE: ["DIE"],
+  DISTANCE: ["DISTANCE"],
+  TEXT: ["TEXT"],
+};
+const trackOptions = (parameter: Parameter) =>
+  (props.tracks ?? [])
+    .filter((track) => TRACK_FILLS[track.valueType]?.includes(parameter.valueType))
+    .map((track) => ({ value: track.key, label: track.label || track.key }));
 const contextOptions = computed(() =>
-  BINDING_CONTEXT_KEYS.map((key) => {
+  [...(props.classLevels ? ["level.class", "level.source"] : []), ...BINDING_CONTEXT_KEYS].map((key) => {
     const [, ability, modifier] = key.split(".");
     if (key === "level.character") return { value: key, label: t("features.grants.contexts.level") };
+    if (key === "level.class") return { value: key, label: t("features.grants.contexts.classLevel") };
+    if (key === "level.source") return { value: key, label: t("features.grants.contexts.sourceLevel") };
     if (key === "proficiencyBonus") return { value: key, label: t("features.grants.contexts.proficiencyBonus") };
     const name = t(`common.rules.abilities.${ability as (typeof ABILITIES)[number]}`);
     return { value: key, label: modifier ? t("features.grants.contexts.abilityModifier", { ability: name }) : t("features.grants.contexts.ability", { ability: name }) };
@@ -75,11 +93,15 @@ const contextOptions = computed(() =>
 );
 /** Kinds with an own input: numbers, switches, text. Others only take a choice's answer, or keep their stored value. */
 const typed = (parameter: Parameter) => NUMBERS.has(parameter.valueType) || parameter.valueType === "BOOLEAN" || parameter.valueType === "TEXT";
-/** Where a parameter's value may come from: fixed, from the character (numbers), from a choice of the content. */
+/**
+ * Where a parameter's value may come from: fixed, from the character (numbers), from a choice of
+ * the content, from a column of its table (any kind: a die per level, too).
+ */
 const sourcesOf = (parameter: Parameter): BindingRow["source"][] => [
   ...(typed(parameter) || bindingOf(parameter)?.kind === "RAW" ? (["STATIC"] as const) : []),
   ...(NUMBERS.has(parameter.valueType) ? (["CONTEXT"] as const) : []),
   ...(choiceOptions.value.length ? (["CHOICE"] as const) : []),
+  ...(trackOptions(parameter).length || bindingOf(parameter)?.source === "TRACK" ? (["TRACK"] as const) : []),
 ];
 const sourceOf = (parameter: Parameter): BindingRow["source"] => bindingOf(parameter)?.source ?? sourcesOf(parameter)[0] ?? "STATIC";
 const errorOf = (parameter: Parameter) => {
@@ -95,7 +117,7 @@ function bindingOf(parameter: Parameter): BindingRow | undefined {
 function bind(parameter: Parameter, change: Partial<BindingRow>): void {
   const current = bindingOf(parameter);
   const kind: BindingRow["kind"] = NUMBERS.has(parameter.valueType) ? "NUMBER" : parameter.valueType === "BOOLEAN" ? "BOOLEAN" : "TEXT";
-  const next: BindingRow = { parameterKey: parameter.key, source: "STATIC", kind, text: "", flag: false, raw: null, contextKey: "", choiceKey: "", ...current, ...change };
+  const next: BindingRow = { parameterKey: parameter.key, source: "STATIC", kind, text: "", flag: false, raw: null, contextKey: "", choiceKey: "", trackKey: "", ...current, ...change };
   const empty = next.source === "STATIC" && next.kind !== "BOOLEAN" && next.kind !== "RAW" && !next.text.trim();
   const rest = row.value.bindings.filter((binding) => binding.parameterKey !== parameter.key);
   row.value.bindings = empty && !parameter.required ? rest : [...rest, next];
@@ -224,6 +246,16 @@ function chooseFeature(id: string | null): void {
             :aria-label="`${parameter.key}: ${t('features.grants.choiceKey')}`"
             :invalid="!!errorOf(parameter)"
             @update:model-value="bind(parameter, { source: 'CHOICE', choiceKey: $event ?? '' })"
+          />
+          <SelectInput
+            v-else-if="sourceOf(parameter) === 'TRACK'"
+            :id="fieldId(`param-${parameter.key}`)"
+            :model-value="bindingOf(parameter)?.trackKey ?? ''"
+            :options="trackOptions(parameter)"
+            :placeholder="t('features.grants.trackKey')"
+            :aria-label="`${parameter.key}: ${t('features.grants.trackKey')}`"
+            :invalid="!!errorOf(parameter)"
+            @update:model-value="bind(parameter, { source: 'TRACK', trackKey: $event ?? '' })"
           />
           <SelectInput
             v-else-if="sourceOf(parameter) === 'CONTEXT'"

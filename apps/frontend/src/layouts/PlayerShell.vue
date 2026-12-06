@@ -103,7 +103,7 @@ useScrollToTopOnNewPage(scroller);
         <PinnedWindowsHost />
         <div
           id="overlay-host"
-          class="pointer-events-none absolute inset-0 z-30 overflow-hidden *:pointer-events-auto"
+          class="pointer-events-none absolute inset-0 z-45 overflow-hidden *:pointer-events-auto"
         />
       </div>
 

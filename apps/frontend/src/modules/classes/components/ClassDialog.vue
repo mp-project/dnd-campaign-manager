@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
  * The list's dialog of one class: its body (`ClassContent`, also shown in peeks and pinned
- * windows) and pinning it as a window (the dialog closes).
+ * windows), "Bearbeiten" for those who may change it, and pinning it as a window (the dialog closes).
  */
 import { computed } from "vue";
+import type { RouteLocationRaw } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
@@ -19,6 +20,8 @@ const open = defineModel<boolean>({ required: true });
 const props = defineProps<{
   campaignId: string;
   classId: string;
+  /** Where the editor is, for those who may change it; without it no edit button. */
+  editTo?: RouteLocationRaw;
 }>();
 
 const { t } = useAppI18n();
@@ -50,9 +53,18 @@ provideContentChain(() => item.value?.assetId);
     />
     <template #footer>
       <span />
-      <BaseButton @click="open = false">
-        {{ t("common.actions.close") }}
-      </BaseButton>
+      <div class="flex flex-wrap gap-2">
+        <BaseButton
+          v-if="editTo && item?.view === 'FULL' && item.scope === 'CAMPAIGN' && item.status !== 'ARCHIVED'"
+          icon="aktion-bearbeiten"
+          :to="editTo"
+        >
+          {{ t("classes.actions.edit") }}
+        </BaseButton>
+        <BaseButton @click="open = false">
+          {{ t("common.actions.close") }}
+        </BaseButton>
+      </div>
     </template>
   </ModalDialog>
 </template>

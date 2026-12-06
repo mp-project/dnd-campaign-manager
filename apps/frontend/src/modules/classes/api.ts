@@ -66,3 +66,21 @@ export function forkClass(campaignId: string, classId: string) {
     }),
   );
 }
+
+export type FullClass = Extract<ApiData<"getCampaignClass">, { view: "FULL" }>;
+export type CreateClassBody = NonNullable<operations["createCampaignClass"]["requestBody"]>["content"]["application/json"];
+export type UpdateClassBody = NonNullable<operations["updateCampaignClass"]["requestBody"]>["content"]["application/json"];
+
+/** One of the campaign's own classes, as its editor starts from it. */
+export function getCampaignClass(campaignId: string, classId: string) {
+  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/classes/{classId}", { params: { path: { campaignId, classId } } }));
+}
+
+export function createClass(campaignId: string, body: CreateClassBody) {
+  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/classes", { params: { path: { campaignId } }, body: body as never }));
+}
+
+/** Only the sent fields change; both versions come from the class the editor started from. */
+export function updateClass(campaignId: string, classId: string, body: UpdateClassBody) {
+  return unwrap(api.PATCH("/api/v1/campaigns/{campaignId}/classes/{classId}", { params: { path: { campaignId, classId } }, body: body as never }));
+}

@@ -66,11 +66,11 @@ useScrollToTopOnNewPage(scroller);
         <ShellParts place="surface" />
         <!-- Pinned windows: column on the right, edge icons, floating ones; on phones the button with the fan. -->
         <PinnedWindowsHost />
-        <!-- Drawers and mobile editor pages lie above the work surface. On mobile the top and bottom
+        <!-- Drawers and mobile editor pages lie above the work surface and the pinned windows (their edge is z-40). On mobile the top and bottom
              bars give way to an open editor (room above the keyboard). -->
         <div
           id="overlay-host"
-          class="pointer-events-none absolute inset-0 z-30 overflow-hidden *:pointer-events-auto"
+          class="pointer-events-none absolute inset-0 z-45 overflow-hidden *:pointer-events-auto"
         />
       </div>
       <BottomNav

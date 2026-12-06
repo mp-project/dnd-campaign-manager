@@ -10,7 +10,7 @@
 import { toRefSegment } from "@dnd/contracts";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -34,6 +34,7 @@ import { usePinAction } from "@/core/content/pinAction";
 import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
+import { focusFieldState } from "@/core/ui/editorFocus";
 import { useToast } from "@/core/ui/toast";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
@@ -54,6 +55,7 @@ const rules = useRuleLabels();
 const toast = useToast();
 const pinAction = usePinAction("CLASS");
 const route = useRoute();
+const router = useRouter();
 const queryClient = useQueryClient();
 const { can } = useCan();
 const { campaign, campaignId, segment } = useCurrentCampaign();
@@ -128,6 +130,11 @@ const columns = computed<TableColumn[]>(() => [
 const params = computed(() => ({ campaign: segment.value ?? "" }));
 const viewRoute = (item: ClassListItem | { id: string }) => ({
   name: player.value ? "player-classes-class" : "campaign-classes-class",
+  params: { ...params.value, class: toRefSegment(item.id) },
+  query: route.query,
+});
+const editRoute = (item: { id: string }) => ({
+  name: "campaign-classes-edit",
   params: { ...params.value, class: toRefSegment(item.id) },
   query: route.query,
 });
@@ -206,6 +213,7 @@ function menu(item: ClassListItem): DropdownItem[] {
   const own = item.scope === "CAMPAIGN";
   return [
     ...head,
+    ...(own && can("classes.update") ? [{ label: t("classes.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(item) }] : []),
     ...(own && can("classes.update")
       ? [
           item.releasedToPlayers
@@ -222,6 +230,8 @@ function menu(item: ClassListItem): DropdownItem[] {
               void run(async () => {
                 const copy = await forkMutation.mutateAsync([id, item.id]);
                 toast.show(t("classes.toast.forked", { name: copy.name }));
+                // The copy is a draft to change: its editor opens with the name ready to type over.
+                await router.push({ ...editRoute(copy), state: focusFieldState() });
               }),
           },
         ]
@@ -242,6 +252,8 @@ const visibilityOf = (item: FullClass) => (item.scope === "SYSTEM" || item.relea
     icon="nav-klassen"
     :subtitle="player ? t('classes.playerSubtitle') : t('classes.subtitle')"
     :breadcrumb="breadcrumb"
+    :create-label="writable && can('classes.create') ? t('classes.create') : undefined"
+    :create-to="{ name: 'campaign-classes-new', params, query: route.query }"
   />
 
   <CampaignReadOnlyNote
@@ -442,7 +454,19 @@ const visibilityOf = (item: FullClass) => (item.scope === "SYSTEM" || item.relea
           v-else
           icon="nav-klassen"
           :text="player ? t('classes.emptyPlayer') : t('classes.empty')"
-        />
+        >
+          <template
+            v-if="writable && can('classes.create')"
+            #action
+          >
+            <BaseButton
+              icon="aktion-hinzufuegen"
+              :to="{ name: 'campaign-classes-new', params, query: route.query }"
+            >
+              {{ t("classes.create") }}
+            </BaseButton>
+          </template>
+        </EmptyState>
       </template>
     </DataTable>
     <div

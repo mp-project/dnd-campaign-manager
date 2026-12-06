@@ -8,12 +8,20 @@ import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCan } from "@/core/permissions/useCan";
 
 import ClassDialog from "../components/ClassDialog.vue";
 
 const route = useRoute();
 const router = useRouter();
-const { campaignId } = useCurrentCampaign();
+const { campaign, campaignId } = useCurrentCampaign();
+const { can } = useCan();
+/** Game master and editors open the editor from here, unless the campaign is read-only. */
+const editTo = computed(() =>
+  route.meta.area === "campaign" && can("classes.update") && !campaign.value?.readOnly
+    ? { name: "campaign-classes-edit", params: { campaign: route.params.campaign, class: route.params.class }, query: route.query }
+    : undefined,
+);
 const classId = computed(() => (typeof route.params.class === "string" ? parseRefSegment(route.params.class)?.id : undefined));
 
 const open = computed({
@@ -30,5 +38,6 @@ const open = computed({
     v-model="open"
     :campaign-id="campaignId"
     :class-id="classId"
+    :edit-to="editTo"
   />
 </template>

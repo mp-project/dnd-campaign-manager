@@ -2,6 +2,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
 import { useDistance } from "@/modules/campaign-settings/distance";
+import { ITEM_CATEGORIES, TOOL_CATEGORIES } from "@/modules/items/model";
 
 import type { ClassDetail } from "./api";
 import { CASTING_TYPES, hitDieFaces } from "./model";
@@ -58,6 +59,15 @@ export function useClassFormat() {
     }
   };
 
+  // i18n-dynamic: items.categories.*, items.toolCategories.*
+  /** An item or tool category of an equipment choice by its name; other codes as stored. */
+  const category = (code: string) =>
+    (ITEM_CATEGORIES as readonly string[]).includes(code)
+      ? t(`items.categories.${code as (typeof ITEM_CATEGORIES)[number]}`)
+      : (TOOL_CATEGORIES as readonly string[]).includes(code)
+        ? t(`items.toolCategories.${code as (typeof TOOL_CATEGORIES)[number]}`)
+        : code;
+
   return {
     ordered,
     /** The hit die (`W10`, `d10`). */
@@ -90,7 +100,7 @@ export function useClassFormat() {
             ? t("classes.equipment.toolChoice", count, { count: number(count) })
             : t("classes.equipment.itemChoice", count, { count: number(count) });
         const categories = entry.typedFilter?.categories ?? [];
-        return categories.length ? t("classes.equipment.of", { choice, categories: list(categories) }) : choice;
+        return categories.length ? t("classes.equipment.of", { choice, categories: list(categories.map(category), "disjunction") }) : choice;
       };
       // Entries sharing a group are alternatives of each other, shown where the group starts.
       const parts: string[][] = [];

@@ -3,7 +3,7 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/vue-query";
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { campaignKey } from "@/core/api/queryClient";
 
-import { type ClassCatalogFilter, getCatalogClass, listCampaignClasses, listClassCatalog, listClassSubclasses } from "./api";
+import { type ClassCatalogFilter, getCampaignClass, getCatalogClass, listCampaignClasses, listClassCatalog, listClassSubclasses } from "./api";
 
 const PAGE_SIZE = 50;
 
@@ -39,5 +39,14 @@ export function classSubclassesQuery(campaignId: string, classId: string) {
     queryKey: campaignKey(campaignId, "classes", "subclasses", classId),
     queryFn: () => listClassSubclasses(campaignId, classId),
     ...cachePolicy("content"),
+  });
+}
+
+/** One of the campaign's own classes in the full view, as the editor starts from it. */
+export function editableClassQuery(campaignId: string, classId: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "classes", "editable", classId),
+    queryFn: () => getCampaignClass(campaignId, classId),
+    ...cachePolicy("private"),
   });
 }

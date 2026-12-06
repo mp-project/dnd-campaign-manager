@@ -17,17 +17,21 @@
       "level": "Character level",
       "proficiencyBonus": "Proficiency bonus",
       "ability": "{ability}",
-      "abilityModifier": "{ability} modifier"
+      "abilityModifier": "{ability} modifier",
+      "classLevel": "Class level",
+      "sourceLevel": "Level of the granting class"
     },
     "contextKey": "Value of the character",
     "bindingSources": {
       "STATIC": "Fixed value",
       "CONTEXT": "From the character",
-      "CHOICE": "From a choice"
+      "CHOICE": "From a choice",
+      "TRACK": "From the class table"
     },
     "rawBinding": "Value as stored",
     "noBindingEditor": "Parameters of this kind can’t be set here yet.",
-    "choiceKey": "Choice of the content"
+    "choiceKey": "Choice of the content",
+    "trackKey": "Column of the class table"
   },
   "nav": {
     "features": "Features"

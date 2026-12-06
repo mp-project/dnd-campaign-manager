@@ -67,7 +67,7 @@ describe("feat editing", () => {
     form.choices = [element, other];
     form.repeatabilityChoiceKey = element.key;
     const grant = { ...blankGrant([]), featureAssetId: FEATURE };
-    grant.bindings = [{ parameterKey: "type", source: "CHOICE", kind: "TEXT", text: "", flag: false, raw: null, contextKey: "", choiceKey: "gone" }];
+    grant.bindings = [{ parameterKey: "type", source: "CHOICE", kind: "TEXT", text: "", flag: false, raw: null, contextKey: "", choiceKey: "gone", trackKey: "" }];
     form.featureGrants = [grant];
 
     expect(issuesOf(form)).toEqual({

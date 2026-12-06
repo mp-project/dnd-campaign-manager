@@ -34,6 +34,8 @@ export type SpeciesListFilter = {
   creatureType?: readonly CreatureType[] | undefined;
   size?: readonly SpeciesSize[] | undefined;
   assetId?: string | undefined;
+  /** The species a variant of this asset belongs to. */
+  variantAssetId?: string | undefined;
   search?: string | undefined;
   /** Which entries, as a condition on their asset (e.g. `ContentAccess.listWhere`). */
   where: SQL;
@@ -134,6 +136,10 @@ export class SpeciesRepository {
                 where size_option.value ->> 'size' = any(${sql.param([...filter.size])}::text[]))`
             : undefined,
           filter.assetId ? eq(species.assetId, filter.assetId) : undefined,
+          filter.variantAssetId
+            ? sql`exists (select 1 from ${speciesVariants} where ${speciesVariants.speciesId} = ${species.id}
+                and ${speciesVariants.assetId} = ${filter.variantAssetId} and ${speciesVariants.deletedAt} is null)`
+            : undefined,
           filter.search
             ? or(
                 ilike(assets.title, `%${escapeLike(filter.search)}%`),

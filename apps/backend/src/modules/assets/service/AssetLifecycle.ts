@@ -214,6 +214,25 @@ export class AssetLifecycle {
     return this.toRecord(scope.tx, row);
   }
 
+  async deleteBase(scope: ActionScope, params: AssetCommandInput): Promise<void> {
+    // Locked first, so nothing can start using the asset while the guards look.
+    const [current] = await this.repository.findByIdsForUpdate(scope.tx, [params.assetId]);
+
+    if (!current) {
+      throw new NotFoundError("Asset not found");
+    }
+
+    if (current.version !== params.expectedVersion) {
+      throw new VersionConflictError("The asset was changed by someone else", {
+        currentVersion: current.version,
+        conflicts: [],
+      });
+    }
+
+    await this.types.runDeleteGuards(current, scope.tx);
+    await scope.softDelete(this.trackedAsset, params.assetId);
+  }
+
   async toRecord(db: AppDatabase, asset: AssetRow): Promise<AssetRecord> {
     const rulesetIds = await this.repository.listRulesetIds(db, [asset.id]);
 

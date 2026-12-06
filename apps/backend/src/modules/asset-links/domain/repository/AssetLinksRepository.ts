@@ -77,6 +77,20 @@ export class AssetLinksRepository {
       .orderBy(asc(assetLinks.id));
   }
 
+  /** Every link from or to the asset, across campaigns (a global asset can be linked in any of them). */
+  async listAnyOfAsset(db: AppDatabase, assetId: string): Promise<AssetLinkRow[]> {
+    return db
+      .select()
+      .from(assetLinks)
+      .where(
+        and(
+          or(eq(assetLinks.sourceAssetId, assetId), eq(assetLinks.targetAssetId, assetId)),
+          isNull(assetLinks.deletedAt),
+        ),
+      )
+      .orderBy(asc(assetLinks.id));
+  }
+
   private buildWhere(filter: AssetLinkListFilter): (SQL | undefined)[] {
     const outgoing = eq(assetLinks.sourceAssetId, filter.assetId);
     const incoming = eq(assetLinks.targetAssetId, filter.assetId);

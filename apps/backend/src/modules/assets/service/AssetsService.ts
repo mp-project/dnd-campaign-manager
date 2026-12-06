@@ -38,6 +38,7 @@ import { ContentAccess } from "#src/modules/assets/service/ContentAccess";
 import {
   type AssetArchiveGuard,
   type AssetDeactivateHook,
+  type AssetDeleteGuard,
   type AssetVisibilityProvider,
   type ContentTypeDefinition,
   ContentTypeRegistry,
@@ -127,6 +128,10 @@ export class AssetsService {
 
   registerDeactivateHook(hook: AssetDeactivateHook): void {
     this.types.registerDeactivateHook(hook);
+  }
+
+  registerDeleteGuard(guard: AssetDeleteGuard): void {
+    this.types.registerDeleteGuard(guard);
   }
 
   /**
@@ -231,6 +236,15 @@ export class AssetsService {
    */
   restoreBase(scope: ActionScope, params: AssetCommandInput): Promise<AssetRecord> {
     return this.lifecycle.restoreBase(scope, params);
+  }
+
+  /**
+   * Deletes the asset for good (history unreadable afterwards, no undo), only while nothing uses,
+   * links or refers to it (the delete guards, 409 with `details.blockingUsages`). The module deletes
+   * its own row of the asset in the same action.
+   */
+  deleteBase(scope: ActionScope, params: AssetCommandInput): Promise<void> {
+    return this.lifecycle.deleteBase(scope, params);
   }
 
   // ---------------------------------------------------------------------------

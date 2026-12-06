@@ -33,6 +33,17 @@ export type AssetArchiveGuard = {
 };
 
 /**
+ * Lets other modules forbid deleting an asset for good (`AssetsService.deleteBase`): deleting is
+ * only allowed while nothing uses, links or refers to it, archived content included, since that
+ * could be restored. Runs before the asset is deleted, in the action's transaction; may only use
+ * `db`. Throws (409 with `details.blockingUsages`) to reject the whole action.
+ */
+export type AssetDeleteGuard = {
+  name: string;
+  assertCanDelete(asset: AssetRow, db: AppDatabase): Promise<void>;
+};
+
+/**
  * Lets the module owning an asset type clean up when one of its assets stops being active, by draft
  * or by archive, for example by ending what only makes sense for active content. Runs in the same
  * transaction with the asset locked, on every path: direct changes, undoing and restoring; the archive
@@ -207,6 +218,7 @@ export class ContentTypeRegistry {
   private readonly types = new Map<AssetType, ContentTypeDefinition>();
   private readonly visibilityProviders: AssetVisibilityProvider[] = [];
   private readonly archiveGuards: AssetArchiveGuard[] = [];
+  private readonly deleteGuards: AssetDeleteGuard[] = [];
   private readonly deactivateHooks: AssetDeactivateHook[] = [];
   private readonly releasableTypes = new Set<AssetType>();
   /** Released types whose release follows other content (`releasedWith`). */
@@ -267,6 +279,14 @@ export class ContentTypeRegistry {
     this.archiveGuards.push(guard);
   }
 
+  registerDeleteGuard(guard: AssetDeleteGuard): void {
+    if (this.deleteGuards.some((existing) => existing.name === guard.name)) {
+      throw new Error(`Asset delete guard '${guard.name}' is already registered`);
+    }
+
+    this.deleteGuards.push(guard);
+  }
+
   registerDeactivateHook(hook: AssetDeactivateHook): void {
     if (this.deactivateHooks.some((existing) => existing.name === hook.name)) {
       throw new Error(`Asset deactivate hook '${hook.name}' is already registered`);
@@ -278,6 +298,12 @@ export class ContentTypeRegistry {
   async runArchiveGuards(asset: AssetRow, db: AppDatabase): Promise<void> {
     for (const guard of this.archiveGuards) {
       await guard.assertCanArchive(asset, db);
+    }
+  }
+
+  async runDeleteGuards(asset: AssetRow, db: AppDatabase): Promise<void> {
+    for (const guard of this.deleteGuards) {
+      await guard.assertCanDelete(asset, db);
     }
   }
 

@@ -79,6 +79,11 @@ async function registerAssetLinksModule(
     assertCanArchive: (asset, db) => service.assertNoBlockingUsages(asset, db),
   });
 
+  assetsService.registerDeleteGuard({
+    name: "asset-links",
+    assertCanDelete: (asset, db) => service.assertUnused(asset, db),
+  });
+
   container.dependencies.set<AssetLinksModuleDependencies>(ASSET_LINKS_MODULE_DEPENDENCIES, {
     service,
   });

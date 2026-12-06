@@ -10,11 +10,11 @@ import { ASSET_ENTITY_TYPE } from "#src/modules/assets/history/TrackedAsset";
 import type { ContentTypeRegistry } from "#src/modules/assets/service/ContentTypeRegistry";
 
 /** Asset fields that change what content is valid: status and the rulesets it is for. */
-const CONTENT_ASSET_FIELDS = new Set(["status", "rulesetIds", "rulesetPolicy"]);
+const CONTENT_ASSET_FIELDS = new Set(["status", "rulesetIds", "rulesetPolicy", "deletedAt"]);
 
 /**
- * The asset whose content a touched row changed, if any: a created asset, a changed status or
- * rulesets, or a row that is part of the asset's content (not links, media, tags or a new name,
+ * The asset whose content a touched row changed, if any: a created or deleted asset, a changed
+ * status or rulesets, or a row that is part of the asset's content (not links, media, tags or a new name,
  * which leave the content as it is).
  */
 function contentChangeOf(item: TouchedEntity): string[] {

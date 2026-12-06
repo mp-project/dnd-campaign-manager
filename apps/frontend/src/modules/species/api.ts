@@ -140,11 +140,24 @@ export function updateSpeciesVariant(campaignId: string, speciesId: string, vari
   );
 }
 
-/** Archives a variant of the campaign's own species; it can be restored. */
+/** Archives ("deactivates") a variant of the campaign's own species: nobody can choose it anew; it can be restored. */
 export function archiveSpeciesVariant(campaignId: string, speciesId: string, variantId: string, expectedAssetVersion: number) {
   return unwrap(
     api.DELETE("/api/v1/campaigns/{campaignId}/species/{speciesId}/variants/{variantId}", {
       params: { path: { campaignId, speciesId, variantId }, query: { expectedAssetVersion } },
+    }),
+  );
+}
+
+/**
+ * Deletes a variant of the campaign's own species for good, only while nothing uses or links it
+ * (409 with `details.blockingUsages` otherwise).
+ */
+export function purgeSpeciesVariant(campaignId: string, speciesId: string, variantId: string, expectedAssetVersion: number) {
+  return unwrap(
+    api.POST("/api/v1/campaigns/{campaignId}/species/{speciesId}/variants/{variantId}/purge", {
+      params: { path: { campaignId, speciesId, variantId } },
+      body: { expectedAssetVersion },
     }),
   );
 }

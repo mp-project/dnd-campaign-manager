@@ -29,6 +29,7 @@ import { CreateSpeciesController } from "#src/modules/species/http/controller/Cr
 import { CreateSpeciesVariantController } from "#src/modules/species/http/controller/CreateSpeciesVariantController";
 import { DeleteSpeciesController } from "#src/modules/species/http/controller/DeleteSpeciesController";
 import { DeleteSpeciesVariantController } from "#src/modules/species/http/controller/DeleteSpeciesVariantController";
+import { PurgeSpeciesVariantController } from "#src/modules/species/http/controller/PurgeSpeciesVariantController";
 import { GetSpeciesController } from "#src/modules/species/http/controller/GetSpeciesController";
 import { GetSpeciesCreationOptionsController } from "#src/modules/species/http/controller/GetSpeciesCreationOptionsController";
 import { GetSpeciesFeaturesController } from "#src/modules/species/http/controller/GetSpeciesFeaturesController";
@@ -54,6 +55,7 @@ import { CreateSpeciesUseCase } from "#src/modules/species/useCase/CreateSpecies
 import { CreateSpeciesVariantUseCase } from "#src/modules/species/useCase/CreateSpeciesVariantUseCase";
 import { DeleteSpeciesUseCase } from "#src/modules/species/useCase/DeleteSpeciesUseCase";
 import { DeleteSpeciesVariantUseCase } from "#src/modules/species/useCase/DeleteSpeciesVariantUseCase";
+import { PurgeSpeciesVariantUseCase } from "#src/modules/species/useCase/PurgeSpeciesVariantUseCase";
 import { GetSpeciesUseCase } from "#src/modules/species/useCase/GetSpeciesUseCase";
 import { ListCampaignSpeciesUseCase } from "#src/modules/species/useCase/ListCampaignSpeciesUseCase";
 import { ListSpeciesCatalogUseCase } from "#src/modules/species/useCase/ListSpeciesCatalogUseCase";
@@ -214,6 +216,9 @@ async function registerSpeciesModule(app: FastifyInstance, container: AppContain
       ),
       deleteVariantController: new DeleteSpeciesVariantController(
         new DeleteSpeciesVariantUseCase(history, service, variants),
+      ),
+      purgeVariantController: new PurgeSpeciesVariantController(
+        new PurgeSpeciesVariantUseCase(history, service, variants),
       ),
       restoreVariantController: new RestoreSpeciesVariantController(
         new RestoreSpeciesVariantUseCase(history, service, variants),

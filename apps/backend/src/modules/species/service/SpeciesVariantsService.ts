@@ -197,6 +197,21 @@ export class SpeciesVariantsService {
     );
   }
 
+  /**
+   * Deletes the variant for good, active or archived, only while nothing uses, links or refers to
+   * it (the kernel's delete guards). Its history becomes unreadable; there is no undo.
+   */
+  async deleteVariant(
+    scope: ActionScope,
+    params: { found: SpeciesVariantWithAsset; expectedAssetVersion: number },
+  ): Promise<void> {
+    await this.speciesService.assets.deleteBase(scope, {
+      assetId: params.found.asset.id,
+      expectedVersion: params.expectedAssetVersion,
+    });
+    await scope.softDelete(this.speciesService.trackedVariant, params.found.variant.id);
+  }
+
   /** The species must not be archived; checked by `SpeciesService.verifyContent`. */
   async restoreVariant(
     scope: ActionScope,

@@ -38,6 +38,7 @@ const species = {
   updateVariant: defineActionEvent({ type: "speciesVariant.updated", action: "species.variant.update", subject: "speciesVariant" }),
   deleteVariant: defineActionEvent({ type: "speciesVariant.archived", action: "species.variant.delete", subject: "speciesVariant" }),
   restoreVariant: defineActionEvent({ type: "speciesVariant.restored", action: "species.variant.restore", subject: "speciesVariant" }),
+  purgeVariant: defineActionEvent({ type: "speciesVariant.deleted", action: "species.variant.purge", subject: "speciesVariant" }),
   fork: defineActionEvent({ type: "species.forked", action: "species.fork", subject: "species" }),
 };
 

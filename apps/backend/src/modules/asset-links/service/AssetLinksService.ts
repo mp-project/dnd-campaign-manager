@@ -254,6 +254,41 @@ export class AssetLinksService {
   }
 
   /**
+   * Deleting an asset for good (a delete guard of the kernel) needs it unused: no link in either
+   * direction, no content referring to it (archived content too, it could be restored) and nothing a
+   * usage provider reports in its campaign. Refuses with every usage as `details.blockingUsages`.
+   */
+  async assertUnused(asset: AssetRow, db: AppDatabase): Promise<void> {
+    const links = await this.repository.listAnyOfAsset(db, asset.id);
+    const others = await this.assets.findMany(
+      links.map((link) => (link.sourceAssetId === asset.id ? link.targetAssetId : link.sourceAssetId)),
+      db,
+    );
+    const blocking: AssetUsageItemDto[] = links.map((link) => {
+      const otherId = link.sourceAssetId === asset.id ? link.targetAssetId : link.sourceAssetId;
+
+      return this.toLinkUsageItem(link, others.get(otherId), otherId, { editRoute: null });
+    });
+
+    blocking.push(
+      ...(await this.referenceUsages(asset.id, db, { sources: async (sources) => sources, mayEdit: () => false })),
+    );
+
+    if (asset.campaignId) {
+      for (const provider of this.usageProviders) {
+        blocking.push(...(await provider.listUsages({ assetId: asset.id, campaignId: asset.campaignId }, db)));
+      }
+    }
+
+    if (blocking.length > 0) {
+      throw new ConflictError("The asset is still in use", {
+        assetId: asset.id,
+        blockingUsages: blocking,
+      });
+    }
+  }
+
+  /**
    * The links of the asset the viewer may see, with their other ends: the other end must be
    * readable (`READ`), and players only see relations marked as visible to them. Links and usages
    * use this one rule.

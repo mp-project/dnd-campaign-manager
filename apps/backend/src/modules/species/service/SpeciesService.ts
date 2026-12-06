@@ -164,6 +164,9 @@ export class SpeciesService {
         row: SpeciesVariantRow & { featureGrants: SpeciesFeatureGrant[] },
         tx: AppDatabase,
       ) => {
+        // Deleting goes with its asset (deleted first), archived or not.
+        if (row.deletedAt) return;
+
         const asset = await assets.requireAsset(tx, row.assetId);
 
         if (asset.status === "ARCHIVED") {

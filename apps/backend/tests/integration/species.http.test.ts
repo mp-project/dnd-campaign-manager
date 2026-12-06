@@ -373,6 +373,50 @@ describe("species", () => {
       await expectStatus(await restore(variantUrl(drow), archivedDrow), 200);
     });
 
+    it("deletes a variant for good only while nothing links or uses it", async () => {
+      const item = await createOk();
+      const drow = await createVariantOk(item);
+      const wood = await createVariantOk(item, { name: "Wood Elf" });
+      const purge = (variant: VariantBody, as: TestActor = GM) =>
+        inject(as, "POST", `${variantUrl(variant)}/purge`, { expectedAssetVersion: variant.assetVersion });
+
+      expect((await purge(drow, PLAYER)).statusCode).toBe(403);
+      expect((await purge({ ...drow, assetVersion: drow.assetVersion + 1 })).statusCode).toBe(412);
+
+      // A link from other content keeps it, also while the variant is deactivated (archived).
+      const link = await inject(GM, "POST", `/api/v1/campaigns/${ID.campaign}/assets/${item.assetId}/links`, {
+        targetAssetId: wood.assetId,
+        relationType: "RELATED_TO",
+      });
+
+      expect(link.statusCode).toBe(201);
+
+      const archivedWood = await expectStatus<VariantBody>(await remove(variantUrl(wood), wood), 200);
+      const refused = await purge(archivedWood);
+
+      expect(refused.statusCode).toBe(409);
+      expect(refused.json().error.details.blockingUsages).toEqual([
+        expect.objectContaining({ type: "RELATED_TO", assetId: item.assetId }),
+      ]);
+
+      // The species of a variant, for its preview.
+      const ofVariant = async () =>
+        (await expectStatus<{ data: SpeciesBody[] }>(await inject(GM, "GET", `${catalogUrl()}?variantAssetId=${drow.assetId}`), 200)).data.map((entry) => entry.id);
+
+      expect(await ofVariant()).toEqual([item.id]);
+
+      // Unused: gone for good, with its history; the code is free again.
+      expect((await purge(drow)).statusCode).toBe(204);
+      expect(await ofVariant()).toEqual([]);
+      expect((await inject(GM, "GET", variantUrl(drow))).statusCode).toBe(404);
+      expect((await inject(GM, "GET", `/api/v1/history/speciesVariant/${drow.id}`)).statusCode).toBe(404);
+
+      const list = await expectStatus<{ data: VariantBody[] }>(await inject(GM, "GET", variantsUrl(item)), 200);
+
+      expect(list.data.map((variant) => variant.code)).toEqual(["wood-elf"]);
+      expect((await createVariant(item, { name: "Drow" })).statusCode).toBe(201);
+    });
+
     it("refuses to remove a group or a granted feature that variants still need", async () => {
       const darkvision = await createFeature();
       const superior = await createFeature({ name: "Superior Darkvision" });

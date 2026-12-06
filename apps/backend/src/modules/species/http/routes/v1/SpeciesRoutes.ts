@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { ZodType } from "zod";
 
@@ -45,6 +46,7 @@ import type { CreateSpeciesController } from "#src/modules/species/http/controll
 import type { CreateSpeciesVariantController } from "#src/modules/species/http/controller/CreateSpeciesVariantController";
 import type { DeleteSpeciesController } from "#src/modules/species/http/controller/DeleteSpeciesController";
 import type { DeleteSpeciesVariantController } from "#src/modules/species/http/controller/DeleteSpeciesVariantController";
+import type { PurgeSpeciesVariantController } from "#src/modules/species/http/controller/PurgeSpeciesVariantController";
 import type { ForkSpeciesController } from "#src/modules/species/http/controller/ForkSpeciesController";
 import type { GetSpeciesController } from "#src/modules/species/http/controller/GetSpeciesController";
 import type { GetSpeciesCreationOptionsController } from "#src/modules/species/http/controller/GetSpeciesCreationOptionsController";
@@ -82,6 +84,7 @@ type SpeciesRouteControllers = {
   createVariantController: CreateSpeciesVariantController;
   updateVariantController: UpdateSpeciesVariantController;
   deleteVariantController: DeleteSpeciesVariantController;
+  purgeVariantController: PurgeSpeciesVariantController;
   restoreVariantController: RestoreSpeciesVariantController;
   validateVariantController: ValidateSpeciesVariantController;
   getFeaturesController: GetSpeciesFeaturesController;
@@ -115,7 +118,7 @@ type RouteSpec = {
   querystring?: ZodType;
   body?: ZodType;
   /** Status code and schema of the success response. */
-  success: [200 | 201, ZodType];
+  success: [200 | 201 | 204, ZodType];
   write?: boolean;
   handler: Handler;
 };
@@ -330,6 +333,18 @@ export function registerSpeciesRoutes(app: FastifyInstance, controllers: Species
       success: [200, ResponseSpeciesVariantFullSchema],
       write: true,
       handler: controllers.deleteVariantController.handle,
+    });
+    // Deleting for good: only while nothing uses, links or refers to the variant.
+    route(app, {
+      method: "POST",
+      url: `${variant}/purge`,
+      operationId: `purge${scope.prefix}SpeciesVariant`,
+      permission: write(SPECIES_PERMISSIONS.delete),
+      params: scope.variantParams,
+      body: SpeciesLifecycleCommandSchema,
+      success: [204, z.null()],
+      write: true,
+      handler: controllers.purgeVariantController.handle,
     });
     route(app, {
       method: "POST",

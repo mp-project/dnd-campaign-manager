@@ -107,6 +107,21 @@ export const speciesModule = defineFrontendModule({
         idProp: "speciesId",
       }),
     },
+    {
+      // Variants belong to their species and have no page of their own: they open as a short overview.
+      id: "species-variant",
+      assetType: "SPECIES_VARIANT",
+      label: "species.variants.kind",
+      icon: "nav-spezies",
+      routes: {},
+      peek: definePeek({
+        resource: "species",
+        find: async (campaignId, assetId) =>
+          (await listSpeciesCatalog(campaignId, { variantAssetId: assetId, limit: 1 })).data[0] ? { id: assetId } : null,
+        dialog: defineAsyncComponent(() => import("./components/VariantDialog.vue")),
+        idProp: "variantAssetId",
+      }),
+    },
   ],
   realtime: [
     {

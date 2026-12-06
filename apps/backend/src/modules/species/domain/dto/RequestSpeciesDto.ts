@@ -41,6 +41,8 @@ const listFilterShape = SpeciesBaseSchema.pick({ status: true })
     size: enumListQueryDto(z.enum(SPECIES_SIZES)).optional(),
     /** The species of this asset (opening a search hit). */
     assetId: uuidDto.optional(),
+    /** The species of this variant asset (opening a variant's preview). */
+    variantAssetId: uuidDto.optional(),
   }).shape;
 
 /** `status` only applies to GMs and editors; players always get active species they may see. */

@@ -3,8 +3,11 @@
  * One species to look at, in the view the viewer gets. Top: the cover picture (or the species
  * symbol), badges and the short description. Below, each under its own heading: size, speed and
  * other movement as tiles, the granted features (with the character level they wait for), the
- * variants by group (what to choose, each with its own features), age and physique, the
- * description and the text sections. Shared by the lists of game master and players; character
+ * variants by group (what to choose; each name opens the variant's short overview with its
+ * features), age and physique, the description and the text sections. The game master manages
+ * the variants of the campaign's own species here: add, edit, a switch "Aktiv" (deactivated ones
+ * stay in place, dimmed; nobody chooses them anew, players don't see them) and delete, which only
+ * works while nothing uses or links the variant and otherwise offers to deactivate it. Shared by the lists of game master and players; character
  * sheets will open it as well.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
@@ -18,23 +21,26 @@ import IconButton from "@/components/base/IconButton.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
+import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
 import SafeHtml from "@/components/content/SafeHtml.vue";
 import UnavailableNote from "@/components/content/UnavailableNote.vue";
 import VisibilityLabel from "@/components/data/VisibilityLabel.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
-import { errorMessageKey } from "@/core/api/errors";
+import { blockingUsagesOf, errorMessageKey } from "@/core/api/errors";
 import { useErrorText } from "@/core/api/errorText";
 import { campaignKey } from "@/core/api/queryClient";
 import { useToast } from "@/core/ui/toast";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
+import { useContentOpener } from "@/core/content/contentOpener";
 import { useContentReferences, warningOf } from "@/core/content/references";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 import ReferenceName from "@/components/content/ReferenceName.vue";
 
-import { archiveSpeciesVariant, restoreSpeciesVariant, type SpeciesVariant } from "../api";
+import { archiveSpeciesVariant, purgeSpeciesVariant, restoreSpeciesVariant, type SpeciesVariant } from "../api";
 import { speciesAssets, useSpeciesFormat } from "../format";
+import { variantVisibility } from "../variants";
 import { editableVariantsQuery, speciesQuery, speciesVariantsQuery } from "../queries";
 import { useSpeciesI18n } from "../i18n";
 
@@ -45,7 +51,7 @@ const props = defineProps<{
   editTo?: RouteLocationRaw;
   /**
    * Where a variant is written (null: a new one in `group`), for those who may change the species;
-   * with it the dialog manages the variants (add per group, edit, archive, restore).
+   * with it the dialog manages the variants (add per group, edit, activate/deactivate, delete).
    */
   variantEditTo?: (variantId: string | null, group?: string) => RouteLocationRaw;
 }>();
@@ -85,14 +91,6 @@ const tiles = computed(() => {
   ];
 });
 const grants = computed(() => byOrder(species.value?.featureGrants));
-/** The variant groups with the variants the viewer may read; groups without any are left out. */
-const groups = computed(() =>
-  byOrder(species.value?.variantGroups)
-    .map((group) => ({ ...group, variants: byOrder(variants.value.filter((variant) => variant.variantGroupCode === group.code)) }))
-    // Those who may change the species see groups without variants too (nothing to choose from there yet).
-    .filter((group) => group.variants.length > 0 || species.value?.view === "FULL"),
-);
-
 /** The game master and editors manage the variants of the campaign's own species here. */
 const manages = computed(
   () => !!props.variantEditTo && species.value?.view === "FULL" && species.value.scope === "CAMPAIGN" && species.value.status !== "ARCHIVED",
@@ -102,13 +100,18 @@ const allVariants = useCampaignQuery(
   (id) => editableVariantsQuery(id, props.speciesId),
   () => manages.value,
 );
-const archivedVariants = computed(() =>
-  manages.value
-    ? byOrder(
-        (allVariants.data.value ?? []).flatMap((variant) => (variant.view === "FULL" && variant.status === "ARCHIVED" ? [variant] : [])),
-      )
-    : [],
+/** Those who manage see deactivated variants in their place too; everybody else what the catalog gives. */
+const shownVariants = computed<SpeciesVariant[]>(() => (manages.value && allVariants.data.value ? allVariants.data.value : variants.value));
+/** The variant groups with the variants the viewer may read; groups without any are left out. */
+const groups = computed(() =>
+  byOrder(species.value?.variantGroups)
+    .map((group) => ({ ...group, variants: byOrder(shownVariants.value.filter((variant) => variant.variantGroupCode === group.code)) }))
+    // Those who may change the species see groups without variants too (nothing to choose from there yet).
+    .filter((group) => group.variants.length > 0 || species.value?.view === "FULL"),
 );
+const isDeactivated = (variant: SpeciesVariant) => variant.view === "FULL" && variant.status === "ARCHIVED";
+const opener = useContentOpener();
+const openVariant = (variant: SpeciesVariant) => opener.open({ id: variant.assetId, assetType: "SPECIES_VARIANT" });
 const toast = useToast();
 const errorText = useErrorText();
 const queryClient = useQueryClient();
@@ -116,6 +119,7 @@ const variantFailure = ref("");
 const variantBusy = ref(false);
 const archiveMutation = useMutation({ mutationFn: (args: Parameters<typeof archiveSpeciesVariant>) => archiveSpeciesVariant(...args) });
 const restoreMutation = useMutation({ mutationFn: (args: Parameters<typeof restoreSpeciesVariant>) => restoreSpeciesVariant(...args) });
+const purgeMutation = useMutation({ mutationFn: (args: Parameters<typeof purgeSpeciesVariant>) => purgeSpeciesVariant(...args) });
 async function runVariant(work: () => Promise<unknown>): Promise<void> {
   variantFailure.value = "";
   variantBusy.value = true;
@@ -128,20 +132,47 @@ async function runVariant(work: () => Promise<unknown>): Promise<void> {
     await queryClient.invalidateQueries({ queryKey: campaignKey(props.campaignId, "species") });
   }
 }
-function restoreVariant(variant: { id: string; name: string }, assetVersion: number): Promise<void> {
+/** The switch "Aktiv": deactivating archives the variant (nobody chooses it anew), activating restores it. */
+function setActive(variant: SpeciesVariant, active: boolean): Promise<void> {
+  if (variant.view !== "FULL") return Promise.resolve();
+  if (blocked.value?.id === variant.id && !active) blocked.value = null;
   return runVariant(async () => {
-    await restoreMutation.mutateAsync([props.campaignId, props.speciesId, variant.id, assetVersion]);
-    toast.show(t("species.variants.toast.restored", { name: variant.name }));
+    if (active) {
+      await restoreMutation.mutateAsync([props.campaignId, props.speciesId, variant.id, variant.assetVersion]);
+      toast.show(t("species.variants.toast.activated", { name: variant.name }));
+    } else {
+      await archiveMutation.mutateAsync([props.campaignId, props.speciesId, variant.id, variant.assetVersion]);
+      toast.show(t("species.variants.toast.deactivated", { name: variant.name }));
+    }
   });
 }
-function archiveVariant(variant: SpeciesVariant): Promise<void> {
-  if (variant.view !== "FULL") return Promise.resolve();
-  return runVariant(async () => {
-    const archived = await archiveMutation.mutateAsync([props.campaignId, props.speciesId, variant.id, variant.assetVersion]);
-    toast.show(t("species.variants.toast.archived", { name: variant.name }), {
-      action: { label: t("common.actions.undo"), run: () => restoreVariant(variant, archived.assetVersion) },
-    });
-  });
+
+/** Deleting asks first; refused while something uses or links the variant (named, with "Deaktivieren" beside). */
+const toDelete = ref<SpeciesVariant | null>(null);
+const blocked = ref<{ id: string; names: string[] } | null>(null);
+const deleteOpen = computed({
+  get: () => toDelete.value !== null,
+  set: (value: boolean) => {
+    if (!value) toDelete.value = null;
+  },
+});
+async function confirmDelete(): Promise<void> {
+  const variant = toDelete.value;
+  if (variant?.view !== "FULL") return;
+  variantFailure.value = "";
+  variantBusy.value = true;
+  try {
+    await purgeMutation.mutateAsync([props.campaignId, props.speciesId, variant.id, variant.assetVersion]);
+    toast.show(t("species.variants.toast.deleted", { name: variant.name }));
+  } catch (error) {
+    const names = blockingUsagesOf(error);
+    if (names.length || (error as { status?: number }).status === 409) blocked.value = { id: variant.id, names };
+    else variantFailure.value = errorText(error);
+  } finally {
+    toDelete.value = null;
+    variantBusy.value = false;
+    await queryClient.invalidateQueries({ queryKey: campaignKey(props.campaignId, "species") });
+  }
 }
 const physique = computed(() => {
   const profile = species.value?.physicalProfile;
@@ -159,12 +190,6 @@ const sections = computed(() => {
   const html = new Map(it.textSectionsHtml.map((section) => [section.key, section.contentHtml]));
   return byOrder(it.textSections).map((section) => ({ ...section, html: html.get(section.key) ?? "" }));
 });
-/** Who sees a variant: global ones every player, custom ones once it and its species are released. */
-const variantVisibility = (variant: SpeciesVariant) => {
-  const it = species.value;
-  const speciesShown = it?.view === "FULL" && (it.scope === "SYSTEM" || it.releasedToPlayers);
-  return variant.view === "FULL" && (variant.scope === "SYSTEM" || (speciesShown && variant.releasedToPlayers)) ? ("all" as const) : ("gm" as const);
-};
 
 // i18n-dynamic: species.grantOperations.*, species.source.*
 </script>
@@ -354,88 +379,111 @@ const variantVisibility = (variant: SpeciesVariant) => {
           <article
             v-for="variant in group.variants"
             :key="variant.id"
-            class="card-sunk grid gap-2 px-4 py-3"
+            class="grid gap-2 rounded-card border px-4 py-3"
+            :class="isDeactivated(variant) ? 'border-dashed border-line-strong bg-parchment-sunk' : 'border-line bg-parchment-card'"
           >
-            <div class="flex flex-wrap items-center gap-2">
-              <h4 class="font-heading text-[1.0625rem] font-bold text-heading">
-                {{ variant.name }}
-              </h4>
-              <template v-if="variant.view === 'FULL'">
-                <StatusBadge
-                  v-if="variant.status !== 'ACTIVE'"
-                  :status="variant.status"
-                />
-                <VisibilityLabel
-                  :value="variantVisibility(variant)"
-                  short
-                  :size="16"
-                  class="text-[0.8125rem] text-ink-2"
-                />
-              </template>
+            <div class="flex flex-wrap items-start gap-x-3 gap-y-2">
+              <div
+                class="min-w-0 flex-1"
+                :class="isDeactivated(variant) && 'opacity-80'"
+              >
+                <div class="flex flex-wrap items-center gap-2">
+                  <h4 class="font-heading text-[1.0625rem] font-bold text-heading">
+                    <ReferenceName
+                      :name="variant.name"
+                      :open="() => openVariant(variant)"
+                    />
+                  </h4>
+                  <template v-if="variant.view === 'FULL' && species">
+                    <Badge
+                      v-if="isDeactivated(variant)"
+                      tone="sand"
+                    >
+                      {{ t("species.variants.deactivated") }}
+                    </Badge>
+                    <StatusBadge
+                      v-else-if="variant.status !== 'ACTIVE'"
+                      :status="variant.status"
+                    />
+                    <VisibilityLabel
+                      :value="variantVisibility(species, variant)"
+                      short
+                      :size="16"
+                      class="text-[0.8125rem] text-ink-2"
+                    />
+                  </template>
+                </div>
+                <p
+                  v-if="variant.summary"
+                  class="text-ink-2"
+                >
+                  {{ variant.summary }}
+                </p>
+              </div>
               <div
                 v-if="manages"
-                class="ml-auto flex gap-1"
+                class="flex items-center gap-1"
               >
+                <ToggleSwitch
+                  :model-value="!isDeactivated(variant)"
+                  :label="t('species.variants.active')"
+                  :aria-label="t('species.variants.activeOf', { name: variant.name })"
+                  :disabled="variantBusy"
+                  @update:model-value="setActive(variant, $event)"
+                />
+                <!-- Deactivated variants can't change; the place stays so the switches line up. -->
+                <span
+                  v-if="isDeactivated(variant)"
+                  class="inline-block size-9"
+                  aria-hidden="true"
+                />
                 <IconButton
+                  v-else
                   icon="aktion-bearbeiten"
                   size="sm"
                   :label="t('species.variants.edit', { name: variant.name })"
                   :to="variantEditTo!(variant.id)"
                 />
                 <IconButton
-                  icon="orig-truhe"
+                  icon="aktion-loeschen"
                   size="sm"
-                  :label="t('species.variants.archive', { name: variant.name })"
+                  :label="t('species.variants.delete', { name: variant.name })"
                   :disabled="variantBusy"
-                  @click="archiveVariant(variant)"
+                  @click="blocked = null; toDelete = variant"
                 />
               </div>
             </div>
-            <p
-              v-if="variant.summary"
-              class="text-ink-2"
+            <div
+              v-if="blocked?.id === variant.id"
+              role="alert"
+              class="grid gap-2 rounded-control bg-danger-soft px-4 py-3 text-ink"
             >
-              {{ variant.summary }}
-            </p>
-            <SafeHtml
-              v-if="variant.descriptionHtml"
-              :html="variant.descriptionHtml"
-            />
-            <ul
-              v-if="variant.featureGrants.length"
-              class="grid gap-1"
-            >
-              <li
-                v-for="grant in byOrder(variant.featureGrants)"
-                :key="grant.key"
-                class="flex items-start gap-2"
-              >
-                <Icon
-                  name="ui-sparkle"
-                  :size="18"
-                  class="mt-0.5 shrink-0 text-brand"
-                />
-                <div class="min-w-0">
-                  <ReferenceName
-                    class="font-semibold"
-                    :name="nameOf(grant.featureAssetId)"
-                    :open="references.openerOf(grant.featureAssetId)"
-                  />
-                  <span
-                    v-if="format.level(grant.minimumCharacterLevel)"
-                    class="meta"
-                  > · {{ format.level(grant.minimumCharacterLevel) }}</span>
-                  <span
-                    v-if="grant.operation !== 'GRANT' && grant.targetFeatureAssetId"
-                    class="meta"
-                  > · {{ t(`species.grantOperations.${grant.operation as 'UPGRADE' | 'REPLACE'}`, { name: nameOf(grant.targetFeatureAssetId) }) }}</span>
-                  <UnavailableNote
-                    v-if="warning(grant.featureAssetId)"
-                    :reason="warning(grant.featureAssetId)!"
-                  />
-                </div>
-              </li>
-            </ul>
+              <p>
+                {{
+                  blocked.names.length
+                    ? t("species.variants.blocked", { name: variant.name, names: blocked.names.join(", ") })
+                    : t("species.variants.blockedUnnamed", { name: variant.name })
+                }}
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <BaseButton
+                  v-if="!isDeactivated(variant)"
+                  size="sm"
+                  variant="primary"
+                  :disabled="variantBusy"
+                  @click="setActive(variant, false)"
+                >
+                  {{ t("species.variants.deactivate") }}
+                </BaseButton>
+                <BaseButton
+                  size="sm"
+                  variant="ghost"
+                  @click="blocked = null"
+                >
+                  {{ t("common.actions.cancel") }}
+                </BaseButton>
+              </div>
+            </div>
           </article>
         </section>
 
@@ -446,34 +494,6 @@ const variantVisibility = (variant: SpeciesVariant) => {
         >
           {{ variantFailure }}
         </InfoNote>
-        <section
-          v-if="archivedVariants.length"
-          class="grid gap-2"
-          :aria-labelledby="`${sectionId}-archived`"
-        >
-          <h3
-            :id="`${sectionId}-archived`"
-            class="dialog-heading"
-          >
-            {{ t("species.variants.archived") }}
-          </h3>
-          <ul class="grid gap-1">
-            <li
-              v-for="variant in archivedVariants"
-              :key="variant.id"
-              class="flex items-center justify-between gap-2"
-            >
-              <span class="text-ink-2">{{ variant.name }}</span>
-              <IconButton
-                icon="ui-refresh"
-                size="sm"
-                :label="t('species.variants.restore', { name: variant.name })"
-                :disabled="variantBusy"
-                @click="restoreVariant(variant, variant.assetVersion)"
-              />
-            </li>
-          </ul>
-        </section>
 
         <section
           v-if="age || physique.length || species.ageProfile?.notes || species.physicalProfile?.notes"
@@ -561,6 +581,29 @@ const variantVisibility = (variant: SpeciesVariant) => {
           {{ t("common.actions.close") }}
         </BaseButton>
       </div>
+    </template>
+  </ModalDialog>
+  <ModalDialog
+    v-model="deleteOpen"
+    :title="t('species.variants.deleteTitle', { name: toDelete?.name ?? '' })"
+    :busy="variantBusy"
+  >
+    <p>{{ t("species.variants.deleteText") }}</p>
+    <template #footer>
+      <BaseButton
+        :disabled="variantBusy"
+        @click="toDelete = null"
+      >
+        {{ t("common.actions.cancel") }}
+      </BaseButton>
+      <BaseButton
+        variant="danger"
+        icon="aktion-loeschen"
+        :loading="variantBusy"
+        @click="confirmDelete"
+      >
+        {{ t("species.variants.deleteConfirm") }}
+      </BaseButton>
     </template>
   </ModalDialog>
 </template>

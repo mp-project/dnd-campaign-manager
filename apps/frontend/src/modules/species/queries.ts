@@ -3,7 +3,15 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/vue-query";
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { campaignKey } from "@/core/api/queryClient";
 
-import { getCatalogSpecies, listCampaignSpecies, listCatalogSpeciesVariants, listSpeciesCatalog, type SpeciesCatalogFilter } from "./api";
+import {
+  getCatalogSpecies,
+  getSpecies,
+  listCampaignSpecies,
+  listCatalogSpeciesVariants,
+  listSpeciesCatalog,
+  listSpeciesVariants,
+  type SpeciesCatalogFilter,
+} from "./api";
 
 const PAGE_SIZE = 50;
 
@@ -39,5 +47,23 @@ export function speciesVariantsQuery(campaignId: string, speciesId: string) {
     queryKey: campaignKey(campaignId, "species", "variants", speciesId),
     queryFn: async () => (await listCatalogSpeciesVariants(campaignId, speciesId)).data,
     ...cachePolicy("content"),
+  });
+}
+
+/** One of the campaign's own species in the full view, as the editor starts from it. */
+export function editableSpeciesQuery(campaignId: string, speciesId: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "species", "editable", speciesId),
+    queryFn: () => getSpecies(campaignId, speciesId),
+    ...cachePolicy("private"),
+  });
+}
+
+/** Every variant of one of the campaign's own species (their groups and grant keys bind the editor). */
+export function editableVariantsQuery(campaignId: string, speciesId: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "species", "editable-variants", speciesId),
+    queryFn: async () => (await listSpeciesVariants(campaignId, speciesId)).data,
+    ...cachePolicy("private"),
   });
 }

@@ -4,12 +4,14 @@ import { defineFrontendModule } from "@/core/modules";
 const list = () => import("./views/SpeciesView.vue");
 const detail = () => import("./views/SpeciesDetailView.vue");
 const byAsset = () => import("./views/SpeciesByAssetView.vue");
+const editor = () => import("./views/SpeciesEditorView.vue");
 
 /**
  * Species of the campaign's catalog with their variants. Game master and editors:
  * `/k/<campaign>/kompendium/spezies` (release, copy, archive); players:
  * `/k/<campaign>/spiel/kompendium/spezies` (what they may read). A species opens in the dialog at
- * `…/:species`; `…/inhalt/:asset` opens a search hit.
+ * `…/:species`; `…/inhalt/:asset` opens a search hit. Own species are written in the editor drawer
+ * (`…/neu`, `…/:species/bearbeiten`).
  */
 export const speciesModule = defineFrontendModule({
   name: "species",
@@ -20,7 +22,11 @@ export const speciesModule = defineFrontendModule({
         name: "campaign-species",
         component: list,
         meta: { nav: "campaign-species" },
-        children: [{ path: ":species", name: "campaign-species-species", component: detail }],
+        children: [
+          { path: "neu", name: "campaign-species-new", component: editor },
+          { path: ":species/bearbeiten", name: "campaign-species-edit", component: editor },
+          { path: ":species", name: "campaign-species-species", component: detail },
+        ],
       },
       { path: "kompendium/spezies/inhalt/:asset", name: "campaign-species-asset", component: byAsset, meta: { nav: "campaign-species" } },
     ],
@@ -57,6 +63,16 @@ export const speciesModule = defineFrontendModule({
     },
   ],
   search: [
+    {
+      id: "campaign-species-create",
+      kind: "action",
+      label: "species.create",
+      keywords: "species.search.createKeywords",
+      icon: "nav-spezies",
+      route: "campaign-species-new",
+      area: "campaign",
+      permission: "species.create",
+    },
     {
       id: "campaign-species",
       kind: "page",

@@ -71,3 +71,38 @@ export function forkSpecies(campaignId: string, speciesId: string) {
     }),
   );
 }
+
+type BodyOf<Operation extends keyof operations> = NonNullable<operations[Operation]["requestBody"]>["content"]["application/json"];
+export type CreateSpeciesBody = BodyOf<"createCampaignSpecies">;
+export type UpdateSpeciesBody = BodyOf<"updateCampaignSpecies">;
+
+/** The full view of a species (the editor's source). */
+export type FullSpecies = Extract<Awaited<ReturnType<typeof getSpecies>>, { view: "FULL" }>;
+
+/** One of the campaign's own species, in the full view (drafts and archived ones included). */
+export function getSpecies(campaignId: string, speciesId: string) {
+  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/species/{speciesId}", { params: { path: { campaignId, speciesId } } }));
+}
+
+/** Every variant of one of the campaign's own species, archived ones included (full view). */
+export function listSpeciesVariants(campaignId: string, speciesId: string) {
+  return unwrap(
+    api.GET("/api/v1/campaigns/{campaignId}/species/{speciesId}/variants", { params: { path: { campaignId, speciesId } } }),
+  );
+}
+
+// The generated bodies hold JSON values (static binding values), which openapi-fetch widens
+// differently than `operations` does; the shape is the same.
+export function createSpecies(campaignId: string, body: CreateSpeciesBody) {
+  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/species", { params: { path: { campaignId } }, body: body as never }));
+}
+
+/** Sends both versions of the last answer: the species' and its asset's. */
+export function updateSpecies(campaignId: string, speciesId: string, body: UpdateSpeciesBody) {
+  return unwrap(
+    api.PATCH("/api/v1/campaigns/{campaignId}/species/{speciesId}", {
+      params: { path: { campaignId, speciesId } },
+      body: body as never,
+    }),
+  );
+}

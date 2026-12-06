@@ -9,6 +9,7 @@
  */
 import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
+import type { RouteLocationRaw } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -33,7 +34,7 @@ import { speciesAssets, useSpeciesFormat } from "../format";
 import { speciesQuery, speciesVariantsQuery } from "../queries";
 
 const open = defineModel<boolean>({ required: true });
-const props = defineProps<{ campaignId: string; speciesId: string }>();
+const props = defineProps<{ campaignId: string; speciesId: string; editTo?: RouteLocationRaw }>();
 
 const { t } = useAppI18n();
 const sectionId = useId();
@@ -402,9 +403,18 @@ const variantVisibility = (variant: SpeciesVariant) =>
     </SkeletonSwitch>
     <template #footer>
       <span />
-      <BaseButton @click="open = false">
-        {{ t("common.actions.close") }}
-      </BaseButton>
+      <div class="flex flex-wrap gap-2">
+        <BaseButton
+          v-if="editTo && species?.view === 'FULL' && species.scope === 'CAMPAIGN' && species.status !== 'ARCHIVED'"
+          icon="aktion-bearbeiten"
+          :to="editTo"
+        >
+          {{ t("species.actions.edit") }}
+        </BaseButton>
+        <BaseButton @click="open = false">
+          {{ t("common.actions.close") }}
+        </BaseButton>
+      </div>
     </template>
   </ModalDialog>
 </template>

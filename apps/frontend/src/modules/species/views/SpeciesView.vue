@@ -132,6 +132,11 @@ const viewRoute = (species: SpeciesListItem) => ({
   params: { ...params.value, species: toRefSegment(species.id) },
   query: route.query,
 });
+const editRoute = (species: SpeciesListItem) => ({
+  name: "campaign-species-edit",
+  params: { ...params.value, species: toRefSegment(species.id) },
+  query: route.query,
+});
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: title.value },
@@ -208,6 +213,7 @@ function menu(species: SpeciesListItem): DropdownItem[] {
   const own = species.scope === "CAMPAIGN";
   return [
     view,
+    ...(own && can("species.update") ? [{ label: t("species.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(species) }] : []),
     ...(own && can("species.update")
       ? [
           species.releasedToPlayers
@@ -244,6 +250,8 @@ const visibilityOf = (species: FullSpecies) => (species.scope === "SYSTEM" || sp
     icon="nav-spezies"
     :subtitle="player ? t('species.playerSubtitle') : t('species.subtitle')"
     :breadcrumb="breadcrumb"
+    :create-label="writable && can('species.create') ? t('species.create') : undefined"
+    :create-to="{ name: 'campaign-species-new', params, query: route.query }"
   />
 
   <ListToolbar
@@ -412,7 +420,19 @@ const visibilityOf = (species: FullSpecies) => (species.scope === "SYSTEM" || sp
           v-else
           icon="nav-spezies"
           :text="player ? t('species.emptyPlayer') : t('species.empty')"
-        />
+        >
+          <template
+            v-if="writable && can('species.create')"
+            #action
+          >
+            <BaseButton
+              icon="aktion-hinzufuegen"
+              :to="{ name: 'campaign-species-new', params, query: route.query }"
+            >
+              {{ t("species.create") }}
+            </BaseButton>
+          </template>
+        </EmptyState>
       </template>
     </DataTable>
     <div

@@ -21,6 +21,8 @@ import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
+import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
+import { useHistorySection } from "@/modules/history/section";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
@@ -58,7 +60,8 @@ const usedTargetKeys = computed(() =>
 );
 
 const section = ref<SpellSection>("basics");
-const sections = computed(() => [
+const historySection = useHistorySection();
+const sections = computed(() => [...([
   { id: "basics", label: t("spells.editor.sectionsNav.basics"), icon: "orig-info" as const, description: t("spells.editor.sectionsNav.basicsHint") },
   { id: "picture", label: t("spells.editor.sectionsNav.picture"), icon: "ui-image" as const, description: t("spells.editor.sectionsNav.pictureHint") },
   { id: "casting", label: t("spells.editor.sectionsNav.casting"), icon: "ui-hourglass" as const, description: t("spells.editor.sectionsNav.castingHint") },
@@ -70,7 +73,7 @@ const sections = computed(() => [
   { id: "lists", label: t("spells.editor.sectionsNav.lists"), icon: "orig-buch" as const, description: t("spells.editor.sectionsNav.listsHint") },
   { id: "text", label: t("spells.editor.sectionsNav.text"), icon: "orig-beschreibung" as const, description: t("spells.editor.sectionsNav.textHint") },
   { id: "links", label: t("spells.editor.sectionsNav.links"), icon: "orig-verknuepfung" as const, description: t("spells.editor.sectionsNav.linksHint") },
-]);
+]), historySection.value]);
 const list = computed(() => ({ name: "campaign-spells", params: { campaign: segment.value ?? "" }, query: route.query }));
 
 async function save(): Promise<void> {
@@ -160,6 +163,16 @@ async function save(): Promise<void> {
           />
           <InfoNote v-else>
             {{ t("spells.editor.linksAfterSave") }}
+          </InfoNote>
+        </template>
+        <template v-else-if="current === 'history'">
+          <HistoryPanel
+            v-if="spell && campaignId"
+            :campaign-id="campaignId"
+            :asset-id="spell.assetId"
+          />
+          <InfoNote v-else>
+            {{ t("history.afterSave") }}
           </InfoNote>
         </template>
         <SpellComponentsSection

@@ -298,7 +298,7 @@ export const FIELD_SECTIONS = {
 } as const;
 export type SpellErrorField = keyof typeof FIELD_SECTIONS;
 export type SpellErrors = Record<SpellErrorField, string>;
-export type SpellSection = (typeof FIELD_SECTIONS)[SpellErrorField] | "picture" | "links";
+export type SpellSection = (typeof FIELD_SECTIONS)[SpellErrorField] | "picture" | "links" | "history";
 const FIELDS = Object.keys(FIELD_SECTIONS) as SpellErrorField[];
 /** The parts whose rows carry their own errors (`partErrors`, by path such as `materials.0.costAmount`). */
 const PART_FIELDS = ["materials", "requirements", "targets", "sections", "effects", "choices", "scalingTracks"] as const;

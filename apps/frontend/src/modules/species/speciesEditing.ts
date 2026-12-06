@@ -210,7 +210,7 @@ export const FIELD_SECTIONS = {
 } as const;
 export type SpeciesErrorField = keyof typeof FIELD_SECTIONS;
 export type SpeciesErrors = Record<SpeciesErrorField, string>;
-export type SpeciesSection = (typeof FIELD_SECTIONS)[SpeciesErrorField] | "picture" | "links";
+export type SpeciesSection = (typeof FIELD_SECTIONS)[SpeciesErrorField] | "picture" | "links" | "history";
 const FIELDS = Object.keys(FIELD_SECTIONS) as SpeciesErrorField[];
 /** The form's keys and the error fields they clear when they change. */
 const CLEARS: Partial<Record<keyof SpeciesForm, SpeciesErrorField[]>> = {

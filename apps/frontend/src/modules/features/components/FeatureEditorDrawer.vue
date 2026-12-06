@@ -18,6 +18,8 @@ import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
+import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
+import { useHistorySection } from "@/modules/history/section";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 import type { FullFeature } from "../api";
@@ -48,8 +50,9 @@ const loading = computed(() => loaded.isPending.value);
 const failed = computed(() => loaded.isError.value || !item.value);
 
 const section = ref<FeatureSection>("basics");
-const sections = computed(() =>
-  (
+const historySection = useHistorySection();
+const sections = computed(() => [
+  ...(
     [
       ["basics", "orig-info"],
       ["parameters", "ui-sparkle"],
@@ -69,7 +72,8 @@ const sections = computed(() =>
     label: t(`features.editor.sectionsNav.${id}`),
     description: t(`features.editor.sectionsNav.${id}Hint`),
   })),
-);
+  historySection.value,
+]);
 
 async function save(): Promise<void> {
   const stored = await editing.save();
@@ -143,6 +147,11 @@ async function save(): Promise<void> {
           :campaign-id="campaignId!"
           :asset-id="item.assetId"
           editable
+        />
+        <HistoryPanel
+          v-else-if="shown === 'history'"
+          :campaign-id="campaignId!"
+          :asset-id="item.assetId"
         />
         <FeatureParametersSection
           v-else-if="shown === 'parameters'"

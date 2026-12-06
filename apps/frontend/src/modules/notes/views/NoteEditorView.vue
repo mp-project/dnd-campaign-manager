@@ -21,6 +21,8 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
+import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
+import { useHistorySection } from "@/modules/history/section";
 import { settingsQuery } from "@/modules/campaign-settings/queries";
 import { provideContentMentions } from "@/core/content/contentMentions";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
@@ -72,14 +74,15 @@ const editing = useNoteEditing({
 });
 
 const section = ref("content");
-const sections = computed(() => [
+const historySection = useHistorySection();
+const sections = computed(() => [...([
   { id: "content", label: t("notes.editor.sections.content"), icon: "orig-notiz" as const, description: t("notes.editor.sections.contentHint") },
   { id: "audience", label: t("notes.editor.sections.audience"), icon: "ui-eye" as const, description: t("notes.editor.sections.audienceHint") },
   { id: "links", label: t("notes.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("notes.editor.sections.linksHint") },
   ...(withGmNotes.value
     ? [{ id: "gm", label: t("notes.editor.sections.gm"), icon: "ui-lock" as const, description: t("notes.editor.sections.gmHint") }]
     : []),
-]);
+]), historySection.value]);
 const list = computed(() => ({ name: route.matched.at(-2)?.name ?? "campaign-notes", params: { campaign: segment.value ?? "" } }));
 
 async function save(): Promise<void> {
@@ -152,6 +155,16 @@ async function save(): Promise<void> {
           />
           <InfoNote v-else>
             {{ t("common.links.afterSave") }}
+          </InfoNote>
+        </template>
+        <template v-else-if="current === 'history'">
+          <HistoryPanel
+            v-if="note && campaignId"
+            :campaign-id="campaignId"
+            :asset-id="note.assetId"
+          />
+          <InfoNote v-else>
+            {{ t("history.afterSave") }}
           </InfoNote>
         </template>
         <NoteFields

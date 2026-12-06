@@ -148,7 +148,7 @@ export const SUBCLASS_FIELD_SECTIONS = {
   description: "text",
 } as const;
 export type SubclassErrorField = keyof typeof SUBCLASS_FIELD_SECTIONS;
-export type SubclassSection = (typeof SUBCLASS_FIELD_SECTIONS)[SubclassErrorField] | "picture" | "links";
+export type SubclassSection = (typeof SUBCLASS_FIELD_SECTIONS)[SubclassErrorField] | "picture" | "links" | "history";
 const FIELDS = Object.keys(SUBCLASS_FIELD_SECTIONS) as SubclassErrorField[];
 
 /** A change to these form keys clears the errors of those fields. */

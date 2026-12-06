@@ -23,6 +23,8 @@ import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
+import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
+import { useHistorySection } from "@/modules/history/section";
 import { featCategoriesQuery } from "@/modules/feats/queries";
 import FeatureGrantRow from "@/modules/features/components/FeatureGrantRow.vue";
 import { blankGrant } from "@/modules/features/grants";
@@ -68,8 +70,8 @@ const editing = useBackgroundEditing({
 const grantKeys = computed(() => [...editing.form.proficiencyGrants, ...editing.form.featGrants, ...editing.form.featureGrants]);
 
 const section = ref<BackgroundSection>("basics");
-const sections = computed(() =>
-  (
+const historySection = useHistorySection();
+const sections = computed(() => [...((
     [
       ["basics", "orig-info"],
       ["picture", "ui-image"],
@@ -89,8 +91,7 @@ const sections = computed(() =>
     // i18n-dynamic: backgrounds.editor.sectionsNav.*
     label: t(`backgrounds.editor.sectionsNav.${id}`),
     description: t(`backgrounds.editor.sectionsNav.${id}Hint`),
-  })),
-);
+  }))), historySection.value]);
 /** Remarks on the content of the open section (`remarksOf`): they inform, saving goes on. */
 const sectionRemarks = computed(() => remarksOf(editing.form, edition.value).filter((remark) => remark.section === section.value));
 const list = computed(() => ({ name: "campaign-backgrounds", params: { campaign: segment.value ?? "" }, query: route.query }));
@@ -199,6 +200,16 @@ async function save(): Promise<void> {
           />
           <InfoNote v-else>
             {{ t("backgrounds.editor.linksAfterSave") }}
+          </InfoNote>
+        </template>
+        <template v-else-if="current === 'history'">
+          <HistoryPanel
+            v-if="background && campaignId"
+            :campaign-id="campaignId"
+            :asset-id="background.assetId"
+          />
+          <InfoNote v-else>
+            {{ t("history.afterSave") }}
           </InfoNote>
         </template>
         <BackgroundAbilitiesSection

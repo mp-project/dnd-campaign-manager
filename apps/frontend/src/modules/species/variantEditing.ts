@@ -89,7 +89,7 @@ export const VARIANT_FIELD_SECTIONS = {
   description: "text",
 } as const;
 export type VariantErrorField = keyof typeof VARIANT_FIELD_SECTIONS;
-export type VariantSection = (typeof VARIANT_FIELD_SECTIONS)[VariantErrorField] | "picture" | "links";
+export type VariantSection = (typeof VARIANT_FIELD_SECTIONS)[VariantErrorField] | "picture" | "links" | "history";
 const FIELDS = Object.keys(VARIANT_FIELD_SECTIONS) as VariantErrorField[];
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);

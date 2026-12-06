@@ -113,7 +113,7 @@ export const FEATURE_FIELD_SECTIONS = {
   sections: "text",
 } as const;
 export type FeatureErrorField = keyof typeof FEATURE_FIELD_SECTIONS;
-export type FeatureSection = (typeof FEATURE_FIELD_SECTIONS)[FeatureErrorField] | "links";
+export type FeatureSection = (typeof FEATURE_FIELD_SECTIONS)[FeatureErrorField] | "links" | "history";
 const FIELDS = Object.keys(FEATURE_FIELD_SECTIONS) as FeatureErrorField[];
 
 /** A change to these form keys clears the errors of those fields (formulas name other parts). */

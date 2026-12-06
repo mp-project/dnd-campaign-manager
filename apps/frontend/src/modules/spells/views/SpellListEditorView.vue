@@ -20,6 +20,8 @@ import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
+import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
+import { useHistorySection } from "@/modules/history/section";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 import type { FullSpellList } from "../api";
@@ -28,7 +30,7 @@ import SpellListFields from "../components/SpellListFields.vue";
 import { editableSpellListQuery } from "../queries";
 import { LIST_FIELD_SECTIONS, type SpellListErrorField, useSpellListEditing } from "../spellListEditing";
 
-type Section = "basics" | "spells" | "text" | "links";
+type Section = "basics" | "spells" | "text" | "links" | "history";
 
 const { t } = useAppI18n();
 const toast = useToast();
@@ -46,12 +48,13 @@ const list = computed<FullSpellList | null>(() => (loaded.data.value?.view === "
 const editing = useSpellListEditing({ campaignId, list, key: () => listId.value });
 
 const section = ref<Section>("basics");
-const sections = computed(() => [
+const historySection = useHistorySection();
+const sections = computed(() => [...([
   { id: "basics", label: t("spells.editor.sectionsNav.basics"), icon: "orig-info" as const, description: t("spells.lists.sections.basicsHint") },
   { id: "spells", label: t("spells.lists.sections.spells"), icon: "nav-zauber" as const, description: t("spells.lists.sections.spellsHint") },
   { id: "text", label: t("spells.editor.description"), icon: "orig-beschreibung" as const, description: t("spells.lists.sections.textHint") },
   { id: "links", label: t("spells.editor.sectionsNav.links"), icon: "orig-verknuepfung" as const, description: t("spells.editor.sectionsNav.linksHint") },
-]);
+]), historySection.value]);
 const back = computed(() => ({ name: "campaign-spell-lists", params: { campaign: segment.value ?? "" }, query: route.query }));
 
 async function save(): Promise<void> {
@@ -129,6 +132,16 @@ async function save(): Promise<void> {
           />
           <InfoNote v-else>
             {{ t("spells.lists.linksAfterSave") }}
+          </InfoNote>
+        </template>
+        <template v-else-if="current === 'history'">
+          <HistoryPanel
+            v-if="list && campaignId"
+            :campaign-id="campaignId"
+            :asset-id="list.assetId"
+          />
+          <InfoNote v-else>
+            {{ t("history.afterSave") }}
           </InfoNote>
         </template>
         <SpellListEntriesField

@@ -25,6 +25,8 @@ import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
+import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
+import { useHistorySection } from "@/modules/history/section";
 import FeatureGrantRow from "@/modules/features/components/FeatureGrantRow.vue";
 import { blankGrant } from "@/modules/features/grants";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
@@ -60,7 +62,8 @@ const choices = computed(() => editing.form.choices.map((row) => ({ key: row.key
 const checkModeOptions = CHECK_MODES.map((value) => ({ value, label: t(`feats.editor.checkModes.${value}`) }));
 
 const section = ref<FeatSection>("basics");
-const sections = computed(() => [
+const historySection = useHistorySection();
+const sections = computed(() => [...([
   { id: "basics", label: t("feats.editor.sectionsNav.basics"), icon: "orig-info" as const, description: t("feats.editor.sectionsNav.basicsHint") },
   { id: "picture", label: t("feats.editor.sectionsNav.picture"), icon: "ui-image" as const, description: t("feats.editor.sectionsNav.pictureHint") },
   { id: "prerequisites", label: t("feats.editor.sectionsNav.prerequisites"), icon: "ui-check-circle" as const, description: t("feats.editor.sectionsNav.prerequisitesHint") },
@@ -68,7 +71,7 @@ const sections = computed(() => [
   { id: "features", label: t("feats.editor.sectionsNav.features"), icon: "ui-sparkle" as const, description: t("feats.editor.sectionsNav.featuresHint") },
   { id: "text", label: t("feats.editor.sectionsNav.text"), icon: "orig-beschreibung" as const, description: t("feats.editor.sectionsNav.textHint") },
   { id: "links", label: t("feats.editor.sectionsNav.links"), icon: "orig-verknuepfung" as const, description: t("feats.editor.sectionsNav.linksHint") },
-]);
+]), historySection.value]);
 const list = computed(() => ({ name: "campaign-feats", params: { campaign: segment.value ?? "" }, query: route.query }));
 
 async function save(): Promise<void> {
@@ -158,6 +161,16 @@ async function save(): Promise<void> {
           />
           <InfoNote v-else>
             {{ t("feats.editor.linksAfterSave") }}
+          </InfoNote>
+        </template>
+        <template v-else-if="current === 'history'">
+          <HistoryPanel
+            v-if="feat && campaignId"
+            :campaign-id="campaignId"
+            :asset-id="feat.assetId"
+          />
+          <InfoNote v-else>
+            {{ t("history.afterSave") }}
           </InfoNote>
         </template>
         <div

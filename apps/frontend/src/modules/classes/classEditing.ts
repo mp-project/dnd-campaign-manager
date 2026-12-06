@@ -118,7 +118,7 @@ export const FIELD_SECTIONS = {
 } as const;
 export type ClassErrorField = keyof typeof FIELD_SECTIONS;
 export type ClassErrors = Record<ClassErrorField, string>;
-export type ClassSection = (typeof FIELD_SECTIONS)[ClassErrorField] | "picture" | "links";
+export type ClassSection = (typeof FIELD_SECTIONS)[ClassErrorField] | "picture" | "links" | "history";
 const FIELDS = Object.keys(FIELD_SECTIONS) as ClassErrorField[];
 /** The form's keys and the error fields they clear when they change. */
 const CLEARS: Partial<Record<keyof ClassForm, ClassErrorField[]>> = {

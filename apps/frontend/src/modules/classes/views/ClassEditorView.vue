@@ -22,6 +22,8 @@ import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
+import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
+import { useHistorySection } from "@/modules/history/section";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 
@@ -53,8 +55,8 @@ const item = computed<FullClass | null>(() => (loaded.data.value?.view === "FULL
 const editing = useClassEditing({ campaignId, item, key: () => classId.value ?? "new" });
 
 const section = ref<ClassSection>("basics");
-const sections = computed(() =>
-  (
+const historySection = useHistorySection();
+const sections = computed(() => [...((
     [
       ["basics", "orig-info"],
       ["picture", "ui-image"],
@@ -74,8 +76,7 @@ const sections = computed(() =>
     // i18n-dynamic: classes.editor.sectionsNav.*
     label: t(`classes.editor.sectionsNav.${id}`),
     description: t(`classes.editor.sectionsNav.${id}Hint`),
-  })),
-);
+  }))), historySection.value]);
 const list = computed(() => ({ name: "campaign-classes", params: { campaign: segment.value ?? "" }, query: route.query }));
 
 async function save(): Promise<void> {
@@ -165,6 +166,16 @@ async function save(): Promise<void> {
           />
           <InfoNote v-else>
             {{ t("classes.editor.linksAfterSave") }}
+          </InfoNote>
+        </template>
+        <template v-else-if="current === 'history'">
+          <HistoryPanel
+            v-if="item && campaignId"
+            :campaign-id="campaignId"
+            :asset-id="item.assetId"
+          />
+          <InfoNote v-else>
+            {{ t("history.afterSave") }}
           </InfoNote>
         </template>
         <ClassProficienciesSection

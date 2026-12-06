@@ -23,6 +23,8 @@ import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
+import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
+import { useHistorySection } from "@/modules/history/section";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 
@@ -85,8 +87,8 @@ const loadError = computed(() => classLoaded.error.value ?? subclassLoaded.error
 const ownCasting = computed(() => !base.value?.casts || editing.form.casting.castingType !== "NONE");
 
 const section = ref<SubclassSection>("basics");
-const sections = computed(() =>
-  (
+const historySection = useHistorySection();
+const sections = computed(() => [...((
     [
       ["basics", "orig-info"],
       ["picture", "ui-image"],
@@ -104,8 +106,7 @@ const sections = computed(() =>
     // i18n-dynamic: classes.subclasses.editor.sectionsNav.*
     label: t(`classes.subclasses.editor.sectionsNav.${id}`),
     description: t(`classes.subclasses.editor.sectionsNav.${id}Hint`),
-  })),
-);
+  }))), historySection.value]);
 /** Back to the class dialog. */
 const back = computed(() => ({
   name: "campaign-classes-class",
@@ -199,6 +200,16 @@ async function save(): Promise<void> {
           />
           <InfoNote v-else>
             {{ t("classes.subclasses.editor.linksAfterSave") }}
+          </InfoNote>
+        </template>
+        <template v-else-if="current === 'history'">
+          <HistoryPanel
+            v-if="item && campaignId"
+            :campaign-id="campaignId"
+            :asset-id="item.assetId"
+          />
+          <InfoNote v-else>
+            {{ t("history.afterSave") }}
           </InfoNote>
         </template>
         <ClassTableSection

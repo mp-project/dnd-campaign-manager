@@ -149,7 +149,7 @@ export const FIELD_SECTIONS = {
 } as const;
 export type BackgroundErrorField = keyof typeof FIELD_SECTIONS;
 export type BackgroundErrors = Record<BackgroundErrorField, string>;
-export type BackgroundSection = (typeof FIELD_SECTIONS)[BackgroundErrorField] | "picture" | "links";
+export type BackgroundSection = (typeof FIELD_SECTIONS)[BackgroundErrorField] | "picture" | "links" | "history";
 const FIELDS = Object.keys(FIELD_SECTIONS) as BackgroundErrorField[];
 /** The form's keys and the error fields they clear when they change. */
 const CLEARS: Partial<Record<keyof BackgroundForm, BackgroundErrorField[]>> = {

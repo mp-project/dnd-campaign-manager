@@ -25,6 +25,8 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
+import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
+import { useHistorySection } from "@/modules/history/section";
 import FeatureGrantRow from "@/modules/features/components/FeatureGrantRow.vue";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
@@ -67,8 +69,8 @@ const usage = computed(() =>
 const levelError = (index: number) => editing.partErrors[`featureGrants.${index}.level`] ?? "";
 
 const section = ref<SpeciesSection>("basics");
-const sections = computed(() =>
-  (
+const historySection = useHistorySection();
+const sections = computed(() => [...((
     [
       ["basics", "orig-info"],
       ["picture", "ui-image"],
@@ -86,8 +88,7 @@ const sections = computed(() =>
     // i18n-dynamic: species.editor.sectionsNav.*
     label: t(`species.editor.sectionsNav.${id}`),
     description: t(`species.editor.sectionsNav.${id}Hint`),
-  })),
-);
+  }))), historySection.value]);
 const list = computed(() => ({ name: "campaign-species", params: { campaign: segment.value ?? "" }, query: route.query }));
 
 async function save(): Promise<void> {
@@ -178,6 +179,16 @@ async function save(): Promise<void> {
           />
           <InfoNote v-else>
             {{ t("species.editor.linksAfterSave") }}
+          </InfoNote>
+        </template>
+        <template v-else-if="current === 'history'">
+          <HistoryPanel
+            v-if="species && campaignId"
+            :campaign-id="campaignId"
+            :asset-id="species.assetId"
+          />
+          <InfoNote v-else>
+            {{ t("history.afterSave") }}
           </InfoNote>
         </template>
         <SpeciesValuesSection

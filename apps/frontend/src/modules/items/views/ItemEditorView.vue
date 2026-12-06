@@ -21,6 +21,8 @@ import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
+import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
+import { useHistorySection } from "@/modules/history/section";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
@@ -30,7 +32,7 @@ import ItemFields from "../components/ItemFields.vue";
 import { FIELD_SECTIONS, type ItemErrorField, useItemEditing } from "../itemEditing";
 import { editableItemQuery } from "../queries";
 
-type Section = "basics" | "picture" | "properties" | "effects" | "text" | "links";
+type Section = "basics" | "picture" | "properties" | "effects" | "text" | "links" | "history";
 
 const { t } = useAppI18n();
 const toast = useToast();
@@ -49,14 +51,15 @@ const item = computed<FullItem | null>(() => (loaded.data.value?.view === "FULL"
 const editing = useItemEditing({ campaignId, item, key: () => itemId.value });
 
 const section = ref<Section>("basics");
-const sections = computed(() => [
+const historySection = useHistorySection();
+const sections = computed(() => [...([
   { id: "basics", label: t("items.editor.sections.basics"), icon: "orig-info" as const, description: t("items.editor.sections.basicsHint") },
   { id: "picture", label: t("items.editor.sections.picture"), icon: "ui-image" as const, description: t("items.editor.sections.pictureHint") },
   { id: "properties", label: t("items.editor.sections.properties"), icon: "ui-sort-lines" as const, description: t("items.editor.sections.propertiesHint") },
   { id: "effects", label: t("items.editor.sections.effects"), icon: "ui-sparkle" as const, description: t("items.editor.sections.effectsHint") },
   { id: "text", label: t("items.editor.sections.text"), icon: "orig-beschreibung" as const, description: t("items.editor.sections.textHint") },
   { id: "links", label: t("items.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("items.editor.sections.linksHint") },
-]);
+]), historySection.value]);
 const list = computed(() => ({ name: "campaign-items", params: { campaign: segment.value ?? "" }, query: route.query }));
 
 async function save(): Promise<void> {
@@ -153,6 +156,16 @@ async function save(): Promise<void> {
           />
           <InfoNote v-else>
             {{ t("items.editor.linksAfterSave") }}
+          </InfoNote>
+        </template>
+        <template v-else-if="current === 'history'">
+          <HistoryPanel
+            v-if="item && campaignId"
+            :campaign-id="campaignId"
+            :asset-id="item.assetId"
+          />
+          <InfoNote v-else>
+            {{ t("history.afterSave") }}
           </InfoNote>
         </template>
         <ItemFields

@@ -229,7 +229,7 @@ export const FIELD_SECTIONS = {
 } as const;
 export type FeatErrorField = keyof typeof FIELD_SECTIONS;
 export type FeatErrors = Record<FeatErrorField, string>;
-export type FeatSection = (typeof FIELD_SECTIONS)[FeatErrorField] | "picture" | "links";
+export type FeatSection = (typeof FIELD_SECTIONS)[FeatErrorField] | "picture" | "links" | "history";
 const FIELDS = Object.keys(FIELD_SECTIONS) as FeatErrorField[];
 /** The parts whose rows carry their own errors (`partErrors`, by path such as `choices.0.label`). */
 const PART_FIELDS = ["prerequisites", "choices", "featureGrants"] as const;

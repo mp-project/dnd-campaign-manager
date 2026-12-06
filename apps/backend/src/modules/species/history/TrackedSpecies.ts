@@ -27,7 +27,7 @@ import type {
   SpeciesVariantRow,
 } from "#src/modules/species/domain/repository/SpeciesRepository";
 
-const SPECIES_ENTITY_TYPE = "species";
+export const SPECIES_ENTITY_TYPE = "species";
 
 /**
  * The parts of a species definition and the lifespan mode they are checked against. They refer to
@@ -44,7 +44,7 @@ export const SPECIES_DEFINITION_GROUP = [
   "variantGroups",
   "featureGrants",
 ] as const;
-const SPECIES_VARIANT_ENTITY_TYPE = "speciesVariant";
+export const SPECIES_VARIANT_ENTITY_TYPE = "speciesVariant";
 
 export const SPECIES_ACTIONS = actionNames(ACTION_EVENTS.species);
 

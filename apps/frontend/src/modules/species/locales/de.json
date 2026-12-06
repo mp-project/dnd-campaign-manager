@@ -1,0 +1,111 @@
+{
+  "nav": {
+    "species": "Spezies"
+  },
+  "subtitle": "Spezies des Regelwerks und eigene Spezies der Kampagne, mit ihren Varianten",
+  "playerSubtitle": "Spezies aus dem Regelwerk und die, die deine Spielleitung freigegeben hat.",
+  "search": {
+    "placeholder": "Spezies durchsuchen …",
+    "page": "Spezies",
+    "pageKeywords": "Kompendium Volk Rasse Abstammung Unterrasse Variante Größe Geschwindigkeit"
+  },
+  "filter": {
+    "size": "Größe",
+    "creatureType": "Kreaturentyp",
+    "source": "Quelle",
+    "archived": "Archiviert"
+  },
+  "source": {
+    "SYSTEM": "Regelwerk",
+    "CAMPAIGN": "Eigener Inhalt"
+  },
+  "columns": {
+    "name": "Name",
+    "creatureType": "Kreaturentyp",
+    "size": "Größe",
+    "speed": "Geschwindigkeit",
+    "source": "Quelle"
+  },
+  "actions": {
+    "menu": "Aktionen für {name}",
+    "view": "Ansehen",
+    "release": "Für Spieler freigeben",
+    "withdraw": "Freigabe zurückziehen",
+    "fork": "Mit Varianten als eigenen Entwurf kopieren",
+    "archive": "Archivieren",
+    "restore": "Wiederherstellen"
+  },
+  "toast": {
+    "released": "{name} ist für Spieler freigegeben.",
+    "withdrawn": "Freigabe von {name} zurückgezogen.",
+    "restored": "{name} wiederhergestellt.",
+    "archived": "{name} archiviert.",
+    "forked": "{name} mit Varianten als eigener Entwurf angelegt."
+  },
+  "archive": {
+    "title": "Spezies archivieren",
+    "text": "{name} verschwindet aus dem Kompendium. Du kannst die Spezies unter „Archiviert“ wiederherstellen. Solange sie aktive Varianten hat, lässt sie sich nicht archivieren.",
+    "confirm": "Archivieren"
+  },
+  "count": "Eine Spezies | {count} Spezies",
+  "shown": "{count} Spezies angezeigt | {count} Spezies angezeigt",
+  "caption": "Spezies der Kampagne",
+  "empty": "Noch keine Spezies. Das Regelwerk bringt keine mit.",
+  "emptyPlayer": "Noch keine Spezies sichtbar.",
+  "emptyFilter": "Keine Spezies passt zu Suche und Filtern.",
+  "loadMore": "Mehr laden",
+  "sizes": {
+    "TINY": "Winzig",
+    "SMALL": "Klein",
+    "MEDIUM": "Mittelgroß",
+    "LARGE": "Groß"
+  },
+  "creatureTypes": {
+    "ABERRATION": "Aberration",
+    "BEAST": "Tier",
+    "CELESTIAL": "Himmlisches Wesen",
+    "CONSTRUCT": "Konstrukt",
+    "DRAGON": "Drache",
+    "ELEMENTAL": "Elementar",
+    "FEY": "Feenwesen",
+    "FIEND": "Unhold",
+    "GIANT": "Riese",
+    "HUMANOID": "Humanoid",
+    "MONSTROSITY": "Monstrosität",
+    "OOZE": "Schlick",
+    "PLANT": "Pflanze",
+    "UNDEAD": "Untoter"
+  },
+  "grantOperations": {
+    "UPGRADE": "verbessert {name}",
+    "REPLACE": "ersetzt {name}"
+  },
+  "format": {
+    "feet": "{count} Fuß | {count} Fuß",
+    "movement": "{mode} {distance}",
+    "likeWalking": "wie Gehen",
+    "adulthood": "erwachsen mit einem Jahr | erwachsen mit {count} Jahren",
+    "lifespan": "lebt etwa ein Jahr | lebt etwa {count} Jahre",
+    "maximum": "höchstens ein Jahr | höchstens {count} Jahre",
+    "chooseUpTo": "Wähle bis zu eine. | Wähle bis zu {count}.",
+    "chooseExactly": "Wähle eine. | Wähle {count}.",
+    "chooseBetween": "Wähle {minimum} bis {maximum}.",
+    "fromLevel": "ab Stufe {level}"
+  },
+  "dialog": {
+    "title": "Spezies",
+    "hidden": "Verborgenes Merkmal",
+    "noDescription": "Noch keine Beschreibung.",
+    "values": "Werte",
+    "size": "Größe",
+    "speed": "Geschwindigkeit",
+    "creatureType": "Kreaturentyp",
+    "grants": "Merkmale",
+    "details": "Alter und Gestalt",
+    "age": "Alter",
+    "height": "Größe (Formel)",
+    "weight": "Gewicht (Formel)",
+    "physique": "Gestalt",
+    "description": "Beschreibung"
+  }
+}

@@ -56,6 +56,7 @@ describe("species module dependency injection", () => {
         "assets",
         "asset-links",
         "features",
+        "media",
       ]);
 
       const entities = container.ports.history?.listEntities() ?? [];

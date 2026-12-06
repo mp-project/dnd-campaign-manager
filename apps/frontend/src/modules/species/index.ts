@@ -1,0 +1,88 @@
+import { campaignKey } from "@/core/api/queryClient";
+import { defineFrontendModule } from "@/core/modules";
+
+const list = () => import("./views/SpeciesView.vue");
+const detail = () => import("./views/SpeciesDetailView.vue");
+const byAsset = () => import("./views/SpeciesByAssetView.vue");
+
+/**
+ * Species of the campaign's catalog with their variants. Game master and editors:
+ * `/k/<campaign>/kompendium/spezies` (release, copy, archive); players:
+ * `/k/<campaign>/spiel/kompendium/spezies` (what they may read). A species opens in the dialog at
+ * `…/:species`; `…/inhalt/:asset` opens a search hit.
+ */
+export const speciesModule = defineFrontendModule({
+  name: "species",
+  routes: {
+    campaign: [
+      {
+        path: "kompendium/spezies",
+        name: "campaign-species",
+        component: list,
+        meta: { nav: "campaign-species" },
+        children: [{ path: ":species", name: "campaign-species-species", component: detail }],
+      },
+      { path: "kompendium/spezies/inhalt/:asset", name: "campaign-species-asset", component: byAsset, meta: { nav: "campaign-species" } },
+    ],
+    player: [
+      {
+        path: "kompendium/spezies",
+        name: "player-species",
+        component: list,
+        meta: { nav: "player-species" },
+        children: [{ path: ":species", name: "player-species-species", component: detail }],
+      },
+      { path: "kompendium/spezies/inhalt/:asset", name: "player-species-asset", component: byAsset, meta: { nav: "player-species" } },
+    ],
+  },
+  nav: [
+    {
+      id: "campaign-species",
+      area: "campaign",
+      section: "compendium",
+      label: "species.nav.species",
+      icon: "nav-spezies",
+      route: "campaign-species",
+      order: 40,
+      permission: "species.read",
+    },
+    {
+      id: "player-species",
+      area: "player",
+      label: "species.nav.species",
+      icon: "nav-spezies",
+      route: "player-species",
+      order: 52,
+      permission: "species.read",
+    },
+  ],
+  search: [
+    {
+      id: "campaign-species",
+      kind: "page",
+      label: "species.search.page",
+      keywords: "species.search.pageKeywords",
+      icon: "nav-spezies",
+      route: "campaign-species",
+      area: "campaign",
+      permission: "species.read",
+    },
+  ],
+  content: [
+    {
+      id: "species",
+      assetType: "SPECIES",
+      label: "species.nav.species",
+      icon: "nav-spezies",
+      routes: { campaign: "campaign-species-asset", player: "player-species-asset" },
+    },
+  ],
+  realtime: [
+    {
+      // A species or variant changed; the message names none, because what players see depends on releases.
+      resource: "species",
+      invalidate: (message, queryClient) =>
+        message.campaignId ? queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "species") }) : undefined,
+    },
+  ],
+});

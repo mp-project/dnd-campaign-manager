@@ -58,7 +58,7 @@ export const backgroundsModule = defineFrontendModule({
       label: "backgrounds.nav.backgrounds",
       icon: "nav-hintergruende",
       route: "player-backgrounds",
-      order: 52,
+      order: 53,
       permission: "backgrounds.read",
     },
   ],

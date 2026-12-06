@@ -76,3 +76,15 @@ export const CreateSpeciesVariantSchema = SpeciesVariantBaseSchema.pick({
 
 export type CreateSpeciesDto = z.infer<typeof CreateSpeciesSchema>;
 export type CreateSpeciesVariantDto = z.infer<typeof CreateSpeciesVariantSchema>;
+
+/**
+ * A custom copy of a species the campaign may use, with its whole definition and its variants.
+ * Name and code default to those of the source (the code with the next free number).
+ */
+export const ForkSpeciesSchema = z.strictObject({
+  name: SpeciesBaseSchema.shape.name.optional(),
+  code: SpeciesBaseSchema.shape.code.optional(),
+  status: AssetEditableStatusSchema.default("DRAFT"),
+});
+
+export type ForkSpeciesDto = z.infer<typeof ForkSpeciesSchema>;

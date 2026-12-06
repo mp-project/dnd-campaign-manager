@@ -32,7 +32,8 @@ import {
   FEATURE_PROPERTIES,
   type FeaturesService,
 } from "#src/modules/features/index";
-import type { CreateSpeciesDto } from "#src/modules/species/domain/dto/CreateSpeciesDto";
+import type { CreateSpeciesDto, ForkSpeciesDto } from "#src/modules/species/domain/dto/CreateSpeciesDto";
+import { nextFreeCode } from "#core/content/freeCode";
 import type {
   SpeciesDefinition,
   SpeciesFeatureGrant,
@@ -71,6 +72,9 @@ import {
 const ABILITY_INCREASE_FREE_EDITION_YEAR = 2024;
 
 const ASSET_FIELD_NAMES: Record<string, string> = { title: "name" };
+
+/** Longest species code (`SpeciesBaseSchema.code`). */
+const SPECIES_CODE_MAX_LENGTH = 100;
 
 const CLASS_LEVEL_MESSAGE =
   "Species grant features that scale by character level; this one depends on a class level";
@@ -303,6 +307,50 @@ export class SpeciesService {
   /** Id of the acting user, after `assertCanWrite` checked the rights. */
   actorIdOf(context: RequestContext): string {
     return this.assets.assertAuthenticated(context);
+  }
+
+  /**
+   * A custom copy of a species in the campaign: the asset's fields and the whole definition; the
+   * code is the source's with the next free number unless given. Not released, a draft unless asked.
+   * Its variants are copied by the caller (`SpeciesVariantsService.createVariant`).
+   */
+  async forkSpecies(
+    scope: ActionScope,
+    params: { actorId: string; campaignId: string; source: SpeciesWithAsset },
+    input: ForkSpeciesDto,
+  ): Promise<SpeciesRecord> {
+    const { species: source, asset } = params.source;
+    let code = input.code;
+
+    if (code === undefined) {
+      await this.repository.lockCampaignCode(scope.tx, params.campaignId, source.code);
+      code = nextFreeCode(
+        source.code,
+        await this.repository.listCampaignCodesLike(scope.tx, { campaignId: params.campaignId, base: source.code }),
+        SPECIES_CODE_MAX_LENGTH,
+      );
+    }
+
+    return this.createSpecies(scope, { actorId: params.actorId, campaignId: params.campaignId }, {
+      name: input.name ?? asset.title,
+      code,
+      summary: asset.summary,
+      description: source.description,
+      creatureType: source.creatureType,
+      lifespanMode: source.lifespanMode,
+      displayOrder: source.displayOrder,
+      status: input.status,
+      releasedToPlayers: false,
+      ...(asset.sourceReference ? { sourceReference: asset.sourceReference as CreateSpeciesDto["sourceReference"] } : {}),
+      rulesetPolicy: asset.rulesetPolicy,
+      sizeOptions: source.sizeOptions as CreateSpeciesDto["sizeOptions"],
+      movementModes: source.movementModes as CreateSpeciesDto["movementModes"],
+      ageProfile: source.ageProfile as CreateSpeciesDto["ageProfile"],
+      physicalProfile: source.physicalProfile as CreateSpeciesDto["physicalProfile"],
+      textSections: source.textSections as CreateSpeciesDto["textSections"],
+      variantGroups: source.variantGroups as CreateSpeciesDto["variantGroups"],
+      featureGrants: source.featureGrants as CreateSpeciesDto["featureGrants"],
+    });
   }
 
   /** Asset and species in the transaction of the action; any failure undoes both. */
@@ -1032,7 +1080,7 @@ export class SpeciesService {
       const code = findPgErrorCode(error);
 
       if (code === "23505") {
-        throw new ConflictError("Code is already in use");
+        throw new ConflictError("Code is already in use", { reason: "codeTaken" }, { cause: error });
       }
 
       if (code === "23503") {

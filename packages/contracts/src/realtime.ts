@@ -24,6 +24,8 @@ export type RealtimeResource =
   | "content-shares"
   /** The campaign's backgrounds (without ids: what a player sees depends on releases). */
   | "backgrounds"
+  /** The campaign's species and their variants (without ids: what a player sees depends on releases). */
+  | "species"
   /** The campaign's feats (without ids: what a player sees depends on releases). */
   | "feats"
   /** The notes of a campaign (without ids: who may read a note differs per member). */

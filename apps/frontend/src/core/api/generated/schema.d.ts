@@ -3102,6 +3102,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/catalog/species/{speciesId}/fork": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["forkSpecies"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaignId}/feats": {
         parameters: {
             query?: never;
@@ -36443,10 +36459,11 @@ export interface operations {
     listCampaignSpecies: {
         parameters: {
             query?: {
-                creatureType?: "ABERRATION" | "BEAST" | "CELESTIAL" | "CONSTRUCT" | "DRAGON" | "ELEMENTAL" | "FEY" | "FIEND" | "GIANT" | "HUMANOID" | "MONSTROSITY" | "OOZE" | "PLANT" | "UNDEAD";
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
                 search?: string;
-                size?: "TINY" | "SMALL" | "MEDIUM" | "LARGE";
+                creatureType?: ("ABERRATION" | "BEAST" | "CELESTIAL" | "CONSTRUCT" | "DRAGON" | "ELEMENTAL" | "FEY" | "FIEND" | "GIANT" | "HUMANOID" | "MONSTROSITY" | "OOZE" | "PLANT" | "UNDEAD")[];
+                size?: ("TINY" | "SMALL" | "MEDIUM" | "LARGE")[];
+                assetId?: string;
                 limit?: number;
                 cursor?: string;
             };
@@ -39786,10 +39803,11 @@ export interface operations {
     listSystemSpecies: {
         parameters: {
             query?: {
-                creatureType?: "ABERRATION" | "BEAST" | "CELESTIAL" | "CONSTRUCT" | "DRAGON" | "ELEMENTAL" | "FEY" | "FIEND" | "GIANT" | "HUMANOID" | "MONSTROSITY" | "OOZE" | "PLANT" | "UNDEAD";
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
                 search?: string;
-                size?: "TINY" | "SMALL" | "MEDIUM" | "LARGE";
+                creatureType?: ("ABERRATION" | "BEAST" | "CELESTIAL" | "CONSTRUCT" | "DRAGON" | "ELEMENTAL" | "FEY" | "FIEND" | "GIANT" | "HUMANOID" | "MONSTROSITY" | "OOZE" | "PLANT" | "UNDEAD")[];
+                size?: ("TINY" | "SMALL" | "MEDIUM" | "LARGE")[];
+                assetId?: string;
                 rulesetId?: string;
                 limit?: number;
                 cursor?: string;
@@ -42971,10 +42989,11 @@ export interface operations {
     listSpeciesCatalog: {
         parameters: {
             query?: {
-                creatureType?: "ABERRATION" | "BEAST" | "CELESTIAL" | "CONSTRUCT" | "DRAGON" | "ELEMENTAL" | "FEY" | "FIEND" | "GIANT" | "HUMANOID" | "MONSTROSITY" | "OOZE" | "PLANT" | "UNDEAD";
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
                 search?: string;
-                size?: "TINY" | "SMALL" | "MEDIUM" | "LARGE";
+                creatureType?: ("ABERRATION" | "BEAST" | "CELESTIAL" | "CONSTRUCT" | "DRAGON" | "ELEMENTAL" | "FEY" | "FIEND" | "GIANT" | "HUMANOID" | "MONSTROSITY" | "OOZE" | "PLANT" | "UNDEAD")[];
+                size?: ("TINY" | "SMALL" | "MEDIUM" | "LARGE")[];
+                assetId?: string;
                 scope?: "SYSTEM" | "CAMPAIGN";
                 limit?: number;
                 cursor?: string;
@@ -44602,6 +44621,264 @@ export interface operations {
             };
             /** @description Default Response */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    forkSpecies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                speciesId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    code?: string;
+                    /**
+                     * @default DRAFT
+                     * @enum {string}
+                     */
+                    status?: "DRAFT" | "ACTIVE";
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string | null;
+                        /** @enum {string} */
+                        scope: "SYSTEM" | "CAMPAIGN";
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        sourceReference: {
+                            [key: string]: unknown;
+                        } | null;
+                        /** @enum {string} */
+                        rulesetPolicy: "NEUTRAL" | "RESTRICTED";
+                        rulesetIds: string[];
+                        /** Format: uuid */
+                        assetFamilyId: string | null;
+                        releasedToPlayers: boolean;
+                        code: string;
+                        description: string | null;
+                        /** @enum {string} */
+                        creatureType: "ABERRATION" | "BEAST" | "CELESTIAL" | "CONSTRUCT" | "DRAGON" | "ELEMENTAL" | "FEY" | "FIEND" | "GIANT" | "HUMANOID" | "MONSTROSITY" | "OOZE" | "PLANT" | "UNDEAD";
+                        /** @enum {string} */
+                        lifespanMode: "RULESET_DEFAULT" | "SPECIES_SPECIFIC" | "UNSPECIFIED";
+                        displayOrder: number;
+                        sizeOptions: {
+                            /** @enum {string} */
+                            size: "TINY" | "SMALL" | "MEDIUM" | "LARGE";
+                            /** @default false */
+                            isDefault: boolean;
+                            /** @default 0 */
+                            displayOrder: number;
+                        }[];
+                        movementModes: {
+                            /** @enum {string} */
+                            mode: "WALK" | "CLIMB" | "FLY" | "SWIM" | "BURROW";
+                            distanceFeet: number | null;
+                            /** @default false */
+                            isBase: boolean;
+                        }[];
+                        ageProfile: {
+                            /** @default null */
+                            adulthoodAge: number | null;
+                            /** @default null */
+                            typicalLifespan: number | null;
+                            /** @default null */
+                            maximumLifespan: number | null;
+                            /** @default null */
+                            notes: string | null;
+                        } | null;
+                        physicalProfile: {
+                            /** @default null */
+                            heightFormula: string | null;
+                            /** @default null */
+                            weightFormula: string | null;
+                            /** @default null */
+                            notes: string | null;
+                        } | null;
+                        textSections: {
+                            key: string;
+                            title: string;
+                            content: string;
+                            /** @default 0 */
+                            displayOrder: number;
+                        }[];
+                        variantGroups: {
+                            code: string;
+                            name: string;
+                            minimumSelections: number;
+                            maximumSelections: number;
+                            required: boolean;
+                            /** @default 0 */
+                            displayOrder: number;
+                        }[];
+                        featureGrants: {
+                            key: string;
+                            /** @default 1 */
+                            minimumCharacterLevel: number;
+                            /** Format: uuid */
+                            featureAssetId: string;
+                            /**
+                             * @default GRANT
+                             * @enum {string}
+                             */
+                            operation: "GRANT" | "UPGRADE" | "REPLACE";
+                            /**
+                             * Format: uuid
+                             * @default null
+                             */
+                            targetFeatureAssetId: string | null;
+                            /** @default 0 */
+                            displayOrder: number;
+                            /** @default [] */
+                            bindings: {
+                                parameterKey: string;
+                                /** @enum {string} */
+                                bindingSource: "STATIC" | "CONTEXT";
+                                /** @default null */
+                                staticValue: components["schemas"]["JsonValue"];
+                                /** @default null */
+                                contextKey: string | null;
+                            }[];
+                        }[];
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        descriptionHtml: string | null;
+                        textSectionsHtml: {
+                            key: string;
+                            contentHtml: string;
+                        }[];
+                        selectable: boolean;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
                 headers: {
                     [name: string]: unknown;
                 };

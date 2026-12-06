@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { paginationDto, uuidDto } from "#core/http/dto";
+import { enumListQueryDto, paginationDto, uuidDto } from "#core/http/dto";
 import { AssetBaseSchema } from "#src/modules/assets/index";
 import { ActorSnapshotSchema, featureKeyDto } from "#src/modules/features/index";
 import { SpeciesBaseSchema } from "#src/modules/species/domain/dto/BaseSpeciesDto";
@@ -31,12 +31,16 @@ export const RequestSpeciesVariantParamsSchema = RequestSpeciesParamsSchema.exte
   variantId: uuidDto,
 });
 
-const listFilterShape = SpeciesBaseSchema.pick({ creatureType: true, status: true })
+const listFilterShape = SpeciesBaseSchema.pick({ status: true })
   .partial()
   .extend({
     search: z.string().trim().min(1).max(200).optional(),
-    /** Species that are offered in this size. */
-    size: z.enum(SPECIES_SIZES).optional(),
+    /** One or more creature types (repeated parameter or comma list). */
+    creatureType: enumListQueryDto(SpeciesBaseSchema.shape.creatureType).optional(),
+    /** Species offered in any of these sizes (repeated parameter or comma list). */
+    size: enumListQueryDto(z.enum(SPECIES_SIZES)).optional(),
+    /** The species of this asset (opening a search hit). */
+    assetId: uuidDto.optional(),
   }).shape;
 
 /** `status` only applies to GMs and editors; players always get active species they may see. */

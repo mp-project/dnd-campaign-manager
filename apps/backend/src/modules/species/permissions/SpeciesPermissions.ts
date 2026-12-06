@@ -13,6 +13,7 @@ export const SPECIES_PERMISSIONS = {
   restore: "species.restore",
   validate: "species.validate",
   readUsages: "species.readUsages",
+  fork: "species.fork",
 } as const;
 
 export const SPECIES_PERMISSION_KEYS = Object.values(SPECIES_PERMISSIONS);
@@ -60,5 +61,10 @@ export const speciesPermissionDefinitions: readonly PermissionDefinition[] = [
     key: SPECIES_PERMISSIONS.readUsages,
     campaignRoles: ANY_CAMPAIGN_ROLE,
     description: "See where a species is used in the campaign; players only for species they may see",
+  },
+  {
+    key: SPECIES_PERMISSIONS.fork,
+    campaignRoles: CAMPAIGN_EDITOR_ROLES,
+    description: "Copy a species of the catalog with its variants into a custom species of the campaign",
   },
 ];

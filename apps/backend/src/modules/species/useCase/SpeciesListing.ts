@@ -44,6 +44,7 @@ export class SpeciesListing extends ContentListing<SpeciesListTypes> {
       cursor: query.cursor,
       creatureType: query.creatureType,
       size: query.size,
+      assetId: query.assetId,
       search: query.search,
     };
   }

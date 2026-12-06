@@ -15,6 +15,7 @@ export type RealtimeResource =
   | "content-shares"
   | "feats"
   | "notes"
+  | "species"
   | "spells"
   | "notifications";
 

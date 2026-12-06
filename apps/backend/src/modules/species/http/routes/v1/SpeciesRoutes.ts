@@ -8,6 +8,7 @@ import { ResponseAssetUsagesSchema } from "#src/modules/asset-links/index";
 import {
   CreateSpeciesSchema,
   CreateSpeciesVariantSchema,
+  ForkSpeciesSchema,
 } from "#src/modules/species/domain/dto/CreateSpeciesDto";
 import {
   RequestCampaignSpeciesListParamsSchema,
@@ -44,6 +45,7 @@ import type { CreateSpeciesController } from "#src/modules/species/http/controll
 import type { CreateSpeciesVariantController } from "#src/modules/species/http/controller/CreateSpeciesVariantController";
 import type { DeleteSpeciesController } from "#src/modules/species/http/controller/DeleteSpeciesController";
 import type { DeleteSpeciesVariantController } from "#src/modules/species/http/controller/DeleteSpeciesVariantController";
+import type { ForkSpeciesController } from "#src/modules/species/http/controller/ForkSpeciesController";
 import type { GetSpeciesController } from "#src/modules/species/http/controller/GetSpeciesController";
 import type { GetSpeciesCreationOptionsController } from "#src/modules/species/http/controller/GetSpeciesCreationOptionsController";
 import type { GetSpeciesFeaturesController } from "#src/modules/species/http/controller/GetSpeciesFeaturesController";
@@ -87,6 +89,7 @@ type SpeciesRouteControllers = {
   resolveSelectionController: ResolveSpeciesSelectionController;
   getCampaignUsagesController: GetSpeciesUsagesController;
   getCatalogUsagesController: GetSpeciesUsagesController;
+  forkSpeciesController: ForkSpeciesController;
 };
 
 const security = [{ bearerAuth: [] }] as const;
@@ -433,5 +436,16 @@ export function registerSpeciesRoutes(app: FastifyInstance, controllers: Species
     params: RequestCampaignSpeciesParamsSchema,
     success: [200, ResponseAssetUsagesSchema],
     handler: controllers.getCatalogUsagesController.handle,
+  });
+  route(app, {
+    method: "POST",
+    url: `${catalogItem}/fork`,
+    operationId: "forkSpecies",
+    permission: { key: SPECIES_PERMISSIONS.fork },
+    params: RequestCampaignSpeciesParamsSchema,
+    body: ForkSpeciesSchema,
+    success: [201, ResponseSpeciesFullSchema],
+    write: true,
+    handler: controllers.forkSpeciesController.handle,
   });
 }

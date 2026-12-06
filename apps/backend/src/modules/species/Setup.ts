@@ -75,6 +75,11 @@ import { ValidateSpeciesUseCase } from "#src/modules/species/useCase/ValidateSpe
 import { ValidateSpeciesVariantUseCase } from "#src/modules/species/useCase/ValidateSpeciesVariantUseCase";
 import { purgeCampaignSpecies } from "#src/modules/species/purge/purgeCampaignSpecies";
 
+import { MEDIA_MODULE_DEPENDENCIES, type MediaModuleDependencies } from "#src/modules/media/index";
+import { PublishSpeciesChangesHandler } from "#src/modules/species/events/PublishSpeciesChangesHandler";
+import { ForkSpeciesController } from "#src/modules/species/http/controller/ForkSpeciesController";
+import { ForkSpeciesUseCase } from "#src/modules/species/useCase/ForkSpeciesUseCase";
+
 export const SPECIES_MODULE_DEPENDENCIES = "species.module.dependencies";
 
 /**
@@ -110,6 +115,7 @@ async function registerSpeciesModule(app: FastifyInstance, container: AppContain
   const assetLinks = container.dependencies.require<AssetLinksModuleDependencies>(ASSET_LINKS_MODULE_DEPENDENCIES);
   const features = container.dependencies.require<FeaturesModuleDependencies>(FEATURES_MODULE_DEPENDENCIES);
   const rulesets = container.dependencies.require<RulesetModuleDependencies>(RULESET_MODULE_DEPENDENCIES);
+  const media = container.dependencies.require<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES);
   const history = container.requirePort("history");
 
   const assetsService = assets.service;
@@ -128,6 +134,7 @@ async function registerSpeciesModule(app: FastifyInstance, container: AppContain
 
   history.register(service.trackedSpecies);
   history.register(service.trackedVariant);
+  container.ports.eventBus.register(new PublishSpeciesChangesHandler(container.ports.realtime));
   // Custom features of a released species or variant become visible with it.
   assetsService.registerVisibilityProvider({
     name: "species-features",
@@ -227,6 +234,9 @@ async function registerSpeciesModule(app: FastifyInstance, container: AppContain
       getCatalogUsagesController: new GetSpeciesUsagesController(
         new GetSpeciesUsagesUseCase(reader, service, false),
       ),
+      forkSpeciesController: new ForkSpeciesController(
+        new ForkSpeciesUseCase(history, service.writer, service, variants, assetsService, media.service),
+      ),
     });
   });
 }
@@ -242,6 +252,7 @@ export const speciesModule: AppModule = {
     "assets",
     "asset-links",
     "features",
+    "media",
   ],
   register: registerSpeciesModule,
 };

@@ -31,8 +31,9 @@ export type SpeciesPage = { items: SpeciesWithAsset[]; hasMore: boolean };
 export type SpeciesListFilter = {
   limit: number;
   cursor?: string | undefined;
-  creatureType?: CreatureType | undefined;
-  size?: SpeciesSize | undefined;
+  creatureType?: readonly CreatureType[] | undefined;
+  size?: readonly SpeciesSize[] | undefined;
+  assetId?: string | undefined;
   search?: string | undefined;
   /** Which entries, as a condition on their asset (e.g. `ContentAccess.listWhere`). */
   where: SQL;
@@ -92,6 +93,27 @@ export class SpeciesRepository {
     await db.select({ id: species.id }).from(species).where(eq(species.id, speciesId)).for("update");
   }
 
+  /** Codes of the campaign's species that are `base` or `base-<n>`; for the next free code of a copy. */
+  async listCampaignCodesLike(db: AppDatabase, input: { campaignId: string; base: string }): Promise<string[]> {
+    const rows = await db
+      .select({ code: species.code })
+      .from(species)
+      .where(
+        and(
+          isNull(species.deletedAt),
+          eq(species.campaignId, input.campaignId),
+          or(eq(species.code, input.base), ilike(species.code, `${escapeLike(input.base)}-%`)),
+        ),
+      );
+
+    return rows.map((row) => row.code);
+  }
+
+  /** Keeps two copies from taking the same free code of a campaign at the same time. */
+  async lockCampaignCode(db: AppDatabase, campaignId: string, base: string): Promise<void> {
+    await lockForKey(db, `species.campaignCode:${campaignId}:${base}`);
+  }
+
   /** Keeps two transactions from giving global species the same code at the same time. */
   async lockSystemCode(db: AppDatabase, code: string): Promise<void> {
     await lockForKey(db, `species.code:${code}`);
@@ -103,10 +125,15 @@ export class SpeciesRepository {
         and(
           isNull(species.deletedAt),
           filter.where,
-          filter.creatureType ? eq(species.creatureType, filter.creatureType) : undefined,
-          filter.size
-            ? sql`jsonb_path_exists(${species.sizeOptions}, '$[*] ? (@.size == $size)', jsonb_build_object('size', ${filter.size}::text))`
+          filter.creatureType?.length ? inArray(species.creatureType, [...filter.creatureType]) : undefined,
+          filter.size?.length
+            ? sql`exists (
+                select 1 from jsonb_array_elements(
+                  case when jsonb_typeof(${species.sizeOptions}) = 'array' then ${species.sizeOptions} else '[]'::jsonb end
+                ) as size_option(value)
+                where size_option.value ->> 'size' = any(${sql.param([...filter.size])}::text[]))`
             : undefined,
+          filter.assetId ? eq(species.assetId, filter.assetId) : undefined,
           filter.search
             ? or(
                 ilike(assets.title, `%${escapeLike(filter.search)}%`),

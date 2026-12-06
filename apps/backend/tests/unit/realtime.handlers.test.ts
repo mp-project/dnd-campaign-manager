@@ -2,6 +2,7 @@ import type { HistoryChangedEvent } from "#core/history/events";
 import type { RealtimeBroker } from "#core/realtime/index";
 import { PublishAccountChangesHandler } from "#src/modules/auth/events/PublishAccountChangesHandler";
 import { PublishBackgroundChangesHandler } from "#src/modules/backgrounds/events/PublishBackgroundChangesHandler";
+import { PublishSpeciesChangesHandler } from "#src/modules/species/events/PublishSpeciesChangesHandler";
 import { PublishCampaignChangesHandler } from "#src/modules/campaigns/events/PublishCampaignChangesHandler";
 import type { ContentShareChangedEvent } from "#src/modules/content-shares/events/ContentShareChangedEvent";
 import { PublishShareChangesHandler } from "#src/modules/content-shares/events/PublishShareChangesHandler";
@@ -159,6 +160,28 @@ describe("realtime handlers", () => {
     expect(broker.invalidate).toHaveBeenCalledWith(
       { kind: "campaignMembers", campaignId: CAMPAIGN },
       { resource: "backgrounds", campaignId: CAMPAIGN },
+    );
+  });
+
+  it("tell the campaign about changed species and variants without naming them", async () => {
+    const broker = recordingBroker();
+    const handler = new PublishSpeciesChangesHandler(broker);
+    const assetOf = (action: string) => {
+      const event = historyEvent("asset", ["releasedToPlayers"], CAMPAIGN);
+      return { ...event, payload: { ...event.payload, action } };
+    };
+
+    await handler.handle(historyEvent("species", ["sizeOptions"], CAMPAIGN));
+    await handler.handle(historyEvent("speciesVariant", ["featureGrants"], CAMPAIGN));
+    await handler.handle(assetOf("species.variant.update"));
+    // Other content's assets and global species send nothing.
+    await handler.handle(assetOf("feat.update"));
+    await handler.handle(historyEvent("species", ["sizeOptions"], null));
+
+    expect(broker.invalidate).toHaveBeenCalledTimes(3);
+    expect(broker.invalidate).toHaveBeenCalledWith(
+      { kind: "campaignMembers", campaignId: CAMPAIGN },
+      { resource: "species", campaignId: CAMPAIGN },
     );
   });
 });

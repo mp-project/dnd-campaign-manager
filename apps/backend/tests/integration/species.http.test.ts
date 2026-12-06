@@ -671,7 +671,69 @@ describe("species", () => {
       expect(await codes(`${catalogUrl()}?scope=SYSTEM`)).toEqual(["dwarf"]);
       expect(await codes(campaignUrl())).toEqual(["sea-elf"]);
       expect(await codes(`${catalogUrl()}?size=SMALL`)).toEqual([]);
+      expect(await codes(`${catalogUrl()}?size=SMALL&size=MEDIUM`)).toEqual(["dwarf", "sea-elf"]);
+      expect(await codes(`${catalogUrl()}?creatureType=FEY,HUMANOID`)).toEqual(["dwarf", "sea-elf"]);
+      expect(await codes(`${catalogUrl()}?creatureType=FEY`)).toEqual([]);
       expect(await codes(`${systemUrl}?rulesetId=${ID.oldRuleset}`)).toEqual(["old-dwarf"]);
+    });
+  });
+
+  describe("copies", () => {
+    it("copies a species with its usable variants and pictures into a custom draft with the next free code", async () => {
+      const source = await createSystem({ name: "Elf", code: "elf" });
+      const drow = await createVariantOk(source, { name: "Drow", code: "drow", description: "Of the *Underdark*" }, ADMIN);
+      await createVariantOk(source, { name: "Draft lineage", code: "draft-lineage", status: "DRAFT" }, ADMIN);
+      const gone = await createVariantOk(source, { name: "High Elf", code: "high-elf" }, ADMIN);
+      expect((await remove(variantUrl(gone), gone, ADMIN)).statusCode).toBe(200);
+
+      expect((await inject(PLAYER, "POST", `${catalogUrl()}/${source.id}/fork`, {})).statusCode).toBe(403);
+
+      const fork = await expectStatus<SpeciesBody & Record<string, unknown>>(
+        await inject(GM, "POST", `${catalogUrl()}/${source.id}/fork`, { name: "Elf (house)" }),
+        201,
+      );
+
+      expect(fork).toMatchObject({
+        campaignId: ID.campaign,
+        scope: "CAMPAIGN",
+        name: "Elf (house)",
+        code: "elf",
+        status: "DRAFT",
+        releasedToPlayers: false,
+      });
+      for (const part of ["sizeOptions", "movementModes", "ageProfile", "textSections", "variantGroups", "featureGrants"]) {
+        expect(fork[part]).toEqual((source as Record<string, unknown>)[part]);
+      }
+
+      // Active global variants come along; drafts of global content and archived ones do not.
+      const variants = await expectStatus<{ data: VariantBody[] }>(await inject(GM, "GET", variantsUrl(fork)), 200);
+      expect(variants.data.map((variant) => [variant.code, variant.campaignId])).toEqual([["drow", ID.campaign]]);
+      expect(variants.data[0]).toMatchObject({ name: "Drow", status: "ACTIVE", releasedToPlayers: false });
+      expect(variants.data[0]?.descriptionHtml).toEqual(drow.descriptionHtml);
+
+      // Copies of the campaign's own species take the next free code, own drafts included.
+      await createVariantOk(fork, { name: "Sea", code: "sea", status: "DRAFT" });
+      const again = await expectStatus<SpeciesBody>(await inject(GM, "POST", `${catalogUrl()}/${fork.id}/fork`, {}), 201);
+      expect(again).toMatchObject({ name: "Elf (house)", code: "elf-2" });
+      const copied = await expectStatus<{ data: VariantBody[] }>(await inject(GM, "GET", variantsUrl(again)), 200);
+      expect(copied.data.map((variant) => [variant.code, variant.status])).toEqual([
+        ["drow", "ACTIVE"],
+        ["sea", "DRAFT"],
+      ]);
+
+      // A code given by hand that is taken says so.
+      const taken = await inject(GM, "POST", `${catalogUrl()}/${source.id}/fork`, { code: "elf" });
+      expect(taken.statusCode).toBe(409);
+      expect(taken.json().error.details).toEqual({ reason: "codeTaken" });
+    });
+
+    it("finds a species of the catalog by its asset", async () => {
+      const item = await createOk();
+      const list = async (query: string) =>
+        (await expectStatus<{ data: { id: string }[] }>(await inject(GM, "GET", `${catalogUrl()}?${query}`), 200)).data;
+
+      expect((await list(`assetId=${item.assetId}`)).map((entry) => entry.id)).toEqual([item.id]);
+      expect(await list("assetId=00000000-0000-4000-8000-000000000099")).toEqual([]);
     });
   });
 

@@ -32,6 +32,7 @@ import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignInfiniteQuery } from "@/core/campaign/campaignQuery";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
+import { usePinAction } from "@/core/content/pinAction";
 import { useToast } from "@/core/ui/toast";
 import { focusFieldState } from "@/core/ui/editorFocus";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
@@ -54,6 +55,7 @@ const { t } = useSpeciesI18n();
 const errorText = useErrorText();
 const format = useSpeciesFormat();
 const toast = useToast();
+const pinAction = usePinAction("SPECIES");
 const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
@@ -204,16 +206,18 @@ async function confirmArchive(): Promise<void> {
 
 function menu(species: SpeciesListItem): DropdownItem[] {
   const view: DropdownItem = { label: t("species.actions.view"), icon: "aktion-ansehen", to: viewRoute(species) };
+  // Pinning comes right after looking: it keeps the content open beside the work.
+  const head: DropdownItem[] = [view, ...pinAction.menuItems(species)];
   const id = campaignId.value;
-  if (species.view !== "FULL" || !writable.value || !id) return [view];
+  if (species.view !== "FULL" || !writable.value || !id) return head;
   if (species.status === "ARCHIVED") {
     return can("species.restore")
-      ? [view, { label: t("species.actions.restore"), icon: "ui-refresh", action: () => void restore(species, species.assetVersion, id) }]
-      : [view];
+      ? [...head, { label: t("species.actions.restore"), icon: "ui-refresh", action: () => void restore(species, species.assetVersion, id) }]
+      : head;
   }
   const own = species.scope === "CAMPAIGN";
   return [
-    view,
+    ...head,
     ...(own && can("species.update") ? [{ label: t("species.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(species) }] : []),
     ...(own && can("species.update")
       ? [

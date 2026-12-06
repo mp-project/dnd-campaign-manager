@@ -30,6 +30,7 @@ import { useErrorText } from "@/core/api/errorText";
 import { campaignKey } from "@/core/api/queryClient";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignInfiniteQuery } from "@/core/campaign/campaignQuery";
+import { usePinAction } from "@/core/content/pinAction";
 import { useAppI18n } from "@/core/i18n";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
@@ -48,6 +49,7 @@ import { spellListOptionsQuery, spellsQuery } from "../queries";
 const { t } = useAppI18n();
 const errorText = useErrorText();
 const toast = useToast();
+const pinAction = usePinAction("SPELL");
 const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
@@ -217,16 +219,18 @@ async function confirmArchive(): Promise<void> {
 
 function menu(spell: SpellListItem): DropdownItem[] {
   const view: DropdownItem = { label: t("spells.actions.view"), icon: "aktion-ansehen", to: viewRoute(spell) };
+  // Pinning comes right after looking: it keeps the content open beside the work.
+  const head: DropdownItem[] = [view, ...pinAction.menuItems(spell)];
   const id = campaignId.value;
-  if (spell.view !== "FULL" || !writable.value || !id) return [view];
+  if (spell.view !== "FULL" || !writable.value || !id) return head;
   if (spell.status === "ARCHIVED") {
     return can("spells.restore")
-      ? [view, { label: t("spells.actions.restore"), icon: "ui-refresh", action: () => void restore(spell, spell.assetVersion, id) }]
-      : [view];
+      ? [...head, { label: t("spells.actions.restore"), icon: "ui-refresh", action: () => void restore(spell, spell.assetVersion, id) }]
+      : head;
   }
   const own = spell.scope === "CAMPAIGN";
   return [
-    view,
+    ...head,
     ...(own && can("spells.update") ? [{ label: t("spells.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(spell) }] : []),
     ...(own && can("spells.update")
       ? [

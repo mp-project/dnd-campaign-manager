@@ -30,6 +30,7 @@ import { useErrorText } from "@/core/api/errorText";
 import { campaignKey } from "@/core/api/queryClient";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignInfiniteQuery, useCampaignQuery } from "@/core/campaign/campaignQuery";
+import { usePinAction } from "@/core/content/pinAction";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useCan } from "@/core/permissions/useCan";
@@ -48,6 +49,7 @@ const { t } = useAppI18n();
 const errorText = useErrorText();
 const { number } = useFormat();
 const toast = useToast();
+const pinAction = usePinAction("FEAT");
 const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
@@ -211,16 +213,18 @@ async function confirmArchive(): Promise<void> {
 
 function menu(feat: FeatListItem): DropdownItem[] {
   const view: DropdownItem = { label: t("feats.actions.view"), icon: "aktion-ansehen", to: viewRoute(feat) };
+  // Pinning comes right after looking: it keeps the content open beside the work.
+  const head: DropdownItem[] = [view, ...pinAction.menuItems(feat)];
   const id = campaignId.value;
-  if (feat.view !== "FULL" || !writable.value || !id) return [view];
+  if (feat.view !== "FULL" || !writable.value || !id) return head;
   if (feat.status === "ARCHIVED") {
     return can("feats.restore")
-      ? [view, { label: t("feats.actions.restore"), icon: "ui-refresh", action: () => void restore(feat, feat.assetVersion, id) }]
-      : [view];
+      ? [...head, { label: t("feats.actions.restore"), icon: "ui-refresh", action: () => void restore(feat, feat.assetVersion, id) }]
+      : head;
   }
   const own = feat.scope === "CAMPAIGN";
   return [
-    view,
+    ...head,
     ...(own && can("feats.update") ? [{ label: t("feats.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(feat) }] : []),
     ...(own && can("feats.update")
       ? [

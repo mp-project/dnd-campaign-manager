@@ -8,6 +8,7 @@ import { useToast } from "@/core/ui/toast";
 import ExpandableText from "@/components/content/ExpandableText.vue";
 import MentionText from "@/components/content/MentionText.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
+import PinContentButton from "@/components/content/PinContentButton.vue";
 import UnsavedChangesDialog from "@/components/content/UnsavedChangesDialog.vue";
 import SafeHtml from "@/components/content/SafeHtml.vue";
 import StepIndicator from "@/components/content/StepIndicator.vue";
@@ -37,6 +38,7 @@ const story =
   "Wer ihr folgt, erreicht den Wachturm auf der Rabenhöhe noch vor Einbruch der Nacht.";
 
 const smallDialog = ref(false);
+const pinned = ref(0);
 const wideDialog = ref(false);
 const fullDialog = ref(false);
 const toast = useToast();
@@ -148,6 +150,19 @@ const { t } = useAppI18n();
         <BaseButton @click="toast.show('Keine Verbindung zum Server.', { tone: 'danger' })">
           Fehler
         </BaseButton>
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="PinContentButton"
+      description="Pfeil nach rechts oben im Kopf eines Inhaltsdialogs: heftet den Inhalt als Fenster an (der Dialog schließt); nur auf Seiten einer Kampagne sichtbar, hier daher leer"
+    >
+      <ShowcaseVariant label="Außerhalb einer Kampagne (unsichtbar)">
+        <PinContentButton
+          asset-id="00000000-0000-4000-8000-000000000000"
+          asset-type="SPELL"
+          @pinned="pinned++"
+        />
       </ShowcaseVariant>
     </ShowcaseComponent>
 

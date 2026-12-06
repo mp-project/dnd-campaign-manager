@@ -1,13 +1,14 @@
 <script setup lang="ts">
 /**
  * The list's dialog of one item: its body (`ItemContent`, also shown in peeks and pinned windows)
- * with "Bearbeiten" for those who may change it.
+ * with "Bearbeiten" for those who may change it, and pinning it as a window (the dialog closes).
  */
 import { computed } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
+import PinContentButton from "@/components/content/PinContentButton.vue";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentChain } from "@/core/content/contentChain";
 import { useAppI18n } from "@/core/i18n";
@@ -36,6 +37,16 @@ provideContentChain(() => item.value?.assetId);
     :title="item?.name ?? t('items.dialog.title')"
     width="720px"
   >
+    <template
+      v-if="item"
+      #actions
+    >
+      <PinContentButton
+        :asset-id="item.assetId"
+        asset-type="ITEM"
+        @pinned="open = false"
+      />
+    </template>
     <ItemContent
       :campaign-id="campaignId"
       :item-id="itemId"

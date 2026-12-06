@@ -30,6 +30,7 @@ import { useErrorText } from "@/core/api/errorText";
 import { campaignKey } from "@/core/api/queryClient";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignInfiniteQuery } from "@/core/campaign/campaignQuery";
+import { usePinAction } from "@/core/content/pinAction";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
@@ -57,6 +58,7 @@ const errorText = useErrorText();
 const { list } = useFormat();
 const rules = useRuleLabels();
 const toast = useToast();
+const pinAction = usePinAction("BACKGROUND");
 const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
@@ -199,16 +201,18 @@ async function confirmArchive(): Promise<void> {
 
 function menu(background: BackgroundListItem): DropdownItem[] {
   const view: DropdownItem = { label: t("backgrounds.actions.view"), icon: "aktion-ansehen", to: viewRoute(background) };
+  // Pinning comes right after looking: it keeps the content open beside the work.
+  const head: DropdownItem[] = [view, ...pinAction.menuItems(background)];
   const id = campaignId.value;
-  if (background.view !== "FULL" || !writable.value || !id) return [view];
+  if (background.view !== "FULL" || !writable.value || !id) return head;
   if (background.status === "ARCHIVED") {
     return can("backgrounds.restore")
-      ? [view, { label: t("backgrounds.actions.restore"), icon: "ui-refresh", action: () => void restore(background, background.assetVersion, id) }]
-      : [view];
+      ? [...head, { label: t("backgrounds.actions.restore"), icon: "ui-refresh", action: () => void restore(background, background.assetVersion, id) }]
+      : head;
   }
   const own = background.scope === "CAMPAIGN";
   return [
-    view,
+    ...head,
     ...(own && can("backgrounds.update")
       ? [{ label: t("backgrounds.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(background) }]
       : []),

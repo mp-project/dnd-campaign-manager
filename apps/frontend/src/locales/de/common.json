@@ -487,6 +487,8 @@
     "resize": "Größe ändern",
     "bundle": "Ein angeheftetes Fenster | {count} angeheftete Fenster",
     "closeFan": "Fächer schließen",
-    "morePage": "Weitere Fenster (Seite {page} von {pages})"
+    "morePage": "Weitere Fenster (Seite {page} von {pages})",
+    "pinShort": "Als Fenster anheften",
+    "showPinnedShort": "Angeheftetes Fenster zeigen"
   }
 }

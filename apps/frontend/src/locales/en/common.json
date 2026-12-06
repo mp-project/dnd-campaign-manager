@@ -487,6 +487,8 @@
     "resize": "Resize",
     "bundle": "One pinned window | {count} pinned windows",
     "closeFan": "Close fan",
-    "morePage": "More windows (page {page} of {pages})"
+    "morePage": "More windows (page {page} of {pages})",
+    "pinShort": "Pin as window",
+    "showPinnedShort": "Show pinned window"
   }
 }

@@ -31,6 +31,7 @@ import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignInfiniteQuery } from "@/core/campaign/campaignQuery";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
+import { usePinAction } from "@/core/content/pinAction";
 import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
@@ -46,6 +47,7 @@ import { itemsQuery } from "../queries";
 const { t } = useAppI18n();
 const errorText = useErrorText();
 const toast = useToast();
+const pinAction = usePinAction("ITEM");
 const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
@@ -195,16 +197,18 @@ async function confirmArchive(): Promise<void> {
 
 function menu(item: ItemListItem): DropdownItem[] {
   const view: DropdownItem = { label: t("items.actions.view"), icon: "aktion-ansehen", to: viewRoute(item) };
+  // Pinning comes right after looking: it keeps the content open beside the work.
+  const head: DropdownItem[] = [view, ...pinAction.menuItems(item)];
   const id = campaignId.value;
-  if (item.view !== "FULL" || !writable.value || !id) return [view];
+  if (item.view !== "FULL" || !writable.value || !id) return head;
   if (item.status === "ARCHIVED") {
     return can("items.restore")
-      ? [view, { label: t("items.actions.restore"), icon: "ui-refresh", action: () => void restore(item, item.assetVersion, id) }]
-      : [view];
+      ? [...head, { label: t("items.actions.restore"), icon: "ui-refresh", action: () => void restore(item, item.assetVersion, id) }]
+      : head;
   }
   const own = item.scope === "CAMPAIGN";
   return [
-    view,
+    ...head,
     ...(own && can("items.update")
       ? [{ label: t("items.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(item) }]
       : []),

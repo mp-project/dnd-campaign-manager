@@ -275,5 +275,40 @@
     "putBoard": "Put on board",
     "moveBoardHint": "Drag cards, or move the selected one with the arrow keys (Shift: further).",
     "underlay": "Show the place's map below"
+  },
+  "markers": {
+    "title": "Markers",
+    "add": "Add marker",
+    "none": "No markers on this map yet.",
+    "name": "Marker {number}: {label}",
+    "standsFor": "Stands for:",
+    "edit": "Edit",
+    "newTitle": "New marker",
+    "editTitle": "Edit marker {number}",
+    "label": "Label",
+    "labelHint": "Shown in the list and, if you like, beside the marker.",
+    "target": "Stands for",
+    "targetHint": "A piece of campaign content, such as a place, a note or an item (optional).",
+    "visibilityLabel": "Who sees it",
+    "visibility": {
+      "GM_ONLY": "Game master only",
+      "GM_ONLYHint": "Players don't see the marker.",
+      "WITH_LOCATION": "With the place",
+      "WITH_LOCATIONHint": "Players who know the place see it (without the note)."
+    },
+    "showLabel": "Show the label on the map",
+    "gmNote": "Game master's note",
+    "gmNoteHint": "Only for game master and editors.",
+    "errors": {
+      "labelRequired": "Enter a label.",
+      "tooLong": "At most {max} characters."
+    },
+    "save": "Save",
+    "create": "Create marker",
+    "delete": "Delete",
+    "deleteConfirm": "Delete for good",
+    "deleteText": "Marker {number} will be deleted; its number is not handed out again.",
+    "deleted": "Marker {number} deleted.",
+    "moveConflict": "The marker was changed meanwhile; it is back at its stored place."
   }
 }

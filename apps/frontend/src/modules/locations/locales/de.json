@@ -275,5 +275,40 @@
     "putBoard": "Aufs Board",
     "moveBoardHint": "Karten ziehen oder ausgewählt mit den Pfeiltasten verschieben (Umschalt: weiter).",
     "underlay": "Karte des Ortes als Unterlage"
+  },
+  "markers": {
+    "title": "Markierungen",
+    "add": "Markierung hinzufügen",
+    "none": "Noch keine Markierungen auf dieser Karte.",
+    "name": "Markierung {number}: {label}",
+    "standsFor": "Steht für:",
+    "edit": "Bearbeiten",
+    "newTitle": "Neue Markierung",
+    "editTitle": "Markierung {number} bearbeiten",
+    "label": "Beschriftung",
+    "labelHint": "Erscheint in der Liste und, wenn gewünscht, neben der Markierung.",
+    "target": "Steht für",
+    "targetHint": "Ein Inhalt der Kampagne, etwa ein Ort, eine Notiz oder ein Gegenstand (optional).",
+    "visibilityLabel": "Wer sieht sie",
+    "visibility": {
+      "GM_ONLY": "Nur Spielleitung",
+      "GM_ONLYHint": "Spieler sehen die Markierung nicht.",
+      "WITH_LOCATION": "Mit dem Ort",
+      "WITH_LOCATIONHint": "Spieler, die den Ort kennen, sehen sie (ohne Notiz)."
+    },
+    "showLabel": "Beschriftung auf der Karte zeigen",
+    "gmNote": "Notiz der Spielleitung",
+    "gmNoteHint": "Nur für Spielleitung und Editoren.",
+    "errors": {
+      "labelRequired": "Gib eine Beschriftung ein.",
+      "tooLong": "Höchstens {max} Zeichen."
+    },
+    "save": "Speichern",
+    "create": "Markierung anlegen",
+    "delete": "Löschen",
+    "deleteConfirm": "Endgültig löschen",
+    "deleteText": "Markierung {number} wird gelöscht; ihre Nummer wird nicht neu vergeben.",
+    "deleted": "Markierung {number} gelöscht.",
+    "moveConflict": "Die Markierung wurde inzwischen geändert; sie steht jetzt wieder am gespeicherten Platz."
   }
 }

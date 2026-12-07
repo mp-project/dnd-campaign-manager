@@ -79,3 +79,39 @@ export function listLocationPositions(campaignId: string, view: LocationMapView)
 export function saveLocationPositions(campaignId: string, body: SaveLocationPositionsBody) {
   return unwrap(api.PUT("/api/v1/campaigns/{campaignId}/locations/positions", { params: { path: { campaignId } }, body }));
 }
+
+export type LocationMarker = ApiData<"listLocationMarkers">["data"][number];
+export type FullLocationMarker = Extract<LocationMarker, { view: "FULL" }>;
+export type CreateLocationMarkerBody = BodyOf<"createLocationMarker">;
+export type UpdateLocationMarkerBody = BodyOf<"updateLocationMarker">;
+
+/** The numbered markers on a place's map, in the viewer's view. */
+export function listLocationMarkers(campaignId: string, locationId: string) {
+  return unwrap(
+    api.GET("/api/v1/campaigns/{campaignId}/locations/{locationId}/markers", { params: { path: { campaignId, locationId } } }),
+  );
+}
+
+/** A new marker gets the next number of its place (numbers are never handed out twice). */
+export function createLocationMarker(campaignId: string, locationId: string, body: CreateLocationMarkerBody) {
+  return unwrap(
+    api.POST("/api/v1/campaigns/{campaignId}/locations/{locationId}/markers", { params: { path: { campaignId, locationId } }, body }),
+  );
+}
+
+export function updateLocationMarker(campaignId: string, locationId: string, markerId: string, body: UpdateLocationMarkerBody) {
+  return unwrap(
+    api.PATCH("/api/v1/campaigns/{campaignId}/locations/{locationId}/markers/{markerId}", {
+      params: { path: { campaignId, locationId, markerId } },
+      body,
+    }),
+  );
+}
+
+export function deleteLocationMarker(campaignId: string, locationId: string, markerId: string, expectedVersion: number) {
+  return unwrap(
+    api.DELETE("/api/v1/campaigns/{campaignId}/locations/{locationId}/markers/{markerId}", {
+      params: { path: { campaignId, locationId, markerId }, query: { expectedVersion } },
+    }),
+  );
+}

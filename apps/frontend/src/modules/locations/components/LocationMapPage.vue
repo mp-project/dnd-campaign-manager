@@ -3,15 +3,18 @@
  * The places of one place drawn on a surface; the same page for both views:
  *
  * - Atlas (`ATLAS`): the map of one place (its picture with role MAP, else an empty surface, the
- *   world in the picture's proportions) with the places inside it as pins. Players read the maps of
- *   the places shared with them.
+ *   world in the picture's proportions) with the places inside it as pins and the place's own
+ *   numbered markers (content it stands for, a label, a note). Any place can be opened, also one
+ *   without places inside (a room with its markers). Players read the maps of the places shared with
+ *   them and the markers shown with them.
  * - Board (`BOARD`, game master and editors only): a fixed planning surface with a grid where the
  *   places inside one place (or the places at the top) lie as cards beside each other; the map of
  *   the place can be shown faintly below.
  *
  * Game master and editors put places on the surface, drag them (or move the selected one with the
  * arrow keys) and take them off again; nothing is stored until "Positionen speichern" sends every
- * change in one action (a place somebody else moved meanwhile refuses the whole batch). `?ort=<place>`
+ * change in one action (a place somebody else moved meanwhile refuses the whole batch). Markers are
+ * their own small content: added and changed in a dialog, moved and stored right away. `?ort=<place>`
  * opens that place; a place with places inside opens its own. The choice stays on the page, not in
  * the address, so switching keeps unsaved changes.
  */
@@ -41,6 +44,7 @@ import { campaignKey } from "@/core/api/queryClient";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useContentOpener } from "@/core/content/contentOpener";
+import { useContentReferences } from "@/core/content/references";
 import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
 import { useLeaveGuard } from "@/core/ui/leaveGuard";
@@ -49,7 +53,14 @@ import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnl
 import MediaImage from "@/modules/media/components/MediaImage.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 
-import { type LocationListItem, type LocationMapView, saveLocationPositions } from "../api";
+import {
+  type FullLocationMarker,
+  type LocationListItem,
+  type LocationMapView,
+  type LocationMarker as Marker,
+  saveLocationPositions,
+  updateLocationMarker,
+} from "../api";
 import {
   BOARD_CARD,
   BOARD_WORLD,
@@ -64,8 +75,10 @@ import {
   storedPositionsOf,
 } from "../mapEditing";
 import { LOCATION_TYPE_LOOK, toTree } from "../model";
-import { locationPositionsQuery, locationsQuery } from "../queries";
+import { locationMarkersQuery, locationPositionsQuery, locationsQuery } from "../queries";
 import LocationBoardCard from "./LocationBoardCard.vue";
+import LocationMarker from "./LocationMarker.vue";
+import LocationMarkerDialog from "./LocationMarkerDialog.vue";
 import LocationPin from "./LocationPin.vue";
 import LocationsTabs from "./LocationsTabs.vue";
 
@@ -108,11 +121,11 @@ const inside = computed(() =>
 const parentOfContext = computed(() => all.value.find((place) => place.id === context.value?.parentId) ?? null);
 const empty = computed(() => (board.value ? all.value.length === 0 : context.value === null));
 
-/** Places with places inside, in tree order: the surfaces there are to open. */
+/** In tree order: every place's map (markers need no places inside), the boards of places with places inside. */
 const surfaceOptions = computed<Option<string>[]>(() => [
   ...(board.value ? [{ value: TOP, label: t("locations.map.top") }] : []),
   ...toTree(all.value, collator.compare)
-    .filter((row) => all.value.some((place) => place.parentId === row.id))
+    .filter((row) => !board.value || all.value.some((place) => place.parentId === row.id))
     .map((row) => ({ value: row.id, label: `${" ".repeat(row.depth + (board.value ? 1 : 0))}${row.name}` })),
 ]);
 const choice = computed({
@@ -123,6 +136,7 @@ const choice = computed({
 function open(id: string): void {
   chosen.value = id;
   selected.value = null;
+  selectedMarker.value = null;
 }
 
 function up(): void {
@@ -190,10 +204,7 @@ function nudge(id: string, dx: number, dy: number): void {
 
 /** Puts a place in the middle of what is on screen; from there it is dragged. */
 function put(place: LocationListItem): void {
-  const canvas = surface.value;
-  const middle: Point = canvas
-    ? { x: (canvas.size.width / 2 - canvas.view.x) / canvas.view.k / WIDTH, y: (canvas.size.height / 2 - canvas.view.y) / canvas.view.k / height.value }
-    : { x: 0.5, y: 0.5 };
+  const middle = middleOfView();
   const corner = board.value
     ? { x: middle.x - BOARD_CARD.width / WIDTH / 2, y: middle.y - BOARD_CARD.height / height.value / 2 }
     : middle;
@@ -209,7 +220,76 @@ function takeOff(place: LocationListItem): void {
 const countInside = (place: LocationListItem) => all.value.filter((other) => other.parentId === place.id).length;
 const look = (place: LocationListItem) => LOCATION_TYPE_LOOK[place.type];
 const viewPlace = (place: LocationListItem) => opener.open({ id: place.assetId, assetType: "LOCATION" });
-const select = (id: string) => (selected.value = selected.value === id ? null : id);
+const select = (id: string) => {
+  selected.value = selected.value === id ? null : id;
+  selectedMarker.value = null;
+};
+
+/* Markers of the open place (atlas only). Each is stored on its own as soon as it was moved. */
+const markersQuery = useCampaignQuery(
+  campaignId,
+  (id) => locationMarkersQuery(id, context.value?.id ?? ""),
+  () => !board.value && context.value !== null,
+);
+const markers = computed<Marker[]>(() => (board.value ? [] : (markersQuery.data.value ?? [])));
+/** Where a marker being moved is now, until its new point is stored. */
+const markerMoves: Map<string, Point> = reactive(new Map());
+const markerPoint = (marker: Marker): Point => markerMoves.get(marker.id) ?? { x: marker.x, y: marker.y };
+const selectedMarker = ref<string | null>(null);
+const shownMarker = computed(() => markers.value.find((marker) => marker.id === selectedMarker.value) ?? null);
+const references = useContentReferences(campaignId, () => markers.value.map((marker) => marker.targetAssetId));
+const fullOf = (marker: Marker | null): FullLocationMarker | null => (marker?.view === "FULL" ? marker : null);
+
+function selectMarker(id: string): void {
+  selectedMarker.value = selectedMarker.value === id ? null : id;
+  selected.value = null;
+}
+
+function moveMarker(marker: Marker, dx: number, dy: number): void {
+  const point = markerPoint(marker);
+  markerMoves.set(marker.id, clampPoint({ x: point.x + dx / WIDTH, y: point.y + dy / height.value }));
+}
+
+function nudgeMarker(marker: Marker, dx: number, dy: number): void {
+  const k = surface.value?.view.k ?? 1;
+  moveMarker(marker, dx / k, dy / k);
+}
+
+async function storeMarker(marker: Marker): Promise<void> {
+  const point = markerMoves.get(marker.id);
+  const location = context.value;
+  if (!point || !campaignId.value || !location) return;
+  try {
+    await updateLocationMarker(campaignId.value, location.id, marker.id, { x: point.x, y: point.y, expectedVersion: marker.version });
+  } catch (error) {
+    toast.show(isVersionConflict(error) ? t("locations.markers.moveConflict") : t(errorMessageKey(error)), { tone: "danger" });
+  } finally {
+    await queryClient.invalidateQueries({ queryKey: campaignKey(campaignId.value, "locations", "markers", location.id) });
+    markerMoves.delete(marker.id);
+  }
+}
+
+const markerDialog = ref(false);
+const markerToEdit = ref<FullLocationMarker | null>(null);
+const newMarkerAt = ref<Point>({ x: 0.5, y: 0.5 });
+
+function middleOfView(): Point {
+  const canvas = surface.value;
+  return canvas
+    ? clampPoint({ x: (canvas.size.width / 2 - canvas.view.x) / canvas.view.k / WIDTH, y: (canvas.size.height / 2 - canvas.view.y) / canvas.view.k / height.value })
+    : { x: 0.5, y: 0.5 };
+}
+
+function addMarker(): void {
+  markerToEdit.value = null;
+  newMarkerAt.value = middleOfView();
+  markerDialog.value = true;
+}
+
+function editMarker(marker: Marker): void {
+  markerToEdit.value = fullOf(marker);
+  markerDialog.value = markerToEdit.value !== null;
+}
 
 const busy = ref(false);
 const failure = ref("");
@@ -355,11 +435,28 @@ const subtitle = computed(() =>
                   @drag="(dx, dy) => moveBy(item.place.id, dx, dy)"
                   @nudge="(dx, dy) => nudge(item.place.id, dx, dy)"
                 />
+                <LocationMarker
+                  v-for="marker in markers"
+                  :key="marker.id"
+                  :x="markerPoint(marker).x * WIDTH"
+                  :y="markerPoint(marker).y * height"
+                  :zoom="zoom"
+                  :number="marker.number"
+                  :label="marker.label"
+                  :show-label="marker.showLabel"
+                  :gm-only="marker.view === 'FULL' && marker.visibility === 'GM_ONLY'"
+                  :selected="selectedMarker === marker.id"
+                  :movable="movable"
+                  @select="selectMarker(marker.id)"
+                  @drag="(dx, dy) => moveMarker(marker, dx, dy)"
+                  @nudge="(dx, dy) => nudgeMarker(marker, dx, dy)"
+                  @moved="storeMarker(marker)"
+                />
               </template>
             </template>
             <template #overlay>
               <div
-                v-if="selectedPlace && (!board || movable)"
+                v-if="selectedPlace && !shownMarker && (!board || movable)"
                 class="absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] flex-col gap-2 rounded-card border border-line bg-parchment-card p-3 shadow-soft sm:max-w-80"
                 data-no-pan
               >
@@ -415,6 +512,65 @@ const subtitle = computed(() =>
                     @click="takeOff(selectedPlace)"
                   >
                     {{ board ? t("locations.map.takeOffBoard") : t("locations.map.takeOff") }}
+                  </BaseButton>
+                </div>
+              </div>
+              <div
+                v-if="shownMarker"
+                class="absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] flex-col gap-2 rounded-card border border-line bg-parchment-card p-3 shadow-soft sm:max-w-80"
+                data-no-pan
+              >
+                <div class="flex items-start gap-2">
+                  <span class="num flex size-7 shrink-0 items-center justify-center rounded-full bg-navy-950 font-bold text-parchment-card">{{ shownMarker.number }}</span>
+                  <div class="min-w-0 flex-1">
+                    <p class="font-heading text-heading">
+                      {{ shownMarker.label }}
+                    </p>
+                    <p
+                      v-if="fullOf(shownMarker)?.visibility === 'GM_ONLY'"
+                      class="text-ink-2"
+                    >
+                      {{ t("locations.markers.visibility.GM_ONLY") }}
+                    </p>
+                  </div>
+                  <IconButton
+                    icon="aktion-schliessen"
+                    :label="t('locations.map.deselect')"
+                    size="sm"
+                    @click="selectedMarker = null"
+                  />
+                </div>
+                <p
+                  v-if="shownMarker.targetAssetId"
+                  class="text-ink-2"
+                >
+                  {{ t("locations.markers.standsFor") }}
+                  <button
+                    v-if="references.openerOf(shownMarker.targetAssetId)"
+                    type="button"
+                    class="name-link"
+                    @click="references.openerOf(shownMarker.targetAssetId)?.()"
+                  >
+                    {{ references.nameOf(shownMarker.targetAssetId) }}
+                  </button>
+                  <span v-else>{{ references.nameOf(shownMarker.targetAssetId) }}</span>
+                </p>
+                <p
+                  v-if="fullOf(shownMarker)?.gmNote"
+                  class="whitespace-pre-line text-ink-2"
+                >
+                  {{ fullOf(shownMarker)?.gmNote }}
+                </p>
+                <div
+                  v-if="movable"
+                  class="flex flex-wrap gap-2"
+                >
+                  <BaseButton
+                    size="sm"
+                    icon="aktion-bearbeiten"
+                    @click="editMarker(shownMarker)"
+                  >
+                    {{ t("locations.markers.edit") }}
                   </BaseButton>
                 </div>
               </div>
@@ -516,6 +672,54 @@ const subtitle = computed(() =>
             </InfoNote>
           </template>
 
+          <section v-if="!board && context && (markers.length > 0 || movable)">
+            <div class="mb-2 flex items-center justify-between gap-2">
+              <h2 class="font-heading text-heading">
+                {{ t("locations.markers.title") }}
+              </h2>
+              <BaseButton
+                v-if="movable"
+                size="sm"
+                icon="aktion-hinzufuegen"
+                @click="addMarker"
+              >
+                {{ t("locations.markers.add") }}
+              </BaseButton>
+            </div>
+            <p
+              v-if="markers.length === 0"
+              class="text-ink-2"
+            >
+              {{ t("locations.markers.none") }}
+            </p>
+            <ul
+              v-else
+              class="flex flex-col divide-y divide-line rounded-card border border-line bg-parchment-card"
+            >
+              <li
+                v-for="marker in markers"
+                :key="marker.id"
+                :class="selectedMarker === marker.id && 'bg-primary-soft'"
+              >
+                <button
+                  type="button"
+                  class="flex w-full items-center gap-3 px-3 py-2 text-left"
+                  :aria-pressed="selectedMarker === marker.id"
+                  @click="selectMarker(marker.id)"
+                >
+                  <span class="num flex size-7 shrink-0 items-center justify-center rounded-full bg-navy-950 font-bold text-parchment-card">{{ marker.number }}</span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate name-link">{{ marker.label }}</span>
+                    <span
+                      v-if="marker.targetAssetId || fullOf(marker)?.visibility === 'GM_ONLY'"
+                      class="block truncate text-ink-3"
+                    >{{ [marker.targetAssetId ? references.nameOf(marker.targetAssetId) : null, fullOf(marker)?.visibility === "GM_ONLY" ? t("locations.markers.visibility.GM_ONLY") : null].filter(Boolean).join(" · ") }}</span>
+                  </span>
+                </button>
+              </li>
+            </ul>
+          </section>
+
           <section>
             <h2 class="mb-2 font-heading text-heading">
               {{ t("locations.map.inside", { name: contextName }) }}
@@ -576,5 +780,14 @@ const subtitle = computed(() =>
     </SkeletonSwitch>
   </div>
 
+  <LocationMarkerDialog
+    v-if="campaignId && context && !board"
+    v-model="markerDialog"
+    :campaign-id="campaignId"
+    :location-id="context.id"
+    :marker="markerToEdit"
+    :point="newMarkerAt"
+    @created="(id) => (selectedMarker = id)"
+  />
   <UnsavedChangesDialog :guard="leaveGuard" />
 </template>

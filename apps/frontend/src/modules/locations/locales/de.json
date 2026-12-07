@@ -1,0 +1,112 @@
+{
+  "nav": {
+    "locations": "Orte"
+  },
+  "title": "Orte",
+  "subtitle": "Welten, Regionen und Schauplätze der Kampagne",
+  "playerSubtitle": "Die Orte, die deine Spielleitung mit dir geteilt hat.",
+  "search": {
+    "placeholder": "Orte durchsuchen …",
+    "page": "Orte",
+    "pageKeywords": "Welt Region Stadt Dorf Gebäude Raum Schauplatz Hierarchie Karte"
+  },
+  "filter": {
+    "type": "Art",
+    "accessibility": "Zugänglichkeit",
+    "visibility": "Sichtbarkeit",
+    "status": "Status",
+    "archived": "Archiviert"
+  },
+  "columns": {
+    "name": "Name",
+    "type": "Art",
+    "accessibility": "Zugänglichkeit",
+    "visibility": "Sichtbar für"
+  },
+  "count": "Ein Ort | {count} Orte",
+  "shown": "{count} von {total} Orten",
+  "empty": "Noch keine Orte. Lege die erste Welt oder Region deiner Kampagne an.",
+  "emptyPlayer": "Noch keine Orte sichtbar. Deine Spielleitung teilt sie, wenn ihr sie entdeckt.",
+  "emptyArchived": "Keine archivierten Orte.",
+  "emptyFilter": "Kein Ort passt zu Suche und Filtern.",
+  "caption": "Orte der Kampagne",
+  "types": {
+    "WORLD": "Welt",
+    "REGION": "Region",
+    "CITY": "Stadt",
+    "VILLAGE": "Dorf",
+    "CAVE": "Höhle",
+    "SITE": "Schauplatz",
+    "BUILDING": "Gebäude",
+    "ROOM": "Raum",
+    "SUBAREA": "Teilbereich"
+  },
+  "accessibility": {
+    "OPEN": "Frei zugänglich",
+    "RESTRICTED": "Eingeschränkt",
+    "HIDDEN": "Verborgen"
+  },
+  "conditions": {
+    "INTACT": "Intakt",
+    "DAMAGED": "Beschädigt",
+    "DESTROYED": "Zerstört"
+  },
+  "wayKinds": {
+    "TRADE_ROAD": "Handelsstraße",
+    "FOREST_PATH": "Waldweg",
+    "COAST_ROAD": "Küstenstraße",
+    "PATH": "Pfad",
+    "SEA_ROUTE": "Seeweg",
+    "SECRET_PASSAGE": "Geheimgang"
+  },
+  "travelModes": {
+    "FOOT": "zu Fuß",
+    "MOUNT": "beritten",
+    "CART": "mit dem Wagen",
+    "SHIP": "per Schiff"
+  },
+  "dangers": {
+    "LOW": "wenig gefährlich",
+    "MEDIUM": "gefährlich",
+    "HIGH": "sehr gefährlich"
+  },
+  "duration": {
+    "days": "1 Tag | {count} Tage",
+    "hours": "{count} Std.",
+    "minutes": "{count} Min."
+  },
+  "actions": {
+    "menu": "Aktionen für {name}",
+    "view": "Ansehen",
+    "archive": "Archivieren",
+    "restore": "Wiederherstellen"
+  },
+  "archive": {
+    "title": "Ort archivieren?",
+    "text": "„{name}“ verschwindet aus der Liste und für die Spieler. Du kannst den Ort unter „Archiviert“ wiederherstellen. Orte, die darin liegen, musst du vorher archivieren oder verschieben.",
+    "confirm": "Archivieren"
+  },
+  "toast": {
+    "archived": "„{name}“ archiviert",
+    "restored": "„{name}“ wiederhergestellt"
+  },
+  "dialog": {
+    "title": "Ort",
+    "path": "Liegt in",
+    "epithet": "Bei den Spielern: {epithet}",
+    "accessCondition": {
+      "OPEN": "Zugang",
+      "RESTRICTED": "Bedingung für den Zugang",
+      "HIDDEN": "So wird der Ort gefunden"
+    },
+    "description": "Beschreibung",
+    "noDescription": "Noch keine Beschreibung.",
+    "secret": "Geheimnis",
+    "revealed": "Aufgedeckt",
+    "notRevealed": "Noch verborgen",
+    "ways": "Wege",
+    "wayTo": "Weg nach",
+    "wayFrom": "Weg von",
+    "gmNotes": "Notizen der Spielleitung"
+  }
+}

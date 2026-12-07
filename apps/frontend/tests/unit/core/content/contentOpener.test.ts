@@ -37,7 +37,8 @@ describe("content opener", () => {
     const player = await openerAt("/k/abc-elaria/spiel/kompendium");
     expect(player.opener.routeOf({ id: ID, assetType: "SPELL" })).toMatchObject({ name: "player-spells-asset" });
     // A kind no page shows yet opens nowhere.
-    expect(player.opener.routeOf({ id: ID, assetType: "LOCATION" })).toBeNull();
+    expect(player.opener.routeOf({ id: ID, assetType: "NPC" })).toBeNull();
+    expect(player.opener.routeOf({ id: ID, assetType: "LOCATION" })).toMatchObject({ name: "player-locations-asset" });
     player.wrapper.unmount();
   });
 

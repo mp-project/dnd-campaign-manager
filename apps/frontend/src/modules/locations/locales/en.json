@@ -1,0 +1,112 @@
+{
+  "nav": {
+    "locations": "Locations"
+  },
+  "title": "Locations",
+  "subtitle": "Worlds, regions and places of the campaign",
+  "playerSubtitle": "The places your game master shared with you.",
+  "search": {
+    "placeholder": "Search locations …",
+    "page": "Locations",
+    "pageKeywords": "world region city village building room place hierarchy map"
+  },
+  "filter": {
+    "type": "Kind",
+    "accessibility": "Accessibility",
+    "visibility": "Visibility",
+    "status": "Status",
+    "archived": "Archived"
+  },
+  "columns": {
+    "name": "Name",
+    "type": "Kind",
+    "accessibility": "Accessibility",
+    "visibility": "Visible to"
+  },
+  "count": "One location | {count} locations",
+  "shown": "{count} of {total} locations",
+  "empty": "No locations yet. Create the first world or region of your campaign.",
+  "emptyPlayer": "No locations visible yet. Your game master shares them as you discover them.",
+  "emptyArchived": "No archived locations.",
+  "emptyFilter": "No location matches the search and filters.",
+  "caption": "Locations of the campaign",
+  "types": {
+    "WORLD": "World",
+    "REGION": "Region",
+    "CITY": "City",
+    "VILLAGE": "Village",
+    "CAVE": "Cave",
+    "SITE": "Site",
+    "BUILDING": "Building",
+    "ROOM": "Room",
+    "SUBAREA": "Sub-area"
+  },
+  "accessibility": {
+    "OPEN": "Open",
+    "RESTRICTED": "Restricted",
+    "HIDDEN": "Hidden"
+  },
+  "conditions": {
+    "INTACT": "Intact",
+    "DAMAGED": "Damaged",
+    "DESTROYED": "Destroyed"
+  },
+  "wayKinds": {
+    "TRADE_ROAD": "Trade road",
+    "FOREST_PATH": "Forest path",
+    "COAST_ROAD": "Coast road",
+    "PATH": "Path",
+    "SEA_ROUTE": "Sea route",
+    "SECRET_PASSAGE": "Secret passage"
+  },
+  "travelModes": {
+    "FOOT": "on foot",
+    "MOUNT": "mounted",
+    "CART": "by cart",
+    "SHIP": "by ship"
+  },
+  "dangers": {
+    "LOW": "little danger",
+    "MEDIUM": "dangerous",
+    "HIGH": "very dangerous"
+  },
+  "duration": {
+    "days": "1 day | {count} days",
+    "hours": "{count} h",
+    "minutes": "{count} min"
+  },
+  "actions": {
+    "menu": "Actions for {name}",
+    "view": "View",
+    "archive": "Archive",
+    "restore": "Restore"
+  },
+  "archive": {
+    "title": "Archive location?",
+    "text": "“{name}” disappears from the list and from the players. You can restore it under “Archived”. Places inside it have to be archived or moved first.",
+    "confirm": "Archive"
+  },
+  "toast": {
+    "archived": "“{name}” archived",
+    "restored": "“{name}” restored"
+  },
+  "dialog": {
+    "title": "Location",
+    "path": "Lies in",
+    "epithet": "Known to the players as: {epithet}",
+    "accessCondition": {
+      "OPEN": "Access",
+      "RESTRICTED": "Condition of entry",
+      "HIDDEN": "How it is found"
+    },
+    "description": "Description",
+    "noDescription": "No description yet.",
+    "secret": "Secret",
+    "revealed": "Revealed",
+    "notRevealed": "Still hidden",
+    "ways": "Ways",
+    "wayTo": "Way to",
+    "wayFrom": "Way from",
+    "gmNotes": "Game master's notes"
+  }
+}

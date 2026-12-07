@@ -1,0 +1,104 @@
+import { defineAsyncComponent } from "vue";
+
+import { campaignKey } from "@/core/api/queryClient";
+import { defineContentView } from "@/core/content/contentPeek";
+import { defineFrontendModule } from "@/core/modules";
+
+import { listLocations } from "./api";
+
+const list = () => import("./views/LocationsView.vue");
+const detail = () => import("./views/LocationDetailView.vue");
+const byAsset = () => import("./views/LocationByAssetView.vue");
+
+/**
+ * Places of the campaign (worlds, regions, cities … rooms) as a tree. Game master and editors:
+ * `/k/<campaign>/welt/orte`; players: `/k/<campaign>/spiel/orte` (the places shared with them). A
+ * place opens in the dialog at `…/:location`; `…/inhalt/:asset` opens a search hit.
+ */
+export const locationsModule = defineFrontendModule({
+  name: "locations",
+  routes: {
+    campaign: [
+      {
+        path: "welt/orte",
+        name: "campaign-locations",
+        component: list,
+        meta: { nav: "campaign-locations" },
+        children: [{ path: ":location", name: "campaign-locations-location", component: detail }],
+      },
+      { path: "welt/orte/inhalt/:asset", name: "campaign-locations-asset", component: byAsset, meta: { nav: "campaign-locations" } },
+    ],
+    player: [
+      {
+        path: "orte",
+        name: "player-locations",
+        component: list,
+        meta: { nav: "player-locations" },
+        children: [{ path: ":location", name: "player-locations-location", component: detail }],
+      },
+      { path: "orte/inhalt/:asset", name: "player-locations-asset", component: byAsset, meta: { nav: "player-locations" } },
+    ],
+  },
+  nav: [
+    {
+      id: "campaign-locations",
+      area: "campaign",
+      section: "world",
+      label: "locations.nav.locations",
+      icon: "nav-orte",
+      route: "campaign-locations",
+      order: 10,
+      permission: "locations.read",
+    },
+    {
+      id: "player-locations",
+      area: "player",
+      label: "locations.nav.locations",
+      icon: "nav-orte",
+      route: "player-locations",
+      order: 30,
+      permission: "locations.read",
+    },
+  ],
+  search: [
+    {
+      id: "campaign-locations",
+      kind: "page",
+      label: "locations.search.page",
+      keywords: "locations.search.pageKeywords",
+      icon: "nav-orte",
+      route: "campaign-locations",
+      area: "campaign",
+      permission: "locations.read",
+    },
+  ],
+  content: [
+    {
+      id: "locations",
+      assetType: "LOCATION",
+      label: "locations.nav.locations",
+      icon: "nav-orte",
+      routes: { campaign: "campaign-locations-asset", player: "player-locations-asset" },
+      view: defineContentView({
+        resource: "locations",
+        find: async (campaignId, assetId) => (await listLocations(campaignId, { assetId })).data[0],
+        body: defineAsyncComponent(() => import("./components/LocationContent.vue")),
+        idProp: "locationId",
+      }),
+    },
+  ],
+  realtime: [
+    {
+      // A place changed; the message names none, because what players read depends on shares.
+      resource: "locations",
+      invalidate: (message, queryClient) =>
+        message.campaignId ? queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "locations") }) : undefined,
+    },
+    {
+      // A share changed: players may read other places now, and the paths and ways change with them.
+      resource: "content-shares",
+      invalidate: (message, queryClient) =>
+        message.campaignId ? queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "locations") }) : undefined,
+    },
+  ],
+});

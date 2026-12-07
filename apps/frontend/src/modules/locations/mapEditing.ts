@@ -41,6 +41,18 @@ export function clampPoint(point: Point): Point {
   return { x: fit(point.x), y: fit(point.y) };
 }
 
+/** The planning board: a fixed surface (world units) with cards of a fixed size. */
+export const BOARD_WORLD = { width: 1600, height: 1000 } as const;
+export const BOARD_CARD = { width: 280, height: 170 } as const;
+
+/** Keeps a card (its top left corner) wholly on the board. */
+export function clampCard(point: Point): Point {
+  const inner = clampPoint(point);
+  const maxX = 1 - BOARD_CARD.width / BOARD_WORLD.width;
+  const maxY = 1 - BOARD_CARD.height / BOARD_WORLD.height;
+  return clampPoint({ x: Math.min(inner.x, maxX), y: Math.min(inner.y, maxY) });
+}
+
 /** The request for what differs from the stored state, each with the version it was based on. */
 export function positionChangesOf(stored: StoredPositions, draft: PositionDraft): SaveLocationPositionsBody["positions"] {
   return [...draft.entries()]
@@ -59,7 +71,7 @@ export function mapContextOf(places: readonly LocationListItem[], chosen: string
   return top.find((place) => places.some((other) => other.parentId === place.id)) ?? top[0] ?? null;
 }
 
-/** The places right inside one place, by name. */
-export function placesInside(places: readonly LocationListItem[], parentId: string, compare: (left: string, right: string) => number) {
+/** The places right inside one place (`null`: at the top), by name. */
+export function placesInside(places: readonly LocationListItem[], parentId: string | null, compare: (left: string, right: string) => number) {
   return places.filter((place) => place.parentId === parentId).sort((left, right) => compare(left.name, right.name));
 }

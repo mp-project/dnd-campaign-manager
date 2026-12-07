@@ -11,6 +11,7 @@ const detail = () => import("./views/LocationDetailView.vue");
 const byAsset = () => import("./views/LocationByAssetView.vue");
 const editor = () => import("./views/LocationEditorView.vue");
 const atlas = () => import("./views/LocationAtlasView.vue");
+const board = () => import("./views/LocationBoardView.vue");
 
 /**
  * Places of the campaign (worlds, regions, cities … rooms) as a tree. Game master and editors:
@@ -18,7 +19,7 @@ const atlas = () => import("./views/LocationAtlasView.vue");
  * place opens in the dialog at `…/:location`; `…/inhalt/:asset` opens a search hit. Places are
  * written in the editor drawer (`…/neu`, `?in=` for one inside another, `…/:location/bearbeiten`).
  * `…/atlas` shows the map of a place with the places inside as pins (moved by game master and
- * editors, read by players).
+ * editors, read by players); `…/board` (game master and editors) lays them out as cards.
  */
 export const locationsModule = defineFrontendModule({
   name: "locations",
@@ -36,6 +37,7 @@ export const locationsModule = defineFrontendModule({
         ],
       },
       { path: "welt/orte/atlas", name: "campaign-locations-atlas", component: atlas, meta: { nav: "campaign-locations" } },
+      { path: "welt/orte/board", name: "campaign-locations-board", component: board, meta: { nav: "campaign-locations" } },
       { path: "welt/orte/inhalt/:asset", name: "campaign-locations-asset", component: byAsset, meta: { nav: "campaign-locations" } },
     ],
     player: [

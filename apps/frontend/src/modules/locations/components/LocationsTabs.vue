@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The ways to look at the places, each with its own address: the tree and the atlas. */
+/** The ways to look at the places, each with its own address: the tree, the atlas and (game master and editors) the board. */
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 
@@ -16,6 +16,7 @@ const at = (name: string) => ({ name, params: { campaign: segment.value ?? "" } 
 const tabs = computed<TabItem[]>(() => [
   { id: "list", label: t("locations.tabs.list"), icon: "ui-list", to: at(player.value ? "player-locations" : "campaign-locations") },
   { id: "atlas", label: t("locations.tabs.atlas"), icon: "ui-map", to: at(player.value ? "player-locations-atlas" : "campaign-locations-atlas") },
+  ...(player.value ? [] : [{ id: "board", label: t("locations.tabs.board"), icon: "orig-ebenen" as const, to: at("campaign-locations-board") }]),
 ]);
 </script>
 

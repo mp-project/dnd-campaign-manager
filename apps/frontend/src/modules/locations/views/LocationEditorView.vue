@@ -93,10 +93,10 @@ const sections = computed(() => [
   { id: "links", label: t("locations.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("locations.editor.sections.linksHint") },
   historySection.value,
 ]);
-/** Back to where the editor was opened from: the list, or (`?zurueck=atlas`) this place's map. */
+/** Back to where the editor was opened from: the list, or (`?zurueck=atlas|board`) this place there. */
 const back = computed(() =>
-  route.query.zurueck === "atlas"
-    ? { name: "campaign-locations-atlas", params: { campaign: segment.value ?? "" }, query: { ort: route.params.location } }
+  route.query.zurueck === "atlas" || route.query.zurueck === "board"
+    ? { name: `campaign-locations-${route.query.zurueck}`, params: { campaign: segment.value ?? "" }, query: { ort: route.params.location } }
     : { name: "campaign-locations", params: { campaign: segment.value ?? "" }, query: route.query.in ? {} : route.query },
 );
 const incoming = computed(() => (place.value?.ways ?? []).filter((way) => way.direction === "IN"));

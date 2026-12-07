@@ -233,7 +233,8 @@
   "tabs": {
     "label": "Ways to show the places",
     "list": "List",
-    "atlas": "Atlas"
+    "atlas": "Atlas",
+    "board": "Board"
   },
   "map": {
     "subtitle": "The map of a place with the places inside it. Drag places into position and save.",
@@ -261,6 +262,18 @@
     "discard": "Discard",
     "save": "Save positions",
     "saved": "Positions saved.",
-    "conflict": "Somebody moved places on this map meanwhile. Discard your changes to see the new state, or save again."
+    "conflict": "Somebody moved places on this map meanwhile. Discard your changes to see the new state, or save again.",
+    "boardSubtitle": "A planning board: the places of one place as cards side by side, arranged freely. Game master and editors only.",
+    "boardLabel": "Board of {name}",
+    "chooseBoard": "Board of",
+    "top": "Top level",
+    "placesInside": "No places inside | One place inside | {count} places inside",
+    "openBoard": "Open board",
+    "openBoardOf": "Open the board of {name}",
+    "takeOffBoard": "Take off the board",
+    "notOnBoard": "not on the board",
+    "putBoard": "Put on board",
+    "moveBoardHint": "Drag cards, or move the selected one with the arrow keys (Shift: further).",
+    "underlay": "Show the place's map below"
   }
 }

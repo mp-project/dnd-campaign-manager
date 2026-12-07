@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import type { LocationListItem } from "@/modules/locations/api";
 import {
+  BOARD_CARD,
+  BOARD_WORLD,
+  clampCard,
   clampPoint,
   mapContextOf,
   placesInside,
@@ -50,6 +53,11 @@ describe("positions on a map", () => {
     expect(clampPoint({ x: -0.2, y: 1.4 })).toEqual({ x: 0, y: 1 });
     expect(clampPoint({ x: 0.123456, y: 0.5 })).toEqual({ x: 0.1235, y: 0.5 });
   });
+
+  it("keeps a card wholly on the board", () => {
+    expect(clampCard({ x: 0.99, y: -1 })).toEqual({ x: 1 - BOARD_CARD.width / BOARD_WORLD.width, y: 0 });
+    expect(clampCard({ x: 0.2, y: 0.99 })).toEqual({ x: 0.2, y: 1 - BOARD_CARD.height / BOARD_WORLD.height });
+  });
 });
 
 describe("which map is open", () => {
@@ -65,5 +73,6 @@ describe("which map is open", () => {
 
   it("lists the places right inside, by name", () => {
     expect(placesInside([...places, place("a", "w", "Aue")], "w", compare).map((item) => item.id)).toEqual(["a", "r"]);
+    expect(placesInside(places, null, compare).map((item) => item.id)).toEqual(["lone", "w"]);
   });
 });

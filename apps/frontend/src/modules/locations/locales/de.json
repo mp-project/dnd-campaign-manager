@@ -233,7 +233,8 @@
   "tabs": {
     "label": "Darstellung der Orte",
     "list": "Liste",
-    "atlas": "Atlas"
+    "atlas": "Atlas",
+    "board": "Board"
   },
   "map": {
     "subtitle": "Die Karte eines Ortes mit den Orten darin. Zieh die Orte an ihren Platz und speichere die Positionen.",
@@ -261,6 +262,18 @@
     "discard": "Verwerfen",
     "save": "Positionen speichern",
     "saved": "Positionen gespeichert.",
-    "conflict": "Jemand hat inzwischen Orte auf dieser Karte verschoben. Verwirf deine Änderungen, um den neuen Stand zu sehen, oder speichere erneut."
+    "conflict": "Jemand hat inzwischen Orte auf dieser Karte verschoben. Verwirf deine Änderungen, um den neuen Stand zu sehen, oder speichere erneut.",
+    "boardSubtitle": "Ein Planungsboard: die Orte eines Ortes als Karten nebeneinander, frei angeordnet. Nur für Spielleitung und Editoren.",
+    "boardLabel": "Board von {name}",
+    "chooseBoard": "Board von",
+    "top": "Oberste Ebene",
+    "placesInside": "Keine Orte darin | Ein Ort darin | {count} Orte darin",
+    "openBoard": "Board öffnen",
+    "openBoardOf": "Board von {name} öffnen",
+    "takeOffBoard": "Vom Board nehmen",
+    "notOnBoard": "nicht auf dem Board",
+    "putBoard": "Aufs Board",
+    "moveBoardHint": "Karten ziehen oder ausgewählt mit den Pfeiltasten verschieben (Umschalt: weiter).",
+    "underlay": "Karte des Ortes als Unterlage"
   }
 }

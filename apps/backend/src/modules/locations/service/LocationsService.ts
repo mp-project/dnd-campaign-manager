@@ -281,11 +281,21 @@ export class LocationsService {
   }
 
   /** The ids of the places of the campaign the viewer reads. */
-  async readablePlaceIds(access: ContentAccess, campaignId: string, db: AppDatabase = this.db): Promise<Set<string>> {
+  /**
+   * The places the viewer reads where they really lie: at the top or inside a place the viewer reads
+   * too. A place below a hidden one hangs below a place further up for the viewer, so where it was
+   * put on its own parent's map or beside its own siblings means nothing there.
+   */
+  async placesInReadableParents(access: ContentAccess, campaignId: string, db: AppDatabase = this.db): Promise<Set<string>> {
     const nodes = await this.nodesOf(campaignId, db);
     const reads = await this.readableIdsOf(access, nodes, db);
+    const parentReadable = (node: LocationNode) => {
+      if (node.parentId === null) return true;
+      const parent = nodes.get(node.parentId);
+      return parent !== undefined && reads(parent);
+    };
 
-    return new Set([...nodes.values()].filter(reads).map((node) => node.id));
+    return new Set([...nodes.values()].filter((node) => reads(node) && parentReadable(node)).map((node) => node.id));
   }
 
   private async readableIdsOf(

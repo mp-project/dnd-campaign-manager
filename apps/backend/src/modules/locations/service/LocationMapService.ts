@@ -80,9 +80,9 @@ export class LocationMapService {
       return rows;
     }
 
-    const readable = await this.locations.readablePlaceIds(access, input.campaignId, db);
+    const shown = await this.locations.placesInReadableParents(access, input.campaignId, db);
 
-    return rows.filter((row) => readable.has(row.locationId));
+    return rows.filter((row) => shown.has(row.locationId));
   }
 
   /** The markers of a place the viewer reads, in the viewer's view. */

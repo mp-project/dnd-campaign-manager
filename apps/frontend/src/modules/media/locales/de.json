@@ -11,5 +11,13 @@
     "altTextHint": "Für Screenreader und wenn das Bild nicht lädt. Spieler brauchen sie, sobald sie das Bild sehen.",
     "forPlayers": "Spieler sehen das Bild",
     "forPlayersHint": "Zusammen mit dem Inhalt, sobald sie ihn sehen dürfen."
+  },
+  "map": {
+    "present": "Die Karte erscheint im Atlas; die Orte darin werden auf ihr platziert.",
+    "none": "Noch keine Karte. Ohne Karte werden die Orte darin auf einer leeren Fläche platziert.",
+    "upload": "Karte hochladen",
+    "replace": "Karte ersetzen",
+    "remove": "Karte entfernen",
+    "types": "PNG, JPEG, WebP oder GIF. Ein Bild der ganzen Fläche ohne Rand; die Orte werden darauf in Anteilen der Bildgröße platziert."
   }
 }

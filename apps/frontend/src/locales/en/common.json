@@ -500,5 +500,13 @@
     "morePage": "More windows (page {page} of {pages})",
     "pinShort": "Pin as window",
     "showPinnedShort": "Show pinned window"
+  },
+  "canvas": {
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fit": "Fit the whole surface",
+    "level": "{level}%",
+    "overview": "Overview: move the visible area",
+    "scrollHint": "Zoom with Ctrl or ⌘ + mouse wheel · Move: drag"
   }
 }

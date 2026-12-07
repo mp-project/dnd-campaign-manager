@@ -500,5 +500,13 @@
     "morePage": "Weitere Fenster (Seite {page} von {pages})",
     "pinShort": "Als Fenster anheften",
     "showPinnedShort": "Angeheftetes Fenster zeigen"
+  },
+  "canvas": {
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "fit": "Ganze Fläche einpassen",
+    "level": "{level} %",
+    "overview": "Übersicht: Ausschnitt verschieben",
+    "scrollHint": "Zum Zoomen Strg bzw. ⌘ + Mausrad · Verschieben: ziehen"
   }
 }

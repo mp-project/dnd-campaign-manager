@@ -39,6 +39,7 @@ import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnl
 import type { ContentShare } from "@/modules/content-shares/api";
 import { contentSharesQuery } from "@/modules/content-shares/queries";
 
+import LocationsTabs from "../components/LocationsTabs.vue";
 import { archiveLocation, type LocationListItem, restoreLocation } from "../api";
 import {
   LOCATION_ACCESSIBILITIES,
@@ -228,6 +229,7 @@ function menu(place: LocationListItem): DropdownItem[] {
     :create-to="{ name: 'campaign-locations-new', params, query: route.query }"
   />
 
+  <LocationsTabs />
   <CampaignReadOnlyNote
     v-if="!player"
     class="mb-4"

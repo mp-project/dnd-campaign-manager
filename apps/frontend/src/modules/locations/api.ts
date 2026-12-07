@@ -63,3 +63,19 @@ export function updateLocation(campaignId: string, locationId: string, body: Upd
     api.PATCH("/api/v1/campaigns/{campaignId}/locations/{locationId}", { params: { path: { campaignId, locationId } }, body }),
   );
 }
+
+export type LocationMapView = operations["listLocationPositions"]["parameters"]["query"]["view"];
+export type LocationPositions = ApiData<"listLocationPositions">;
+export type SaveLocationPositionsBody = BodyOf<"saveLocationPositions">;
+
+/** Where the places the viewer reads are drawn in one view; `removed` were taken off it. */
+export function listLocationPositions(campaignId: string, view: LocationMapView) {
+  return unwrap(
+    api.GET("/api/v1/campaigns/{campaignId}/locations/positions", { params: { path: { campaignId }, query: { view } } }),
+  );
+}
+
+/** Puts places on a view, moves them or takes them off it, all in one action (412 if one is stale). */
+export function saveLocationPositions(campaignId: string, body: SaveLocationPositionsBody) {
+  return unwrap(api.PUT("/api/v1/campaigns/{campaignId}/locations/positions", { params: { path: { campaignId } }, body }));
+}

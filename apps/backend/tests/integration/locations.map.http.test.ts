@@ -269,6 +269,28 @@ describe("location maps", () => {
 
       expect((await positions("ATLAS", PLAYER)).data.map((item) => item.locationId)).toEqual([north.id]);
     });
+
+    it("leaves out positions on the map of a place players don't read", async () => {
+      const { elaria, north } = await world();
+      const harbour = await createOk({ name: "Grauhafen", type: "CITY", parentId: north.id });
+
+      await save({
+        view: "ATLAS",
+        positions: [
+          { locationId: north.id, position: { x: 0.2, y: 0.2 }, expectedVersion: null },
+          { locationId: harbour.id, position: { x: 0.4, y: 0.6 }, expectedVersion: null },
+        ],
+      });
+      // The city hangs below the world for players, but its position is on the hidden region's map.
+      await share(elaria.assetId);
+      await share(harbour.assetId);
+
+      expect((await positions("ATLAS", PLAYER)).data).toEqual([]);
+
+      await share(north.assetId);
+
+      expect((await positions("ATLAS", PLAYER)).data.map((item) => item.locationId).sort()).toEqual([north.id, harbour.id].sort());
+    });
   });
 
   describe("markers", () => {

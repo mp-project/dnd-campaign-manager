@@ -130,8 +130,8 @@
       "textsHint": "Beschreibung, Geheimnis und Notizen",
       "ways": "Wege",
       "waysHint": "Verbindungen zu anderen Orten",
-      "picture": "Bild",
-      "pictureHint": "Titelbild des Ortes",
+      "picture": "Bild und Karte",
+      "pictureHint": "Titelbild des Ortes und die Karte, auf der die Orte darin liegen",
       "links": "Verknüpfungen",
       "linksHint": "Personen, Notizen und andere Inhalte"
     },
@@ -226,6 +226,41 @@
       "childLevel": "Diese Art passt nicht zu den Orten, die darin liegen. Verschiebe sie vorher oder wähle eine höhere Ebene.",
       "rule": "Dieser Wert passt nicht.",
       "refused": "Nicht gespeichert: Bitte prüfe die markierten Felder."
-    }
+    },
+    "cover": "Titelbild",
+    "map": "Karte"
+  },
+  "tabs": {
+    "label": "Darstellung der Orte",
+    "list": "Liste",
+    "atlas": "Atlas"
+  },
+  "map": {
+    "subtitle": "Die Karte eines Ortes mit den Orten darin. Zieh die Orte an ihren Platz und speichere die Positionen.",
+    "playerSubtitle": "Die Karten der Orte, die deine Spielleitung mit dir geteilt hat.",
+    "empty": "Noch keine Orte. Lege einen Ort an, um seine Karte zu sehen.",
+    "emptyPlayer": "Noch keine Orte sichtbar. Deine Spielleitung teilt sie, wenn ihr sie entdeckt.",
+    "label": "Karte von {name}",
+    "choose": "Karte von",
+    "up": "Eine Ebene höher: {name}",
+    "inside": "Orte in {name}",
+    "nothingInside": "In diesem Ort liegen keine Orte.",
+    "notPlaced": "nicht auf der Karte",
+    "put": "Auf die Karte",
+    "openMap": "Karte öffnen",
+    "openMapOf": "Karte von {name} öffnen",
+    "view": "Ansehen",
+    "takeOff": "Von der Karte nehmen",
+    "deselect": "Auswahl aufheben",
+    "pinMovable": "{name} (verschiebbar mit den Pfeiltasten)",
+    "moveHint": "Orte ziehen oder ausgewählt mit den Pfeiltasten verschieben (Umschalt: weiter).",
+    "noMap": "Dieser Ort hat noch keine Karte; die Orte darin liegen auf einer leeren Fläche.",
+    "noMapPlayer": "Für diesen Ort gibt es keine Karte.",
+    "addMap": "Karte im Editor hochladen",
+    "unsaved": "Keine Änderung | Eine Änderung nicht gespeichert | {count} Änderungen nicht gespeichert",
+    "discard": "Verwerfen",
+    "save": "Positionen speichern",
+    "saved": "Positionen gespeichert.",
+    "conflict": "Jemand hat inzwischen Orte auf dieser Karte verschoben. Verwirf deine Änderungen, um den neuen Stand zu sehen, oder speichere erneut."
   }
 }

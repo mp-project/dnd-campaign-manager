@@ -80,7 +80,8 @@ const editing = useLocationEditing({
   },
 });
 
-const section = ref<Section>("basics");
+/** `?abschnitt=bild` opens the picture section (the atlas asks for a map that way). */
+const section = ref<Section>(route.query.abschnitt === "bild" ? "picture" : "basics");
 const historySection = useHistorySection();
 const sections = computed(() => [
   { id: "basics", label: t("locations.editor.sections.basics"), icon: "orig-info" as const, description: t("locations.editor.sections.basicsHint") },
@@ -92,7 +93,12 @@ const sections = computed(() => [
   { id: "links", label: t("locations.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("locations.editor.sections.linksHint") },
   historySection.value,
 ]);
-const back = computed(() => ({ name: "campaign-locations", params: { campaign: segment.value ?? "" }, query: route.query.in ? {} : route.query }));
+/** Back to where the editor was opened from: the list, or (`?zurueck=atlas`) this place's map. */
+const back = computed(() =>
+  route.query.zurueck === "atlas"
+    ? { name: "campaign-locations-atlas", params: { campaign: segment.value ?? "" }, query: { ort: route.params.location } }
+    : { name: "campaign-locations", params: { campaign: segment.value ?? "" }, query: route.query.in ? {} : route.query },
+);
 const incoming = computed(() => (place.value?.ways ?? []).filter((way) => way.direction === "IN"));
 
 async function save(): Promise<void> {
@@ -168,12 +174,33 @@ const ready = computed(() => !campaign.value?.readOnly && !all.isPending.value &
           {{ editing.failure.value }}
         </InfoNote>
         <template v-if="current === 'picture'">
-          <CoverPicker
+          <div
             v-if="place && campaignId"
-            :campaign-id="campaignId"
-            :asset-id="place.assetId"
-            :default-alt="place.name"
-          />
+            class="flex flex-col gap-6"
+          >
+            <section class="flex flex-col gap-3">
+              <h3 class="font-heading text-heading">
+                {{ t("locations.editor.cover") }}
+              </h3>
+              <CoverPicker
+                :campaign-id="campaignId"
+                :asset-id="place.assetId"
+                :default-alt="place.name"
+              />
+            </section>
+            <section class="flex flex-col gap-3">
+              <h3 class="font-heading text-heading">
+                {{ t("locations.editor.map") }}
+              </h3>
+              <CoverPicker
+                :campaign-id="campaignId"
+                :asset-id="place.assetId"
+                :default-alt="t('locations.map.label', { name: place.name })"
+                role="MAP"
+                fit="contain"
+              />
+            </section>
+          </div>
           <InfoNote v-else>
             {{ t("locations.editor.pictureAfterSave") }}
           </InfoNote>

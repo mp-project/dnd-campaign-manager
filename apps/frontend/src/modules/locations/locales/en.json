@@ -130,8 +130,8 @@
       "textsHint": "Description, secret and notes",
       "ways": "Ways",
       "waysHint": "Connections to other locations",
-      "picture": "Picture",
-      "pictureHint": "Cover picture of the location",
+      "picture": "Picture and map",
+      "pictureHint": "The place's cover picture and the map the places inside lie on",
       "links": "Links",
       "linksHint": "Persons, notes and other content"
     },
@@ -226,6 +226,41 @@
       "childLevel": "This kind doesn't fit the locations inside it. Move them first or choose a higher level.",
       "rule": "This value doesn't fit.",
       "refused": "Not saved: please check the marked fields."
-    }
+    },
+    "cover": "Cover picture",
+    "map": "Map"
+  },
+  "tabs": {
+    "label": "Ways to show the places",
+    "list": "List",
+    "atlas": "Atlas"
+  },
+  "map": {
+    "subtitle": "The map of a place with the places inside it. Drag places into position and save.",
+    "playerSubtitle": "The maps of the places your game master has shared.",
+    "empty": "No places yet. Create a place to see its map.",
+    "emptyPlayer": "No places visible yet. Your game master shares them as you discover them.",
+    "label": "Map of {name}",
+    "choose": "Map of",
+    "up": "One level up: {name}",
+    "inside": "Places in {name}",
+    "nothingInside": "No places lie inside this place.",
+    "notPlaced": "not on the map",
+    "put": "Put on map",
+    "openMap": "Open map",
+    "openMapOf": "Open the map of {name}",
+    "view": "View",
+    "takeOff": "Take off the map",
+    "deselect": "Clear selection",
+    "pinMovable": "{name} (move with the arrow keys)",
+    "moveHint": "Drag places, or move the selected one with the arrow keys (Shift: further).",
+    "noMap": "This place has no map yet; the places inside lie on an empty surface.",
+    "noMapPlayer": "There is no map for this place.",
+    "addMap": "Upload a map in the editor",
+    "unsaved": "No change | One unsaved change | {count} unsaved changes",
+    "discard": "Discard",
+    "save": "Save positions",
+    "saved": "Positions saved.",
+    "conflict": "Somebody moved places on this map meanwhile. Discard your changes to see the new state, or save again."
   }
 }

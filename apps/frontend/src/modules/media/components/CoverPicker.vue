@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * The cover picture of one asset in an editor: shows it, uploads a new one (replacing the old),
+ * The cover picture (or, with `role="MAP"`, the map of a place) of one asset in an editor: shows
+ * it, uploads a new one (replacing the old),
  * removes it, and keeps its text for screen readers and whether players see it with the content.
  * Every change is saved at once (like the links of an asset), not with the editor's form. Before
  * the content is saved there is nothing to attach to; the editor says so instead of mounting this.
@@ -18,7 +19,7 @@ import { errorMessageKey } from "@/core/api/errors";
 import { campaignKey } from "@/core/api/queryClient";
 import { useAppI18n } from "@/core/i18n";
 
-import { type AssetMedia, attachMedia, detachMedia, updateAssetMedia } from "../api";
+import { type AssetMedia, attachMedia, detachMedia, type PictureRole, updateAssetMedia } from "../api";
 import { assetMediaQuery } from "../queries";
 import { uploadMediaFile } from "../upload";
 import MediaImage from "./MediaImage.vue";
@@ -30,7 +31,13 @@ const props = defineProps<{
   defaultAlt: string;
   /** `contain` for cut-out pictures (items), `cover` fills the frame. */
   fit?: "cover" | "contain";
+  /** Which picture: the cover (default) or a place's map. */
+  role?: PictureRole;
 }>();
+const role = computed<PictureRole>(() => props.role ?? "COVER");
+/** Texts that differ between cover and map. */
+// i18n-dynamic: media.cover.*, media.map.*
+const text = computed(() => (role.value === "MAP" ? "media.map" : "media.cover") as "media.cover");
 
 /** Picture types the variants are made of; anything else would never reach players. */
 const ACCEPTED = "image/png,image/jpeg,image/webp,image/gif";
@@ -43,7 +50,7 @@ type FullAssignment = Extract<AssetMedia, { view: "FULL" }>;
 /** The primary cover first, then by order: what lists and dialogs show. */
 const cover = computed<FullAssignment | null>(() => {
   const covers = (media.data.value?.data ?? []).filter(
-    (item): item is FullAssignment => item.view === "FULL" && item.role === "COVER",
+    (item): item is FullAssignment => item.view === "FULL" && item.role === role.value,
   );
   return covers.find((item) => item.isPrimary) ?? covers[0] ?? null;
 });
@@ -86,7 +93,7 @@ async function onFile(event: Event): Promise<void> {
     if (old) await detachMedia(props.campaignId, props.assetId, old.id);
     await attachMedia(props.campaignId, props.assetId, {
       mediaId: uploaded.id,
-      role: "COVER",
+      role: role.value,
       isPrimary: true,
       visibility: old?.visibility ?? "WITH_ASSET",
       altText: old?.altText ?? props.defaultAlt,
@@ -149,7 +156,7 @@ function setVisible(visible: boolean): Promise<void> {
       </div>
       <div class="flex min-w-0 flex-1 flex-col gap-3">
         <p class="text-ink-2">
-          {{ cover ? t("media.cover.present") : t("media.cover.none") }}
+          {{ cover ? t(`${text}.present`) : t(`${text}.none`) }}
         </p>
         <div class="flex flex-wrap gap-2">
           <BaseButton
@@ -158,7 +165,7 @@ function setVisible(visible: boolean): Promise<void> {
             :disabled="busy !== null && busy !== 'upload'"
             @click="input?.click()"
           >
-            {{ busy === "upload" && progress > 0 ? t("media.cover.uploading", { progress }) : cover ? t("media.cover.replace") : t("media.cover.upload") }}
+            {{ busy === "upload" && progress > 0 ? t("media.cover.uploading", { progress }) : cover ? t(`${text}.replace`) : t(`${text}.upload`) }}
           </BaseButton>
           <BaseButton
             v-if="cover"
@@ -168,11 +175,11 @@ function setVisible(visible: boolean): Promise<void> {
             :disabled="busy !== null && busy !== 'remove'"
             @click="remove"
           >
-            {{ t("media.cover.remove") }}
+            {{ t(`${text}.remove`) }}
           </BaseButton>
         </div>
         <p class="text-ink-3">
-          {{ t("media.cover.types") }}
+          {{ t(`${text}.types`) }}
         </p>
         <input
           ref="input"

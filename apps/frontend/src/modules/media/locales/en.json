@@ -11,5 +11,13 @@
     "altTextHint": "For screen readers and when the picture doesn't load. Players need it as soon as they see the picture.",
     "forPlayers": "Players see the picture",
     "forPlayersHint": "Together with the content, as soon as they may see it."
+  },
+  "map": {
+    "present": "The map shows in the atlas; the places inside are placed on it.",
+    "none": "No map yet. Without one, the places inside are placed on an empty surface.",
+    "upload": "Upload map",
+    "replace": "Replace map",
+    "remove": "Remove map",
+    "types": "PNG, JPEG, WebP or GIF. A picture of the whole area without border; places are positioned on it as shares of its size."
   }
 }

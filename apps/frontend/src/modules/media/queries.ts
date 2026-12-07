@@ -3,7 +3,7 @@ import { queryOptions } from "@tanstack/vue-query";
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { campaignKey } from "@/core/api/queryClient";
 
-import { type AssetCover, listAssetCovers, listAssetMedia, type MediaVariant } from "./api";
+import { type AssetCover, listAssetCovers, listAssetMedia, type MediaVariant, type PictureRole } from "./api";
 import { loadMediaLink } from "./linkLoader";
 
 /** The link of a file for `<img src>` and the like; kept until shortly before it expires. */
@@ -16,12 +16,14 @@ export function mediaLinkQuery(campaignId: string, mediaId: string, variant?: Me
 }
 
 /** The cover pictures of a list page's assets (one request for the whole page). */
-export function assetCoversQuery(campaignId: string, assetIds: readonly string[]) {
+export function assetCoversQuery(campaignId: string, assetIds: readonly string[], role: PictureRole = "COVER") {
   const ids = [...new Set(assetIds)].sort();
   return queryOptions({
-    queryKey: campaignKey(campaignId, "media", "covers", ...ids),
+    queryKey: campaignKey(campaignId, "media", role === "MAP" ? "maps" : "covers", ...ids),
     queryFn: async () =>
-      ids.length === 0 ? new Map<string, AssetCover>() : new Map((await listAssetCovers(campaignId, ids)).data.map((cover) => [cover.assetId, cover])),
+      ids.length === 0
+        ? new Map<string, AssetCover>()
+        : new Map((await listAssetCovers(campaignId, ids, role)).data.map((cover) => [cover.assetId, cover])),
     ...cachePolicy("list"),
   });
 }

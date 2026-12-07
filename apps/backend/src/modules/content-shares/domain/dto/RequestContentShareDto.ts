@@ -13,6 +13,8 @@ export const RequestContentShareItemParamsSchema = RequestContentSharesParamsSch
 export const RequestContentSharesQuerySchema = paginationDto.extend({
   /** Only shares revealed to the viewer after this point, for the popup of new shares. */
   since: isoDateTimeDto.optional(),
+  /** Only the share of this asset (there is at most one), for the content's own editor. */
+  assetId: uuidDto.optional(),
 });
 
 export type RequestContentSharesQueryDto = z.infer<typeof RequestContentSharesQuerySchema>;

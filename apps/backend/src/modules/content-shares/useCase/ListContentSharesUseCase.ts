@@ -28,10 +28,10 @@ export class ListContentSharesUseCase {
   ): Promise<ResponseContentShareListDto> {
     const viewer = await this.assetsService.resolveCampaignViewer(context, input.campaignId);
     const { db, repository } = this.sharesService;
-    const { limit, cursor, since } = input.query;
+    const { limit, cursor, since, assetId } = input.query;
 
     if (viewer.view === "PLAYER") {
-      return this.listForPlayer(viewer, { limit, cursor, since });
+      return this.listForPlayer(viewer, { limit, cursor, since, assetId });
     }
 
     await this.sharesService.deleteExpired(viewer.campaignId);
@@ -41,6 +41,7 @@ export class ListContentSharesUseCase {
       limit,
       cursor,
       since: since ? new Date(since) : undefined,
+      assetId,
     });
     const shareIds = page.items.map((share) => share.id);
     const [recipients, assets] = await Promise.all([
@@ -66,7 +67,7 @@ export class ListContentSharesUseCase {
   /** Few enough per player to sort in memory, because the time differs per recipient. */
   private async listForPlayer(
     viewer: { campaignId: string; actorId: string },
-    query: { limit: number; cursor?: string | undefined; since?: string | undefined },
+    query: { limit: number; cursor?: string | undefined; since?: string | undefined; assetId?: string | undefined },
   ): Promise<ResponseContentShareListDto> {
     const received = await this.sharesService.listReceived(viewer);
     const assets = await this.sharesService.findVisibleAsset(
@@ -82,7 +83,12 @@ export class ListContentSharesUseCase {
 
     const since = query.since ? new Date(query.since) : null;
     const sorted = received
-      .filter(({ share, revealedAt }) => assets.has(share.assetId) && (!since || revealedAt > since))
+      .filter(
+        ({ share, revealedAt }) =>
+          assets.has(share.assetId) &&
+          (!since || revealedAt > since) &&
+          (!query.assetId || share.assetId === query.assetId),
+      )
       .sort(
         (left, right) =>
           right.revealedAt.getTime() - left.revealedAt.getTime() ||

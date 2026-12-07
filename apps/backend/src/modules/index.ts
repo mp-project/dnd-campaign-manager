@@ -20,6 +20,7 @@ import { tagsModule } from "#src/modules/tags/index";
 import { mediaModule } from "#src/modules/media/index";
 import { contentSharesModule } from "#src/modules/content-shares/index";
 import { notesModule } from "#src/modules/notes/index";
+import { locationsModule } from "#src/modules/locations/index";
 import { featuresModule } from "#src/modules/features/index";
 import { classesModule } from "#src/modules/classes/index";
 import { speciesModule } from "#src/modules/species/index";
@@ -61,6 +62,7 @@ export const defaultAppModules: readonly AppModule[] = [
   mediaModule,
   contentSharesModule,
   notesModule,
+  locationsModule,
   featuresModule,
   classesModule,
   subclassesModule,

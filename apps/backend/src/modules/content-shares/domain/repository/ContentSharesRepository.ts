@@ -156,6 +156,7 @@ export class ContentSharesRepository {
       limit: number;
       cursor?: string | undefined;
       since?: Date | undefined;
+      assetId?: string | undefined;
     },
   ): Promise<{ items: ContentShareRow[]; hasMore: boolean }> {
     const rows = await db
@@ -166,6 +167,7 @@ export class ContentSharesRepository {
           eq(contentShares.campaignId, filter.campaignId),
           notExpired,
           filter.since ? gt(contentShares.sharedAt, filter.since) : undefined,
+          filter.assetId ? eq(contentShares.assetId, filter.assetId) : undefined,
           this.buildCursorWhere(filter.cursor),
         ),
       )

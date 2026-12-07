@@ -1,9 +1,9 @@
 import type { AppDatabase } from "#core/db/pool";
-import { assetLinks, assetMedia, assets, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, mediaFiles, notes, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { assetLinks, assetMedia, assets, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locations, mediaFiles, notes, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 
 /**
  * A campaign with one row of every tracked kind (and a foreign campaign beside it): members of
- * every role, rule content of each module, a note, file, tag and link. Used where a test must
+ * every role, rule content of each module, a note, a place, file, tag and link. Used where a test must
  * cover every module at once (history rights, deleting a campaign for good).
  */
 export const FULL_CAMPAIGN_IDS = {
@@ -50,6 +50,8 @@ export const FULL_CAMPAIGN_IDS = {
   subclass: "f0000000-0000-4000-8000-000000000019",
   backgroundAsset: "d0000000-0000-4000-8000-000000000016",
   background: "f0000000-0000-4000-8000-00000000001a",
+  locationAsset: "d0000000-0000-4000-8000-000000000017",
+  location: "f0000000-0000-4000-8000-00000000001b",
 } as const;
 
 export async function seedFullCampaign(db: AppDatabase): Promise<void> {
@@ -149,6 +151,23 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
     assetId: ID.noteAsset,
     category: "LORE",
     content: "Start",
+  });
+  await db.insert(assets).values({
+    id: ID.locationAsset,
+    title: "Harbour",
+    slug: "harbour",
+    scope: "CAMPAIGN",
+    origin: "CUSTOM",
+    campaignId: ID.campaign,
+    assetType: "LOCATION",
+    status: "ACTIVE",
+  });
+  await db.insert(locations).values({
+    id: ID.location,
+    campaignId: ID.campaign,
+    assetId: ID.locationAsset,
+    locationType: "CITY",
+    description: "Start",
   });
   await db.insert(assets).values({
     id: ID.featureAsset,

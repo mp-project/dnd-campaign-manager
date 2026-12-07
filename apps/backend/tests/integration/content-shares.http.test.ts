@@ -66,7 +66,7 @@ const OUTSIDER = actor(ID.outsider);
 const FOREIGN_GM = actor(ID.foreignGm);
 const ADMIN = actor(ID.admin, "ADMIN");
 
-/** Stands in for the modules that own quests and locations; NPCs stay unshareable. */
+/** Stands in for modules with story content (quests, events); NPCs stay unshareable. */
 const shareableModule: AppModule = {
   name: "test-shareable-types",
   dependencies: ["assets"],
@@ -90,7 +90,7 @@ const shareableModule: AppModule = {
       },
     });
     service.registerContentType({
-      assetType: "LOCATION",
+      assetType: "EVENT",
       kind: "STORY",
       editRoutes: () => new Map(),
       assertShareable: async (asset) => {
@@ -254,8 +254,8 @@ describe("content shares", () => {
       { ...own, id: ID.note, assetType: "QUEST", title: "Letter", slug: "letter" },
       { ...own, id: ID.secondNote, assetType: "QUEST", title: "Map", slug: "map" },
       { ...own, id: ID.draftNote, assetType: "QUEST", title: "Draft", slug: "draft", status: "DRAFT" },
-      { ...own, id: ID.location, assetType: "LOCATION", title: "Inn", slug: "inn" },
-      { ...own, id: ID.lockedLocation, assetType: "LOCATION", title: "Locked", slug: "locked" },
+      { ...own, id: ID.location, assetType: "EVENT", title: "Inn", slug: "inn" },
+      { ...own, id: ID.lockedLocation, assetType: "EVENT", title: "Locked", slug: "locked" },
       { ...own, id: ID.npc, assetType: "NPC", title: "Spy", slug: "spy" },
       {
         scope: "SYSTEM",

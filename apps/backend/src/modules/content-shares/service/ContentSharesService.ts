@@ -51,7 +51,7 @@ type ShareMembershipPort = {
   listActiveByCampaign(
     campaignId: string,
     db: AppDatabase,
-  ): Promise<{ id: string; role: "EDITOR" | "PLAYER" }[]>;
+  ): Promise<{ id: string; userId: string; role: "EDITOR" | "PLAYER" }[]>;
 };
 
 type SharePath = { campaignId: string; shareId: string };
@@ -213,8 +213,25 @@ export class ContentSharesService {
   }
 
   /**
+   * The accounts a share reaches now: every active player for `ALL_PLAYERS`, else the selected
+   * ones that are still active players.
+   */
+  async readersOf(share: ContentShareRow, db: AppDatabase = this.db): Promise<string[]> {
+    const [recipients, members] = await Promise.all([
+      share.audience === "ALL_PLAYERS"
+        ? Promise.resolve(null)
+        : this.repository.listRecipientIds(db, [share.id]).then((ids) => new Set(ids.get(share.id) ?? [])),
+      this.memberships.listActiveByCampaign(share.campaignId, db),
+    ]);
+
+    return members
+      .filter((member) => member.role === "PLAYER" && (recipients === null || recipients.has(member.id)))
+      .map((member) => member.userId);
+  }
+
+  /**
    * The shared content as the owning module shows it to players. Editors get the same view as a
-   * preview of what their players see.
+   * preview of what the share's players see, built from those players.
    */
   async loadSharedContent(
     viewer: Pick<ContentViewer, "actorId" | "campaignId" | "view">,
@@ -233,8 +250,9 @@ export class ContentSharesService {
       throw new NotFoundError("Share not found");
     }
 
+    const readerIds = viewer.view === "FULL" ? await this.readersOf(share) : [viewer.actorId];
     const loaded = await definition.playerView.load(
-      { campaignId: viewer.campaignId, assetId: asset.id, actorId: viewer.actorId },
+      { campaignId: viewer.campaignId, assetId: asset.id, readerIds },
       this.db,
     );
     const parsed = definition.playerView.schema.safeParse(loaded);

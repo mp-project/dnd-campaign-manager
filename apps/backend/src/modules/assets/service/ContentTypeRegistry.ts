@@ -91,8 +91,13 @@ export type ContentProperty = {
 type ContentPlayerView = {
   /** Player response of the module; use `z.object` to drop extra fields, `z.strictObject` to fail. */
   schema: ZodType;
+  /**
+   * `readerIds`: the players the view is for: the reading player, or for an editor's preview the
+   * share's players (maybe none). Content that depends on what else a reader may see shows only
+   * what every one of them sees.
+   */
   load(
-    input: { campaignId: string; assetId: string; actorId: string },
+    input: { campaignId: string; assetId: string; readerIds: readonly string[] },
     db: AppDatabase,
   ): Promise<unknown>;
 };

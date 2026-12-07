@@ -88,6 +88,13 @@ export {
 } from "../../../modules/notes/domain/entities/NotesTable.js";
 
 export {
+  locationAccessibilityEnum,
+  locationConditionEnum,
+  locations,
+  locationTypeEnum,
+} from "../../../modules/locations/domain/entities/LocationsTable.js";
+
+export {
   features,
   featureStackingModeEnum,
   featureTypeEnum,

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { assetLinks, assetMedia, assets, backgrounds, campaignMemberships, campaignSettings, campaigns, classes, features, feats, itemInstanceKnowledge, itemInstances, items, notes, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { assetLinks, assetMedia, assets, backgrounds, campaignMemberships, campaignSettings, campaigns, classes, features, feats, itemInstanceKnowledge, itemInstances, items, locations, notes, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { FULL_CAMPAIGN_IDS, seedFullCampaign } from "#test/helpers/fullCampaign";
 import { loadRegisteredEntities } from "#test/helpers/registeredEntities";
@@ -35,6 +35,7 @@ const assetMediaUrl = `/api/v1/campaigns/${ID.campaign}/assets/${ID.asset}/media
 const tagUrl = `/api/v1/campaigns/${ID.campaign}/tags/${ID.tag}`;
 const assetLinkUrl = `/api/v1/campaigns/${ID.campaign}/assets/${ID.asset}/links/${ID.assetLink}`;
 const noteUrl = `/api/v1/campaigns/${ID.campaign}/notes/${ID.note}`;
+const locationUrl = `/api/v1/campaigns/${ID.campaign}/locations/${ID.location}`;
 const featureUrl = `/api/v1/campaigns/${ID.campaign}/features/${ID.feature}`;
 const classUrl = `/api/v1/campaigns/${ID.campaign}/classes/${ID.class}`;
 const subclassUrl = `/api/v1/campaigns/${ID.campaign}/subclasses/${ID.subclass}`;
@@ -78,7 +79,7 @@ describe("history rights of every tracked entity", () => {
       headers: { ...request.headers, ...HEADERS[role] },
     });
 
-  const rowVersion = async (table: typeof assetLinks | typeof assetMedia | typeof assets | typeof backgrounds | typeof classes | typeof features | typeof feats | typeof spells | typeof spellLists | typeof items | typeof itemInstances | typeof itemInstanceKnowledge | typeof species | typeof speciesVariants | typeof subclasses | typeof notes | typeof tags | typeof campaigns | typeof campaignMemberships | typeof campaignSettings | typeof rulesets | typeof users, id: string) => {
+  const rowVersion = async (table: typeof assetLinks | typeof assetMedia | typeof assets | typeof backgrounds | typeof classes | typeof features | typeof feats | typeof spells | typeof spellLists | typeof items | typeof itemInstances | typeof itemInstanceKnowledge | typeof species | typeof speciesVariants | typeof subclasses | typeof notes | typeof locations | typeof tags | typeof campaigns | typeof campaignMemberships | typeof campaignSettings | typeof rulesets | typeof users, id: string) => {
     const [row] = await db
       .select({ version: table.version })
       .from(table as typeof campaigns)
@@ -262,6 +263,28 @@ describe("history rights of every tracked entity", () => {
           content: "Taken over",
           expectedVersion: await rowVersion(notes, ID.note),
           expectedAssetVersion: await rowVersion(assets, ID.noteAsset),
+        }),
+    },
+    location: {
+      id: ID.location,
+      readers: ["editor", "gm", "admin"],
+      revert: { editor: 200, gm: 200, admin: 200 },
+      restore: { editor: 403, gm: 200, admin: 200 },
+      changers: ["editor", "gm", "admin"],
+      change: async () => {
+        expectOk(
+          await patchAs("gm", locationUrl, {
+            description: unique(),
+            expectedVersion: await rowVersion(locations, ID.location),
+            expectedAssetVersion: await rowVersion(assets, ID.locationAsset),
+          }),
+        );
+      },
+      attempt: async (role) =>
+        patchAs(role, locationUrl, {
+          description: "Taken over",
+          expectedVersion: await rowVersion(locations, ID.location),
+          expectedAssetVersion: await rowVersion(assets, ID.locationAsset),
         }),
     },
     class: {

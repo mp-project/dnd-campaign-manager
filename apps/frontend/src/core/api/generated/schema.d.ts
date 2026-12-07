@@ -1951,6 +1951,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listLocations"];
+        put?: never;
+        post: operations["createLocation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/locations/{locationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getLocation"];
+        put?: never;
+        post?: never;
+        delete: operations["deleteLocation"];
+        options?: never;
+        head?: never;
+        patch: operations["updateLocation"];
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/locations/{locationId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restoreLocation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/locations/{locationId}/usages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getLocationUsages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaignId}/features": {
         parameters: {
             query?: never;
@@ -15621,6 +15685,7 @@ export interface operations {
                 limit?: number;
                 cursor?: string;
                 since?: string;
+                assetId?: string;
             };
             header?: never;
             path: {
@@ -17435,6 +17500,1435 @@ export interface operations {
             path: {
                 campaignId: string;
                 noteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        assetId: string;
+                        /** @enum {string} */
+                        view: "FULL" | "PLAYER";
+                        incoming: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "SESSION" | null;
+                            editRoute: string | null;
+                        }[];
+                        outgoing: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "SESSION" | null;
+                            editRoute: string | null;
+                        }[];
+                        outlinePlacements: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "SESSION" | null;
+                            editRoute: string | null;
+                        }[];
+                        shares: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "SESSION" | null;
+                            editRoute: string | null;
+                        }[];
+                        typedUsages: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "SESSION" | null;
+                            editRoute: string | null;
+                        }[];
+                        unavailableProviders: string[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    listLocations: {
+        parameters: {
+            query?: {
+                archived?: boolean | ("true" | "false");
+                assetId?: string;
+            };
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: ({
+                            /** @enum {string} */
+                            view: "FULL";
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            assetVersion: number;
+                            name: string;
+                            summary: string | null;
+                            /** @enum {string} */
+                            status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                            /** Format: uuid */
+                            parentId: string | null;
+                            /** @enum {string} */
+                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                            /** @enum {string} */
+                            accessibility: "OPEN" | "RESTRICTED" | "HIDDEN";
+                            epithet: string | null;
+                            /** @enum {string} */
+                            condition: "INTACT" | "DAMAGED" | "DESTROYED";
+                        } | {
+                            /** @enum {string} */
+                            view: "PLAYER";
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                            summary: string | null;
+                            /** Format: uuid */
+                            parentId: string | null;
+                            /** @enum {string} */
+                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                            /** @enum {string} */
+                            accessibility: "OPEN" | "RESTRICTED" | "HIDDEN";
+                            epithet: string | null;
+                            /** @enum {string} */
+                            condition: "INTACT" | "DAMAGED" | "DESTROYED";
+                        })[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    createLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** @enum {string} */
+                    type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                    summary?: string | null;
+                    /**
+                     * @default ACTIVE
+                     * @enum {string}
+                     */
+                    status?: "DRAFT" | "ACTIVE";
+                    /** Format: uuid */
+                    parentId?: string | null;
+                    /**
+                     * @default OPEN
+                     * @enum {string}
+                     */
+                    accessibility?: "OPEN" | "RESTRICTED" | "HIDDEN";
+                    accessCondition?: string | null;
+                    epithet?: string | null;
+                    /**
+                     * @default INTACT
+                     * @enum {string}
+                     */
+                    condition?: "INTACT" | "DAMAGED" | "DESTROYED";
+                    /** @default  */
+                    description?: string;
+                    gmNotes?: string | null;
+                    secret?: string | null;
+                    /** @default [] */
+                    connections?: {
+                        key: string;
+                        /** Format: uuid */
+                        targetId: string;
+                        /** @enum {string} */
+                        kind: "TRADE_ROAD" | "FOREST_PATH" | "COAST_ROAD" | "PATH" | "SEA_ROUTE" | "SECRET_PASSAGE";
+                        travelMinutes: number | null;
+                        /** @enum {string|null} */
+                        travelMode: "FOOT" | "MOUNT" | "CART" | "SHIP" | null;
+                        /** @enum {string|null} */
+                        danger: "LOW" | "MEDIUM" | "HIGH" | null;
+                        bidirectional: boolean;
+                        note: string | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** Format: uuid */
+                        parentId: string | null;
+                        /** @enum {string} */
+                        type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                        /** @enum {string} */
+                        accessibility: "OPEN" | "RESTRICTED" | "HIDDEN";
+                        accessCondition: string | null;
+                        epithet: string | null;
+                        /** @enum {string} */
+                        condition: "INTACT" | "DAMAGED" | "DESTROYED";
+                        description: string;
+                        gmNotes: string | null;
+                        secret: string | null;
+                        /** Format: date-time */
+                        secretRevealedAt: string | null;
+                        connections: {
+                            key: string;
+                            /** Format: uuid */
+                            targetId: string;
+                            /** @enum {string} */
+                            kind: "TRADE_ROAD" | "FOREST_PATH" | "COAST_ROAD" | "PATH" | "SEA_ROUTE" | "SECRET_PASSAGE";
+                            travelMinutes: number | null;
+                            /** @enum {string|null} */
+                            travelMode: "FOOT" | "MOUNT" | "CART" | "SHIP" | null;
+                            /** @enum {string|null} */
+                            danger: "LOW" | "MEDIUM" | "HIGH" | null;
+                            bidirectional: boolean;
+                            note: string | null;
+                        }[];
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        descriptionHtml: string;
+                        secretHtml: string | null;
+                        path: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                            /** @enum {string} */
+                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                        }[];
+                        ways: {
+                            key: string;
+                            /** @enum {string} */
+                            kind: "TRADE_ROAD" | "FOREST_PATH" | "COAST_ROAD" | "PATH" | "SEA_ROUTE" | "SECRET_PASSAGE";
+                            travelMinutes: number | null;
+                            /** @enum {string|null} */
+                            travelMode: "FOOT" | "MOUNT" | "CART" | "SHIP" | null;
+                            /** @enum {string|null} */
+                            danger: "LOW" | "MEDIUM" | "HIGH" | null;
+                            bidirectional: boolean;
+                            note: string | null;
+                            /** @enum {string} */
+                            direction: "OUT" | "IN";
+                            place: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                                /** @enum {string} */
+                                type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                            };
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                locationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** Format: uuid */
+                        parentId: string | null;
+                        /** @enum {string} */
+                        type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                        /** @enum {string} */
+                        accessibility: "OPEN" | "RESTRICTED" | "HIDDEN";
+                        accessCondition: string | null;
+                        epithet: string | null;
+                        /** @enum {string} */
+                        condition: "INTACT" | "DAMAGED" | "DESTROYED";
+                        description: string;
+                        gmNotes: string | null;
+                        secret: string | null;
+                        /** Format: date-time */
+                        secretRevealedAt: string | null;
+                        connections: {
+                            key: string;
+                            /** Format: uuid */
+                            targetId: string;
+                            /** @enum {string} */
+                            kind: "TRADE_ROAD" | "FOREST_PATH" | "COAST_ROAD" | "PATH" | "SEA_ROUTE" | "SECRET_PASSAGE";
+                            travelMinutes: number | null;
+                            /** @enum {string|null} */
+                            travelMode: "FOOT" | "MOUNT" | "CART" | "SHIP" | null;
+                            /** @enum {string|null} */
+                            danger: "LOW" | "MEDIUM" | "HIGH" | null;
+                            bidirectional: boolean;
+                            note: string | null;
+                        }[];
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        descriptionHtml: string;
+                        secretHtml: string | null;
+                        path: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                            /** @enum {string} */
+                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                        }[];
+                        ways: {
+                            key: string;
+                            /** @enum {string} */
+                            kind: "TRADE_ROAD" | "FOREST_PATH" | "COAST_ROAD" | "PATH" | "SEA_ROUTE" | "SECRET_PASSAGE";
+                            travelMinutes: number | null;
+                            /** @enum {string|null} */
+                            travelMode: "FOOT" | "MOUNT" | "CART" | "SHIP" | null;
+                            /** @enum {string|null} */
+                            danger: "LOW" | "MEDIUM" | "HIGH" | null;
+                            bidirectional: boolean;
+                            note: string | null;
+                            /** @enum {string} */
+                            direction: "OUT" | "IN";
+                            place: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                                /** @enum {string} */
+                                type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                            };
+                        }[];
+                    } | {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        assetId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                        /** @enum {string} */
+                        accessibility: "OPEN" | "RESTRICTED" | "HIDDEN";
+                        accessCondition: string | null;
+                        epithet: string | null;
+                        /** @enum {string} */
+                        condition: "INTACT" | "DAMAGED" | "DESTROYED";
+                        /** @enum {string} */
+                        view: "PLAYER";
+                        /** Format: uuid */
+                        parentId: string | null;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        descriptionHtml: string;
+                        secretHtml: string | null;
+                        path: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                            /** @enum {string} */
+                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                        }[];
+                        ways: {
+                            key: string;
+                            /** @enum {string} */
+                            kind: "TRADE_ROAD" | "FOREST_PATH" | "COAST_ROAD" | "PATH" | "SEA_ROUTE" | "SECRET_PASSAGE";
+                            travelMinutes: number | null;
+                            /** @enum {string|null} */
+                            travelMode: "FOOT" | "MOUNT" | "CART" | "SHIP" | null;
+                            /** @enum {string|null} */
+                            danger: "LOW" | "MEDIUM" | "HIGH" | null;
+                            bidirectional: boolean;
+                            /** @enum {string} */
+                            direction: "OUT" | "IN";
+                            place: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                                /** @enum {string} */
+                                type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                            };
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    deleteLocation: {
+        parameters: {
+            query: {
+                expectedAssetVersion: number;
+            };
+            header?: never;
+            path: {
+                campaignId: string;
+                locationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** Format: uuid */
+                        parentId: string | null;
+                        /** @enum {string} */
+                        type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                        /** @enum {string} */
+                        accessibility: "OPEN" | "RESTRICTED" | "HIDDEN";
+                        accessCondition: string | null;
+                        epithet: string | null;
+                        /** @enum {string} */
+                        condition: "INTACT" | "DAMAGED" | "DESTROYED";
+                        description: string;
+                        gmNotes: string | null;
+                        secret: string | null;
+                        /** Format: date-time */
+                        secretRevealedAt: string | null;
+                        connections: {
+                            key: string;
+                            /** Format: uuid */
+                            targetId: string;
+                            /** @enum {string} */
+                            kind: "TRADE_ROAD" | "FOREST_PATH" | "COAST_ROAD" | "PATH" | "SEA_ROUTE" | "SECRET_PASSAGE";
+                            travelMinutes: number | null;
+                            /** @enum {string|null} */
+                            travelMode: "FOOT" | "MOUNT" | "CART" | "SHIP" | null;
+                            /** @enum {string|null} */
+                            danger: "LOW" | "MEDIUM" | "HIGH" | null;
+                            bidirectional: boolean;
+                            note: string | null;
+                        }[];
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        descriptionHtml: string;
+                        secretHtml: string | null;
+                        path: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                            /** @enum {string} */
+                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                        }[];
+                        ways: {
+                            key: string;
+                            /** @enum {string} */
+                            kind: "TRADE_ROAD" | "FOREST_PATH" | "COAST_ROAD" | "PATH" | "SEA_ROUTE" | "SECRET_PASSAGE";
+                            travelMinutes: number | null;
+                            /** @enum {string|null} */
+                            travelMode: "FOOT" | "MOUNT" | "CART" | "SHIP" | null;
+                            /** @enum {string|null} */
+                            danger: "LOW" | "MEDIUM" | "HIGH" | null;
+                            bidirectional: boolean;
+                            note: string | null;
+                            /** @enum {string} */
+                            direction: "OUT" | "IN";
+                            place: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                                /** @enum {string} */
+                                type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                            };
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    updateLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                locationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    summary?: string | null;
+                    /** Format: uuid */
+                    parentId?: string | null;
+                    /** @enum {string} */
+                    type?: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                    /** @enum {string} */
+                    accessibility?: "OPEN" | "RESTRICTED" | "HIDDEN";
+                    accessCondition?: string | null;
+                    epithet?: string | null;
+                    /** @enum {string} */
+                    condition?: "INTACT" | "DAMAGED" | "DESTROYED";
+                    description?: string;
+                    gmNotes?: string | null;
+                    secret?: string | null;
+                    connections?: {
+                        key: string;
+                        /** Format: uuid */
+                        targetId: string;
+                        /** @enum {string} */
+                        kind: "TRADE_ROAD" | "FOREST_PATH" | "COAST_ROAD" | "PATH" | "SEA_ROUTE" | "SECRET_PASSAGE";
+                        travelMinutes: number | null;
+                        /** @enum {string|null} */
+                        travelMode: "FOOT" | "MOUNT" | "CART" | "SHIP" | null;
+                        /** @enum {string|null} */
+                        danger: "LOW" | "MEDIUM" | "HIGH" | null;
+                        bidirectional: boolean;
+                        note: string | null;
+                    }[];
+                    /** @enum {string} */
+                    status?: "DRAFT" | "ACTIVE";
+                    secretRevealed?: boolean;
+                    expectedVersion: number;
+                    expectedAssetVersion: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** Format: uuid */
+                        parentId: string | null;
+                        /** @enum {string} */
+                        type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                        /** @enum {string} */
+                        accessibility: "OPEN" | "RESTRICTED" | "HIDDEN";
+                        accessCondition: string | null;
+                        epithet: string | null;
+                        /** @enum {string} */
+                        condition: "INTACT" | "DAMAGED" | "DESTROYED";
+                        description: string;
+                        gmNotes: string | null;
+                        secret: string | null;
+                        /** Format: date-time */
+                        secretRevealedAt: string | null;
+                        connections: {
+                            key: string;
+                            /** Format: uuid */
+                            targetId: string;
+                            /** @enum {string} */
+                            kind: "TRADE_ROAD" | "FOREST_PATH" | "COAST_ROAD" | "PATH" | "SEA_ROUTE" | "SECRET_PASSAGE";
+                            travelMinutes: number | null;
+                            /** @enum {string|null} */
+                            travelMode: "FOOT" | "MOUNT" | "CART" | "SHIP" | null;
+                            /** @enum {string|null} */
+                            danger: "LOW" | "MEDIUM" | "HIGH" | null;
+                            bidirectional: boolean;
+                            note: string | null;
+                        }[];
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        descriptionHtml: string;
+                        secretHtml: string | null;
+                        path: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                            /** @enum {string} */
+                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                        }[];
+                        ways: {
+                            key: string;
+                            /** @enum {string} */
+                            kind: "TRADE_ROAD" | "FOREST_PATH" | "COAST_ROAD" | "PATH" | "SEA_ROUTE" | "SECRET_PASSAGE";
+                            travelMinutes: number | null;
+                            /** @enum {string|null} */
+                            travelMode: "FOOT" | "MOUNT" | "CART" | "SHIP" | null;
+                            /** @enum {string|null} */
+                            danger: "LOW" | "MEDIUM" | "HIGH" | null;
+                            bidirectional: boolean;
+                            note: string | null;
+                            /** @enum {string} */
+                            direction: "OUT" | "IN";
+                            place: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                                /** @enum {string} */
+                                type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                            };
+                        }[];
+                        merged: string[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    restoreLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                locationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedAssetVersion: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** Format: uuid */
+                        parentId: string | null;
+                        /** @enum {string} */
+                        type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                        /** @enum {string} */
+                        accessibility: "OPEN" | "RESTRICTED" | "HIDDEN";
+                        accessCondition: string | null;
+                        epithet: string | null;
+                        /** @enum {string} */
+                        condition: "INTACT" | "DAMAGED" | "DESTROYED";
+                        description: string;
+                        gmNotes: string | null;
+                        secret: string | null;
+                        /** Format: date-time */
+                        secretRevealedAt: string | null;
+                        connections: {
+                            key: string;
+                            /** Format: uuid */
+                            targetId: string;
+                            /** @enum {string} */
+                            kind: "TRADE_ROAD" | "FOREST_PATH" | "COAST_ROAD" | "PATH" | "SEA_ROUTE" | "SECRET_PASSAGE";
+                            travelMinutes: number | null;
+                            /** @enum {string|null} */
+                            travelMode: "FOOT" | "MOUNT" | "CART" | "SHIP" | null;
+                            /** @enum {string|null} */
+                            danger: "LOW" | "MEDIUM" | "HIGH" | null;
+                            bidirectional: boolean;
+                            note: string | null;
+                        }[];
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        descriptionHtml: string;
+                        secretHtml: string | null;
+                        path: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                            /** @enum {string} */
+                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                        }[];
+                        ways: {
+                            key: string;
+                            /** @enum {string} */
+                            kind: "TRADE_ROAD" | "FOREST_PATH" | "COAST_ROAD" | "PATH" | "SEA_ROUTE" | "SECRET_PASSAGE";
+                            travelMinutes: number | null;
+                            /** @enum {string|null} */
+                            travelMode: "FOOT" | "MOUNT" | "CART" | "SHIP" | null;
+                            /** @enum {string|null} */
+                            danger: "LOW" | "MEDIUM" | "HIGH" | null;
+                            bidirectional: boolean;
+                            note: string | null;
+                            /** @enum {string} */
+                            direction: "OUT" | "IN";
+                            place: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                                /** @enum {string} */
+                                type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                            };
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getLocationUsages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                locationId: string;
             };
             cookie?: never;
         };

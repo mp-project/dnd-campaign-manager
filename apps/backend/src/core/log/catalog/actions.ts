@@ -20,6 +20,7 @@ function contentActions(subject: string, prefix = subject) {
 }
 
 const note = contentActions("note");
+const location = contentActions("location");
 const feature = contentActions("feature");
 const characterClass = {
   ...contentActions("class"),
@@ -188,6 +189,7 @@ export const ACTION_EVENTS = {
   feature,
   history,
   item,
+  location,
   note,
   ruleset,
   species,

@@ -16,6 +16,8 @@ export type RealtimeResource =
   | "content-shares"
   | "feats"
   | "items"
+  /** The places of a campaign (without ids: what a player reads depends on shares). */
+  | "locations"
   | "notes"
   | "species"
   | "spells"

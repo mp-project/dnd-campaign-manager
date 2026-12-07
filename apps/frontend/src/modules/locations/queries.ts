@@ -3,7 +3,7 @@ import { queryOptions } from "@tanstack/vue-query";
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { campaignKey } from "@/core/api/queryClient";
 
-import { getLocation, listLocations } from "./api";
+import { getFullLocation, getLocation, listLocations } from "./api";
 
 /** Every place the viewer reads (one answer, the tree is built here); `archived` the archived ones. */
 export function locationsQuery(campaignId: string, archived = false) {
@@ -20,5 +20,14 @@ export function locationQuery(campaignId: string, locationId: string) {
     queryKey: campaignKey(campaignId, "locations", "detail", locationId),
     queryFn: () => getLocation(campaignId, locationId),
     ...cachePolicy("content"),
+  });
+}
+
+/** One place in the full view, for its editor. */
+export function editableLocationQuery(campaignId: string, locationId: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "locations", "editable", locationId),
+    queryFn: () => getFullLocation(campaignId, locationId),
+    ...cachePolicy("private"),
   });
 }

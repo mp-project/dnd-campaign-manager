@@ -3,6 +3,8 @@ import type { operations } from "@/core/api/generated/schema";
 
 export type LocationListItem = ApiData<"listLocations">["data"][number];
 type Location = ApiData<"getLocation">;
+export type FullLocation = Extract<Location, { view: "FULL" }>;
+export type LocationConnection = FullLocation["connections"][number];
 export type LocationType = LocationListItem["type"];
 export type LocationAccessibility = LocationListItem["accessibility"];
 export type LocationCondition = LocationListItem["condition"];
@@ -36,5 +38,28 @@ export function restoreLocation(campaignId: string, locationId: string, expected
       params: { path: { campaignId, locationId } },
       body: { expectedAssetVersion },
     }),
+  );
+}
+
+type BodyOf<Operation extends keyof operations> = NonNullable<
+  operations[Operation]["requestBody"]
+>["content"]["application/json"];
+export type CreateLocationBody = BodyOf<"createLocation">;
+export type UpdateLocationBody = BodyOf<"updateLocation">;
+
+/** The full view of a place for the editor (game master and editors). */
+export async function getFullLocation(campaignId: string, locationId: string): Promise<FullLocation | null> {
+  const place = await getLocation(campaignId, locationId);
+  return place.view === "FULL" ? place : null;
+}
+
+export function createLocation(campaignId: string, body: CreateLocationBody) {
+  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/locations", { params: { path: { campaignId } }, body }));
+}
+
+/** Sends both versions of the last answer: the place's and its asset's. */
+export function updateLocation(campaignId: string, locationId: string, body: UpdateLocationBody) {
+  return unwrap(
+    api.PATCH("/api/v1/campaigns/{campaignId}/locations/{locationId}", { params: { path: { campaignId, locationId } }, body }),
   );
 }

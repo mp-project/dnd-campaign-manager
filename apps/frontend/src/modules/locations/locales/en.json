@@ -8,7 +8,8 @@
   "search": {
     "placeholder": "Search locations …",
     "page": "Locations",
-    "pageKeywords": "world region city village building room place hierarchy map"
+    "pageKeywords": "world region city village building room place hierarchy map",
+    "createKeywords": "new location create world region city village building room"
   },
   "filter": {
     "type": "Kind",
@@ -79,7 +80,9 @@
     "menu": "Actions for {name}",
     "view": "View",
     "archive": "Archive",
-    "restore": "Restore"
+    "restore": "Restore",
+    "edit": "Edit",
+    "addInside": "Create location inside"
   },
   "archive": {
     "title": "Archive location?",
@@ -88,7 +91,9 @@
   },
   "toast": {
     "archived": "“{name}” archived",
-    "restored": "“{name}” restored"
+    "restored": "“{name}” restored",
+    "saved": "“{name}” saved",
+    "shareFailed": "Who sees the location was not saved: {reason}"
   },
   "dialog": {
     "title": "Location",
@@ -108,5 +113,119 @@
     "wayTo": "Way to",
     "wayFrom": "Way from",
     "gmNotes": "Game master's notes"
+  },
+  "create": "Create location",
+  "editor": {
+    "titleNew": "Create location",
+    "titleEdit": "Edit location",
+    "save": "Save location",
+    "sections": {
+      "basics": "Basics",
+      "basicsHint": "Name, kind and where it lies",
+      "visibility": "Visibility",
+      "visibilityHint": "Which players know the location",
+      "access": "Access & condition",
+      "accessHint": "How one gets in and what it looks like",
+      "texts": "Texts",
+      "textsHint": "Description, secret and notes",
+      "ways": "Ways",
+      "waysHint": "Connections to other locations",
+      "picture": "Picture",
+      "pictureHint": "Cover picture of the location",
+      "links": "Links",
+      "linksHint": "Persons, notes and other content"
+    },
+    "name": "Name",
+    "namePlaceholder": "e.g. Greyharbour",
+    "type": "Kind",
+    "typeHint": "The kind decides the level: a location only lies in one of a higher level.",
+    "typeOption": "{type} (level {level})",
+    "parent": "Lies in",
+    "parentHint": "Only locations of a higher level can be chosen.",
+    "noParent": "At the top (lies in no location)",
+    "epithet": "Epithet for players",
+    "epithetHint": "What the players call it, e.g. “The Misty City”.",
+    "summary": "Short description",
+    "summaryHint": "One sentence for list and preview.",
+    "status": "Status",
+    "statusHint": "Drafts stay hidden even from players it is shared with.",
+    "audienceLabel": "Who sees the location",
+    "audience": {
+      "GM": {
+        "label": "Game master only",
+        "hint": "Game master and editors see it, the players don't."
+      },
+      "ALL_PLAYERS": {
+        "label": "All players",
+        "hint": "Every player of the campaign sees the location."
+      },
+      "SELECTED_PLAYERS": {
+        "label": "Selected players",
+        "hint": "Only the chosen players see the location."
+      }
+    },
+    "recipients": "Players",
+    "noPlayers": "The campaign has no players yet.",
+    "audienceNote": "Players see the description and the ways, but not the game master's notes, and the secret only once you reveal it. Places above it and ways show only when they know those places too.",
+    "accessibility": "Accessibility",
+    "accessHint": {
+      "OPEN": "Anyone can enter.",
+      "RESTRICTED": "Only under a condition the players learn.",
+      "HIDDEN": "It has to be found first; how is known only to the game master."
+    },
+    "accessCondition": "Condition of entry",
+    "accessConditionHint": "Players who know the location see it.",
+    "foundBy": "How it is found",
+    "foundByHint": "Game master and editors only.",
+    "condition": "Condition",
+    "description": "Description",
+    "descriptionHint": "Players who know the location see it.",
+    "secret": "Secret",
+    "secretHint": "Stays hidden until you reveal it.",
+    "secretRevealed": "Secret revealed",
+    "secretRevealedHint": "Players who know the location read the secret. If you change the text, they read the new one at once.",
+    "secretRevealedEmpty": "Write a secret first.",
+    "secretAfterSave": "You can reveal the secret once the location is saved.",
+    "gmNotes": "Game master's notes",
+    "gmNotesHint": "Never visible to players.",
+    "pictureAfterSave": "You can add a picture once the location is saved.",
+    "linksAfterSave": "You can add links once the location is saved.",
+    "ways": {
+      "none": "No ways from this location yet.",
+      "add": "Add way",
+      "remove": "Remove way",
+      "legend": "Way to {name}",
+      "unnamed": "unknown location",
+      "unknown": "–",
+      "target": "To",
+      "targetPlaceholder": "Choose a location …",
+      "kind": "Kind of way",
+      "hours": "Hours",
+      "minutes": "Minutes",
+      "mode": "Travel mode",
+      "danger": "Danger",
+      "note": "Note",
+      "noteHint": "Game master only.",
+      "bidirectional": "Leads back as well",
+      "incoming": "Ways of other locations to this one (changed there)",
+      "incomingRow": "from {name} ({kind})"
+    },
+    "errors": {
+      "nameRequired": "Give the location a name.",
+      "tooLong": "At most {max} characters.",
+      "parentLevel": "This location is not of a higher level than the chosen kind.",
+      "recipientsRequired": "Choose at least one player.",
+      "rowsMax": "At most {max} ways.",
+      "wayTarget": "Every way needs a location it leads to.",
+      "wayTwice": "There is only one way to each location.",
+      "wayDuration": "The duration in whole hours and minutes (0–59), at most a year.",
+      "wayMissing": "A way leads to a location that no longer exists.",
+      "PARENT_LEVEL": "The chosen location is not of a higher level than this kind.",
+      "PARENT_ARCHIVED": "The chosen location is archived.",
+      "PARENT_MISSING": "The chosen location no longer exists.",
+      "childLevel": "This kind doesn't fit the locations inside it. Move them first or choose a higher level.",
+      "rule": "This value doesn't fit.",
+      "refused": "Not saved: please check the marked fields."
+    }
   }
 }

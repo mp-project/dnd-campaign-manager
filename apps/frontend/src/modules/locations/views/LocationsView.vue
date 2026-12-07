@@ -44,8 +44,10 @@ import {
   LOCATION_ACCESSIBILITIES,
   LOCATION_ACCESSIBILITY_LOOK,
   LOCATION_CONDITION_TONE,
+  LOCATION_TYPE_LEVELS,
   LOCATION_TYPE_LOOK,
   LOCATION_TYPES,
+  MAX_LEVEL,
   narrowTree,
   toTree,
 } from "../model";
@@ -127,6 +129,17 @@ const viewRoute = (place: { id: string }) => ({
   params: { ...params.value, location: toRefSegment(place.id) },
   query: route.query,
 });
+const editRoute = (place: { id: string }) => ({
+  name: "campaign-locations-edit",
+  params: { ...params.value, location: toRefSegment(place.id) },
+  query: route.query,
+});
+/** A new place inside this one; the editor picks the kind of the next level. */
+const insideRoute = (place: { id: string }) => ({
+  name: "campaign-locations-new",
+  params: params.value,
+  query: { in: toRefSegment(place.id) },
+});
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("locations.title") },
@@ -191,9 +204,17 @@ function menu(place: LocationListItem): DropdownItem[] {
       ? [...head, { label: t("locations.actions.restore"), icon: "ui-refresh", action: () => void restore(place, place.assetVersion, id) }]
       : head;
   }
-  return can("locations.delete")
-    ? [...head, { divider: true }, { label: t("locations.actions.archive"), icon: "orig-truhe", danger: true, action: () => (archiving.value = place) }]
-    : head;
+  return [
+    ...head,
+    ...(can("locations.update") ? [{ label: t("locations.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(place) }] : []),
+    // Rooms and sub-areas are the deepest level: nothing lies inside them.
+    ...(can("locations.create") && LOCATION_TYPE_LEVELS[place.type] < MAX_LEVEL
+      ? [{ label: t("locations.actions.addInside"), icon: "aktion-hinzufuegen" as const, to: insideRoute(place) }]
+      : []),
+    ...(can("locations.delete")
+      ? [{ divider: true } as const, { label: t("locations.actions.archive"), icon: "orig-truhe" as const, danger: true, action: () => (archiving.value = place) }]
+      : []),
+  ];
 }
 </script>
 
@@ -203,6 +224,8 @@ function menu(place: LocationListItem): DropdownItem[] {
     icon="nav-orte"
     :subtitle="player ? t('locations.playerSubtitle') : t('locations.subtitle')"
     :breadcrumb="breadcrumb"
+    :create-label="writable && can('locations.create') ? t('locations.create') : undefined"
+    :create-to="{ name: 'campaign-locations-new', params, query: route.query }"
   />
 
   <CampaignReadOnlyNote
@@ -380,7 +403,19 @@ function menu(place: LocationListItem): DropdownItem[] {
           v-else
           icon="nav-orte"
           :text="archived ? t('locations.emptyArchived') : player ? t('locations.emptyPlayer') : t('locations.empty')"
-        />
+        >
+          <template
+            v-if="writable && !archived && can('locations.create')"
+            #action
+          >
+            <BaseButton
+              icon="aktion-hinzufuegen"
+              :to="{ name: 'campaign-locations-new', params, query: route.query }"
+            >
+              {{ t("locations.create") }}
+            </BaseButton>
+          </template>
+        </EmptyState>
       </template>
     </DataTable>
   </template>

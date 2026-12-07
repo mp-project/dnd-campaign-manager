@@ -8,7 +8,8 @@
   "search": {
     "placeholder": "Orte durchsuchen …",
     "page": "Orte",
-    "pageKeywords": "Welt Region Stadt Dorf Gebäude Raum Schauplatz Hierarchie Karte"
+    "pageKeywords": "Welt Region Stadt Dorf Gebäude Raum Schauplatz Hierarchie Karte",
+    "createKeywords": "neu Ort anlegen Welt Region Stadt Dorf Gebäude Raum"
   },
   "filter": {
     "type": "Art",
@@ -79,7 +80,9 @@
     "menu": "Aktionen für {name}",
     "view": "Ansehen",
     "archive": "Archivieren",
-    "restore": "Wiederherstellen"
+    "restore": "Wiederherstellen",
+    "edit": "Bearbeiten",
+    "addInside": "Ort darin anlegen"
   },
   "archive": {
     "title": "Ort archivieren?",
@@ -88,7 +91,9 @@
   },
   "toast": {
     "archived": "„{name}“ archiviert",
-    "restored": "„{name}“ wiederhergestellt"
+    "restored": "„{name}“ wiederhergestellt",
+    "saved": "„{name}“ gespeichert",
+    "shareFailed": "Wer den Ort sieht, wurde nicht gespeichert: {reason}"
   },
   "dialog": {
     "title": "Ort",
@@ -108,5 +113,119 @@
     "wayTo": "Weg nach",
     "wayFrom": "Weg von",
     "gmNotes": "Notizen der Spielleitung"
+  },
+  "create": "Ort erstellen",
+  "editor": {
+    "titleNew": "Ort erstellen",
+    "titleEdit": "Ort bearbeiten",
+    "save": "Ort speichern",
+    "sections": {
+      "basics": "Grunddaten",
+      "basicsHint": "Name, Art und wo der Ort liegt",
+      "visibility": "Sichtbarkeit",
+      "visibilityHint": "Welche Spieler den Ort kennen",
+      "access": "Zugang & Zustand",
+      "accessHint": "Wie man hineinkommt und wie es dort aussieht",
+      "texts": "Texte",
+      "textsHint": "Beschreibung, Geheimnis und Notizen",
+      "ways": "Wege",
+      "waysHint": "Verbindungen zu anderen Orten",
+      "picture": "Bild",
+      "pictureHint": "Titelbild des Ortes",
+      "links": "Verknüpfungen",
+      "linksHint": "Personen, Notizen und andere Inhalte"
+    },
+    "name": "Name",
+    "namePlaceholder": "z. B. Grauhafen",
+    "type": "Art",
+    "typeHint": "Die Art bestimmt die Ebene: Ein Ort liegt nur in einem Ort einer höheren Ebene.",
+    "typeOption": "{type} (Ebene {level})",
+    "parent": "Liegt in",
+    "parentHint": "Nur Orte einer höheren Ebene stehen zur Wahl.",
+    "noParent": "Ganz oben (liegt in keinem Ort)",
+    "epithet": "Beiname für Spieler",
+    "epithetHint": "Wie die Spieler den Ort nennen, z. B. „Die Nebelstadt“.",
+    "summary": "Kurzbeschreibung",
+    "summaryHint": "Ein Satz für Liste und Vorschau.",
+    "status": "Status",
+    "statusHint": "Entwürfe sehen auch freigegebene Spieler nicht.",
+    "audienceLabel": "Wer den Ort sieht",
+    "audience": {
+      "GM": {
+        "label": "Nur Spielleitung",
+        "hint": "Spielleitung und Mitleitende sehen ihn, die Spieler nicht."
+      },
+      "ALL_PLAYERS": {
+        "label": "Alle Spieler",
+        "hint": "Jeder Spieler der Kampagne sieht den Ort."
+      },
+      "SELECTED_PLAYERS": {
+        "label": "Ausgewählte Spieler",
+        "hint": "Nur die gewählten Spieler sehen den Ort."
+      }
+    },
+    "recipients": "Spieler",
+    "noPlayers": "Die Kampagne hat noch keine Spieler.",
+    "audienceNote": "Spieler sehen Beschreibung und Wege, aber keine Notizen der Spielleitung und das Geheimnis erst, wenn du es aufdeckst. Über ihm liegende Orte und Wege zeigen sie nur, wenn sie diese Orte auch kennen.",
+    "accessibility": "Zugänglichkeit",
+    "accessHint": {
+      "OPEN": "Jeder kann den Ort betreten.",
+      "RESTRICTED": "Nur unter einer Bedingung, die die Spieler erfahren.",
+      "HIDDEN": "Erst zu finden; wie, weiß nur die Spielleitung."
+    },
+    "accessCondition": "Bedingung für den Zugang",
+    "accessConditionHint": "Sehen Spieler, die den Ort kennen.",
+    "foundBy": "So wird der Ort gefunden",
+    "foundByHint": "Nur für Spielleitung und Mitleitende.",
+    "condition": "Zustand",
+    "description": "Beschreibung",
+    "descriptionHint": "Sehen Spieler, die den Ort kennen.",
+    "secret": "Geheimnis",
+    "secretHint": "Bleibt verborgen, bis du es aufdeckst.",
+    "secretRevealed": "Geheimnis aufgedeckt",
+    "secretRevealedHint": "Spieler, die den Ort kennen, lesen das Geheimnis. Änderst du den Text, lesen sie gleich den neuen.",
+    "secretRevealedEmpty": "Schreibe zuerst ein Geheimnis.",
+    "secretAfterSave": "Aufdecken kannst du das Geheimnis, sobald der Ort gespeichert ist.",
+    "gmNotes": "Notizen der Spielleitung",
+    "gmNotesHint": "Nie für Spieler sichtbar.",
+    "pictureAfterSave": "Ein Bild kannst du hinzufügen, sobald der Ort gespeichert ist.",
+    "linksAfterSave": "Verknüpfungen kannst du hinzufügen, sobald der Ort gespeichert ist.",
+    "ways": {
+      "none": "Noch keine Wege von diesem Ort.",
+      "add": "Weg hinzufügen",
+      "remove": "Weg entfernen",
+      "legend": "Weg nach {name}",
+      "unnamed": "unbekannter Ort",
+      "unknown": "–",
+      "target": "Nach",
+      "targetPlaceholder": "Ort wählen …",
+      "kind": "Art des Weges",
+      "hours": "Stunden",
+      "minutes": "Minuten",
+      "mode": "Reiseart",
+      "danger": "Gefahr",
+      "note": "Notiz",
+      "noteHint": "Nur für die Spielleitung.",
+      "bidirectional": "Führt auch zurück",
+      "incoming": "Wege anderer Orte hierher (dort zu ändern)",
+      "incomingRow": "von {name} ({kind})"
+    },
+    "errors": {
+      "nameRequired": "Gib dem Ort einen Namen.",
+      "tooLong": "Höchstens {max} Zeichen.",
+      "parentLevel": "Dieser Ort hat keine höhere Ebene als die gewählte Art.",
+      "recipientsRequired": "Wähle mindestens einen Spieler.",
+      "rowsMax": "Höchstens {max} Wege.",
+      "wayTarget": "Jeder Weg braucht einen Ort, zu dem er führt.",
+      "wayTwice": "Zu jedem Ort gibt es nur einen Weg.",
+      "wayDuration": "Die Dauer in ganzen Stunden und Minuten (0–59), höchstens ein Jahr.",
+      "wayMissing": "Ein Weg führt zu einem Ort, den es nicht mehr gibt.",
+      "PARENT_LEVEL": "Der gewählte Ort hat keine höhere Ebene als diese Art.",
+      "PARENT_ARCHIVED": "Der gewählte Ort ist archiviert.",
+      "PARENT_MISSING": "Den gewählten Ort gibt es nicht mehr.",
+      "childLevel": "Diese Art passt nicht zu den Orten, die darin liegen. Verschiebe sie vorher oder wähle eine höhere Ebene.",
+      "rule": "Dieser Wert passt nicht.",
+      "refused": "Nicht gespeichert: Bitte prüfe die markierten Felder."
+    }
   }
 }

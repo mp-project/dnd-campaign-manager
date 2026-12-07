@@ -9,11 +9,13 @@ import { listLocations } from "./api";
 const list = () => import("./views/LocationsView.vue");
 const detail = () => import("./views/LocationDetailView.vue");
 const byAsset = () => import("./views/LocationByAssetView.vue");
+const editor = () => import("./views/LocationEditorView.vue");
 
 /**
  * Places of the campaign (worlds, regions, cities … rooms) as a tree. Game master and editors:
  * `/k/<campaign>/welt/orte`; players: `/k/<campaign>/spiel/orte` (the places shared with them). A
- * place opens in the dialog at `…/:location`; `…/inhalt/:asset` opens a search hit.
+ * place opens in the dialog at `…/:location`; `…/inhalt/:asset` opens a search hit. Places are
+ * written in the editor drawer (`…/neu`, `?in=` for one inside another, `…/:location/bearbeiten`).
  */
 export const locationsModule = defineFrontendModule({
   name: "locations",
@@ -24,7 +26,11 @@ export const locationsModule = defineFrontendModule({
         name: "campaign-locations",
         component: list,
         meta: { nav: "campaign-locations" },
-        children: [{ path: ":location", name: "campaign-locations-location", component: detail }],
+        children: [
+          { path: "neu", name: "campaign-locations-new", component: editor },
+          { path: ":location/bearbeiten", name: "campaign-locations-edit", component: editor },
+          { path: ":location", name: "campaign-locations-location", component: detail },
+        ],
       },
       { path: "welt/orte/inhalt/:asset", name: "campaign-locations-asset", component: byAsset, meta: { nav: "campaign-locations" } },
     ],
@@ -61,6 +67,16 @@ export const locationsModule = defineFrontendModule({
     },
   ],
   search: [
+    {
+      id: "campaign-location-create",
+      kind: "action",
+      label: "locations.create",
+      keywords: "locations.search.createKeywords",
+      icon: "nav-orte",
+      route: "campaign-locations-new",
+      area: "campaign",
+      permission: "locations.create",
+    },
     {
       id: "campaign-locations",
       kind: "page",

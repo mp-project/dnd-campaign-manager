@@ -20,3 +20,39 @@ export async function listAllContentShares(campaignId: string): Promise<ContentS
   } while (cursor);
   return shares;
 }
+
+/** Who a share reaches: every active player, or the chosen ones (membership ids). */
+export type ShareAudience = { audience: ContentShare["audience"]; recipientMemberIds: string[] };
+
+/** Reveals one piece of content (one share per asset; a second is a 409). */
+export function createContentShare(campaignId: string, assetId: string, audience: ShareAudience) {
+  return unwrap(
+    api.POST("/api/v1/campaigns/{campaignId}/shares", {
+      params: { path: { campaignId } },
+      body: {
+        assetId,
+        audience: audience.audience,
+        ...(audience.audience === "SELECTED_PLAYERS" ? { recipientMemberIds: audience.recipientMemberIds } : {}),
+      },
+    }),
+  );
+}
+
+/** Changes who a share reaches; `expectedVersion` is the share's. */
+export function updateContentShare(campaignId: string, share: Pick<ContentShare, "id" | "version">, audience: ShareAudience) {
+  return unwrap(
+    api.PATCH("/api/v1/campaigns/{campaignId}/shares/{shareId}", {
+      params: { path: { campaignId, shareId: share.id } },
+      body: {
+        audience: audience.audience,
+        recipientMemberIds: audience.audience === "SELECTED_PLAYERS" ? audience.recipientMemberIds : [],
+        expectedVersion: share.version,
+      },
+    }),
+  );
+}
+
+/** Ends a share; the content is the game master's again. */
+export function revokeContentShare(campaignId: string, shareId: string) {
+  return unwrap(api.DELETE("/api/v1/campaigns/{campaignId}/shares/{shareId}", { params: { path: { campaignId, shareId } } }));
+}

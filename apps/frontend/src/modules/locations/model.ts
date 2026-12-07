@@ -16,6 +16,25 @@ export const LOCATION_TYPES = [
   "SUBAREA",
 ] as const satisfies readonly LocationType[];
 
+/** Level of each kind (the backend's `LOCATION_TYPE_LEVELS`); a place lies only in one of a lower level. */
+export const LOCATION_TYPE_LEVELS: Record<LocationType, number> = {
+  WORLD: 1,
+  REGION: 2,
+  CITY: 3,
+  VILLAGE: 3,
+  CAVE: 3,
+  SITE: 3,
+  BUILDING: 4,
+  ROOM: 5,
+  SUBAREA: 5,
+};
+
+/** The deepest level; nothing lies inside places of it. */
+export const MAX_LEVEL = 5;
+
+/** Whether a place of kind `child` may lie in one of kind `parent`. */
+export const fitsIn = (child: LocationType, parent: LocationType) => LOCATION_TYPE_LEVELS[parent] < LOCATION_TYPE_LEVELS[child];
+
 /** Symbol and badge tone of each kind. */
 export const LOCATION_TYPE_LOOK: Record<LocationType, { icon: IconName; tone: BadgeTone }> = {
   WORLD: { icon: "ui-globe", tone: "gold" },
@@ -36,6 +55,8 @@ export const LOCATION_ACCESSIBILITY_LOOK: Record<LocationAccessibility, { icon: 
   RESTRICTED: { icon: "ui-lock", tone: "warn" },
   HIDDEN: { icon: "ui-eye-off", tone: "neutral" },
 };
+
+export const LOCATION_CONDITIONS = ["INTACT", "DAMAGED", "DESTROYED"] as const satisfies readonly LocationCondition[];
 
 export const LOCATION_CONDITION_TONE: Record<LocationCondition, BadgeTone> = {
   INTACT: "ok",
@@ -98,3 +119,7 @@ export function narrowTree<T extends Pick<LocationListItem, "id" | "parentId" | 
   }
   return places.filter((place) => kept.has(place.id)).map((place) => ({ ...place, context: kept.get(place.id) ?? false }));
 }
+
+export const WAY_KINDS = ["TRADE_ROAD", "FOREST_PATH", "COAST_ROAD", "PATH", "SEA_ROUTE", "SECRET_PASSAGE"] as const;
+export const TRAVEL_MODES = ["FOOT", "MOUNT", "CART", "SHIP"] as const;
+export const DANGERS = ["LOW", "MEDIUM", "HIGH"] as const;

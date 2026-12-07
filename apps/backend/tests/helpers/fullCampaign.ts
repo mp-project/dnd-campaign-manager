@@ -1,5 +1,5 @@
 import type { AppDatabase } from "#core/db/pool";
-import { assetLinks, assetMedia, assets, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locations, mediaFiles, notes, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { assetLinks, assetMedia, assets, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 
 /**
  * A campaign with one row of every tracked kind (and a foreign campaign beside it): members of
@@ -52,6 +52,8 @@ export const FULL_CAMPAIGN_IDS = {
   background: "f0000000-0000-4000-8000-00000000001a",
   locationAsset: "d0000000-0000-4000-8000-000000000017",
   location: "f0000000-0000-4000-8000-00000000001b",
+  locationPosition: "f0000000-0000-4000-8000-00000000001c",
+  locationMarker: "f0000000-0000-4000-8000-00000000001d",
 } as const;
 
 export async function seedFullCampaign(db: AppDatabase): Promise<void> {
@@ -168,6 +170,25 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
     assetId: ID.locationAsset,
     locationType: "CITY",
     description: "Start",
+  });
+  await db.insert(locationPositions).values({
+    id: ID.locationPosition,
+    campaignId: ID.campaign,
+    locationId: ID.location,
+    assetId: ID.locationAsset,
+    view: "BOARD",
+    x: 0.5,
+    y: 0.5,
+  });
+  await db.insert(locationMarkers).values({
+    id: ID.locationMarker,
+    campaignId: ID.campaign,
+    locationId: ID.location,
+    assetId: ID.locationAsset,
+    number: 1,
+    label: "Start",
+    x: 0.5,
+    y: 0.5,
   });
   await db.insert(assets).values({
     id: ID.featureAsset,

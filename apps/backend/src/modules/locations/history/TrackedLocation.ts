@@ -14,11 +14,18 @@ export const LOCATION_ENTITY_TYPE = "location";
 
 export const LOCATION_ACTIONS = actionNames(ACTION_EVENTS.location);
 
-/** Actions that also change the asset; GMs may undo them there as well. */
+/**
+ * Actions GMs may undo in the history of the place's asset: changes that touch the asset, and
+ * moving it on the maps and its markers, which hang off it.
+ */
 export const LOCATION_ASSET_ACTIONS: readonly string[] = [
   LOCATION_ACTIONS.update,
   LOCATION_ACTIONS.delete,
   LOCATION_ACTIONS.restore,
+  LOCATION_ACTIONS.savePositions,
+  LOCATION_ACTIONS.createMarker,
+  LOCATION_ACTIONS.updateMarker,
+  LOCATION_ACTIONS.deleteMarker,
 ];
 
 type TrackedLocationDeps = {

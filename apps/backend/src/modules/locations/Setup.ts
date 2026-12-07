@@ -15,9 +15,17 @@ import {
   type CampaignsModuleDependencies,
 } from "#src/modules/campaigns/index";
 import { LocationPlayerViewSchema } from "#src/modules/locations/domain/dto/ResponseLocationDto";
+import { LocationMapRepository } from "#src/modules/locations/domain/repository/LocationMapRepository";
 import { LocationsRepository } from "#src/modules/locations/domain/repository/LocationsRepository";
 import { PublishLocationChangesHandler } from "#src/modules/locations/events/PublishLocationChangesHandler";
 import { LOCATION_ASSET_ACTIONS } from "#src/modules/locations/history/TrackedLocation";
+import { CreateLocationMarkerController } from "#src/modules/locations/http/controller/CreateLocationMarkerController";
+import { DeleteLocationMarkerController } from "#src/modules/locations/http/controller/DeleteLocationMarkerController";
+import { ListLocationMarkersController } from "#src/modules/locations/http/controller/ListLocationMarkersController";
+import { ListLocationPositionsController } from "#src/modules/locations/http/controller/ListLocationPositionsController";
+import { SaveLocationPositionsController } from "#src/modules/locations/http/controller/SaveLocationPositionsController";
+import { UpdateLocationMarkerController } from "#src/modules/locations/http/controller/UpdateLocationMarkerController";
+import { registerLocationMapRoutes } from "#src/modules/locations/http/routes/v1/LocationMapRoutes";
 import { CreateLocationController } from "#src/modules/locations/http/controller/CreateLocationController";
 import { DeleteLocationController } from "#src/modules/locations/http/controller/DeleteLocationController";
 import { GetLocationController } from "#src/modules/locations/http/controller/GetLocationController";
@@ -28,7 +36,14 @@ import { UpdateLocationController } from "#src/modules/locations/http/controller
 import { registerLocationsRoutes } from "#src/modules/locations/http/routes/v1/LocationsRoutes";
 import { locationsPermissionDefinitions } from "#src/modules/locations/permissions/LocationsPermissions";
 import { purgeCampaignLocations } from "#src/modules/locations/purge/purgeCampaignLocations";
+import { LocationMapService } from "#src/modules/locations/service/LocationMapService";
 import { LocationsService } from "#src/modules/locations/service/LocationsService";
+import { CreateLocationMarkerUseCase } from "#src/modules/locations/useCase/CreateLocationMarkerUseCase";
+import { DeleteLocationMarkerUseCase } from "#src/modules/locations/useCase/DeleteLocationMarkerUseCase";
+import { ListLocationMarkersUseCase } from "#src/modules/locations/useCase/ListLocationMarkersUseCase";
+import { ListLocationPositionsUseCase } from "#src/modules/locations/useCase/ListLocationPositionsUseCase";
+import { SaveLocationPositionsUseCase } from "#src/modules/locations/useCase/SaveLocationPositionsUseCase";
+import { UpdateLocationMarkerUseCase } from "#src/modules/locations/useCase/UpdateLocationMarkerUseCase";
 import { CreateLocationUseCase } from "#src/modules/locations/useCase/CreateLocationUseCase";
 import { DeleteLocationUseCase } from "#src/modules/locations/useCase/DeleteLocationUseCase";
 import { GetLocationUseCase } from "#src/modules/locations/useCase/GetLocationUseCase";
@@ -53,7 +68,11 @@ async function registerLocationsModule(app: FastifyInstance, container: AppConta
     campaigns.access,
   );
 
+  const map = new LocationMapService(new LocationMapRepository(), service, assetsService, campaigns.access);
+
   history.register(service.trackedLocation);
+  history.register(map.trackedPosition);
+  history.register(map.trackedMarker);
   // Players learn of a place through a content share, which shows its player view.
   assetsService.registerContentType({
     assetType: "LOCATION",
@@ -88,6 +107,26 @@ async function registerLocationsModule(app: FastifyInstance, container: AppConta
       ),
       getLocationUsagesController: new GetLocationUsagesController(
         new GetLocationUsagesUseCase(service, assetsService, assetLinks.service),
+      ),
+    });
+    registerLocationMapRoutes(locationsApp, {
+      listLocationPositionsController: new ListLocationPositionsController(
+        new ListLocationPositionsUseCase(map, assetsService),
+      ),
+      saveLocationPositionsController: new SaveLocationPositionsController(
+        new SaveLocationPositionsUseCase(history, map, service, assetsService),
+      ),
+      listLocationMarkersController: new ListLocationMarkersController(
+        new ListLocationMarkersUseCase(map, service, assetsService),
+      ),
+      createLocationMarkerController: new CreateLocationMarkerController(
+        new CreateLocationMarkerUseCase(history, map, service, assetsService),
+      ),
+      updateLocationMarkerController: new UpdateLocationMarkerController(
+        new UpdateLocationMarkerUseCase(history, map, service, assetsService),
+      ),
+      deleteLocationMarkerController: new DeleteLocationMarkerController(
+        new DeleteLocationMarkerUseCase(history, map, service, assetsService),
       ),
     });
   });

@@ -280,6 +280,14 @@ export class LocationsService {
     );
   }
 
+  /** The ids of the places of the campaign the viewer reads. */
+  async readablePlaceIds(access: ContentAccess, campaignId: string, db: AppDatabase = this.db): Promise<Set<string>> {
+    const nodes = await this.nodesOf(campaignId, db);
+    const reads = await this.readableIdsOf(access, nodes, db);
+
+    return new Set([...nodes.values()].filter(reads).map((node) => node.id));
+  }
+
   private async readableIdsOf(
     access: ContentAccess,
     nodes: ReadonlyMap<string, LocationNode>,

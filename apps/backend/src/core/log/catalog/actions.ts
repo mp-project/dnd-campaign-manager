@@ -20,7 +20,13 @@ function contentActions(subject: string, prefix = subject) {
 }
 
 const note = contentActions("note");
-const location = contentActions("location");
+const location = {
+  ...contentActions("location"),
+  savePositions: defineActionEvent({ type: "locationPosition.saved", action: "location.position.save", subject: "locationPosition" }),
+  createMarker: defineActionEvent({ type: "locationMarker.created", action: "location.marker.create", subject: "locationMarker" }),
+  updateMarker: defineActionEvent({ type: "locationMarker.updated", action: "location.marker.update", subject: "locationMarker" }),
+  deleteMarker: defineActionEvent({ type: "locationMarker.deleted", action: "location.marker.delete", subject: "locationMarker" }),
+};
 const feature = contentActions("feature");
 const characterClass = {
   ...contentActions("class"),

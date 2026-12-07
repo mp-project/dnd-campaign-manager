@@ -93,6 +93,12 @@ export {
   locations,
   locationTypeEnum,
 } from "../../../modules/locations/domain/entities/LocationsTable.js";
+export {
+  locationMapViewEnum,
+  locationMarkers,
+  locationMarkerVisibilityEnum,
+  locationPositions,
+} from "../../../modules/locations/domain/entities/LocationMapTables.js";
 
 export {
   features,

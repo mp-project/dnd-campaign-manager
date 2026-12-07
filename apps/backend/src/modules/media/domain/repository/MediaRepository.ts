@@ -253,10 +253,14 @@ export class MediaRepository {
   }
 
   /**
-   * The cover pictures of many assets that can be delivered (file `READY`), the primary one of an
+   * The cover pictures (or maps, `role`) of many assets that can be delivered (file `READY`), the primary one of an
    * asset first, then by order: the first row of an asset is its cover.
    */
-  async listCoversOfAssets(db: AppDatabase, assetIds: readonly string[]): Promise<AssetMediaWithFile[]> {
+  async listCoversOfAssets(
+    db: AppDatabase,
+    assetIds: readonly string[],
+    role: "COVER" | "MAP" = "COVER",
+  ): Promise<AssetMediaWithFile[]> {
     if (assetIds.length === 0) return [];
 
     return db
@@ -266,7 +270,7 @@ export class MediaRepository {
       .where(
         and(
           inArray(assetMedia.assetId, [...assetIds]),
-          eq(assetMedia.role, "COVER"),
+          eq(assetMedia.role, role),
           eq(assetMedia.isImage, true),
           isNull(assetMedia.deletedAt),
           isNull(mediaFiles.deletedAt),

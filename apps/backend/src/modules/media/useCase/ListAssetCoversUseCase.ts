@@ -5,7 +5,8 @@ import type { ListAssetCoversDto, ResponseAssetCoverListDto } from "#src/modules
 import { MediaService } from "#src/modules/media/service/MediaService";
 
 /**
- * The cover pictures of a whole list of content in one request (catalog cards, dialogs). Assets
+ * The cover pictures (or maps) of a whole list of content in one request (catalog cards, dialogs,
+ * the atlas). Assets
  * the viewer may not read and covers players don't see (not `WITH_ASSET`) are left out instead of
  * failing the request; the answer doesn't say why. The picture itself comes through the media
  * links, which apply the rules of the file (players only get variants).
@@ -23,7 +24,7 @@ export class ListAssetCoversUseCase {
     const access = await this.assetsService.access(context, input.campaignId);
     const assets = await this.assetsService.findMany(input.command.assetIds);
     const readable = await access.readableIds("READ", [...assets.values()]);
-    const rows = await this.mediaService.repository.listCoversOfAssets(this.mediaService.db, [...readable]);
+    const rows = await this.mediaService.repository.listCoversOfAssets(this.mediaService.db, [...readable], input.command.role);
 
     const covers = new Map<string, { assetId: string; mediaId: string; altText: string | null }>();
     for (const { assignment, file } of rows) {

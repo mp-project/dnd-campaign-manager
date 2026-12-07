@@ -310,6 +310,25 @@ export class AssetLinksService {
     });
   }
 
+  /**
+   * The links of one relation at the asset, in both directions, with the asset at the other end
+   * (any status). The caller decides who may see which: for modules that show a relation of their
+   * own content, like the relationships of persons.
+   */
+  async linksOfRelation(
+    input: { campaignId: string; assetId: string; relationType: string },
+    db: AppDatabase = this.db,
+  ): Promise<{ link: AssetLinkRow; other: AssetRow }[]> {
+    const links = await this.repository.listForAsset(db, input);
+    const others = await this.assets.findMany(links.map((link) => otherEndOf(link, input.assetId)), db);
+
+    return links.flatMap((link) => {
+      const other = others.get(otherEndOf(link, input.assetId));
+
+      return other ? [{ link, other }] : [];
+    });
+  }
+
   async getUsages(access: ContentAccess, assetId: string): Promise<ResponseAssetUsagesDto> {
     const { viewer } = access;
     const [links, provided] = await Promise.all([

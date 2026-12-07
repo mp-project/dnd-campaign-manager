@@ -66,7 +66,7 @@ const OUTSIDER = actor(ID.outsider);
 const FOREIGN_GM = actor(ID.foreignGm);
 const ADMIN = actor(ID.admin, "ADMIN");
 
-/** Stands in for modules with story content (quests, events); NPCs stay unshareable. */
+/** Stands in for modules with story content (quests, events); monsters stay unshareable for now. */
 const shareableModule: AppModule = {
   name: "test-shareable-types",
   dependencies: ["assets"],
@@ -256,7 +256,7 @@ describe("content shares", () => {
       { ...own, id: ID.draftNote, assetType: "QUEST", title: "Draft", slug: "draft", status: "DRAFT" },
       { ...own, id: ID.location, assetType: "EVENT", title: "Inn", slug: "inn" },
       { ...own, id: ID.lockedLocation, assetType: "EVENT", title: "Locked", slug: "locked" },
-      { ...own, id: ID.npc, assetType: "NPC", title: "Spy", slug: "spy" },
+      { ...own, id: ID.npc, assetType: "MONSTER", title: "Spy", slug: "spy" },
       {
         scope: "SYSTEM",
         origin: "DEFAULT",
@@ -429,7 +429,7 @@ describe("content shares", () => {
       const refused = await share({ assetId: ID.npc, audience: "ALL_PLAYERS" });
 
       expect(refused.statusCode).toBe(409);
-      expect(refused.json().error.details).toEqual({ assetType: "NPC" });
+      expect(refused.json().error.details).toEqual({ assetType: "MONSTER" });
     });
 
     it("lets the module refuse a single asset", async () => {

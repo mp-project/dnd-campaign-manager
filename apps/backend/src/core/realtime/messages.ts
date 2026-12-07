@@ -19,6 +19,8 @@ export type RealtimeResource =
   /** The places of a campaign (without ids: what a player reads depends on shares). */
   | "locations"
   | "notes"
+  /** The persons of a campaign (without ids: what a player reads depends on shares). */
+  | "npcs"
   | "species"
   | "spells"
   | "notifications";

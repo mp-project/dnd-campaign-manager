@@ -1,9 +1,9 @@
 import type { AppDatabase } from "#core/db/pool";
-import { assetLinks, assetMedia, assets, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { assetLinks, assetMedia, assets, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 
 /**
  * A campaign with one row of every tracked kind (and a foreign campaign beside it): members of
- * every role, rule content of each module, a note, a place, file, tag and link. Used where a test must
+ * every role, rule content of each module, a note, a place, a person, file, tag and link. Used where a test must
  * cover every module at once (history rights, deleting a campaign for good).
  */
 export const FULL_CAMPAIGN_IDS = {
@@ -54,6 +54,8 @@ export const FULL_CAMPAIGN_IDS = {
   location: "f0000000-0000-4000-8000-00000000001b",
   locationPosition: "f0000000-0000-4000-8000-00000000001c",
   locationMarker: "f0000000-0000-4000-8000-00000000001d",
+  npcAsset: "d0000000-0000-4000-8000-000000000018",
+  npc: "f0000000-0000-4000-8000-00000000001e",
 } as const;
 
 export async function seedFullCampaign(db: AppDatabase): Promise<void> {
@@ -189,6 +191,23 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
     label: "Start",
     x: 0.5,
     y: 0.5,
+  });
+  await db.insert(assets).values({
+    id: ID.npcAsset,
+    title: "Harbour master",
+    slug: "harbour-master",
+    scope: "CAMPAIGN",
+    origin: "CUSTOM",
+    campaignId: ID.campaign,
+    assetType: "NPC",
+    status: "ACTIVE",
+  });
+  await db.insert(npcs).values({
+    id: ID.npc,
+    campaignId: ID.campaign,
+    assetId: ID.npcAsset,
+    locationAssetId: ID.locationAsset,
+    description: "Start",
   });
   await db.insert(assets).values({
     id: ID.featureAsset,

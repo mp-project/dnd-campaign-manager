@@ -2066,6 +2066,70 @@ export interface paths {
         patch: operations["updateLocationMarker"];
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/npcs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listNpcs"];
+        put?: never;
+        post: operations["createNpc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/npcs/{npcId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getNpc"];
+        put?: never;
+        post?: never;
+        delete: operations["deleteNpc"];
+        options?: never;
+        head?: never;
+        patch: operations["updateNpc"];
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/npcs/{npcId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restoreNpc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/npcs/{npcId}/usages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getNpcUsages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaignId}/features": {
         parameters: {
             query?: never;
@@ -19939,6 +20003,1334 @@ export interface operations {
             };
             /** @description Default Response */
             412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    listNpcs: {
+        parameters: {
+            query?: {
+                archived?: boolean | ("true" | "false");
+                assetId?: string;
+                locationAssetId?: string;
+            };
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: ({
+                            /** @enum {string} */
+                            view: "FULL";
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            assetVersion: number;
+                            name: string;
+                            summary: string | null;
+                            /** @enum {string} */
+                            status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                            /** @enum {string} */
+                            role: "ALLY" | "AUTHORITY" | "SCHOLAR" | "MERCHANT" | "MENTOR" | "CRIMINAL" | "NEUTRAL";
+                            roleLabel: string | null;
+                            /** @enum {string} */
+                            attitude: "HOSTILE" | "SUSPICIOUS" | "NEUTRAL" | "FRIENDLY" | "ALLIED";
+                            /** @enum {string} */
+                            lifeStatus: "ALIVE" | "DEAD" | "MISSING" | "UNKNOWN";
+                            speciesText: string | null;
+                            species: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            } | null;
+                            location: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            } | null;
+                            epithet: string | null;
+                        } | {
+                            /** @enum {string} */
+                            view: "PLAYER";
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                            summary: string | null;
+                            /** @enum {string} */
+                            role: "ALLY" | "AUTHORITY" | "SCHOLAR" | "MERCHANT" | "MENTOR" | "CRIMINAL" | "NEUTRAL";
+                            roleLabel: string | null;
+                            speciesText: string | null;
+                            species: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            } | null;
+                            location: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            } | null;
+                            epithet: string | null;
+                        })[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    createNpc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    summary?: string | null;
+                    /**
+                     * @default ACTIVE
+                     * @enum {string}
+                     */
+                    status?: "DRAFT" | "ACTIVE";
+                    /**
+                     * @default NEUTRAL
+                     * @enum {string}
+                     */
+                    role?: "ALLY" | "AUTHORITY" | "SCHOLAR" | "MERCHANT" | "MENTOR" | "CRIMINAL" | "NEUTRAL";
+                    roleLabel?: string | null;
+                    /**
+                     * @default NEUTRAL
+                     * @enum {string}
+                     */
+                    attitude?: "HOSTILE" | "SUSPICIOUS" | "NEUTRAL" | "FRIENDLY" | "ALLIED";
+                    /**
+                     * @default ALIVE
+                     * @enum {string}
+                     */
+                    lifeStatus?: "ALIVE" | "DEAD" | "MISSING" | "UNKNOWN";
+                    /** Format: uuid */
+                    speciesAssetId?: string | null;
+                    speciesText?: string | null;
+                    /** Format: uuid */
+                    locationAssetId?: string | null;
+                    epithet?: string | null;
+                    appearance?: string | null;
+                    voice?: string | null;
+                    /** @default  */
+                    description?: string;
+                    gmNotes?: string | null;
+                    secret?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** @enum {string} */
+                        role: "ALLY" | "AUTHORITY" | "SCHOLAR" | "MERCHANT" | "MENTOR" | "CRIMINAL" | "NEUTRAL";
+                        roleLabel: string | null;
+                        /** @enum {string} */
+                        attitude: "HOSTILE" | "SUSPICIOUS" | "NEUTRAL" | "FRIENDLY" | "ALLIED";
+                        /** @enum {string} */
+                        lifeStatus: "ALIVE" | "DEAD" | "MISSING" | "UNKNOWN";
+                        /** Format: uuid */
+                        speciesAssetId: string | null;
+                        speciesText: string | null;
+                        /** Format: uuid */
+                        locationAssetId: string | null;
+                        epithet: string | null;
+                        appearance: string | null;
+                        voice: string | null;
+                        description: string;
+                        gmNotes: string | null;
+                        secret: string | null;
+                        /** Format: date-time */
+                        secretRevealedAt: string | null;
+                        species: {
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                        } | null;
+                        location: {
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                        } | null;
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        descriptionHtml: string;
+                        secretHtml: string | null;
+                        relationships: {
+                            /** Format: uuid */
+                            linkId: string;
+                            /** @enum {string} */
+                            direction: "OUT" | "IN";
+                            /** @enum {string} */
+                            kind: "ALLY" | "CONFIDANT" | "FRIEND" | "FAMILY" | "RIVAL" | "ENEMY" | "BUSINESS_PARTNER" | "SUBORDINATE" | "DISTRUSTS";
+                            person: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            };
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getNpc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                npcId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** @enum {string} */
+                        role: "ALLY" | "AUTHORITY" | "SCHOLAR" | "MERCHANT" | "MENTOR" | "CRIMINAL" | "NEUTRAL";
+                        roleLabel: string | null;
+                        /** @enum {string} */
+                        attitude: "HOSTILE" | "SUSPICIOUS" | "NEUTRAL" | "FRIENDLY" | "ALLIED";
+                        /** @enum {string} */
+                        lifeStatus: "ALIVE" | "DEAD" | "MISSING" | "UNKNOWN";
+                        /** Format: uuid */
+                        speciesAssetId: string | null;
+                        speciesText: string | null;
+                        /** Format: uuid */
+                        locationAssetId: string | null;
+                        epithet: string | null;
+                        appearance: string | null;
+                        voice: string | null;
+                        description: string;
+                        gmNotes: string | null;
+                        secret: string | null;
+                        /** Format: date-time */
+                        secretRevealedAt: string | null;
+                        species: {
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                        } | null;
+                        location: {
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                        } | null;
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        descriptionHtml: string;
+                        secretHtml: string | null;
+                        relationships: {
+                            /** Format: uuid */
+                            linkId: string;
+                            /** @enum {string} */
+                            direction: "OUT" | "IN";
+                            /** @enum {string} */
+                            kind: "ALLY" | "CONFIDANT" | "FRIEND" | "FAMILY" | "RIVAL" | "ENEMY" | "BUSINESS_PARTNER" | "SUBORDINATE" | "DISTRUSTS";
+                            person: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            };
+                        }[];
+                    } | {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        assetId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        role: "ALLY" | "AUTHORITY" | "SCHOLAR" | "MERCHANT" | "MENTOR" | "CRIMINAL" | "NEUTRAL";
+                        roleLabel: string | null;
+                        speciesText: string | null;
+                        epithet: string | null;
+                        appearance: string | null;
+                        species: {
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                        } | null;
+                        location: {
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                        } | null;
+                        /** @enum {string} */
+                        view: "PLAYER";
+                        /** Format: date-time */
+                        updatedAt: string;
+                        descriptionHtml: string;
+                        secretHtml: string | null;
+                        relationships: {
+                            /** Format: uuid */
+                            linkId: string;
+                            /** @enum {string} */
+                            direction: "OUT" | "IN";
+                            /** @enum {string} */
+                            kind: "ALLY" | "CONFIDANT" | "FRIEND" | "FAMILY" | "RIVAL" | "ENEMY" | "BUSINESS_PARTNER" | "SUBORDINATE" | "DISTRUSTS";
+                            person: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            };
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    deleteNpc: {
+        parameters: {
+            query: {
+                expectedAssetVersion: number;
+            };
+            header?: never;
+            path: {
+                campaignId: string;
+                npcId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** @enum {string} */
+                        role: "ALLY" | "AUTHORITY" | "SCHOLAR" | "MERCHANT" | "MENTOR" | "CRIMINAL" | "NEUTRAL";
+                        roleLabel: string | null;
+                        /** @enum {string} */
+                        attitude: "HOSTILE" | "SUSPICIOUS" | "NEUTRAL" | "FRIENDLY" | "ALLIED";
+                        /** @enum {string} */
+                        lifeStatus: "ALIVE" | "DEAD" | "MISSING" | "UNKNOWN";
+                        /** Format: uuid */
+                        speciesAssetId: string | null;
+                        speciesText: string | null;
+                        /** Format: uuid */
+                        locationAssetId: string | null;
+                        epithet: string | null;
+                        appearance: string | null;
+                        voice: string | null;
+                        description: string;
+                        gmNotes: string | null;
+                        secret: string | null;
+                        /** Format: date-time */
+                        secretRevealedAt: string | null;
+                        species: {
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                        } | null;
+                        location: {
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                        } | null;
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        descriptionHtml: string;
+                        secretHtml: string | null;
+                        relationships: {
+                            /** Format: uuid */
+                            linkId: string;
+                            /** @enum {string} */
+                            direction: "OUT" | "IN";
+                            /** @enum {string} */
+                            kind: "ALLY" | "CONFIDANT" | "FRIEND" | "FAMILY" | "RIVAL" | "ENEMY" | "BUSINESS_PARTNER" | "SUBORDINATE" | "DISTRUSTS";
+                            person: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            };
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    updateNpc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                npcId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    summary?: string | null;
+                    /** @enum {string} */
+                    role?: "ALLY" | "AUTHORITY" | "SCHOLAR" | "MERCHANT" | "MENTOR" | "CRIMINAL" | "NEUTRAL";
+                    roleLabel?: string | null;
+                    /** @enum {string} */
+                    attitude?: "HOSTILE" | "SUSPICIOUS" | "NEUTRAL" | "FRIENDLY" | "ALLIED";
+                    /** @enum {string} */
+                    lifeStatus?: "ALIVE" | "DEAD" | "MISSING" | "UNKNOWN";
+                    /** Format: uuid */
+                    speciesAssetId?: string | null;
+                    speciesText?: string | null;
+                    /** Format: uuid */
+                    locationAssetId?: string | null;
+                    epithet?: string | null;
+                    appearance?: string | null;
+                    voice?: string | null;
+                    description?: string;
+                    gmNotes?: string | null;
+                    secret?: string | null;
+                    /** @enum {string} */
+                    status?: "DRAFT" | "ACTIVE";
+                    secretRevealed?: boolean;
+                    expectedVersion: number;
+                    expectedAssetVersion: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** @enum {string} */
+                        role: "ALLY" | "AUTHORITY" | "SCHOLAR" | "MERCHANT" | "MENTOR" | "CRIMINAL" | "NEUTRAL";
+                        roleLabel: string | null;
+                        /** @enum {string} */
+                        attitude: "HOSTILE" | "SUSPICIOUS" | "NEUTRAL" | "FRIENDLY" | "ALLIED";
+                        /** @enum {string} */
+                        lifeStatus: "ALIVE" | "DEAD" | "MISSING" | "UNKNOWN";
+                        /** Format: uuid */
+                        speciesAssetId: string | null;
+                        speciesText: string | null;
+                        /** Format: uuid */
+                        locationAssetId: string | null;
+                        epithet: string | null;
+                        appearance: string | null;
+                        voice: string | null;
+                        description: string;
+                        gmNotes: string | null;
+                        secret: string | null;
+                        /** Format: date-time */
+                        secretRevealedAt: string | null;
+                        species: {
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                        } | null;
+                        location: {
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                        } | null;
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        descriptionHtml: string;
+                        secretHtml: string | null;
+                        relationships: {
+                            /** Format: uuid */
+                            linkId: string;
+                            /** @enum {string} */
+                            direction: "OUT" | "IN";
+                            /** @enum {string} */
+                            kind: "ALLY" | "CONFIDANT" | "FRIEND" | "FAMILY" | "RIVAL" | "ENEMY" | "BUSINESS_PARTNER" | "SUBORDINATE" | "DISTRUSTS";
+                            person: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            };
+                        }[];
+                        merged: string[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    restoreNpc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                npcId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedAssetVersion: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** @enum {string} */
+                        role: "ALLY" | "AUTHORITY" | "SCHOLAR" | "MERCHANT" | "MENTOR" | "CRIMINAL" | "NEUTRAL";
+                        roleLabel: string | null;
+                        /** @enum {string} */
+                        attitude: "HOSTILE" | "SUSPICIOUS" | "NEUTRAL" | "FRIENDLY" | "ALLIED";
+                        /** @enum {string} */
+                        lifeStatus: "ALIVE" | "DEAD" | "MISSING" | "UNKNOWN";
+                        /** Format: uuid */
+                        speciesAssetId: string | null;
+                        speciesText: string | null;
+                        /** Format: uuid */
+                        locationAssetId: string | null;
+                        epithet: string | null;
+                        appearance: string | null;
+                        voice: string | null;
+                        description: string;
+                        gmNotes: string | null;
+                        secret: string | null;
+                        /** Format: date-time */
+                        secretRevealedAt: string | null;
+                        species: {
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                        } | null;
+                        location: {
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                        } | null;
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        descriptionHtml: string;
+                        secretHtml: string | null;
+                        relationships: {
+                            /** Format: uuid */
+                            linkId: string;
+                            /** @enum {string} */
+                            direction: "OUT" | "IN";
+                            /** @enum {string} */
+                            kind: "ALLY" | "CONFIDANT" | "FRIEND" | "FAMILY" | "RIVAL" | "ENEMY" | "BUSINESS_PARTNER" | "SUBORDINATE" | "DISTRUSTS";
+                            person: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            };
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getNpcUsages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                npcId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        assetId: string;
+                        /** @enum {string} */
+                        view: "FULL" | "PLAYER";
+                        incoming: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "SESSION" | null;
+                            editRoute: string | null;
+                        }[];
+                        outgoing: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "SESSION" | null;
+                            editRoute: string | null;
+                        }[];
+                        outlinePlacements: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "SESSION" | null;
+                            editRoute: string | null;
+                        }[];
+                        shares: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "SESSION" | null;
+                            editRoute: string | null;
+                        }[];
+                        typedUsages: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "SESSION" | null;
+                            editRoute: string | null;
+                        }[];
+                        unavailableProviders: string[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

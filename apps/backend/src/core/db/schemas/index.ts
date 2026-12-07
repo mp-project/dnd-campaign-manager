@@ -93,6 +93,13 @@ export {
   locations,
   locationTypeEnum,
 } from "../../../modules/locations/domain/entities/LocationsTable.js";
+
+export {
+  npcAttitudeEnum,
+  npcLifeStatusEnum,
+  npcRoleEnum,
+  npcs,
+} from "../../../modules/npcs/domain/entities/NpcsTable.js";
 export {
   locationMapViewEnum,
   locationMarkers,

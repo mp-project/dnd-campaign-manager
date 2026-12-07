@@ -20,6 +20,7 @@ function contentActions(subject: string, prefix = subject) {
 }
 
 const note = contentActions("note");
+const npc = contentActions("npc");
 const location = {
   ...contentActions("location"),
   savePositions: defineActionEvent({ type: "locationPosition.saved", action: "location.position.save", subject: "locationPosition" }),
@@ -197,6 +198,7 @@ export const ACTION_EVENTS = {
   item,
   location,
   note,
+  npc,
   ruleset,
   species,
   spell,

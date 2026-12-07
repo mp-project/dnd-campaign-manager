@@ -39,6 +39,8 @@ export function createTrackedAssetLink(deps: TrackedAssetLinkDeps) {
     root: (row) => ({ type: ASSET_ENTITY_TYPE, id: row.sourceAssetId }),
     // Hangs off the asset; changing it doesn't change the asset's content.
     contentOfRoot: false,
+    // The relation, so modules showing links of their own relation hear of them.
+    kind: (row) => row.relationType,
     access: campaignHistoryAccess<AssetLinkRow>({
       campaignId: (row) => row.campaignId,
       resolveRole: deps.resolveRole,

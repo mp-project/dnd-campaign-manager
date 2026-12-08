@@ -7,11 +7,11 @@ import { useAppI18n } from "@/core/i18n";
 import { numberOf } from "@/core/ui/formRows";
 import { useVersionedForm } from "@/core/ui/versionedForm";
 import {
+  type ContentAudience,
   type ContentShare,
-  createContentShare,
-  revokeContentShare,
   type ShareAudience,
-  updateContentShare,
+  shareAudienceOf,
+  syncContentShare,
 } from "@/modules/content-shares/api";
 
 import {
@@ -41,9 +41,6 @@ export const WAYS_MAX = 50;
 /** Longest journey a way names: a year, in minutes. */
 const TRAVEL_MINUTES_MAX = 525_600;
 
-/** Who sees the place: nobody but game master and editors, every player, or the chosen players (its share). */
-export type LocationAudience = "GM" | ShareAudience["audience"];
-
 /** One way to another place, as typed: the travel time as hours and minutes. */
 export type WayRow = {
   key: string;
@@ -65,7 +62,8 @@ export type LocationForm = {
   epithet: string;
   summary: string;
   status: "DRAFT" | "ACTIVE";
-  audience: LocationAudience;
+  /** Who sees the place: nobody but game master and editors, every player, or the chosen players (its share). */
+  audience: ContentAudience;
   /** Membership ids of the chosen players. */
   recipientMemberIds: string[];
   accessibility: LocationAccessibility;
@@ -210,9 +208,7 @@ export function changesOf(form: LocationForm, base: LocationForm): Partial<Value
 
 /** The share the form asks for; null for "game master only". */
 export function audienceOf(form: LocationForm): ShareAudience | null {
-  return form.audience === "GM"
-    ? null
-    : { audience: form.audience, recipientMemberIds: form.audience === "SELECTED_PLAYERS" ? [...form.recipientMemberIds] : [] };
+  return shareAudienceOf(form.audience, form.recipientMemberIds);
 }
 
 export type LocationErrorField =
@@ -376,22 +372,6 @@ export function useLocationEditing(options: {
     return t(errorMessageKey(error));
   }
 
-  /** Creates, changes or ends the share so it matches the form. */
-  async function syncShare(campaignId: string, assetId: string, share: ContentShare | null): Promise<void> {
-    const wanted = audienceOf(form);
-    if (!wanted) {
-      if (share) await revokeContentShare(campaignId, share.id);
-      return;
-    }
-    if (!share) {
-      await createContentShare(campaignId, assetId, wanted);
-      return;
-    }
-    if (share.audience !== wanted.audience || !same([...share.recipientMemberIds].sort(), [...wanted.recipientMemberIds].sort())) {
-      await updateContentShare(campaignId, share, wanted);
-    }
-  }
-
   /** Saves and returns the stored place, or null when nothing was sent or the API refused it. */
   async function save(): Promise<FullLocation | null> {
     const campaignId = options.campaignId.value;
@@ -421,7 +401,7 @@ export function useLocationEditing(options: {
         // The place is stored now: a refused share must not send it again (a new place would be
         // created twice), so it is reported on its own and can be set again in the editor.
         try {
-          await syncShare(campaignId, place.assetId, current ? share : null);
+          await syncContentShare(campaignId, place.assetId, current ? share : null, audienceOf(form));
         } catch (error) {
           shareFailure.value = t(errorMessageKey(error));
         }

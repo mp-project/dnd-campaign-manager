@@ -14,11 +14,13 @@ const reloadPersons: RealtimeHandler["invalidate"] = (message, queryClient) =>
 const list = () => import("./views/NpcsView.vue");
 const detail = () => import("./views/NpcDetailView.vue");
 const byAsset = () => import("./views/NpcByAssetView.vue");
+const editor = () => import("./views/NpcEditorView.vue");
 
 /**
  * Persons of the campaign (non-player characters) as a list or as cards. Game master and editors:
  * `/k/<campaign>/welt/personen`; players: `/k/<campaign>/spiel/personen` (the persons shared with
- * them). A person opens in the dialog at `…/:npc`; `…/inhalt/:asset` opens a search hit.
+ * them). A person opens in the dialog at `…/:npc`; `…/inhalt/:asset` opens a search hit. Persons are
+ * written in the editor drawer (`…/neu`, `…/:npc/bearbeiten`).
  */
 export const npcsModule = defineFrontendModule({
   name: "npcs",
@@ -29,7 +31,11 @@ export const npcsModule = defineFrontendModule({
         name: "campaign-npcs",
         component: list,
         meta: { nav: "campaign-npcs" },
-        children: [{ path: ":npc", name: "campaign-npcs-npc", component: detail }],
+        children: [
+          { path: "neu", name: "campaign-npcs-new", component: editor },
+          { path: ":npc", name: "campaign-npcs-npc", component: detail },
+          { path: ":npc/bearbeiten", name: "campaign-npcs-edit", component: editor },
+        ],
       },
       { path: "welt/personen/inhalt/:asset", name: "campaign-npcs-asset", component: byAsset, meta: { nav: "campaign-npcs" } },
     ],
@@ -66,6 +72,16 @@ export const npcsModule = defineFrontendModule({
     },
   ],
   search: [
+    {
+      id: "campaign-npc-create",
+      kind: "action",
+      label: "npcs.create",
+      keywords: "npcs.search.createKeywords",
+      icon: "nav-personen",
+      route: "campaign-npcs-new",
+      area: "campaign",
+      permission: "npcs.create",
+    },
     {
       id: "campaign-npcs",
       kind: "page",

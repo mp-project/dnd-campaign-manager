@@ -8,12 +8,20 @@ import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCan } from "@/core/permissions/useCan";
 
 import NpcDialog from "../components/NpcDialog.vue";
 
 const route = useRoute();
 const router = useRouter();
-const { campaignId } = useCurrentCampaign();
+const { campaign, campaignId } = useCurrentCampaign();
+const { can } = useCan();
+/** Game master and editors open the editor from here, unless the campaign is read-only. */
+const editTo = computed(() =>
+  route.meta.area === "campaign" && can("npcs.update") && !campaign.value?.readOnly
+    ? { name: "campaign-npcs-edit", params: { campaign: route.params.campaign, npc: route.params.npc }, query: route.query }
+    : undefined,
+);
 const npcId = computed(() => (typeof route.params.npc === "string" ? parseRefSegment(route.params.npc)?.id : undefined));
 
 const open = computed({
@@ -36,5 +44,6 @@ const open = computed({
     v-model="open"
     :campaign-id="campaignId"
     :npc-id="npcId"
+    :edit-to="editTo"
   />
 </template>

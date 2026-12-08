@@ -215,6 +215,11 @@ const viewRoute = (npc: { id: string }) => ({
   params: { ...params.value, npc: toRefSegment(npc.id) },
   query: route.query,
 });
+const editRoute = (npc: { id: string }) => ({
+  name: "campaign-npcs-edit",
+  params: { ...params.value, npc: toRefSegment(npc.id) },
+  query: route.query,
+});
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("npcs.title") },
@@ -283,9 +288,10 @@ function menu(npc: NpcListItem): DropdownItem[] {
       ? [...head, { label: t("npcs.actions.restore"), icon: "ui-refresh", action: () => void restore(npc, npc.assetVersion, id) }]
       : head;
   }
+  const edit: DropdownItem[] = can("npcs.update") ? [{ label: t("npcs.actions.edit"), icon: "aktion-bearbeiten", to: editRoute(npc) }] : [];
   return can("npcs.delete")
-    ? [...head, { divider: true }, { label: t("npcs.actions.archive"), icon: "orig-truhe", danger: true, action: () => (archiving.value = npc) }]
-    : head;
+    ? [...head, ...edit, { divider: true }, { label: t("npcs.actions.archive"), icon: "orig-truhe", danger: true, action: () => (archiving.value = npc) }]
+    : [...head, ...edit];
 }
 </script>
 
@@ -295,6 +301,8 @@ function menu(npc: NpcListItem): DropdownItem[] {
     icon="nav-personen"
     :subtitle="player ? t('npcs.playerSubtitle') : t('npcs.subtitle')"
     :breadcrumb="breadcrumb"
+    :create-label="writable && can('npcs.create') ? t('npcs.create') : undefined"
+    :create-to="{ name: 'campaign-npcs-new', params, query: route.query }"
   />
 
   <CampaignReadOnlyNote
@@ -659,7 +667,19 @@ function menu(npc: NpcListItem): DropdownItem[] {
           v-else
           icon="nav-personen"
           :text="archived ? t('npcs.emptyArchived') : player ? t('npcs.emptyPlayer') : t('npcs.empty')"
-        />
+        >
+          <template
+            v-if="writable && !archived && can('npcs.create')"
+            #action
+          >
+            <BaseButton
+              icon="aktion-hinzufuegen"
+              :to="{ name: 'campaign-npcs-new', params, query: route.query }"
+            >
+              {{ t("npcs.create") }}
+            </BaseButton>
+          </template>
+        </EmptyState>
       </template>
     </DataTable>
   </template>

@@ -39,6 +39,19 @@ export const NPC_LIFE_STATUS_TONE: Record<NpcLifeStatus, BadgeTone> = {
   UNKNOWN: "neutral",
 };
 
+/** Kinds of relationships between persons, as the editor offers them. */
+export const NPC_RELATIONSHIP_KINDS = [
+  "ALLY",
+  "CONFIDANT",
+  "FRIEND",
+  "FAMILY",
+  "BUSINESS_PARTNER",
+  "SUBORDINATE",
+  "RIVAL",
+  "DISTRUSTS",
+  "ENEMY",
+] as const satisfies readonly NpcRelationshipKind[];
+
 /** Up to two letters for a person without a picture: the first of the first and the last word. */
 export function initialsOf(name: string): string {
   const words = name.trim().split(/\s+/u).filter(Boolean);
@@ -100,4 +113,13 @@ export const relationshipKey = (relation: { kind: NpcRelationshipKind; direction
 export function orderRelationships<T extends { direction: "OUT" | "IN"; person: { name: string } }>(relations: readonly T[]): T[] {
   const rank = (relation: T) => (relation.direction === "OUT" ? 0 : 1);
   return [...relations].sort((left, right) => rank(left) - rank(right) || left.person.name.localeCompare(right.person.name));
+}
+
+/** Stands in for the other person's name in a relationship's sentence (`t(relationshipKey(…), { name: NAME_MARK })`). */
+export const NAME_MARK = "\u0000";
+
+/** The text before and after the name, so the name can be a link wherever the language puts it. */
+export function aroundName(sentence: string): { before: string; after: string } {
+  const [before = "", after = ""] = sentence.split(NAME_MARK);
+  return { before, after };
 }

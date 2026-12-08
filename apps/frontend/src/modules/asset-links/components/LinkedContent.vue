@@ -30,7 +30,8 @@ const queryClient = useQueryClient();
 const kinds = useSearchContentKinds();
 
 const usages = useQuery(computed(() => usagesQuery(props.campaignId, props.assetId)));
-const links = computed(() => (usages.data.value?.outgoing ?? []).filter((item) => item.assetId));
+// Only plain links: relations with a meaning of their own (relationships of persons) have their own section.
+const links = computed(() => (usages.data.value?.outgoing ?? []).filter((item) => item.assetId && item.type === "RELATED_TO"));
 
 const view = computed(() => (route.meta.area === "player" ? "player" : "campaign"));
 const kindOf = (assetType: string | null, facet: string | null = null) =>

@@ -25,7 +25,7 @@ export async function listAllContentShares(campaignId: string): Promise<ContentS
 export type ShareAudience = { audience: ContentShare["audience"]; recipientMemberIds: string[] };
 
 /** Reveals one piece of content (one share per asset; a second is a 409). */
-export function createContentShare(campaignId: string, assetId: string, audience: ShareAudience) {
+function createContentShare(campaignId: string, assetId: string, audience: ShareAudience) {
   return unwrap(
     api.POST("/api/v1/campaigns/{campaignId}/shares", {
       params: { path: { campaignId } },
@@ -39,7 +39,7 @@ export function createContentShare(campaignId: string, assetId: string, audience
 }
 
 /** Changes who a share reaches; `expectedVersion` is the share's. */
-export function updateContentShare(campaignId: string, share: Pick<ContentShare, "id" | "version">, audience: ShareAudience) {
+function updateContentShare(campaignId: string, share: Pick<ContentShare, "id" | "version">, audience: ShareAudience) {
   return unwrap(
     api.PATCH("/api/v1/campaigns/{campaignId}/shares/{shareId}", {
       params: { path: { campaignId, shareId: share.id } },
@@ -53,6 +53,40 @@ export function updateContentShare(campaignId: string, share: Pick<ContentShare,
 }
 
 /** Ends a share; the content is the game master's again. */
-export function revokeContentShare(campaignId: string, shareId: string) {
+function revokeContentShare(campaignId: string, shareId: string) {
   return unwrap(api.DELETE("/api/v1/campaigns/{campaignId}/shares/{shareId}", { params: { path: { campaignId, shareId } } }));
+}
+
+/** Who sees a piece of story content, as its editor chooses: game master and editors only, or a share's audience. */
+export type ContentAudience = "GM" | ShareAudience["audience"];
+
+/** The share an editor's choice asks for; null for "game master only". */
+export function shareAudienceOf(audience: ContentAudience, recipientMemberIds: readonly string[]): ShareAudience | null {
+  return audience === "GM"
+    ? null
+    : { audience, recipientMemberIds: audience === "SELECTED_PLAYERS" ? [...recipientMemberIds] : [] };
+}
+
+/** Whether a share already reaches exactly the wanted audience. */
+function reaches(share: ContentShare, wanted: ShareAudience): boolean {
+  const ids = (list: readonly string[]) => JSON.stringify([...list].sort());
+  return share.audience === wanted.audience && ids(share.recipientMemberIds) === ids(wanted.recipientMemberIds);
+}
+
+/** Creates, changes or ends the content's share so it reaches `wanted` (null: nobody but the game master). */
+export async function syncContentShare(
+  campaignId: string,
+  assetId: string,
+  share: ContentShare | null,
+  wanted: ShareAudience | null,
+): Promise<void> {
+  if (!wanted) {
+    if (share) await revokeContentShare(campaignId, share.id);
+    return;
+  }
+  if (!share) {
+    await createContentShare(campaignId, assetId, wanted);
+    return;
+  }
+  if (!reaches(share, wanted)) await updateContentShare(campaignId, share, wanted);
 }

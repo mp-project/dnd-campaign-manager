@@ -7,7 +7,6 @@
  */
 import { computed } from "vue";
 
-import CheckBox from "@/components/base/CheckBox.vue";
 import FormField from "@/components/base/FormField.vue";
 import RadioCard from "@/components/base/RadioCard.vue";
 import SegmentedControl from "@/components/base/SegmentedControl.vue";
@@ -16,12 +15,11 @@ import TextArea from "@/components/base/TextArea.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
-import InfoNote from "@/components/page/InfoNote.vue";
 import { useAppI18n } from "@/core/i18n";
-import { VISIBILITY } from "@/core/ui/visibility";
+import ShareAudienceField from "@/modules/content-shares/components/ShareAudienceField.vue";
 
 import type { LocationListItem } from "../api";
-import type { LocationAudience, LocationErrors, LocationForm } from "../locationEditing";
+import type { LocationErrors, LocationForm } from "../locationEditing";
 import { fitsIn, LOCATION_ACCESSIBILITIES, LOCATION_ACCESSIBILITY_LOOK, LOCATION_CONDITIONS, LOCATION_TYPE_LEVELS, LOCATION_TYPES, toTree } from "../model";
 
 const form = defineModel<LocationForm>("form", { required: true });
@@ -40,7 +38,7 @@ const props = defineProps<{
 
 const { t } = useAppI18n();
 
-// i18n-dynamic: locations.types.*, locations.accessibility.*, locations.conditions.*, locations.editor.audience.*, locations.editor.accessHint.*
+// i18n-dynamic: locations.types.*, locations.accessibility.*, locations.conditions.*, locations.editor.accessHint.*
 const typeOptions = computed(() =>
   LOCATION_TYPES.map((value) => ({ value, label: t("locations.editor.typeOption", { type: t(`locations.types.${value}`), level: LOCATION_TYPE_LEVELS[value] }) })),
 );
@@ -61,16 +59,6 @@ const statusOptions = computed(() => [
   { value: "DRAFT" as const, label: t("common.status.DRAFT") },
 ]);
 const conditionOptions = computed(() => LOCATION_CONDITIONS.map((value) => ({ value, label: t(`locations.conditions.${value}`) })));
-const AUDIENCES: { value: LocationAudience; visibility: "gm" | "all" | "selected" }[] = [
-  { value: "GM", visibility: "gm" },
-  { value: "ALL_PLAYERS", visibility: "all" },
-  { value: "SELECTED_PLAYERS", visibility: "selected" },
-];
-
-function toggleRecipient(id: string, chosen: boolean): void {
-  const ids = form.value.recipientMemberIds.filter((other) => other !== id);
-  form.value.recipientMemberIds = chosen ? [...ids, id] : ids;
-}
 </script>
 
 <template>
@@ -165,51 +153,16 @@ function toggleRecipient(id: string, chosen: boolean): void {
       </FormField>
     </template>
 
-    <template v-else-if="part === 'visibility'">
-      <fieldset class="flex flex-col gap-2">
-        <legend class="label mb-1">
-          {{ t("locations.editor.audienceLabel") }}
-        </legend>
-        <RadioCard
-          v-for="audience in AUDIENCES"
-          :key="audience.value"
-          v-model="form.audience"
-          name="location-audience"
-          :value="audience.value"
-          :icon="VISIBILITY[audience.visibility].icon"
-          :label="t(`locations.editor.audience.${audience.value}.label`)"
-          :description="t(`locations.editor.audience.${audience.value}.hint`)"
-        />
-      </fieldset>
-      <FormField
-        v-if="form.audience === 'SELECTED_PLAYERS'"
-        :label="t('locations.editor.recipients')"
-        name="recipientMemberIds"
-        :error="errors.recipientMemberIds"
-      >
-        <p
-          v-if="players.length === 0"
-          class="meta"
-        >
-          {{ t("locations.editor.noPlayers") }}
-        </p>
-        <div
-          v-else
-          class="flex flex-col"
-        >
-          <CheckBox
-            v-for="player in players"
-            :key="player.id"
-            :model-value="form.recipientMemberIds.includes(player.id)"
-            :label="player.name"
-            @update:model-value="toggleRecipient(player.id, $event)"
-          />
-        </div>
-      </FormField>
-      <InfoNote icon="ui-eye">
-        {{ t("locations.editor.audienceNote") }}
-      </InfoNote>
-    </template>
+    <ShareAudienceField
+      v-else-if="part === 'visibility'"
+      v-model:audience="form.audience"
+      v-model:recipients="form.recipientMemberIds"
+      name="location-audience"
+      :legend="t('locations.editor.audienceLabel')"
+      :note="t('locations.editor.audienceNote')"
+      :players="players"
+      :error="errors.recipientMemberIds"
+    />
 
     <template v-else-if="part === 'access'">
       <fieldset class="flex flex-col gap-2">

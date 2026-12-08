@@ -151,22 +151,6 @@
     "status": "Status",
     "statusHint": "Entwürfe sehen auch freigegebene Spieler nicht.",
     "audienceLabel": "Wer den Ort sieht",
-    "audience": {
-      "GM": {
-        "label": "Nur Spielleitung",
-        "hint": "Spielleitung und Mitleitende sehen ihn, die Spieler nicht."
-      },
-      "ALL_PLAYERS": {
-        "label": "Alle Spieler",
-        "hint": "Jeder Spieler der Kampagne sieht den Ort."
-      },
-      "SELECTED_PLAYERS": {
-        "label": "Ausgewählte Spieler",
-        "hint": "Nur die gewählten Spieler sehen den Ort."
-      }
-    },
-    "recipients": "Spieler",
-    "noPlayers": "Die Kampagne hat noch keine Spieler.",
     "audienceNote": "Spieler sehen Beschreibung und Wege, aber keine Notizen der Spielleitung und das Geheimnis erst, wenn du es aufdeckst. Über ihm liegende Orte und Wege zeigen sie nur, wenn sie diese Orte auch kennen.",
     "accessibility": "Zugänglichkeit",
     "accessHint": {

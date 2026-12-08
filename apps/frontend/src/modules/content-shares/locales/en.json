@@ -1,0 +1,18 @@
+{
+  "audience": {
+    "GM": {
+      "label": "Game master only",
+      "hint": "Game master and editors see it, the players don't."
+    },
+    "ALL_PLAYERS": {
+      "label": "All players",
+      "hint": "Every player of the campaign sees it."
+    },
+    "SELECTED_PLAYERS": {
+      "label": "Selected players",
+      "hint": "Only the chosen players see it."
+    }
+  },
+  "recipients": "Players",
+  "noPlayers": "The campaign has no players yet."
+}

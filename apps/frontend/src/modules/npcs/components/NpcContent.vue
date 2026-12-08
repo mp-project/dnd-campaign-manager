@@ -24,7 +24,7 @@ import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n, useGlossary } from "@/core/i18n";
 import { assetCoversQuery } from "@/modules/media/queries";
 
-import { NPC_ATTITUDE_LOOK, NPC_LIFE_STATUS_TONE, NPC_ROLE_LOOK, orderRelationships, relationshipKey, speciesNameOf } from "../model";
+import { aroundName, NAME_MARK, NPC_ATTITUDE_LOOK, NPC_LIFE_STATUS_TONE, NPC_ROLE_LOOK, orderRelationships, relationshipKey, speciesNameOf } from "../model";
 import { npcQuery } from "../queries";
 import NpcPortrait from "./NpcPortrait.vue";
 
@@ -70,8 +70,6 @@ const facts = computed(() => {
   ];
 });
 
-/** Stands in for the other person's name, so the sentence can be split around its link. */
-const NAME_MARK = "\u0000";
 
 /**
  * Relationships as sentences from this person's side ("Steht unter Rovan"), the person's own first,
@@ -80,8 +78,7 @@ const NAME_MARK = "\u0000";
  */
 const relationships = computed(() =>
   orderRelationships(npc.value?.relationships ?? []).map((relation) => {
-    const [before = "", after = ""] = t(relationshipKey(relation), { name: NAME_MARK }).split(NAME_MARK);
-    return { ...relation, before, after };
+    return { ...relation, ...aroundName(t(relationshipKey(relation), { name: NAME_MARK })) };
   }),
 );
 </script>

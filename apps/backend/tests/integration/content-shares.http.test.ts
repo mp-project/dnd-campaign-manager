@@ -256,7 +256,7 @@ describe("content shares", () => {
       { ...own, id: ID.draftNote, assetType: "QUEST", title: "Draft", slug: "draft", status: "DRAFT" },
       { ...own, id: ID.location, assetType: "EVENT", title: "Inn", slug: "inn" },
       { ...own, id: ID.lockedLocation, assetType: "EVENT", title: "Locked", slug: "locked" },
-      { ...own, id: ID.npc, assetType: "MONSTER", title: "Spy", slug: "spy" },
+      { ...own, id: ID.npc, assetType: "ENCOUNTER", title: "Spy", slug: "spy" },
       {
         scope: "SYSTEM",
         origin: "DEFAULT",
@@ -429,7 +429,7 @@ describe("content shares", () => {
       const refused = await share({ assetId: ID.npc, audience: "ALL_PLAYERS" });
 
       expect(refused.statusCode).toBe(409);
-      expect(refused.json().error.details).toEqual({ assetType: "MONSTER" });
+      expect(refused.json().error.details).toEqual({ assetType: "ENCOUNTER" });
     });
 
     it("lets the module refuse a single asset", async () => {

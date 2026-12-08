@@ -22,6 +22,10 @@ function contentActions(subject: string, prefix = subject) {
 const note = contentActions("note");
 const npc = contentActions("npc");
 const faction = contentActions("faction");
+const monster = {
+  ...contentActions("monster"),
+  duplicate: defineActionEvent({ type: "monster.duplicated", action: "monster.duplicate", subject: "monster" }),
+};
 const location = {
   ...contentActions("location"),
   savePositions: defineActionEvent({ type: "locationPosition.saved", action: "location.position.save", subject: "locationPosition" }),
@@ -194,6 +198,7 @@ export const ACTION_EVENTS = {
   campaignSettings,
   class: characterClass,
   faction,
+  monster,
   feat,
   feature,
   history,

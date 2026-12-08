@@ -35,6 +35,8 @@ export type RealtimeResource =
   /** The places of a campaign (without ids: what a player reads depends on shares). */
   /** The factions of a campaign (without ids: what a player reads depends on shares). */
   | "factions"
+  /** The monsters of a campaign (without ids: what a player reads depends on shares). */
+  | "monsters"
   | "locations"
   /** The notes of a campaign (without ids: who may read a note differs per member). */
   | "notes"

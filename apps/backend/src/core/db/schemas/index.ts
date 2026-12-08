@@ -107,6 +107,13 @@ export {
   factionTypeEnum,
 } from "../../../modules/factions/domain/entities/FactionsTable.js";
 export {
+  actorAlignmentEnum,
+  actorCreatureTypeEnum,
+  actors,
+  actorSizeEnum,
+} from "../../../modules/actors/domain/entities/ActorsTable.js";
+export { monsterKnowledgeEnum, monsters } from "../../../modules/monsters/domain/entities/MonstersTable.js";
+export {
   locationMapViewEnum,
   locationMarkers,
   locationMarkerVisibilityEnum,

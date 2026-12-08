@@ -1,0 +1,111 @@
+{
+  "nav": {
+    "factions": "Fraktionen"
+  },
+  "title": "Fraktionen",
+  "subtitle": "Gilden, Orden, Banden und politische Mächte",
+  "playerSubtitle": "Die Fraktionen, die deine Spielleitung mit dir geteilt hat.",
+  "search": {
+    "placeholder": "Fraktionen durchsuchen …",
+    "page": "Fraktionen",
+    "pageKeywords": "Fraktion Gilde Orden Bund Untergrund Reich Wache Macht Bündnis Mitglieder"
+  },
+  "filter": {
+    "type": "Art",
+    "seat": "Sitz",
+    "state": "Lage",
+    "visibility": "Sichtbarkeit",
+    "status": "Status",
+    "archived": "Archiviert"
+  },
+  "sort": {
+    "name": "Name (A–Z)",
+    "members": "Mitglieder",
+    "updated": "Zuletzt geändert"
+  },
+  "columns": {
+    "name": "Name",
+    "type": "Art",
+    "seat": "Sitz",
+    "leaders": "Anführung",
+    "visibility": "Sichtbar für"
+  },
+  "count": "Eine Fraktion | {count} Fraktionen",
+  "shown": "{count} von {total} Fraktionen",
+  "memberCount": "Keine bekannten Mitglieder | Ein bekanntes Mitglied | {count} bekannte Mitglieder",
+  "empty": "Noch keine Fraktionen in dieser Kampagne.",
+  "emptyPlayer": "Noch keine Fraktionen sichtbar. Deine Spielleitung teilt sie, wenn ihr von ihnen erfahrt.",
+  "emptyArchived": "Keine archivierten Fraktionen.",
+  "emptyFilter": "Keine Fraktion passt zu Suche und Filtern.",
+  "caption": "Fraktionen der Kampagne",
+  "relationshipBadge": "{kind}: {name}",
+  "moreRelations": "+{count} weitere",
+  "types": {
+    "GUARD": "Wache",
+    "ORDER": "Orden",
+    "GUILD": "Gilde",
+    "UNDERGROUND": "Untergrund",
+    "REALM": "Reich",
+    "LEAGUE": "Bund"
+  },
+  "states": {
+    "ACTIVE": "Aktiv",
+    "WEAKENED": "Geschwächt",
+    "DISSOLVED": "Aufgelöst"
+  },
+  "memberRoles": {
+    "MEMBER": "Mitglied",
+    "LEADER": "Anführung"
+  },
+  "relationshipKinds": {
+    "ALLIED": "Verbündet",
+    "TRADE_PARTNER": "Handelspartner",
+    "NEUTRAL": "Neutral",
+    "RIVAL": "Rivalisierend",
+    "HOSTILE": "Verfeindet"
+  },
+  "relationshipLines": {
+    "ALLIED": "Verbündet mit {name}",
+    "TRADE_PARTNER": "Handelspartner von {name}",
+    "NEUTRAL": "Neutral gegenüber {name}",
+    "RIVAL": "Rivalisiert mit {name}",
+    "HOSTILE": "Verfeindet mit {name}"
+  },
+  "actions": {
+    "menu": "Aktionen für {name}",
+    "view": "Ansehen",
+    "edit": "Bearbeiten",
+    "archive": "Archivieren",
+    "restore": "Wiederherstellen"
+  },
+  "archive": {
+    "title": "Fraktion archivieren?",
+    "text": "„{name}“ verschwindet aus der Liste. Ist die Fraktion mit Spielern geteilt, endet die Freigabe: Auch nach dem Wiederherstellen sieht sie nur die Spielleitung, bis du sie wieder freigibst.",
+    "confirm": "Archivieren"
+  },
+  "toast": {
+    "archived": "„{name}“ archiviert",
+    "restored": "„{name}“ wiederhergestellt",
+    "archivedShareEnded": "„{name}“ archiviert, die Freigabe an Spieler ist beendet"
+  },
+  "dialog": {
+    "title": "Fraktion",
+    "epithet": "Bei den Spielern: {epithet}",
+    "seat": "Sitz",
+    "leaders": "Anführung",
+    "approxMembers": "Mitglieder",
+    "approxMembersValue": "etwa {count}",
+    "motto": "Leitspruch",
+    "mottoQuoted": "„{motto}“",
+    "emblem": "Wappen und Erkennungszeichen",
+    "goals": "Ziele",
+    "description": "Beschreibung",
+    "noDescription": "Noch keine Beschreibung.",
+    "secret": "Geheimnis",
+    "revealed": "Aufgedeckt",
+    "notRevealed": "Noch verborgen",
+    "members": "Bekannte Mitglieder",
+    "relationships": "Beziehungen zu anderen Fraktionen",
+    "gmNotes": "Notizen der Spielleitung"
+  }
+}

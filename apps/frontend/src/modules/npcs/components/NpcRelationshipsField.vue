@@ -18,6 +18,7 @@ import { errorMessageKey } from "@/core/api/errors";
 import { campaignKey } from "@/core/api/queryClient";
 import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n } from "@/core/i18n";
+import { aroundName, NAME_MARK } from "@/core/i18n/nameInSentence";
 import { useToast } from "@/core/ui/toast";
 import ContentReferenceInput from "@/modules/search/components/ContentReferenceInput.vue";
 
@@ -29,7 +30,7 @@ import {
   removeRelationship,
   updateRelationship,
 } from "../api";
-import { aroundName, NAME_MARK, NPC_RELATIONSHIP_KINDS, orderRelationships, relationshipKey } from "../model";
+import { NPC_RELATIONSHIP_KINDS, orderRelationships, relationshipKey } from "../model";
 import { ownRelationshipsQuery } from "../queries";
 
 const props = defineProps<{ campaignId: string; npc: FullNpc }>();

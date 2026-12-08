@@ -22,9 +22,10 @@ import { useCampaignEdition } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n, useGlossary } from "@/core/i18n";
+import { aroundName, NAME_MARK } from "@/core/i18n/nameInSentence";
 import { assetCoversQuery } from "@/modules/media/queries";
 
-import { aroundName, NAME_MARK, NPC_ATTITUDE_LOOK, NPC_LIFE_STATUS_TONE, NPC_ROLE_LOOK, orderRelationships, relationshipKey, speciesNameOf } from "../model";
+import { NPC_ATTITUDE_LOOK, NPC_LIFE_STATUS_TONE, NPC_ROLE_LOOK, orderRelationships, relationshipKey, speciesNameOf } from "../model";
 import { npcQuery } from "../queries";
 import NpcPortrait from "./NpcPortrait.vue";
 

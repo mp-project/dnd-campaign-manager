@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ContentShare } from "@/modules/content-shares/api";
 import type { FullNpc } from "@/modules/npcs/api";
-import { aroundName, NAME_MARK } from "@/modules/npcs/model";
+import { aroundName, NAME_MARK } from "@/core/i18n/nameInSentence";
 import { blankNpcForm, changesOf, checkNpc, createBodyOf, npcFormOf } from "@/modules/npcs/npcEditing";
 
 const ELF = "3f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f";

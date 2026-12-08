@@ -86,14 +86,15 @@
   },
   "archive": {
     "title": "Ort archivieren?",
-    "text": "„{name}“ verschwindet aus der Liste und für die Spieler. Du kannst den Ort unter „Archiviert“ wiederherstellen. Orte, die darin liegen, musst du vorher archivieren oder verschieben.",
+    "text": "„{name}“ verschwindet aus der Liste. Orte, die darin liegen, musst du vorher archivieren oder verschieben. Ist der Ort mit Spielern geteilt, endet die Freigabe: Auch nach dem Wiederherstellen sieht ihn nur die Spielleitung, bis du ihn wieder freigibst.",
     "confirm": "Archivieren"
   },
   "toast": {
     "archived": "„{name}“ archiviert",
     "restored": "„{name}“ wiederhergestellt",
     "saved": "„{name}“ gespeichert",
-    "shareFailed": "Wer den Ort sieht, wurde nicht gespeichert: {reason}"
+    "shareFailed": "Wer den Ort sieht, wurde nicht gespeichert: {reason}",
+    "archivedShareEnded": "„{name}“ archiviert, die Freigabe an Spieler ist beendet"
   },
   "dialog": {
     "title": "Ort",

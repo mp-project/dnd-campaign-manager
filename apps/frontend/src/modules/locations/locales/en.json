@@ -86,14 +86,15 @@
   },
   "archive": {
     "title": "Archive location?",
-    "text": "“{name}” disappears from the list and from the players. You can restore it under “Archived”. Places inside it have to be archived or moved first.",
+    "text": "“{name}” leaves the list. Places inside it must be archived or moved first. If the place is shared with players, the share ends: even once restored, only the game master sees it until you share it again.",
     "confirm": "Archive"
   },
   "toast": {
     "archived": "“{name}” archived",
     "restored": "“{name}” restored",
     "saved": "“{name}” saved",
-    "shareFailed": "Who sees the location was not saved: {reason}"
+    "shareFailed": "Who sees the location was not saved: {reason}",
+    "archivedShareEnded": "“{name}” archived, its share with players has ended"
   },
   "dialog": {
     "title": "Location",

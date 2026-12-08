@@ -36,7 +36,6 @@ import { foldText } from "@/core/search/settledTerm";
 import type { Visibility } from "@/core/ui/visibility";
 import { useToast } from "@/core/ui/toast";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
-import type { ContentShare } from "@/modules/content-shares/api";
 import { contentSharesQuery } from "@/modules/content-shares/queries";
 
 import LocationsTabs from "../components/LocationsTabs.vue";
@@ -76,10 +75,16 @@ const places = useCampaignQuery(campaignId, (id) => locationsQuery(id, archived.
 /** Who sees a place is its share; only game master and editors ask. */
 const shares = useCampaignQuery(campaignId, (id) => contentSharesQuery(id), () => !player.value);
 
-const visibilityOf = (share: ContentShare | undefined): Visibility =>
-  !share ? "gm" : share.audience === "ALL_PLAYERS" ? "all" : "selected";
+/** Who sees a place (its share); null until the shares are known, so nothing claims "game master only" too early. */
+const visibilityOf = (place: { assetId: string }): Visibility | null => {
+  const known = shares.data.value;
+  if (!known) return null;
+  const share = known.get(place.assetId);
+  return !share ? "gm" : share.audience === "ALL_PLAYERS" ? "all" : "selected";
+};
 
-const filtered = computed(() => !!term.value.trim() || Object.values(active.value).some((values) => values.length > 0));
+/** Search or a filter narrows the list ("Archiviert" chooses another list, it narrows nothing). */
+const filtered = computed(() => !!term.value.trim() || Object.entries(active.value).some(([key, values]) => key !== "status" && values.length > 0));
 const rows = computed(() => {
   const all = places.data.value ?? [];
   const needle = foldText(term.value.trim());
@@ -90,7 +95,7 @@ const rows = computed(() => {
     (!needle || [place.name, place.epithet ?? "", place.summary ?? ""].some((text) => foldText(text).includes(needle))) &&
     (!types.length || types.includes(place.type)) &&
     (!access.length || access.includes(place.accessibility)) &&
-    (!visibility.length || visibility.includes(visibilityOf(shares.data.value?.get(place.assetId))));
+    (!visibility.length || visibility.includes(visibilityOf(place) ?? ""));
   const narrowed = needle || types.length || access.length || visibility.length ? narrowTree(all, matches) : all.map((place) => ({ ...place, context: false }));
   return toTree(narrowed);
 });
@@ -108,11 +113,16 @@ const filters = computed(() => [
   ...(player.value
     ? []
     : [
-        {
-          key: "visibility",
-          label: t("locations.filter.visibility"),
-          options: (["all", "selected", "gm"] as const).map((value) => ({ value, label: t(`common.visibility.${value}.label`) })),
-        },
+        // Offered once the shares are known; without them nobody can tell who sees a place.
+        ...(shares.data.value
+          ? [
+              {
+                key: "visibility",
+                label: t("locations.filter.visibility"),
+                options: (["all", "selected", "gm"] as const).map((value) => ({ value, label: t(`common.visibility.${value}.label`) })),
+              },
+            ]
+          : []),
         { key: "status", label: t("locations.filter.status"), options: [{ value: "archived", label: t("locations.filter.archived") }] },
       ]),
 ]);
@@ -177,20 +187,23 @@ const archiving = ref<FullRow | null>(null);
 const archiveOpen = computed({
   get: () => archiving.value !== null,
   set: (open) => {
-    if (!open) archiving.value = null;
+    if (!open && !busy.value) archiving.value = null;
   },
 });
 async function confirmArchive(): Promise<void> {
   const place = archiving.value;
   const id = campaignId.value;
   if (!place || !id) return;
-  archiving.value = null;
+  // Archiving ends the place's share, and restoring doesn't bring it back: the toast says so.
+  const visibility = visibilityOf(place);
+  const shared = visibility === "all" || visibility === "selected";
   await run(async () => {
     const done = await archiveMutation.mutateAsync([id, place.id, place.assetVersion]);
-    toast.show(t("locations.toast.archived", { name: place.name }), {
+    toast.show(t(shared ? "locations.toast.archivedShareEnded" : "locations.toast.archived", { name: place.name }), {
       action: { label: t("common.actions.undo"), run: () => restore(place, done.assetVersion, id) },
     });
   });
+  archiving.value = null;
 }
 
 function menu(place: LocationListItem): DropdownItem[] {
@@ -334,7 +347,8 @@ function menu(place: LocationListItem): DropdownItem[] {
           class="flex flex-col items-start gap-1"
         >
           <VisibilityLabel
-            :value="visibilityOf(shares.data.value?.get(row.assetId))"
+            v-if="visibilityOf(row)"
+            :value="visibilityOf(row)!"
             short
             :size="16"
             class="text-[0.8125rem] text-ink-2"
@@ -378,8 +392,8 @@ function menu(place: LocationListItem): DropdownItem[] {
                 {{ t(`locations.accessibility.${row.accessibility}`) }}
               </span>
               <VisibilityLabel
-                v-if="row.view === 'FULL'"
-                :value="visibilityOf(shares.data.value?.get(row.assetId))"
+                v-if="row.view === 'FULL' && visibilityOf(row)"
+                :value="visibilityOf(row)!"
                 short
                 :size="16"
                 class="meta"
@@ -429,12 +443,16 @@ function menu(place: LocationListItem): DropdownItem[] {
   >
     <p>{{ t("locations.archive.text", { name: archiving?.name ?? "" }) }}</p>
     <template #footer>
-      <BaseButton @click="archiving = null">
+      <BaseButton
+        :disabled="busy"
+        @click="archiving = null"
+      >
         {{ t("common.actions.cancel") }}
       </BaseButton>
       <BaseButton
         variant="danger"
         icon="orig-truhe"
+        :loading="busy"
         @click="confirmArchive"
       >
         {{ t("locations.archive.confirm") }}

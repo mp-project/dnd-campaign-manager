@@ -1,0 +1,173 @@
+{
+  "nav": {
+    "monsters": "Monster"
+  },
+  "title": "Monster",
+  "subtitle": "Kreaturen, Gegner und andere Wesen der Kampagne",
+  "playerSubtitle": "Die Kreaturen, die deine Spielleitung mit dir geteilt hat.",
+  "search": {
+    "placeholder": "Monster durchsuchen …",
+    "page": "Monster",
+    "pageKeywords": "Monster Kreatur Gegner Bestie Statblock Herausforderungsgrad Beute"
+  },
+  "filter": {
+    "type": "Kreaturtyp",
+    "challenge": "Herausforderungsgrad",
+    "habitat": "Lebensraum",
+    "knowledge": "Wissen der Spieler",
+    "visibility": "Sichtbarkeit",
+    "status": "Status",
+    "archived": "Archiviert"
+  },
+  "sort": {
+    "name": "Name (A–Z)",
+    "challenge": "Herausforderungsgrad",
+    "updated": "Zuletzt geändert"
+  },
+  "columns": {
+    "name": "Name",
+    "type": "Typ",
+    "challenge": "HG",
+    "challengeShort": "HG",
+    "stats": "RK · TP",
+    "habitats": "Lebensraum",
+    "visibility": "Sichtbarkeit"
+  },
+  "count": "Ein Monster | {count} Monster",
+  "shown": "{count} von {total} Monstern",
+  "experience": "{count} EP",
+  "empty": "Noch keine Monster in dieser Kampagne.",
+  "emptyPlayer": "Noch keine Monster sichtbar. Deine Spielleitung teilt sie, wenn ihr ihnen begegnet.",
+  "emptyArchived": "Keine archivierten Monster.",
+  "emptyFilter": "Kein Monster passt zu Suche und Filtern.",
+  "caption": "Monster der Kampagne",
+  "challengeRanges": {
+    "0-1": "0 bis 1",
+    "2-4": "2 bis 4",
+    "5-10": "5 bis 10",
+    "11-16": "11 bis 16",
+    "17-30": "17 und höher"
+  },
+  "habitats": {
+    "ARCTIC": "Arktis",
+    "COASTAL": "Küste",
+    "DESERT": "Wüste",
+    "FOREST": "Wald",
+    "GRASSLAND": "Grasland",
+    "HILL": "Hügel",
+    "MOUNTAIN": "Gebirge",
+    "SWAMP": "Sumpf",
+    "UNDERDARK": "Unterreich",
+    "UNDERWATER": "Unter Wasser",
+    "URBAN": "Stadt",
+    "PLANAR": "Andere Ebenen"
+  },
+  "knowledge": {
+    "APPEARANCE": "Erscheinung",
+    "KNOWN": "Bekannt",
+    "FULL": "Vollständig"
+  },
+  "sections": {
+    "ARMOR_CLASS": "Rüstungsklasse",
+    "DEFENSES": "Verteidigung",
+    "SPEEDS_SENSES": "Bewegung und Sinne",
+    "TRAITS": "Merkmale",
+    "ACTIONS": "Aktionen"
+  },
+  "defenseTypes": {
+    "VULNERABILITY": "Anfälligkeiten",
+    "RESISTANCE": "Resistenzen",
+    "IMMUNITY": "Schadensimmunitäten",
+    "CONDITION_IMMUNITY": "Zustandsimmunitäten"
+  },
+  "traitKinds": {
+    "TRAIT": "Merkmale",
+    "ACTION": "Aktionen",
+    "BONUS_ACTION": "Bonusaktionen",
+    "REACTION": "Reaktionen",
+    "LEGENDARY": "Legendäre Aktionen",
+    "LAIR": "Hortaktionen"
+  },
+  "attackTypes": {
+    "MELEE_WEAPON": "Nahkampf-Waffenangriff",
+    "RANGED_WEAPON": "Fernkampf-Waffenangriff",
+    "MELEE_SPELL": "Nahkampf-Zauberangriff",
+    "RANGED_SPELL": "Fernkampf-Zauberangriff"
+  },
+  "abilityShort": {
+    "str": "STÄ",
+    "dex": "GES",
+    "con": "KON",
+    "int": "INT",
+    "wis": "WEI",
+    "cha": "CHA"
+  },
+  "format": {
+    "typeWithSubtype": "{type} ({subtype})",
+    "speed": "{mode} {value}",
+    "hover": "{speed} (schwebend)",
+    "sense": "{sense} {value}",
+    "withNote": "{text} ({note})",
+    "passivePerception": "passive Wahrnehmung {value}",
+    "understandsOnly": "versteht {language}, spricht sie aber nicht",
+    "telepathy": "Telepathie {value}",
+    "damage": "{average}{formula} Schaden ({type})",
+    "reach": "Reichweite {value}",
+    "range": "Reichweite {value}",
+    "rangeLong": "Reichweite {value}/{long}",
+    "attack": "{type}: {toHit} zum Treffen, {range}. Treffer: {damage}.",
+    "recharge": "Aufladung {value}",
+    "perDay": "{count}/Tag",
+    "legendaryCost": "kostet {count} Aktionen",
+    "challenge": "{rating} ({experience} EP)"
+  },
+  "statBlock": {
+    "armorClass": "Rüstungsklasse",
+    "hitPoints": "Trefferpunkte",
+    "hitPointsWithFormula": "{value} ({formula})",
+    "dieLetter": "W",
+    "speed": "Bewegungsrate",
+    "initiative": "Initiative",
+    "abilities": "Attributswerte mit Modifikator",
+    "savingThrows": "Rettungswürfe",
+    "skills": "Fertigkeiten",
+    "senses": "Sinne",
+    "languages": "Sprachen",
+    "challenge": "Herausforderung",
+    "challengeValue": "{challenge}, Übungsbonus {bonus}",
+    "legendaryIntro": "Die Kreatur kann eine legendäre Aktion pro Runde ausführen, jeweils am Ende des Zuges einer anderen Kreatur. | Die Kreatur kann {count} legendäre Aktionen pro Runde ausführen, jeweils am Ende des Zuges einer anderen Kreatur."
+  },
+  "actions": {
+    "menu": "Aktionen für {name}",
+    "view": "Ansehen",
+    "edit": "Bearbeiten",
+    "archive": "Archivieren",
+    "restore": "Wiederherstellen"
+  },
+  "archive": {
+    "title": "Monster archivieren?",
+    "text": "„{name}“ verschwindet aus der Liste. Ist das Monster mit Spielern geteilt, endet die Freigabe: Auch nach dem Wiederherstellen sieht es nur die Spielleitung, bis du es wieder freigibst.",
+    "confirm": "Archivieren"
+  },
+  "toast": {
+    "archived": "„{name}“ archiviert",
+    "restored": "„{name}“ wiederhergestellt",
+    "archivedShareEnded": "„{name}“ archiviert, die Freigabe an Spieler ist beendet"
+  },
+  "dialog": {
+    "title": "Monster",
+    "epithet": "Spieler nennen es „{epithet}“",
+    "challengeBadge": "HG {rating}",
+    "knowledgeBadge": "Spieler wissen: {level}",
+    "habitats": "Lebensraum",
+    "statBlock": "Statblock",
+    "whatYouKnow": "Was ihr wisst",
+    "notRevealed": "Noch nicht bekannt: {sections}.",
+    "description": "Beschreibung",
+    "noDescription": "Noch keine Beschreibung.",
+    "loot": "Beute",
+    "gmOnly": "Nur für die Spielleitung",
+    "chance": "{chance} %",
+    "gmNotes": "Notizen der Spielleitung"
+  }
+}

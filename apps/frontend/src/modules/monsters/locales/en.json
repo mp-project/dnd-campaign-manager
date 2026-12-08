@@ -1,0 +1,173 @@
+{
+  "nav": {
+    "monsters": "Monsters"
+  },
+  "title": "Monsters",
+  "subtitle": "Creatures, foes and other beings of the campaign",
+  "playerSubtitle": "The creatures your game master shared with you.",
+  "search": {
+    "placeholder": "Search monsters …",
+    "page": "Monsters",
+    "pageKeywords": "monster creature foe beast stat block challenge rating loot"
+  },
+  "filter": {
+    "type": "Creature type",
+    "challenge": "Challenge rating",
+    "habitat": "Habitat",
+    "knowledge": "Players' knowledge",
+    "visibility": "Visibility",
+    "status": "Status",
+    "archived": "Archived"
+  },
+  "sort": {
+    "name": "Name (A–Z)",
+    "challenge": "Challenge rating",
+    "updated": "Last changed"
+  },
+  "columns": {
+    "name": "Name",
+    "type": "Type",
+    "challenge": "CR",
+    "challengeShort": "CR",
+    "stats": "AC · HP",
+    "habitats": "Habitat",
+    "visibility": "Visibility"
+  },
+  "count": "One monster | {count} monsters",
+  "shown": "{count} of {total} monsters",
+  "experience": "{count} XP",
+  "empty": "No monsters in this campaign yet.",
+  "emptyPlayer": "No monsters visible yet. Your game master shares them when you meet them.",
+  "emptyArchived": "No archived monsters.",
+  "emptyFilter": "No monster matches the search and filters.",
+  "caption": "Monsters of the campaign",
+  "challengeRanges": {
+    "0-1": "0 to 1",
+    "2-4": "2 to 4",
+    "5-10": "5 to 10",
+    "11-16": "11 to 16",
+    "17-30": "17 and higher"
+  },
+  "habitats": {
+    "ARCTIC": "Arctic",
+    "COASTAL": "Coastal",
+    "DESERT": "Desert",
+    "FOREST": "Forest",
+    "GRASSLAND": "Grassland",
+    "HILL": "Hill",
+    "MOUNTAIN": "Mountain",
+    "SWAMP": "Swamp",
+    "UNDERDARK": "Underdark",
+    "UNDERWATER": "Underwater",
+    "URBAN": "Urban",
+    "PLANAR": "Other planes"
+  },
+  "knowledge": {
+    "APPEARANCE": "Appearance",
+    "KNOWN": "Known",
+    "FULL": "Complete"
+  },
+  "sections": {
+    "ARMOR_CLASS": "Armor class",
+    "DEFENSES": "Defenses",
+    "SPEEDS_SENSES": "Movement and senses",
+    "TRAITS": "Traits",
+    "ACTIONS": "Actions"
+  },
+  "defenseTypes": {
+    "VULNERABILITY": "Vulnerabilities",
+    "RESISTANCE": "Resistances",
+    "IMMUNITY": "Damage immunities",
+    "CONDITION_IMMUNITY": "Condition immunities"
+  },
+  "traitKinds": {
+    "TRAIT": "Traits",
+    "ACTION": "Actions",
+    "BONUS_ACTION": "Bonus actions",
+    "REACTION": "Reactions",
+    "LEGENDARY": "Legendary actions",
+    "LAIR": "Lair actions"
+  },
+  "attackTypes": {
+    "MELEE_WEAPON": "Melee weapon attack",
+    "RANGED_WEAPON": "Ranged weapon attack",
+    "MELEE_SPELL": "Melee spell attack",
+    "RANGED_SPELL": "Ranged spell attack"
+  },
+  "abilityShort": {
+    "str": "STR",
+    "dex": "DEX",
+    "con": "CON",
+    "int": "INT",
+    "wis": "WIS",
+    "cha": "CHA"
+  },
+  "format": {
+    "typeWithSubtype": "{type} ({subtype})",
+    "speed": "{mode} {value}",
+    "hover": "{speed} (hover)",
+    "sense": "{sense} {value}",
+    "withNote": "{text} ({note})",
+    "passivePerception": "passive Perception {value}",
+    "understandsOnly": "understands {language} but can't speak it",
+    "telepathy": "telepathy {value}",
+    "damage": "{average}{formula} {type} damage",
+    "reach": "reach {value}",
+    "range": "range {value}",
+    "rangeLong": "range {value}/{long}",
+    "attack": "{type}: {toHit} to hit, {range}. Hit: {damage}.",
+    "recharge": "Recharge {value}",
+    "perDay": "{count}/Day",
+    "legendaryCost": "costs {count} actions",
+    "challenge": "{rating} ({experience} XP)"
+  },
+  "statBlock": {
+    "armorClass": "Armor class",
+    "hitPoints": "Hit points",
+    "hitPointsWithFormula": "{value} ({formula})",
+    "dieLetter": "d",
+    "speed": "Speed",
+    "initiative": "Initiative",
+    "abilities": "Ability scores with modifier",
+    "savingThrows": "Saving throws",
+    "skills": "Skills",
+    "senses": "Senses",
+    "languages": "Languages",
+    "challenge": "Challenge",
+    "challengeValue": "{challenge}, proficiency bonus {bonus}",
+    "legendaryIntro": "The creature can take one legendary action per round, at the end of another creature's turn. | The creature can take {count} legendary actions per round, at the end of another creature's turn."
+  },
+  "actions": {
+    "menu": "Actions for {name}",
+    "view": "View",
+    "edit": "Edit",
+    "archive": "Archive",
+    "restore": "Restore"
+  },
+  "archive": {
+    "title": "Archive monster?",
+    "text": "“{name}” leaves the list. If the monster is shared with players, the share ends: even after restoring, only the game master sees it until you share it again.",
+    "confirm": "Archive"
+  },
+  "toast": {
+    "archived": "“{name}” archived",
+    "restored": "“{name}” restored",
+    "archivedShareEnded": "“{name}” archived, the share with players has ended"
+  },
+  "dialog": {
+    "title": "Monster",
+    "epithet": "Players call it “{epithet}”",
+    "challengeBadge": "CR {rating}",
+    "knowledgeBadge": "Players know: {level}",
+    "habitats": "Habitat",
+    "statBlock": "Stat block",
+    "whatYouKnow": "What you know",
+    "notRevealed": "Not known yet: {sections}.",
+    "description": "Description",
+    "noDescription": "No description yet.",
+    "loot": "Loot",
+    "gmOnly": "Game master only",
+    "chance": "{chance} %",
+    "gmNotes": "Game master's notes"
+  }
+}

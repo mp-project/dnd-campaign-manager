@@ -95,6 +95,37 @@ export const CONDITIONS = [
   "UNCONSCIOUS",
 ] as const;
 
+/** Sizes of creatures, as stat blocks store them. */
+export const CREATURE_SIZES = ["TINY", "SMALL", "MEDIUM", "LARGE", "HUGE", "GARGANTUAN"] as const;
+export const CREATURE_TYPES = [
+  "ABERRATION",
+  "BEAST",
+  "CELESTIAL",
+  "CONSTRUCT",
+  "DRAGON",
+  "ELEMENTAL",
+  "FEY",
+  "FIEND",
+  "GIANT",
+  "HUMANOID",
+  "MONSTROSITY",
+  "OOZE",
+  "PLANT",
+  "UNDEAD",
+] as const;
+export const ALIGNMENTS = [
+  "LAWFUL_GOOD",
+  "NEUTRAL_GOOD",
+  "CHAOTIC_GOOD",
+  "LAWFUL_NEUTRAL",
+  "NEUTRAL",
+  "CHAOTIC_NEUTRAL",
+  "LAWFUL_EVIL",
+  "NEUTRAL_EVIL",
+  "CHAOTIC_EVIL",
+  "UNALIGNED",
+  "ANY",
+] as const;
 export const SENSES = ["DARKVISION", "BLINDSIGHT", "TREMORSENSE", "TRUESIGHT"] as const;
 export const MOVEMENT_MODES = ["WALK", "FLY", "SWIM", "CLIMB", "BURROW"] as const;
 export const ADVANTAGE_MODES = ["ADVANTAGE", "DISADVANTAGE"] as const;

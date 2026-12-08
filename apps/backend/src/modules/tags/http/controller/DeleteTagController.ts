@@ -20,6 +20,8 @@ export class DeleteTagController extends AbstractController {
       const params = RequestTagItemParamsSchema.parse(request.params);
       const query = RequestDeleteTagQuerySchema.parse(request.query);
 
-      return this.deleteTagUseCase.execute(request.requestContext, { ...params, ...query });
+      await this.deleteTagUseCase.execute(request.requestContext, { ...params, ...query });
+
+      return this.noContent();
     });
 }

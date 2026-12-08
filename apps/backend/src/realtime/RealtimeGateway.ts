@@ -12,6 +12,7 @@ import type { CampaignAccessFacts } from "#core/app/container";
 import type { AppLogger } from "#core/log/logger";
 import { reportError } from "#core/log/reportError";
 import { isSysAdminRole } from "#core/permissions/roles";
+import { appMetrics } from "#core/telemetry/metrics";
 import type {
   CampaignJoinResult,
   RealtimeClientToServerEvents,
@@ -23,11 +24,12 @@ import {
   campaignIdOfRoom,
   campaignMembersRoom,
   campaignRooms,
+  isUserRoom,
   userRoom,
 } from "#core/realtime/rooms";
 
 /** What the gateway knows about a socket's account; checked again on every `auth:refresh`. */
-export type RealtimeSocketData = {
+type RealtimeSocketData = {
   actorId: string;
   systemRole: ResolvedActor["systemRole"];
   sessionId: string;
@@ -48,7 +50,7 @@ type RealtimeSocket = Socket<
   RealtimeSocketData
 >;
 
-export type RealtimeGatewayDependencies = {
+type RealtimeGatewayDependencies = {
   /** Without identity and account ports nobody is signed in, so every connection is refused. */
   identityPort: IdentityPort | undefined;
   accountPort: AccountPort | undefined;
@@ -67,13 +69,13 @@ export type RealtimeGatewayDependencies = {
  * An expired token ends the connection a little later, so a client that refreshes just in time
  * isn't cut off by a slow round trip.
  */
-export const SESSION_GRACE_MS = 30_000;
+const SESSION_GRACE_MS = 30_000;
 
 /** Campaigns one socket may be in at once: the open page's, and a few tabs' when they share it. */
-export const MAX_CAMPAIGNS_PER_SOCKET = 10;
+const MAX_CAMPAIGNS_PER_SOCKET = 10;
 
 /** Each join costs a database query; a page change joins once, so this is far above normal use. */
-export const MAX_JOINS_PER_MINUTE = 30;
+const MAX_JOINS_PER_MINUTE = 30;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -143,6 +145,7 @@ export function attachRealtimeGateway(io: RealtimeServer, deps: RealtimeGatewayD
   io.use((socket, next) => {
     if (deps.isAvailable && !deps.isAvailable()) {
       logEvent(LOG_EVENTS.realtime.socketRefused, { code: "UNAVAILABLE" }, { logger: deps.logger, outcome: "denied", actor: "anonymous" });
+      appMetrics.realtime.refused.add(1, { code: "UNAVAILABLE" });
       next(new HandshakeError({ code: "UNAVAILABLE" }));
       return;
     }
@@ -153,6 +156,7 @@ export function attachRealtimeGateway(io: RealtimeServer, deps: RealtimeGatewayD
       (data) => {
         if (!data) {
           logEvent(LOG_EVENTS.realtime.socketRefused, { code: "UNAUTHENTICATED" }, { logger: deps.logger, outcome: "denied", actor: "anonymous" });
+          appMetrics.realtime.refused.add(1, { code: "UNAUTHENTICATED" });
           next(new HandshakeError({ code: "UNAUTHENTICATED" }));
           return;
         }
@@ -163,6 +167,7 @@ export function attachRealtimeGateway(io: RealtimeServer, deps: RealtimeGatewayD
       (error: unknown) => {
         // Usually the database; the client tries again later.
         reportError(deps.logger, error, "Realtime handshake failed", { task: "realtime.handshake" });
+        appMetrics.realtime.refused.add(1, { code: "UNAVAILABLE" });
         next(new HandshakeError({ code: "UNAVAILABLE" }));
       },
     );
@@ -199,7 +204,9 @@ export function attachRealtimeGateway(io: RealtimeServer, deps: RealtimeGatewayD
       }
     }
 
+    appMetrics.realtime.connections.add(1);
     socket.on("disconnect", (reason) => {
+      appMetrics.realtime.connections.add(-1);
       if (expiryTimer) clearTimeout(expiryTimer);
       log(LOG_EVENTS.realtime.socketDisconnected, socket, { id: socket.id, reason: String(reason) });
     });
@@ -210,16 +217,19 @@ export function attachRealtimeGateway(io: RealtimeServer, deps: RealtimeGatewayD
       const now = Date.now();
       while (joinTimes.length > 0 && joinTimes[0]! < now - 60_000) joinTimes.shift();
       if (joinTimes.length >= MAX_JOINS_PER_MINUTE) {
+        appMetrics.realtime.joins.add(1, { outcome: "limited" });
         ack({ ok: false, reason: "tooMany" });
         return;
       }
       joinTimes.push(now);
 
       inOrder(() => joinCampaign(socket, campaignId)).then((result) => {
+        appMetrics.realtime.joins.add(1, { outcome: result.ok ? "joined" : result.reason });
         if (!result.ok) log(LOG_EVENTS.realtime.campaignRefused, socket, { id: socket.id, reason: result.reason }, "denied", campaignId);
         ack(result);
       }, (error: unknown) => {
         reportError(deps.logger, error, "Realtime campaign join failed", { task: "realtime.join" });
+        appMetrics.realtime.joins.add(1, { outcome: "failed" });
         // Like a refused one: the client stays on the minute check and asks again after reconnecting.
         ack({ ok: false, reason: "notFound" });
       });
@@ -261,7 +271,10 @@ export function attachRealtimeGateway(io: RealtimeServer, deps: RealtimeGatewayD
     });
 
     if (socket.recovered) {
-      await inOrder(() => recheckCampaignRooms(socket));
+      await inOrder(async () => {
+        await leaveOtherAccountRooms(socket);
+        await recheckCampaignRooms(socket);
+      });
     }
 
     await socket.join(userRoom(socket.data.actorId));
@@ -311,6 +324,18 @@ export function attachRealtimeGateway(io: RealtimeServer, deps: RealtimeGatewayD
     }
 
     return facts.campaignRole === "PLAYER" ? [campaignMembersRoom(campaignId)] : [];
+  }
+
+  /**
+   * A recovered socket gets the rooms of before the interruption back, but its handshake may have
+   * brought another account's token: only its own account's room stays.
+   */
+  async function leaveOtherAccountRooms(socket: RealtimeSocket): Promise<void> {
+    const own = userRoom(socket.data.actorId);
+
+    for (const room of [...socket.rooms]) {
+      if (room !== own && isUserRoom(room)) await socket.leave(room);
+    }
   }
 
   /** A recovered socket's rooms are from before the interruption; the role may have changed since. */

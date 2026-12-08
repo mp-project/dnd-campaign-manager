@@ -5,7 +5,7 @@ import { z } from "zod";
  * in the app (which always comes). Only kinds that have a source today; more come with their
  * modules (sessions, system messages, marketplace).
  */
-export const NOTIFICATION_PREFERENCE_KINDS = ["campaignInvitation", "campaignDeleted"] as const;
+const NOTIFICATION_PREFERENCE_KINDS = ["campaignInvitation", "campaignDeleted"] as const;
 
 export type NotificationPreferenceKind = (typeof NOTIFICATION_PREFERENCE_KINDS)[number];
 

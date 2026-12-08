@@ -39,7 +39,7 @@ function buildCreatePayload(code: string) {
 describe("ruleset HTTP routes", () => {
   const testDatabaseUrl =
     process.env.TEST_DATABASE_URL ??
-    "postgres://postgres:postgres@127.0.0.1:55432/dnd_campaign_manager_test";
+    "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
   const pool = createPgPool(testDatabaseUrl);
   const db = createDrizzleDb(pool);
@@ -94,6 +94,30 @@ describe("ruleset HTTP routes", () => {
       url: "/api/v1/ruleset?includeArchived=1",
     });
     expect(invalid.statusCode).toBe(400);
+  });
+
+  it("matches LIKE wildcards in the search literally", async () => {
+    const admin = { actorId: "a0000000-0000-4000-8000-000000000004", systemRole: "ADMIN" } as const;
+    const created = await injectAs(admin, {
+      method: "POST",
+      url: "/api/v1/ruleset",
+      payload: buildCreatePayload("DND_5E_SEARCH"),
+    });
+    expect(created.statusCode).toBe(201);
+
+    const search = async (term: string) => {
+      const response = await injectAs(admin, {
+        method: "GET",
+        url: `/api/v1/ruleset?search=${encodeURIComponent(term)}`,
+      });
+      expect(response.statusCode).toBe(200);
+
+      return response.json().data.map((item: { code: string }) => item.code);
+    };
+
+    expect(await search("%")).toEqual([]);
+    expect(await search("5E_SEARCH")).toEqual(["DND_5E_SEARCH"]);
+    expect(await search("5E-SEARCH")).toEqual([]);
   });
 
   it("creates, reads, updates and soft-deletes a ruleset", async () => {

@@ -1,5 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 
+import type { PublicService } from "#core/app/publicService";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import {
   assets,
@@ -26,7 +27,7 @@ import { createContentUse } from "#test/helpers/contentUse";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ID = {
   ruleset: "10000000-0000-4000-8000-000000002024",
@@ -58,7 +59,7 @@ const OUTSIDER = actor(ID.outsider);
 const FOREIGN_GM = actor(ID.foreignGm);
 const ADMIN = actor(ID.admin, "ADMIN");
 
-let services: { assets: AssetsService; classes: ClassesService };
+let services: { assets: PublicService<AssetsService>; classes: PublicService<ClassesService> };
 
 /** Hands out the services, for the port the character modules will use. */
 const servicesModule: AppModule = {
@@ -244,11 +245,15 @@ describe("classes", () => {
   const classAssetCount = async () =>
     (await db.select().from(assets).where(eq(assets.assetType, "CLASS"))).length;
 
-  beforeEach(async () => {
-    contentUse.reset();
+  beforeAll(async () => {
     session = buildTestApp({
       modules: [...defaultAppModules, contentUse.module, servicesModule],
     });
+    await session.app.ready();
+  });
+
+  beforeEach(async () => {
+    contentUse.reset();
 
     await db.insert(rulesets).values(
       [
@@ -327,11 +332,8 @@ describe("classes", () => {
     ]);
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 
@@ -849,6 +851,13 @@ describe("classes", () => {
       ]);
       expect((await get(`${catalogUrl()}?spellcastingType=FULL`)).json().data).toHaveLength(0);
       expect((await get(`${catalogUrl()}?search=hunt`)).json().data).toHaveLength(1);
+      expect((await get(`${catalogUrl()}?hitDie=D10,D12`)).json().data).toHaveLength(2);
+      expect((await get(`${catalogUrl()}?spellcastingType=FULL&spellcastingType=NONE`)).json().data).toHaveLength(2);
+      expect((await get(`${catalogUrl()}?primaryAbility=str,cha`)).json().data).toHaveLength(2);
+      expect((await get(`${catalogUrl()}?primaryAbility=wis`)).json().data).toHaveLength(0);
+      expect((await get(`${catalogUrl()}?assetId=${custom.assetId}`)).json().data).toEqual([
+        expect.objectContaining({ id: custom.id }),
+      ]);
 
       // Everybody may read active global classes outside a campaign; drafts only administrators.
       expect((await get(systemUrl, PLAYER)).json().data).toHaveLength(2);
@@ -1016,6 +1025,9 @@ describe("classes", () => {
 
         return response.json();
       };
+
+      expect((await get(catalogUrl())).json().data).toEqual([expect.objectContaining({ savingThrows: ["str", "con"] })]);
+      expect((await get(catalogUrl(), PLAYER)).json().data).toEqual([]);
 
       const progression = await section("progression");
 

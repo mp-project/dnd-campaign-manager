@@ -16,7 +16,7 @@ import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ID = {
   ruleset: "10000000-0000-4000-8000-000000002024",
@@ -130,9 +130,12 @@ describe("notes", () => {
     links: (await db.select().from(assetLinks)).length,
   });
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     session = buildTestApp();
+    await session.app.ready();
+  });
 
+  beforeEach(async () => {
     await db.insert(rulesets).values({
       id: ID.ruleset,
       code: "NOTES_MAIN",
@@ -207,11 +210,8 @@ describe("notes", () => {
     ]);
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 

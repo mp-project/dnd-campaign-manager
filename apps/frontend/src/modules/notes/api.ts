@@ -5,10 +5,9 @@ type BodyOf<Operation extends keyof operations> = NonNullable<
   operations[Operation]["requestBody"]
 >["content"]["application/json"];
 
-export type Note = ApiData<"getNote">;
+type Note = ApiData<"getNote">;
 export type FullNote = Extract<Note, { view: "FULL" }>;
 export type NoteListItem = ApiData<"listNotes">["data"][number];
-export type NotePage = ApiData<"listNotes">;
 export type NotesFilter = Partial<Omit<NonNullable<operations["listNotes"]["parameters"]["query"]>, "cursor" | "limit">>;
 export type NoteCategory = FullNote["category"];
 export type NoteVisibility = FullNote["visibility"];

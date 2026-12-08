@@ -28,16 +28,16 @@ const MAX_EARLY_EVENTS = 20;
 /** PostHog's keys in cookies and storage (`ph_<key>_posthog`, `ph_…`, `__ph_opt_in_out_…`). */
 const POSTHOG_KEY = /^_?_?ph_/;
 
-export function postHogKey(): string {
+function postHogKey(): string {
   return import.meta.env.VITE_POSTHOG_KEY?.trim() ?? "";
 }
 
-export function postHogHost(): string {
+function postHogHost(): string {
   return import.meta.env.VITE_POSTHOG_HOST?.trim() || RELAY_PATH;
 }
 
 /** Removes what PostHog stored; storage that is blocked holds nothing either. */
-export function forgetPostHogStorage(): void {
+function forgetPostHogStorage(): void {
   for (const name of ["localStorage", "sessionStorage"] as const) {
     try {
       const storage = window[name];

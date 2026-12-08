@@ -2,18 +2,31 @@
 
 export type MessageSchema = {
   "auth": typeof import("../../../modules/auth/locales/de.json");
+  "backgrounds": typeof import("../../../modules/backgrounds/locales/de.json");
   "campaign-invitations": typeof import("../../../modules/campaign-invitations/locales/de.json");
   "campaign-memberships": typeof import("../../../modules/campaign-memberships/locales/de.json");
   "campaign-settings": typeof import("../../../modules/campaign-settings/locales/de.json");
   "campaigns": typeof import("../../../modules/campaigns/locales/de.json");
+  "classes": typeof import("../../../modules/classes/locales/de.json");
   "common": typeof import("../../../locales/de/common.json");
   "contact": typeof import("../../../modules/contact/locales/de.json");
+  "content-shares": typeof import("../../../modules/content-shares/locales/de.json");
   "errors": typeof import("../../../locales/de/errors.json");
+  "feats": typeof import("../../../modules/feats/locales/de.json");
+  "features": typeof import("../../../modules/features/locales/de.json");
   "glossary": typeof import("../../../locales/de/glossary.json");
+  "history": typeof import("../../../modules/history/locales/de.json");
+  "items": typeof import("../../../modules/items/locales/de.json");
   "landing": typeof import("../../../modules/landing/locales/de.json");
   "legal": typeof import("../../../modules/legal/locales/de.json");
+  "locations": typeof import("../../../modules/locations/locales/de.json");
+  "media": typeof import("../../../modules/media/locales/de.json");
   "notes": typeof import("../../../modules/notes/locales/de.json");
   "notifications": typeof import("../../../modules/notifications/locales/de.json");
+  "npcs": typeof import("../../../modules/npcs/locales/de.json");
   "search": typeof import("../../../modules/search/locales/de.json");
+  "species": typeof import("../../../modules/species/locales/de.json");
+  "spells": typeof import("../../../modules/spells/locales/de.json");
+  "subscriptions": typeof import("../../../modules/subscriptions/locales/de.json");
   "users": typeof import("../../../modules/users/locales/de.json");
 };

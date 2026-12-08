@@ -8,12 +8,14 @@ import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 
 import { listNotes } from "../api";
+import NoteCardSkeleton from "../components/NoteCardSkeleton.vue";
 
 const { t } = useAppI18n();
 const route = useRoute();
@@ -50,10 +52,15 @@ onMounted(async () => {
   >
     {{ failure }}
   </InfoNote>
-  <p
+  <SkeletonSwitch
     v-else
-    class="meta"
+    loading
   >
-    {{ t("common.states.loading") }}
-  </p>
+    <template #skeleton>
+      <NoteCardSkeleton
+        list
+        :count="1"
+      />
+    </template>
+  </SkeletonSwitch>
 </template>

@@ -19,7 +19,8 @@
     "reload": "Reload",
     "retry": "Try again",
     "showMore": "Show more",
-    "showLess": "Show less"
+    "showLess": "Show less",
+    "undo": "Undo"
   },
   "states": {
     "loading": "Loading …",
@@ -57,7 +58,7 @@
     },
     "all": {
       "label": "All members",
-      "short": "Public",
+      "short": "Visible to players",
       "hint": "Visible to every campaign member."
     }
   },
@@ -87,6 +88,7 @@
     "DISCARDED": "Discarded",
     "DISCOVERED": "Discovered",
     "ARCHIVED": "Archived",
+    "READ_ONLY": "Read-only",
     "BLOCKED": "Blocked",
     "REJECTED": "Rejected",
     "FAILED": "Failed",
@@ -96,26 +98,39 @@
   },
   "conflict": {
     "title": "Changed in the meantime",
+    "field": "Conflict · changed by someone else",
     "body": "This content was changed while you were editing it.",
+    "keptHint": "Your input is still here. “Reload” discards it, “Keep my change” saves it over the new version.",
     "reload": "Reload",
-    "keepMine": "Keep my change"
+    "keepMine": "Keep my change",
+    "decide": "Please choose first: “Reload” or “Keep my change”."
+  },
+  "unsaved": {
+    "title": "Discard changes?",
+    "text": "You have changes that aren't saved yet. If you go on, they will be lost.",
+    "stay": "Keep editing",
+    "leave": "Discard",
+    "mark": {
+      "unsaved": "Not saved",
+      "unsavedText": "There are changes here that are not saved yet. Save them before you leave this section, or they will be lost.",
+      "conflict": "Changed meanwhile",
+      "conflictText": "Someone else changed the same here while you were editing it. Keeping your version overwrites theirs; reloading drops your changes."
+    }
+  },
+  "fieldSave": {
+    "saving": "Saving …",
+    "saved": "Saved",
+    "failed": "Not saved",
+    "failedWith": "Not saved: {message}"
   },
   "language": {
     "label": "Language",
     "de": "Deutsch",
     "en": "English"
   },
-  "password": {
-    "placeholder": "Password",
-    "show": "Show password",
-    "hide": "Hide password"
-  },
   "stepper": {
     "decrease": "Decrease {label}",
     "increase": "Increase {label}"
-  },
-  "code": {
-    "digit": "Digit {index} of {total}"
   },
   "menu": {
     "more": "More actions"
@@ -300,5 +315,198 @@
     "hint": "Questaria is not responsible for other sites. Don't enter credentials you use here.",
     "open": "Open page",
     "marker": "(external link)"
+  },
+  "connection": {
+    "offline": "Offline",
+    "reconnecting": "Reconnecting …"
+  },
+  "usage": {
+    "ofLimit": "{used} of {limit}"
+  },
+  "unavailable": {
+    "ARCHIVED": "This content is archived.",
+    "NOT_RELEASED": "This content is not (or no longer) released to players.",
+    "UNAVAILABLE": "This content is not available."
+  },
+  "reference": {
+    "unknown": "Unavailable content",
+    "change": "Change selection",
+    "remove": "Remove selection",
+    "hint": "Pick from the list or search by name.",
+    "rulebook": "Rulebook",
+    "own": "Own content",
+    "unknownInline": "unavailable content"
+  },
+  "rules": {
+    "damageTypes": {
+      "ACID": "Acid",
+      "BLUDGEONING": "Bludgeoning",
+      "COLD": "Cold",
+      "FIRE": "Fire",
+      "FORCE": "Force",
+      "LIGHTNING": "Lightning",
+      "NECROTIC": "Necrotic",
+      "PIERCING": "Piercing",
+      "POISON": "Poison",
+      "PSYCHIC": "Psychic",
+      "RADIANT": "Radiant",
+      "SLASHING": "Slashing",
+      "THUNDER": "Thunder"
+    },
+    "abilities": {
+      "str": "Strength",
+      "dex": "Dexterity",
+      "con": "Constitution",
+      "int": "Intelligence",
+      "wis": "Wisdom",
+      "cha": "Charisma"
+    },
+    "stats": {
+      "ac": "Armor class",
+      "attack": "Attack rolls",
+      "damage": "Damage rolls",
+      "spellAttack": "Spell attacks",
+      "spellDc": "Spell save DC",
+      "saveAll": "All saving throws",
+      "save": "{ability} saving throw",
+      "ability": "{ability}",
+      "check": "{ability} check",
+      "initiative": "Initiative",
+      "speed": "Speed",
+      "hpMax": "Hit point maximum",
+      "concentration": "Concentration"
+    },
+    "conditions": {
+      "BLINDED": "Blinded",
+      "CHARMED": "Charmed",
+      "DEAFENED": "Deafened",
+      "EXHAUSTION": "Exhaustion",
+      "FRIGHTENED": "Frightened",
+      "GRAPPLED": "Grappled",
+      "INCAPACITATED": "Incapacitated",
+      "INVISIBLE": "Invisible",
+      "PARALYZED": "Paralyzed",
+      "PETRIFIED": "Petrified",
+      "POISONED": "Poisoned",
+      "PRONE": "Prone",
+      "RESTRAINED": "Restrained",
+      "STUNNED": "Stunned",
+      "UNCONSCIOUS": "Unconscious"
+    },
+    "senses": {
+      "DARKVISION": "Darkvision",
+      "BLINDSIGHT": "Blindsight",
+      "TREMORSENSE": "Tremorsense",
+      "TRUESIGHT": "Truesight"
+    },
+    "movementModes": {
+      "WALK": "Walk",
+      "FLY": "Fly",
+      "SWIM": "Swim",
+      "CLIMB": "Climb",
+      "BURROW": "Burrow"
+    },
+    "grantTypes": {
+      "RESISTANCE": "Resistance",
+      "IMMUNITY": "Immunity",
+      "VULNERABILITY": "Vulnerability",
+      "CONDITION_IMMUNITY": "Condition immunity",
+      "SENSE": "Sense",
+      "LANGUAGE": "Language",
+      "PROFICIENCY": "Proficiency",
+      "CONDITION": "Condition"
+    },
+    "advantageModes": {
+      "ADVANTAGE": "Advantage",
+      "DISADVANTAGE": "Disadvantage"
+    },
+    "dice": "{count}d{faces}",
+    "currencies": {
+      "CP": "cp",
+      "SP": "sp",
+      "EP": "ep",
+      "GP": "gp",
+      "PP": "pp"
+    },
+    "skills": {
+      "acrobatics": "Acrobatics",
+      "animal-handling": "Animal Handling",
+      "arcana": "Arcana",
+      "athletics": "Athletics",
+      "deception": "Deception",
+      "history": "History",
+      "insight": "Insight",
+      "intimidation": "Intimidation",
+      "investigation": "Investigation",
+      "medicine": "Medicine",
+      "nature": "Nature",
+      "perception": "Perception",
+      "performance": "Performance",
+      "persuasion": "Persuasion",
+      "religion": "Religion",
+      "sleight-of-hand": "Sleight of Hand",
+      "stealth": "Stealth",
+      "survival": "Survival"
+    },
+    "languages": {
+      "common": "Common",
+      "common-sign-language": "Common Sign Language",
+      "draconic": "Draconic",
+      "dwarvish": "Dwarvish",
+      "elvish": "Elvish",
+      "giant": "Giant",
+      "gnomish": "Gnomish",
+      "goblin": "Goblin",
+      "halfling": "Halfling",
+      "orc": "Orc",
+      "abyssal": "Abyssal",
+      "celestial": "Celestial",
+      "deep-speech": "Deep Speech",
+      "druidic": "Druidic",
+      "infernal": "Infernal",
+      "primordial": "Primordial",
+      "sylvan": "Sylvan",
+      "thieves-cant": "Thieves' Cant",
+      "undercommon": "Undercommon"
+    },
+    "armor": {
+      "light": "Light armor",
+      "medium": "Medium armor",
+      "heavy": "Heavy armor",
+      "shield": "Shields"
+    },
+    "weapons": {
+      "simple": "Simple weapons",
+      "martial": "Martial weapons"
+    }
+  },
+  "pinned": {
+    "pin": "Pin as window (stays open, to compare)",
+    "showPinned": "Show pinned window",
+    "region": "Pinned windows",
+    "count": "Pinned · {count} of {max}",
+    "collapse": "Collapse the column of pinned windows",
+    "expand": "Expand the column of pinned windows",
+    "open": "Open {name}",
+    "float": "Move freely",
+    "dock": "Dock (back into the column)",
+    "minimize": "Minimize",
+    "minimizeSheet": "Minimize (back into the button)",
+    "close": "Close {name}",
+    "drag": "Drag to move the window freely",
+    "resize": "Resize",
+    "bundle": "One pinned window | {count} pinned windows",
+    "closeFan": "Close fan",
+    "morePage": "More windows (page {page} of {pages})",
+    "pinShort": "Pin as window",
+    "showPinnedShort": "Show pinned window"
+  },
+  "canvas": {
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fit": "Fit the whole surface",
+    "level": "{level}%",
+    "overview": "Overview: move the visible area",
+    "scrollHint": "Zoom with Ctrl or ⌘ + mouse wheel · Move: drag"
   }
 }

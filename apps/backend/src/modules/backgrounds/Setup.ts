@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
@@ -62,6 +63,10 @@ import {
   RULESET_MODULE_DEPENDENCIES,
   type RulesetModuleDependencies,
 } from "#src/modules/ruleset/index";
+import { MEDIA_MODULE_DEPENDENCIES, type MediaModuleDependencies } from "#src/modules/media/index";
+import { PublishBackgroundChangesHandler } from "#src/modules/backgrounds/events/PublishBackgroundChangesHandler";
+import { ForkBackgroundController } from "#src/modules/backgrounds/http/controller/ForkBackgroundController";
+import { ForkBackgroundUseCase } from "#src/modules/backgrounds/useCase/ForkBackgroundUseCase";
 import { purgeCampaignBackgrounds } from "#src/modules/backgrounds/purge/purgeCampaignBackgrounds";
 
 export const BACKGROUNDS_MODULE_DEPENDENCIES = "backgrounds.module.dependencies";
@@ -74,12 +79,12 @@ export const BACKGROUNDS_MODULE_DEPENDENCIES = "backgrounds.module.dependencies"
  * `db`), each value with the background as its source.
  */
 export type BackgroundsModuleDependencies = {
-  service: BackgroundsService;
-  selection: BackgroundSelectionService;
+  service: PublicService<BackgroundsService>;
+  selection: PublicService<BackgroundSelectionService>;
 };
 
 async function registerBackgroundsModule(app: FastifyInstance, container: AppContainer): Promise<void> {
-  container.ports.permissionService?.registerDefinitions("backgrounds", backgroundsPermissionDefinitions);
+  container.ports.permissionService.registerDefinitions("backgrounds", backgroundsPermissionDefinitions);
 
   const assets = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
   const campaigns = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
@@ -88,11 +93,8 @@ async function registerBackgroundsModule(app: FastifyInstance, container: AppCon
   const feats = container.dependencies.require<FeatsModuleDependencies>(FEATS_MODULE_DEPENDENCIES);
   const items = container.dependencies.require<ItemsModuleDependencies>(ITEMS_MODULE_DEPENDENCIES);
   const rulesets = container.dependencies.require<RulesetModuleDependencies>(RULESET_MODULE_DEPENDENCIES);
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const media = container.dependencies.require<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES);
+  const history = container.requirePort("history");
 
   const assetsService = assets.service;
   const service = new BackgroundsService(
@@ -104,20 +106,17 @@ async function registerBackgroundsModule(app: FastifyInstance, container: AppCon
     features.service,
     feats.service,
     items.service,
-    {
-      findCampaignRole: (campaignId, actorId, db) => campaigns.service.findCampaignRole(campaignId, actorId, db),
-      findRulesetId: async (campaignId, db) =>
-        (await campaigns.repository.findMembershipCampaign(db, campaignId))?.rulesetId ?? null,
-      findEditionYears: (rulesetIds, db) => rulesets.repository.listEditionYears(db, rulesetIds),
-    },
+    campaigns.access,
+    rulesets.service,
   );
   const selection = new BackgroundSelectionService(service);
 
   history.register(service.trackedBackground);
+  container.ports.eventBus.register(new PublishBackgroundChangesHandler(container.ports.realtime));
   // Custom features, feats and items of a released background become visible with it.
   assetsService.registerVisibilityProvider({
     name: "background-content",
-    listVisibleAssetIds: (input, db) => service.listReleasedContentIds(input, db),
+    visibleIds: (input) => service.releasedContentIds(input),
   });
   // Custom backgrounds reach players through a release, not through content shares.
   assetsService.registerContentType({
@@ -183,6 +182,9 @@ async function registerBackgroundsModule(app: FastifyInstance, container: AppCon
       deleteBackgroundController: new DeleteBackgroundController(new DeleteBackgroundUseCase(history, service.writer)),
       restoreBackgroundController: new RestoreBackgroundController(new RestoreBackgroundUseCase(history, service.writer)),
       validateBackgroundController: new ValidateBackgroundController(new ValidateBackgroundUseCase(service)),
+      forkBackgroundController: new ForkBackgroundController(
+        new ForkBackgroundUseCase(history, service.writer, service, assetsService, media.service),
+      ),
     });
   });
 }
@@ -200,6 +202,7 @@ export const backgroundsModule: AppModule = {
     "features",
     "feats",
     "items",
+    "media",
   ],
   register: registerBackgroundsModule,
 };

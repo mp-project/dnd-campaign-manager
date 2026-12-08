@@ -1,8 +1,12 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
+import { READS_ONLY } from "#core/campaign/campaignWrites";
 import { errorResponseDto } from "#core/http/dto";
+import { errorResponses } from "#core/http/errorResponses";
+import { sendHttpResponse } from "#core/http/httpResponse";
 import { MEDIA_READ_ROUTE_RATE_LIMIT } from "#core/http/rateLimit";
+import { ListAssetCoversSchema, ResponseAssetCoverListSchema } from "#src/modules/media/domain/dto/AssetCoversDto";
 import {
   ListMediaLinksSchema,
   RequestMediaLinkContentParamsSchema,
@@ -47,12 +51,13 @@ import { GetMediaLinkController } from "#src/modules/media/http/controller/GetMe
 import { GetMediaUploadController } from "#src/modules/media/http/controller/GetMediaUploadController";
 import { ListAssetMediaController } from "#src/modules/media/http/controller/ListAssetMediaController";
 import { ListMediaController } from "#src/modules/media/http/controller/ListMediaController";
+import { ListAssetCoversController } from "#src/modules/media/http/controller/ListAssetCoversController";
 import { ListMediaLinksController } from "#src/modules/media/http/controller/ListMediaLinksController";
 import { UpdateAssetMediaController } from "#src/modules/media/http/controller/UpdateAssetMediaController";
 import { UploadMediaPartController } from "#src/modules/media/http/controller/UploadMediaPartController";
 import { MEDIA_PERMISSIONS } from "#src/modules/media/permissions/MediaPermissions";
 
-export type MediaRouteControllers = {
+type MediaRouteControllers = {
   listMediaController: ListMediaController;
   createMediaUploadController: CreateMediaUploadController;
   getMediaUploadController: GetMediaUploadController;
@@ -63,6 +68,7 @@ export type MediaRouteControllers = {
   getMediaContentController: GetMediaContentController;
   getMediaLinkController: GetMediaLinkController;
   listMediaLinksController: ListMediaLinksController;
+  listAssetCoversController: ListAssetCoversController;
   getMediaLinkContentController: GetMediaLinkContentController;
   deleteMediaController: DeleteMediaController;
   listAssetMediaController: ListAssetMediaController;
@@ -74,18 +80,9 @@ export type MediaRouteControllers = {
 const security = [{ bearerAuth: [] }] as const;
 const tags = ["Media"];
 
-const readErrorResponses = {
-  401: errorResponseDto,
-  403: errorResponseDto,
-  404: errorResponseDto,
-} as const;
+const readErrorResponses = errorResponses(401, 403, 404);
 
-const writeErrorResponses = {
-  400: errorResponseDto,
-  ...readErrorResponses,
-  409: errorResponseDto,
-  412: errorResponseDto,
-} as const;
+const writeErrorResponses = errorResponses(400, 401, 403, 404, 409, 412);
 
 export function registerMediaRoutes(
   app: FastifyInstance,
@@ -107,7 +104,7 @@ export function registerMediaRoutes(
         response: { 200: ResponseMediaListSchema, 400: errorResponseDto, ...readErrorResponses },
       },
     },
-    controllers.listMediaController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listMediaController.handle(request)),
   );
 
   app.post(
@@ -131,11 +128,7 @@ export function registerMediaRoutes(
         },
       },
     },
-    async (request, reply) => {
-      const created = await controllers.createMediaUploadController.handle(request);
-
-      return reply.code(201).send(created);
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.createMediaUploadController.handle(request)),
   );
 
   app.get(
@@ -151,7 +144,7 @@ export function registerMediaRoutes(
         response: { 200: ResponseMediaUploadSchema, ...readErrorResponses },
       },
     },
-    controllers.getMediaUploadController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.getMediaUploadController.handle(request)),
   );
 
   app.put(
@@ -169,7 +162,7 @@ export function registerMediaRoutes(
         response: { 200: ResponseMediaUploadPartSchema, ...writeErrorResponses },
       },
     },
-    controllers.uploadMediaPartController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.uploadMediaPartController.handle(request)),
   );
 
   app.post(
@@ -190,17 +183,13 @@ export function registerMediaRoutes(
         },
       },
     },
-    async (request, reply) => {
-      const created = await controllers.completeMediaUploadController.handle(request);
-
-      return reply.code(201).send(created);
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.completeMediaUploadController.handle(request)),
   );
 
   app.delete(
     "/campaigns/:campaignId/media/uploads/:uploadId",
     {
-      config: { permission: { key: MEDIA_PERMISSIONS.upload } },
+      config: { permission: { key: MEDIA_PERMISSIONS.upload }, whileReadOnly: "aborting frees an open upload" },
       schema: {
         tags,
         operationId: "abortMediaUpload",
@@ -209,7 +198,7 @@ export function registerMediaRoutes(
         response: { 200: ResponseMediaRemovedSchema, ...readErrorResponses, 409: errorResponseDto },
       },
     },
-    controllers.abortMediaUploadController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.abortMediaUploadController.handle(request)),
   );
 
   app.get(
@@ -227,13 +216,14 @@ export function registerMediaRoutes(
         response: { 200: ResponseMediaSchema, ...readErrorResponses },
       },
     },
-    controllers.getMediaController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.getMediaController.handle(request)),
   );
 
   app.get(
     "/campaigns/:campaignId/media/:mediaId/content",
     {
       config: {
+        cache: "signedLink",
         permission: { key: MEDIA_PERMISSIONS.read, hideAsNotFoundForPlayers: true },
         rateLimit: MEDIA_READ_ROUTE_RATE_LIMIT,
       },
@@ -248,15 +238,7 @@ export function registerMediaRoutes(
         response: readErrorResponses,
       },
     },
-    async (request, reply) => {
-      const content = await controllers.getMediaContentController.handle(request);
-
-      reply.headers(content.headers);
-
-      return "redirectUrl" in content
-        ? reply.redirect(content.redirectUrl, 302)
-        : reply.send(content.stream);
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.getMediaContentController.handle(request)),
   );
 
   app.get(
@@ -278,13 +260,14 @@ export function registerMediaRoutes(
         response: { 200: ResponseMediaLinkSchema, ...readErrorResponses },
       },
     },
-    controllers.getMediaLinkController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.getMediaLinkController.handle(request)),
   );
 
   app.post(
     "/campaigns/:campaignId/media/links",
     {
       config: {
+        whileReadOnly: READS_ONLY,
         permission: { key: MEDIA_PERMISSIONS.read, hideAsNotFoundForPlayers: true },
         // Only reads, for a whole gallery at once.
         rateLimit: MEDIA_READ_ROUTE_RATE_LIMIT,
@@ -300,13 +283,14 @@ export function registerMediaRoutes(
         response: { 200: ResponseMediaLinkListSchema, 400: errorResponseDto, ...readErrorResponses },
       },
     },
-    controllers.listMediaLinksController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listMediaLinksController.handle(request)),
   );
 
   app.get(
     "/media/links/:token",
     {
       config: {
+        cache: "signedLink",
         public: "signed media link; the signature stands for the rights checked when it was handed out",
         rateLimit: MEDIA_READ_ROUTE_RATE_LIMIT,
       },
@@ -319,11 +303,7 @@ export function registerMediaRoutes(
         response: { 404: errorResponseDto },
       },
     },
-    async (request, reply) => {
-      const content = await controllers.getMediaLinkContentController.handle(request);
-
-      return reply.headers(content.headers).send(content.stream);
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.getMediaLinkContentController.handle(request)),
   );
 
   app.delete(
@@ -338,7 +318,7 @@ export function registerMediaRoutes(
         response: { 200: ResponseMediaRemovedSchema, ...readErrorResponses, 409: errorResponseDto },
       },
     },
-    controllers.deleteMediaController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.deleteMediaController.handle(request)),
   );
 
   app.get(
@@ -356,7 +336,30 @@ export function registerMediaRoutes(
         response: { 200: ResponseAssetMediaListSchema, ...readErrorResponses },
       },
     },
-    controllers.listAssetMediaController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listAssetMediaController.handle(request)),
+  );
+
+  app.post(
+    "/campaigns/:campaignId/assets/covers",
+    {
+      config: {
+        whileReadOnly: READS_ONLY,
+        permission: { key: MEDIA_PERMISSIONS.read, hideAsNotFoundForPlayers: true },
+        // Only reads, for a whole list of content at once.
+        rateLimit: MEDIA_READ_ROUTE_RATE_LIMIT,
+      },
+      schema: {
+        tags,
+        operationId: "listAssetCovers",
+        description:
+          "The cover picture (`COVER`, the primary one first; `role: MAP` a place's map instead) of many assets at once, as a file to ask `listMediaLinks` for. Assets without a cover the viewer may see are left out.",
+        security,
+        params: RequestMediaParamsSchema,
+        body: ListAssetCoversSchema,
+        response: { 200: ResponseAssetCoverListSchema, 400: errorResponseDto, ...readErrorResponses },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.listAssetCoversController.handle(request)),
   );
 
   app.post(
@@ -372,11 +375,7 @@ export function registerMediaRoutes(
         response: { 201: ResponseAssetMediaFullSchema, ...writeErrorResponses },
       },
     },
-    async (request, reply) => {
-      const created = await controllers.attachMediaController.handle(request);
-
-      return reply.code(201).send(created);
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.attachMediaController.handle(request)),
   );
 
   app.patch(
@@ -392,7 +391,7 @@ export function registerMediaRoutes(
         response: { 200: ResponseUpdateAssetMediaSchema, ...writeErrorResponses },
       },
     },
-    controllers.updateAssetMediaController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.updateAssetMediaController.handle(request)),
   );
 
   app.delete(
@@ -407,10 +406,6 @@ export function registerMediaRoutes(
         response: { 204: z.null(), ...readErrorResponses },
       },
     },
-    async (request, reply) => {
-      await controllers.detachMediaController.handle(request);
-
-      return reply.code(204).send();
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.detachMediaController.handle(request)),
   );
 }

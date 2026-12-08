@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { parseMimeAllowlist } from "#core/storage/index";
 import {
@@ -25,6 +26,7 @@ import { GetMediaLinkController } from "#src/modules/media/http/controller/GetMe
 import { GetMediaUploadController } from "#src/modules/media/http/controller/GetMediaUploadController";
 import { ListAssetMediaController } from "#src/modules/media/http/controller/ListAssetMediaController";
 import { ListMediaController } from "#src/modules/media/http/controller/ListMediaController";
+import { ListAssetCoversController } from "#src/modules/media/http/controller/ListAssetCoversController";
 import { ListMediaLinksController } from "#src/modules/media/http/controller/ListMediaLinksController";
 import { UpdateAssetMediaController } from "#src/modules/media/http/controller/UpdateAssetMediaController";
 import { UploadMediaPartController } from "#src/modules/media/http/controller/UploadMediaPartController";
@@ -46,6 +48,7 @@ import { GetMediaLinkUseCase } from "#src/modules/media/useCase/GetMediaLinkUseC
 import { GetMediaUseCase } from "#src/modules/media/useCase/GetMediaUseCase";
 import { GetMediaUploadUseCase } from "#src/modules/media/useCase/GetMediaUploadUseCase";
 import { ListAssetMediaUseCase } from "#src/modules/media/useCase/ListAssetMediaUseCase";
+import { ListAssetCoversUseCase } from "#src/modules/media/useCase/ListAssetCoversUseCase";
 import { ListMediaLinksUseCase } from "#src/modules/media/useCase/ListMediaLinksUseCase";
 import { ListMediaUseCase } from "#src/modules/media/useCase/ListMediaUseCase";
 import { UpdateAssetMediaUseCase } from "#src/modules/media/useCase/UpdateAssetMediaUseCase";
@@ -56,46 +59,25 @@ export const MEDIA_MODULE_DEPENDENCIES = "media.module.dependencies";
 
 /**
  * Public port of the media module. Domain modules use `service` (`attach`, `updateAssignment`,
- * `detach`) inside their own actions. `quota` lets a module replace the limits per campaign.
+ * `detach`) inside their own actions. Limits come from `#core/entitlements`, not from here.
  */
 export type MediaModuleDependencies = {
-  service: MediaService;
-  quota: MediaQuotaService;
+  service: PublicService<MediaService>;
 };
 
 async function registerMediaModule(
   app: FastifyInstance,
   container: AppContainer,
 ): Promise<void> {
-  container.ports.permissionService?.registerDefinitions("media", mediaPermissionDefinitions);
+  container.ports.permissionService.registerDefinitions("media", mediaPermissionDefinitions);
 
-  const assetsDependencies = container.dependencies.get<AssetsModuleDependencies>(
-    ASSETS_MODULE_DEPENDENCIES,
-  );
+  const assetsDependencies = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
 
-  if (!assetsDependencies) {
-    throw new Error("Assets module dependencies are missing");
-  }
+  const campaignsDependencies = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
 
-  const campaignsDependencies = container.dependencies.get<CampaignsModuleDependencies>(
-    CAMPAIGNS_MODULE_DEPENDENCIES,
-  );
-
-  if (!campaignsDependencies) {
-    throw new Error("Campaigns module dependencies are missing");
-  }
-
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const history = container.requirePort("history");
 
   const storage = container.ports.storagePort;
-
-  if (!storage) {
-    throw new Error("Storage port is missing");
-  }
 
   const assetsService = assetsDependencies.service;
   const repository = new MediaRepository();
@@ -105,14 +87,16 @@ async function registerMediaModule(
     repository,
     storage,
     assetsService,
-    {
-      findCampaignRole: (campaignId, actorId, db) =>
-        campaignsDependencies.service.findCampaignRole(campaignId, actorId, db),
-    },
+    campaignsDependencies.access,
     new MediaCleanupService(container.db, repository, storage, app.log),
     { downloadUrlTtlSeconds: container.config.STORAGE_DOWNLOAD_URL_TTL_SECONDS },
   );
-  const quota = new MediaQuotaService(container.db, repository, storage);
+  const quota = new MediaQuotaService(container.db, repository, container.ports.entitlements);
+  quota.registerUsage();
+  assetsService.registerDeleteHook({
+    name: "media",
+    onDelete: (scope, asset) => service.detachAllOfAsset(scope, asset.id),
+  });
   const uploadService = new MediaUploadService(
     container.db,
     container.transactionManager,
@@ -129,7 +113,6 @@ async function registerMediaModule(
 
   container.dependencies.set<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES, {
     service,
-    quota,
   });
 
   campaignsDependencies.purge.register({ module: "media", purge: campaignMediaPurge(storage) });
@@ -173,6 +156,9 @@ async function registerMediaModule(
       ),
       deleteMediaController: new DeleteMediaController(
         new DeleteMediaUseCase(service, assetsService, quota),
+      ),
+      listAssetCoversController: new ListAssetCoversController(
+        new ListAssetCoversUseCase(service, assetsService),
       ),
       listAssetMediaController: new ListAssetMediaController(
         new ListAssetMediaUseCase(service, assetsService),

@@ -1,11 +1,14 @@
 import type { FastifyBaseLogger } from "fastify";
 
+import type { PublicService } from "#core/app/publicService";
+import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import { campaignRoleOf, type ContentViewer } from "#core/content/viewer";
 import { decideContentWrite } from "#core/content/writeAccess";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError } from "#core/error/http/index";
 import type { ActionScope, ChangeResult } from "#core/history/types";
+import type { RequestContext } from "#core/http/requestContext";
 import { reportError } from "#core/log/reportError";
 import type { CreateAssetLinkDto } from "#src/modules/asset-links/domain/dto/CreateAssetLinkDto";
 import type { UpdateAssetLinkDto } from "#src/modules/asset-links/domain/dto/UpdateAssetLinkDto";
@@ -31,26 +34,10 @@ import type {
   ContentEditRoutes,
 } from "#src/modules/assets/index";
 
-/** Campaign facts the module needs; provided by the campaigns module. */
-export type AssetLinkCampaignAccessPort = {
-  findCampaignRole(
-    campaignId: string,
-    actorId: string,
-    db: AppDatabase,
-  ): Promise<{
-    campaignId: string;
-    rulesetId: string;
-    role: "EDITOR" | "PLAYER" | null;
-    isOwner: boolean;
-  } | null>;
-};
-
-export const ASSET_USAGE_GROUPS = ["outlinePlacements", "shares", "typedUsages"] as const;
-
-export type AssetUsageGroup = (typeof ASSET_USAGE_GROUPS)[number];
+type AssetUsageGroup = "outlinePlacements" | "shares" | "typedUsages";
 
 /** Reports where other modules use an asset, such as outline entries or shares. */
-export type AssetUsageProvider = {
+type AssetUsageProvider = {
   name: string;
   group: AssetUsageGroup;
   /** Every usage in the campaign. Players only get items whose `assetId` they may see. */
@@ -67,11 +54,6 @@ export type AssetUsageProvider = {
     db: AppDatabase,
   ): Promise<AssetUsageItemDto[]>;
 };
-
-/** Edit routes of a campaign start with the campaign; those of global content (null) don't. */
-export function editRoutePrefix(campaignId: string | null): string {
-  return campaignId === null ? "" : `/campaigns/${campaignId}`;
-}
 
 /** An asset that may get an edit route, in a campaign or (null) as global content. */
 type EditTarget = { campaignId: string | null; assetId: string; asset: AssetRow | undefined };
@@ -93,8 +75,8 @@ export class AssetLinksService {
     public readonly transactionManager: TransactionManager,
     public readonly repository: AssetLinksRepository,
     public readonly relations: AssetRelationRegistry,
-    private readonly assets: AssetsService,
-    private readonly campaignAccess: AssetLinkCampaignAccessPort,
+    private readonly assets: PublicService<AssetsService>,
+    private readonly campaignAccess: CampaignAccessPort,
     private readonly logger: FastifyBaseLogger,
   ) {
     this.trackedLink = createTrackedAssetLink({
@@ -232,7 +214,7 @@ export class AssetLinksService {
    * block their target, and non-archived content that refers to the asset (`asset_references`).
    * Runs in the transaction of the archiving.
    */
-  async assertNoBlockingUsages(asset: AssetRow, db: AppDatabase): Promise<void> {
+  async assertNoBlockingUsages(asset: AssetRow, db: AppDatabase, context: RequestContext): Promise<void> {
     const links = await this.repository.listIncomingOfTypes(
       db,
       asset.id,
@@ -264,12 +246,37 @@ export class AssetLinksService {
       })),
     );
 
-    if (blocking.length > 0) {
-      throw new ConflictError("The asset is still in use", {
-        assetId: asset.id,
-        blockingUsages: blocking,
-      });
+    await this.refuseInUse(asset, blocking, db, context);
+  }
+
+  /**
+   * Deleting an asset for good (a delete guard of the kernel) needs it unused: no link in either
+   * direction, no content referring to it (archived content too, it could be restored) and nothing a
+   * usage provider reports in its campaign. Refuses with every usage as `details.blockingUsages`.
+   */
+  async assertUnused(asset: AssetRow, db: AppDatabase, context: RequestContext): Promise<void> {
+    const links = await this.repository.listAnyOfAsset(db, asset.id);
+    const others = await this.assets.findMany(
+      links.map((link) => (link.sourceAssetId === asset.id ? link.targetAssetId : link.sourceAssetId)),
+      db,
+    );
+    const blocking: AssetUsageItemDto[] = links.map((link) => {
+      const otherId = link.sourceAssetId === asset.id ? link.targetAssetId : link.sourceAssetId;
+
+      return this.toLinkUsageItem(link, others.get(otherId), otherId, { editRoute: null });
+    });
+
+    blocking.push(
+      ...(await this.referenceUsages(asset.id, db, { sources: async (sources) => sources, mayEdit: () => false })),
+    );
+
+    if (asset.campaignId) {
+      for (const provider of this.usageProviders) {
+        blocking.push(...(await provider.listUsages({ assetId: asset.id, campaignId: asset.campaignId }, db)));
+      }
     }
+
+    await this.refuseInUse(asset, blocking, db, context);
   }
 
   /**
@@ -291,6 +298,25 @@ export class AssetLinksService {
         access.isFullView || (this.relations.find(link.relationType)?.playerVisible ?? false);
 
       return other && readable.has(other.id) && visibleRelation ? [{ link, other }] : [];
+    });
+  }
+
+  /**
+   * The links of one relation at the asset, in both directions, with the asset at the other end
+   * (any status). The caller decides who may see which: for modules that show a relation of their
+   * own content, like the relationships of persons.
+   */
+  async linksOfRelation(
+    input: { campaignId: string; assetId: string; relationType: string },
+    db: AppDatabase = this.db,
+  ): Promise<{ link: AssetLinkRow; other: AssetRow }[]> {
+    const links = await this.repository.listForAsset(db, input);
+    const others = await this.assets.findMany(links.map((link) => otherEndOf(link, input.assetId)), db);
+
+    return links.flatMap((link) => {
+      const other = others.get(otherEndOf(link, input.assetId));
+
+      return other ? [{ link, other }] : [];
     });
   }
 
@@ -371,6 +397,33 @@ export class AssetLinksService {
    * typed `<source type>_<kind of its first reference>` in the order the module reports them, after `sources` filtered them. Edit
    * routes only where `mayEdit` allows them.
    */
+  /**
+   * 409 while something still uses the asset. The answer names only the usages the actor reads
+   * (`READ`); the others still block and are counted as `hiddenUsages`, so a private note or
+   * content of another campaign never shows up by name.
+   */
+  private async refuseInUse(
+    asset: AssetRow,
+    blocking: AssetUsageItemDto[],
+    db: AppDatabase,
+    context: RequestContext,
+  ): Promise<void> {
+    if (blocking.length === 0) return;
+
+    const named = await this.assets.findMany(
+      blocking.flatMap((item) => (item.assetId ? [item.assetId] : [])),
+      db,
+    );
+    const readable = await this.assets.readableAmong(context, [...named.values()], db);
+    const shown = blocking.filter((item) => item.assetId === null || readable.has(item.assetId));
+
+    throw new ConflictError("The asset is still in use", {
+      assetId: asset.id,
+      blockingUsages: shown,
+      hiddenUsages: blocking.length - shown.length,
+    });
+  }
+
   private async referenceUsages(
     assetId: string,
     db: AppDatabase,
@@ -383,7 +436,7 @@ export class AssetLinksService {
   ): Promise<AssetUsageItemDto[]> {
     const firstKind = new Map<string, { source: AssetRow; kind: string }>();
 
-    const rows = await this.assets.repository.listReferencing(db, assetId, {
+    const rows = await this.assets.listReferencing(db, assetId, {
       campaignId: options.campaignId,
     });
 
@@ -528,6 +581,6 @@ function editRouteKey(campaignId: string | null, assetId: string): string {
   return `${campaignId ?? "global"}:${assetId}`;
 }
 
-export function otherEndOf(link: AssetLinkRow, assetId: string): string {
+function otherEndOf(link: AssetLinkRow, assetId: string): string {
   return link.sourceAssetId === assetId ? link.targetAssetId : link.sourceAssetId;
 }

@@ -4,7 +4,7 @@ import type { RequestContext } from "#core/http/requestContext";
 import { ContentMutation } from "#src/modules/assets/kit/ContentMutation";
 import type { ContentTypes } from "#src/modules/assets/kit/ContentWriter";
 
-export type UpdateContentInput<T extends ContentTypes> = T["path"] & { command: T["update"] };
+type UpdateContentInput<T extends ContentTypes> = T["path"] & { command: T["update"] };
 
 /**
  * Changes content and its asset fields in one action. The answer is the module's full view plus

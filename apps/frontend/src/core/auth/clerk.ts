@@ -32,7 +32,7 @@ const sessionListeners = new Set<SessionListener>();
 /** The browser's Clerk session once Clerk loaded; null before or without one. */
 let currentSession: string | null = null;
 
-export function clerkPublishableKey(): string | undefined {
+function clerkPublishableKey(): string | undefined {
   return import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || undefined;
 }
 
@@ -126,9 +126,13 @@ async function startClerk(): Promise<ClerkInstance | null> {
     sessionListeners.forEach((listener) => listener(next));
   });
 
-  // The page's language changes Clerk's texts too.
-  watch(locale, async (next) => {
-    clerkVue.updateClerkOptions({ localization: await LOCALIZATIONS[clerkLocale(next)]() });
+  // The page's language changes Clerk's texts too. Texts load on demand; when the language changes
+  // again before they arrive, only the newest ones are applied.
+  watch(locale, async (next, _previous, onCleanup) => {
+    let outdated = false;
+    onCleanup(() => (outdated = true));
+    const localization = await LOCALIZATIONS[clerkLocale(next)]();
+    if (!outdated) clerkVue.updateClerkOptions({ localization });
   });
 
   return clerk;

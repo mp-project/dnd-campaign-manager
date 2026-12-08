@@ -1,0 +1,19 @@
+{
+  "audience": {
+    "GM": {
+      "label": "Nur Spielleitung",
+      "hint": "Spielleitung und Mitleitende sehen es, die Spieler nicht."
+    },
+    "ALL_PLAYERS": {
+      "label": "Alle Spieler",
+      "hint": "Jeder Spieler der Kampagne sieht es."
+    },
+    "SELECTED_PLAYERS": {
+      "label": "Ausgewählte Spieler",
+      "hint": "Nur die gewählten Spieler sehen es."
+    }
+  },
+  "recipients": "Spieler",
+  "noPlayers": "Die Kampagne hat noch keine Spieler.",
+  "draft": "Ein Entwurf ist nur für Spielleitung und Mitleitende sichtbar und wird nicht freigegeben. Eine bestehende Freigabe endet beim Speichern als Entwurf; sobald der Inhalt wieder aktiv ist, lässt sie sich hier neu setzen."
+}

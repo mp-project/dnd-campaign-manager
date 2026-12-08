@@ -1,4 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
+import { visibleIds } from "#test/helpers/visibleIds";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import {
@@ -19,7 +20,7 @@ import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ID = {
   ruleset2014: "10000000-0000-4000-8000-000000002014",
@@ -49,7 +50,7 @@ const visibilityModule: AppModule = {
       .require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES)
       .service.registerVisibilityProvider({
         name: "test-shares",
-        listVisibleAssetIds: async ({ actorId }) => (actorId === ID.player ? [ID.sharedSpell] : []),
+        visibleIds: ({ actorId }) => visibleIds(actorId === ID.player ? [ID.sharedSpell] : []),
       });
   },
 };
@@ -375,15 +376,15 @@ describe("assets history", () => {
         });
       });
 
-      it("lets an administrator undo a reset like any other entry", async () => {
+      it("refuses undoing a reset, administrators included: an undo is final", async () => {
         await archive(draft, 1);
         await revert(await latestEventId(draft));
 
-        expect((await revert(await latestEventId(draft))).statusCode).toBe(200);
+        expect((await revert(await latestEventId(draft))).statusCode).toBe(409);
 
         const [row] = await db.select().from(assets).where(eq(assets.id, draft));
 
-        expect(row).toMatchObject({ status: "ARCHIVED", version: 4 });
+        expect(row).toMatchObject({ status: "DRAFT", version: 3 });
       });
     });
 

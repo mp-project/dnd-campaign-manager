@@ -1,6 +1,7 @@
-import { and, asc, eq, gt, ilike, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 
 import { escapeLike } from "#core/db/escapeLike";
+import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeStringCursor } from "#core/http/listResponse";
 import { assets, type AssetRow } from "#src/modules/assets/index";
@@ -23,10 +24,12 @@ export type SubclassRecord = SubclassWithAsset & { rulesetIds: readonly string[]
 
 export type SubclassPage = { items: SubclassWithAsset[]; hasMore: boolean };
 
-export type SubclassListFilter = {
+type SubclassListFilter = {
   limit: number;
   cursor?: string | undefined;
   classId?: string | undefined;
+  /** One subclass by its asset (a search hit, a mention). */
+  assetId?: string | undefined;
   search?: string | undefined;
   /** Which entries, as a condition on their asset (e.g. `ContentAccess.listWhere`). */
   where: SQL;
@@ -71,13 +74,14 @@ export class SubclassesRepository {
           isNull(subclasses.deletedAt),
           filter.where,
           filter.classId ? eq(subclasses.classId, filter.classId) : undefined,
+          filter.assetId ? eq(subclasses.assetId, filter.assetId) : undefined,
           filter.search
             ? or(
                 ilike(assets.title, `%${escapeLike(filter.search)}%`),
                 ilike(subclasses.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          this.buildCursorWhere(filter.cursor),
+          ascendingAfter(filter.cursor, decodeStringCursor, subclasses.code, subclasses.id),
         ),
       )
       .orderBy(asc(subclasses.code), asc(subclasses.id))
@@ -93,8 +97,9 @@ export class SubclassesRepository {
    * straight from the stored json, so a definition that no longer parses cannot break what
    * players see elsewhere.
    */
-  async listReleasedReferencedIds(db: AppDatabase, campaignId: string): Promise<string[]> {
-    const rows = await db.execute<{ id: string }>(sql`
+  /** Released content's references as a select of text `id` (for `AssetsService.campaignAssetsAmong`). */
+  releasedReferencedIdsQuery(campaignId: string): SQL {
+    return sql`
       select distinct ids.id
       from ${subclasses}
       join ${assets} on ${assets.id} = ${subclasses.assetId} and ${assets.deletedAt} is null
@@ -121,9 +126,7 @@ export class SubclassesRepository {
         and ${assets.status} = 'ACTIVE'
         and ${assets.releasedToPlayers} = true
         and ids.id is not null
-    `);
-
-    return rows.rows.map((row) => row.id);
+    `;
   }
 
   private selectWithAsset(db: AppDatabase) {
@@ -140,15 +143,5 @@ export class SubclassesRepository {
       .from(subclasses)
       .innerJoin(assets, and(eq(assets.id, subclasses.assetId), isNull(assets.deletedAt)))
       .innerJoin(classes, eq(classes.id, subclasses.classId));
-  }
-
-  private buildCursorWhere(cursor: string | undefined): SQL | undefined {
-    if (!cursor) {
-      return undefined;
-    }
-
-    const { value, id } = decodeStringCursor(cursor);
-
-    return or(gt(subclasses.code, value), and(eq(subclasses.code, value), gt(subclasses.id, id)));
   }
 }

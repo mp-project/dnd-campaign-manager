@@ -1,3 +1,8 @@
+import type { SQL } from "drizzle-orm";
+
+import type { PublicService } from "#core/app/publicService";
+import type { CampaignAccessPort, CampaignRoleFacts } from "#core/campaign/campaignAccess";
+import { editRoutePrefix } from "#core/content/editRoutes";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
@@ -5,7 +10,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "#
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
 import { isSysAdminRole } from "#core/permissions/roles";
-import { type AssetLinksService, editRoutePrefix } from "#src/modules/asset-links/index";
+import type { AssetLinksService } from "#src/modules/asset-links/index";
 import {
   assetContentWriter,
   type AssetsService,
@@ -26,23 +31,14 @@ import type {
 } from "#src/modules/notes/domain/repository/NotesRepository";
 import { createTrackedNote, type TrackedNote } from "#src/modules/notes/history/TrackedNote";
 
-/** Campaign facts the module needs; provided by the campaigns module. */
-export type NoteCampaignAccessPort = {
-  findCampaignRole(
-    campaignId: string,
-    actorId: string,
-    db: AppDatabase,
-  ): Promise<{ role: "EDITOR" | "PLAYER" | null; isOwner: boolean } | null>;
-};
-
 /** The player rights the notes follow; provided by campaign-settings. */
-export type NotePlayerRightsPort = {
+type NotePlayerRightsPort = {
   playerRights(campaignId: string, db: AppDatabase): Promise<{ shareNotes: boolean }>;
 };
 
 type NotePath = { campaignId: string; noteId: string };
 
-type MemberRole = Awaited<ReturnType<NoteCampaignAccessPort["findCampaignRole"]>>;
+type MemberRole = CampaignRoleFacts | null;
 
 /** The types of notes for the shared write use cases; notes only exist in a campaign. */
 export type NoteContent = {
@@ -74,10 +70,10 @@ export class NotesService {
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
     public readonly repository: NotesRepository,
-    private readonly assets: AssetsService,
-    private readonly tags: TagsService,
-    private readonly links: AssetLinksService,
-    private readonly campaignAccess: NoteCampaignAccessPort,
+    private readonly assets: PublicService<AssetsService>,
+    private readonly tags: PublicService<TagsService>,
+    private readonly links: PublicService<AssetLinksService>,
+    private readonly campaignAccess: CampaignAccessPort,
     private readonly rights: NotePlayerRightsPort,
   ) {
     this.trackedNote = createTrackedNote({
@@ -119,13 +115,13 @@ export class NotesService {
   // ---------------------------------------------------------------------------
 
   /** Notes a player reads: own ones and those shared with everybody or with them. */
-  listReadableAssetIds(input: { campaignId: string; viewerId: string }, db: AppDatabase): Promise<string[]> {
-    return this.repository.listReadableAssetIds(db, input.campaignId, input.viewerId);
+  readableAssetIds(input: { campaignId: string; viewerId: string }): SQL {
+    return this.repository.readableAssetIdsQuery(input.campaignId, input.viewerId);
   }
 
   /** Notes private to somebody else: nobody but their author knows them, game master included. */
-  listHiddenAssetIds(input: { campaignId: string; viewerId: string }, db: AppDatabase): Promise<string[]> {
-    return this.repository.listPrivateAssetIdsOfOthers(db, input.campaignId, input.viewerId);
+  hiddenAssetIds(input: { campaignId: string; viewerId: string }): SQL {
+    return this.repository.privateAssetIdsOfOthersQuery(input.campaignId, input.viewerId);
   }
 
   /**
@@ -170,11 +166,11 @@ export class NotesService {
   }
 
   async loadRecord(db: AppDatabase, found: NoteWithAsset): Promise<NoteRecord> {
-    return { ...found, tagIds: await this.tags.repository.listIdsForAsset(db, found.asset.id) };
+    return { ...found, tagIds: await this.tags.listIdsForAsset(db, found.asset.id) };
   }
 
   async loadRecords(db: AppDatabase, items: readonly NoteWithAsset[]): Promise<NoteRecord[]> {
-    const tagIds = await this.tags.repository.listIdsForAssets(
+    const tagIds = await this.tags.listIdsForAssets(
       db,
       items.map(({ asset }) => asset.id),
     );

@@ -349,10 +349,11 @@ onBeforeUnmount(() => {
     0 0 0 5px color-mix(in srgb, var(--color-gold) 60%, transparent);
 }
 
+/* Hit area 36 × 44 px around the small mark (44 wide would not fit seven dots and the arrows at 375 px). */
 .dot {
   display: inline-flex;
-  width: 24px;
-  height: 24px;
+  width: 36px;
+  height: 44px;
   align-items: center;
   justify-content: center;
 }

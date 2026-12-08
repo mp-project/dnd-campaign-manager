@@ -1,9 +1,9 @@
 import type { AppDatabase } from "#core/db/pool";
 
 /** Work after the deletion committed (objects in storage); best effort, a failure is reported. */
-export type CampaignPurgeAfterCommit = () => Promise<void>;
+type CampaignPurgeAfterCommit = () => Promise<void>;
 
-export type CampaignPurgeStep = {
+type CampaignPurgeStep = {
   /** The module the rows belong to, named in errors. */
   module: string;
   /**

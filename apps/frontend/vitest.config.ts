@@ -6,6 +6,8 @@ export default defineConfig((env) =>
   mergeConfig(viteConfig(env), {
     test: {
       environment: "jsdom",
+      // Threads start faster than forks; setup.ts checks that the storage is still jsdom's.
+      pool: "threads",
       include: ["tests/unit/**/*.test.ts", "src/**/*.test.ts"],
       css: false,
       setupFiles: ["tests/unit/setup.ts"],

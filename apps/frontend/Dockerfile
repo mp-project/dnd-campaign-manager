@@ -19,7 +19,7 @@ COPY . .
 CMD ["npm", "run", "dev", "--workspace", "@dnd/frontend", "--", "--host", "0.0.0.0"]
 
 FROM dependencies AS build
-ARG VITE_API_BASE_URL=http://localhost:3000/api/v1
+ARG VITE_API_BASE_URL=http://localhost:5301/api/v1
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 ARG VITE_PUSHER_BEAMS_INSTANCE_ID=
 ENV VITE_PUSHER_BEAMS_INSTANCE_ID=$VITE_PUSHER_BEAMS_INSTANCE_ID
@@ -64,6 +64,7 @@ RUN --mount=type=secret,id=sentry_auth_token,required=false \
 # its pid and temp files in /tmp, so the root file system can stay read-only.
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS production
 COPY apps/frontend/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /workspace/apps/frontend/dist-server/csp.conf /etc/nginx/csp.conf
 COPY --from=build /workspace/apps/frontend/dist /usr/share/nginx/html
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --retries=5 \

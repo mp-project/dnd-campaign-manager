@@ -12,6 +12,6 @@ export class CreateRulesetController extends AbstractController {
     this.execute(async () => {
       const body = CreateRulesetSchema.parse(request.body);
 
-      return this.createRulesetUseCase.execute(request.requestContext, body);
+      return this.created(await this.createRulesetUseCase.execute(request.requestContext, body));
     });
 }

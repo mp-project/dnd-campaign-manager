@@ -12,7 +12,7 @@ import { tableRulesOf } from "#src/modules/campaign-settings/domain/TableRules";
 import { CAMPAIGN_SETTINGS_ACTIONS } from "#src/modules/campaign-settings/history/TrackedCampaignSettings";
 import { type CampaignSettingsService, sentParts } from "#src/modules/campaign-settings/service/CampaignSettingsService";
 
-export type UpdateTableRulesInput = { campaignId: string; changes: UpdateTableRulesDto };
+type UpdateTableRulesInput = { campaignId: string; changes: UpdateTableRulesDto };
 
 /**
  * The game master changes the table rules; unsent parts stay. The first change stores the settings

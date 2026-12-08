@@ -1,3 +1,6 @@
+import type { SQL } from "drizzle-orm";
+
+import type { PublicService } from "#core/app/publicService";
 import { LOG_EVENTS } from "#core/log/catalog/index";
 import { logEvent } from "#core/log/events/index";
 import { randomUUID } from "node:crypto";
@@ -8,15 +11,17 @@ import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import type { EventBus } from "#core/events/EventBus";
 import {
   ConflictError,
+  InternalError,
   NotFoundError,
   ValidationError,
   VersionConflictError,
 } from "#core/error/http/index";
 import type { AssetUsageItemDto } from "#src/modules/asset-links/index";
-import type {
-  AssetRow,
-  AssetsService,
-  AssetType,
+import {
+  ASSET_TYPES,
+  type AssetRow,
+  type AssetsService,
+  type AssetType,
 } from "#src/modules/assets/index";
 import type { CreateContentShareDto } from "#src/modules/content-shares/domain/dto/CreateContentShareDto";
 import type { UpdateContentShareDto } from "#src/modules/content-shares/domain/dto/UpdateContentShareDto";
@@ -32,21 +37,21 @@ import type {
 } from "#src/modules/content-shares/events/ContentShareChangedEvent";
 
 /** Memberships of a campaign; provided by the campaign-memberships module. */
-export type ShareMembershipPort = {
-  findById(
-    db: AppDatabase,
+type ShareMembershipPort = {
+  getById(
     campaignId: string,
     membershipId: string,
-  ): Promise<{ id: string; role: "EDITOR" | "PLAYER"; status: string } | null>;
-  findActiveByUser(
     db: AppDatabase,
+  ): Promise<{ id: string; role: "EDITOR" | "PLAYER"; status: string } | null>;
+  getActiveByUser(
     campaignId: string,
     userId: string,
+    db: AppDatabase,
   ): Promise<{ id: string; role: "EDITOR" | "PLAYER" } | null>;
   listActiveByCampaign(
-    db: AppDatabase,
     campaignId: string,
-  ): Promise<{ id: string; role: "EDITOR" | "PLAYER" }[]>;
+    db: AppDatabase,
+  ): Promise<{ id: string; userId: string; role: "EDITOR" | "PLAYER" }[]>;
 };
 
 type SharePath = { campaignId: string; shareId: string };
@@ -60,7 +65,7 @@ export class ContentSharesService {
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
     public readonly repository: ContentSharesRepository,
-    private readonly assets: AssetsService,
+    private readonly assets: PublicService<AssetsService>,
     private readonly memberships: ShareMembershipPort,
     private readonly eventBus: EventBus,
   ) {}
@@ -106,19 +111,11 @@ export class ContentSharesService {
    * Assets shared with this actor as an active player. Types that are no longer shareable grant
    * nothing, so a module stays in control of its content.
    */
-  async listVisibleAssetIds(
-    input: { campaignId: string; actorId: string },
-    db: AppDatabase = this.db,
-  ): Promise<string[]> {
-    const received = await this.listReceived(input, db);
-    const assets = await this.assets.findMany(
-      received.map(({ share }) => share.assetId),
-      db,
-    );
-
-    return [...assets.values()]
-      .filter((asset) => this.isShareable(asset.assetType))
-      .map((asset) => asset.id);
+  visibleAssetIds(input: { campaignId: string; actorId: string }): SQL {
+    return this.repository.receivedAssetIdsQuery({
+      ...input,
+      types: ASSET_TYPES.filter((assetType) => this.isShareable(assetType)),
+    });
   }
 
   /** Shares reaching the actor; empty unless the actor is an active player. */
@@ -126,7 +123,7 @@ export class ContentSharesService {
     input: { campaignId: string; actorId: string },
     db: AppDatabase = this.db,
   ): Promise<ReceivedShareRow[]> {
-    const membership = await this.memberships.findActiveByUser(db, input.campaignId, input.actorId);
+    const membership = await this.memberships.getActiveByUser(input.campaignId, input.actorId, db);
 
     if (membership?.role !== "PLAYER") {
       return [];
@@ -186,7 +183,7 @@ export class ContentSharesService {
   ): Promise<Map<string, string[]>> {
     const [recipients, members] = await Promise.all([
       this.repository.listRecipientIds(db, shareIds),
-      this.memberships.listActiveByCampaign(db, campaignId),
+      this.memberships.listActiveByCampaign(campaignId, db),
     ]);
     const players = new Set(members.filter((member) => member.role === "PLAYER").map((m) => m.id));
 
@@ -216,8 +213,25 @@ export class ContentSharesService {
   }
 
   /**
+   * The accounts a share reaches now: every active player for `ALL_PLAYERS`, else the selected
+   * ones that are still active players.
+   */
+  async readersOf(share: ContentShareRow, db: AppDatabase = this.db): Promise<string[]> {
+    const [recipients, members] = await Promise.all([
+      share.audience === "ALL_PLAYERS"
+        ? Promise.resolve(null)
+        : this.repository.listRecipientIds(db, [share.id]).then((ids) => new Set(ids.get(share.id) ?? [])),
+      this.memberships.listActiveByCampaign(share.campaignId, db),
+    ]);
+
+    return members
+      .filter((member) => member.role === "PLAYER" && (recipients === null || recipients.has(member.id)))
+      .map((member) => member.userId);
+  }
+
+  /**
    * The shared content as the owning module shows it to players. Editors get the same view as a
-   * preview of what their players see.
+   * preview of what the share's players see, built from those players.
    */
   async loadSharedContent(
     viewer: Pick<ContentViewer, "actorId" | "campaignId" | "view">,
@@ -236,15 +250,20 @@ export class ContentSharesService {
       throw new NotFoundError("Share not found");
     }
 
+    const readerIds = viewer.view === "FULL" ? await this.readersOf(share) : [viewer.actorId];
     const loaded = await definition.playerView.load(
-      { campaignId: viewer.campaignId, assetId: asset.id, actorId: viewer.actorId },
+      { campaignId: viewer.campaignId, assetId: asset.id, readerIds },
       this.db,
     );
     const parsed = definition.playerView.schema.safeParse(loaded);
 
-    // A module error, not a client error; nothing of the loaded content leaves the server.
+    // A module error, not a client error: a 500 without details; the cause is logged, never sent.
     if (!parsed.success) {
-      throw new Error(`Player content of '${asset.assetType}' does not match its schema`);
+      throw new InternalError(
+        `Player content of '${asset.assetType}' does not match its schema`,
+        undefined,
+        { cause: parsed.error },
+      );
     }
 
     return { share, asset, content: parsed.data };
@@ -423,7 +442,7 @@ export class ContentSharesService {
     const invalid: string[] = [];
 
     for (const memberId of memberIds) {
-      const member = await this.memberships.findById(db, campaignId, memberId);
+      const member = await this.memberships.getById(campaignId, memberId, db);
 
       if (member?.status !== "ACTIVE" || member.role !== "PLAYER") {
         invalid.push(memberId);

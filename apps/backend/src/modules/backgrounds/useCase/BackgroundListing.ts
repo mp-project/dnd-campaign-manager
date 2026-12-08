@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 
+import type { PublicService } from "#core/app/publicService";
 import { type AssetsService, ContentListing } from "#src/modules/assets/index";
 import type {
   RequestBackgroundCatalogQueryDto,
@@ -32,7 +33,7 @@ type BackgroundListTypes = {
 export class BackgroundListing extends ContentListing<BackgroundListTypes> {
   constructor(
     private readonly backgroundsService: BackgroundsService,
-    assetsService: AssetsService,
+    assetsService: PublicService<AssetsService>,
   ) {
     super(assetsService);
   }
@@ -44,6 +45,7 @@ export class BackgroundListing extends ContentListing<BackgroundListTypes> {
       customizationMode: query.customizationMode,
       abilityMode: query.abilityMode,
       ability: query.ability,
+      assetId: query.assetId,
       search: query.search,
     };
   }

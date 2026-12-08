@@ -1,5 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 
+import type { PublicService } from "#core/app/publicService";
+import type { CampaignReadOnly, CampaignWritesPort } from "#core/campaign/campaignWrites";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { authorized } from "#core/history/authorization";
 import type { ActionScope, HistoryPort } from "#core/history/types";
@@ -33,22 +35,25 @@ import type {
 import type { CampaignMembershipsService } from "#src/modules/campaign-memberships/service/CampaignMembershipsService";
 import { CAMPAIGN_MEMBERSHIP_ACTIONS } from "#src/modules/campaigns/history/TrackedCampaignMembership";
 import type { CampaignsService } from "#src/modules/campaigns/service/CampaignsService";
+import type { NotificationsService } from "#src/modules/notifications/service/NotificationsService";
 import type { UsersModuleDependencies } from "#src/modules/users/index";
 
-export type CampaignInvitationTarget = {
+type CampaignInvitationTarget = {
   email: string;
   userId: string | null;
   userTag: string | null;
 };
 
-/** Loads the invitation to accept, locked for the action (by token or by id). */
-export type LockInvitation = (tx: AppDatabase) => Promise<CampaignInvitationRow | null>;
+/** Loads the invitation to accept or decline, locked for the action (by token or by id). */
+/** An invitation as the invitee names it: by the token of its email, or by id from the own list. */
+type InvitationRef = { token: string } | { invitationId: string };
 
 /**
  * Why accepting conflicts (`details.reason` of the 409), so clients can say what happened:
- * expired, or answered or taken back meanwhile. (A member accepting gets the membership.)
+ * expired, answered or taken back meanwhile, or its campaign became read-only (archived, or over
+ * its owner's plan), which closes its invitations for good. (A member accepting gets the membership.)
  */
-export type AcceptConflictReason = "expired" | "changed";
+type AcceptConflictReason = "expired" | "changed" | "campaignReadOnly";
 
 /**
  * Shared invitation logic for the use cases: access checks, target resolution, tokens and
@@ -59,13 +64,90 @@ export class CampaignInvitationsService {
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
     public readonly repository: CampaignInvitationsRepository,
-    private readonly campaignsService: CampaignsService,
-    private readonly membershipsService: CampaignMembershipsService,
+    private readonly campaignsService: PublicService<CampaignsService>,
+    private readonly membershipsService: PublicService<CampaignMembershipsService>,
     private readonly usersDependencies: UsersModuleDependencies,
     private readonly emailPort: EmailPort | undefined,
     private readonly frontendOrigin: string,
     private readonly eventBus: EventBus,
+    private readonly notifications: PublicService<NotificationsService>,
+    /** Read when asked: the campaigns module provides it. */
+    private readonly campaignWrites: () => CampaignWritesPort | undefined,
   ) {}
+
+  /** The invitation a reference names, without a lock (null if unknown). */
+  findInvitation(db: AppDatabase, ref: InvitationRef): Promise<CampaignInvitationRow | null> {
+    return "token" in ref ? this.repository.findByTokenHash(db, this.hashToken(ref.token)) : this.repository.findById(db, ref.invitationId);
+  }
+
+  private lockInvitation(tx: AppDatabase, ref: InvitationRef): Promise<CampaignInvitationRow | null> {
+    return "token" in ref
+      ? this.repository.findByTokenHashForUpdate(tx, this.hashToken(ref.token))
+      : this.repository.findByIdForUpdate(tx, ref.invitationId);
+  }
+
+  /** Read-only state per campaign (missing = writable); asks with its own connection, so outside transactions. */
+  private async readOnlyOf(campaignIds: readonly string[]): Promise<Map<string, CampaignReadOnly>> {
+    const port = this.campaignWrites();
+    const states = new Map<string, CampaignReadOnly>();
+
+    if (!port) return states;
+    for (const campaignId of new Set(campaignIds)) {
+      const readOnly = await port.readOnlyOf(campaignId);
+      if (readOnly) states.set(campaignId, readOnly);
+    }
+
+    return states;
+  }
+
+  /**
+   * Closes the pending invitations of those campaigns that are read-only now (archived, or over
+   * their owner's plan): they are taken back (`REVOKED`, logged with reason `campaignReadOnly`),
+   * their letters deleted, the recipients' open apps told. Invitations that are not answerable
+   * stay closed even if the campaign becomes writable again; the game master invites anew.
+   * Repeating it finds nothing more to do.
+   */
+  async closeForReadOnlyCampaigns(campaignIds: readonly string[], actorId: string | null): Promise<void> {
+    const readOnly = await this.readOnlyOf(campaignIds);
+    const now = new Date();
+
+    for (const campaignId of readOnly.keys()) {
+      const { revoked, letters } = await this.transactionManager.inTransaction(async (tx) => {
+        const pending = await this.repository.listPendingByCampaign(tx, campaignId, now);
+        const closed: CampaignInvitationRow[] = [];
+
+        for (const invitation of pending) {
+          const row = await this.repository.updateStatus(tx, {
+            status: "REVOKED",
+            campaignId,
+            invitationId: invitation.id,
+            // Who made the campaign read-only, else (a plan running out) the game master who invited.
+            actorId: actorId ?? invitation.createdBy,
+            now,
+          });
+          if (row) closed.push(row);
+        }
+
+        const withdrawn = await this.notifications.withdrawLetters(
+          tx,
+          "CAMPAIGN_INVITATION",
+          closed.map((invitation) => invitation.id),
+        );
+        return { revoked: closed, letters: withdrawn };
+      });
+
+      for (const invitation of revoked) {
+        this.logChange("revoked", { invitationId: invitation.id, campaignId, reason: "campaignReadOnly" });
+      }
+      this.notifications.withdrawn(letters);
+    }
+  }
+
+  /** The owner's campaigns that have pending invitations and are read-only now: closed (see above). */
+  async closeForReadOnlyCampaignsOf(ownerUserId: string): Promise<void> {
+    const campaignIds = await this.repository.listCampaignsWithPendingCreatedBy(this.db, ownerUserId, new Date());
+    await this.closeForReadOnlyCampaigns(campaignIds, ownerUserId);
+  }
 
   /**
    * Reports a sent invitation (after its mail went out): written to the outbox, so the letter of a
@@ -93,14 +175,14 @@ export class CampaignInvitationsService {
   async describeLetter(invitationId: string, now: Date) {
     const invitation = await this.repository.findById(this.db, invitationId);
 
-    if (!invitation || this.closedReason(invitation, now)) {
+    if (!invitation || this.closedReason(invitation, now, (await this.readOnlyOf([invitation.campaignId])).has(invitation.campaignId))) {
       return null;
     }
 
     const user =
       invitation.targetUserId !== null
-        ? await this.usersDependencies.repository.findById(this.db, invitation.targetUserId)
-        : await this.usersDependencies.repository.findByEmail(this.db, invitation.email.toLowerCase());
+        ? await this.usersDependencies.service.getOneBy({ userId: invitation.targetUserId })
+        : await this.usersDependencies.service.getOneBy({ email: invitation.email });
 
     if (!user || user.status !== "ACTIVE" || !this.isAddressedTo(invitation, user)) {
       return null;
@@ -117,7 +199,7 @@ export class CampaignInvitationsService {
    * reaches the account now. Invitations to campaigns it is a member of get none.
    */
   async describeLettersForAccount(userId: string, now: Date) {
-    const user = await this.usersDependencies.repository.findById(this.db, userId);
+    const user = await this.usersDependencies.service.getOneBy({ userId });
 
     if (!user || user.status !== "ACTIVE" || !user.emailVerifiedAt) {
       return [];
@@ -129,7 +211,7 @@ export class CampaignInvitationsService {
       now,
     });
 
-    return this.lettersFor(userId, pending.filter((invitation) => !this.closedReason(invitation, now)));
+    return this.lettersFor(userId, await this.openOnly(pending, now));
   }
 
   private async lettersFor(userId: string, invitations: CampaignInvitationRow[]) {
@@ -263,7 +345,7 @@ export class CampaignInvitationsService {
    */
   logChange(
     change: "accepted" | "declined" | "revoked",
-    params: { invitationId: string; campaignId: string; reason?: "revoked" | "mailFailed" | "joined" },
+    params: { invitationId: string; campaignId: string; reason?: "revoked" | "mailFailed" | "joined" | "campaignReadOnly" },
   ): void {
     logEvent(
       LOG_EVENTS.campaignInvitation[change],
@@ -273,7 +355,7 @@ export class CampaignInvitationsService {
   }
 
   /**
-   * Accepts the invitation `lockInvitation` loads (locked, by token or by id) for the authenticated
+   * Accepts the invitation `ref` names (locked, by token or by id) for the authenticated
    * user, if it is theirs (`isAddressedTo`); accepting needs a verified email (403, `details.reason`
    * `unverified`). Creates the membership and uses up the account's other pending invitations to
    * the campaign. An account that is a member already gets its membership with `alreadyMember`,
@@ -284,7 +366,7 @@ export class CampaignInvitationsService {
   async acceptInvitation(
     history: HistoryPort,
     context: RequestContext,
-    lockInvitation: LockInvitation,
+    ref: InvitationRef,
   ): Promise<AcceptCampaignInvitationResponseDto> {
     const user = await this.requireAuthenticatedUser(context);
 
@@ -295,6 +377,7 @@ export class CampaignInvitationsService {
     }
 
     const now = new Date();
+    const readOnly = await this.readOnlyOfOwn(ref, user);
     const outcome = await history.runAction(
       {
         action: CAMPAIGN_MEMBERSHIP_ACTIONS.join,
@@ -304,7 +387,7 @@ export class CampaignInvitationsService {
       },
       async (scope) => {
         const { tx } = scope;
-        const invitation = await lockInvitation(tx);
+        const invitation = await this.lockInvitation(tx, ref);
 
         // Not this account's invitation: 404 before anything else, so expiry or status of
         // foreign invitations stays unknown and nothing is written for them.
@@ -331,7 +414,7 @@ export class CampaignInvitationsService {
           return { invitation, membership: existing, alreadyMember: true, usedUp: Boolean(usedUp) };
         }
 
-        const closed = this.closedReason(invitation, now);
+        const closed = this.closedReason(invitation, now, readOnly);
         if (closed) {
           if (invitation.status === "PENDING") await this.repository.updateExpired(tx, now, invitation.campaignId);
           return { error: closed };
@@ -375,7 +458,7 @@ export class CampaignInvitationsService {
     );
 
     if ("error" in outcome) {
-      if (outcome.error === "expired" || outcome.error === "changed") {
+      if (outcome.error !== "not_found") {
         throw this.closedError(outcome.error);
       }
 
@@ -404,12 +487,94 @@ export class CampaignInvitationsService {
   }
 
   /**
-   * Why an own invitation can't be answered any more, or null while it is pending and valid:
-   * `expired` (also once marked so), `changed` (taken back, declined or accepted meanwhile).
+   * Declines the invitation `ref` names (by token or by id) for the authenticated user,
+   * if it is theirs (`isAddressedTo`). It ends like a revoked one (`REVOKED`, the invited account
+   * as `updatedBy`): the campaign's list shows only pending invitations, and the game master may
+   * invite again. Like accepting: a foreign or unknown invitation is 404 before anything else, an
+   * own one that can't be answered any more a 409 with `details.reason`.
    */
-  closedReason(invitation: CampaignInvitationRow, now: Date): AcceptConflictReason | null {
+  async declineInvitation(context: RequestContext, ref: InvitationRef): Promise<void> {
+    const user = await this.requireAuthenticatedUser(context);
+    const now = new Date();
+    const readOnly = await this.readOnlyOfOwn(ref, user);
+
+    const outcome = await this.transactionManager.inTransaction(async (tx) => {
+      const invitation = await this.lockInvitation(tx, ref);
+
+      if (!invitation || !this.isAddressedTo(invitation, user)) {
+        return "not_found" as const;
+      }
+
+      const closed = this.closedReason(invitation, now, readOnly);
+      if (closed) return closed;
+
+      const declined = await this.repository.updateStatus(tx, {
+        status: "REVOKED",
+        campaignId: invitation.campaignId,
+        invitationId: invitation.id,
+        actorId: user.id,
+        now,
+      });
+      return declined ? { invitationId: invitation.id, campaignId: invitation.campaignId } : ("changed" as const);
+    });
+
+    if (outcome === "not_found") {
+      throw new NotFoundError("Campaign invitation not found");
+    }
+    if (typeof outcome === "string") {
+      throw this.closedError(outcome);
+    }
+
+    this.logChange("declined", outcome);
+  }
+
+  /**
+   * What the link of an invitation email shows before anybody signs in: campaign, who invited, role
+   * and until when, or only why it can't be answered any more. Unknown tokens (and invitations to a
+   * campaign that is gone) are null. Says nothing about accounts: the address it went to and
+   * whether an account has it stay out.
+   */
+  async previewByToken(token: string, now: Date) {
+    const invitation = await this.repository.findByTokenHash(this.db, this.hashToken(token));
+    if (!invitation) return null;
+
+    const closed = this.closedReason(invitation, now, (await this.readOnlyOf([invitation.campaignId])).has(invitation.campaignId));
+    if (closed) return { state: "closed" as const, reason: closed };
+
+    const [described] = await this.describeForInvitee([invitation]);
+    if (!described) return null;
+    return {
+      state: "open" as const,
+      campaignName: described.campaignName,
+      invitedByName: described.invitedByName,
+      role: invitation.role,
+      expiresAt: invitation.expiresAt,
+    };
+  }
+
+  /**
+   * Why an own invitation can't be answered any more, or null while it is pending and valid:
+   * `expired` (also once marked so), `changed` (taken back, declined or accepted meanwhile),
+   * `campaignReadOnly` (its campaign is read-only; the caller asks that before any transaction,
+   * since the check uses its own connection).
+   */
+  closedReason(invitation: CampaignInvitationRow, now: Date, campaignReadOnly = false): AcceptConflictReason | null {
     if (invitation.status === "EXPIRED" || (invitation.status === "PENDING" && invitation.expiresAt <= now)) return "expired";
-    return invitation.status === "PENDING" ? null : "changed";
+    if (invitation.status !== "PENDING") return "changed";
+    return campaignReadOnly ? "campaignReadOnly" : null;
+  }
+
+  /** The invitations still answerable: neither closed nor of a read-only campaign. */
+  async openOnly(invitations: CampaignInvitationRow[], now: Date): Promise<CampaignInvitationRow[]> {
+    const readOnly = await this.readOnlyOf(invitations.map((invitation) => invitation.campaignId));
+    return invitations.filter((invitation) => !this.closedReason(invitation, now, readOnly.has(invitation.campaignId)));
+  }
+
+  /** Whether the campaign of the account's own pending invitation is read-only (before the transaction). */
+  private async readOnlyOfOwn(ref: InvitationRef, user: { id: string; email: string; emailVerifiedAt: Date | null }): Promise<boolean> {
+    const invitation = await this.findInvitation(this.db, ref);
+    if (!invitation || invitation.status !== "PENDING" || !this.isAddressedTo(invitation, user)) return false;
+    return (await this.readOnlyOf([invitation.campaignId])).has(invitation.campaignId);
   }
 
   /** The 409 for an own invitation that can't be answered any more, with its reason. */
@@ -417,6 +582,7 @@ export class CampaignInvitationsService {
     const message = {
       expired: "Campaign invitation has expired",
       changed: "Campaign invitation was answered or taken back",
+      campaignReadOnly: "The campaign of the invitation is read-only",
     }[reason];
     return new ConflictError(message, { reason });
   }

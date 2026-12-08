@@ -1,7 +1,8 @@
 import { LOG_EVENTS } from "#core/log/catalog/index";
 import { logEvent } from "#core/log/events/index";
-import { eq, isNull, and, sql } from "drizzle-orm";
+import { eq, isNull, and } from "drizzle-orm";
 
+import { lockForKey } from "#core/db/advisoryLock";
 import type { AppDatabase } from "#core/db/pool";
 import {
   rulesetLevelProgressions,
@@ -18,7 +19,7 @@ import {
 } from "./DefaultRulesetData.js";
 
 /** Raise when DEFAULT_RULESETS gains a ruleset, so existing installations get it at the next start. */
-export const DEFAULT_RULESETS_VERSION = 1;
+const DEFAULT_RULESETS_VERSION = 1;
 
 const STATE_KEY = "ruleset.defaults";
 
@@ -35,7 +36,7 @@ const STATE_KEY = "ruleset.defaults";
 export async function ensureDefaultRulesets(db: AppDatabase): Promise<number> {
   const createdIds: string[] = [];
   const created = await db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${STATE_KEY}))`);
+    await lockForKey(tx, STATE_KEY);
 
     const [state] = await tx
       .select({ id: systemRuntimeState.id, value: systemRuntimeState.value })

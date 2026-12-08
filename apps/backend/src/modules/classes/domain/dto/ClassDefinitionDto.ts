@@ -16,17 +16,17 @@ import {
  * `validateClassDefinition`, references to other assets by the service.
  */
 
-export const COMBINATION_MODES = ["ANY", "ALL"] as const;
-export const PROFICIENCY_ACQUISITION_MODES = ["STARTING_CLASS", "MULTICLASS"] as const;
-export const PROFICIENCY_TYPES = ["ARMOR", "WEAPON", "TOOL", "SKILL", "SAVING_THROW"] as const;
-export const SELECTION_MODES = ["FIXED", "CHOOSE"] as const;
-export const EQUIPMENT_OPTION_TYPES = ["EQUIPMENT", "CURRENCY", "MIXED"] as const;
-export const EQUIPMENT_ENTRY_TYPES = ["FIXED_ITEM", "ITEM_CHOICE", "TOOL_CHOICE"] as const;
-export const CURRENCY_CODES = ["CP", "SP", "EP", "GP", "PP"] as const;
-export const TRACK_VALUE_TYPES = ["INTEGER", "DIE", "BONUS", "DISTANCE", "TEXT"] as const;
-export const GRANT_OPERATIONS = ["GRANT", "UPGRADE", "REPLACE"] as const;
-export const BINDING_SOURCES = ["STATIC", "CLASS_CHOICE", "PROGRESSION_TRACK", "CONTEXT"] as const;
-export const CLASS_CHOICE_TYPES = [
+const COMBINATION_MODES = ["ANY", "ALL"] as const;
+const PROFICIENCY_ACQUISITION_MODES = ["STARTING_CLASS", "MULTICLASS"] as const;
+const PROFICIENCY_TYPES = ["ARMOR", "WEAPON", "TOOL", "SKILL", "SAVING_THROW"] as const;
+const SELECTION_MODES = ["FIXED", "CHOOSE"] as const;
+const EQUIPMENT_OPTION_TYPES = ["EQUIPMENT", "CURRENCY", "MIXED"] as const;
+const EQUIPMENT_ENTRY_TYPES = ["FIXED_ITEM", "ITEM_CHOICE", "TOOL_CHOICE"] as const;
+const CURRENCY_CODES = ["CP", "SP", "EP", "GP", "PP"] as const;
+const TRACK_VALUE_TYPES = ["INTEGER", "DIE", "BONUS", "DISTANCE", "TEXT"] as const;
+const GRANT_OPERATIONS = ["GRANT", "UPGRADE", "REPLACE"] as const;
+const BINDING_SOURCES = ["STATIC", "CLASS_CHOICE", "PROGRESSION_TRACK", "CONTEXT"] as const;
+const CLASS_CHOICE_TYPES = [
   "SKILL_PROFICIENCY",
   "TOOL_PROFICIENCY",
   "EQUIPMENT",
@@ -40,14 +40,14 @@ export const CLASS_CHOICE_TYPES = [
   "METAMAGIC",
   "FEATURE_OPTION",
 ] as const;
-export const REPLACEMENT_POLICIES = ["NONE", "ON_LEVEL_UP", "ON_LONG_REST", "ANY_TIME"] as const;
+const REPLACEMENT_POLICIES = ["NONE", "ON_LEVEL_UP", "ON_LONG_REST", "ANY_TIME"] as const;
 export const CASTING_TYPES = ["FULL", "HALF", "PACT", "NONE"] as const;
 export const PREPARATION_MODES = ["PREPARED", "KNOWN", "SPELLBOOK", "NONE"] as const;
 export const RITUAL_MODES = ["NONE", "PREPARED", "SPELLBOOK"] as const;
 export const ROUNDING_MODES = ["UP", "DOWN", "NONE"] as const;
 
-export type ClassChoiceType = (typeof CLASS_CHOICE_TYPES)[number];
-export type TrackValueType = (typeof TRACK_VALUE_TYPES)[number];
+type ClassChoiceType = (typeof CLASS_CHOICE_TYPES)[number];
+type TrackValueType = (typeof TRACK_VALUE_TYPES)[number];
 export type CastingType = (typeof CASTING_TYPES)[number];
 
 /**
@@ -72,7 +72,7 @@ export const CHOICE_ASSET_TYPES: Record<ClassChoiceType, readonly AssetType[]> =
 };
 
 /** Maximum entries per list part; together with the level count this bounds a definition. */
-export const CLASS_PART_MAX_ITEMS = 50;
+const CLASS_PART_MAX_ITEMS = 50;
 
 const classLevelDto = z.number().int().min(1).max(CLASS_MAX_LEVEL);
 const displayOrderDto = z.number().int().min(0).max(1_000);
@@ -111,7 +111,7 @@ const proficiencyOptionShape = {
 };
 
 /** A code (`light-armor`, `athletics`) or an asset, e.g. a tool item. */
-export const ProficiencyOptionSchema = z
+const ProficiencyOptionSchema = z
   .strictObject(proficiencyOptionShape)
   .refine((option) => (option.code === null) !== (option.assetId === null), {
     message: "An option has either a code or an asset",
@@ -166,7 +166,7 @@ export const ProficiencyRuleSchema = z
 // Starting equipment
 // ---------------------------------------------------------------------------
 
-export const EquipmentFilterSchema = z.strictObject({
+const EquipmentFilterSchema = z.strictObject({
   /** Codes of item categories, e.g. `martial-weapon`, `artisan-tool`. */
   categories: z.array(codeValueDto).max(20).default([]),
   /** Item codes that may be chosen; empty means every item of the categories. */
@@ -275,7 +275,7 @@ const TRACK_VALUE_SCHEMAS: Record<TrackValueType, z.ZodType> = {
   TEXT: z.string().trim().min(1).max(200),
 };
 
-export const ProgressionValueSchema = z.strictObject({
+const ProgressionValueSchema = z.strictObject({
   level: classLevelDto,
   value: jsonValueDto,
 });
@@ -386,7 +386,7 @@ export const FeatureGrantSchema = z
     }
   });
 
-export const ClassLevelSchema = z.strictObject({
+const ClassLevelSchema = z.strictObject({
   level: classLevelDto,
   featureGrants: z.array(FeatureGrantSchema).max(30).default([]),
 });
@@ -395,7 +395,7 @@ export const ClassLevelSchema = z.strictObject({
 // Choices
 // ---------------------------------------------------------------------------
 
-export const ClassChoiceOptionSchema = z.strictObject({
+const ClassChoiceOptionSchema = z.strictObject({
   code: featureKeyDto,
   label: labelDto,
   linkedAssetId: uuidDto.nullable().default(null),
@@ -625,14 +625,8 @@ export const ClassDefinitionSchema = z.strictObject({
   multiclass: MulticlassRulesSchema,
 });
 
-export type PrimaryAbilities = z.infer<typeof PrimaryAbilitiesSchema>;
-export type ProficiencyRule = z.infer<typeof ProficiencyRuleSchema>;
-export type StartingEquipmentOption = z.infer<typeof StartingEquipmentOptionSchema>;
 export type ProgressionTrack = z.infer<typeof ProgressionTrackSchema>;
-export type FeatureBinding = z.infer<typeof FeatureBindingSchema>;
 export type FeatureGrant = z.infer<typeof FeatureGrantSchema>;
 export type ClassLevel = z.infer<typeof ClassLevelSchema>;
 export type ClassChoice = z.infer<typeof ClassChoiceSchema>;
-export type SpellcastingProfile = z.infer<typeof SpellcastingProfileSchema>;
-export type MulticlassRules = z.infer<typeof MulticlassRulesSchema>;
 export type ClassDefinition = z.infer<typeof ClassDefinitionSchema>;

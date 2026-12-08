@@ -8,17 +8,36 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
  * - `revalidate` (default): kept, but asked again every time; an unchanged answer comes back as
  *   `304 Not Modified` without body (ETag from the answer itself, so it also differs per role).
  * - `static`: rarely changing reference data (rulesets); kept for a few minutes without asking.
- * - `private`: never stored (account, letters, history, signed links): shared browsers keep nothing.
+ * - `private`: never stored (account, letters, history, handed-out links): shared browsers keep
+ *   nothing.
+ * - `signedLink`: media content behind a short-lived signed link, as a redirect to it or streamed;
+ *   kept as long as such a link is guaranteed to work (`STORAGE_DOWNLOAD_URL_TTL_SECONDS`), so a
+ *   revoked right ends when the link does.
  */
-export type RouteCachePolicy = "revalidate" | "static" | "private";
+export type RouteCachePolicy = "revalidate" | "static" | "private" | "signedLink";
+
+type HttpCacheOptions = {
+  /** Only answers under this path get a header. */
+  prefix: string;
+  /** How long a signed media link works, in seconds. */
+  signedLinkMaxAgeSeconds: number;
+};
 
 const STATIC_MAX_AGE_SECONDS = 300;
 
-const CACHE_CONTROL: Record<RouteCachePolicy, string> = {
-  revalidate: "private, no-cache",
-  static: `private, max-age=${STATIC_MAX_AGE_SECONDS}`,
-  private: "private, no-store",
-};
+/** Policies whose answers carry a tag of their own body, so the browser can ask with it. */
+const TAGGED_POLICIES: ReadonlySet<RouteCachePolicy> = new Set(["revalidate", "static"]);
+
+const REDIRECT_STATUS_CODES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]);
+
+function cacheControlOf(options: HttpCacheOptions): Record<RouteCachePolicy, string> {
+  return {
+    revalidate: "private, no-cache",
+    static: `private, max-age=${STATIC_MAX_AGE_SECONDS}`,
+    private: "private, no-store",
+    signedLink: `private, max-age=${options.signedLinkMaxAgeSeconds}`,
+  };
+}
 
 /** A weak validator: the same JSON for the same viewer gives the same tag. */
 function etagOf(body: string | Buffer): string {
@@ -38,27 +57,34 @@ function policyOf(request: FastifyRequest): RouteCachePolicy {
   return request.routeOptions.config?.cache ?? "revalidate";
 }
 
+/** Successful answers; redirects only for `signedLink`, whose redirect is the answer. */
+function isCacheable(policy: RouteCachePolicy, statusCode: number): boolean {
+  return statusCode === 200 || (policy === "signedLink" && REDIRECT_STATUS_CODES.has(statusCode));
+}
+
 /**
  * Sets `Cache-Control` on successful GET answers under the API prefix and answers repeated
  * requests for an unchanged answer with 304. Errors and other methods keep what they have; a route
  * that set its own header keeps it.
  */
-export function registerHttpCache(app: FastifyInstance, options: { prefix: string }): void {
-  app.addHook("onSend", async (request: FastifyRequest, reply: FastifyReply, payload: unknown) => {
-    if (request.method !== "GET" || reply.statusCode !== 200 || !request.url.startsWith(options.prefix)) {
-      return payload;
-    }
+export function registerHttpCache(app: FastifyInstance, options: HttpCacheOptions): void {
+  const cacheControl = cacheControlOf(options);
 
-    if (reply.hasHeader("cache-control")) {
+  app.addHook("onSend", async (request: FastifyRequest, reply: FastifyReply, payload: unknown) => {
+    if (request.method !== "GET" || !request.url.startsWith(options.prefix)) {
       return payload;
     }
 
     const policy = policyOf(request);
 
-    reply.header("cache-control", CACHE_CONTROL[policy]);
+    if (!isCacheable(policy, reply.statusCode) || reply.hasHeader("cache-control")) {
+      return payload;
+    }
+
+    reply.header("cache-control", cacheControl[policy]);
 
     // Only complete bodies get a tag (streams and redirects don't); stored nowhere, nothing to check.
-    if (policy === "private" || !(typeof payload === "string" || Buffer.isBuffer(payload))) {
+    if (!TAGGED_POLICIES.has(policy) || !(typeof payload === "string" || Buffer.isBuffer(payload))) {
       return payload;
     }
 

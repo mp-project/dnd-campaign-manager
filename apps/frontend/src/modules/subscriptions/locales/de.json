@@ -1,0 +1,48 @@
+{
+  "page": {
+    "current": "Dein Abo",
+    "runsUntil": "Läuft bis {date}",
+    "runsOn": "Läuft unbefristet",
+    "free": "Das kostenlose Abo, solange du kein anderes hast.",
+    "change": "Abo ändern",
+    "changeSoon": "Abos lassen sich bald hier wechseln.",
+    "usage": "Verbrauch",
+    "usageHint": "Speicher zählt alle Kampagnen, die dir gehören, auch archivierte. Aktive Kampagnen zählen ohne archivierte.",
+    "perCampaign": "Speicher je Kampagne",
+    "noCampaigns": "Du besitzt noch keine Kampagne.",
+    "archived": "Archiviert",
+    "compare": "Abos im Vergleich",
+    "compareCaption": "Was jedes Abo erlaubt",
+    "entitlement": "Was",
+    "yours": "Dein Abo",
+    "loadFailed": "Dein Abo konnte nicht geladen werden.",
+    "writable": {
+      "title": "Beschreibbare Kampagnen",
+      "intro": "Dein Abo erlaubt eine aktive Kampagne, du hast {count}. Wähle, welche beschreibbar bleibt. Die übrigen sind schreibgeschützt, bis du eine archivierst oder ein größeres Abo hast. Gelöscht wird nichts. | Dein Abo erlaubt {limit} aktive Kampagnen, du hast {count}. Wähle, welche beschreibbar bleiben. Die übrigen sind schreibgeschützt, bis du eine archivierst oder ein größeres Abo hast. Gelöscht wird nichts.",
+      "chosen": "{chosen} von {limit} gewählt",
+      "save": "Auswahl speichern",
+      "saved": "Deine Auswahl ist gespeichert.",
+      "none": "Wähle mindestens eine Kampagne."
+    }
+  },
+  "plans": {
+    "FREE": "Free",
+    "PLUS": "Plus",
+    "PRO": "Pro"
+  },
+  "entitlements": {
+    "activeCampaigns": "Aktive Kampagnen",
+    "fileImage": "Größe je Bild",
+    "fileDocument": "Größe je PDF",
+    "fileAudio": "Größe je Audiodatei",
+    "fileVideo": "Größe je Video",
+    "fileText": "Größe je Textdatei",
+    "campaignBytes": "Speicher je Kampagne",
+    "accountBytes": "Speicher für alle deine Kampagnen",
+    "openUploads": "Gleichzeitige Uploads"
+  },
+  "search": {
+    "subscription": "Abo",
+    "subscriptionKeywords": "Abo Tarif Plan Speicher Limit Verbrauch Plus Pro"
+  }
+}

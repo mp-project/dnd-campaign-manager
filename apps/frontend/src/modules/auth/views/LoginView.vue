@@ -49,7 +49,8 @@ async function useOtherAccount(): Promise<void> {
     :title="t('auth.login.title')"
     :subtitle="t('auth.login.subtitle')"
   >
-    <RotatingQuote />
+    <!-- Mobile: straight to the form, the quote would push it below the fold. -->
+    <RotatingQuote class="hidden md:block" />
 
     <InfoNote
       v-if="signedOutPartially"
@@ -72,7 +73,7 @@ async function useOtherAccount(): Promise<void> {
       <BaseButton
         data-track="auth.login.useOtherAccount"
         variant="primary"
-        :disabled="busy"
+        :loading="busy"
         @click="useOtherAccount"
       >
         {{ t("auth.login.useOtherAccount") }}

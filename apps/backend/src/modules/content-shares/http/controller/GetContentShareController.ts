@@ -15,6 +15,6 @@ export class GetContentShareController extends AbstractController {
     this.execute(async () => {
       const params = RequestContentShareItemParamsSchema.parse(request.params);
 
-      return this.getContentShareUseCase.execute(request.requestContext, params);
+      return this.ok(await this.getContentShareUseCase.execute(request.requestContext, params));
     });
 }

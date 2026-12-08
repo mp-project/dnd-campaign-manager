@@ -8,7 +8,7 @@ import {
 } from "#src/modules/species/domain/dto/BaseSpeciesDto";
 
 /** `expectedAssetVersion` is the version of the asset, which holds name, summary, status and rulesets. */
-export const expectedAssetVersionDto = z.strictObject({
+const expectedAssetVersionDto = z.strictObject({
   expectedAssetVersion: z.coerce.number().int().positive(),
 });
 

@@ -1,7 +1,8 @@
 import type { FastifyInstance, FastifyRequest, RouteOptions } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
-import { ForbiddenError, NotFoundError } from "#core/error/http/index";
+import { assertCampaignWritable } from "#core/campaign/campaignWrites";
+import { NotFoundError } from "#core/error/http/index";
 import { markHiddenByRights } from "#core/http/accessEvents";
 import type { CampaignContext } from "#core/http/requestContext";
 
@@ -17,7 +18,11 @@ export type RouteAccessConfig = {
   permission?: RoutePermissionConfig;
   /** Reason the route needs no permission, e.g. "sign-in" or "checks the token itself". */
   public?: string;
+  /** Reason a writing campaign route may run while the campaign is read-only. */
+  whileReadOnly?: string;
 };
+
+const READING_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 function resolveRouteAccessConfig(request: FastifyRequest): RouteAccessConfig {
   return (request.routeOptions.config as RouteAccessConfig | undefined) ?? {};
@@ -79,11 +84,7 @@ export function registerAuthorizationPlugin(
       return;
     }
 
-    const permissionService = container.ports.permissionService;
-
-    if (!permissionService) {
-      throw new ForbiddenError("Insufficient permissions");
-    }
+    const { permissionService } = container.ports;
 
     const context = request.campaignContext ?? toGlobalContext(request);
 
@@ -105,6 +106,20 @@ export function registerAuthorizationPlugin(
       // A target hidden as missing is still a refused access for the log (`security.accessDenied`).
       if (error instanceof NotFoundError) markHiddenByRights(request);
       throw error;
+    }
+
+    // Nothing in a read-only campaign changes (archived, or over its owner's plan), whichever
+    // module the route belongs to; after the rights, so 403/404 come first.
+    const { campaignWrites } = container.ports;
+
+    if (
+      campaignWrites &&
+      request.campaignContext &&
+      hasCampaignRouteParam(request) &&
+      !READING_METHODS.has(request.method) &&
+      !config.whileReadOnly
+    ) {
+      await assertCampaignWritable(campaignWrites, request.campaignContext.campaignId);
     }
   });
 }

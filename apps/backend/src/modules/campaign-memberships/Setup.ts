@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { PublishMembershipChangesHandler } from "#src/modules/campaign-memberships/events/PublishMembershipChangesHandler";
 import { CampaignMembershipsRepository } from "#src/modules/campaign-memberships/domain/repository/CampaignMembershipsRepository";
@@ -27,34 +28,22 @@ import {
 export const CAMPAIGN_MEMBERSHIPS_MODULE_DEPENDENCIES = "campaignMemberships.module.dependencies";
 
 export type CampaignMembershipsModuleDependencies = {
-  repository: CampaignMembershipsRepository;
-  service: CampaignMembershipsService;
+  service: PublicService<CampaignMembershipsService>;
 };
 
 async function registerCampaignMembershipsModule(
   app: FastifyInstance,
   container: AppContainer,
 ): Promise<void> {
-  container.ports.permissionService?.registerDefinitions(
+  container.ports.permissionService.registerDefinitions(
     "campaign-memberships",
     campaignMembershipPermissionDefinitions,
   );
 
-  const campaignsDependencies = container.dependencies.get<CampaignsModuleDependencies>(
-    CAMPAIGNS_MODULE_DEPENDENCIES,
-  );
-  const usersDependencies = container.dependencies.get<UsersModuleDependencies>(
-    USERS_MODULE_DEPENDENCIES,
-  );
-  if (!campaignsDependencies || !usersDependencies) {
-    throw new Error("Campaign or users module dependencies are missing");
-  }
+  const campaignsDependencies = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
+  const usersDependencies = container.dependencies.require<UsersModuleDependencies>(USERS_MODULE_DEPENDENCIES);
 
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const history = container.requirePort("history");
 
   const repository = new CampaignMembershipsRepository();
   const service = new CampaignMembershipsService(
@@ -77,7 +66,7 @@ async function registerCampaignMembershipsModule(
 
   container.dependencies.set<CampaignMembershipsModuleDependencies>(
     CAMPAIGN_MEMBERSHIPS_MODULE_DEPENDENCIES,
-    { repository, service },
+    { service },
   );
 
   container.ports.eventBus.register(

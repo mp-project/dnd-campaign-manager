@@ -1,3 +1,5 @@
+import { Readable } from "node:stream";
+
 import Fastify from "fastify";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
 import { z } from "zod";
@@ -11,6 +13,9 @@ class ExampleController extends AbstractController {
   createWithoutLocation = async () => this.execute(async () => this.created({ id: "n2" }));
   queue = async () => this.execute(async () => this.accepted({ queued: true }));
   remove = async () => this.execute(async () => this.noContent());
+  redirect = async () => this.execute(async () => this.found("https://storage.example.test/file?sig=1"));
+  stream = async () =>
+    this.execute(async () => this.ok(Readable.from(["file bytes"]), { "content-type": "image/png" }));
 }
 
 describe("controller answers", () => {
@@ -24,6 +29,8 @@ describe("controller answers", () => {
   );
   app.post("/accepted", async (_request, reply) => sendHttpResponse(reply, await controller.queue()));
   app.delete("/no-content", async (_request, reply) => sendHttpResponse(reply, await controller.remove()));
+  app.get("/found", async (_request, reply) => sendHttpResponse(reply, await controller.redirect()));
+  app.get("/stream", async (_request, reply) => sendHttpResponse(reply, await controller.stream()));
 
   afterAll(async () => {
     await app.close();
@@ -64,6 +71,21 @@ describe("controller answers", () => {
 
     expect(response.statusCode).toBe(204);
     expect(response.body).toBe("");
+  });
+
+  it("sends 302 to the location of a redirect", async () => {
+    const response = await app.inject({ method: "GET", url: "/found" });
+
+    expect(response.statusCode).toBe(302);
+    expect(response.headers.location).toBe("https://storage.example.test/file?sig=1");
+  });
+
+  it("streams a body with its headers", async () => {
+    const response = await app.inject({ method: "GET", url: "/stream" });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.headers["content-type"]).toBe("image/png");
+    expect(response.body).toBe("file bytes");
   });
 });
 

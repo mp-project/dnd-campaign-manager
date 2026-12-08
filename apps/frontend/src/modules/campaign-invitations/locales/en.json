@@ -45,7 +45,8 @@
       "userTag": "Please enter a user tag.",
       "self": "You can't invite yourself."
     },
-    "conflict": "This address has a pending invitation already, or the person is a member."
+    "conflict": "This address has a pending invitation already, or the person is a member.",
+    "sent": "Invitation sent."
   },
   "mine": {
     "title": "Invitations",
@@ -62,22 +63,29 @@
     "title": "Accept invitation",
     "subtitle": "You have been invited to a campaign.",
     "signedInAs": "Signed in as {name} ({email}).",
-    "question": "Do you want to join the campaign?",
     "submit": "Accept invitation",
     "toDashboard": "Go to the dashboard",
-    "signInFirst": "Sign in, or create an account with the email address the invitation was sent to. You'll continue here afterwards.",
     "signIn": "Sign in",
     "register": "Create an account",
     "noToken": "This link is incomplete. Open the link from the invitation email again or look for your invitations on the dashboard.",
     "switchAccount": "Sign in with another account",
     "joinedAlready": "You have already joined this campaign. Taking you there in a moment …",
-    "toCampaign": "Go to the campaign"
+    "toCampaign": "Go to the campaign",
+    "card": "Invitation",
+    "decline": "Decline",
+    "declined": "You declined the invitation. The game master can invite you again at any time.",
+    "signInToAnswer": "To accept or decline, sign in with the account that got the invitation, or create one with this email address.",
+    "closedExpired": "This invitation has expired. Ask the game master for a new one.",
+    "closedChanged": "This invitation was answered or taken back already.",
+    "notFound": "This invitation doesn't exist. Open the link from the email again or look for your invitations on the dashboard.",
+    "closedReadOnly": "The campaign of this invitation is archived or on hold; the invitation is no longer valid. Ask the game master for a new one once the campaign is running again."
   },
   "errors": {
     "notFound": "This invitation no longer exists, or it is meant for another email address than your account's.",
     "expired": "This invitation has expired. Ask the game master for a new one.",
     "changed": "This invitation has just been answered or taken back.",
-    "unverified": "Confirm your account's email address first, then you can accept the invitation."
+    "unverified": "Confirm your account's email address first, then you can accept the invitation.",
+    "campaignReadOnly": "The campaign is archived or on hold; this invitation is no longer valid."
   },
   "letter": {
     "eyebrow": "Open invitation",

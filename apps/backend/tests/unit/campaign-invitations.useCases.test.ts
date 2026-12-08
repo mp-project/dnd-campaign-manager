@@ -80,6 +80,9 @@ function createHarness(input: {
     listPendingForUser: jest.fn(async () => [invitation]),
     findByTokenHashForUpdate: jest.fn(async () => invitation),
     findByIdForUpdate: jest.fn(async (_db: AppDatabase, id: string) => (id === invitation.id ? invitation : null)),
+    // The read before the transaction (is the campaign read-only?) sees what the locked read sees.
+    findByTokenHash: jest.fn((db: AppDatabase, hash: string) => (repository.findByTokenHashForUpdate as jest.Mock)(db, hash)),
+    findById: jest.fn((db: AppDatabase, id: string) => (repository.findByIdForUpdate as jest.Mock)(db, id)),
     revokeOtherPendingForAccount: jest.fn(async () => undefined),
     updateStatus: jest.fn(async (_db: AppDatabase, change: { status: string }) =>
       buildInvitation({ status: change.status as CampaignInvitationRow["status"], acceptedBy: PLAYER_ID, acceptedAt: new Date() }),
@@ -150,6 +153,8 @@ function createHarness(input: {
     "https://app.example.test",
     // No durable handler registered, so recording touches no database.
     new InProcessEventBus(),
+    { withdrawLetters: async () => [], withdrawn: () => {} } as never,
+    () => undefined,
   );
 
   return {

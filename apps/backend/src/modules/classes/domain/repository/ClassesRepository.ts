@@ -1,6 +1,8 @@
-import { and, asc, eq, gt, ilike, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 
+import { lockForKey } from "#core/db/advisoryLock";
 import { escapeLike } from "#core/db/escapeLike";
+import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeStringCursor } from "#core/http/listResponse";
 import { assets, type AssetRow } from "#src/modules/assets/index";
@@ -20,8 +22,10 @@ export type ClassPage = { items: ClassWithAsset[]; hasMore: boolean };
 export type ClassListFilter = {
   limit: number;
   cursor?: string | undefined;
-  hitDie?: ClassHitDie | undefined;
-  spellcastingType?: CastingType | undefined;
+  hitDie?: readonly ClassHitDie[] | undefined;
+  spellcastingType?: readonly CastingType[] | undefined;
+  primaryAbility?: readonly string[] | undefined;
+  assetId?: string | undefined;
   search?: string | undefined;
   /** Which entries, as a condition on their asset (e.g. `ContentAccess.listWhere`). */
   where: SQL;
@@ -55,21 +59,42 @@ export class ClassesRepository {
   /** Other active global classes with this code, with their assets; for the code check per ruleset. */
   async listSystemByCode(
     db: AppDatabase,
-    input: { code: string; exceptClassId: string },
+    input: { code: string; exceptId: string },
   ): Promise<ClassWithAsset[]> {
     return this.selectWithAsset(db).where(
       and(
         isNull(classes.deletedAt),
         isNull(classes.campaignId),
         eq(classes.code, input.code),
-        ne(classes.id, input.exceptClassId),
+        ne(classes.id, input.exceptId),
       ),
     );
   }
 
   /** Keeps two transactions from giving global classes the same code at the same time. */
   async lockSystemCode(db: AppDatabase, code: string): Promise<void> {
-    await db.execute(sql`select pg_advisory_xact_lock(hashtext(${`classes.code:${code}`}))`);
+    await lockForKey(db, `classes.code:${code}`);
+  }
+
+  /** Codes of the campaign's classes that are `base` or `base-<n>`; for the next free code of a copy. */
+  async listCampaignCodesLike(db: AppDatabase, input: { campaignId: string; base: string }): Promise<string[]> {
+    const rows = await db
+      .select({ code: classes.code })
+      .from(classes)
+      .where(
+        and(
+          isNull(classes.deletedAt),
+          eq(classes.campaignId, input.campaignId),
+          or(eq(classes.code, input.base), ilike(classes.code, `${escapeLike(input.base)}-%`)),
+        ),
+      );
+
+    return rows.map((row) => row.code);
+  }
+
+  /** Keeps two copies from taking the same free code of a campaign at the same time. */
+  async lockCampaignCode(db: AppDatabase, campaignId: string, base: string): Promise<void> {
+    await lockForKey(db, `classes.campaignCode:${campaignId}:${base}`);
   }
 
   /** Keeps the class row from changing until the transaction ends; other share locks still pass. */
@@ -83,17 +108,27 @@ export class ClassesRepository {
         and(
           isNull(classes.deletedAt),
           filter.where,
-          filter.hitDie ? eq(classes.hitDie, filter.hitDie) : undefined,
-          filter.spellcastingType
-            ? sql`coalesce(${classes.spellcasting} ->> 'castingType', 'NONE') = ${filter.spellcastingType}`
+          filter.hitDie?.length ? inArray(classes.hitDie, [...filter.hitDie]) : undefined,
+          filter.spellcastingType?.length
+            ? sql`coalesce(${classes.spellcasting} ->> 'castingType', 'NONE') in (${sql.join(
+                filter.spellcastingType.map((type) => sql`${type}`),
+                sql`, `,
+              )})`
             : undefined,
+          filter.primaryAbility?.length
+            ? sql`${classes.primaryAbilities} -> 'abilities' ?| ${sql`array[${sql.join(
+                filter.primaryAbility.map((ability) => sql`${ability}`),
+                sql`, `,
+              )}]::text[]`}`
+            : undefined,
+          filter.assetId ? eq(classes.assetId, filter.assetId) : undefined,
           filter.search
             ? or(
                 ilike(assets.title, `%${escapeLike(filter.search)}%`),
                 ilike(classes.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          this.buildCursorWhere(filter.cursor),
+          ascendingAfter(filter.cursor, decodeStringCursor, classes.code, classes.id),
         ),
       )
       .orderBy(asc(classes.code), asc(classes.id))
@@ -107,8 +142,9 @@ export class ClassesRepository {
    * options. Read straight from the stored json, so a definition that no longer parses cannot break
    * what players see elsewhere.
    */
-  async listReleasedReferencedIds(db: AppDatabase, campaignId: string): Promise<string[]> {
-    const rows = await db.execute<{ id: string }>(sql`
+  /** Released content's references as a select of text `id` (for `AssetsService.campaignAssetsAmong`). */
+  releasedReferencedIdsQuery(campaignId: string): SQL {
+    return sql`
       select distinct ids.id
       from ${classes}
       join ${assets} on ${assets.id} = ${classes.assetId} and ${assets.deletedAt} is null
@@ -124,9 +160,7 @@ export class ClassesRepository {
         and ${assets.status} = 'ACTIVE'
         and ${assets.releasedToPlayers} = true
         and ids.id is not null
-    `);
-
-    return rows.rows.map((row) => row.id);
+    `;
   }
 
   private selectWithAsset(db: AppDatabase) {
@@ -134,15 +168,5 @@ export class ClassesRepository {
       .select({ characterClass: classes, asset: assets })
       .from(classes)
       .innerJoin(assets, and(eq(assets.id, classes.assetId), isNull(assets.deletedAt)));
-  }
-
-  private buildCursorWhere(cursor: string | undefined): SQL | undefined {
-    if (!cursor) {
-      return undefined;
-    }
-
-    const { value, id } = decodeStringCursor(cursor);
-
-    return or(gt(classes.code, value), and(eq(classes.code, value), gt(classes.id, id)));
   }
 }

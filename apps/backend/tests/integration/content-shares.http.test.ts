@@ -23,7 +23,7 @@ import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ID = {
   ruleset: "10000000-0000-4000-8000-000000002024",
@@ -66,7 +66,7 @@ const OUTSIDER = actor(ID.outsider);
 const FOREIGN_GM = actor(ID.foreignGm);
 const ADMIN = actor(ID.admin, "ADMIN");
 
-/** Stands in for the modules that own quests and locations; NPCs stay unshareable. */
+/** Stands in for modules with story content (quests, events); monsters stay unshareable for now. */
 const shareableModule: AppModule = {
   name: "test-shareable-types",
   dependencies: ["assets"],
@@ -90,7 +90,7 @@ const shareableModule: AppModule = {
       },
     });
     service.registerContentType({
-      assetType: "LOCATION",
+      assetType: "EVENT",
       kind: "STORY",
       editRoutes: () => new Map(),
       assertShareable: async (asset) => {
@@ -176,9 +176,12 @@ describe("content shares", () => {
       .where(eq(contentShares.id, shareId));
   };
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     session = buildTestApp({ modules: [...defaultAppModules, shareableModule] });
+    await session.app.ready();
+  });
 
+  beforeEach(async () => {
     await db.insert(rulesets).values({
       id: ID.ruleset,
       code: "SHARES_MAIN",
@@ -251,9 +254,9 @@ describe("content shares", () => {
       { ...own, id: ID.note, assetType: "QUEST", title: "Letter", slug: "letter" },
       { ...own, id: ID.secondNote, assetType: "QUEST", title: "Map", slug: "map" },
       { ...own, id: ID.draftNote, assetType: "QUEST", title: "Draft", slug: "draft", status: "DRAFT" },
-      { ...own, id: ID.location, assetType: "LOCATION", title: "Inn", slug: "inn" },
-      { ...own, id: ID.lockedLocation, assetType: "LOCATION", title: "Locked", slug: "locked" },
-      { ...own, id: ID.npc, assetType: "NPC", title: "Spy", slug: "spy" },
+      { ...own, id: ID.location, assetType: "EVENT", title: "Inn", slug: "inn" },
+      { ...own, id: ID.lockedLocation, assetType: "EVENT", title: "Locked", slug: "locked" },
+      { ...own, id: ID.npc, assetType: "MONSTER", title: "Spy", slug: "spy" },
       {
         scope: "SYSTEM",
         origin: "DEFAULT",
@@ -275,11 +278,8 @@ describe("content shares", () => {
     ]);
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 
@@ -429,7 +429,7 @@ describe("content shares", () => {
       const refused = await share({ assetId: ID.npc, audience: "ALL_PLAYERS" });
 
       expect(refused.statusCode).toBe(409);
-      expect(refused.json().error.details).toEqual({ assetType: "NPC" });
+      expect(refused.json().error.details).toEqual({ assetType: "MONSTER" });
     });
 
     it("lets the module refuse a single asset", async () => {
@@ -602,11 +602,21 @@ describe("content shares", () => {
           for each row execute function share_test_fail();
       `));
 
-      const failed = await patch(created.id, {
-        audience: "SELECTED_PLAYERS",
-        recipientMemberIds: [ID.otherPlayerMember],
-        expectedVersion: 1,
-      });
+      let failed: Awaited<ReturnType<typeof patch>>;
+
+      try {
+        failed = await patch(created.id, {
+          audience: "SELECTED_PLAYERS",
+          recipientMemberIds: [ID.otherPlayerMember],
+          expectedVersion: 1,
+        });
+      } finally {
+        // The schema outlives the test (tables are only emptied between tests).
+        await db.execute(sql.raw(`
+          drop trigger share_test_fail on content_share_recipients;
+          drop function share_test_fail();
+        `));
+      }
 
       expect(failed.statusCode).toBe(500);
 
@@ -804,6 +814,7 @@ describe("content shares", () => {
       const response = await content(created.id, PLAYER);
 
       expect(response.statusCode).toBe(500);
+      expect(response.json().error.code).toBe("INTERNAL_ERROR");
       expect(response.body).not.toContain("Cellar");
     });
   });

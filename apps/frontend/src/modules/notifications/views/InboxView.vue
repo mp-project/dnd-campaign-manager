@@ -4,10 +4,12 @@
  * first, page after page. A letter opens in the letter dialog; archived ones can come back
  * from here. Push messages lead here.
  */
-import { useInfiniteQuery, useQueryClient } from "@tanstack/vue-query";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import ListSkeleton from "@/components/data/ListSkeleton.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import PageHeader from "@/components/page/PageHeader.vue";
@@ -44,11 +46,13 @@ const tabs = computed<TabItem[]>(() => [
   { id: "archive", label: t("notifications.inbox.archive"), icon: "orig-truhe", to: { name: "inbox-archive" } },
 ]);
 
+const restoreMutation = useMutation({ mutationFn: (id: string) => restoreLetter(id) });
+
 async function restore(letter: Letter): Promise<void> {
   busy.value = letter.id;
   failure.value = "";
   try {
-    await restoreLetter(letter.id);
+    await restoreMutation.mutateAsync(letter.id);
     await reloadLetters(queryClient);
   } catch (error) {
     failure.value = t(errorMessageKey(error));
@@ -71,12 +75,18 @@ async function restore(letter: Letter): Promise<void> {
   />
 
   <section class="card mt-4 p-2 md:p-3">
-    <p
+    <SkeletonSwitch
       v-if="letters.isPending.value"
-      class="p-3 text-ink-2"
+      class="px-3"
+      loading
     >
-      {{ t("common.states.loading") }}
-    </p>
+      <template #skeleton>
+        <ListSkeleton
+          :rows="4"
+          no-chip
+        />
+      </template>
+    </SkeletonSwitch>
     <InfoNote
       v-else-if="letters.isError.value"
       tone="danger"

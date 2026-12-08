@@ -79,17 +79,32 @@ afterEach(() => {
 });
 
 describe("profile", () => {
-  it("sends only what changed and keeps the answer as the profile", async () => {
+  it("saves a chosen time zone at once, only that, and keeps the answer as the profile", async () => {
     server.answers["PATCH /api/v1/me/settings"] = { status: 200, body: { ...ME, settings: { ...ME.settings, timezone: "Europe/London" } } };
     const { wrapper, queryClient } = await open(ProfileTab, "/konto/profil");
 
     const selects = wrapper.findAll("select");
     await selects[1]!.setValue("Europe/London");
-    await wrapper.find("form").trigger("submit");
     await flushPromises();
 
     expect(server.calls).toEqual([{ method: "PATCH", path: "/api/v1/me/settings", body: { timezone: "Europe/London" } }]);
     expect((queryClient.getQueryData(["me", "profile"]) as Me).settings.timezone).toBe("Europe/London");
+    expect(wrapper.text()).toContain("Gespeichert");
+    // Nothing left for the button.
+    expect(wrapper.find('button[type="submit"]').attributes("disabled")).toBeDefined();
+  });
+
+  it("saves the display name only with the button", async () => {
+    server.answers["PATCH /api/v1/me"] = { status: 200, body: { ...ME, displayName: "Ada L." } };
+    const { wrapper } = await open(ProfileTab, "/konto/profil");
+
+    await wrapper.find('input[autocomplete="nickname"]').setValue("Ada L.");
+    await flushPromises();
+    expect(server.calls).toEqual([]);
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(server.calls).toEqual([{ method: "PATCH", path: "/api/v1/me", body: { displayName: "Ada L." } }]);
     expect(wrapper.find('[role="status"]').text()).toBe("Dein Profil ist gespeichert.");
   });
 
@@ -101,23 +116,28 @@ describe("profile", () => {
     expect(toggle.attributes("aria-label")).toBe("Bewegung reduzieren");
     expect(toggle.attributes("aria-checked")).toBe("false");
     await toggle.trigger("click");
-    await wrapper.find("form").trigger("submit");
     await flushPromises();
 
     expect(server.calls).toEqual([{ method: "PATCH", path: "/api/v1/me/settings", body: { reducedMotion: true } }]);
     expect((queryClient.getQueryData(["me", "profile"]) as Me).settings.reducedMotion).toBe(true);
   });
 
-  it("keeps a saved name when saving the settings fails afterwards", async () => {
+  it("keeps a choice that failed, says so at the field, and sends it again with the button", async () => {
     server.answers["PATCH /api/v1/me"] = { status: 200, body: { ...ME, displayName: "Ada L." } };
     server.answers["PATCH /api/v1/me/settings"] = { status: 503, body: { error: { code: "SERVICE_UNAVAILABLE", message: "-" } } };
     const { wrapper, queryClient } = await open(ProfileTab, "/konto/profil");
 
-    await wrapper.find('input[autocomplete="nickname"]').setValue("Ada L.");
     await wrapper.findAll("select")[1]!.setValue("Europe/London");
+    await flushPromises();
+    expect(wrapper.text()).toContain("Nicht gespeichert");
+    expect((wrapper.findAll("select")[1]!.element as HTMLSelectElement).value).toBe("Europe/London");
+
+    await wrapper.find('input[autocomplete="nickname"]').setValue("Ada L.");
     await wrapper.find("form").trigger("submit");
     await flushPromises();
 
+    // The name went through; the time zone was tried again and failed again.
+    expect(server.calls.filter((call) => call.path === "/api/v1/me/settings")).toHaveLength(2);
     expect((queryClient.getQueryData(["me", "profile"]) as Me).displayName).toBe("Ada L.");
     expect(wrapper.find('[role="alert"]').exists()).toBe(true);
   });
@@ -139,21 +159,30 @@ describe("sign-in and security", () => {
 });
 
 describe("appearance", () => {
-  it("saves text size and sidebar together and keeps the answer as the profile", async () => {
+  it("saves the sidebar switch at once and the text size with the button", async () => {
+    server.answers["PATCH /api/v1/me/settings"] = {
+      status: 200,
+      body: { ...ME, settings: { ...ME.settings, sidebarCollapsed: true } },
+    };
+    const { wrapper, queryClient } = await open(AppearanceTab, "/konto/darstellung");
+
+    await wrapper.find('[role="switch"]').trigger("click");
+    await flushPromises();
+    expect(server.calls).toEqual([{ method: "PATCH", path: "/api/v1/me/settings", body: { sidebarCollapsed: true } }]);
+    expect(wrapper.text()).toContain("Gespeichert");
+
     server.answers["PATCH /api/v1/me/settings"] = {
       status: 200,
       body: { ...ME, settings: { ...ME.settings, fontScale: 115, sidebarCollapsed: true } },
     };
-    const { wrapper, queryClient } = await open(AppearanceTab, "/konto/darstellung");
-
     await wrapper.find('input[type="range"]').setValue("115");
-    await wrapper.find('[role="switch"]').trigger("click");
+    await flushPromises();
+    // Dragging sends nothing; the page would change size under the slider.
+    expect(server.calls).toHaveLength(1);
     await wrapper.find("form").trigger("submit");
     await flushPromises();
 
-    expect(server.calls).toEqual([
-      { method: "PATCH", path: "/api/v1/me/settings", body: { fontScale: 115, sidebarCollapsed: true } },
-    ]);
+    expect(server.calls[1]).toEqual({ method: "PATCH", path: "/api/v1/me/settings", body: { fontScale: 115 } });
     expect((queryClient.getQueryData(["me", "profile"]) as Me).settings.fontScale).toBe(115);
     expect(wrapper.find('[role="status"]').text()).toBe("Deine Darstellung ist gespeichert.");
   });

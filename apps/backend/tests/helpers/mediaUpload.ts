@@ -2,7 +2,7 @@ import type { InjectOptions, Response as InjectResponse } from "light-my-request
 
 const PART_SIZE_BYTES = 8 * 1024 * 1024;
 
-export type MediaUploadFile = {
+type MediaUploadFile = {
   originalName: string;
   mimeType: string;
   content: Buffer;

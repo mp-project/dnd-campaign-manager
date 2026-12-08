@@ -34,7 +34,7 @@ function sanitizeSegment(value: string): string {
     .replace(/^\/+|\/+$/g, "");
 }
 
-export type CreateStorageObjectKeyInput = {
+type CreateStorageObjectKeyInput = {
   namespace: string;
   ownerId: string;
   objectId?: string;

@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
 import {
   type AssetsService,
@@ -12,7 +13,7 @@ import type { FeatsService } from "#src/modules/feats/service/FeatsService";
 
 export type FeatReadMode = ContentReadMode;
 
-export type ReadableFeat = ReadableContent<FeatWithAsset>;
+type ReadableFeat = ReadableContent<FeatWithAsset>;
 
 /** A feat in the catalog of a campaign; the input of the catalog sections. */
 export type FeatCatalogInput = { campaignId: string; featId: string };
@@ -33,7 +34,7 @@ export const readableFeatHeader = (readable: ReadableFeat) => ({
 export class FeatReader {
   constructor(
     private readonly featsService: FeatsService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {}
 
   async read(

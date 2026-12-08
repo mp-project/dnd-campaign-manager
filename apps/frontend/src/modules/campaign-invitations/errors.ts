@@ -3,12 +3,13 @@ import { useAppI18n } from "@/core/i18n";
 
 /**
  * Why answering an invitation failed. Only what the answer names counts: 404 (gone or foreign),
- * `details.reason` of a 409 (`expired`, `changed`) or a 403 (`unverified`). Anything else
+ * `details.reason` of a 409 (`expired`, `changed`, `campaignReadOnly`: the campaign was archived or
+ * is over its owner's plan, which closes its invitations for good) or a 403 (`unverified`). Anything else
  * is a general error, which leaves the token alone.
  */
-type Outcome = "notFound" | "expired" | "changed" | "unverified" | "other";
+type Outcome = "notFound" | "expired" | "changed" | "campaignReadOnly" | "unverified" | "other";
 
-const REASONS = new Set(["expired", "changed", "unverified"]);
+const REASONS = new Set(["expired", "changed", "campaignReadOnly", "unverified"]);
 
 function outcomeOf(error: unknown): Outcome {
   if (!isApiError(error)) return "other";
@@ -21,12 +22,13 @@ function outcomeOf(error: unknown): Outcome {
 }
 
 /**
- * The account's own invitation can't be answered any more (expired, answered or taken back): its
+ * The account's own invitation can't be answered any more (expired, answered, taken back, or its
+ * campaign closed): its
  * token is worth nothing, also for another account. (A member is led to the campaign instead.)
  */
 export function isUsedUpInvitationError(error: unknown): boolean {
   const outcome = outcomeOf(error);
-  return outcome === "expired" || outcome === "changed";
+  return outcome === "expired" || outcome === "changed" || outcome === "campaignReadOnly";
 }
 
 /**

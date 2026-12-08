@@ -18,6 +18,6 @@ export class ReplaceAssetTagsController extends AbstractController {
       const params = RequestAssetTagsParamsSchema.parse(request.params);
       const command = ReplaceAssetTagsSchema.parse(request.body);
 
-      return this.replaceAssetTagsUseCase.execute(request.requestContext, { ...params, command });
+      return this.ok(await this.replaceAssetTagsUseCase.execute(request.requestContext, { ...params, command }));
     });
 }

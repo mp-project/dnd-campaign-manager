@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
 import type { AssetsService } from "#src/modules/assets/index";
 import type { CreateContentShareDto } from "#src/modules/content-shares/domain/dto/CreateContentShareDto";
@@ -7,13 +8,13 @@ import {
 } from "#src/modules/content-shares/domain/dto/ResponseContentShareDto";
 import { ContentSharesService } from "#src/modules/content-shares/service/ContentSharesService";
 
-export type CreateContentShareInput = { campaignId: string; command: CreateContentShareDto };
+type CreateContentShareInput = { campaignId: string; command: CreateContentShareDto };
 
 /** Shares are no content, so this runs in a plain transaction without history. */
 export class CreateContentShareUseCase {
   constructor(
     private readonly sharesService: ContentSharesService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {}
 
   async execute(context: RequestContext, input: CreateContentShareInput): Promise<ResponseContentShareFullDto> {

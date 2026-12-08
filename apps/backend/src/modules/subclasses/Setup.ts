@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
@@ -14,6 +15,8 @@ import {
   CAMPAIGNS_MODULE_DEPENDENCIES,
   type CampaignsModuleDependencies,
 } from "#src/modules/campaigns/index";
+import { MEDIA_MODULE_DEPENDENCIES, type MediaModuleDependencies } from "#src/modules/media/index";
+import { PublishSubclassChangesHandler } from "#src/modules/subclasses/events/PublishSubclassChangesHandler";
 import {
   CLASSES_MODULE_DEPENDENCIES,
   type ClassesModuleDependencies,
@@ -31,9 +34,11 @@ import { SUBCLASS_ASSET_ACTIONS } from "#src/modules/subclasses/history/TrackedS
 import { CheckSubclassSelectionController } from "#src/modules/subclasses/http/controller/CheckSubclassSelectionController";
 import { CreateSubclassController } from "#src/modules/subclasses/http/controller/CreateSubclassController";
 import { DeleteSubclassController } from "#src/modules/subclasses/http/controller/DeleteSubclassController";
+import { PurgeSubclassController } from "#src/modules/subclasses/http/controller/PurgeSubclassController";
 import { GetSubclassController } from "#src/modules/subclasses/http/controller/GetSubclassController";
 import { GetSubclassSectionController } from "#src/modules/subclasses/http/controller/GetSubclassSectionController";
 import { GetSubclassUsagesController } from "#src/modules/subclasses/http/controller/GetSubclassUsagesController";
+import { ListCatalogSubclassesController } from "#src/modules/subclasses/http/controller/ListCatalogSubclassesController";
 import { ListCampaignSubclassesController } from "#src/modules/subclasses/http/controller/ListCampaignSubclassesController";
 import { ListClassSubclassesController } from "#src/modules/subclasses/http/controller/ListClassSubclassesController";
 import { ListSystemSubclassesController } from "#src/modules/subclasses/http/controller/ListSystemSubclassesController";
@@ -46,9 +51,11 @@ import { SubclassesService } from "#src/modules/subclasses/service/SubclassesSer
 import { CheckSubclassSelectionUseCase } from "#src/modules/subclasses/useCase/CheckSubclassSelectionUseCase";
 import { CreateSubclassUseCase } from "#src/modules/subclasses/useCase/CreateSubclassUseCase";
 import { DeleteSubclassUseCase } from "#src/modules/subclasses/useCase/DeleteSubclassUseCase";
+import { PurgeSubclassUseCase } from "#src/modules/subclasses/useCase/PurgeSubclassUseCase";
 import { GetSubclassSectionUseCase } from "#src/modules/subclasses/useCase/GetSubclassSectionUseCase";
 import { GetSubclassUsagesUseCase } from "#src/modules/subclasses/useCase/GetSubclassUsagesUseCase";
 import { GetSubclassUseCase } from "#src/modules/subclasses/useCase/GetSubclassUseCase";
+import { ListCatalogSubclassesUseCase } from "#src/modules/subclasses/useCase/ListCatalogSubclassesUseCase";
 import { ListCampaignSubclassesUseCase } from "#src/modules/subclasses/useCase/ListCampaignSubclassesUseCase";
 import { ListClassSubclassesUseCase } from "#src/modules/subclasses/useCase/ListClassSubclassesUseCase";
 import { ListSystemSubclassesUseCase } from "#src/modules/subclasses/useCase/ListSystemSubclassesUseCase";
@@ -68,58 +75,25 @@ export const SUBCLASSES_MODULE_DEPENDENCIES = "subclasses.module.dependencies";
  * chosen subclass on the assignment itself, one per assignment.
  */
 export type SubclassesModuleDependencies = {
-  service: SubclassesService;
+  service: PublicService<SubclassesService>;
 };
-
-function requireDependency<T>(container: AppContainer, token: string, label: string): T {
-  const dependency = container.dependencies.get<T>(token);
-
-  if (!dependency) {
-    throw new Error(`${label} module dependencies are missing`);
-  }
-
-  return dependency;
-}
 
 async function registerSubclassesModule(
   app: FastifyInstance,
   container: AppContainer,
 ): Promise<void> {
-  container.ports.permissionService?.registerDefinitions(
+  container.ports.permissionService.registerDefinitions(
     "subclasses",
     subclassesPermissionDefinitions,
   );
 
-  const assets = requireDependency<AssetsModuleDependencies>(
-    container,
-    ASSETS_MODULE_DEPENDENCIES,
-    "Assets",
-  );
-  const campaigns = requireDependency<CampaignsModuleDependencies>(
-    container,
-    CAMPAIGNS_MODULE_DEPENDENCIES,
-    "Campaigns",
-  );
-  const assetLinks = requireDependency<AssetLinksModuleDependencies>(
-    container,
-    ASSET_LINKS_MODULE_DEPENDENCIES,
-    "Asset links",
-  );
-  const features = requireDependency<FeaturesModuleDependencies>(
-    container,
-    FEATURES_MODULE_DEPENDENCIES,
-    "Features",
-  );
-  const classes = requireDependency<ClassesModuleDependencies>(
-    container,
-    CLASSES_MODULE_DEPENDENCIES,
-    "Classes",
-  );
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const assets = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
+  const campaigns = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
+  const assetLinks = container.dependencies.require<AssetLinksModuleDependencies>(ASSET_LINKS_MODULE_DEPENDENCIES);
+  const features = container.dependencies.require<FeaturesModuleDependencies>(FEATURES_MODULE_DEPENDENCIES);
+  const classes = container.dependencies.require<ClassesModuleDependencies>(CLASSES_MODULE_DEPENDENCIES);
+  const media = container.dependencies.require<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES);
+  const history = container.requirePort("history");
 
   const assetsService = assets.service;
   const service = new SubclassesService(
@@ -130,19 +104,14 @@ async function registerSubclassesModule(
     assetLinks.service,
     features.service,
     classes.service,
-    {
-      findCampaignRole: (campaignId, actorId, db) =>
-        campaigns.service.findCampaignRole(campaignId, actorId, db),
-      findRulesetId: async (campaignId, db) =>
-        (await campaigns.repository.findMembershipCampaign(db, campaignId))?.rulesetId ?? null,
-    },
+    campaigns.access,
   );
 
   history.register(service.trackedSubclass);
   // Custom features and spells of a released subclass become visible with it.
   assetsService.registerVisibilityProvider({
     name: "subclass-content",
-    listVisibleAssetIds: (input, db) => service.listReleasedContentIds(input, db),
+    visibleIds: (input) => service.releasedContentIds(input),
   });
   // Custom subclasses reach players through a release, not through content shares.
   assetsService.registerContentType({
@@ -152,8 +121,24 @@ async function registerSubclassesModule(
     revertibleActions: SUBCLASS_ASSET_ACTIONS,
     references: (asset, db) => service.listContentReferences(asset, db),
     verify: (asset, db) => service.verifyContent(asset, db),
-    verifyDependents: (sources, db) => service.verifyDependents(sources, db),
+    verifyDependents: (sources, db, context) => service.verifyDependents(sources, db, context),
   });
+
+  // A copy of a class takes the subclasses the campaign may use, with their pictures.
+  classes.service.registerForkStep(async (scope, { access, actorId, campaignId, source, copy }) => {
+    const copied = await service.forkForClass(scope, {
+      access,
+      actorId,
+      campaignId,
+      sourceClassId: source.characterClass.id,
+      copyClassId: copy.characterClass.id,
+    });
+
+    for (const pair of copied) {
+      await media.service.copyAssignments(scope, { campaignId, ...pair });
+    }
+  });
+  container.ports.eventBus.register(new PublishSubclassChangesHandler(container.ports.realtime));
 
   container.dependencies.set<SubclassesModuleDependencies>(SUBCLASSES_MODULE_DEPENDENCIES, {
     service,
@@ -172,6 +157,7 @@ async function registerSubclassesModule(
 
   app.register(async (subclassesApp) => {
     registerSubclassesRoutes(subclassesApp, {
+      listCatalogSubclassesController: new ListCatalogSubclassesController(new ListCatalogSubclassesUseCase(listing)),
       listCampaignSubclassesController: new ListCampaignSubclassesController(
         new ListCampaignSubclassesUseCase(listing),
       ),
@@ -206,6 +192,7 @@ async function registerSubclassesModule(
       restoreSubclassController: new RestoreSubclassController(
         new RestoreSubclassUseCase(history, service.writer),
       ),
+      purgeSubclassController: new PurgeSubclassController(new PurgeSubclassUseCase(history, service)),
       validateSubclassController: new ValidateSubclassController(
         new ValidateSubclassUseCase(service),
       ),
@@ -230,6 +217,7 @@ export const subclassesModule: AppModule = {
     "asset-links",
     "features",
     "classes",
+    "media",
   ],
   register: registerSubclassesModule,
 };

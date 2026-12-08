@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
 import type { AssetsService } from "#src/modules/assets/index";
 import type { RequestSubclassSelectionCheckDto } from "#src/modules/subclasses/domain/dto/RequestSubclassDto";
@@ -11,7 +12,7 @@ import type { SubclassesService } from "#src/modules/subclasses/service/Subclass
 export class CheckSubclassSelectionUseCase {
   constructor(
     private readonly subclassesService: SubclassesService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {}
 
   async execute(

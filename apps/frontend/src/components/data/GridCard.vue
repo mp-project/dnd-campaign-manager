@@ -1,19 +1,26 @@
 <script setup lang="ts">
-/** Tile of the grid view of lists: domain icon or image, title (link with `to`), description. Slots: `badges`, default (facts), `actions`. */
+/**
+ * Tile of the grid view of lists: domain icon or image, title (link with `to`), description. Slots:
+ * `media` (a picture in place of `image`/`icon`, e.g. an uploaded one), `badges`, default (facts), `actions`.
+ */
 import type { RouteLocationRaw } from "vue-router";
 
 import Icon from "@/components/base/Icon.vue";
 import type { IconName } from "@/components/base/iconNames";
 
 defineProps<{ title: string; description?: string; icon?: IconName; image?: string; to?: RouteLocationRaw }>();
-defineSlots<{ default?(): unknown; badges?(): unknown; actions?(): unknown }>();
+defineSlots<{ default?(): unknown; media?(): unknown; badges?(): unknown; actions?(): unknown }>();
 </script>
 
 <template>
   <article class="card flex flex-col gap-3 p-4">
     <div class="flex items-start gap-3">
+      <slot
+        v-if="$slots.media"
+        name="media"
+      />
       <img
-        v-if="image"
+        v-else-if="image"
         :src="image"
         alt=""
         class="size-14 shrink-0 rounded-full border border-gold/60 object-cover"

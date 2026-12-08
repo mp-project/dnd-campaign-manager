@@ -9,6 +9,8 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import ListSkeleton from "@/components/data/ListSkeleton.vue";
 import Icon from "@/components/base/Icon.vue";
 import IconButton from "@/components/base/IconButton.vue";
 import { useReducedMotion } from "@/core/motion/reducedMotion";
@@ -224,11 +226,24 @@ defineExpose({ onKeyDown, activeId: computed(() => (items.value[active.value] ? 
           >{{ item.detail }}</span>
         </li>
         <li
-          v-if="!source.results.value.length"
+          v-if="!source.results.value.length && source.searching.value"
+          class="px-2 py-1"
+        >
+          <SkeletonSwitch loading>
+            <template #skeleton>
+              <ListSkeleton
+                :rows="2"
+                no-chip
+              />
+            </template>
+          </SkeletonSwitch>
+        </li>
+        <li
+          v-else-if="!source.results.value.length"
           class="meta px-2 py-3"
           aria-live="polite"
         >
-          {{ source.searching.value ? t("common.states.loading") : t("common.mention.empty") }}
+          {{ t("common.mention.empty") }}
         </li>
       </ul>
     </section>

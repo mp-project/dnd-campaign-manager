@@ -6,9 +6,12 @@ import { Pool as PgPool } from "pg";
 import { fileURLToPath } from "node:url";
 
 import * as schema from "#core/db/schema";
+import { assertSafeTestDatabaseUrl } from "#core/db/testDatabase";
 import { warnFallback } from "#core/log/warnFallback";
 
-export const DRIZZLE_MIGRATIONS_TABLE = "__drizzle_migrations";
+export { assertSafeTestDatabaseUrl };
+
+const DRIZZLE_MIGRATIONS_TABLE = "__drizzle_migrations";
 const backendRootDir = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../../..",
@@ -68,28 +71,6 @@ export async function runDatabaseMigrations(
   migrationsFolder: string = defaultMigrationsFolder,
 ): Promise<void> {
   await migrate(db, { migrationsFolder });
-}
-
-/**
- * Guards destructive test-db operations against non-test or non-local targets.
- *
- * @param databaseUrl Database URL to validate.
- */
-export function assertSafeTestDatabaseUrl(databaseUrl: string): void {
-  const url = new URL(databaseUrl);
-  const databaseName = url.pathname.replace(/^\//, "");
-  const normalizedHost = url.hostname.toLowerCase();
-  const isLocalHost =
-    normalizedHost === "127.0.0.1" ||
-    normalizedHost === "localhost" ||
-    normalizedHost === "db-test";
-  const looksLikeTestDatabase = /(^|[_-])test([_-]|$)/i.test(databaseName);
-
-  if (!looksLikeTestDatabase || !isLocalHost) {
-    throw new Error(
-      "Refusing test database operation for non-test DATABASE_URL.",
-    );
-  }
 }
 
 /**

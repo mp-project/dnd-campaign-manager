@@ -13,7 +13,7 @@ const BATCH_SIZE = 200;
 /** Uploads still running must not be cleaned up; a longer one is treated as abandoned. */
 const STALE_AFTER_MS = 60 * 60 * 1000;
 
-export type MediaCleanupResult = {
+type MediaCleanupResult = {
   objectsOfDeletedFiles: number;
   expiredUploads: number;
   orphanedObjects: number;

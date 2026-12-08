@@ -69,8 +69,3 @@ export const UserSettingsBaseSchema = z.strictObject({
   /** Mail and push per kind of notification; the letter in the app always comes. Sent whole. */
   notificationChannels: NotificationChannelsSchema,
 });
-
-export type UserBaseDto = z.infer<typeof UserBaseSchema>;
-export type UserStatus = UserBaseDto["status"];
-export type UserSystemRole = UserBaseDto["systemRole"];
-export type UserSettingsBaseDto = z.infer<typeof UserSettingsBaseSchema>;

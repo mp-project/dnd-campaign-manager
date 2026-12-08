@@ -14,7 +14,7 @@ import {
   type StoragePutInput,
 } from "#core/storage/port";
 
-export type LocalStorageOptions = {
+type LocalStorageOptions = {
   rootDirectory: string;
   downloadBaseUrl: string;
 };

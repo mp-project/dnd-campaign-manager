@@ -1,12 +1,19 @@
+import type { SQL } from "drizzle-orm";
+
+import type { PublicService } from "#core/app/publicService";
+import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
+import { editRoutePrefix } from "#core/content/editRoutes";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError, ValidationError } from "#core/error/http/index";
+import { withBaseGroup } from "#core/history/baseGroup";
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
 import { warnFallback } from "#core/log/warnFallback";
-import { type AssetLinksService, editRoutePrefix } from "#src/modules/asset-links/index";
+import type { RulesetEditionPort } from "#core/ruleset/rulesetEditions";
+import type { AssetLinksService } from "#src/modules/asset-links/index";
 import {
   ASSET_TYPES,
   assetContentWriter,
@@ -16,14 +23,17 @@ import {
   type ContentAccess,
   type ContentReference,
   type ContentWriter,
+  RuleContentRules,
   slugify,
+  UniqueSystemCodes,
 } from "#src/modules/assets/index";
 import {
   checkTypedValue,
   FEATURE_PROPERTIES,
   type FeaturesService,
 } from "#src/modules/features/index";
-import type { CreateSpeciesDto } from "#src/modules/species/domain/dto/CreateSpeciesDto";
+import type { CreateSpeciesDto, ForkSpeciesDto } from "#src/modules/species/domain/dto/CreateSpeciesDto";
+import { nextFreeCode } from "#core/content/freeCode";
 import type {
   SpeciesDefinition,
   SpeciesFeatureGrant,
@@ -55,33 +65,22 @@ import {
   tryParseVariantGrants,
 } from "#src/modules/species/history/TrackedSpecies";
 
-/** Campaign and ruleset facts the module needs; provided by the campaigns and ruleset modules. */
-export type SpeciesCampaignAccessPort = {
-  findCampaignRole(
-    campaignId: string,
-    actorId: string,
-    db: AppDatabase,
-  ): Promise<{ role: "EDITOR" | "PLAYER" | null; isOwner: boolean } | null>;
-  findRulesetId(campaignId: string, db: AppDatabase): Promise<string | null>;
-  /** Rulesets of several campaigns in one query; unknown campaigns are missing. */
-  findRulesetIds(campaignIds: readonly string[], db: AppDatabase): Promise<Map<string, string | null>>;
-  /** Edition years of the rulesets; unknown ids are missing. */
-  findEditionYears(rulesetIds: readonly string[], db: AppDatabase): Promise<Map<string, number>>;
-};
-
 /**
  * From this edition on, ability score increases come from the background, so species may not grant
  * them (2024 Player's Handbook). Older rulesets model them as feature grants.
  */
-export const ABILITY_INCREASE_FREE_EDITION_YEAR = 2024;
+const ABILITY_INCREASE_FREE_EDITION_YEAR = 2024;
 
 const ASSET_FIELD_NAMES: Record<string, string> = { title: "name" };
+
+/** Longest species code (`SpeciesBaseSchema.code`). */
+const SPECIES_CODE_MAX_LENGTH = 100;
 
 const CLASS_LEVEL_MESSAGE =
   "Species grant features that scale by character level; this one depends on a class level";
 
 /** Fields of the asset that species and variants show as their own. */
-export const ASSET_FIELDS = [
+const ASSET_FIELDS = [
   "releasedToPlayers",
   "name",
   "summary",
@@ -120,6 +119,9 @@ export type SpeciesContent = {
 export class SpeciesService {
   public readonly trackedSpecies: TrackedSpecies;
   public readonly trackedVariant: TrackedSpeciesVariant;
+  /** Finding, records and edit routes as in the other rule content modules. */
+  private readonly content: RuleContentRules<SpeciesWithAsset, SpeciesRow>;
+  private readonly codes: UniqueSystemCodes<SpeciesWithAsset>;
   /** Loading and writing for the shared write use cases. */
   public readonly writer: ContentWriter<SpeciesContent>;
 
@@ -127,11 +129,24 @@ export class SpeciesService {
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
     public readonly repository: SpeciesRepository,
-    public readonly assets: AssetsService,
-    private readonly links: AssetLinksService,
-    public readonly features: FeaturesService,
-    private readonly campaignAccess: SpeciesCampaignAccessPort,
+    public readonly assets: PublicService<AssetsService>,
+    private readonly links: PublicService<AssetLinksService>,
+    public readonly features: PublicService<FeaturesService>,
+    private readonly campaignAccess: CampaignAccessPort,
+    private readonly rulesetEditions: RulesetEditionPort,
   ) {
+    this.content = new RuleContentRules({
+      label: "Species",
+      routeSegment: "species",
+      rowOf: (found) => found.species,
+      repository,
+      assets,
+    });
+    this.codes = new UniqueSystemCodes({
+      conflictMessage: "Species code is already used for one of these rulesets",
+      repository,
+      assets,
+    });
     const deps = {
       resolveRole: async (campaignId: string, actorId: string, tx: AppDatabase) =>
         campaignRoleOf(await campaignAccess.findCampaignRole(campaignId, actorId, tx)),
@@ -149,6 +164,9 @@ export class SpeciesService {
         row: SpeciesVariantRow & { featureGrants: SpeciesFeatureGrant[] },
         tx: AppDatabase,
       ) => {
+        // Deleting goes with its asset (deleted first), archived or not.
+        if (row.deletedAt) return;
+
         const asset = await assets.requireAsset(tx, row.assetId);
 
         if (asset.status === "ARCHIVED") {
@@ -172,13 +190,7 @@ export class SpeciesService {
   // ---------------------------------------------------------------------------
 
   async requireSpecies(db: AppDatabase, speciesId: string): Promise<SpeciesWithAsset> {
-    const found = await this.repository.findById(db, speciesId);
-
-    if (!found) {
-      throw new NotFoundError("Species not found");
-    }
-
-    return found;
+    return this.content.require(db, speciesId);
   }
 
   /** A custom species of the campaign; global species and those of other campaigns are 404. */
@@ -186,24 +198,12 @@ export class SpeciesService {
     db: AppDatabase,
     path: { campaignId: string; speciesId: string },
   ): Promise<SpeciesWithAsset> {
-    const found = await this.requireSpecies(db, path.speciesId);
-
-    if (found.species.campaignId !== path.campaignId) {
-      throw new NotFoundError("Species not found");
-    }
-
-    return found;
+    return this.content.requireIn(db, path.campaignId, path.speciesId);
   }
 
   /** A global species; custom species are 404 here. */
   async requireSystemSpecies(db: AppDatabase, speciesId: string): Promise<SpeciesWithAsset> {
-    const found = await this.requireSpecies(db, speciesId);
-
-    if (found.species.campaignId !== null) {
-      throw new NotFoundError("Species not found");
-    }
-
-    return found;
+    return this.content.requireIn(db, null, speciesId);
   }
 
   /** The species of a write route: a custom one of the campaign, or a global one without it. */
@@ -211,9 +211,7 @@ export class SpeciesService {
     db: AppDatabase,
     path: { campaignId: string | null; speciesId: string },
   ): Promise<SpeciesWithAsset> {
-    return path.campaignId === null
-      ? this.requireSystemSpecies(db, path.speciesId)
-      : this.requireCampaignSpecies(db, { campaignId: path.campaignId, speciesId: path.speciesId });
+    return this.content.requireIn(db, path.campaignId, path.speciesId);
   }
 
   /**
@@ -228,26 +226,15 @@ export class SpeciesService {
     purpose: ContentReadPurpose,
     db: AppDatabase = this.db,
   ): Promise<SpeciesWithAsset> {
-    const found = await this.requireSpecies(db, speciesId);
-
-    await access.require(purpose, found.asset, "Species not found", db);
-
-    return found;
+    return this.content.requireReadable(access, speciesId, purpose, db);
   }
 
   async loadRecord(db: AppDatabase, found: SpeciesWithAsset): Promise<SpeciesRecord> {
-    const [record] = await this.loadRecords(db, [found]);
-
-    return record as SpeciesRecord;
+    return this.content.loadRecord(db, found);
   }
 
   async loadRecords(db: AppDatabase, items: readonly SpeciesWithAsset[]): Promise<SpeciesRecord[]> {
-    const rulesetIds = await this.assets.repository.listRulesetIds(
-      db,
-      items.map(({ asset }) => asset.id),
-    );
-
-    return items.map((item) => ({ ...item, rulesetIds: rulesetIds.get(item.asset.id) ?? [] }));
+    return this.content.loadRecords(db, items);
   }
 
   /**
@@ -266,18 +253,22 @@ export class SpeciesService {
     return this.assets.referenceVisibility(access, ids, db);
   }
 
+  /** Custom variants released with their species, as a select of `id` (`releasedWith` of variants). */
+  releasedVariantIds(campaignId: string): SQL {
+    return this.repository.releasedVariantIdsQuery(campaignId);
+  }
+
   /**
    * Custom features a released species or variant grants or targets. Players of the campaign may
    * see them through it; global features are visible anyway. Read without parsing the
    * definitions, so one stored definition that no longer parses cannot break player reads.
    */
-  async listReleasedFeatureIds(input: { campaignId: string }, db: AppDatabase): Promise<string[]> {
-    const ids = await this.repository.listReleasedReferencedIds(db, input.campaignId);
-    const found = await this.assets.findMany(ids, db);
-
-    return [...found.values()]
-      .filter((asset) => asset.assetType === "FEATURE" && asset.campaignId === input.campaignId)
-      .map((asset) => asset.id);
+  /** Custom features released content of the campaign grants, as a select of `id` (visibility provider). */
+  releasedFeatureIds(input: { campaignId: string }): SQL {
+    return this.assets.campaignAssetsAmong(this.repository.releasedReferencedIdsQuery(input.campaignId), {
+      campaignId: input.campaignId,
+      types: ["FEATURE"],
+    });
   }
 
   /** Edit routes for asset-links, for all custom species of one request in one query. */
@@ -285,16 +276,7 @@ export class SpeciesService {
     input: { campaignId: string | null; assetIds: readonly string[] },
     db: AppDatabase,
   ): Promise<Map<string, string>> {
-    const found = await this.repository.findByAssetIds(db, input.assetIds);
-
-    return new Map(
-      [...found]
-        .filter(([, item]) => item.species.campaignId === input.campaignId)
-        .map(([assetId, item]) => [
-          assetId,
-          `${editRoutePrefix(input.campaignId)}/species/${item.species.id}`,
-        ]),
-    );
+    return this.content.findEditRoutes(input, db);
   }
 
   /** Edit routes of custom variants, for asset-links. */
@@ -333,6 +315,50 @@ export class SpeciesService {
   /** Id of the acting user, after `assertCanWrite` checked the rights. */
   actorIdOf(context: RequestContext): string {
     return this.assets.assertAuthenticated(context);
+  }
+
+  /**
+   * A custom copy of a species in the campaign: the asset's fields and the whole definition; the
+   * code is the source's with the next free number unless given. Not released, a draft unless asked.
+   * Its variants are copied by the caller (`SpeciesVariantsService.createVariant`).
+   */
+  async forkSpecies(
+    scope: ActionScope,
+    params: { actorId: string; campaignId: string; source: SpeciesWithAsset },
+    input: ForkSpeciesDto,
+  ): Promise<SpeciesRecord> {
+    const { species: source, asset } = params.source;
+    let code = input.code;
+
+    if (code === undefined) {
+      await this.repository.lockCampaignCode(scope.tx, params.campaignId, source.code);
+      code = nextFreeCode(
+        source.code,
+        await this.repository.listCampaignCodesLike(scope.tx, { campaignId: params.campaignId, base: source.code }),
+        SPECIES_CODE_MAX_LENGTH,
+      );
+    }
+
+    return this.createSpecies(scope, { actorId: params.actorId, campaignId: params.campaignId }, {
+      name: input.name ?? asset.title,
+      code,
+      summary: asset.summary,
+      description: source.description,
+      creatureType: source.creatureType,
+      lifespanMode: source.lifespanMode,
+      displayOrder: source.displayOrder,
+      status: input.status,
+      releasedToPlayers: false,
+      ...(asset.sourceReference ? { sourceReference: asset.sourceReference as CreateSpeciesDto["sourceReference"] } : {}),
+      rulesetPolicy: asset.rulesetPolicy,
+      sizeOptions: source.sizeOptions as CreateSpeciesDto["sizeOptions"],
+      movementModes: source.movementModes as CreateSpeciesDto["movementModes"],
+      ageProfile: source.ageProfile as CreateSpeciesDto["ageProfile"],
+      physicalProfile: source.physicalProfile as CreateSpeciesDto["physicalProfile"],
+      textSections: source.textSections as CreateSpeciesDto["textSections"],
+      variantGroups: source.variantGroups as CreateSpeciesDto["variantGroups"],
+      featureGrants: source.featureGrants as CreateSpeciesDto["featureGrants"],
+    });
   }
 
   /** Asset and species in the transaction of the action; any failure undoes both. */
@@ -411,7 +437,7 @@ export class SpeciesService {
     if (Object.keys(set).length > 0) {
       const result = await this.withConstraintErrors(() =>
         scope.change(this.trackedSpecies, row.id, async (current) => ({
-          set: await this.withBaseDefinition(scope, current, set, expectedVersion),
+          set: await withBaseGroup(scope, this.trackedSpecies, current, SPECIES_DEFINITION_GROUP, set, expectedVersion),
           baseVersion: expectedVersion,
         })),
       );
@@ -430,33 +456,6 @@ export class SpeciesService {
    * somebody else changed one of them in the meantime, the group makes that a conflict (412)
    * instead of a mix of two versions. Like `ClassesService`.
    */
-  private async withBaseDefinition(
-    scope: ActionScope,
-    current: SpeciesRow,
-    set: Record<string, unknown>,
-    baseVersion: number,
-  ): Promise<Record<string, unknown>> {
-    const group: readonly string[] = SPECIES_DEFINITION_GROUP;
-
-    if (baseVersion >= current.version || !Object.keys(set).some((key) => group.includes(key))) {
-      return set;
-    }
-
-    const completed = { ...set };
-
-    for (const part of SPECIES_DEFINITION_GROUP) {
-      if (completed[part] === undefined) {
-        const stored = await scope.valueAt(this.trackedSpecies, current.id, part, baseVersion);
-
-        if (stored.known) {
-          completed[part] = stored.value;
-        }
-      }
-    }
-
-    return completed;
-  }
-
   /** Asset fields of a species or variant update; returns the merged field names. */
   async updateAssetFields(
     scope: ActionScope,
@@ -563,7 +562,6 @@ export class SpeciesService {
     ];
   }
 
-
   /**
    * The content check of a species or variant at the end of every action that touched it (see
    * `ContentTypeDefinition.verify`), on the state the action leaves behind: creating, changing
@@ -589,7 +587,6 @@ export class SpeciesService {
       });
     }
   }
-
 
   // ---------------------------------------------------------------------------
   // Rules that need the database
@@ -731,43 +728,7 @@ export class SpeciesService {
     row: Pick<SpeciesRow, "assetId" | "campaignId" | "code"> & { id: string | null },
     options: { lock: boolean } = { lock: true },
   ): Promise<void> {
-    if (row.campaignId !== null) {
-      return;
-    }
-
-    if (options.lock) {
-      await this.repository.lockSystemCode(db, row.code);
-    }
-
-    const others = (
-      await this.repository.listSystemByCode(db, {
-        code: row.code,
-        exceptSpeciesId: row.id ?? "00000000-0000-0000-0000-000000000000",
-      })
-    ).filter(({ asset }) => asset.status !== "ARCHIVED" && asset.id !== row.assetId);
-
-    if (others.length === 0) {
-      return;
-    }
-
-    const own = await this.assets.ownRulesets(db, row.assetId);
-    const otherRulesets = await this.assets.repository.listRulesetIds(
-      db,
-      others.map(({ asset }) => asset.id),
-    );
-
-    for (const { asset } of others) {
-      const theirs = asset.rulesetPolicy === "NEUTRAL" ? null : (otherRulesets.get(asset.id) ?? []);
-      const overlaps =
-        own === null || theirs === null || own.some((rulesetId) => theirs.includes(rulesetId));
-
-      if (overlaps) {
-        throw new ConflictError("Species code is already used for one of these rulesets", {
-          code: row.code,
-          assetId: asset.id,
-        });
-      }
-    }
+    await this.codes.assertFree(db, row, options);
   }
 
   /**
@@ -830,13 +791,18 @@ export class SpeciesService {
       }
 
       if (feature.usesClassLevel) {
-        ownIssues.push({ path: [...path, "featureAssetId"], message: CLASS_LEVEL_MESSAGE });
+        ownIssues.push({
+          path: [...path, "featureAssetId"],
+          message: CLASS_LEVEL_MESSAGE,
+          code: FEATURE_PROPERTIES.usesClassLevel.code,
+        });
       }
 
       if (abilityRuleApplies && feature.raisesAbilityScore) {
         ownIssues.push({
           path: [...path, "featureAssetId"],
           message: `Species of rulesets from ${ABILITY_INCREASE_FREE_EDITION_YEAR} on grant no ability score increases; they come from the background`,
+          code: FEATURE_PROPERTIES.raisesAbilityScore.code,
         });
       }
 
@@ -911,7 +877,7 @@ export class SpeciesService {
 
     const globalIds = owners.filter((owner) => owner.campaignId === null).map((owner) => owner.assetId);
     const globalAssets = await this.assets.findMany(globalIds, db);
-    const globalRulesets = await this.assets.repository.listRulesetIds(db, globalIds);
+    const globalRulesets = await this.assets.listRulesetIds(db, globalIds);
     // null: neutral, used with every ruleset.
     const rulesetsOf = (owner: GrantOwner): readonly string[] | null => {
       if (owner.campaignId !== null) {
@@ -924,7 +890,7 @@ export class SpeciesService {
         ? null
         : (globalRulesets.get(owner.assetId) ?? []);
     };
-    const years = await this.campaignAccess.findEditionYears(
+    const years = await this.rulesetEditions.listEditionYears(
       owners.flatMap((owner) => rulesetsOf(owner) ?? []),
       db,
     );
@@ -957,7 +923,7 @@ export class SpeciesService {
     }
 
     const variantAsset = await this.assets.requireAsset(db, variantAssetId);
-    const rulesets = await this.assets.repository.listRulesetIds(db, [
+    const rulesets = await this.assets.listRulesetIds(db, [
       speciesAsset.id,
       variantAssetId,
     ]);
@@ -984,7 +950,7 @@ export class SpeciesService {
     }
 
     const speciesAsset = await this.assets.requireAsset(db, speciesAssetId);
-    const rulesets = await this.assets.repository.listRulesetIds(db, [
+    const rulesets = await this.assets.listRulesetIds(db, [
       speciesAssetId,
       ...variants.map(({ asset }) => asset.id),
     ]);
@@ -1127,7 +1093,7 @@ export class SpeciesService {
       const code = findPgErrorCode(error);
 
       if (code === "23505") {
-        throw new ConflictError("Code is already in use");
+        throw new ConflictError("Code is already in use", { reason: "codeTaken" }, { cause: error });
       }
 
       if (code === "23503") {
@@ -1214,4 +1180,3 @@ function rulesetCoverageIssues(
     ? []
     : [{ path: ["rulesetIds"], message: "A variant is only available within the rulesets of its species" }];
 }
-

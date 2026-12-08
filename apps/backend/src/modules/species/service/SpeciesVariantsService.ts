@@ -74,7 +74,7 @@ export class SpeciesVariantsService {
     db: AppDatabase,
     items: readonly SpeciesVariantWithAsset[],
   ): Promise<SpeciesVariantRecord[]> {
-    const rulesetIds = await this.speciesService.assets.repository.listRulesetIds(
+    const rulesetIds = await this.speciesService.assets.listRulesetIds(
       db,
       items.map(({ asset }) => asset.id),
     );
@@ -120,7 +120,8 @@ export class SpeciesVariantsService {
         slug: slugify(input.name, { unique: true, fallback: "variant" }),
         summary: input.summary ?? null,
         status: input.status,
-        releasedToPlayers: input.releasedToPlayers,
+        // Custom variants go with their species unless kept to the game master.
+        releasedToPlayers: input.releasedToPlayers ?? base.campaignId !== null,
         rulesetPolicy: input.rulesetPolicy ?? baseAsset.rulesetPolicy,
         ...(rulesetIds !== undefined ? { rulesetIds } : {}),
         ...(input.assetFamilyId !== undefined ? { assetFamilyId: input.assetFamilyId } : {}),
@@ -194,6 +195,21 @@ export class SpeciesVariantsService {
       scope.tx,
       await this.requireVariantOf(scope.tx, params.found.variant.speciesId, params.found.variant.id),
     );
+  }
+
+  /**
+   * Deletes the variant for good, active or archived, only while nothing uses, links or refers to
+   * it (the kernel's delete guards). Its history becomes unreadable; there is no undo.
+   */
+  async deleteVariant(
+    scope: ActionScope,
+    params: { found: SpeciesVariantWithAsset; expectedAssetVersion: number },
+  ): Promise<void> {
+    await this.speciesService.assets.deleteBase(scope, {
+      assetId: params.found.asset.id,
+      expectedVersion: params.expectedAssetVersion,
+    });
+    await scope.softDelete(this.speciesService.trackedVariant, params.found.variant.id);
   }
 
   /** The species must not be archived; checked by `SpeciesService.verifyContent`. */

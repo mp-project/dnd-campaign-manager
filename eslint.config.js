@@ -9,7 +9,7 @@ import vueI18n from "@intlify/eslint-plugin-vue-i18n";
  * Tracked tables are only written through the history, so no change can skip its entry.
  * `tests/unit/history.schema.test.ts` checks that this list matches what is registered.
  */
-const TRACKED_TABLES = ["assetLinks", "assetMedia", "assets", "backgrounds", "campaignMemberships", "campaignSettings", "campaigns", "classes", "features", "feats", "itemInstanceKnowledge", "itemInstances", "items", "notes", "rulesets", "species", "speciesVariants", "spellLists", "spells", "subclasses", "tags", "users"];
+const TRACKED_TABLES = ["assetLinks", "assetMedia", "assets", "backgrounds", "campaignMemberships", "campaignSettings", "campaigns", "classes", "features", "feats", "itemInstanceKnowledge", "itemInstances", "items", "locationMarkers", "locationPositions", "locations", "notes", "npcs", "rulesets", "species", "speciesVariants", "spellLists", "spells", "subclasses", "tags", "users"];
 
 function trackedWritesRule(tables) {
   return [
@@ -128,7 +128,7 @@ export default [
       // Props are typed (defineProps<…>()), so optional ones need no runtime default.
       "vue/require-default-prop": "off",
       // Base components keep the clickdummy's names.
-      "vue/multi-word-component-names": ["error", { ignores: ["Avatar", "Badge", "Icon"] }],
+      "vue/multi-word-component-names": ["error", { ignores: ["Avatar", "Badge", "Icon", "Skeleton"] }],
       "@intlify/vue-i18n/no-raw-text": [
         "error",
         { ignorePattern: "^[\\s\\d.,:;!?·…×+\\-–—/|()&%#*]+$" },

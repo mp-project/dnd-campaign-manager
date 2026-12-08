@@ -7,7 +7,7 @@ import { buildTestApp } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55432/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 type SeedUserInput = {
   id: string;
@@ -169,13 +169,13 @@ describe("users HTTP routes", () => {
       { actorId: userId, systemRole: "USER" },
       {
         method: "GET",
-        url: "/api/v1/users",
+        url: "/api/v1/users?search=Viewer",
       },
     );
 
     expect(response.statusCode).toBe(200);
     const listBody = response.json();
-    expect(Array.isArray(listBody.data)).toBe(true);
+    expect(listBody.data).toHaveLength(1);
     expect(
       listBody.data.every(
         (item: { userTag: string; displayName: string; id?: string; email?: string; systemRole?: string }) =>
@@ -371,6 +371,48 @@ describe("users HTTP routes", () => {
     );
 
     expect(adminSelfDemotion.statusCode).toBe(409);
+  });
+
+  it("BE-01: lists only active accounts, and only for a search, to everybody but system admins", async () => {
+    const searcher = "a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1";
+    const locked = "b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2";
+    const disabled = "c3c3c3c3-c3c3-4c3c-8c3c-c3c3c3c3c3c3";
+    const admin = "d4d4d4d4-d4d4-4d4d-8d4d-d4d4d4d4d4d4";
+
+    await seedUser({ id: searcher, email: "seeker@example.test", displayName: "Wandering Seeker", systemRole: "USER" });
+    await seedUser({ id: locked, email: "locked@example.test", displayName: "Wandering Locked", systemRole: "USER", status: "LOCKED" });
+    await seedUser({ id: disabled, email: "gone@example.test", displayName: "Wandering Gone", systemRole: "USER", status: "DISABLED" });
+    await seedUser({ id: admin, email: "keeper@example.test", displayName: "Keeper", systemRole: "ADMIN" });
+
+    const get = (actorId: string, systemRole: SystemRole, url: string) =>
+      injectAs({ actorId, systemRole }, { method: "GET", url });
+    const names = (response: { json: () => { data: Array<{ displayName: string }> } }) =>
+      response.json().data.map((user) => user.displayName).sort();
+
+    const withoutSearch = await get(searcher, "USER", "/api/v1/users?limit=100");
+    expect(withoutSearch.statusCode).toBe(200);
+    expect(withoutSearch.json()).toMatchObject({ data: [], pageInfo: { total: 0 } });
+
+    const oneCharacter = await get(searcher, "USER", "/api/v1/users?search=W");
+    expect(oneCharacter.json()).toMatchObject({ data: [], pageInfo: { total: 0 } });
+
+    const search = await get(searcher, "USER", "/api/v1/users?search=Wandering");
+    expect(names(search)).toEqual(["Wandering Seeker"]);
+    expect(search.json().pageInfo.total).toBe(1);
+
+    for (const status of ["DISABLED", "LOCKED"]) {
+      const byStatus = await get(searcher, "USER", `/api/v1/users?search=Wandering&status=${status}`);
+      expect(byStatus.statusCode).toBe(200);
+      expect(names(byStatus)).toEqual(["Wandering Seeker"]);
+    }
+
+    for (const hidden of [locked, disabled]) {
+      expect((await get(searcher, "USER", `/api/v1/users/${hidden}`)).statusCode).toBe(404);
+    }
+
+    const asAdmin = await get(admin, "ADMIN", "/api/v1/users?search=Wandering&status=DISABLED");
+    expect(names(asAdmin)).toEqual(["Wandering Gone"]);
+    expect((await get(admin, "ADMIN", `/api/v1/users/${disabled}`)).statusCode).toBe(200);
   });
 
   it("F-06: searches email addresses only for system admins and matches wildcards literally", async () => {

@@ -41,6 +41,6 @@ export const FeatureBaseSchema = z
   })
   .extend(FeatureGraphSchema.shape);
 
-export type FeatureBaseDto = z.infer<typeof FeatureBaseSchema>;
+type FeatureBaseDto = z.infer<typeof FeatureBaseSchema>;
 export type FeatureType = FeatureBaseDto["featureType"];
 export type FeatureStackingMode = FeatureBaseDto["stackingMode"];

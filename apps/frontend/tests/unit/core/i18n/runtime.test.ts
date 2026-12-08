@@ -4,7 +4,7 @@ import { defineComponent, h } from "vue";
 
 import { errorMessageKey } from "@/core/api/errors";
 import { ApiError } from "@/core/api/errors";
-import { createAppI18n, setLocale, useAppI18n, useGlossary } from "@/core/i18n";
+import { createAppI18n, editionKey, setLocale, useAppI18n, useEditionI18n, useGlossary } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import type { MessageKey } from "@/core/i18n/keys";
 import { setTimeZone } from "@/core/i18n/settings";
@@ -64,11 +64,38 @@ describe("i18n runtime", () => {
     expect(en.term("proficiencyBonus")).toBe("Proficiency Bonus");
   });
 
+  it("words module texts for the ruleset edition where a variant exists", async () => {
+    expect(editionKey("species.editor.save", "2014")).toBe("species.editions.2014.editor.save");
+
+    let edition: "2014" | "2024" | null = "2014";
+    const de = await withI18n("de", () => useEditionI18n(() => edition));
+    expect(de.t("species.create")).toBe("Volk erstellen");
+    expect(de.t("species.count", 3, { count: 3 })).toBe("3 Völker");
+    expect(de.term("species")).toBe("Volk");
+    // Without a variant, and for other editions, the usual text.
+    expect(de.t("species.columns.speed")).toBe("Geschwindigkeit");
+    edition = "2024";
+    expect(de.t("species.create")).toBe("Spezies erstellen");
+    edition = null;
+    expect(de.term("species")).toBe("Spezies");
+
+    edition = "2014";
+    const en = await withI18n("en", () => useEditionI18n(() => edition));
+    expect(en.t("species.create")).toBe("Create race");
+  });
+
   it("formats dates in the user's time zone and language", async () => {
     setTimeZone("Europe/Berlin");
     const de = await withI18n("de", () => useFormat());
     expect(de.date("2026-11-15T23:30:00Z", "dateTime")).toBe("16.11.2026, 00:30");
     expect(de.number(1234.5)).toBe("1.234,5");
+    expect(de.list(["A", "B", "C"])).toBe("A, B und C");
+    expect(de.list(["A", "", "B"], "disjunction")).toBe("A oder B");
+    // Sizes count in steps of 1024, named like the plans.
+    const spaced = (text: string) => text.replace(/\s/gu, " ");
+    expect(spaced(de.bytes(5 * 1024 ** 3))).toBe("5 GB");
+    expect(spaced(de.bytes(1.5 * 1024 ** 2))).toBe("1,5 MB");
+    expect(spaced(de.bytes(300))).toMatch(/^300 /);
 
     setTimeZone("America/New_York");
     const en = await withI18n("en", () => useFormat());

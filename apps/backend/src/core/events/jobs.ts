@@ -1,7 +1,7 @@
 import { LOG_EVENTS } from "#core/log/catalog/index";
 import { logEvent } from "#core/log/events/index";
 import { Queue, Worker, type JobsOptions } from "bullmq";
-import { and, asc, eq, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type { FastifyBaseLogger } from "fastify";
 
 import type { AppDatabase } from "#core/db/pool";
@@ -11,9 +11,10 @@ import type { EventBus } from "#core/events/EventBus";
 import { runWithLogContext } from "#core/log/logContext";
 import { reportError } from "#core/log/reportError";
 import type { Redis } from "#core/redis/client";
+import { appMetrics, observeGauges } from "#core/telemetry/metrics";
 
 /** The queue of durable event handlers: one job per outbox row of a handler. */
-export const EVENT_QUEUE = "events";
+const EVENT_QUEUE = "events";
 
 /**
  * Ten tries with growing pauses (10 s, 20 s, … about 85 minutes for the last), so a mail server
@@ -21,7 +22,7 @@ export const EVENT_QUEUE = "events";
  * failed ones a month: while a job exists, its id keeps another relay of the row from adding it
  * again.
  */
-export const EVENT_JOB_OPTIONS = {
+const EVENT_JOB_OPTIONS = {
   attempts: 10,
   backoff: { type: "exponential", delay: 10_000 },
   removeOnComplete: { age: 7 * 24 * 3600 },
@@ -32,13 +33,13 @@ export const EVENT_JOB_OPTIONS = {
  * A row still open this long after its relay is handed to the queue again: Redis may have lost
  * the job (in the cluster it keeps no disk). A job that still exists is not added twice.
  */
-export const OUTBOX_RELAY_AGAIN_MS = 10 * 60 * 1000;
+const OUTBOX_RELAY_AGAIN_MS = 10 * 60 * 1000;
 
 /** Finished rows (completed or given up) are kept a day for looking into, then deleted. */
 export const OUTBOX_RETENTION_MS = 24 * 3600 * 1000;
 
 /** The event as it travels in a job: JSON, so the time is a string. */
-export type EventJobData = {
+type EventJobData = {
   outboxId: string;
   event: Omit<DomainEvent, "occurredAt"> & { occurredAt: string };
 };
@@ -150,6 +151,8 @@ export async function relayOutbox(
       .limit(limit)
       .for("update", { skipLocked: true });
 
+    if (expanded > 0) appMetrics.events.relayed.add(expanded, { step: "expanded" });
+
     if (rows.length === 0) {
       return expanded;
     }
@@ -172,6 +175,8 @@ export async function relayOutbox(
           rows.map((row) => row.id),
         ),
       );
+
+    appMetrics.events.relayed.add(rows.length, { step: "relayed" });
 
     return expanded + rows.length;
   });
@@ -250,7 +255,10 @@ export function startEventWorker(params: {
           try {
             await bus.handleDurable(event, job.name);
             logEvent(LOG_EVENTS.job.completed, { ...content, durationMs: Date.now() - started });
+            appMetrics.events.duration.record(Date.now() - started, { handler: job.name, outcome: "completed" });
           } catch (error) {
+            // Failed runs too, so a handler that slows down until it times out shows in the duration.
+            appMetrics.events.duration.record(Date.now() - started, { handler: job.name, outcome: "failed" });
             logEvent(
               LOG_EVENTS.job.failed,
               { ...content, durationMs: Date.now() - started },
@@ -265,6 +273,7 @@ export function startEventWorker(params: {
   );
 
   worker.on("completed", (job) => {
+    appMetrics.events.runs.add(1, { handler: job.name, outcome: "completed" });
     void mark(job.data.outboxId, "completedAt", { task: "events.durable", handler: job.name });
   });
 
@@ -281,7 +290,10 @@ export function startEventWorker(params: {
       attempt: String(job.attemptsMade),
     };
 
-    if (job.attemptsMade >= (job.opts.attempts ?? 1)) {
+    const gaveUp = job.attemptsMade >= (job.opts.attempts ?? 1);
+    appMetrics.events.runs.add(1, { handler: job.name, outcome: gaveUp ? "failed" : "retried" });
+
+    if (gaveUp) {
       reportError(logger, error, "Durable event handler gave up", context);
       void mark(job.data.outboxId, "failedAt", context);
     } else {
@@ -295,4 +307,21 @@ export function startEventWorker(params: {
   });
 
   return worker;
+}
+
+/**
+ * Observes the event queue (jobs by state) and the outbox backlog (open rows) for the metrics
+ * export; returns the function that stops it.
+ */
+export function observeEventMetrics(db: AppDatabase, queue: Queue<EventJobData>): () => void {
+  return observeGauges([appMetrics.events.queue, appMetrics.events.backlog], async (record) => {
+    const counts = await queue.getJobCounts("waiting", "active", "delayed", "failed");
+    for (const [state, count] of Object.entries(counts)) record(appMetrics.events.queue, count, { state });
+
+    const [open] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(eventOutbox)
+      .where(and(isNull(eventOutbox.completedAt), isNull(eventOutbox.failedAt)));
+    record(appMetrics.events.backlog, open?.count ?? 0);
+  });
 }

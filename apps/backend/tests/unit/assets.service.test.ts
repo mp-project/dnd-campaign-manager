@@ -1,3 +1,6 @@
+import { sql } from "drizzle-orm";
+
+import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import type { ActionScope } from "#core/history/types";
 import {
@@ -10,10 +13,7 @@ import type {
   AssetRow,
   AssetsRepository,
 } from "#src/modules/assets/domain/repository/AssetsRepository";
-import {
-  type AssetCampaignAccessPort,
-  AssetsService,
-} from "#src/modules/assets/service/AssetsService";
+import { AssetsService } from "#src/modules/assets/service/AssetsService";
 
 const ACTOR_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const CAMPAIGN_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
@@ -80,12 +80,15 @@ function createFakeScope() {
 
 function createCampaignAccess(
   role: "EDITOR" | "PLAYER" | null,
-): AssetCampaignAccessPort {
+): CampaignAccessPort {
   return {
     findCampaignRole: async (campaignId) =>
       campaignId === CAMPAIGN_ID
         ? { campaignId, rulesetId: RULESET_ID, role, isOwner: false }
         : null,
+    findRulesetId: async (campaignId) => (campaignId === CAMPAIGN_ID ? RULESET_ID : null),
+    findRulesetIds: async (campaignIds) =>
+      new Map(campaignIds.filter((id) => id === CAMPAIGN_ID).map((id) => [id, RULESET_ID])),
   };
 }
 
@@ -228,19 +231,29 @@ describe("AssetsService", () => {
     ).not.toThrow();
   });
 
-  it("merges visibility providers and rejects duplicate provider names", async () => {
-    const service = new AssetsService(db, transactionManager, createFakeRepository().repository, createCampaignAccess("PLAYER"));
+  it("asks every visibility provider in one query and rejects duplicate provider names", async () => {
+    const repository = {
+      listVisibility: jest.fn(async () => ({ visibleIds: ["a", "b", "c"], hiddenIds: [] })),
+    };
+    const service = new AssetsService(
+      db,
+      transactionManager,
+      repository as unknown as AssetsRepository,
+      createCampaignAccess("PLAYER"),
+    );
     const viewer = { actorId: ACTOR_ID, campaignId: CAMPAIGN_ID, rulesetId: RULESET_ID, view: "PLAYER" as const };
+    const shares = sql`select 'a'`;
+    const own = sql`select 'b'`;
 
-    expect(await service.listVisibleAssetIds(viewer)).toEqual([]);
+    service.registerVisibilityProvider({ name: "shares", visibleIds: () => shares });
+    service.registerVisibilityProvider({ name: "own", visibleIds: () => own });
 
-    service.registerVisibilityProvider({ name: "shares", listVisibleAssetIds: async () => ["a", "b"] });
-    service.registerVisibilityProvider({ name: "own", listVisibleAssetIds: async () => ["b", "c"] });
-
-    expect((await service.listVisibleAssetIds(viewer)).sort()).toEqual(["a", "b", "c"]);
-    expect(() =>
-      service.registerVisibilityProvider({ name: "shares", listVisibleAssetIds: async () => [] }),
-    ).toThrow("already registered");
+    expect(await service.listVisibleAssetIds(viewer)).toEqual(["a", "b", "c"]);
+    expect(repository.listVisibility).toHaveBeenCalledTimes(1);
+    expect(repository.listVisibility).toHaveBeenCalledWith(db, { visible: [shares, own], hidden: [] });
+    expect(() => service.registerVisibilityProvider({ name: "shares", visibleIds: () => shares })).toThrow(
+      "already registered",
+    );
   });
 });
 
@@ -250,7 +263,11 @@ describe("releasing assets to players", () => {
       db,
       transactionManager,
       {} as AssetsRepository,
-      { findCampaignRole: async () => null } as AssetCampaignAccessPort,
+      {
+        findCampaignRole: async () => null,
+        findRulesetId: async () => null,
+        findRulesetIds: async () => new Map(),
+      },
     );
 
   it("only knows types that a module registered", () => {

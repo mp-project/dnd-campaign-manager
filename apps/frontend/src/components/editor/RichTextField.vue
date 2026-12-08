@@ -104,7 +104,7 @@ async function submit(): Promise<void> {
         variant="primary"
         size="sm"
         icon="aktion-speichern"
-        :disabled="busy"
+        :loading="busy"
         @click="submit"
       >
         {{ t("common.actions.save") }}

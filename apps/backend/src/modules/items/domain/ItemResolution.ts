@@ -10,7 +10,7 @@ import type { ItemActivation, ItemDefinitionParts } from "#src/modules/items/dom
 import { buildItemVocabulary, type ItemColumns } from "#src/modules/items/domain/ItemDefinition";
 
 /** The state an item is in for one actor. */
-export type ItemUseState = {
+type ItemUseState = {
   /** The actor has the item. Without it nothing of the item works for the actor. */
   carried: boolean;
   equipped: boolean;
@@ -31,7 +31,7 @@ export type ResolvableItem = ItemColumns &
     assetId: string;
   };
 
-export type ResolvedItemEffect = {
+type ResolvedItemEffect = {
   key: string;
   label: string | null;
   activation: ItemActivation;
@@ -44,7 +44,7 @@ export type ResolvedItemEffect = {
   reasons: string[];
 };
 
-export type ItemTotals = {
+type ItemTotals = {
   modifiers: Record<string, number>;
   baseValues: Record<string, number>;
   grants: { grantType: string; value: string }[];
@@ -74,7 +74,7 @@ function isFunctional(item: ResolvableItem, state: ItemUseState): boolean {
 }
 
 /** Whether the item is in the state an effect, grant or spell needs. */
-export function isActive(activation: ItemActivation, item: ResolvableItem, state: ItemUseState): boolean {
+function isActive(activation: ItemActivation, item: ResolvableItem, state: ItemUseState): boolean {
   if (!isFunctional(item, state)) {
     return false;
   }
@@ -276,7 +276,7 @@ function valuesOf(item: ResolvableItem, input: ItemResolveInput): Record<string,
 }
 
 /** Adds up passive effects that are active and apply: like the totals of features. */
-export function addUpEffects(effects: readonly ResolvedItemEffect[]): ItemTotals {
+function addUpEffects(effects: readonly ResolvedItemEffect[]): ItemTotals {
   const totals: ItemTotals = { modifiers: {}, baseValues: {}, grants: [], advantages: [] };
   const grantKeys = new Set<string>();
 
@@ -413,8 +413,6 @@ export function resolveItem(item: ResolvableItem, input: ItemResolveInput) {
     reasons,
   };
 }
-
-export type ResolvedItem = ReturnType<typeof resolveItem>;
 
 /** Context values a binding of a granted feature may read, from the actor. */
 export function contextValuesOf(actor: ActorSnapshot): Record<string, number> {

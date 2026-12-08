@@ -15,12 +15,6 @@ export const USERS_SELF_SERVICE_PERMISSION_KEYS = [
   USERS_PERMISSIONS.updateSelf,
 ] as const;
 
-export const USERS_ADMIN_PERMISSION_KEYS = [
-  USERS_PERMISSIONS.read,
-  USERS_PERMISSIONS.update,
-  USERS_PERMISSIONS.delete,
-] as const;
-
 export const usersPermissionDefinitions: readonly PermissionDefinition[] = [
   {
     key: USERS_PERMISSIONS.readSelf,

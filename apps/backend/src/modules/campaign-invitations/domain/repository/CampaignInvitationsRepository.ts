@@ -5,7 +5,7 @@ import { campaignInvitations } from "#src/modules/campaign-invitations/domain/en
 
 export type CampaignInvitationRow = typeof campaignInvitations.$inferSelect;
 
-export type CreateCampaignInvitationInput = {
+type CreateCampaignInvitationInput = {
   campaignId: string;
   email: string;
   targetUserId: string | null;
@@ -18,7 +18,7 @@ export type CreateCampaignInvitationInput = {
 /**
  * Pending invitations move to `ACCEPTED` (only while unexpired) or `REVOKED` (scoped to the campaign).
  */
-export type UpdateCampaignInvitationStatusInput =
+type UpdateCampaignInvitationStatusInput =
   | { status: "ACCEPTED"; invitationId: string; actorId: string; now: Date }
   | { status: "REVOKED"; campaignId: string; invitationId: string; actorId: string; now: Date };
 
@@ -32,6 +32,17 @@ export class CampaignInvitationsRepository {
       .from(campaignInvitations)
       .where(and(eq(campaignInvitations.tokenHash, tokenHash), isNull(campaignInvitations.deletedAt)))
       .for("update")
+      .limit(1);
+
+    return invitation ?? null;
+  }
+
+  /** The invitation of a token, unlocked (the public preview only reads it). */
+  async findByTokenHash(db: AppDatabase, tokenHash: string): Promise<CampaignInvitationRow | null> {
+    const [invitation] = await db
+      .select()
+      .from(campaignInvitations)
+      .where(and(eq(campaignInvitations.tokenHash, tokenHash), isNull(campaignInvitations.deletedAt)))
       .limit(1);
 
     return invitation ?? null;
@@ -184,6 +195,23 @@ export class CampaignInvitationsRepository {
           isNull(campaignInvitations.deletedAt),
         ),
       );
+  }
+
+  /** Campaigns with pending invitations the account sent (game masters invite to their own campaigns). */
+  async listCampaignsWithPendingCreatedBy(db: AppDatabase, userId: string, now: Date): Promise<string[]> {
+    const rows = await db
+      .selectDistinct({ campaignId: campaignInvitations.campaignId })
+      .from(campaignInvitations)
+      .where(
+        and(
+          eq(campaignInvitations.createdBy, userId),
+          eq(campaignInvitations.status, "PENDING"),
+          gt(campaignInvitations.expiresAt, now),
+          isNull(campaignInvitations.deletedAt),
+        ),
+      );
+
+    return rows.map((row) => row.campaignId);
   }
 
   async listPendingForUser(

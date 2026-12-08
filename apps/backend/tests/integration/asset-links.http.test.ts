@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
+import { visibleIds } from "#test/helpers/visibleIds";
 
 import type { AppModule } from "#core/app/moduleSystem";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
@@ -34,7 +35,7 @@ import { createContentUse } from "#test/helpers/contentUse";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ID = {
   ruleset: "10000000-0000-4000-8000-000000002024",
@@ -91,8 +92,7 @@ const testModule: AppModule = {
 
     assetsService.registerVisibilityProvider({
       name: "test-shares",
-      listVisibleAssetIds: async ({ actorId }) =>
-        actorId === ID.player ? [ID.location, ID.sharedNote] : [],
+      visibleIds: ({ actorId }) => visibleIds(actorId === ID.player ? [ID.location, ID.sharedNote] : []),
     });
 
     const { service } = container.dependencies.require<AssetLinksModuleDependencies>(
@@ -230,9 +230,12 @@ describe("asset links", () => {
       url: `/api/v1/assets/${id}?expectedVersion=${await assetVersion(id)}`,
     });
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     session = buildTestApp({ modules: [...defaultAppModules, testModule, contentUse.module] });
     await session.app.ready();
+  });
+
+  beforeEach(async () => {
     failUsageProvider = false;
     typedUsageItems = [];
     contentUse.reset();
@@ -320,11 +323,8 @@ describe("asset links", () => {
       .values({ assetId: ID.otherRulesetMonster, rulesetId: ID.otherRuleset });
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 
@@ -448,6 +448,7 @@ describe("asset links", () => {
     /** Valid metadata per relation; a new relation has to be added here. */
     const VALID_METADATA: Record<string, Record<string, unknown>> = {
       RELATED_TO: {},
+      NPC_RELATIONSHIP: { kind: "FRIEND" },
     };
 
     const insertAsset = async (assetType: AssetType, slug: string) => {

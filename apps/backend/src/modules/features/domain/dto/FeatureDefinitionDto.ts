@@ -15,7 +15,7 @@ import { AssetBaseSchema } from "#src/modules/assets/index";
  * `validateFeatureDefinition`.
  */
 
-export const PARAMETER_VALUE_TYPES = [
+const PARAMETER_VALUE_TYPES = [
   "INTEGER",
   "DECIMAL",
   "BOOLEAN",
@@ -25,9 +25,9 @@ export const PARAMETER_VALUE_TYPES = [
   "ASSET_REF",
 ] as const;
 
-export const SCALING_VALUE_TYPES = ["INTEGER", "DECIMAL", "DIE", "DISTANCE", "TEXT"] as const;
-export const SCALE_BY = ["CHARACTER_LEVEL", "CLASS_LEVEL", "SOURCE_LEVEL"] as const;
-export const CHOICE_TYPES = [
+const SCALING_VALUE_TYPES = ["INTEGER", "DECIMAL", "DIE", "DISTANCE", "TEXT"] as const;
+const SCALE_BY = ["CHARACTER_LEVEL", "CLASS_LEVEL", "SOURCE_LEVEL"] as const;
+const CHOICE_TYPES = [
   "OPTION",
   "ASSET",
   "PROFICIENCY",
@@ -35,10 +35,10 @@ export const CHOICE_TYPES = [
   "ABILITY",
   "OTHER",
 ] as const;
-export const RESOURCE_RECOVERIES = ["SHORT_REST", "LONG_REST", "DAWN", "MANUAL", "NONE"] as const;
-export const ACTIVATION_TYPES = ["ACTION", "BONUS_ACTION", "REACTION", "FREE", "PASSIVE"] as const;
-export const ACTIVATION_COST_TYPES = ["RESOURCE", "SPELL_SLOT", "ITEM", "OTHER"] as const;
-export const DURATION_UNITS = [
+const RESOURCE_RECOVERIES = ["SHORT_REST", "LONG_REST", "DAWN", "MANUAL", "NONE"] as const;
+const ACTIVATION_TYPES = ["ACTION", "BONUS_ACTION", "REACTION", "FREE", "PASSIVE"] as const;
+const ACTIVATION_COST_TYPES = ["RESOURCE", "SPELL_SLOT", "ITEM", "OTHER"] as const;
+const DURATION_UNITS = [
   "INSTANT",
   "ROUND",
   "MINUTE",
@@ -49,11 +49,11 @@ export const DURATION_UNITS = [
   "PERMANENT",
   "SPECIAL",
 ] as const;
-export const SUPERSEDE_MODES = ["UPGRADE", "REPLACE"] as const;
+const SUPERSEDE_MODES = ["UPGRADE", "REPLACE"] as const;
 
 /** Maximum entries per part; together with the expression limits this bounds a definition. */
-export const FEATURE_PART_MAX_ITEMS = 50;
-export const FEATURE_SECTION_CONTENT_MAX_LENGTH = 20_000;
+const FEATURE_PART_MAX_ITEMS = 50;
+const FEATURE_SECTION_CONTENT_MAX_LENGTH = 20_000;
 export const MAX_LEVEL = 30;
 
 export type ParameterValueType = (typeof PARAMETER_VALUE_TYPES)[number];
@@ -107,7 +107,7 @@ export const FeatureSectionSchema = z.strictObject({
   displayOrder: z.number().int().min(0).max(1_000),
 });
 
-export const FeatureParameterSchema = z
+const FeatureParameterSchema = z
   .strictObject({
     key: featureKeyDto,
     valueType: z.enum(PARAMETER_VALUE_TYPES),
@@ -124,12 +124,12 @@ export const FeatureParameterSchema = z
     }
   });
 
-export const ChoiceOptionFilterSchema = z.strictObject({
+const ChoiceOptionFilterSchema = z.strictObject({
   /** Assets of these types available in the campaign may be chosen instead of fixed options. */
   assetTypes: z.array(AssetBaseSchema.shape.assetType).min(1).max(10),
 });
 
-export const FeatureChoiceOptionSchema = z.strictObject({
+const FeatureChoiceOptionSchema = z.strictObject({
   code: featureKeyDto,
   label: z.string().trim().min(1).max(160),
   value: jsonValueDto.nullable().default(null),
@@ -152,7 +152,7 @@ const featureChoiceShape = {
  */
 export const FeatureChoiceViewSchema = z.strictObject(featureChoiceShape);
 
-export const FeatureChoiceSchema = z
+const FeatureChoiceSchema = z
   .strictObject(featureChoiceShape)
   .superRefine((choice, ctx) => {
     if (choice.minimumSelections > choice.maximumSelections) {
@@ -180,19 +180,19 @@ export const FeatureChoiceSchema = z
     }
   });
 
-export const FeatureResourceSchema = z.strictObject({
+const FeatureResourceSchema = z.strictObject({
   key: featureKeyDto,
   name: z.string().trim().min(1).max(160),
   maximumExpression: valueExpressionSchema,
   recovery: z.enum(RESOURCE_RECOVERIES),
 });
 
-export const FeatureScalingValueSchema = z.strictObject({
+const FeatureScalingValueSchema = z.strictObject({
   minimumLevel: z.number().int().min(1).max(MAX_LEVEL),
   value: jsonValueDto,
 });
 
-export const FeatureScalingTrackSchema = z
+const FeatureScalingTrackSchema = z
   .strictObject({
     key: featureKeyDto,
     valueType: z.enum(SCALING_VALUE_TYPES),
@@ -217,12 +217,12 @@ export const FeatureScalingTrackSchema = z
     });
   });
 
-export const FeatureDurationSchema = z.strictObject({
+const FeatureDurationSchema = z.strictObject({
   unit: z.enum(DURATION_UNITS),
   amount: valueExpressionSchema.nullable().default(null),
 });
 
-export const FeatureActivationCostSchema = z
+const FeatureActivationCostSchema = z
   .strictObject({
     costType: z.enum(ACTIVATION_COST_TYPES),
     resourceKey: featureKeyDto.nullable().default(null),
@@ -238,7 +238,7 @@ export const FeatureActivationCostSchema = z
     }
   });
 
-export const FeatureActivationSchema = z.strictObject({
+const FeatureActivationSchema = z.strictObject({
   key: featureKeyDto,
   activationType: z.enum(ACTIVATION_TYPES),
   trigger: z.string().trim().min(1).max(500).nullable().default(null),
@@ -247,7 +247,7 @@ export const FeatureActivationSchema = z.strictObject({
   costs: z.array(FeatureActivationCostSchema).max(10).default([]),
 });
 
-export const FeatureEffectSchema = z.strictObject({
+const FeatureEffectSchema = z.strictObject({
   key: featureKeyDto,
   /** Effects without activation always apply while their condition holds. */
   activationKey: featureKeyDto.nullable().default(null),
@@ -256,7 +256,7 @@ export const FeatureEffectSchema = z.strictObject({
   displayOrder: z.number().int().min(0).max(1_000),
 });
 
-export const FeatureSupersedeSchema = z.strictObject({
+const FeatureSupersedeSchema = z.strictObject({
   targetAssetId: uuidDto,
   /** `REPLACE` drops the target, `UPGRADE` drops its effects but keeps choices and resources. */
   mode: z.enum(SUPERSEDE_MODES),
@@ -275,13 +275,6 @@ export const FeatureGraphSchema = z.strictObject({
   supersedes: z.array(FeatureSupersedeSchema).max(20),
 });
 
-export type FeatureSection = z.infer<typeof FeatureSectionSchema>;
-export type FeatureParameter = z.infer<typeof FeatureParameterSchema>;
-export type FeatureChoice = z.infer<typeof FeatureChoiceSchema>;
 export type FeatureChoiceOption = z.infer<typeof FeatureChoiceOptionSchema>;
-export type FeatureResource = z.infer<typeof FeatureResourceSchema>;
 export type FeatureScalingTrack = z.infer<typeof FeatureScalingTrackSchema>;
-export type FeatureActivation = z.infer<typeof FeatureActivationSchema>;
-export type FeatureEffect = z.infer<typeof FeatureEffectSchema>;
-export type FeatureSupersede = z.infer<typeof FeatureSupersedeSchema>;
 export type FeatureGraph = z.infer<typeof FeatureGraphSchema>;

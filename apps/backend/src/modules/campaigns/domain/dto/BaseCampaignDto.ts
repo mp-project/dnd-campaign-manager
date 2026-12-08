@@ -27,6 +27,3 @@ export const CampaignBaseSchema = baseEntityResponseDto.extend({
 
 /** Why the campaign time changed; stored as the reason of the history entry. */
 export const campaignTimeReasonDto = z.string().trim().min(1).max(4000);
-
-export type CampaignBaseDto = z.infer<typeof CampaignBaseSchema>;
-export type CampaignStatus = CampaignBaseDto["status"];

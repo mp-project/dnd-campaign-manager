@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
-import { errorResponseDto } from "#core/http/dto";
+import { READS_ONLY } from "#core/campaign/campaignWrites";
+import { errorResponses } from "#core/http/errorResponses";
 import { sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseAssetUsagesSchema } from "#src/modules/asset-links/index";
 import { CreateFeatureSchema } from "#src/modules/features/domain/dto/CreateFeatureDto";
@@ -38,7 +39,7 @@ import type { UpdateFeatureController } from "#src/modules/features/http/control
 import type { ValidateFeatureController } from "#src/modules/features/http/controller/ValidateFeatureController";
 import { FEATURES_PERMISSIONS } from "#src/modules/features/permissions/FeaturesPermissions";
 
-export type FeaturesRouteControllers = {
+type FeaturesRouteControllers = {
   listCampaignFeaturesController: ListCampaignFeaturesController;
   listFeatureCatalogController: ListFeatureCatalogController;
   listSystemFeaturesController: ListSystemFeaturesController;
@@ -57,18 +58,9 @@ export type FeaturesRouteControllers = {
 const security = [{ bearerAuth: [] }] as const;
 const tags = ["Features"];
 
-const readErrorResponses = {
-  400: errorResponseDto,
-  401: errorResponseDto,
-  403: errorResponseDto,
-  404: errorResponseDto,
-} as const;
+const readErrorResponses = errorResponses(400, 401, 403, 404);
 
-const writeErrorResponses = {
-  ...readErrorResponses,
-  409: errorResponseDto,
-  412: errorResponseDto,
-} as const;
+const writeErrorResponses = errorResponses(400, 401, 403, 404, 409, 412);
 
 const campaignRead = { key: FEATURES_PERMISSIONS.read, hideAsNotFoundForPlayers: true };
 
@@ -183,7 +175,7 @@ export function registerFeaturesRoutes(
   app.post(
     "/campaigns/:campaignId/features/:featureId/validate",
     {
-      config: { permission: { key: FEATURES_PERMISSIONS.validate } },
+      config: { permission: { key: FEATURES_PERMISSIONS.validate }, whileReadOnly: READS_ONLY },
       schema: {
         tags,
         operationId: "validateCampaignFeature",
@@ -250,7 +242,7 @@ export function registerFeaturesRoutes(
   app.post(
     "/campaigns/:campaignId/catalog/features/:featureId/resolve",
     {
-      config: { permission: campaignRead },
+      config: { permission: campaignRead, whileReadOnly: READS_ONLY },
       schema: {
         tags,
         operationId: "resolveCatalogFeature",

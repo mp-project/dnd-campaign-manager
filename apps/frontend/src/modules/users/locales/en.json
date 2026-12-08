@@ -10,7 +10,9 @@
     "appearanceTab": "Appearance",
     "appearanceSubtitle": "Text size and sidebar",
     "notificationsTab": "Notifications",
-    "notificationsSubtitle": "Email and push for your letters"
+    "notificationsSubtitle": "Email and push for your letters",
+    "subscriptionTab": "Plan",
+    "subscriptionSubtitle": "Your plan, your usage and the plans compared"
   },
   "profile": {
     "title": "Profile",
@@ -29,6 +31,7 @@
     "language": "Language",
     "timezone": "Time zone",
     "timezoneHint": "For dates and times in the app.",
+    "timezoneDevice": "{zone} (this device)",
     "reducedMotion": "Reduce motion",
     "reducedMotionHint": "Animations are skipped and content appears at once. Applies on top of your device setting.",
     "save": "Save profile",

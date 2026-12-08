@@ -13,5 +13,7 @@ export class DeleteUserController extends AbstractController {
       const params = RequestUserParamsSchema.parse(request.params);
 
       await this.deleteUserUseCase.execute(request.requestContext, params.userId);
+
+      return this.noContent();
     });
 }

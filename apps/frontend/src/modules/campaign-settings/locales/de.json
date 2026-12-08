@@ -37,7 +37,8 @@
     "action": "Kampagne archivieren",
     "confirmTitle": "Kampagne archivieren?",
     "confirmText": "„{campaign}“ verschwindet aus den Listen aller Mitglieder und lässt sich bis zur Wiederherstellung nicht mehr ändern.",
-    "readOnly": "Diese Kampagne ist archiviert und lässt sich nicht ändern. Im Dashboard holst du sie zurück."
+    "done": "„{name}“ ist archiviert.",
+    "restored": "„{name}“ ist wiederhergestellt."
   },
   "danger": {
     "title": "Gefahrenzone",
@@ -108,5 +109,20 @@
     "shareNotes": "Notizen mit der Gruppe teilen",
     "shareNotesHint": "Spieler dürfen eigene Notizen für alle Mitglieder oder ausgewählte Spieler freigeben.",
     "saved": "Gespeichert."
+  },
+  "units": {
+    "title": "Maßeinheiten",
+    "intro": "Inhalte speichern Entfernungen in Fuß, wie die Regeln sie drucken. Mit Metern zeigt die Kampagne sie umgerechnet (5 Fuß = 1,5 m) und nimmt Eingaben in Metern.",
+    "distance": "Entfernungen",
+    "FEET": "Fuß",
+    "METRES": "Meter",
+    "feet": "{count} Fuß | {count} Fuß",
+    "metres": "{count} m",
+    "miles": "{count} Meile | {count} Meilen",
+    "kilometres": "{count} km",
+    "feetShort": "Fuß",
+    "metresShort": "m",
+    "decimalSeparator": ",",
+    "saved": "Die Maßeinheiten sind gespeichert."
   }
 }

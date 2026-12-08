@@ -5,13 +5,13 @@
  * `LinkPicker` over the campaign search; what the viewer may not read is never found or shown.
  */
 import { toRefSegment } from "@dnd/contracts";
-import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
-import Icon from "@/components/base/Icon.vue";
+import IconButton from "@/components/base/IconButton.vue";
 import LinkPicker, { type LinkCandidate } from "@/components/editor/LinkPicker.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
@@ -30,7 +30,8 @@ const queryClient = useQueryClient();
 const kinds = useSearchContentKinds();
 
 const usages = useQuery(computed(() => usagesQuery(props.campaignId, props.assetId)));
-const links = computed(() => (usages.data.value?.outgoing ?? []).filter((item) => item.assetId));
+// Only plain links: relations with a meaning of their own (relationships of persons) have their own section.
+const links = computed(() => (usages.data.value?.outgoing ?? []).filter((item) => item.assetId && item.type === "RELATED_TO"));
 
 const view = computed(() => (route.meta.area === "player" ? "player" : "campaign"));
 const kindOf = (assetType: string | null, facet: string | null = null) =>
@@ -58,6 +59,9 @@ const candidates = computed<LinkCandidate[]>(() => {
     });
 });
 
+const linkMutation = useMutation({ mutationFn: (targetId: string) => linkAssets(props.campaignId, props.assetId, targetId) });
+const unlinkMutation = useMutation({ mutationFn: (linkId: string) => unlinkAssets(props.campaignId, props.assetId, linkId) });
+
 const busy = ref(false);
 const failure = ref("");
 async function change(work: () => Promise<unknown>): Promise<void> {
@@ -75,10 +79,10 @@ async function change(work: () => Promise<unknown>): Promise<void> {
 
 const add = (candidate: LinkCandidate) =>
   change(async () => {
-    await linkAssets(props.campaignId, props.assetId, candidate.id);
+    await linkMutation.mutateAsync(candidate.id);
     term.value = "";
   });
-const remove = (linkId: string) => change(() => unlinkAssets(props.campaignId, props.assetId, linkId));
+const remove = (linkId: string) => change(() => unlinkMutation.mutateAsync(linkId));
 </script>
 
 <template>
@@ -102,19 +106,16 @@ const remove = (linkId: string) => change(() => unlinkAssets(props.campaignId, p
             class="hover:text-brand hover:underline"
           >{{ item.label }}</RouterLink>
           <template v-else>{{ item.label }}</template>
-          <button
+          <IconButton
             v-if="editable"
-            type="button"
-            class="-mr-1.5 ml-0.5 flex size-6 items-center justify-center rounded-full hover:bg-parchment-sunk"
-            :aria-label="t('common.links.remove', { name: item.label ?? '' })"
+            icon="aktion-schliessen"
+            :label="t('common.links.remove', { name: item.label ?? '' })"
+            size="xs"
+            :icon-size="12"
+            class="-mr-1.5 ml-0.5 rounded-full"
             :disabled="busy"
             @click="remove(item.id)"
-          >
-            <Icon
-              name="aktion-schliessen"
-              :size="12"
-            />
-          </button>
+          />
         </Badge>
       </span>
       <span

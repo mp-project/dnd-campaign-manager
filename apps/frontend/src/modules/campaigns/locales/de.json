@@ -19,6 +19,7 @@
     "resetSearch": "Suche zurücksetzen",
     "welcomeTitle": "Willkommen bei Questaria",
     "welcomeText": "Du bist noch in keiner Kampagne. Lege deine erste an oder warte auf eine Einladung deiner Spielleitung.",
+    "pendingInvitations": "Du hast eine offene Einladung. | Du hast eine offene Einladung. | Du hast {count} offene Einladungen.",
     "error": "Deine Kampagnen konnten nicht geladen werden.",
     "matchedGameMaster": "Gefunden über die Spielleitung {name}",
     "matchedMember": "Gefunden über {name}",
@@ -65,6 +66,11 @@
       "statusLabel": "Spielstand",
       "addDescription": "Noch keine Beschreibung.",
       "descriptionPlaceholder": "Worum geht es in der Kampagne? Schauplatz, Ton, worauf sich die Gruppe einlässt."
+    },
+    "overPlan": {
+      "owner": "Dein Abo erlaubt weniger aktive Kampagnen, als du hast. Diese Kampagne ist deshalb schreibgeschützt: Alles bleibt erhalten, ändern lässt sich nichts.",
+      "choose": "Beschreibbare Kampagnen wählen",
+      "member": "Diese Kampagne ist gerade schreibgeschützt, weil das Abo der Spielleitung weniger aktive Kampagnen erlaubt. Alles bleibt erhalten."
     }
   },
   "archived": {
@@ -78,7 +84,8 @@
     "confirmTitle": "Kampagne endgültig löschen?",
     "warning": "„{campaign}“ wird mit allen Inhalten, Dateien, Mitgliedschaften, Einladungen und dem Verlauf gelöscht. Alle Mitglieder verlieren sofort den Zugang und werden per Brief benachrichtigt. Das lässt sich nicht rückgängig machen.",
     "typeName": "Gib zur Bestätigung den Namen der Kampagne ein: {campaign}",
-    "renamed": "Die Kampagne wurde inzwischen umbenannt. Gib bitte den aktuellen Namen ein."
+    "renamed": "Die Kampagne wurde inzwischen umbenannt. Gib bitte den aktuellen Namen ein.",
+    "done": "„{name}“ ist endgültig gelöscht."
   },
   "search": {
     "create": "Kampagne erstellen",
@@ -90,5 +97,9 @@
     "ruleset": "Regelwerk",
     "status": "Spielstand",
     "members": "Mitglieder"
+  },
+  "readOnly": {
+    "archivedOwner": "Diese Kampagne ist archiviert und lässt sich nicht ändern. Im Dashboard holst du sie zurück.",
+    "archivedMember": "Diese Kampagne ist archiviert und lässt sich nicht mehr ändern."
   }
 }

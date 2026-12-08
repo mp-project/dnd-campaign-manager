@@ -1,6 +1,7 @@
-import { and, asc, eq, gt, ilike, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { escapeLike } from "#core/db/escapeLike";
 
+import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeNumberCursor } from "#core/http/listResponse";
 import { assets, type AssetRow } from "#src/modules/assets/index";
@@ -35,7 +36,7 @@ export type NoteListFilter = {
 };
 
 /** Pinned notes first, then by `sortOrder` (at most 1 000 000), as one number for the cursor. */
-export const UNPINNED_OFFSET = 2_000_000;
+const UNPINNED_OFFSET = 2_000_000;
 const LIST_POSITION = sql<number>`(case when ${notes.pinned} then ${notes.sortOrder} else ${notes.sortOrder} + ${sql.raw(String(UNPINNED_OFFSET))} end)`;
 
 /** Where a note stands in the lists; the cursor's sort value. */
@@ -94,7 +95,7 @@ export class NotesRepository {
           filter.authorId ? eq(assets.createdBy, filter.authorId) : undefined,
           filter.assetIds ? inArray(notes.assetId, [...filter.assetIds]) : undefined,
           filter.search ? ilike(assets.title, `%${escapeLike(filter.search)}%`) : undefined,
-          this.buildCursorWhere(filter.cursor),
+          ascendingAfter(filter.cursor, decodeNumberCursor, LIST_POSITION, notes.id),
         ),
       )
       .orderBy(asc(LIST_POSITION), asc(notes.id))
@@ -110,38 +111,21 @@ export class NotesRepository {
       .innerJoin(assets, and(eq(assets.id, notes.assetId), isNull(assets.deletedAt)));
   }
 
-  private buildCursorWhere(cursor: string | undefined): SQL | undefined {
-    if (!cursor) {
-      return undefined;
-    }
-
-    const { value, id } = decodeNumberCursor(cursor);
-
-    return or(gt(LIST_POSITION, value), and(eq(LIST_POSITION, value), gt(notes.id, id)));
-  }
-
   /**
    * Note assets of the campaign a player reads besides their own: shared with everybody or with
    * them. Status is the access session's (players read active ones).
    */
-  async listReadableAssetIds(db: AppDatabase, campaignId: string, viewerId: string): Promise<string[]> {
-    const rows = await db
-      .select({ assetId: notes.assetId })
-      .from(notes)
-      .innerJoin(assets, eq(assets.id, notes.assetId))
-      .where(
-        and(
-          eq(notes.campaignId, campaignId),
-          isNull(notes.deletedAt),
-          or(
-            eq(assets.createdBy, viewerId),
-            eq(notes.visibility, "ALL"),
-            and(eq(notes.visibility, "SELECTED"), sql`${notes.visibleTo} ? ${viewerId}`),
-          ),
-        ),
-      );
-
-    return rows.map((row) => row.assetId);
+  /** Note assets the viewer reads (own, opened to everybody or to the viewer), as a select of `id`. */
+  readableAssetIdsQuery(campaignId: string, viewerId: string): SQL {
+    return sql`select ${notes.assetId} as id from ${notes}
+      join ${assets} on ${assets.id} = ${notes.assetId}
+      where ${notes.campaignId} = ${campaignId}
+        and ${notes.deletedAt} is null
+        and (
+          ${assets.createdBy} = ${viewerId}
+          or ${notes.visibility} = 'ALL'
+          or (${notes.visibility} = 'SELECTED' and ${notes.visibleTo} ? ${viewerId})
+        )`;
   }
 
   /** The category of each note asset, for the search groups. */
@@ -157,20 +141,13 @@ export class NotesRepository {
   }
 
   /** Note assets of the campaign private to somebody else than the viewer. */
-  async listPrivateAssetIdsOfOthers(db: AppDatabase, campaignId: string, viewerId: string): Promise<string[]> {
-    const rows = await db
-      .select({ assetId: notes.assetId })
-      .from(notes)
-      .innerJoin(assets, eq(assets.id, notes.assetId))
-      .where(
-        and(
-          eq(notes.campaignId, campaignId),
-          isNull(notes.deletedAt),
-          eq(notes.visibility, "PRIVATE"),
-          ne(assets.createdBy, viewerId),
-        ),
-      );
-
-    return rows.map((row) => row.assetId);
+  /** Private notes of other authors, as a select of `id`. */
+  privateAssetIdsOfOthersQuery(campaignId: string, viewerId: string): SQL {
+    return sql`select ${notes.assetId} as id from ${notes}
+      join ${assets} on ${assets.id} = ${notes.assetId}
+      where ${notes.campaignId} = ${campaignId}
+        and ${notes.deletedAt} is null
+        and ${notes.visibility} = 'PRIVATE'
+        and ${assets.createdBy} <> ${viewerId}`;
   }
 }

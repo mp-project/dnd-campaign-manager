@@ -1,5 +1,6 @@
-import { and, asc, eq, gt, inArray, isNull, notInArray, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, notInArray, type SQL, sql } from "drizzle-orm";
 
+import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeNumberCursor } from "#core/http/listResponse";
 import { assetTags, tags } from "#src/modules/tags/domain/entities/TagsTable";
@@ -85,7 +86,7 @@ export class TagsRepository {
           eq(tags.campaignId, filter.campaignId),
           isNull(tags.deletedAt),
           filter.onAssetIds ? this.assignedTo(filter.onAssetIds) : undefined,
-          this.buildCursorWhere(filter.cursor),
+          ascendingAfter(filter.cursor, decodeNumberCursor, tags.sortOrder, tags.id),
         ),
       )
       .orderBy(asc(tags.sortOrder), asc(tags.id))
@@ -219,15 +220,5 @@ export class TagsRepository {
       inArray(assetTags.assetId, [...assetIds]),
       isNull(assetTags.deletedAt),
     )})`;
-  }
-
-  private buildCursorWhere(cursor: string | undefined): SQL | undefined {
-    if (!cursor) {
-      return undefined;
-    }
-
-    const { value, id } = decodeNumberCursor(cursor);
-
-    return or(gt(tags.sortOrder, value), and(eq(tags.sortOrder, value), gt(tags.id, id)));
   }
 }

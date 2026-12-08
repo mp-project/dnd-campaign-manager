@@ -5,7 +5,7 @@
  * address or by user tag (checked against the accounts first), the role and how long the link
  * stays valid. The backend emails the link; afterwards the list shows the new invitation.
  */
-import { useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -22,6 +22,8 @@ import { isEmail } from "@/core/auth/accountRules";
 import { useMe } from "@/core/auth/session";
 import { roleMessageKey, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
+import { focusFirstInvalid } from "@/core/ui/focusInvalid";
+import { useToast } from "@/core/ui/toast";
 
 import { createInvitation, type InvitationRole, lookupUserTag } from "../api";
 import { invitationsQuery } from "../queries";
@@ -29,6 +31,7 @@ import { invitationsQuery } from "../queries";
 type Mode = "email" | "tag";
 
 const { t } = useAppI18n();
+const toast = useToast();
 const router = useRouter();
 const queryClient = useQueryClient();
 const { campaign, campaignId, segment } = useCurrentCampaign();
@@ -118,14 +121,23 @@ function validate(): boolean {
   return !errors.email && !errors.userTag;
 }
 
+const createMutation = useMutation({
+  mutationFn: (args: Parameters<typeof createInvitation>) => createInvitation(...args),
+});
+
 async function save(): Promise<void> {
   failure.value = "";
-  if (!validate() || !campaignId.value) return;
+  if (!campaignId.value) return;
+  if (!validate()) {
+    void focusFirstInvalid();
+    return;
+  }
   busy.value = true;
   try {
     const target = form.mode === "email" ? { email: form.email.trim() } : { userTag: form.userTag.trim() };
-    await createInvitation(campaignId.value, { ...target, role: form.role, expiresInDays: form.days });
+    await createMutation.mutateAsync([campaignId.value, { ...target, role: form.role, expiresInDays: form.days }]);
     await queryClient.invalidateQueries({ queryKey: invitationsQuery(campaignId.value).queryKey });
+    toast.show(t("campaign-invitations.invite.sent"));
     await router.push(list.value);
   } catch (error) {
     if (isSelfError(error)) {
@@ -182,6 +194,7 @@ async function save(): Promise<void> {
           placeholder="name@example.com"
           :invalid="field.invalid"
           :aria-describedby="field.describedby"
+          :aria-required="field.required || undefined"
         />
       </FormField>
       <FormField
@@ -204,6 +217,7 @@ async function save(): Promise<void> {
             class="min-w-0 flex-1"
             :invalid="field.invalid"
             :aria-describedby="field.describedby"
+            :aria-required="field.required || undefined"
           />
           <BaseButton
             size="md"
@@ -235,6 +249,7 @@ async function save(): Promise<void> {
           v-model="form.role"
           :options="roleOptions"
           :aria-describedby="field.describedby"
+          :aria-required="field.required || undefined"
         />
       </FormField>
 

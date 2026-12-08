@@ -1,7 +1,8 @@
+import type { PublicService } from "#core/app/publicService";
 import type { ContentReadPurpose } from "#core/content/access";
 import type { RequestContext } from "#core/http/requestContext";
 import { isSysAdminRole } from "#core/permissions/roles";
-import type { AssetsService, ContentAccess } from "#src/modules/assets/index";
+import type { AssetRow, AssetsService, ContentAccess } from "#src/modules/assets/index";
 import type {
   RequestCampaignSpellListsQueryDto,
   RequestCampaignSpellsQueryDto,
@@ -32,7 +33,7 @@ import type { SpellsService } from "#src/modules/spells/service/SpellsService";
  * viewer may read the class in the catalog of the campaign; null for classes without one. Provided
  * by the classes module.
  */
-export type ClassSpellListPort = (
+type ClassSpellListPort = (
   access: ContentAccess,
   classId: string,
 ) => Promise<string | null>;
@@ -43,7 +44,7 @@ type SpellsQuery = RequestCampaignSpellsQueryDto & Partial<Pick<RequestSpellCata
 export class SpellListing {
   constructor(
     private readonly spellsService: SpellsService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
     private readonly classSpellList: ClassSpellListPort,
   ) {}
 
@@ -75,7 +76,12 @@ export class SpellListing {
       where: this.assetsService.globalListWhere(context, query),
     });
 
-    return this.toResponse(page, isSysAdminRole(context.systemRole), query.limit);
+    const admin = isSysAdminRole(context.systemRole);
+
+    // Outside a campaign: the global lists the viewer reads there.
+    return this.toResponse(page, admin, query.limit, async (lists) =>
+      new Set(lists.filter((list) => this.assetsService.readableGlobally(context, list)).map((list) => list.id)),
+    );
   }
 
   async listCampaignLists(
@@ -116,28 +122,36 @@ export class SpellListing {
     purpose: ContentReadPurpose,
   ): Promise<ResponseSpellListDto> {
     const access = await this.assetsService.access(context, campaignId);
-    const memberOf = await this.membershipsOf(access, query);
+    const memberships = await this.membershipsOf(access, query);
     const { db, repository } = this.spellsService;
     const page = await repository.listPage(db, {
       ...this.baseFilter(query),
-      memberOf,
+      ...memberships,
       where: access.listWhere(purpose, { scope: query.scope, status: query.status }),
     });
 
-    return this.toResponse(page, access.isFullView, query.limit);
+    return this.toResponse(page, access.isFullView, query.limit, (lists) => access.readableIds("CATALOG", lists, db));
   }
 
-  /** The lists the query asks for; a list or class the viewer can't read is 404. */
+  /**
+   * The lists the query asks for: `list` as one group (any of them), `class` as another. A list or
+   * class the viewer can't read is 404.
+   */
   private async membershipsOf(
     access: ContentAccess,
     query: SpellsQuery,
-  ): Promise<(SpellListMembership | null)[]> {
-    const memberships: (SpellListMembership | null)[] = [];
+  ): Promise<{ memberOf: (SpellListMembership | null)[]; memberOfAny?: SpellListMembership[] }> {
+    const memberOf: (SpellListMembership | null)[] = [];
+    let memberOfAny: SpellListMembership[] | undefined;
 
-    if (query.list) {
-      const found = await this.spellsService.requireReadableSpellList(access, query.list, "CATALOG");
+    if (query.list?.length) {
+      memberOfAny = [];
 
-      memberships.push(this.spellsService.membershipOf(found));
+      for (const listId of new Set(query.list)) {
+        const found = await this.spellsService.requireReadableSpellList(access, listId, "CATALOG");
+
+        memberOfAny.push(this.spellsService.membershipOf(found));
+      }
     }
 
     if (query.class) {
@@ -146,10 +160,10 @@ export class SpellListing {
       const list =
         listAssetId === null ? null : await this.spellsService.findReadableListByAsset(access, listAssetId);
 
-      memberships.push(list === null ? null : this.spellsService.membershipOf(list));
+      memberOf.push(list === null ? null : this.spellsService.membershipOf(list));
     }
 
-    return memberships;
+    return { memberOf, ...(memberOfAny ? { memberOfAny } : {}) };
   }
 
   private async listListsInCampaign(
@@ -182,17 +196,35 @@ export class SpellListing {
       component: query.component,
       effect: query.effect,
       search: query.search,
+      assetId: query.assetId,
     };
   }
 
-  private async toResponse(page: SpellPage, fullView: boolean, limit: number): Promise<ResponseSpellListDto> {
+  /** A page of spells, each with the lists it belongs to that `readableLists` keeps. */
+  private async toResponse(
+    page: SpellPage,
+    fullView: boolean,
+    limit: number,
+    readableLists: (lists: readonly AssetRow[]) => Promise<ReadonlySet<string>>,
+  ): Promise<ResponseSpellListDto> {
+    const lists = await this.spellsService.listsOfSpells(page.items, readableLists);
+    const listsOf = (assetId: string) => lists.get(assetId) ?? [];
+
     if (!fullView) {
-      return toSpellPageResponse({ page, data: page.items.map(toSpellListItemPlayerResponse), limit });
+      return toSpellPageResponse({
+        page,
+        data: page.items.map((item) => toSpellListItemPlayerResponse(item, listsOf(item.asset.id))),
+        limit,
+      });
     }
 
     const records = await this.spellsService.loadRecords(this.spellsService.db, page.items);
 
-    return toSpellPageResponse({ page, data: records.map(toSpellListItemFullResponse), limit });
+    return toSpellPageResponse({
+      page,
+      data: records.map((record) => toSpellListItemFullResponse(record, listsOf(record.asset.id))),
+      limit,
+    });
   }
 
   private async toListResponse(

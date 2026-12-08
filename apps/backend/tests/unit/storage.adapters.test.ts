@@ -15,7 +15,7 @@ runStoragePortContract("LocalStorage", async () => {
   return {
     storage: new LocalStorage({
       rootDirectory,
-      downloadBaseUrl: "http://api.localhost:3000",
+      downloadBaseUrl: "http://api.localhost:5301",
     }),
     cleanup: async () => {
       await rm(rootDirectory, { recursive: true, force: true });

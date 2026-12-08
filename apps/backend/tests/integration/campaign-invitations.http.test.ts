@@ -1,3 +1,5 @@
+import { createHash, randomBytes } from "node:crypto";
+
 import { eq } from "drizzle-orm";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
@@ -7,7 +9,7 @@ import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ID = {
   ruleset: "10000000-0000-4000-8000-000000003001",
@@ -41,6 +43,26 @@ describe("campaign invitations over HTTP", () => {
   const invite = (body: object) =>
     injectAs(GM, { method: "POST", url: `/api/v1/campaigns/${ID.campaign}/invitations`, payload: body });
   const tokenOf = (message: EmailMessage | undefined) => /#token=([A-Za-z0-9_-]+)/.exec(message?.text ?? "")?.[1] ?? "";
+  /**
+   * An invitation by email straight in the table, with a known token: the invite route's sensitive
+   * rate limit (20 a minute per account) is used up by the tests above within one run.
+   */
+  const seedInvitation = async () => {
+    const token = randomBytes(32).toString("base64url");
+    const [row] = await db
+      .insert(campaignInvitations)
+      .values({
+        campaignId: ID.campaign,
+        email: PLAYER_EMAIL,
+        role: "PLAYER",
+        tokenHash: createHash("sha256").update(token, "utf8").digest("hex"),
+        expiresAt: new Date(Date.now() + 7 * 24 * 3600 * 1000),
+        invitedBy: ID.gm,
+        createdBy: ID.gm,
+      })
+      .returning();
+    return { id: row!.id, token };
+  };
   const invitationRow = async (id: string) =>
     (await db.select().from(campaignInvitations).where(eq(campaignInvitations.id, id)))[0]!;
 
@@ -249,11 +271,14 @@ describe("campaign invitations over HTTP", () => {
   it("tells the invited account why its invitation can't be answered: expired (also once marked) or taken back", async () => {
     const expired = await invite({ email: PLAYER_EMAIL, role: "PLAYER" });
     await db.update(campaignInvitations).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(campaignInvitations.id, expired.json().id));
-    // The game master's list marks it as expired.
-    await injectAs(GM, { method: "GET", url: `/api/v1/campaigns/${ID.campaign}/invitations` });
-    expect((await invitationRow(expired.json().id)).status).toBe("EXPIRED");
+    // The game master's list leaves it out and writes nothing (BE-15).
+    const list = await injectAs(GM, { method: "GET", url: `/api/v1/campaigns/${ID.campaign}/invitations` });
+    expect(list.json().data).toEqual([]);
+    expect((await invitationRow(expired.json().id)).status).toBe("PENDING");
 
+    // The next invitation to the campaign marks it as expired.
     const taken = await invite({ userTag: PLAYER_TAG, role: "PLAYER" });
+    expect((await invitationRow(expired.json().id)).status).toBe("EXPIRED");
     await injectAs(GM, { method: "DELETE", url: `/api/v1/campaigns/${ID.campaign}/invitations/${taken.json().id}` });
 
     for (const [id, reason] of [
@@ -288,6 +313,50 @@ describe("campaign invitations over HTTP", () => {
     expect(lookup.statusCode).toBe(400);
     expect(lookup.json().error.details).toEqual({ reason: "self" });
     expect(sent).toEqual([]);
+  });
+
+  it("previews an invitation by its token without a session, naming nothing about accounts", async () => {
+    const { id, token } = await seedInvitation();
+    const preview = (payload: object) => app.inject({ method: "POST", url: "/api/v1/invitations/preview", payload });
+
+    const open = await preview({ token });
+    expect(open.statusCode).toBe(200);
+    expect(open.json()).toEqual({
+      state: "open",
+      campaignName: "North Reach",
+      invitedByName: "Mira Falkenstein",
+      role: "PLAYER",
+      expiresAt: (await invitationRow(id)).expiresAt.toISOString(),
+    });
+    // Neither the address nor an account leaves the server.
+    expect(JSON.stringify(open.json())).not.toContain(PLAYER_EMAIL);
+    expect(JSON.stringify(open.json())).not.toContain(ID.player);
+
+    expect((await preview({ token: "x".repeat(43) })).statusCode).toBe(404);
+    expect((await preview({ token: "short" })).statusCode).toBe(400);
+
+    await db.update(campaignInvitations).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(campaignInvitations.id, id));
+    expect((await preview({ token })).json()).toEqual({ state: "closed", reason: "expired" });
+    // Reading writes nothing.
+    expect((await invitationRow(id)).status).toBe("PENDING");
+  });
+
+  it("declines by token for the addressed account only, and the preview then says it is closed", async () => {
+    const { id, token } = await seedInvitation();
+    const decline = (actor: TestActor) => injectAs(actor, { method: "POST", url: "/api/v1/invitations/decline", payload: { token } });
+
+    expect((await app.inject({ method: "POST", url: "/api/v1/invitations/decline", payload: { token } })).statusCode).toBe(401);
+    const foreign = await decline(OUTSIDER);
+    expect(foreign.statusCode).toBe(404);
+    expect((await invitationRow(id)).status).toBe("PENDING");
+
+    expect((await decline(PLAYER)).statusCode).toBe(204);
+    expect(await invitationRow(id)).toMatchObject({ status: "REVOKED", updatedBy: ID.player });
+    const again = await decline(PLAYER);
+    expect(again.statusCode).toBe(409);
+    expect(again.json().error.details).toEqual({ reason: "changed" });
+    const preview = await app.inject({ method: "POST", url: "/api/v1/invitations/preview", payload: { token } });
+    expect(preview.json()).toEqual({ state: "closed", reason: "changed" });
   });
 
   it("refuses a malformed invitation id and needs a session", async () => {

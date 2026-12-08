@@ -1,5 +1,6 @@
 import { and, asc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 
+import { escapeLike } from "#core/db/escapeLike";
 import type { AppDatabase } from "#core/db/pool";
 import {
   rulesetLevelProgressions,
@@ -10,12 +11,10 @@ import type { CreateRulesetDto } from "#src/modules/ruleset/domain/dto/CreateRul
 import type { RequestRulesetDto } from "#src/modules/ruleset/domain/dto/RequestRulesetDto";
 import { toAuditActorId } from "#core/db/auditActor";
 
-export type RulesetRow = typeof rulesets.$inferSelect;
-export type RulesetLevelProgressionRow = typeof rulesetLevelProgressions.$inferSelect;
-export type RulesetSpellSlotProgressionRow =
+type RulesetRow = typeof rulesets.$inferSelect;
+type RulesetLevelProgressionRow = typeof rulesetLevelProgressions.$inferSelect;
+type RulesetSpellSlotProgressionRow =
   typeof rulesetSpellSlotProgressions.$inferSelect;
-
-export type RulesetStatus = RulesetRow["status"];
 
 export type RulesetAggregate = {
   ruleset: RulesetRow;
@@ -23,7 +22,7 @@ export type RulesetAggregate = {
   spellSlotProgressions: RulesetSpellSlotProgressionRow[];
 };
 
-export type RulesetListFilter = RequestRulesetDto["query"];
+type RulesetListFilter = RequestRulesetDto["query"];
 type RulesetWhereClause = NonNullable<Parameters<typeof and>[number]>;
 
 export class RulesetRepository {
@@ -229,77 +228,13 @@ export class RulesetRepository {
 
     if (filters.search) {
       const searchCondition = or(
-        ilike(rulesets.name, `%${filters.search}%`),
-        ilike(rulesets.code, `%${filters.search}%`),
+        ilike(rulesets.name, `%${escapeLike(filters.search)}%`),
+        ilike(rulesets.code, `%${escapeLike(filters.search)}%`),
       );
 
       if (searchCondition) {
         where.push(searchCondition);
       }
-    }
-
-    if (filters.where?.code?.eq) {
-      where.push(eq(rulesets.code, filters.where.code.eq));
-    }
-
-    if (filters.where?.code?.neq) {
-      where.push(sql`${rulesets.code} <> ${filters.where.code.neq}`);
-    }
-
-    if (filters.where?.code?.like) {
-      where.push(ilike(rulesets.code, `%${filters.where.code.like}%`));
-    }
-
-    if (filters.where?.name?.eq) {
-      where.push(eq(rulesets.name, filters.where.name.eq));
-    }
-
-    if (filters.where?.name?.neq) {
-      where.push(sql`${rulesets.name} <> ${filters.where.name.neq}`);
-    }
-
-    if (filters.where?.name?.like) {
-      where.push(ilike(rulesets.name, `%${filters.where.name.like}%`));
-    }
-
-    if (filters.where?.status?.eq) {
-      where.push(eq(rulesets.status, filters.where.status.eq));
-    }
-
-    if (filters.where?.status?.neq) {
-      where.push(sql`${rulesets.status} <> ${filters.where.status.neq}`);
-    }
-
-    if (filters.where?.status?.in && filters.where.status.in.length > 0) {
-      where.push(sql`${rulesets.status} = any(${filters.where.status.in})`);
-    }
-
-    if (filters.where?.editionYear?.eq !== undefined) {
-      where.push(eq(rulesets.editionYear, filters.where.editionYear.eq));
-    }
-
-    if (filters.where?.editionYear?.neq !== undefined) {
-      where.push(sql`${rulesets.editionYear} <> ${filters.where.editionYear.neq}`);
-    }
-
-    if (filters.where?.editionYear?.gt !== undefined) {
-      where.push(sql`${rulesets.editionYear} > ${filters.where.editionYear.gt}`);
-    }
-
-    if (filters.where?.editionYear?.gte !== undefined) {
-      where.push(sql`${rulesets.editionYear} >= ${filters.where.editionYear.gte}`);
-    }
-
-    if (filters.where?.editionYear?.lt !== undefined) {
-      where.push(sql`${rulesets.editionYear} < ${filters.where.editionYear.lt}`);
-    }
-
-    if (filters.where?.editionYear?.lte !== undefined) {
-      where.push(sql`${rulesets.editionYear} <= ${filters.where.editionYear.lte}`);
-    }
-
-    if (filters.where?.editionYear?.in && filters.where.editionYear.in.length > 0) {
-      where.push(sql`${rulesets.editionYear} = any(${filters.where.editionYear.in})`);
     }
 
     return where;

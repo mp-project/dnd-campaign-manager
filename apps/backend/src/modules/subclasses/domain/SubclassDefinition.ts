@@ -16,7 +16,7 @@ export type SubclassClassContext = {
 };
 
 /** A grant with the level it belongs to and where it is in the definition. */
-export type LocatedSubclassGrant = {
+type LocatedSubclassGrant = {
   level: number;
   levelIndex: number;
   grantIndex: number;

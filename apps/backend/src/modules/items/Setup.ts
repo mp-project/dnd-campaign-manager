@@ -1,11 +1,13 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
   type AssetLinksModuleDependencies,
 } from "#src/modules/asset-links/index";
+import { PublishItemChangesHandler } from "#src/modules/items/events/PublishItemChangesHandler";
 import { ASSETS_MODULE_DEPENDENCIES, type AssetsModuleDependencies } from "#src/modules/assets/index";
 import {
   CAMPAIGNS_MODULE_DEPENDENCIES,
@@ -51,7 +53,7 @@ import { ValidateItemController } from "#src/modules/items/http/controller/Valid
 import { type ItemsRouteControllers, registerItemsRoutes } from "#src/modules/items/http/routes/v1/ItemsRoutes";
 import { itemsPermissionDefinitions } from "#src/modules/items/permissions/ItemsPermissions";
 import { ItemInstancesService } from "#src/modules/items/service/ItemInstancesService";
-import { type ItemCampaignAccessPort, ItemsService } from "#src/modules/items/service/ItemsService";
+import { ItemsService } from "#src/modules/items/service/ItemsService";
 import { AdjustItemQuantityUseCase } from "#src/modules/items/useCase/AdjustItemQuantityUseCase";
 import { AttuneItemInstanceUseCase } from "#src/modules/items/useCase/AttuneItemInstanceUseCase";
 import { CreateItemInstanceUseCase } from "#src/modules/items/useCase/CreateItemInstanceUseCase";
@@ -83,6 +85,7 @@ import { TransferItemInstanceUseCase } from "#src/modules/items/useCase/Transfer
 import { UpdateItemInstanceUseCase } from "#src/modules/items/useCase/UpdateItemInstanceUseCase";
 import { UpdateItemUseCase } from "#src/modules/items/useCase/UpdateItemUseCase";
 import { ValidateItemUseCase } from "#src/modules/items/useCase/ValidateItemUseCase";
+import { MEDIA_MODULE_DEPENDENCIES, type MediaModuleDependencies } from "#src/modules/media/index";
 import { SPELLS_MODULE_DEPENDENCIES, type SpellsModuleDependencies } from "#src/modules/spells/index";
 import { purgeCampaignItems } from "#src/modules/items/purge/purgeCampaignItems";
 
@@ -96,30 +99,24 @@ export const ITEMS_MODULE_DEPENDENCIES = "items.module.dependencies";
  * `spendCharge` …); the character modules pass a character asset as owner of type `ACTOR`.
  */
 export type ItemsModuleDependencies = {
-  service: ItemsService;
-  instances: ItemInstancesService;
+  service: PublicService<ItemsService>;
+  instances: PublicService<ItemInstancesService>;
 };
 
 async function registerItemsModule(app: FastifyInstance, container: AppContainer): Promise<void> {
-  container.ports.permissionService?.registerDefinitions("items", itemsPermissionDefinitions);
+  container.ports.permissionService.registerDefinitions("items", itemsPermissionDefinitions);
+  container.ports.eventBus.register(new PublishItemChangesHandler(container.ports.realtime));
 
   const assets = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
   const campaigns = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
   const assetLinks = container.dependencies.require<AssetLinksModuleDependencies>(ASSET_LINKS_MODULE_DEPENDENCIES);
   const features = container.dependencies.require<FeaturesModuleDependencies>(FEATURES_MODULE_DEPENDENCIES);
   const spells = container.dependencies.require<SpellsModuleDependencies>(SPELLS_MODULE_DEPENDENCIES);
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const media = container.dependencies.require<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES);
+  const history = container.requirePort("history");
 
   const assetsService = assets.service;
-  const campaignAccess: ItemCampaignAccessPort = {
-    findCampaignRole: (campaignId, actorId, db) => campaigns.service.findCampaignRole(campaignId, actorId, db),
-    findRulesetId: async (campaignId, db) =>
-      (await campaigns.repository.findMembershipCampaign(db, campaignId))?.rulesetId ?? null,
-  };
+  const campaignAccess = campaigns.access;
   const service = new ItemsService(
     container.db,
     container.transactionManager,
@@ -181,7 +178,7 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
       new ListInstancesOfItemUseCase(service, listInstances, assetsService),
     ),
     resolveItem: new ResolveItemController(new ResolveItemUseCase(service, reader)),
-    forkItem: new ForkItemController(new ForkItemUseCase(history, service.writer, service, assetsService)),
+    forkItem: new ForkItemController(new ForkItemUseCase(history, service.writer, service, assetsService, media.service)),
     listSystemItems: new ListSystemItemsController(new ListSystemItemsUseCase(listing)),
     createSystemItem: new CreateItemController(new CreateItemUseCase(history, service.writer)),
     getSystemItem: new GetItemController(new GetItemUseCase(service, reader, "system")),
@@ -223,6 +220,6 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
 
 export const itemsModule: AppModule = {
   name: "items",
-  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links", "features", "spells"],
+  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links", "features", "spells", "media"],
   register: registerItemsModule,
 };

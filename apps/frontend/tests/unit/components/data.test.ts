@@ -6,7 +6,9 @@ import CountMeta from "@/components/data/CountMeta.vue";
 import GenericDataTable from "@/components/data/DataTable.vue";
 import HpBar from "@/components/data/HpBar.vue";
 import VisibilityLabel from "@/components/data/VisibilityLabel.vue";
+import FormField from "@/components/base/FormField.vue";
 import EditorDrawer from "@/components/editor/EditorDrawer.vue";
+import { focusFieldState } from "@/core/ui/editorFocus";
 
 import { mountWithApp, testRouter } from "../helpers/mount";
 
@@ -155,5 +157,43 @@ describe("editor drawer", () => {
     await flushPromises();
     expect(idle.router.currentRoute.value.path).toBe("/orte");
     idle.wrapper.unmount();
+  });
+});
+
+describe("editor drawer field focus", () => {
+  const Host = defineComponent({
+    props: { ready: Boolean },
+    setup(props) {
+      return () => [
+        h("div", { id: "overlay-host" }),
+        h(
+          EditorDrawer,
+          { title: "Kopie", sections: [{ id: "general", label: "Allgemein" }], closeTo: "/orte" },
+          {
+            default: () =>
+              props.ready
+                ? h(FormField, { label: "Name", name: "name" }, { default: ({ id }: { id: string }) => h("input", { id, value: "Grauhafen (Kopie)" }) })
+                : h("p", "lädt"),
+          },
+        ),
+      ];
+    },
+  });
+
+  it("focuses and selects the asked field once the form shows it, and only once", async () => {
+    const router = testRouter();
+    await router.push("/orte/1/bearbeiten");
+    window.history.replaceState({ ...window.history.state, ...focusFieldState("name") }, "");
+    const { wrapper } = await mountWithApp(Host, { router, props: { ready: false } });
+    await flushPromises();
+    expect(window.history.state.editorFocus).toBeNull();
+
+    await wrapper.setProps({ ready: true });
+    await flushPromises();
+    const input = document.querySelector<HTMLInputElement>("input")!;
+    expect(document.activeElement).toBe(input);
+    expect(input.selectionStart).toBe(0);
+    expect(input.selectionEnd).toBe(input.value.length);
+    wrapper.unmount();
   });
 });

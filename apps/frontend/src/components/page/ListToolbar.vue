@@ -14,7 +14,7 @@ import { useAppI18n } from "@/core/i18n";
 
 import FilterSelect from "./FilterSelect.vue";
 
-export type ListFilter = { key: string; label: string; options: Option[] };
+type ListFilter = { key: string; label: string; options: Option[] };
 
 const query = defineModel<string>("query", { default: "" });
 const active = defineModel<Record<string, string[]>>("active", { default: () => ({}) });

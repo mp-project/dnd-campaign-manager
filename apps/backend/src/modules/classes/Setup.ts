@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
@@ -48,6 +49,10 @@ import {
   FEATURES_MODULE_DEPENDENCIES,
   type FeaturesModuleDependencies,
 } from "#src/modules/features/index";
+import { ForkClassController } from "#src/modules/classes/http/controller/ForkClassController";
+import { ForkClassUseCase } from "#src/modules/classes/useCase/ForkClassUseCase";
+import { PublishClassChangesHandler } from "#src/modules/classes/events/PublishClassChangesHandler";
+import { MEDIA_MODULE_DEPENDENCIES, type MediaModuleDependencies } from "#src/modules/media/index";
 import { purgeCampaignClasses } from "#src/modules/classes/purge/purgeCampaignClasses";
 
 export const CLASSES_MODULE_DEPENDENCIES = "classes.module.dependencies";
@@ -59,50 +64,21 @@ export const CLASSES_MODULE_DEPENDENCIES = "classes.module.dependencies";
  * decisions itself.
  */
 export type ClassesModuleDependencies = {
-  service: ClassesService;
+  service: PublicService<ClassesService>;
 };
-
-function requireDependency<T>(container: AppContainer, token: string, label: string): T {
-  const dependency = container.dependencies.get<T>(token);
-
-  if (!dependency) {
-    throw new Error(`${label} module dependencies are missing`);
-  }
-
-  return dependency;
-}
 
 async function registerClassesModule(
   app: FastifyInstance,
   container: AppContainer,
 ): Promise<void> {
-  container.ports.permissionService?.registerDefinitions("classes", classesPermissionDefinitions);
+  container.ports.permissionService.registerDefinitions("classes", classesPermissionDefinitions);
 
-  const assets = requireDependency<AssetsModuleDependencies>(
-    container,
-    ASSETS_MODULE_DEPENDENCIES,
-    "Assets",
-  );
-  const campaigns = requireDependency<CampaignsModuleDependencies>(
-    container,
-    CAMPAIGNS_MODULE_DEPENDENCIES,
-    "Campaigns",
-  );
-  const assetLinks = requireDependency<AssetLinksModuleDependencies>(
-    container,
-    ASSET_LINKS_MODULE_DEPENDENCIES,
-    "Asset links",
-  );
-  const features = requireDependency<FeaturesModuleDependencies>(
-    container,
-    FEATURES_MODULE_DEPENDENCIES,
-    "Features",
-  );
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const assets = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
+  const campaigns = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
+  const assetLinks = container.dependencies.require<AssetLinksModuleDependencies>(ASSET_LINKS_MODULE_DEPENDENCIES);
+  const features = container.dependencies.require<FeaturesModuleDependencies>(FEATURES_MODULE_DEPENDENCIES);
+  const media = container.dependencies.require<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES);
+  const history = container.requirePort("history");
 
   const assetsService = assets.service;
   const service = new ClassesService(
@@ -112,19 +88,14 @@ async function registerClassesModule(
     assetsService,
     assetLinks.service,
     features.service,
-    {
-      findCampaignRole: (campaignId, actorId, db) =>
-        campaigns.service.findCampaignRole(campaignId, actorId, db),
-      findRulesetId: async (campaignId, db) =>
-        (await campaigns.repository.findMembershipCampaign(db, campaignId))?.rulesetId ?? null,
-    },
+    campaigns.access,
   );
 
   history.register(service.trackedClass);
   // Custom features of a released class become visible with it.
   assetsService.registerVisibilityProvider({
     name: "class-features",
-    listVisibleAssetIds: (input, db) => service.listReleasedFeatureIds(input, db),
+    visibleIds: (input) => service.releasedFeatureIds(input),
   });
   // Custom classes reach players through a release, not through content shares.
   assetsService.registerContentType({
@@ -150,6 +121,7 @@ async function registerClassesModule(
   ) as Record<ClassSection, GetClassSectionController>;
 
   campaigns.purge.register({ module: "classes", purge: purgeCampaignClasses });
+  container.ports.eventBus.register(new PublishClassChangesHandler(container.ports.realtime));
 
   app.register(async (classesApp) => {
     registerClassesRoutes(classesApp, {
@@ -185,12 +157,15 @@ async function registerClassesModule(
       getCatalogClassUsagesController: new GetClassUsagesController(
         new GetClassUsagesUseCase(service, assetsService, false),
       ),
+      forkClassController: new ForkClassController(
+        new ForkClassUseCase(history, service.writer, service, assetsService, media.service),
+      ),
     });
   });
 }
 
 export const classesModule: AppModule = {
   name: "classes",
-  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links", "features"],
+  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links", "features", "media"],
   register: registerClassesModule,
 };

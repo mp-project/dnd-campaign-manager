@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { paginationDto, uuidDto } from "#core/http/dto";
+import { enumListQueryDto, paginationDto, uuidDto } from "#core/http/dto";
 import { AssetBaseSchema } from "#src/modules/assets/index";
 import { BackgroundBaseSchema } from "#src/modules/backgrounds/domain/dto/BaseBackgroundDto";
 import { ABILITY_RULE_MODES } from "#src/modules/backgrounds/domain/dto/BackgroundDefinitionDto";
@@ -32,8 +32,13 @@ const listFilterShape = BackgroundBaseSchema.pick({ status: true, customizationM
   .extend({
     search: z.string().trim().min(1).max(200).optional(),
     abilityMode: z.enum(ABILITY_RULE_MODES).optional(),
-    /** Backgrounds whose ability rule names this ability (fixed or to choose from). */
-    ability: z.enum(ABILITIES).optional(),
+    /**
+     * One or more abilities (repeated parameter or comma list): backgrounds whose ability rule
+     * names any of them (fixed or to choose from).
+     */
+    ability: enumListQueryDto(z.enum(ABILITIES)).optional(),
+    /** The background of this asset (opening a search hit). */
+    assetId: uuidDto.optional(),
   }).shape;
 
 /** `status` only applies to GMs and editors; players always get active backgrounds they may see. */
@@ -61,7 +66,7 @@ const proficiencyValueDto = z.string().trim().min(1).max(100);
  * optionally the feature of another background the campaign may use instead of this one's. Only
  * for backgrounds with `customizationMode: RULESET_CUSTOMIZABLE`.
  */
-export const BackgroundCustomizationSchema = z.strictObject({
+const BackgroundCustomizationSchema = z.strictObject({
   skills: z.array(proficiencyValueDto).max(2),
   toolsAndLanguages: z
     .array(z.strictObject({ type: z.enum(["TOOL", "LANGUAGE"]), value: proficiencyValueDto }))
@@ -70,7 +75,7 @@ export const BackgroundCustomizationSchema = z.strictObject({
   featureBackgroundAssetId: uuidDto.nullable().default(null),
 });
 
-export const PromptSelectionSchema = z
+const PromptSelectionSchema = z
   .strictObject({
     tableKey: featureKeyDto,
     /** A rolled result of the table's die. */
@@ -138,7 +143,5 @@ export const BackgroundFeatOptionsSchema = ResolveBackgroundSchema.pick({ existi
 export type RequestCampaignBackgroundsQueryDto = z.infer<typeof RequestCampaignBackgroundsQuerySchema>;
 export type RequestBackgroundCatalogQueryDto = z.infer<typeof RequestBackgroundCatalogQuerySchema>;
 export type RequestSystemBackgroundsQueryDto = z.infer<typeof RequestSystemBackgroundsQuerySchema>;
-export type BackgroundCustomizationDto = z.infer<typeof BackgroundCustomizationSchema>;
-export type PromptSelectionDto = z.infer<typeof PromptSelectionSchema>;
 export type ResolveBackgroundDto = z.infer<typeof ResolveBackgroundSchema>;
 export type BackgroundFeatOptionsDto = z.infer<typeof BackgroundFeatOptionsSchema>;

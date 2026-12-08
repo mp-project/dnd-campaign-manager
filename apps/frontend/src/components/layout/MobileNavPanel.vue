@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * The whole navigation as a side panel on mobile; the menu button and "more"/"content" in the
- * bottom bar open it. Focus moves into the panel and back to the trigger; Esc closes it.
+ * bottom bar open it, the header's campaign chip at the campaign switch. Focus moves into the panel
+ * and back to the trigger; Esc closes it.
  */
 import { nextTick, ref, watch } from "vue";
 
@@ -31,6 +32,14 @@ watch(
       navigation.value?.openGroups(["world", "adventure", "compendium"]);
       await nextTick();
       panel.value?.querySelector("#nav-group-world")?.scrollIntoView({ block: "start" });
+    }
+    if (shell.mobileNavFocus === "campaigns") {
+      // The campaign switch is unfolded: start at the open campaign.
+      const current = panel.value?.querySelector<HTMLElement>('[data-campaign-switch] [aria-current="true"]');
+      if (current) {
+        current.focus();
+        return;
+      }
     }
     panel.value?.querySelector<HTMLElement>("button, a")?.focus();
   },

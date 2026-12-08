@@ -66,6 +66,11 @@ export const CreateSpeciesVariantSchema = SpeciesVariantBaseSchema.pick({
     displayOrder: SpeciesVariantBaseSchema.shape.displayOrder.default(0),
     rulesetPolicy: SpeciesVariantBaseSchema.shape.rulesetPolicy.optional(),
     featureGrants: SpeciesVariantBaseSchema.shape.featureGrants.default([]),
+    /**
+     * Custom variants go to the players with their species unless kept to the game master
+     * (false); without it they go along. Global variants have no release.
+     */
+    releasedToPlayers: SpeciesVariantBaseSchema.shape.releasedToPlayers.optional(),
   })
   .superRefine((value, ctx) => {
     // Targets may be granted by the species; the service checks them against it.
@@ -76,3 +81,15 @@ export const CreateSpeciesVariantSchema = SpeciesVariantBaseSchema.pick({
 
 export type CreateSpeciesDto = z.infer<typeof CreateSpeciesSchema>;
 export type CreateSpeciesVariantDto = z.infer<typeof CreateSpeciesVariantSchema>;
+
+/**
+ * A custom copy of a species the campaign may use, with its whole definition and its variants.
+ * Name and code default to those of the source (the code with the next free number).
+ */
+export const ForkSpeciesSchema = z.strictObject({
+  name: SpeciesBaseSchema.shape.name.optional(),
+  code: SpeciesBaseSchema.shape.code.optional(),
+  status: AssetEditableStatusSchema.default("DRAFT"),
+});
+
+export type ForkSpeciesDto = z.infer<typeof ForkSpeciesSchema>;

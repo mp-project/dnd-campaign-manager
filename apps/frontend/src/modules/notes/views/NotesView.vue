@@ -6,7 +6,7 @@
  * open the editor drawer, their menu pins, archives and restores.
  */
 import { toRefSegment } from "@dnd/contracts";
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -17,15 +17,20 @@ import ModalDialog from "@/components/content/ModalDialog.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import PageHeader from "@/components/page/PageHeader.vue";
 import ResultBar from "@/components/page/ResultBar.vue";
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import EmptyState from "@/components/page/EmptyState.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { campaignKey } from "@/core/api/queryClient";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCampaignInfiniteQuery, useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { useSettledTerm } from "@/core/search/settledTerm";
+import { useToast } from "@/core/ui/toast";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
 
 import { archiveNote, type NoteCategory, type NoteListItem, type NotesFilter, restoreNote, updateNote } from "../api";
 import NoteCard from "../components/NoteCard.vue";
+import NoteCardSkeleton from "../components/NoteCardSkeleton.vue";
 import { NOTE_CATEGORIES } from "../model";
 import { notesQuery } from "../queries";
 
@@ -34,6 +39,7 @@ const props = defineProps<{ category?: NoteCategory }>();
 type Scope = "all" | "mine" | "PRIVATE" | "GM_ONLY" | "SELECTED" | "ALL" | "archived";
 
 const { t } = useAppI18n();
+const toast = useToast();
 const queryClient = useQueryClient();
 const { campaign, campaignId, segment } = useCurrentCampaign();
 const lore = computed(() => props.category === "LORE");
@@ -56,12 +62,10 @@ const filter = computed<NotesFilter>(() => {
       : {}),
   };
 });
-const notes = useInfiniteQuery(
-  computed(() => ({ ...notesQuery(campaignId.value ?? "", filter.value), enabled: !!campaignId.value })),
-);
+const notes = useCampaignInfiniteQuery(campaignId, (id) => notesQuery(id, filter.value));
 const items = computed<NoteListItem[]>(() => notes.data.value?.pages.flatMap((page) => page.data) ?? []);
 
-const members = useQuery(computed(() => ({ ...membersQuery(campaignId.value ?? ""), enabled: !!campaignId.value })));
+const members = useCampaignQuery(campaignId, membersQuery);
 const names = computed(() => new Map((members.data.value?.data ?? []).map((member) => [member.userId, member.displayName])));
 
 const scopeOptions = computed(() => [
@@ -93,6 +97,10 @@ const breadcrumb = computed(() => [
 const failure = ref("");
 const refresh = () => queryClient.invalidateQueries({ queryKey: campaignKey(campaignId.value ?? "", "notes") });
 
+const archiveMutation = useMutation({ mutationFn: (args: Parameters<typeof archiveNote>) => archiveNote(...args) });
+const restoreMutation = useMutation({ mutationFn: (args: Parameters<typeof restoreNote>) => restoreNote(...args) });
+const updateMutation = useMutation({ mutationFn: (args: Parameters<typeof updateNote>) => updateNote(...args) });
+
 async function run(work: () => Promise<unknown>): Promise<void> {
   failure.value = "";
   try {
@@ -115,14 +123,20 @@ async function confirmArchive(): Promise<void> {
   const note = archiving.value;
   if (!note || note.view !== "FULL" || !campaignId.value) return;
   archiving.value = null;
-  await run(() => archiveNote(campaignId.value!, note.id, note.assetVersion));
+  const id = campaignId.value;
+  await run(async () => {
+    const archived = await archiveMutation.mutateAsync([id, note.id, note.assetVersion]);
+    toast.show(t("notes.archivedToast", { name: note.name }), {
+      action: { label: t("common.actions.undo"), run: () => run(() => restoreMutation.mutateAsync([id, note.id, archived.assetVersion])) },
+    });
+  });
 }
 
 function menu(note: NoteListItem): DropdownItem[] {
   if (note.view !== "FULL" || archivedCampaign.value || !campaignId.value) return [];
   const id = campaignId.value;
   if (note.status === "ARCHIVED") {
-    return [{ label: t("notes.actions.restore"), icon: "ui-refresh", action: () => void run(() => restoreNote(id, note.id, note.assetVersion)) }];
+    return [{ label: t("notes.actions.restore"), icon: "ui-refresh", action: () => void run(() => restoreMutation.mutateAsync([id, note.id, note.assetVersion])) }];
   }
   return [
     { label: t("notes.actions.edit"), icon: "aktion-bearbeiten", to: editRoute(note) },
@@ -131,7 +145,11 @@ function menu(note: NoteListItem): DropdownItem[] {
       icon: "ui-pin",
       action: () =>
         void run(() =>
-          updateNote(id, note.id, { pinned: !note.pinned, expectedVersion: note.version, expectedAssetVersion: note.assetVersion }),
+          updateMutation.mutateAsync([
+            id,
+            note.id,
+            { pinned: !note.pinned, expectedVersion: note.version, expectedAssetVersion: note.assetVersion },
+          ]),
         ),
     },
     { divider: true },
@@ -202,58 +220,74 @@ function menu(note: NoteListItem): DropdownItem[] {
     {{ failure }}
   </InfoNote>
 
-  <p
-    v-if="notes.isPending.value"
-    class="meta"
-  >
-    {{ t("common.states.loading") }}
-  </p>
-  <InfoNote
-    v-else-if="notes.isError.value"
-    tone="danger"
-  >
-    {{ t(errorMessageKey(notes.error.value)) }}
-  </InfoNote>
-  <template v-else>
-    <ResultBar
-      :text="t('notes.count', items.length, { count: items.length })"
-      :views="false"
-    />
-    <ul
-      v-if="items.length"
-      class="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
+  <SkeletonSwitch :loading="notes.isPending.value">
+    <template #skeleton>
+      <NoteCardSkeleton />
+    </template>
+    <InfoNote
+      v-if="notes.isError.value"
+      tone="danger"
     >
-      <li
-        v-for="note in items"
-        :key="note.id"
+      {{ t(errorMessageKey(notes.error.value)) }}
+    </InfoNote>
+    <template v-else>
+      <ResultBar
+        :text="notes.hasNextPage.value ? t('notes.shown', items.length, { count: items.length }) : t('notes.count', items.length, { count: items.length })"
+        :views="false"
+      />
+      <ul
+        v-if="items.length"
+        class="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
       >
-        <NoteCard
-          :note="note"
-          :to="editRoute(note)"
-          :names="names"
-          :menu="menu(note)"
-          class="h-full"
-        />
-      </li>
-    </ul>
-    <p
-      v-else
-      class="py-10 text-center text-ink-2"
-    >
-      {{ filter.search || scope !== "all" || chosenCategory ? t("notes.emptyFilter") : t("notes.empty") }}
-    </p>
-    <div
-      v-if="notes.hasNextPage.value"
-      class="mt-4 flex justify-center"
-    >
-      <BaseButton
-        :disabled="notes.isFetchingNextPage.value"
-        @click="notes.fetchNextPage()"
+        <li
+          v-for="note in items"
+          :key="note.id"
+        >
+          <NoteCard
+            :note="note"
+            :to="editRoute(note)"
+            :names="names"
+            :menu="menu(note)"
+            class="h-full"
+          />
+        </li>
+      </ul>
+      <EmptyState
+        v-else-if="filter.search || scope !== 'all' || chosenCategory"
+        compact
+        icon="aktion-suchen"
+        :text="t('notes.emptyFilter')"
+      />
+      <EmptyState
+        v-else
+        :icon="lore ? 'orig-buch' : 'nav-notizen'"
+        :text="t('notes.empty')"
       >
-        {{ t("notes.loadMore") }}
-      </BaseButton>
-    </div>
-  </template>
+        <template
+          v-if="!archivedCampaign"
+          #action
+        >
+          <BaseButton
+            icon="aktion-hinzufuegen"
+            :to="{ name: `${base}-new`, params }"
+          >
+            {{ lore ? t("notes.createLore") : t("notes.create") }}
+          </BaseButton>
+        </template>
+      </EmptyState>
+      <div
+        v-if="notes.hasNextPage.value"
+        class="mt-4 flex justify-center"
+      >
+        <BaseButton
+          :disabled="notes.isFetchingNextPage.value"
+          @click="notes.fetchNextPage()"
+        >
+          {{ t("notes.loadMore") }}
+        </BaseButton>
+      </div>
+    </template>
+  </SkeletonSwitch>
 
   <ModalDialog
     v-model="archiveOpen"

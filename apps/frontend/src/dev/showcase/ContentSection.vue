@@ -3,9 +3,13 @@ import { useAppI18n } from "@/core/i18n";
 import { provide, ref } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
+import TextInput from "@/components/base/TextInput.vue";
+import { useToast } from "@/core/ui/toast";
 import ExpandableText from "@/components/content/ExpandableText.vue";
 import MentionText from "@/components/content/MentionText.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
+import PinContentButton from "@/components/content/PinContentButton.vue";
+import UnsavedChangesDialog from "@/components/content/UnsavedChangesDialog.vue";
 import SafeHtml from "@/components/content/SafeHtml.vue";
 import StepIndicator from "@/components/content/StepIndicator.vue";
 import { MENTION_OPENER, MENTION_RESOLVER, type MentionTarget } from "@/core/content/mentions";
@@ -34,7 +38,33 @@ const story =
   "Wer ihr folgt, erreicht den Wachturm auf der Rabenhöhe noch vor Einbruch der Nacht.";
 
 const smallDialog = ref(false);
+const pinned = ref(0);
 const wideDialog = ref(false);
+const fullDialog = ref(false);
+const toast = useToast();
+const fullTerm = ref("");
+const busyDialog = ref(false);
+/** Stands in for `useLeaveGuard`, which needs a route. */
+const unsavedChoice = ref("");
+const unsavedGuard = {
+  asking: ref(false),
+  stay: () => {
+    unsavedGuard.asking.value = false;
+    unsavedChoice.value = "Weiter bearbeiten";
+  },
+  leave: async () => {
+    unsavedGuard.asking.value = false;
+    unsavedChoice.value = "Verworfen";
+  },
+};
+const busyRunning = ref(false);
+function runBusyDialog(): void {
+  busyRunning.value = true;
+  setTimeout(() => {
+    busyRunning.value = false;
+    busyDialog.value = false;
+  }, 2000);
+}
 const steps = [
   { id: "file", label: "Datei bereitstellen", to: "/_bausteine#content" },
   { id: "check", label: "Prüfen", to: "/_bausteine#content" },
@@ -107,8 +137,38 @@ const { t } = useAppI18n();
     </ShowcaseComponent>
 
     <ShowcaseComponent
+      name="ToastHost"
+      description="Kurze Rückmeldung nach einer Aktion (useToast): unten mittig, auf Mobil über der Leiste; höflich vorgelesen; Hover/Fokus hält ihn; optional eine Aktion"
+    >
+      <ShowcaseVariant label="Erfolg, mit Aktion, Fehler">
+        <BaseButton @click="toast.show('Einladung gesendet.')">
+          Erfolg
+        </BaseButton>
+        <BaseButton @click="toast.show('„Notiz 02“ ist archiviert.', { action: { label: 'Rückgängig', run: () => toast.show('Wiederhergestellt.') } })">
+          Mit Rückgängig
+        </BaseButton>
+        <BaseButton @click="toast.show('Keine Verbindung zum Server.', { tone: 'danger' })">
+          Fehler
+        </BaseButton>
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="PinContentButton"
+      description="Pfeil nach rechts oben im Kopf eines Inhaltsdialogs: heftet den Inhalt als Fenster an (der Dialog schließt); nur auf Seiten einer Kampagne sichtbar, hier daher leer"
+    >
+      <ShowcaseVariant label="Außerhalb einer Kampagne (unsichtbar)">
+        <PinContentButton
+          asset-id="00000000-0000-4000-8000-000000000000"
+          asset-type="SPELL"
+          @pinned="pinned++"
+        />
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
       name="ModalDialog"
-      description="Mobil als Bottom-Sheet; Esc und Klick daneben schließen"
+      description="Mobil als Bottom-Sheet (oder mit fullOnMobile ganzseitig); Esc und Klick daneben schließen (nur das oberste Overlay), Tab bleibt im Dialog, die Seite dahinter ist inert; busy hält ihn offen"
     >
       <ShowcaseVariant label="Bestätigung mit Footer">
         <BaseButton @click="smallDialog = true">
@@ -151,6 +211,77 @@ const { t } = useAppI18n();
             Ein Rettungswurf stellt den Versuch dar, einem Zauber, einer Falle, einem Gift, einer Krankheit oder einer ähnlichen Bedrohung zu widerstehen.
           </p>
         </ModalDialog>
+      </ShowcaseVariant>
+      <ShowcaseVariant label="fullOnMobile: mobil ganzseitig, oben verankert, so hoch wie der Platz über der Tastatur">
+        <BaseButton @click="fullDialog = true">
+          Suche öffnen
+        </BaseButton>
+        <ModalDialog
+          v-model="fullDialog"
+          title="Suchen"
+          width="640px"
+          full-on-mobile
+        >
+          <TextInput
+            v-model="fullTerm"
+            type="search"
+            icon="aktion-suchen"
+            placeholder="Orte, Personen, Notizen …"
+          />
+          <p
+            v-for="n in 15"
+            :key="n"
+            class="mt-3"
+          >
+            Treffer {{ n }}
+          </p>
+        </ModalDialog>
+      </ShowcaseVariant>
+      <ShowcaseVariant label="Busy: Aktion läuft, nichts schließt ihn">
+        <BaseButton @click="busyDialog = true">
+          Kampagne löschen
+        </BaseButton>
+        <ModalDialog
+          v-model="busyDialog"
+          title="Kampagne endgültig löschen"
+          width="480px"
+          :busy="busyRunning"
+        >
+          <p>Während das Löschen läuft (2 s), wirken Esc, Klick daneben und Schließen nicht.</p>
+          <template #footer>
+            <BaseButton
+              :disabled="busyRunning"
+              @click="busyDialog = false"
+            >
+              {{ t("common.actions.cancel") }}
+            </BaseButton>
+            <BaseButton
+              variant="danger"
+              :loading="busyRunning"
+              @click="runBusyDialog"
+            >
+              Endgültig löschen
+            </BaseButton>
+          </template>
+        </ModalDialog>
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="UnsavedChangesDialog"
+      description="Rückfrage vor dem Verlassen mit ungespeicherten Eingaben (useLeaveGuard: Drawer schließen, Tab/Notiz wechseln, Browser-Zurück)"
+    >
+      <ShowcaseVariant label="Standard">
+        <BaseButton @click="unsavedGuard.asking.value = true">
+          Editor schließen
+        </BaseButton>
+        <UnsavedChangesDialog :guard="unsavedGuard" />
+        <p
+          v-if="unsavedChoice"
+          class="meta"
+        >
+          Gewählt: {{ unsavedChoice }}
+        </p>
       </ShowcaseVariant>
     </ShowcaseComponent>
 

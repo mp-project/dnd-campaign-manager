@@ -31,7 +31,7 @@ import {
   type StoragePutInput,
 } from "#core/storage/port";
 
-export type S3StorageOptions = {
+type S3StorageOptions = {
   bucket: string;
   region: string;
   endpoint?: string;

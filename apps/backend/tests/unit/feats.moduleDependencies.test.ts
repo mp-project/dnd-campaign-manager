@@ -55,6 +55,7 @@ describe("feats module dependency injection", () => {
         "assets",
         "asset-links",
         "features",
+        "media",
       ]);
 
       const tracked = (container.ports.history?.listEntities() ?? []).find((item) => item.type === "feat");

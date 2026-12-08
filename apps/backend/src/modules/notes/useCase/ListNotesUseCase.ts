@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
 import type { AssetsService } from "#src/modules/assets/index";
 import type { RequestNotesQueryDto } from "#src/modules/notes/domain/dto/RequestNoteDto";
@@ -19,8 +20,8 @@ import type { TagsService } from "#src/modules/tags/index";
 export class ListNotesUseCase {
   constructor(
     private readonly notesService: NotesService,
-    private readonly assetsService: AssetsService,
-    private readonly tagsService: TagsService,
+    private readonly assetsService: PublicService<AssetsService>,
+    private readonly tagsService: PublicService<TagsService>,
   ) {}
 
   /** Only the notes of a tag and/or of one asset; undefined when neither is asked for. */
@@ -28,7 +29,7 @@ export class ListNotesUseCase {
     const tagged =
       query.tagId === undefined
         ? undefined
-        : await this.tagsService.repository.listAssetIdsOfTag(this.tagsService.db, query.tagId);
+        : await this.tagsService.listAssetIdsOfTag(this.notesService.db, query.tagId);
 
     if (query.assetId === undefined) return tagged;
 

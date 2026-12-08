@@ -4,7 +4,7 @@ import { uuidDto } from "#core/http/dto";
 import { AssetBaseSchema } from "#src/modules/assets/index";
 import { CLASS_MAX_LEVEL } from "#src/modules/classes/index";
 import { SubclassDefinitionSchema } from "#src/modules/subclasses/domain/dto/SubclassDefinitionDto";
-import { SUBCLASS_DESCRIPTION_MAX_LENGTH } from "#src/modules/subclasses/domain/entities/SubclassesTable";
+import { SUBCLASS_CODE_MAX_LENGTH, SUBCLASS_DESCRIPTION_MAX_LENGTH } from "#src/modules/subclasses/domain/entities/SubclassesTable";
 
 /**
  * All subclass fields with their validation rules, including the asset fields a subclass shows as
@@ -26,7 +26,7 @@ export const SubclassBaseSchema = z
       .string()
       .trim()
       .min(1)
-      .max(100)
+      .max(SUBCLASS_CODE_MAX_LENGTH)
       .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
     /** Markdown; only the rendered `descriptionHtml` of a response is HTML. */
     description: z.string().trim().min(1).max(SUBCLASS_DESCRIPTION_MAX_LENGTH).nullable(),
@@ -41,5 +41,3 @@ export const SubclassBaseSchema = z
     releasedToPlayers: AssetBaseSchema.shape.releasedToPlayers,
   })
   .extend(SubclassDefinitionSchema.shape);
-
-export type SubclassBaseDto = z.infer<typeof SubclassBaseSchema>;

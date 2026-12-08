@@ -24,7 +24,7 @@ import {
 
 export type ChangeEventRow = typeof entityChangeEvents.$inferSelect;
 export type ChangeFieldRow = typeof entityChangeFields.$inferSelect;
-export type ChangeEventInsert = typeof entityChangeEvents.$inferInsert;
+type ChangeEventInsert = typeof entityChangeEvents.$inferInsert;
 export type ChangeFieldInsert = Omit<
   typeof entityChangeFields.$inferInsert,
   "eventId" | "entityType" | "entityId" | "entityVersion"
@@ -32,7 +32,7 @@ export type ChangeFieldInsert = Omit<
 
 export type EntityRef = { entityType: string; entityId: string };
 
-export type FieldValueAt = { known: true; value: unknown } | { known: false };
+type FieldValueAt = { known: true; value: unknown } | { known: false };
 
 /** Keep this many entries beyond the limit before deleting, so not every write has to delete. */
 export const TRIM_BUFFER = 20;
@@ -167,6 +167,27 @@ export class HistoryRepository {
       );
   }
 
+  /** Every changed field of the actions, with what decides whether the action can be undone. */
+  async listFieldsOfActions(
+    db: AppDatabase,
+    actionIds: readonly string[],
+  ): Promise<{ actionId: string; action: string; revertible: boolean; entityType: string; field: string; isBaseline: boolean }[]> {
+    if (actionIds.length === 0) return [];
+
+    return db
+      .select({
+        actionId: entityChangeEvents.actionId,
+        action: entityChangeEvents.action,
+        revertible: entityChangeEvents.revertible,
+        entityType: entityChangeEvents.entityType,
+        field: entityChangeFields.field,
+        isBaseline: entityChangeFields.isBaseline,
+      })
+      .from(entityChangeEvents)
+      .innerJoin(entityChangeFields, eq(entityChangeFields.eventId, entityChangeEvents.id))
+      .where(inArray(entityChangeEvents.actionId, [...actionIds]));
+  }
+
   async listFieldsOfEvent(db: AppDatabase, eventId: string): Promise<ChangeFieldRow[]> {
     return db.select().from(entityChangeFields).where(eq(entityChangeFields.eventId, eventId));
   }
@@ -231,8 +252,32 @@ export class HistoryRepository {
     field: string,
     version: number,
   ): Promise<FieldValueAt> {
-    const [row] = await db
-      .select({
+    const values = await this.findValuesAt(db, ref, [field], version);
+
+    return values.get(field) ?? { known: false };
+  }
+
+  /**
+   * `findValueAt` for several fields of one entity in two queries: the newest entry of each field
+   * up to the version (`DISTINCT ON`), then the trim marks of the fields that have one.
+   */
+  async findValuesAt(
+    db: AppDatabase,
+    ref: EntityRef,
+    fields: readonly string[],
+    version: number,
+  ): Promise<Map<string, FieldValueAt>> {
+    const result = new Map<string, FieldValueAt>(
+      fields.map((field) => [field, { known: false } as const]),
+    );
+
+    if (fields.length === 0) {
+      return result;
+    }
+
+    const rows = await db
+      .selectDistinctOn([entityChangeFields.field], {
+        field: entityChangeFields.field,
         version: entityChangeFields.entityVersion,
         value: entityChangeFields.newValue,
       })
@@ -241,24 +286,45 @@ export class HistoryRepository {
         and(
           eq(entityChangeFields.entityType, ref.entityType),
           eq(entityChangeFields.entityId, ref.entityId),
-          eq(entityChangeFields.field, field),
+          inArray(entityChangeFields.field, [...fields]),
           lte(entityChangeFields.entityVersion, version),
         ),
       )
-      .orderBy(desc(entityChangeFields.entityVersion))
-      .limit(1);
+      .orderBy(entityChangeFields.field, desc(entityChangeFields.entityVersion));
 
-    if (!row) {
-      return { known: false };
+    // Only an entry older than the version can have trimmed entries between it and the version.
+    const older = rows.filter((row) => row.version !== version).map((row) => row.field);
+    const horizons = new Map<string, number>();
+
+    if (older.length > 0) {
+      const marks = await db
+        .select({
+          field: entityHistoryHorizons.field,
+          version: entityHistoryHorizons.trimmedThroughVersion,
+        })
+        .from(entityHistoryHorizons)
+        .where(
+          and(
+            eq(entityHistoryHorizons.entityType, ref.entityType),
+            eq(entityHistoryHorizons.entityId, ref.entityId),
+            inArray(entityHistoryHorizons.field, older),
+          ),
+        );
+
+      for (const mark of marks) {
+        horizons.set(mark.field, mark.version);
+      }
     }
 
-    const horizon = await this.findHorizon(db, ref, field);
+    for (const row of rows) {
+      const horizon = horizons.get(row.field);
 
-    if (row.version === version || horizon === null || row.version > horizon) {
-      return { known: true, value: row.value };
+      if (row.version === version || horizon === undefined || row.version > horizon) {
+        result.set(row.field, { known: true, value: row.value });
+      }
     }
 
-    return { known: false };
+    return result;
   }
 
   async listFieldChanges(

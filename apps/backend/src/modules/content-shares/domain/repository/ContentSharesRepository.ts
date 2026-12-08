@@ -3,6 +3,8 @@ import { and, desc, eq, gt, inArray, isNull, lt, lte, notInArray, or, sql, type 
 import type { AppDatabase } from "#core/db/pool";
 import { ValidationError } from "#core/error/http/index";
 import { decodeStringCursor } from "#core/http/listResponse";
+import { assets, type AssetType } from "#src/modules/assets/index";
+import { campaignMemberships } from "#src/modules/campaigns/index";
 import {
   contentShareRecipients,
   contentShares,
@@ -154,6 +156,7 @@ export class ContentSharesRepository {
       limit: number;
       cursor?: string | undefined;
       since?: Date | undefined;
+      assetId?: string | undefined;
     },
   ): Promise<{ items: ContentShareRow[]; hasMore: boolean }> {
     const rows = await db
@@ -164,6 +167,7 @@ export class ContentSharesRepository {
           eq(contentShares.campaignId, filter.campaignId),
           notExpired,
           filter.since ? gt(contentShares.sharedAt, filter.since) : undefined,
+          filter.assetId ? eq(contentShares.assetId, filter.assetId) : undefined,
           this.buildCursorWhere(filter.cursor),
         ),
       )
@@ -204,6 +208,35 @@ export class ContentSharesRepository {
       revealedAt:
         row.share.audience === "ALL_PLAYERS" || !row.recipientAt ? row.share.sharedAt : row.recipientAt,
     }));
+  }
+
+  /**
+   * Assets of the given types shared with the actor as an active player, as a select of `id`;
+   * the same rule as `listReceived` with the membership looked up in the query.
+   */
+  receivedAssetIdsQuery(filter: { campaignId: string; actorId: string; types: readonly AssetType[] }): SQL {
+    if (filter.types.length === 0) {
+      return sql`select null::uuid as id where false`;
+    }
+
+    return sql`select ${assets.id} as id
+      from ${contentShares}
+      join ${assets} on ${assets.id} = ${contentShares.assetId}
+        and ${assets.deletedAt} is null
+        and ${assets.assetType} in (${sql.join(
+          filter.types.map((type) => sql`${type}`),
+          sql`, `,
+        )})
+      join ${campaignMemberships} on ${campaignMemberships.campaignId} = ${contentShares.campaignId}
+        and ${campaignMemberships.userId} = ${filter.actorId}
+        and ${campaignMemberships.status} = 'ACTIVE'
+        and ${campaignMemberships.deletedAt} is null
+        and ${campaignMemberships.role} = 'PLAYER'
+      left join ${contentShareRecipients} on ${contentShareRecipients.contentShareId} = ${contentShares.id}
+        and ${contentShareRecipients.campaignMembershipId} = ${campaignMemberships.id}
+      where ${contentShares.campaignId} = ${filter.campaignId}
+        and ${notExpired}
+        and (${contentShares.audience} = 'ALL_PLAYERS' or ${contentShareRecipients.id} is not null)`;
   }
 
   async findByAsset(db: AppDatabase, assetId: string): Promise<ContentShareRow[]> {

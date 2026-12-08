@@ -235,7 +235,7 @@ describe("item calculation", () => {
       isMagical: true,
       rarity: "RARE",
       magicItemType: "RING",
-      attunementMode: "OPTIONAL",
+      attunementMode: "REQUIRED",
       chargesMaximum: 3,
       effects: [
         { key: "ac", label: null, activation: "EQUIPPED", chargeCost: 0, condition: null, displayOrder: 0, payload: { type: "MODIFIER", stat: "ac", amount: { type: "CONST", value: 1 } } },
@@ -246,18 +246,21 @@ describe("item calculation", () => {
     });
     const resolved = resolveItem(ring, {
       actor: {},
-      state: { carried: true, equipped: true, attuned: false, currentCharges: 2 },
+      state: { carried: true, equipped: true, attuned: true, currentCharges: 2 },
       attack: { twoHanded: false },
     });
 
     expect(resolved.totals).toEqual({
-      modifiers: { ac: 1 },
+      modifiers: { ac: 1, "ability.str": 2 },
       baseValues: {},
       grants: [{ grantType: "resistance", value: "fire" }],
       advantages: [],
     });
     expect(resolved.effects.find((effect) => effect.key === "heal")?.payload).toEqual({ type: "HEAL", dice: null, amount: 2 });
     expect(resolveItem(ring, { actor: {}, state: { ...state, carried: false }, attack: { twoHanded: false } }).totals.modifiers).toEqual({});
+    // Requiring attunement, it does nothing until attuned.
+    const unattuned = resolveItem(ring, { actor: {}, state: { carried: true, equipped: true, attuned: false, currentCharges: 2 }, attack: { twoHanded: false } });
+    expect(unattuned.totals).toEqual({ modifiers: {}, baseValues: {}, grants: [], advantages: [] });
   });
 
   it("computes ability modifiers like the rules", () => {

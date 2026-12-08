@@ -49,7 +49,7 @@ export const ResponseUpdateNoteSchema = ResponseNoteFullSchema.extend({
  * View for players, also the content of a share. Strict, so nothing else can leave the server: no
  * GM notes, audit data, tags or links.
  */
-export const ResponseNotePlayerSchema = NoteBaseSchema.pick({
+const ResponseNotePlayerSchema = NoteBaseSchema.pick({
   id: true,
   assetId: true,
   name: true,
@@ -71,14 +71,14 @@ export const ResponseNoteSchema = z.discriminatedUnion("view", [
 ]);
 
 /** List entry for GMs and editors: everything to sort and pick a note, but no text. */
-export const ResponseNoteListItemFullSchema = ResponseNoteFullSchema.omit({
+const ResponseNoteListItemFullSchema = ResponseNoteFullSchema.omit({
   content: true,
   contentHtml: true,
   gmNotes: true,
 });
 
 /** List entry for players; the text comes with the detail view. */
-export const ResponseNoteListItemPlayerSchema = ResponseNotePlayerSchema.omit({
+const ResponseNoteListItemPlayerSchema = ResponseNotePlayerSchema.omit({
   content: true,
   contentHtml: true,
 });
@@ -88,11 +88,10 @@ export const ResponseNoteListSchema = standardListResponseDto(
 );
 
 export type ResponseNoteFullDto = z.infer<typeof ResponseNoteFullSchema>;
-export type ResponseUpdateNoteDto = z.infer<typeof ResponseUpdateNoteSchema>;
-export type ResponseNotePlayerDto = z.infer<typeof ResponseNotePlayerSchema>;
+type ResponseNotePlayerDto = z.infer<typeof ResponseNotePlayerSchema>;
 export type ResponseNoteDto = z.infer<typeof ResponseNoteSchema>;
-export type ResponseNoteListItemFullDto = z.infer<typeof ResponseNoteListItemFullSchema>;
-export type ResponseNoteListItemPlayerDto = z.infer<typeof ResponseNoteListItemPlayerSchema>;
+type ResponseNoteListItemFullDto = z.infer<typeof ResponseNoteListItemFullSchema>;
+type ResponseNoteListItemPlayerDto = z.infer<typeof ResponseNoteListItemPlayerSchema>;
 export type ResponseNoteListDto = z.infer<typeof ResponseNoteListSchema>;
 
 /**
@@ -144,7 +143,7 @@ export function toNoteFullResponse({ note, asset, tagIds }: NoteRecord): Respons
   };
 }
 
-export function toNoteListItemFullResponse(record: NoteRecord): ResponseNoteListItemFullDto {
+function toNoteListItemFullResponse(record: NoteRecord): ResponseNoteListItemFullDto {
   const { note, asset, tagIds } = record;
 
   return {
@@ -173,7 +172,7 @@ export function toNoteListItemFullResponse(record: NoteRecord): ResponseNoteList
   };
 }
 
-export function toNoteListItemPlayerResponse({
+function toNoteListItemPlayerResponse({
   note,
   asset,
 }: Omit<NoteRecord, "tagIds">): ResponseNoteListItemPlayerDto {
@@ -191,7 +190,7 @@ export function toNoteListItemPlayerResponse({
   };
 }
 
-export function toNotePlayerResponse({ note, asset }: Omit<NoteRecord, "tagIds">): ResponseNotePlayerDto {
+function toNotePlayerResponse({ note, asset }: Omit<NoteRecord, "tagIds">): ResponseNotePlayerDto {
   return {
     view: "PLAYER",
     id: note.id,

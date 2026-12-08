@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { ref } from "vue";
 
-import CodeInput from "@/components/base/CodeInput.vue";
+import FieldSaveState from "@/components/base/FieldSaveState.vue";
 import FormField from "@/components/base/FormField.vue";
 import IconButton from "@/components/base/IconButton.vue";
-import PasswordInput from "@/components/base/PasswordInput.vue";
 import SelectInput from "@/components/base/SelectInput.vue";
 import TextArea from "@/components/base/TextArea.vue";
 import TextInput from "@/components/base/TextInput.vue";
@@ -15,7 +14,6 @@ import ShowcaseVariant from "./ShowcaseVariant.vue";
 
 const name = ref("Zum Kupferkrug");
 const empty = ref("");
-const password = ref("");
 const description = ref("Ein verrauchtes Gasthaus am Hafen von Grauhafen, Treffpunkt der Schmuggler.");
 const kind = ref<"" | "city" | "tavern" | "dungeon">("");
 const kindSet = ref<"" | "city" | "tavern" | "dungeon">("tavern");
@@ -24,9 +22,6 @@ const kinds = [
   { value: "tavern" as const, label: "Gasthaus" },
   { value: "dungeon" as const, label: "Gewölbe", disabled: true },
 ];
-const code = ref(["4", "8", "2", "", "", ""]);
-const codeInvalid = ref(["4", "8", "", "", "", ""]);
-const codeFour = ref(["", "", "", ""]);
 </script>
 
 <template>
@@ -37,7 +32,7 @@ const codeFour = ref(["", "", "", ""]);
   >
     <ShowcaseComponent
       name="FormField"
-      description="label, required, counter, hint, error, wide"
+      description="label, required, counter, hint, error, wide; conflict: von anderen geändert, während hier getippt wurde"
     >
       <ShowcaseVariant label="label + required + counter">
         <FormField
@@ -53,6 +48,22 @@ const codeFour = ref(["", "", "", ""]);
           />
         </FormField>
       </ShowcaseVariant>
+      <ShowcaseVariant label="conflict (mit hint)">
+        <FormField
+          v-slot="field"
+          label="Text"
+          hint="Mit @ erwähnst du Inhalte, Spieler und die Spielleitung."
+          conflict
+          class="w-full"
+        >
+          <TextInput
+            :id="field.id"
+            v-model="name"
+            :aria-describedby="field.describedby"
+            :aria-required="field.required || undefined"
+          />
+        </FormField>
+      </ShowcaseVariant>
       <ShowcaseVariant label="hint">
         <FormField
           v-slot="field"
@@ -65,6 +76,7 @@ const codeFour = ref(["", "", "", ""]);
             v-model="empty"
             placeholder="Ein Satz genügt"
             :aria-describedby="field.describedby"
+            :aria-required="field.required || undefined"
           />
         </FormField>
       </ShowcaseVariant>
@@ -84,6 +96,7 @@ const codeFour = ref(["", "", "", ""]);
             icon="ui-mail"
             :invalid="field.invalid"
             :aria-describedby="field.describedby"
+            :aria-required="field.required || undefined"
           />
         </FormField>
       </ShowcaseVariant>
@@ -156,23 +169,6 @@ const codeFour = ref(["", "", "", ""]);
       </ShowcaseVariant>
     </ShowcaseComponent>
 
-    <ShowcaseComponent name="PasswordInput">
-      <ShowcaseVariant label="Standard (Ein-/Ausblenden)">
-        <PasswordInput
-          v-model="password"
-          class="w-full"
-        />
-      </ShowcaseVariant>
-      <ShowcaseVariant label="new-password + invalid">
-        <PasswordInput
-          model-value="kurz"
-          autocomplete="new-password"
-          placeholder="Mindestens 12 Zeichen"
-          invalid
-          class="w-full"
-        />
-      </ShowcaseVariant>
-    </ShowcaseComponent>
 
     <ShowcaseComponent
       name="SelectInput"
@@ -229,27 +225,18 @@ const codeFour = ref(["", "", "", ""]);
         />
       </ShowcaseVariant>
     </ShowcaseComponent>
-
     <ShowcaseComponent
-      name="CodeInput"
-      description="Einfügen eines Codes wird verteilt"
+      name="FieldSaveState"
+      description="Sofort-Speichern am Feld (useVersionedForm instant): speichert, gespeichert, fehlgeschlagen; FormField mit name zeigt es selbst neben dem Label"
     >
-      <ShowcaseVariant label="6 Ziffern">
-        <CodeInput
-          v-model="code"
-          class="w-full max-w-sm"
-        />
+      <ShowcaseVariant label="speichert">
+        <FieldSaveState :state="{ status: 'saving' }" />
       </ShowcaseVariant>
-      <ShowcaseVariant label="invalid / 4 Ziffern">
-        <CodeInput
-          v-model="codeInvalid"
-          invalid
-          class="w-full max-w-sm"
-        />
-        <CodeInput
-          v-model="codeFour"
-          class="w-full max-w-60"
-        />
+      <ShowcaseVariant label="gespeichert">
+        <FieldSaveState :state="{ status: 'saved' }" />
+      </ShowcaseVariant>
+      <ShowcaseVariant label="fehlgeschlagen">
+        <FieldSaveState :state="{ status: 'failed', message: 'Keine Verbindung zum Server.' }" />
       </ShowcaseVariant>
     </ShowcaseComponent>
   </ShowcaseSection>

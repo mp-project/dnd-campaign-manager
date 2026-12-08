@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { campaignFactValues } from "#core/rules/campaignFacts";
 
-export const valueOperators = [
+const valueOperators = [
   "ADD",
   "SUBTRACT",
   "MULTIPLY",
@@ -13,7 +13,7 @@ export const valueOperators = [
   "CEIL",
 ] as const;
 
-export type ValueOperator = (typeof valueOperators)[number];
+type ValueOperator = (typeof valueOperators)[number];
 
 export type ValueExpression =
   | {
@@ -76,17 +76,6 @@ export type PredicateExpression =
       factKey: string;
       expected: (typeof campaignFactValues)[number];
     };
-
-export type TargetSpecification = {
-  targetType: "SELF" | "CREATURE" | "LOCATION" | "OBJECT" | "AREA";
-  area?: AreaSpecification | undefined;
-};
-
-export type AreaSpecification = {
-  shape: "cone" | "cube" | "cylinder" | "line" | "sphere";
-  size: number;
-  unit: "ft" | "m";
-};
 
 export const DIE_FACES = [2, 3, 4, 6, 8, 10, 12, 20, 100] as const;
 
@@ -248,18 +237,7 @@ export const predicateExpressionSchema: z.ZodType<PredicateExpression> = z.lazy(
 z.globalRegistry.add(valueExpressionSchema, { id: "ValueExpression" });
 z.globalRegistry.add(predicateExpressionSchema, { id: "PredicateExpression" });
 
-const areaSpecificationSchema: z.ZodType<AreaSpecification> = z.strictObject({
-  shape: z.enum(["cone", "cube", "cylinder", "line", "sphere"]),
-  size: z.number().positive(),
-  unit: z.enum(["ft", "m"]),
-});
-
-export const targetSpecificationSchema: z.ZodType<TargetSpecification> = z.strictObject({
-  targetType: z.enum(["SELF", "CREATURE", "LOCATION", "OBJECT", "AREA"]),
-  area: areaSpecificationSchema.optional(),
-});
-
-export const diceFormulaSchema: z.ZodType<DiceFormula> = z.union([
+const diceFormulaSchema: z.ZodType<DiceFormula> = z.union([
   z.strictObject({
     count: valueExpressionSchema,
     faces: z.literal([...DIE_FACES]),
@@ -360,10 +338,6 @@ export function parseValueExpression(input: unknown): ValueExpression {
 
 export function parsePredicateExpression(input: unknown): PredicateExpression {
   return predicateExpressionSchema.parse(input);
-}
-
-export function parseTargetSpecification(input: unknown): TargetSpecification {
-  return targetSpecificationSchema.parse(input);
 }
 
 export function parseEffectPayload(input: unknown): EffectPayload {

@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { AppDatabase } from "#core/db/pool";
 import { authorized, type Authorization } from "#core/history/authorization";
 import { MutationUseCase } from "#core/history/MutationUseCase";
@@ -12,7 +13,7 @@ import type { UpdateTagDto } from "#src/modules/tags/domain/dto/UpdateTagDto";
 import { TAG_ACTIONS } from "#src/modules/tags/history/TrackedTag";
 import { TagsService } from "#src/modules/tags/service/TagsService";
 
-export type UpdateTagInput = { campaignId: string; tagId: string; command: UpdateTagDto };
+type UpdateTagInput = { campaignId: string; tagId: string; command: UpdateTagDto };
 
 export class UpdateTagUseCase extends MutationUseCase<UpdateTagInput, ResponseUpdateTagDto> {
   protected readonly action = TAG_ACTIONS.update;
@@ -20,7 +21,7 @@ export class UpdateTagUseCase extends MutationUseCase<UpdateTagInput, ResponseUp
   constructor(
     history: HistoryPort,
     private readonly tagsService: TagsService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {
     super(history);
   }

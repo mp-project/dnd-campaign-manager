@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { AppDatabase } from "#core/db/pool";
 import { authorized, type Authorization } from "#core/history/authorization";
 import { MutationUseCase } from "#core/history/MutationUseCase";
@@ -12,7 +13,7 @@ import {
 import { ASSET_MEDIA_ACTIONS } from "#src/modules/media/history/TrackedAssetMedia";
 import { MediaService } from "#src/modules/media/service/MediaService";
 
-export type AttachMediaInput = {
+type AttachMediaInput = {
   campaignId: string;
   assetId: string;
   command: AttachMediaDto;
@@ -24,7 +25,7 @@ export class AttachMediaUseCase extends MutationUseCase<AttachMediaInput, Respon
   constructor(
     history: HistoryPort,
     private readonly mediaService: MediaService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {
     super(history);
   }

@@ -78,7 +78,7 @@ export const ResponseUpdateFeatureSchema = ResponseFeatureFullSchema.extend({
  * audit data or rulesets, and references to assets the player may not see are left out. Choices
  * may lose options there, so they follow the stored shape without its checks.
  */
-export const ResponseFeaturePlayerSchema = FeatureBaseSchema.pick({
+const ResponseFeaturePlayerSchema = FeatureBaseSchema.pick({
   id: true,
   assetId: true,
   scope: true,
@@ -102,7 +102,7 @@ export const ResponseFeatureSchema = z.discriminatedUnion("view", [
 ]);
 
 /** List entry for GMs and editors: everything to sort and pick a feature, but no definition. */
-export const ResponseFeatureListItemFullSchema = ResponseFeatureFullSchema.pick({
+const ResponseFeatureListItemFullSchema = ResponseFeatureFullSchema.pick({
   id: true,
   version: true,
   createdAt: true,
@@ -127,7 +127,7 @@ export const ResponseFeatureListItemFullSchema = ResponseFeatureFullSchema.pick(
   releasedToPlayers: true,
 });
 
-export const ResponseFeatureListItemPlayerSchema = ResponseFeaturePlayerSchema.pick({
+const ResponseFeatureListItemPlayerSchema = ResponseFeaturePlayerSchema.pick({
   id: true,
   view: true,
   assetId: true,
@@ -248,12 +248,11 @@ export const ResponseResolvedFeatureSchema = z.strictObject({
 });
 
 export type ResponseFeatureFullDto = z.infer<typeof ResponseFeatureFullSchema>;
-export type ResponseUpdateFeatureDto = z.infer<typeof ResponseUpdateFeatureSchema>;
-export type ResponseFeaturePlayerDto = z.infer<typeof ResponseFeaturePlayerSchema>;
+type ResponseFeaturePlayerDto = z.infer<typeof ResponseFeaturePlayerSchema>;
 export type ResponseFeatureDto = z.infer<typeof ResponseFeatureSchema>;
 export type ResponseFeatureListDto = z.infer<typeof ResponseFeatureListSchema>;
-export type ResponseFeatureListItemFullDto = z.infer<typeof ResponseFeatureListItemFullSchema>;
-export type ResponseFeatureListItemPlayerDto = z.infer<typeof ResponseFeatureListItemPlayerSchema>;
+type ResponseFeatureListItemFullDto = z.infer<typeof ResponseFeatureListItemFullSchema>;
+type ResponseFeatureListItemPlayerDto = z.infer<typeof ResponseFeatureListItemPlayerSchema>;
 export type ResponseFeatureValidationDto = z.infer<typeof ResponseFeatureValidationSchema>;
 export type ResponseResolvedFeatureDto = z.infer<typeof ResponseResolvedFeatureSchema>;
 

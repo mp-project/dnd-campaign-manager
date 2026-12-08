@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
 import type { AssetsService } from "#src/modules/assets/index";
 import type { RequestTagsQueryDto } from "#src/modules/tags/domain/dto/RequestTagDto";
@@ -12,7 +13,7 @@ import { TagsService } from "#src/modules/tags/service/TagsService";
 export class ListTagsUseCase {
   constructor(
     private readonly tagsService: TagsService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {}
 
   async execute(

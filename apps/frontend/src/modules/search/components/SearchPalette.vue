@@ -11,6 +11,8 @@ import { keepPreviousData, useQuery } from "@tanstack/vue-query";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { type RouteLocationRaw, useRoute, useRouter } from "vue-router";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import ListSkeleton from "@/components/data/ListSkeleton.vue";
 import Icon from "@/components/base/Icon.vue";
 import type { IconName } from "@/components/base/iconNames";
 import TextInput from "@/components/base/TextInput.vue";
@@ -252,24 +254,28 @@ const groupLabel = (group: Group) => t(`search.groups.${group}`);
     v-model="store.open"
     :title="t('search.title')"
     width="640px"
+    full-on-mobile
   >
     <div @keydown="onKeydown">
-      <label
-        for="search-palette-input"
-        class="sr-only"
-      >{{ t("search.label") }}</label>
-      <TextInput
-        id="search-palette-input"
-        v-model="term"
-        type="search"
-        icon="aktion-suchen"
-        :placeholder="t('search.placeholder')"
-        role="combobox"
-        aria-controls="search-palette-results"
-        :aria-expanded="items.length > 0"
-        :aria-activedescendant="items[active] ? `search-item-${active}` : undefined"
-        autocomplete="off"
-      />
+      <!-- Stays in view while the results scroll beneath it (mobile: the page is as tall as the room above the keyboard). -->
+      <div class="sticky -top-5 z-10 -mx-5 bg-parchment px-5 py-2 md:static md:mx-0 md:bg-transparent md:p-0">
+        <label
+          for="search-palette-input"
+          class="sr-only"
+        >{{ t("search.label") }}</label>
+        <TextInput
+          id="search-palette-input"
+          v-model="term"
+          type="search"
+          icon="aktion-suchen"
+          :placeholder="t('search.placeholder')"
+          role="combobox"
+          aria-controls="search-palette-results"
+          :aria-expanded="items.length > 0"
+          :aria-activedescendant="items[active] ? `search-item-${active}` : undefined"
+          autocomplete="off"
+        />
+      </div>
       <p
         v-if="!term.trim()"
         class="meta mt-3"
@@ -325,13 +331,18 @@ const groupLabel = (group: Group) => t(`search.groups.${group}`);
           </ul>
         </div>
       </div>
-      <p
+      <SkeletonSwitch
         v-if="loading"
-        class="meta mt-3"
-        aria-live="polite"
+        class="mt-3"
+        loading
       >
-        {{ t("common.states.loading") }}
-      </p>
+        <template #skeleton>
+          <ListSkeleton
+            :rows="3"
+            no-chip
+          />
+        </template>
+      </SkeletonSwitch>
       <p
         v-else-if="empty"
         class="py-4 text-center text-ink-2"

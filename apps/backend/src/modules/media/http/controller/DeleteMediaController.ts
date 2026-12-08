@@ -12,6 +12,6 @@ export class DeleteMediaController extends AbstractController {
     this.execute(async () => {
       const params = RequestMediaItemParamsSchema.parse(request.params);
 
-      return this.useCase.execute(request.requestContext, params);
+      return this.ok(await this.useCase.execute(request.requestContext, params));
     });
 }

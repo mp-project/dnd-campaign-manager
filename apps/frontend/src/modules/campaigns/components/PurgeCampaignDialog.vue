@@ -4,7 +4,7 @@
  * history included. Nothing brings it back, so the button stays off until the name matches.
  * Used by the danger zone of the settings and by the archived campaigns on the dashboard.
  */
-import { useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref, watch } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -16,6 +16,7 @@ import { errorMessageKey, isApiError } from "@/core/api/errors";
 import { clearCampaignCache } from "@/core/api/queryClient";
 import { campaignQuery, lastCampaignId, myCampaignsQuery, rememberCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
+import { useToast } from "@/core/ui/toast";
 
 import { purgeCampaign } from "../api";
 import { archivedCampaignsQuery } from "../queries";
@@ -25,6 +26,7 @@ const emit = defineEmits<{ deleted: [campaignId: string] }>();
 const open = defineModel<boolean>({ required: true });
 
 const { t } = useAppI18n();
+const toast = useToast();
 const queryClient = useQueryClient();
 const typed = ref("");
 const busy = ref(false);
@@ -37,13 +39,15 @@ watch(open, (isOpen) => {
   failure.value = "";
 });
 
+const purgeMutation = useMutation({ mutationFn: (args: Parameters<typeof purgeCampaign>) => purgeCampaign(...args) });
+
 async function confirm(): Promise<void> {
   const campaign = props.campaign;
   if (!campaign || !matches.value) return;
   busy.value = true;
   failure.value = "";
   try {
-    await purgeCampaign(campaign.id, campaign.name);
+    await purgeMutation.mutateAsync([campaign.id, campaign.name]);
     if (lastCampaignId.value === campaign.id) rememberCampaign(null);
     clearCampaignCache(queryClient, campaign.id);
     await Promise.all([
@@ -52,6 +56,7 @@ async function confirm(): Promise<void> {
     ]);
     open.value = false;
     emit("deleted", campaign.id);
+    toast.show(t("campaigns.purge.done", { name: campaign.name }));
   } catch (error) {
     if (isApiError(error) && (error.details as { reason?: unknown } | null)?.reason === "confirmName") {
       // Renamed meanwhile (an editor, another tab): load the current name to type.
@@ -74,6 +79,7 @@ async function confirm(): Promise<void> {
   <ModalDialog
     v-model="open"
     :title="t('campaigns.purge.confirmTitle')"
+    :busy="busy"
   >
     <form
       id="purge-campaign"
@@ -116,7 +122,8 @@ async function confirm(): Promise<void> {
         type="submit"
         form="purge-campaign"
         icon="aktion-loeschen"
-        :disabled="!matches || busy"
+        :disabled="!matches"
+        :loading="busy"
       >
         {{ t("campaigns.purge.action") }}
       </BaseButton>

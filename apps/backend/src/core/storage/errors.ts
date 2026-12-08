@@ -1,6 +1,6 @@
 import { AppError } from "#core/error/AppError";
 
-export type StorageErrorCode =
+type StorageErrorCode =
   | "INVALID_KEY"
   | "NOT_FOUND"
   | "UNSUPPORTED_CONTENT_TYPE"
@@ -8,6 +8,7 @@ export type StorageErrorCode =
   | "INVALID_MAGIC_BYTES"
   | "MAX_UPLOAD_SIZE_EXCEEDED"
   | "STORAGE_QUOTA_EXCEEDED"
+  | "TOO_MANY_OPEN_UPLOADS"
   | "UPLOAD_STREAM_FAILED"
   | "S3_CONFIGURATION_ERROR";
 

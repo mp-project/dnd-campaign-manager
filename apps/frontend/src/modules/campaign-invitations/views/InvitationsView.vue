@@ -5,7 +5,7 @@
  * The list holds pending ones only (the API's), so it shows no status.
  * Inviting is a child route (`…/einladungen/neu`) in the editor drawer over this list.
  */
-import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -16,6 +16,7 @@ import DataTable, { type TableColumn } from "@/components/data/DataTable.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useCan } from "@/core/permissions/useCan";
@@ -32,9 +33,8 @@ const { can } = useCan();
 const { campaignId } = useCurrentCampaign();
 const queryClient = useQueryClient();
 
-const enabled = computed(() => !!campaignId.value);
-const invitations = useQuery(computed(() => ({ ...invitationsQuery(campaignId.value ?? ""), enabled: enabled.value })));
-const members = useQuery(computed(() => ({ ...membersQuery(campaignId.value ?? ""), enabled: enabled.value })));
+const invitations = useCampaignQuery(campaignId, invitationsQuery);
+const members = useCampaignQuery(campaignId, membersQuery);
 const rows = computed(() => invitations.data.value?.data ?? []);
 
 const columns = computed<TableColumn[]>(() => [
@@ -63,13 +63,17 @@ function askRevoke(invitation: CampaignInvitation): void {
   revokeError.value = "";
   revokeOpen.value = true;
 }
+const revokeMutation = useMutation({
+  mutationFn: (args: Parameters<typeof revokeInvitation>) => revokeInvitation(...args),
+});
+
 async function confirmRevoke(): Promise<void> {
   const invitation = revoking.value;
   if (!invitation || !campaignId.value) return;
   revokeBusy.value = true;
   revokeError.value = "";
   try {
-    await revokeInvitation(campaignId.value, invitation.id);
+    await revokeMutation.mutateAsync([campaignId.value, invitation.id]);
     revokeOpen.value = false;
     await queryClient.invalidateQueries({ queryKey: invitationsQuery(campaignId.value).queryKey });
   } catch (error) {
@@ -86,14 +90,8 @@ async function confirmRevoke(): Promise<void> {
     :invitations="invitations.data.value ? rows.length : null"
   />
 
-  <p
-    v-if="invitations.isPending.value"
-    class="text-ink-2"
-  >
-    {{ t("common.states.loading") }}
-  </p>
   <InfoNote
-    v-else-if="invitations.isError.value"
+    v-if="invitations.isError.value"
     tone="danger"
   >
     {{ t(errorMessageKey(invitations.error.value)) }}
@@ -104,6 +102,8 @@ async function confirmRevoke(): Promise<void> {
       :rows="rows"
       :caption="t('campaign-invitations.list.caption')"
       :empty-text="t('campaign-invitations.list.empty')"
+      :loading="invitations.isPending.value"
+      :skeleton-rows="3"
     >
       <template #cell-target="{ row }">
         <span class="inline-flex min-w-0 items-center gap-2">
@@ -161,6 +161,7 @@ async function confirmRevoke(): Promise<void> {
   <ModalDialog
     v-model="revokeOpen"
     :title="t('campaign-invitations.list.revokeTitle')"
+    :busy="revokeBusy"
   >
     <p class="text-ink-2">
       {{ t("campaign-invitations.list.revokeText", { target: revoking ? target(revoking) : "" }) }}
@@ -183,7 +184,7 @@ async function confirmRevoke(): Promise<void> {
       <BaseButton
         variant="danger"
         icon="aktion-loeschen"
-        :disabled="revokeBusy"
+        :loading="revokeBusy"
         @click="confirmRevoke"
       >
         {{ t("campaign-invitations.list.revoke") }}

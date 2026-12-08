@@ -291,6 +291,7 @@ describe("action lines", () => {
     campaignId: "c1",
     actorId: "u1",
     fields: ["role"],
+    kind: null,
     change: "updated",
   };
 

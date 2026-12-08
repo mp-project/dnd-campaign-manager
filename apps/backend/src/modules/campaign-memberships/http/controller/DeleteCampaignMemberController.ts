@@ -12,9 +12,11 @@ export class DeleteCampaignMemberController extends AbstractController {
     this.execute(async () => {
       const params = CampaignMembershipItemParamsSchema.parse(request.params);
 
-      return this.deleteCampaignMemberUseCase.execute(request.requestContext, {
+      await this.deleteCampaignMemberUseCase.execute(request.requestContext, {
         campaignId: params.campaignId,
         memberId: params.memberId,
       });
+
+      return this.noContent();
     });
 }

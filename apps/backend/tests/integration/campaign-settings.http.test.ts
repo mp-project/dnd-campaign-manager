@@ -3,10 +3,11 @@ import { eq } from "drizzle-orm";
 
 import { campaignMemberships, campaignSettings, campaigns, rulesets, users } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
+import { givePlan } from "#test/helpers/plans";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ID = {
   ruleset: "10000000-0000-4000-8000-000000005001",
@@ -59,6 +60,8 @@ describe("campaign settings and archive over HTTP", () => {
         emailVerifiedAt: new Date(),
       })),
     );
+    // Owns more than one active campaign.
+    await givePlan(db, ID.gm, "PRO");
     await db.insert(campaigns).values({
       id: ID.campaign,
       ownerUserId: ID.gm,
@@ -92,6 +95,7 @@ describe("campaign settings and archive over HTTP", () => {
         version: 0,
         tableRules: { houseRules: "", houseRulesHtml: "", lines: [], veils: [], safetyTools: [], notes: "" },
         playerRights: { shareNotes: true },
+        units: { distance: "FEET" },
       });
     }
     expect((await read(OUTSIDER)).statusCode).toBe(404);
@@ -146,6 +150,25 @@ describe("campaign settings and archive over HTTP", () => {
     }
     expect((await writeRights(GM, { expectedVersion: 2 })).statusCode).toBe(400);
     expect((await writeRights(GM, { shareNotes: "yes", expectedVersion: 2 })).statusCode).toBe(400);
+  });
+
+  it("lets only the game master choose the units, which every member reads", async () => {
+    const writeUnits = (actor: TestActor, payload: object) =>
+      injectAs(actor, { method: "PATCH", url: `${settingsUrl}/units`, payload });
+
+    expect((await read(PLAYER)).json().units).toEqual({ distance: "FEET" });
+    const first = await writeUnits(GM, { distance: "METRES", expectedVersion: 0 });
+    expect(first.statusCode).toBe(200);
+    expect(first.json().units).toEqual({ distance: "METRES" });
+    expect((await read(PLAYER)).json().units).toEqual({ distance: "METRES" });
+
+    for (const actor of [EDITOR, PLAYER]) {
+      expect((await writeUnits(actor, { distance: "FEET", expectedVersion: 1 })).statusCode).toBe(403);
+    }
+    expect((await writeUnits(GM, { distance: "MILES", expectedVersion: 1 })).statusCode).toBe(400);
+    expect((await writeUnits(GM, { expectedVersion: 1 })).statusCode).toBe(400);
+    // Another section keeps them.
+    expect((await writeRules(GM, { notes: "Be kind", expectedVersion: 1 })).json().units).toEqual({ distance: "METRES" });
   });
 
   it("refuses unknown or repeated safety tools and empty changes", async () => {

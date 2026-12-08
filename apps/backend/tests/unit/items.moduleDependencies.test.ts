@@ -30,6 +30,7 @@ describe("items module dependency injection", () => {
         "asset-links",
         "features",
         "spells",
+        "media",
       ]);
 
       const entities = container.ports.history?.listEntities() ?? [];

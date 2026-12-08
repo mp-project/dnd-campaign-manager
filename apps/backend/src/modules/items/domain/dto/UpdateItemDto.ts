@@ -10,7 +10,7 @@ import {
 import { ITEM_MAX_CHARGES, ITEM_MAX_QUANTITY } from "#src/modules/items/domain/entities/ItemsTable";
 
 /** `expectedAssetVersion` is the version of the asset, which holds name, summary, status and rulesets. */
-export const expectedAssetVersionDto = z.strictObject({
+const expectedAssetVersionDto = z.strictObject({
   expectedAssetVersion: z.coerce.number().int().positive(),
 });
 
@@ -46,7 +46,6 @@ export const UpdateItemSchema = ItemBaseSchema.omit({
 export const ItemLifecycleCommandSchema = expectedAssetVersionDto;
 
 export type UpdateItemDto = z.infer<typeof UpdateItemSchema>;
-export type ItemLifecycleCommandDto = z.infer<typeof ItemLifecycleCommandSchema>;
 
 // ---------------------------------------------------------------------------
 // Instances

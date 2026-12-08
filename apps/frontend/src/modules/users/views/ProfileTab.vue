@@ -2,42 +2,45 @@
 /**
  * Profile: display name, language, time zone and reduced motion can be changed here; user tag and
  * email are shown (the email changes under sign-in & security, with a confirmation from the new
- * address). The profile's language and reduced motion apply right after saving.
+ * address). Language, time zone and reduced motion save as soon as they are chosen and apply right
+ * away; the display name saves with the button, which also sends a choice that didn't go through.
  */
 import { SUPPORTED_LOCALES } from "@dnd/i18n";
-import { useQueryClient } from "@tanstack/vue-query";
-import { computed, reactive, ref, watch } from "vue";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
+import { computed, ref } from "vue";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import FormSkeleton from "@/components/page/FormSkeleton.vue";
 import Avatar from "@/components/base/Avatar.vue";
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
+import FieldSaveState from "@/components/base/FieldSaveState.vue";
 import FormField from "@/components/base/FormField.vue";
 import SelectInput from "@/components/base/SelectInput.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import type { Option } from "@/components/base/types";
+import UnsavedChangesDialog from "@/components/content/UnsavedChangesDialog.vue";
 import FormFooter from "@/components/page/FormFooter.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { isDisplayName } from "@/core/auth/accountRules";
 import { type Me, meQuery, useMe } from "@/core/auth/session";
 import { useAppI18n } from "@/core/i18n";
+import { useLeaveGuard } from "@/core/ui/leaveGuard";
+import { useVersionedForm } from "@/core/ui/versionedForm";
 import type { MessageKey } from "@/core/i18n/keys";
+import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 
 import { updateProfile, updateSettings } from "../api";
 
 const { t } = useAppI18n();
+const formEl = ref<HTMLFormElement>();
 const queryClient = useQueryClient();
 const me = useMe();
 
-const form = reactive({ displayName: "", locale: "", timezone: "", reducedMotion: false });
-const nameError = ref("");
-const saved = ref(false);
-const failure = ref("");
-const busy = ref(false);
-
-/** What the form was filled with; newer profile data only replaces untouched fields. */
-let base = { ...form };
+const profileMutation = useMutation({ mutationFn: (body: Parameters<typeof updateProfile>[0]) => updateProfile(body) });
+const settingsMutation = useMutation({ mutationFn: (changes: Parameters<typeof updateSettings>[0]) => updateSettings(changes) });
 
 function valuesOf(profile: Me) {
   return {
@@ -48,25 +51,28 @@ function valuesOf(profile: Me) {
   };
 }
 
-function reset(profile: Me | undefined): void {
-  if (!profile) return;
-  base = valuesOf(profile);
-  Object.assign(form, base);
+/** Newer profile data only replaces untouched fields; leaving with unsaved input asks first. */
+const editing = useVersionedForm({
+  stored: () => (me.data.value ? valuesOf(me.data.value) : null),
+  blank: () => ({ displayName: "", locale: "", timezone: "", reducedMotion: false }),
+  // The profile watcher applies language, time zone and reduced motion from the answer.
+  instant: {
+    keys: ["locale", "timezone", "reducedMotion"],
+    send: async (key, value) =>
+      queryClient.setQueryData(meQuery.queryKey, await settingsMutation.mutateAsync({ [key]: value })),
+    // The profile has no version; there is no 412 to reload after.
+    reload: async () => undefined,
+  },
+});
+const { form, saved, failure, busy } = editing;
+const nameError = ref("");
+// Another tab or page asks first while the input isn't saved.
+const leaveGuard = useLeaveGuard(() => editing.unsaved.value);
+
+function discard(): void {
+  editing.discard();
   nameError.value = "";
 }
-
-watch(
-  () => me.data.value,
-  (profile) => {
-    if (!profile) return;
-    const next = valuesOf(profile);
-    for (const key of Object.keys(next) as Array<keyof typeof next>) {
-      if (form[key] === base[key]) (form as Record<typeof key, unknown>)[key] = next[key];
-    }
-    base = next;
-  },
-  { immediate: true },
-);
 
 const initials = computed(() =>
   form.displayName
@@ -85,45 +91,56 @@ const timezones = computed<Option[]>(() => {
   const zones = Intl.supportedValuesOf("timeZone");
   // A stored zone the browser doesn't list stays selectable.
   const all = form.timezone && !zones.includes(form.timezone) ? [form.timezone, ...zones] : zones;
-  return all.map((zone) => ({ value: zone, label: zone.replaceAll("_", " ") }));
+  const label = (zone: string) => zone.replaceAll("_", " ");
+  // This device's zone first, so the usual choice needs no scrolling through ~400 zones.
+  const device = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (!device || !all.includes(device)) return all.map((zone) => ({ value: zone, label: label(zone) }));
+  return [
+    { value: device, label: t("users.profile.timezoneDevice", { zone: label(device) }) },
+    ...all.filter((zone) => zone !== device).map((zone) => ({ value: zone, label: label(zone) })),
+  ];
 });
 
 async function save(): Promise<void> {
-  const profile = me.data.value;
-  if (!profile) return;
+  if (!me.data.value) return;
   saved.value = false;
   failure.value = "";
   const displayName = form.displayName.trim();
   nameError.value = isDisplayName(displayName) ? "" : t("users.profile.displayNameRequired");
-  if (nameError.value) return;
-
-  busy.value = true;
-  try {
-    const settings = {
-      ...(form.locale !== profile.settings.locale ? { locale: form.locale } : {}),
-      ...(form.timezone !== profile.settings.timezone ? { timezone: form.timezone } : {}),
-      ...(form.reducedMotion !== profile.settings.reducedMotion ? { reducedMotion: form.reducedMotion } : {}),
-    };
-    // Each answer is kept at once, so a failing second request doesn't hide what the first saved.
-    // The profile watcher applies language, time zone and reduced motion from here.
-    if (displayName !== profile.displayName) {
-      queryClient.setQueryData(meQuery.queryKey, await updateProfile({ displayName }));
-    }
-    if (Object.keys(settings).length > 0) {
-      queryClient.setQueryData(meQuery.queryKey, await updateSettings(settings));
-    }
-    saved.value = true;
-  } catch (error) {
-    failure.value = t(errorMessageKey(error));
-  } finally {
-    busy.value = false;
+  if (nameError.value) {
+    void focusFirstInvalid(formEl.value);
+    return;
   }
+
+  await editing.submit(
+    async () => {
+      // Read after the choices still on their way are stored: only what is left goes out.
+      const profile = me.data.value;
+      if (!profile) return;
+      const settings = {
+        ...(form.locale !== profile.settings.locale ? { locale: form.locale } : {}),
+        ...(form.timezone !== profile.settings.timezone ? { timezone: form.timezone } : {}),
+        ...(form.reducedMotion !== profile.settings.reducedMotion ? { reducedMotion: form.reducedMotion } : {}),
+      };
+      // Each answer is kept at once, so a failing second request doesn't hide what the first saved.
+      // The profile watcher applies language, time zone and reduced motion from here.
+      if (displayName !== profile.displayName) {
+        queryClient.setQueryData(meQuery.queryKey, await profileMutation.mutateAsync({ displayName }));
+      }
+      if (Object.keys(settings).length > 0) {
+        queryClient.setQueryData(meQuery.queryKey, await settingsMutation.mutateAsync(settings));
+      }
+    },
+    // The profile has no version; there is no 412 to reload after.
+    { reload: async () => undefined },
+  );
 }
 </script>
 
 <template>
   <form
     v-if="me.data.value"
+    ref="formEl"
     novalidate
     @submit.prevent="save"
   >
@@ -175,6 +192,7 @@ async function save(): Promise<void> {
             maxlength="120"
             :invalid="field.invalid"
             :aria-describedby="field.describedby"
+            :aria-required="field.required || undefined"
           />
         </FormField>
         <FormField
@@ -188,6 +206,7 @@ async function save(): Promise<void> {
             icon="nav-benutzer"
             readonly
             :aria-describedby="field.describedby"
+            :aria-required="field.required || undefined"
           />
         </FormField>
         <FormField
@@ -205,6 +224,7 @@ async function save(): Promise<void> {
                 readonly
                 class="[&_input]:pr-36"
                 :aria-describedby="field.describedby"
+                :aria-required="field.required || undefined"
               />
               <Badge
                 :tone="me.data.value.emailVerificationRequiredCode ? 'warn' : 'ok'"
@@ -226,6 +246,7 @@ async function save(): Promise<void> {
           <FormField
             v-slot="field"
             :label="t('users.profile.language')"
+            name="locale"
           >
             <SelectInput
               :id="field.id"
@@ -236,6 +257,7 @@ async function save(): Promise<void> {
           <FormField
             v-slot="field"
             :label="t('users.profile.timezone')"
+            name="timezone"
             :hint="t('users.profile.timezoneHint')"
           >
             <SelectInput
@@ -243,15 +265,18 @@ async function save(): Promise<void> {
               v-model="form.timezone"
               :options="timezones"
               :aria-describedby="field.describedby"
+              :aria-required="field.required || undefined"
             />
           </FormField>
         </div>
-        <ToggleSwitch
-          v-model="form.reducedMotion"
-          :label="t('users.profile.reducedMotion')"
-          :description="t('users.profile.reducedMotionHint')"
-          class="border-t border-line pt-4"
-        />
+        <div class="flex flex-col gap-1 border-t border-line pt-4">
+          <ToggleSwitch
+            v-model="form.reducedMotion"
+            :label="t('users.profile.reducedMotion')"
+            :description="t('users.profile.reducedMotionHint')"
+          />
+          <FieldSaveState name="reducedMotion" />
+        </div>
       </div>
     </section>
 
@@ -274,20 +299,23 @@ async function save(): Promise<void> {
     <FormFooter
       :save-label="t('users.profile.save')"
       :busy="busy"
-      @save="save"
-      @discard="reset(me.data.value); saved = false; failure = ''"
+      :unchanged="!editing.dirty.value"
+      @discard="discard"
     />
   </form>
-  <p
+  <SkeletonSwitch
     v-else-if="me.isPending.value"
-    class="text-ink-2"
+    loading
   >
-    {{ t("common.states.loading") }}
-  </p>
+    <template #skeleton>
+      <FormSkeleton :fields="4" />
+    </template>
+  </SkeletonSwitch>
   <InfoNote
     v-else
     tone="danger"
   >
     {{ t(errorMessageKey(me.error.value)) }}
   </InfoNote>
+  <UnsavedChangesDialog :guard="leaveGuard" />
 </template>

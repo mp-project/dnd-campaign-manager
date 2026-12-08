@@ -2,7 +2,7 @@ import { createLogger } from "#core/log/logger";
 import { assertSafeTestRedisUrl, closeRedisClient, createRedisClient, type Redis } from "#core/redis/client";
 import { waitForRedis } from "#core/redis/connectionCheck";
 
-export const TEST_REDIS_URL = process.env.TEST_REDIS_URL ?? "redis://127.0.0.1:56379/1";
+export const TEST_REDIS_URL = process.env.TEST_REDIS_URL ?? "redis://127.0.0.1:5331/1";
 
 const silentLogger = createLogger({
   level: "silent",

@@ -22,13 +22,15 @@ const byteCountDto = z.number().int().nonnegative();
 
 /**
  * Comes with every response that lists files or changes the used space, so the frontend needs no
- * extra request. Null unless the viewer is an administrator or the campaign owner, and without S3.
+ * extra request. Null unless the viewer is an administrator or the campaign owner.
  */
-export const ResponseMediaStorageUsageSchema = z
+const ResponseMediaStorageUsageSchema = z
   .strictObject({
     /** This campaign, including running uploads. */
     usedBytes: byteCountDto,
     totalBytes: byteCountDto,
+    /** Every campaign of the owner, archived ones included. */
+    account: z.strictObject({ usedBytes: byteCountDto, totalBytes: byteCountDto }),
   })
   .nullable();
 
@@ -57,7 +59,7 @@ export const ResponseMediaFullSchema = baseEntityResponseDto
 
 export const ResponseCompleteMediaUploadSchema = ResponseMediaFullSchema.extend(storageUsageShape);
 
-export const ResponseMediaPlayerSchema = MediaFileBaseSchema.pick({
+const ResponseMediaPlayerSchema = MediaFileBaseSchema.pick({
   id: true,
   mimeType: true,
   width: true,
@@ -95,7 +97,7 @@ export const ResponseUpdateAssetMediaSchema = ResponseAssetMediaFullSchema.exten
 });
 
 /** Contains neither visibility nor audit data; a player only ever gets assignments for players. */
-export const ResponseAssetMediaPlayerSchema = AssetMediaBaseSchema.pick({
+const ResponseAssetMediaPlayerSchema = AssetMediaBaseSchema.pick({
   id: true,
   assetId: true,
   mediaId: true,
@@ -118,19 +120,19 @@ export const ResponseAssetMediaListSchema = z.strictObject({
   ),
 });
 
-export type ResponseMediaStorageUsageDto = z.infer<typeof ResponseMediaStorageUsageSchema>;
+type ResponseMediaStorageUsageDto = z.infer<typeof ResponseMediaStorageUsageSchema>;
 export type ResponseMediaUploadDto = z.infer<typeof ResponseMediaUploadSchema>;
 export type ResponseCreateMediaUploadDto = z.infer<typeof ResponseCreateMediaUploadSchema>;
 export type ResponseCompleteMediaUploadDto = z.infer<typeof ResponseCompleteMediaUploadSchema>;
 export type ResponseMediaRemovedDto = z.infer<typeof ResponseMediaRemovedSchema>;
 export type ResponseMediaUploadPartDto = z.infer<typeof ResponseMediaUploadPartSchema>;
-export type ResponseMediaFullDto = z.infer<typeof ResponseMediaFullSchema>;
-export type ResponseMediaPlayerDto = z.infer<typeof ResponseMediaPlayerSchema>;
+type ResponseMediaFullDto = z.infer<typeof ResponseMediaFullSchema>;
+type ResponseMediaPlayerDto = z.infer<typeof ResponseMediaPlayerSchema>;
 export type ResponseMediaDto = z.infer<typeof ResponseMediaSchema>;
 export type ResponseMediaListDto = z.infer<typeof ResponseMediaListSchema>;
 export type ResponseAssetMediaFullDto = z.infer<typeof ResponseAssetMediaFullSchema>;
 export type ResponseUpdateAssetMediaDto = z.infer<typeof ResponseUpdateAssetMediaSchema>;
-export type ResponseAssetMediaPlayerDto = z.infer<typeof ResponseAssetMediaPlayerSchema>;
+type ResponseAssetMediaPlayerDto = z.infer<typeof ResponseAssetMediaPlayerSchema>;
 export type ResponseAssetMediaListDto = z.infer<typeof ResponseAssetMediaListSchema>;
 
 /** The campaign is the one of the request, because global files are used from every campaign. */

@@ -1,0 +1,37 @@
+import type { CampaignAccessPort, CampaignRoleFacts } from "#core/campaign/campaignAccess";
+import type { AppDatabase } from "#core/db/pool";
+import type { CampaignsRepository } from "#src/modules/campaigns/domain/repository/CampaignsRepository";
+
+/** The campaigns module's answer to other modules' campaign lookups (`CampaignAccessPort`). */
+export class CampaignAccess implements CampaignAccessPort {
+  constructor(private readonly repository: CampaignsRepository) {}
+
+  async findCampaignRole(campaignId: string, actorId: string, db: AppDatabase): Promise<CampaignRoleFacts | null> {
+    const campaign = await this.repository.findMembershipCampaign(db, campaignId);
+
+    if (!campaign) {
+      return null;
+    }
+
+    if (campaign.ownerUserId === actorId) {
+      return { campaignId: campaign.id, rulesetId: campaign.rulesetId, role: "EDITOR", isOwner: true };
+    }
+
+    const membership = await this.repository.findMembership(db, campaignId, actorId);
+
+    return {
+      campaignId: campaign.id,
+      rulesetId: campaign.rulesetId,
+      role: membership?.role ?? null,
+      isOwner: false,
+    };
+  }
+
+  async findRulesetId(campaignId: string, db: AppDatabase): Promise<string | null> {
+    return (await this.repository.findMembershipCampaign(db, campaignId))?.rulesetId ?? null;
+  }
+
+  findRulesetIds(campaignIds: readonly string[], db: AppDatabase): Promise<Map<string, string>> {
+    return this.repository.listRulesetIds(db, campaignIds);
+  }
+}

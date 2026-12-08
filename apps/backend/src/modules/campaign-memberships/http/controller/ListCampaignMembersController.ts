@@ -12,6 +12,6 @@ export class ListCampaignMembersController extends AbstractController {
     this.execute(async () => {
       const params = CampaignMembershipParamsSchema.parse(request.params);
 
-      return this.listCampaignMembersUseCase.execute(request.requestContext, params.campaignId);
+      return this.ok(await this.listCampaignMembersUseCase.execute(request.requestContext, params.campaignId));
     });
 }

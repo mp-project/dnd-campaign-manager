@@ -12,6 +12,11 @@ const SEEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 const RECENT_LIMIT = 10_000;
 const recentByCache = new WeakMap<CacheStore, Set<string>>();
 
+/** Forgets the sessions noted for `cache` in this process (the cache keeps its own entries). */
+export function forgetNotedSignIns(cache: CacheStore): void {
+  recentByCache.delete(cache);
+}
+
 /** The session's id as a short hash: ties a session's lines together without naming it. */
 function sessionHash(sessionId: string): string {
   return createHash("sha256").update(sessionId).digest("hex").slice(0, 16);

@@ -20,11 +20,11 @@ export class ListCampaignCatalogController extends AbstractController {
       const params = RequestCampaignCatalogParamsSchema.parse(request.params);
       const query = RequestCampaignCatalogQuerySchema.parse(request.query);
 
-      return this.listCampaignCatalogUseCase.execute(
+      return this.ok(await this.listCampaignCatalogUseCase.execute(
         request.requestContext,
         params.campaignId,
         params.assetType,
         query,
-      );
+      ));
     });
 }

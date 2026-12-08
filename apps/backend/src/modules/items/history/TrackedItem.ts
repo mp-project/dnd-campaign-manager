@@ -28,8 +28,8 @@ import type {
 import { validateItemDefinition } from "#src/modules/items/domain/ItemDefinition";
 
 export const ITEM_ENTITY_TYPE = "item";
-export const ITEM_INSTANCE_ENTITY_TYPE = "itemInstance";
-export const ITEM_KNOWLEDGE_ENTITY_TYPE = "itemInstanceKnowledge";
+const ITEM_INSTANCE_ENTITY_TYPE = "itemInstance";
+const ITEM_KNOWLEDGE_ENTITY_TYPE = "itemInstanceKnowledge";
 
 export const ITEM_ACTIONS = actionNames(ACTION_EVENTS.item);
 

@@ -4,7 +4,7 @@ import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ID = {
   ruleset: "10000000-0000-4000-8000-000000006001",
@@ -19,6 +19,8 @@ const ID = {
   percent: "d0000000-0000-4000-8000-000000006004",
   fireball: "d0000000-0000-4000-8000-000000006005",
   firewall: "d0000000-0000-4000-8000-000000006006",
+  unreleased: "d0000000-0000-4000-8000-000000006007",
+  oldRule: "d0000000-0000-4000-8000-000000006008",
   tag: "f0000000-0000-4000-8000-000000006001",
   unknown: "d0000000-0000-4000-8000-000000006099",
 } as const;
@@ -110,6 +112,8 @@ describe("search over HTTP", () => {
       own(ID.percent, "100% Erfolg", "ACTIVE"),
       global(ID.fireball, "Feuerball", "NEUTRAL"),
       global(ID.firewall, "Feuerwand", "RESTRICTED"),
+      { ...own(ID.unreleased, "Klinge der Wacht", "ACTIVE"), assetType: "ITEM" as const },
+      { ...global(ID.oldRule, "Alter Bannspruch", "NEUTRAL"), status: "ARCHIVED" as const },
     ]);
     await db.insert(assetRulesets).values({ assetId: ID.firewall, rulesetId: ID.otherRuleset });
     await db.insert(tags).values({ id: ID.tag, campaignId: ID.campaign, name: "Hafenviertel", normalizedName: "hafenviertel", createdBy: ID.gm });
@@ -231,18 +235,36 @@ describe("search over HTTP", () => {
     expect(list).toEqual([]);
   });
 
-  it("looks up names of readable content only, for mentions", async () => {
+  it("looks up names of readable content, the rest with the reason the viewer may know", async () => {
     const lookup = (actor: TestActor, ids: string[]) =>
       injectAs(actor, { method: "POST", url: `/api/v1/campaigns/${ID.campaign}/assets/lookup`, payload: { ids } });
-    const ids = [ID.merchant, ID.secret, ID.archived, ID.fireball, ID.firewall, ID.unknown];
+    const ids = [ID.merchant, ID.secret, ID.archived, ID.fireball, ID.firewall, ID.unknown, ID.unreleased, ID.oldRule];
+    const reasons = (body: { unavailable: { id: string; reason: string }[] }) =>
+      Object.fromEntries(body.unavailable.map((entry) => [entry.id, entry.reason]));
 
-    const forGm = (await lookup(GM, ids)).json().items.map((item: { id: string }) => item.id).sort();
-    expect(forGm).toEqual([ID.merchant, ID.secret, ID.archived, ID.fireball].sort());
+    const forGm = (await lookup(GM, ids)).json();
+    expect(forGm.items.map((item: { id: string }) => item.id).sort()).toEqual(
+      [ID.merchant, ID.secret, ID.archived, ID.fireball, ID.unreleased, ID.oldRule].sort(),
+    );
+    // The full view reads archived content; it comes with its status.
+    expect(forGm.items.find((item: { id: string }) => item.id === ID.oldRule).status).toBe("ARCHIVED");
+    expect(reasons(forGm)).toEqual({ [ID.firewall]: "UNAVAILABLE", [ID.unknown]: "UNAVAILABLE" });
+    expect(forGm.unavailable[0]).toEqual({ id: expect.any(String), available: false, reason: expect.any(String) });
 
-    const forPlayer = (await lookup(PLAYER, ids)).json().items;
-    expect(forPlayer).toEqual([
+    const forPlayer = (await lookup(PLAYER, ids)).json();
+    expect(forPlayer.items).toEqual([
       { id: ID.fireball, assetType: "SPELL", name: "Feuerball", summary: null, status: "ACTIVE", facet: null },
     ]);
+    // Notes nobody shared and the archived one were never theirs to know: as unknown as a gone id.
+    expect(reasons(forPlayer)).toEqual({
+      [ID.merchant]: "UNAVAILABLE",
+      [ID.secret]: "UNAVAILABLE",
+      [ID.archived]: "UNAVAILABLE",
+      [ID.firewall]: "UNAVAILABLE",
+      [ID.unknown]: "UNAVAILABLE",
+      [ID.unreleased]: "NOT_RELEASED",
+      [ID.oldRule]: "ARCHIVED",
+    });
     expect((await lookup(OUTSIDER, ids)).statusCode).toBe(404);
   });
 });

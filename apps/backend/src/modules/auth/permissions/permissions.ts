@@ -14,6 +14,7 @@ import {
   CAMPAIGN_INVITATION_PERMISSION_KEYS,
 } from "#src/modules/campaign-invitations/permissions/CampaignInvitationsPermissions";
 import { NOTIFICATIONS_PERMISSION_KEYS } from "#src/modules/notifications/permissions/NotificationsPermissions";
+import { SUBSCRIPTIONS_PERMISSION_KEYS } from "#src/modules/subscriptions/permissions/SubscriptionsPermissions";
 import { CAMPAIGN_SETTINGS_PERMISSION_KEYS } from "#src/modules/campaign-settings/permissions/CampaignSettingsPermissions";
 import {
   ASSETS_PERMISSION_KEYS,
@@ -39,6 +40,8 @@ import {
   NOTES_PERMISSION_KEYS,
   NOTES_USER_PERMISSION_KEYS,
 } from "#src/modules/notes/permissions/NotesPermissions";
+import { LOCATIONS_PERMISSION_KEYS } from "#src/modules/locations/permissions/LocationsPermissions";
+import { NPCS_PERMISSION_KEYS } from "#src/modules/npcs/permissions/NpcsPermissions";
 import {
   FEATURES_PERMISSION_KEYS,
   FEATURES_USER_PERMISSION_KEYS,
@@ -89,6 +92,7 @@ export const APPLICATION_USER_PERMISSIONS: readonly Permission[] = [
   ...CAMPAIGN_MEMBERSHIP_USER_PERMISSION_KEYS,
   ...CAMPAIGN_INVITATION_PERMISSION_KEYS,
   ...NOTIFICATIONS_PERMISSION_KEYS,
+  ...SUBSCRIPTIONS_PERMISSION_KEYS,
   ...CAMPAIGN_SETTINGS_PERMISSION_KEYS,
   ...ASSETS_USER_PERMISSION_KEYS,
   ...ASSET_LINKS_USER_PERMISSION_KEYS,
@@ -96,6 +100,9 @@ export const APPLICATION_USER_PERMISSIONS: readonly Permission[] = [
   ...MEDIA_USER_PERMISSION_KEYS,
   ...CONTENT_SHARES_USER_PERMISSION_KEYS,
   ...NOTES_USER_PERMISSION_KEYS,
+  // Campaign roles decide (game master and editors write); every account may hold them.
+  ...LOCATIONS_PERMISSION_KEYS,
+  ...NPCS_PERMISSION_KEYS,
   ...FEATURES_USER_PERMISSION_KEYS,
   ...CLASSES_USER_PERMISSION_KEYS,
   ...SUBCLASSES_USER_PERMISSION_KEYS,
@@ -112,6 +119,7 @@ export const ALL_PERMISSIONS = [
   ...CAMPAIGN_MEMBERSHIP_PERMISSION_KEYS,
   ...CAMPAIGN_INVITATION_PERMISSION_KEYS,
   ...NOTIFICATIONS_PERMISSION_KEYS,
+  ...SUBSCRIPTIONS_PERMISSION_KEYS,
   ...CAMPAIGN_SETTINGS_PERMISSION_KEYS,
   ...USERS_PERMISSION_KEYS,
   ...RULESET_PERMISSION_KEYS,
@@ -121,6 +129,8 @@ export const ALL_PERMISSIONS = [
   ...MEDIA_PERMISSION_KEYS,
   ...CONTENT_SHARES_PERMISSION_KEYS,
   ...NOTES_PERMISSION_KEYS,
+  ...LOCATIONS_PERMISSION_KEYS,
+  ...NPCS_PERMISSION_KEYS,
   ...FEATURES_PERMISSION_KEYS,
   ...CLASSES_PERMISSION_KEYS,
   ...SUBCLASSES_PERMISSION_KEYS,

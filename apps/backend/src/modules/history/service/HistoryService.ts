@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { assertCampaignWritable, type CampaignWritesPort } from "#core/campaign/campaignWrites";
 import type { FastifyBaseLogger } from "fastify";
 
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
@@ -51,6 +52,9 @@ import { sameValue, toStoredValue } from "#src/modules/history/service/HistoryMe
 
 const NOT_FOUND_MESSAGE = "Resource not found";
 
+/** A check asked before the transaction that must hold again inside it, under its locks. */
+type InTransactionCheck = (tx: AppDatabase) => Promise<void>;
+
 export class HistoryService implements HistoryPort {
   private readonly entities = new Map<string, TrackedEntity>();
   private readonly verifiers: ActionVerifier[] = [];
@@ -61,6 +65,8 @@ export class HistoryService implements HistoryPort {
     public readonly repository: HistoryRepository,
     private readonly logger: FastifyBaseLogger,
     private readonly eventBus: EventBus,
+    /** Read-only campaigns (archived, over the owner's plan); set later by the campaigns module. */
+    private readonly campaignWrites: () => CampaignWritesPort | undefined = () => undefined,
   ) {}
 
   register<T extends TrackedTable>(entity: TrackedEntity<T>): void {
@@ -173,7 +179,7 @@ export class HistoryService implements HistoryPort {
     // Once, after every write of the action and before the commit; see `ActionVerifier`.
     if (scope.touched.length > 0) {
       for (const verifier of this.verifiers) {
-        await verifier.verify(scope.touched, tx);
+        await verifier.verify(scope.touched, tx, meta.context);
       }
     }
 
@@ -232,6 +238,57 @@ export class HistoryService implements HistoryPort {
     return { entity, row };
   }
 
+  /**
+   * Undo and restore change content like any write, so a read-only campaign refuses them (409);
+   * asked before the transaction, because the owner's plan comes from another connection. Rows
+   * the user can't read are a 404 first, so the answer tells strangers nothing. Returns the checks
+   * to repeat inside the transaction (`InTransactionCheck`).
+   */
+  private async assertCampaignsWritable(
+    context: RequestContext,
+    events: ReadonlyArray<Pick<ChangeEventRow, "entityType" | "entityId">>,
+  ): Promise<InTransactionCheck[]> {
+    if (!this.campaignWrites()) {
+      return [];
+    }
+
+    const rows = [];
+
+    for (const event of events) {
+      rows.push(await this.loadReadable(context, event.entityType, event.entityId));
+    }
+
+    return this.assertWritableRows(rows);
+  }
+
+  private async assertWritableRows(rows: ReadonlyArray<{ entity: TrackedEntity; row: TrackedRow }>): Promise<InTransactionCheck[]> {
+    const port = this.campaignWrites();
+    const checks: InTransactionCheck[] = [];
+
+    if (!port) {
+      return checks;
+    }
+
+    for (const { entity, row } of rows) {
+      const campaignId = entity.campaignId?.(row) ?? null;
+
+      if (!campaignId) {
+        continue;
+      }
+
+      // The campaign row itself of an archived campaign: undoing its archiving brings it back,
+      // which needs a place in the owner's plan (its own rules refuse every other change).
+      if (row.id === campaignId && (await port.readOnlyOf(campaignId)) === "ARCHIVED") {
+        const check = await port.placeToRestore(campaignId);
+        if (check) checks.push(check);
+      } else {
+        await assertCampaignWritable(port, campaignId);
+      }
+    }
+
+    return checks;
+  }
+
   private async canRead(
     context: RequestContext,
     entity: TrackedEntity,
@@ -286,6 +343,7 @@ export class HistoryService implements HistoryPort {
       ...(params.includeChildren ? { includeChildren: true } : {}),
     });
     const page = rows.slice(0, params.limit);
+    const revertible = await this.revertibleActions(page.map(({ event }) => event.actionId));
     const data: FieldChangeItem[] = [];
     const visibleRows = new Map<string, { entity: TrackedEntity; row: TrackedRow } | null>();
 
@@ -302,7 +360,7 @@ export class HistoryService implements HistoryPort {
         owner &&
         (await this.canReadField(context, owner.entity, owner.row, change.field))
       ) {
-        data.push(toFieldChangeItem(event, change));
+        data.push(toFieldChangeItem(event, change, revertible.has(event.actionId)));
       }
     }
 
@@ -311,6 +369,31 @@ export class HistoryService implements HistoryPort {
       nextBefore:
         rows.length > params.limit ? (page[page.length - 1]?.event.seq ?? null) : null,
     };
+  }
+
+  /**
+   * The actions among these that `revertAction` would undo as far as their changes go: the same
+   * technical rules as `assertRevertAllowed` over every row of the action (rights are the caller's).
+   */
+  private async revertibleActions(actionIds: readonly string[]): Promise<Set<string>> {
+    const ids = [...new Set(actionIds)];
+    const blocked = new Set<string>();
+
+    for (const item of await this.repository.listFieldsOfActions(this.db, ids)) {
+      const entity = this.entities.get(item.entityType);
+
+      if (
+        !item.revertible ||
+        item.action === "history.revert" ||
+        item.isBaseline ||
+        !entity ||
+        !isRevertibleField(entity, item.field)
+      ) {
+        blocked.add(item.actionId);
+      }
+    }
+
+    return new Set(ids.filter((id) => !blocked.has(id)));
   }
 
   /** Rights are checked per entity, also for children in a combined view. */
@@ -341,22 +424,25 @@ export class HistoryService implements HistoryPort {
 
     const values: Record<string, unknown> = {};
     const incomplete: string[] = [];
+    const readable: string[] = [];
 
     for (const [field, rule] of allFieldRules(entity)) {
       if (
-        !VALUE_KINDS.includes(rule.kind) ||
-        !(await this.canReadField(context, entity, row, field))
+        VALUE_KINDS.includes(rule.kind) &&
+        (await this.canReadField(context, entity, row, field))
       ) {
-        continue;
+        readable.push(field);
       }
+    }
 
-      const state = await this.repository.findValueAt(
-        this.db,
-        { entityType: params.entityType, entityId: params.entityId },
-        field,
-        params.version,
-      );
+    const states = await this.repository.findValuesAt(
+      this.db,
+      { entityType: params.entityType, entityId: params.entityId },
+      readable,
+      params.version,
+    );
 
+    for (const [field, state] of states) {
       if (state.known) {
         values[field] = state.value;
       } else {
@@ -389,7 +475,9 @@ export class HistoryService implements HistoryPort {
       throw new NotFoundError(NOT_FOUND_MESSAGE);
     }
 
-    return this.runRevert(context, options.reason ?? null, async (scope) => {
+    const checks = await this.assertCampaignsWritable(context, [event]);
+
+    return this.runRevert(context, options.reason ?? null, checks, async (scope) => {
       await this.revertOneEvent(context, scope, entity, event, options.fields);
     });
   }
@@ -406,7 +494,9 @@ export class HistoryService implements HistoryPort {
       throw new NotFoundError(NOT_FOUND_MESSAGE);
     }
 
-    return this.runRevert(context, options.reason ?? null, async (scope) => {
+    const checks = await this.assertCampaignsWritable(context, events);
+
+    return this.runRevert(context, options.reason ?? null, checks, async (scope) => {
       // Sorted by the query, so parallel actions lock rows in the same order.
       for (const event of events) {
         const entity = this.entities.get(event.entityType);
@@ -423,6 +513,7 @@ export class HistoryService implements HistoryPort {
   private async runRevert(
     context: RequestContext,
     reason: string | null,
+    checks: readonly InTransactionCheck[],
     work: (scope: HistoryActionScope) => Promise<void>,
   ): Promise<{ actionId: string }> {
     const { result, ...outcome } = await withOldValueConflicts(() =>
@@ -431,6 +522,7 @@ export class HistoryService implements HistoryPort {
           tx,
           { action: "history.revert", context, reason, authorize: checkedPerRow },
           async (scope) => {
+            for (const check of checks) await check(tx);
             await work(scope);
 
             return { actionId: scope.actionId };
@@ -482,6 +574,12 @@ export class HistoryService implements HistoryPort {
     fields: readonly ChangeFieldRow[],
     tx: AppDatabase,
   ): Promise<void> {
+    // An undo is final: what it undid is changed again directly, not by undoing the undo. Checked
+    // before the rights: whoever gets here reads the history, and the answer is the same for all.
+    if (!event.revertible || event.action === "history.revert") {
+      throw new ConflictError("This action cannot be undone");
+    }
+
     const names = fields.map((item) => item.field);
     const allowed =
       (await this.passesAsAdmin(context, entity, row, tx)) ||
@@ -495,10 +593,6 @@ export class HistoryService implements HistoryPort {
 
     if (!allowed) {
       throw new ForbiddenError("Insufficient permissions");
-    }
-
-    if (!event.revertible) {
-      throw new ConflictError("This action cannot be undone");
     }
 
     const blocked = fields
@@ -527,6 +621,7 @@ export class HistoryService implements HistoryPort {
     const set: Record<string, unknown> = {};
     const inc: Record<string, number> = {};
     const ref = { entityType: event.entityType, entityId: event.entityId };
+    const restored: string[] = [];
 
     for (const item of fields) {
       if (item.kind === "counter" && item.delta !== null) {
@@ -541,20 +636,21 @@ export class HistoryService implements HistoryPort {
         });
       }
 
-      const previous = await this.repository.findValueAt(
-        tx,
-        ref,
-        item.field,
-        item.entityVersion - 1,
-      );
+      restored.push(item.field);
+    }
 
-      if (!previous.known) {
-        throw new ConflictError("The previous value is no longer available", {
-          fields: [item.field],
-        });
+    // Every field of an event carries the event's version.
+    const previous = await this.repository.findValuesAt(tx, ref, restored, event.entityVersion - 1);
+    const gone = [...previous].filter(([, state]) => !state.known).map(([field]) => field);
+
+    if (gone.length > 0) {
+      throw new ConflictError("The previous value is no longer available", { fields: gone });
+    }
+
+    for (const [field, state] of previous) {
+      if (state.known) {
+        set[field] = fromStoredValue(entity, field, state.value);
       }
-
-      set[item.field] = fromStoredValue(entity, item.field, previous.value);
     }
 
     assertBaseSchema(entity, set);
@@ -567,7 +663,9 @@ export class HistoryService implements HistoryPort {
     context: RequestContext,
     params: GetEntityVersionParams & { reason?: string | null },
   ): Promise<{ actionId: string }> {
-    const { entity } = await this.loadReadable(context, params.entityType, params.entityId);
+    const { entity, row } = await this.loadReadable(context, params.entityType, params.entityId);
+
+    const checks = await this.assertWritableRows([{ entity, row }]);
 
     const { result, ...outcome } = await withOldValueConflicts(() =>
       this.transactionManager.inTransaction((tx) =>
@@ -580,6 +678,7 @@ export class HistoryService implements HistoryPort {
             authorize: checkedPerRow,
           },
           async (scope) => {
+            for (const check of checks) await check(tx);
             await scope.changeInternal(
               entity,
               params.entityId,
@@ -625,18 +724,16 @@ export class HistoryService implements HistoryPort {
     const set: Record<string, unknown> = {};
     const incomplete: string[] = [];
 
-    for (const [field] of allFieldRules(entity)) {
-      if (!isRevertibleField(entity, field)) {
-        continue;
-      }
+    const states = await this.repository.findValuesAt(
+      tx,
+      { entityType: params.entityType, entityId: params.entityId },
+      allFieldRules(entity)
+        .map(([field]) => field)
+        .filter((field) => isRevertibleField(entity, field)),
+      params.version,
+    );
 
-      const state = await this.repository.findValueAt(
-        tx,
-        { entityType: params.entityType, entityId: params.entityId },
-        field,
-        params.version,
-      );
-
+    for (const [field, state] of states) {
       if (state.known) {
         set[field] = fromStoredValue(entity, field, state.value);
       } else {
@@ -738,7 +835,7 @@ function assertBaseSchema(entity: TrackedEntity, values: Record<string, unknown>
   }
 }
 
-function toFieldChangeItem(event: ChangeEventRow, change: ChangeFieldRow): FieldChangeItem {
+function toFieldChangeItem(event: ChangeEventRow, change: ChangeFieldRow, actionRevertible: boolean): FieldChangeItem {
   return {
     seq: event.seq,
     eventId: event.id,
@@ -753,6 +850,7 @@ function toFieldChangeItem(event: ChangeEventRow, change: ChangeFieldRow): Field
     delta: change.delta,
     redacted: change.kind === "account" || change.kind === "secret",
     isBaseline: change.isBaseline,
+    actionRevertible,
     actorId: event.actorId,
     reason: event.reason,
     revertsEventId: event.revertsEventId,

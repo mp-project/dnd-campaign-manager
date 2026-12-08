@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
 import type { AssetsService } from "#src/modules/assets/index";
 import {
@@ -10,7 +11,7 @@ import { MediaService } from "#src/modules/media/service/MediaService";
 export class GetMediaUseCase {
   constructor(
     private readonly mediaService: MediaService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {}
 
   async execute(
@@ -26,7 +27,7 @@ export class GetMediaUseCase {
     }
 
     const { db, repository } = this.mediaService;
-    const usage = await repository.countAssignments(db, [file.id]);
+    const usage = await repository.countAssignments(db, [file.id], [...access.hiddenAssetIds]);
 
     return toMediaFullResponse(file, viewer.campaignId, usage.get(file.id) ?? 0);
   }

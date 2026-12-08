@@ -27,7 +27,7 @@ export const ResponseUpdateTagSchema = ResponseTagFullSchema.extend({
 });
 
 /** Reduced view for players; contains no description, audit data or usage. */
-export const ResponseTagPlayerSchema = TagBaseSchema.pick({
+const ResponseTagPlayerSchema = TagBaseSchema.pick({
   id: true,
   name: true,
   color: true,
@@ -38,7 +38,7 @@ export const ResponseTagListSchema = standardListResponseDto(
 );
 
 /** `assetVersion` is what a replacement sends as `expectedVersion`. */
-export const ResponseAssetTagsFullSchema = z.strictObject({
+const ResponseAssetTagsFullSchema = z.strictObject({
   view: z.literal("FULL"),
   assetId: uuidDto,
   assetVersion: z.number().int().positive(),
@@ -49,7 +49,7 @@ export const ResponseReplaceAssetTagsSchema = ResponseAssetTagsFullSchema.extend
   merged: z.array(z.string()),
 });
 
-export const ResponseAssetTagsPlayerSchema = z.strictObject({
+const ResponseAssetTagsPlayerSchema = z.strictObject({
   view: z.literal("PLAYER"),
   assetId: uuidDto,
   tags: z.array(ResponseTagPlayerSchema),
@@ -62,9 +62,8 @@ export const ResponseAssetTagsSchema = z.discriminatedUnion("view", [
 
 export type ResponseTagFullDto = z.infer<typeof ResponseTagFullSchema>;
 export type ResponseUpdateTagDto = z.infer<typeof ResponseUpdateTagSchema>;
-export type ResponseTagPlayerDto = z.infer<typeof ResponseTagPlayerSchema>;
+type ResponseTagPlayerDto = z.infer<typeof ResponseTagPlayerSchema>;
 export type ResponseTagListDto = z.infer<typeof ResponseTagListSchema>;
-export type ResponseAssetTagsFullDto = z.infer<typeof ResponseAssetTagsFullSchema>;
 export type ResponseReplaceAssetTagsDto = z.infer<typeof ResponseReplaceAssetTagsSchema>;
 export type ResponseAssetTagsDto = z.infer<typeof ResponseAssetTagsSchema>;
 

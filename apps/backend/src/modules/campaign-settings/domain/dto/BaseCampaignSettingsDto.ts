@@ -3,6 +3,7 @@ import { z } from "zod";
 import { uuidDto } from "#core/http/dto";
 import { PlayerRightsSchema } from "#src/modules/campaign-settings/domain/PlayerRights";
 import { TableRulesSchema } from "#src/modules/campaign-settings/domain/TableRules";
+import { UnitsSchema } from "#src/modules/campaign-settings/domain/Units";
 
 /**
  * All campaign settings with their rules. `version` is 0 while nothing was stored (every section
@@ -13,6 +14,5 @@ export const CampaignSettingsBaseSchema = z.strictObject({
   version: z.number().int().nonnegative(),
   tableRules: TableRulesSchema,
   playerRights: PlayerRightsSchema,
+  units: UnitsSchema,
 });
-
-export type CampaignSettingsBaseDto = z.infer<typeof CampaignSettingsBaseSchema>;

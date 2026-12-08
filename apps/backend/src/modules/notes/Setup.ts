@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
@@ -48,45 +49,21 @@ export const NOTES_MODULE_DEPENDENCIES = "notes.module.dependencies";
 
 /** Public port of the notes module; other modules read notes through `service`. */
 export type NotesModuleDependencies = {
-  service: NotesService;
+  service: PublicService<NotesService>;
 };
 
 async function registerNotesModule(app: FastifyInstance, container: AppContainer): Promise<void> {
-  container.ports.permissionService?.registerDefinitions("notes", notesPermissionDefinitions);
+  container.ports.permissionService.registerDefinitions("notes", notesPermissionDefinitions);
 
-  const assets = container.dependencies.get<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
+  const assets = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
 
-  if (!assets) {
-    throw new Error("Assets module dependencies are missing");
-  }
+  const campaigns = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
 
-  const campaigns = container.dependencies.get<CampaignsModuleDependencies>(
-    CAMPAIGNS_MODULE_DEPENDENCIES,
-  );
+  const tags = container.dependencies.require<TagsModuleDependencies>(TAGS_MODULE_DEPENDENCIES);
 
-  if (!campaigns) {
-    throw new Error("Campaigns module dependencies are missing");
-  }
+  const assetLinks = container.dependencies.require<AssetLinksModuleDependencies>(ASSET_LINKS_MODULE_DEPENDENCIES);
 
-  const tags = container.dependencies.get<TagsModuleDependencies>(TAGS_MODULE_DEPENDENCIES);
-
-  if (!tags) {
-    throw new Error("Tags module dependencies are missing");
-  }
-
-  const assetLinks = container.dependencies.get<AssetLinksModuleDependencies>(
-    ASSET_LINKS_MODULE_DEPENDENCIES,
-  );
-
-  if (!assetLinks) {
-    throw new Error("Asset links module dependencies are missing");
-  }
-
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const history = container.requirePort("history");
 
   const settings = container.dependencies.require<CampaignSettingsModuleDependencies>(
     CAMPAIGN_SETTINGS_MODULE_DEPENDENCIES,
@@ -99,10 +76,7 @@ async function registerNotesModule(app: FastifyInstance, container: AppContainer
     assetsService,
     tags.service,
     assetLinks.service,
-    {
-      findCampaignRole: (campaignId, actorId, db) =>
-        campaigns.service.findCampaignRole(campaignId, actorId, db),
-    },
+    campaigns.access,
     {
       playerRights: (campaignId, db) => settings.service.playerRights(campaignId, db),
     },
@@ -124,8 +98,8 @@ async function registerNotesModule(app: FastifyInstance, container: AppContainer
           : sql`false`,
     },
     privacy: {
-      readableBy: (input, db) => service.listReadableAssetIds(input, db),
-      hiddenFrom: (input, db) => service.listHiddenAssetIds(input, db),
+      readableBy: (input) => service.readableAssetIds(input),
+      hiddenFrom: (input) => service.hiddenAssetIds(input),
       privateOwner: (asset, db) => service.privateOwnerOf(asset, db),
       historyOwner: (asset, db) => service.historyOwnerOfAsset(asset, db),
     },

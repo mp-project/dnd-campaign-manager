@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
@@ -22,9 +23,11 @@ import {
   SpellListsRepository,
   SpellsRepository,
 } from "#src/modules/spells/domain/repository/SpellsRepository";
+import { PublishSpellChangesHandler } from "#src/modules/spells/events/PublishSpellChangesHandler";
 import { SPELL_ASSET_ACTIONS } from "#src/modules/spells/history/TrackedSpell";
 import { CreateSpellController } from "#src/modules/spells/http/controller/CreateSpellController";
 import { CreateSpellListController } from "#src/modules/spells/http/controller/CreateSpellListController";
+import { ForkSpellController } from "#src/modules/spells/http/controller/ForkSpellController";
 import { DeleteSpellController } from "#src/modules/spells/http/controller/DeleteSpellController";
 import { DeleteSpellListController } from "#src/modules/spells/http/controller/DeleteSpellListController";
 import { GetSpellController } from "#src/modules/spells/http/controller/GetSpellController";
@@ -57,6 +60,7 @@ import { CreateSpellListUseCase } from "#src/modules/spells/useCase/CreateSpellL
 import { CreateSpellUseCase } from "#src/modules/spells/useCase/CreateSpellUseCase";
 import { DeleteSpellListUseCase } from "#src/modules/spells/useCase/DeleteSpellListUseCase";
 import { DeleteSpellUseCase } from "#src/modules/spells/useCase/DeleteSpellUseCase";
+import { ForkSpellUseCase } from "#src/modules/spells/useCase/ForkSpellUseCase";
 import { GetSpellEffectsUseCase } from "#src/modules/spells/useCase/GetSpellEffectsUseCase";
 import { GetSpellListUsagesUseCase } from "#src/modules/spells/useCase/GetSpellListUsagesUseCase";
 import { GetSpellListUseCase } from "#src/modules/spells/useCase/GetSpellListUseCase";
@@ -81,6 +85,8 @@ import { ValidateSpellListUseCase } from "#src/modules/spells/useCase/ValidateSp
 import { ValidateSpellUseCase } from "#src/modules/spells/useCase/ValidateSpellUseCase";
 import { purgeCampaignSpells } from "#src/modules/spells/purge/purgeCampaignSpells";
 
+import { MEDIA_MODULE_DEPENDENCIES, type MediaModuleDependencies } from "#src/modules/media/index";
+
 export const SPELLS_MODULE_DEPENDENCIES = "spells.module.dependencies";
 
 /**
@@ -91,21 +97,18 @@ export const SPELLS_MODULE_DEPENDENCIES = "spells.module.dependencies";
  * slots and concentration themselves, in their own transaction, and pass its handle as `db`.
  */
 export type SpellsModuleDependencies = {
-  service: SpellsService;
+  service: PublicService<SpellsService>;
 };
 
 async function registerSpellsModule(app: FastifyInstance, container: AppContainer): Promise<void> {
-  container.ports.permissionService?.registerDefinitions("spells", spellsPermissionDefinitions);
+  container.ports.permissionService.registerDefinitions("spells", spellsPermissionDefinitions);
 
   const assets = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
   const campaigns = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
   const assetLinks = container.dependencies.require<AssetLinksModuleDependencies>(ASSET_LINKS_MODULE_DEPENDENCIES);
   const classes = container.dependencies.require<ClassesModuleDependencies>(CLASSES_MODULE_DEPENDENCIES);
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const media = container.dependencies.require<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES);
+  const history = container.requirePort("history");
 
   const assetsService = assets.service;
   const service = new SpellsService(
@@ -115,20 +118,16 @@ async function registerSpellsModule(app: FastifyInstance, container: AppContaine
     new SpellListsRepository(),
     assetsService,
     assetLinks.service,
-    {
-      findCampaignRole: (campaignId, actorId, db) =>
-        campaigns.service.findCampaignRole(campaignId, actorId, db),
-      findRulesetId: async (campaignId, db) =>
-        (await campaigns.repository.findMembershipCampaign(db, campaignId))?.rulesetId ?? null,
-    },
+    campaigns.access,
   );
 
   history.register(service.trackedSpell);
   history.register(service.trackedSpellList);
+  container.ports.eventBus.register(new PublishSpellChangesHandler(container.ports.realtime));
   // Custom spells of a released list become visible with it.
   assetsService.registerVisibilityProvider({
     name: "spell-list-entries",
-    listVisibleAssetIds: (input, db) => service.listReleasedEntryIds(input, db),
+    visibleIds: (input) => service.releasedEntryIds(input),
   });
   // Custom spells and lists reach players through a release, not through content shares.
   assetsService.registerContentType({
@@ -172,6 +171,7 @@ async function registerSpellsModule(app: FastifyInstance, container: AppContaine
     getCatalogSpellLists: new GetSpellListsOfSpellController(new GetSpellListsOfSpellUseCase(reader, service)),
     getCatalogSpellUsages: new GetSpellUsagesController(new GetSpellUsagesUseCase(reader, service, false)),
     resolveSpell: new ResolveSpellController(new ResolveSpellUseCase(reader)),
+    forkSpell: new ForkSpellController(new ForkSpellUseCase(history, service.writer, service, assetsService, media.service)),
     listSystemSpells: new ListSystemSpellsController(new ListSystemSpellsUseCase(listing)),
     createSystemSpell: new CreateSpellController(new CreateSpellUseCase(history, service.writer)),
     getSystemSpell: new GetSpellController(new GetSpellUseCase(service, reader, "system")),
@@ -214,6 +214,6 @@ async function registerSpellsModule(app: FastifyInstance, container: AppContaine
 
 export const spellsModule: AppModule = {
   name: "spells",
-  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links", "classes"],
+  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links", "classes", "media"],
   register: registerSpellsModule,
 };

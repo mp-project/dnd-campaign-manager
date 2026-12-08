@@ -12,7 +12,7 @@ import type { UpdateCampaignMembershipRoleDto } from "#src/modules/campaign-memb
 import { CampaignMembershipsService } from "#src/modules/campaign-memberships/service/CampaignMembershipsService";
 import { CAMPAIGN_MEMBERSHIP_ACTIONS } from "#src/modules/campaigns/history/TrackedCampaignMembership";
 
-export type UpdateCampaignMemberInput = {
+type UpdateCampaignMemberInput = {
   campaignId: string;
   memberId: string;
   command: UpdateCampaignMembershipRoleDto;

@@ -1,12 +1,21 @@
 import { NotFoundError } from "#core/error/http/index";
 import type { HistoryPort } from "#core/history/types";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
+import { CampaignAccess } from "#src/modules/campaigns/service/CampaignAccess";
 import { CampaignsService } from "#src/modules/campaigns/service/CampaignsService";
 import type { CampaignsRepository } from "#src/modules/campaigns/domain/repository/CampaignsRepository";
 import { CreateCampaignUseCase } from "#src/modules/campaigns/useCase/CreateCampaignUseCase";
 import type { RulesetModuleDependencies } from "#src/modules/ruleset/index";
 import type { UsersModuleDependencies } from "#src/modules/users/index";
 import { GetCampaignByIdUseCase } from "#src/modules/campaigns/useCase/GetCampaignByIdUseCase";
+import type { CampaignPlanLimits } from "#src/modules/campaigns/service/CampaignPlanLimits";
+
+/** Plan limits that never refuse and find every campaign writable. */
+const planLimits = {
+  activeLimitOf: async () => 10,
+  assertPlaceFree: async () => undefined,
+  readOnlyStates: async () => new Map(),
+} as unknown as CampaignPlanLimits;
 
 function createService(tx: TransactionManager, repository: CampaignsRepository) {
   const usersDependencies = {
@@ -19,6 +28,7 @@ function createService(tx: TransactionManager, repository: CampaignsRepository) 
     {} as AppDatabase,
     tx,
     repository,
+    new CampaignAccess(repository),
     usersDependencies,
     {} as RulesetModuleDependencies,
   );
@@ -33,7 +43,7 @@ describe("CampaignsService", () => {
 
     const service = createService(tx, repository);
 
-    const useCase = new CreateCampaignUseCase({} as HistoryPort, service);
+    const useCase = new CreateCampaignUseCase({} as HistoryPort, service, planLimits);
 
     await expect(
       useCase.execute(
@@ -62,7 +72,7 @@ describe("CampaignsService", () => {
 
     const service = createService(tx, repository);
 
-    const useCase = new GetCampaignByIdUseCase(service);
+    const useCase = new GetCampaignByIdUseCase(service, planLimits);
 
     await expect(
       useCase.execute(

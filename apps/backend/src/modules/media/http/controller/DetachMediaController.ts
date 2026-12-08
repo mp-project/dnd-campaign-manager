@@ -12,6 +12,8 @@ export class DetachMediaController extends AbstractController {
     this.execute(async () => {
       const params = RequestAssetMediaItemParamsSchema.parse(request.params);
 
-      return this.useCase.execute(request.requestContext, params);
+      await this.useCase.execute(request.requestContext, params);
+
+      return this.noContent();
     });
 }

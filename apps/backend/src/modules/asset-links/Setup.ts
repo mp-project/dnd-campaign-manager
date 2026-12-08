@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { AssetLinksRepository } from "#src/modules/asset-links/domain/repository/AssetLinksRepository";
 import { CreateAssetLinkController } from "#src/modules/asset-links/http/controller/CreateAssetLinkController";
@@ -38,39 +39,23 @@ export const ASSET_LINKS_MODULE_DEPENDENCIES = "asset-links.module.dependencies"
  * `updateLink` and `removeLink` inside their own actions.
  */
 export type AssetLinksModuleDependencies = {
-  service: AssetLinksService;
+  service: PublicService<AssetLinksService>;
 };
 
 async function registerAssetLinksModule(
   app: FastifyInstance,
   container: AppContainer,
 ): Promise<void> {
-  container.ports.permissionService?.registerDefinitions(
+  container.ports.permissionService.registerDefinitions(
     "asset-links",
     assetLinksPermissionDefinitions,
   );
 
-  const assetsDependencies = container.dependencies.get<AssetsModuleDependencies>(
-    ASSETS_MODULE_DEPENDENCIES,
-  );
+  const assetsDependencies = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
 
-  if (!assetsDependencies) {
-    throw new Error("Assets module dependencies are missing");
-  }
+  const campaignsDependencies = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
 
-  const campaignsDependencies = container.dependencies.get<CampaignsModuleDependencies>(
-    CAMPAIGNS_MODULE_DEPENDENCIES,
-  );
-
-  if (!campaignsDependencies) {
-    throw new Error("Campaigns module dependencies are missing");
-  }
-
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const history = container.requirePort("history");
 
   const assetsService = assetsDependencies.service;
   const relations = new AssetRelationRegistry();
@@ -83,10 +68,7 @@ async function registerAssetLinksModule(
     new AssetLinksRepository(),
     relations,
     assetsService,
-    {
-      findCampaignRole: (campaignId, actorId, db) =>
-        campaignsDependencies.service.findCampaignRole(campaignId, actorId, db),
-    },
+    campaignsDependencies.access,
     app.log,
   );
 
@@ -94,7 +76,12 @@ async function registerAssetLinksModule(
 
   assetsService.registerArchiveGuard({
     name: "asset-links",
-    assertCanArchive: (asset, db) => service.assertNoBlockingUsages(asset, db),
+    assertCanArchive: (asset, db, context) => service.assertNoBlockingUsages(asset, db, context),
+  });
+
+  assetsService.registerDeleteGuard({
+    name: "asset-links",
+    assertCanDelete: (asset, db, context) => service.assertUnused(asset, db, context),
   });
 
   container.dependencies.set<AssetLinksModuleDependencies>(ASSET_LINKS_MODULE_DEPENDENCIES, {

@@ -1,0 +1,226 @@
+<script setup lang="ts">
+/**
+ * The cover picture (or, with `role="MAP"`, the map of a place) of one asset in an editor: shows
+ * it, uploads a new one (replacing the old),
+ * removes it, and keeps its text for screen readers and whether players see it with the content.
+ * Every change is saved at once (like the links of an asset), not with the editor's form. Before
+ * the content is saved there is nothing to attach to; the editor says so instead of mounting this.
+ */
+import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { computed, ref, watch } from "vue";
+
+import BaseButton from "@/components/base/BaseButton.vue";
+import FormField from "@/components/base/FormField.vue";
+import Icon from "@/components/base/Icon.vue";
+import TextInput from "@/components/base/TextInput.vue";
+import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
+import InfoNote from "@/components/page/InfoNote.vue";
+import { errorMessageKey } from "@/core/api/errors";
+import { campaignKey } from "@/core/api/queryClient";
+import { useAppI18n } from "@/core/i18n";
+
+import { type AssetMedia, attachMedia, detachMedia, type PictureRole, updateAssetMedia } from "../api";
+import { assetMediaQuery } from "../queries";
+import { uploadMediaFile } from "../upload";
+import MediaImage from "./MediaImage.vue";
+
+const props = defineProps<{
+  campaignId: string;
+  assetId: string;
+  /** Text for screen readers until somebody writes a better one (the content's name). */
+  defaultAlt: string;
+  /** `contain` for cut-out pictures (items), `cover` fills the frame. */
+  fit?: "cover" | "contain";
+  /** Which picture: the cover (default) or a place's map. */
+  role?: PictureRole;
+}>();
+const role = computed<PictureRole>(() => props.role ?? "COVER");
+/** Texts that differ between cover and map. */
+// i18n-dynamic: media.cover.*, media.map.*
+const text = computed(() => (role.value === "MAP" ? "media.map" : "media.cover") as "media.cover");
+
+/** Picture types the variants are made of; anything else would never reach players. */
+const ACCEPTED = "image/png,image/jpeg,image/webp,image/gif";
+
+const { t } = useAppI18n();
+const queryClient = useQueryClient();
+const media = useQuery(computed(() => assetMediaQuery(props.campaignId, props.assetId)));
+
+type FullAssignment = Extract<AssetMedia, { view: "FULL" }>;
+/** The primary cover first, then by order: what lists and dialogs show. */
+const cover = computed<FullAssignment | null>(() => {
+  const covers = (media.data.value?.data ?? []).filter(
+    (item): item is FullAssignment => item.view === "FULL" && item.role === role.value,
+  );
+  return covers.find((item) => item.isPrimary) ?? covers[0] ?? null;
+});
+
+const input = ref<HTMLInputElement | null>(null);
+const busy = ref<"upload" | "remove" | "alt" | "visibility" | null>(null);
+const progress = ref(0);
+const failure = ref("");
+const altText = ref("");
+watch(cover, (now) => (altText.value = now?.altText ?? ""), { immediate: true });
+
+async function refresh(): Promise<void> {
+  await queryClient.invalidateQueries({ queryKey: campaignKey(props.campaignId, "media") });
+}
+
+async function run(kind: NonNullable<typeof busy.value>, work: () => Promise<unknown>): Promise<void> {
+  busy.value = kind;
+  failure.value = "";
+  try {
+    await work();
+  } catch (error) {
+    failure.value = t(errorMessageKey(error));
+  } finally {
+    busy.value = null;
+    await refresh();
+  }
+}
+
+async function onFile(event: Event): Promise<void> {
+  const file = (event.target as HTMLInputElement).files?.[0];
+  (event.target as HTMLInputElement).value = "";
+  if (!file) return;
+  progress.value = 0;
+  await run("upload", async () => {
+    const uploaded = await uploadMediaFile(props.campaignId, file, (sent, total) => {
+      progress.value = Math.round((sent / total) * 100);
+    });
+    const old = cover.value;
+    // One primary cover per asset: the old one goes first, then the new one takes its place.
+    if (old) await detachMedia(props.campaignId, props.assetId, old.id);
+    await attachMedia(props.campaignId, props.assetId, {
+      mediaId: uploaded.id,
+      role: role.value,
+      isPrimary: true,
+      visibility: old?.visibility ?? "WITH_ASSET",
+      altText: old?.altText ?? props.defaultAlt,
+    });
+  });
+}
+
+function remove(): Promise<void> {
+  const current = cover.value;
+  if (!current) return Promise.resolve();
+  return run("remove", () => detachMedia(props.campaignId, props.assetId, current.id));
+}
+
+function saveAlt(): Promise<void> {
+  const current = cover.value;
+  const text = altText.value.trim();
+  if (!current || text === (current.altText ?? "")) return Promise.resolve();
+  if (!text && current.visibility === "WITH_ASSET") {
+    // Players need the text; keep the stored one rather than refuse.
+    altText.value = current.altText ?? "";
+    return Promise.resolve();
+  }
+  return run("alt", () =>
+    updateAssetMedia(props.campaignId, props.assetId, current.id, { altText: text || null, expectedVersion: current.version }),
+  );
+}
+
+function setVisible(visible: boolean): Promise<void> {
+  const current = cover.value;
+  if (!current) return Promise.resolve();
+  return run("visibility", () =>
+    updateAssetMedia(props.campaignId, props.assetId, current.id, {
+      visibility: visible ? "WITH_ASSET" : "GM_ONLY",
+      ...(visible && !current.altText ? { altText: altText.value.trim() || props.defaultAlt } : {}),
+      expectedVersion: current.version,
+    }),
+  );
+}
+</script>
+
+<template>
+  <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
+      <div class="card-sunk flex aspect-square w-full max-w-56 shrink-0 items-center justify-center overflow-hidden">
+        <MediaImage
+          v-if="cover"
+          :campaign-id="campaignId"
+          :media-id="cover.mediaId"
+          :alt="cover.altText ?? ''"
+          variant="display"
+          :fit="fit ?? 'contain'"
+          class="size-full"
+        />
+        <Icon
+          v-else
+          name="ui-image"
+          :size="48"
+          class="text-ink-3"
+        />
+      </div>
+      <div class="flex min-w-0 flex-1 flex-col gap-3">
+        <p class="text-ink-2">
+          {{ cover ? t(`${text}.present`) : t(`${text}.none`) }}
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <BaseButton
+            icon="ui-upload"
+            :loading="busy === 'upload'"
+            :disabled="busy !== null && busy !== 'upload'"
+            @click="input?.click()"
+          >
+            {{ busy === "upload" && progress > 0 ? t("media.cover.uploading", { progress }) : cover ? t(`${text}.replace`) : t(`${text}.upload`) }}
+          </BaseButton>
+          <BaseButton
+            v-if="cover"
+            variant="ghost"
+            icon="aktion-loeschen"
+            :loading="busy === 'remove'"
+            :disabled="busy !== null && busy !== 'remove'"
+            @click="remove"
+          >
+            {{ t(`${text}.remove`) }}
+          </BaseButton>
+        </div>
+        <p class="text-ink-3">
+          {{ t(`${text}.types`) }}
+        </p>
+        <input
+          ref="input"
+          type="file"
+          class="sr-only"
+          tabindex="-1"
+          aria-hidden="true"
+          :accept="ACCEPTED"
+          @change="onFile"
+        >
+      </div>
+    </div>
+    <template v-if="cover">
+      <FormField
+        v-slot="f"
+        :label="t('media.cover.altText')"
+        :hint="t('media.cover.altTextHint')"
+      >
+        <TextInput
+          :id="f.id"
+          v-model="altText"
+          :aria-describedby="f.describedby"
+          :disabled="busy !== null"
+          @blur="saveAlt"
+          @keydown.enter.prevent="saveAlt"
+        />
+      </FormField>
+      <ToggleSwitch
+        :model-value="cover.visibility === 'WITH_ASSET'"
+        :label="t('media.cover.forPlayers')"
+        :description="t('media.cover.forPlayersHint')"
+        :disabled="busy !== null"
+        @update:model-value="setVisible"
+      />
+    </template>
+    <InfoNote
+      v-if="failure"
+      tone="danger"
+      announce
+    >
+      {{ failure }}
+    </InfoNote>
+  </div>
+</template>

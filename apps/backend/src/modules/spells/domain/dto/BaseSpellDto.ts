@@ -19,7 +19,7 @@ import {
   SPELL_TRIGGER_MAX_LENGTH,
 } from "#src/modules/spells/domain/entities/SpellsTable";
 
-export const spellCodeDto = z
+const spellCodeDto = z
   .string()
   .trim()
   .min(1)
@@ -79,8 +79,6 @@ export const SpellBaseSchema = z
   })
   .extend(SpellDefinitionSchema.shape);
 
-export type SpellBaseDto = z.infer<typeof SpellBaseSchema>;
-
 /** All spell list fields; its entries are the asset ids of spells. */
 export const SpellListBaseSchema = z.strictObject({
   ...assetShape,
@@ -88,5 +86,3 @@ export const SpellListBaseSchema = z.strictObject({
   description: spellTextDto.nullable(),
   spellIds: SpellListEntriesSchema,
 });
-
-export type SpellListBaseDto = z.infer<typeof SpellListBaseSchema>;

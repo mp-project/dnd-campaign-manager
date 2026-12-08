@@ -12,10 +12,12 @@ export class DeleteCampaignInvitationController extends AbstractController {
     this.execute(async () => {
       const params = CampaignInvitationItemParamsSchema.parse(request.params);
 
-      return this.deleteCampaignInvitationUseCase.execute(
+      await this.deleteCampaignInvitationUseCase.execute(
         request.requestContext,
         params.campaignId,
         params.invitationId,
       );
+
+      return this.noContent();
     });
 }

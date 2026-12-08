@@ -100,7 +100,7 @@ export const ResponseUpdateItemSchema = ResponseItemFullSchema.extend({ merged: 
  * View for players. Strict, so nothing else leaves the server: no GM notes, audit data, rulesets,
  * release flag or origin, and no grants or spells of assets the player may not see.
  */
-export const ResponseItemPlayerSchema = ItemBaseSchema.pick({
+const ResponseItemPlayerSchema = ItemBaseSchema.pick({
   id: true,
   assetId: true,
   scope: true,
@@ -138,7 +138,7 @@ const listItemCore = {
 } as const;
 
 /** List entry for GMs and editors: everything to sort and pick an item, but no details. */
-export const ResponseItemListItemFullSchema = ResponseItemFullSchema.pick({
+const ResponseItemListItemFullSchema = ResponseItemFullSchema.pick({
   ...listItemCore,
   version: true,
   createdAt: true,
@@ -155,7 +155,7 @@ export const ResponseItemListItemFullSchema = ResponseItemFullSchema.pick({
   releasedToPlayers: true,
 });
 
-export const ResponseItemListItemPlayerSchema = ResponseItemPlayerSchema.pick(listItemCore);
+const ResponseItemListItemPlayerSchema = ResponseItemPlayerSchema.pick(listItemCore);
 
 export const ResponseItemListSchema = standardListResponseDto(
   z.discriminatedUnion("view", [ResponseItemListItemFullSchema, ResponseItemListItemPlayerSchema]),
@@ -295,8 +295,7 @@ export const ResponseItemResolutionSchema = z.strictObject({
 });
 
 export type ResponseItemFullDto = z.infer<typeof ResponseItemFullSchema>;
-export type ResponseUpdateItemDto = z.infer<typeof ResponseUpdateItemSchema>;
-export type ResponseItemPlayerDto = z.infer<typeof ResponseItemPlayerSchema>;
+type ResponseItemPlayerDto = z.infer<typeof ResponseItemPlayerSchema>;
 export type ResponseItemDto = z.infer<typeof ResponseItemSchema>;
 export type ResponseItemListDto = z.infer<typeof ResponseItemListSchema>;
 export type ResponseValidationDto = z.infer<typeof ResponseValidationSchema>;
@@ -347,7 +346,7 @@ export const ResponseItemInstanceFullSchema = z
  * How a seen but unidentified item looks: what anybody can tell by looking at it (category, weight,
  * the plain weapon or armor values), nothing magical.
  */
-export const ResponseItemAppearanceSchema = z.strictObject({
+const ResponseItemAppearanceSchema = z.strictObject({
   category: B.category,
   weight: B.weight,
   weaponCategory: B.weaponCategory,
@@ -374,7 +373,7 @@ export const ResponseItemAppearanceSchema = z.strictObject({
  * and the charges, also when the definition is not released. Never GM notes or owners the player
  * may not see.
  */
-export const ResponseItemInstancePlayerSchema = z.strictObject({
+const ResponseItemInstancePlayerSchema = z.strictObject({
   view: z.literal("PLAYER"),
   id: uuidDto,
   knowledgeLevel: z.enum(["SEEN", "IDENTIFIED"]),
@@ -415,7 +414,7 @@ export const ResponseItemSplitSchema = z.strictObject({
 export type ResponseItemSplitDto = z.infer<typeof ResponseItemSplitSchema>;
 export type ResponseItemKnowledgeDto = z.infer<typeof ResponseItemKnowledgeSchema>;
 export type ResponseItemInstanceFullDto = z.infer<typeof ResponseItemInstanceFullSchema>;
-export type ResponseItemInstancePlayerDto = z.infer<typeof ResponseItemInstancePlayerSchema>;
+type ResponseItemInstancePlayerDto = z.infer<typeof ResponseItemInstancePlayerSchema>;
 export type ResponseItemInstanceDto = z.infer<typeof ResponseItemInstanceSchema>;
 export type ResponseItemInstanceListDto = z.infer<typeof ResponseItemInstanceListSchema>;
 export type ResponseItemTransferDto = z.infer<typeof ResponseItemTransferSchema>;

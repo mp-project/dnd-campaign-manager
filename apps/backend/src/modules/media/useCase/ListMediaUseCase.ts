@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
 import type { AssetsService } from "#src/modules/assets/index";
 import type { RequestMediaQueryDto } from "#src/modules/media/domain/dto/RequestMediaDto";
@@ -13,7 +14,7 @@ import { MediaService } from "#src/modules/media/service/MediaService";
 export class ListMediaUseCase {
   constructor(
     private readonly mediaService: MediaService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
     private readonly quota: MediaQuotaService,
   ) {}
 
@@ -42,14 +43,17 @@ export class ListMediaUseCase {
       });
     }
 
+    const hiddenAssetIds = [...access.hiddenAssetIds];
     const page = await repository.listFilesPage(db, {
       campaignId: viewer.campaignId,
       limit,
       cursor,
+      hiddenAssetIds,
     });
     const usage = await repository.countAssignments(
       db,
       page.items.map((file) => file.id),
+      hiddenAssetIds,
     );
 
     return toMediaListResponse({

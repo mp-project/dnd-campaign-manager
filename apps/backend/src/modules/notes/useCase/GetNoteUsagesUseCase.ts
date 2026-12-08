@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
 import type { AssetLinksService, ResponseAssetUsagesDto } from "#src/modules/asset-links/index";
 import type { AssetsService } from "#src/modules/assets/index";
@@ -10,8 +11,8 @@ import { NotesService } from "#src/modules/notes/service/NotesService";
 export class GetNoteUsagesUseCase {
   constructor(
     private readonly notesService: NotesService,
-    private readonly assetsService: AssetsService,
-    private readonly linksService: AssetLinksService,
+    private readonly assetsService: PublicService<AssetsService>,
+    private readonly linksService: PublicService<AssetLinksService>,
   ) {}
 
   async execute(

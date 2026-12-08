@@ -24,7 +24,7 @@ const { t } = useAppI18n();
   >
     <ShowcaseComponent
       name="BaseButton"
-      description="variant × size, Icons, Links, Zustände"
+      description="variant × size, Icons, Links, Zustände; loading: Spinner statt Icon, voll sichtbar, ignoriert Klicks"
     >
       <ShowcaseVariant
         v-for="size in sizes"
@@ -52,6 +52,25 @@ const { t } = useAppI18n();
           :variant="variant"
         >
           {{ variant }}
+        </BaseButton>
+      </ShowcaseVariant>
+      <ShowcaseVariant label="loading (Aktion läuft)">
+        <BaseButton
+          variant="primary"
+          icon="aktion-speichern"
+          loading
+        >
+          Notiz speichern
+        </BaseButton>
+        <BaseButton loading>
+          Ohne Icon
+        </BaseButton>
+        <BaseButton
+          variant="danger"
+          icon="aktion-loeschen"
+          loading
+        >
+          Endgültig löschen
         </BaseButton>
       </ShowcaseVariant>
       <ShowcaseVariant label="icon / iconRight">

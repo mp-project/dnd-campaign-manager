@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import { NotFoundError } from "#core/error/http/index";
 import type { RequestContext } from "#core/http/requestContext";
 import type { AssetsService } from "#src/modules/assets/index";
@@ -11,7 +12,7 @@ import { ContentSharesService } from "#src/modules/content-shares/service/Conten
 export class GetContentShareUseCase {
   constructor(
     private readonly sharesService: ContentSharesService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {}
 
   async execute(

@@ -10,10 +10,12 @@ export class HandleClerkWebhookController extends AbstractController {
 
   handle = async (request: FastifyRequest) =>
     this.execute(async () =>
-      this.handleClerkWebhookUseCase.execute({
-        // The signature covers the bytes as sent; the route keeps the body unparsed.
-        rawBody: typeof request.body === "string" ? request.body : "",
-        headers: request.headers,
-      }),
+      this.ok(
+        await this.handleClerkWebhookUseCase.execute({
+          // The signature covers the bytes as sent; the route keeps the body unparsed.
+          rawBody: typeof request.body === "string" ? request.body : "",
+          headers: request.headers,
+        }),
+      ),
     );
 }

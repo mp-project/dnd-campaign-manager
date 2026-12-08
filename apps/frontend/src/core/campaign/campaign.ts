@@ -1,12 +1,14 @@
 import { parseRefSegment, toRefSegment } from "@dnd/contracts";
+import { RULESET_EDITIONS, type RulesetEdition } from "@dnd/i18n";
 import { queryOptions, useQuery } from "@tanstack/vue-query";
-import { computed, ref, watch } from "vue";
+import { type ComputedRef, computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { api, type ApiData, unwrap } from "@/core/api/client";
 import { isApiError } from "@/core/api/errors";
 import { campaignKey, globalKey, meKey } from "@/core/api/queryClient";
+import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { realtimeCampaign } from "@/core/realtime/status";
 
 /**
@@ -21,7 +23,7 @@ export type CampaignRole = NonNullable<Campaign["role"]>;
  * How often the open campaign is checked for a changed role or a lost membership while the realtime
  * channel has not joined it (once joined, it reports those changes itself).
  */
-export const CAMPAIGN_ACCESS_CHECK_MS = 60_000;
+const CAMPAIGN_ACCESS_CHECK_MS = 60_000;
 
 /** The campaign with the viewer's role and permissions: role-dependent, so kept briefly. */
 export function campaignQuery(campaignId: string) {
@@ -90,16 +92,12 @@ export function useCurrentCampaign() {
   const route = useRoute();
   const fromUrl = computed(() => campaignIdOfParam(route.params.campaign));
   const campaignId = computed(() => fromUrl.value ?? lastCampaignId.value);
-  const query = useQuery(
-    computed(() => ({
-      ...campaignQuery(campaignId.value ?? ""),
-      enabled: campaignId.value !== null,
-      // Only the campaign a page works in; the remembered one of account pages needs no check.
-      // While the realtime channel has joined this campaign, it reports changes instead.
-      refetchInterval:
-        fromUrl.value && realtimeCampaign.value !== fromUrl.value ? CAMPAIGN_ACCESS_CHECK_MS : (false as const),
-    })),
-  );
+  const query = useCampaignQuery(campaignId, (id) => ({
+    ...campaignQuery(id),
+    // Only the campaign a page works in; the remembered one of account pages needs no check.
+    // While the realtime channel has joined this campaign, it reports changes instead.
+    refetchInterval: fromUrl.value && realtimeCampaign.value !== fromUrl.value ? CAMPAIGN_ACCESS_CHECK_MS : (false as const),
+  }));
   const loaded = computed(() => (campaignId.value && !query.isError.value ? (query.data.value ?? null) : null));
   // An archived campaign is only current where its address is open; the remembered one is dropped.
   const campaign = computed(() => (loaded.value?.archivedAt && !fromUrl.value ? null : loaded.value));
@@ -124,14 +122,16 @@ export function useCurrentCampaign() {
     campaign,
     role: computed<CampaignRole | null>(() => campaign.value?.role ?? null),
     inUrl: computed(() => fromUrl.value !== null),
+    /** The campaign is still on its way (the shell shows skeletons in its place). */
+    loading: computed(() => campaignId.value !== null && query.isPending.value),
     segment: computed(() => (campaign.value ? campaignSegment(campaign.value) : null)),
   };
 }
 
-export type Ruleset = ApiData<"getRulesetById">;
+type Ruleset = ApiData<"getRulesetById">;
 
 /** A ruleset rarely changes; the shell shows the campaign's by name. */
-export function rulesetQuery(rulesetId: string) {
+function rulesetQuery(rulesetId: string) {
   return queryOptions({
     queryKey: globalKey("rulesets", rulesetId),
     queryFn: (): Promise<Ruleset> =>
@@ -144,6 +144,19 @@ export function useRuleset(rulesetId: () => string | null | undefined) {
   return useQuery(
     computed(() => ({ ...rulesetQuery(rulesetId() ?? ""), enabled: !!rulesetId() })),
   );
+}
+
+/**
+ * The rule edition whose wording the current campaign uses (`useEditionI18n`): its ruleset's
+ * edition year where the glossary knows one, else null (current terms).
+ */
+export function useCampaignEdition(): ComputedRef<RulesetEdition | null> {
+  const { campaign } = useCurrentCampaign();
+  const ruleset = useRuleset(() => campaign.value?.rulesetId);
+  return computed(() => {
+    const year = String(ruleset.data.value?.editionYear ?? "");
+    return (RULESET_EDITIONS as readonly string[]).includes(year) ? (year as RulesetEdition) : null;
+  });
 }
 
 /**

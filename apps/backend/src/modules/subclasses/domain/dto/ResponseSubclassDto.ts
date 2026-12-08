@@ -104,7 +104,7 @@ export const ResponseUpdateSubclassSchema = ResponseSubclassFullSchema.extend({
  * View for players. Strict, so nothing else can leave the server: no audit data, rulesets or
  * release flag, and no references to assets the player may not see.
  */
-export const ResponseSubclassPlayerSchema = SubclassBaseSchema.pick({
+const ResponseSubclassPlayerSchema = SubclassBaseSchema.pick({
   id: true,
   assetId: true,
   scope: true,
@@ -125,7 +125,7 @@ export const ResponseSubclassSchema = z.discriminatedUnion("view", [
 ]);
 
 /** List entry for GMs and editors: everything to sort and pick a subclass, but no definition. */
-export const ResponseSubclassListItemFullSchema = ResponseSubclassFullSchema.pick({
+const ResponseSubclassListItemFullSchema = ResponseSubclassFullSchema.pick({
   id: true,
   version: true,
   createdAt: true,
@@ -153,7 +153,7 @@ export const ResponseSubclassListItemFullSchema = ResponseSubclassFullSchema.pic
   selectable: true,
 });
 
-export const ResponseSubclassListItemPlayerSchema = ResponseSubclassPlayerSchema.pick({
+const ResponseSubclassListItemPlayerSchema = ResponseSubclassPlayerSchema.pick({
   id: true,
   view: true,
   assetId: true,
@@ -267,13 +267,12 @@ export type ResponseSubclassSectionDto = z.infer<
 >;
 
 export type ResponseSubclassFullDto = z.infer<typeof ResponseSubclassFullSchema>;
-export type ResponseUpdateSubclassDto = z.infer<typeof ResponseUpdateSubclassSchema>;
-export type ResponseSubclassPlayerDto = z.infer<typeof ResponseSubclassPlayerSchema>;
+type ResponseSubclassPlayerDto = z.infer<typeof ResponseSubclassPlayerSchema>;
 export type ResponseSubclassDto = z.infer<typeof ResponseSubclassSchema>;
 export type ResponseSubclassListDto = z.infer<typeof ResponseSubclassListSchema>;
 export type ResponseSubclassListItemDto = z.infer<typeof listItemDto>;
-export type ResponseSubclassListItemFullDto = z.infer<typeof ResponseSubclassListItemFullSchema>;
-export type ResponseSubclassListItemPlayerDto = z.infer<typeof ResponseSubclassListItemPlayerSchema>;
+type ResponseSubclassListItemFullDto = z.infer<typeof ResponseSubclassListItemFullSchema>;
+type ResponseSubclassListItemPlayerDto = z.infer<typeof ResponseSubclassListItemPlayerSchema>;
 export type ResponseClassSubclassesDto = z.infer<typeof ResponseClassSubclassesSchema>;
 export type ResponseSubclassValidationDto = z.infer<typeof ResponseSubclassValidationSchema>;
 export type ResponseSubclassSelectionCheckDto = z.infer<typeof ResponseSubclassSelectionCheckSchema>;

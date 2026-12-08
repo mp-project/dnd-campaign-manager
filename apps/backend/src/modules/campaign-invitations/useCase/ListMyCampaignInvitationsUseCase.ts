@@ -25,7 +25,8 @@ export class ListMyCampaignInvitationsUseCase {
       now,
     });
 
-    const open = await this.invitationsService.withoutMemberships(invitations, user.id);
+    // Invitations of read-only campaigns can't be answered: they are left out like expired ones.
+    const open = await this.invitationsService.withoutMemberships(await this.invitationsService.openOnly(invitations, now), user.id);
 
     return toMyCampaignInvitationListResponse(await this.invitationsService.describeForInvitee(open));
   }

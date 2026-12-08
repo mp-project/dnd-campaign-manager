@@ -30,17 +30,18 @@ import {
   WEAPON_CATEGORIES,
   WEAPON_COMBAT_TYPES,
   WEAPON_MASTERIES,
+  ITEM_CODE_MAX_LENGTH,
 } from "#src/modules/items/domain/entities/ItemsTable";
 
-export const itemCodeDto = z
+const itemCodeDto = z
   .string()
   .trim()
   .min(1)
-  .max(100)
+  .max(ITEM_CODE_MAX_LENGTH)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
 /** Markdown; only the rendered `…Html` fields of a response are HTML. */
-export const itemTextDto = z.string().trim().min(1).max(ITEM_TEXT_MAX_LENGTH);
+const itemTextDto = z.string().trim().min(1).max(ITEM_TEXT_MAX_LENGTH);
 const amountDto = z.number().min(0).max(100_000).multipleOf(0.01);
 
 /** Fields of the asset that items show as their own (`name` is its title). */
@@ -61,7 +62,7 @@ const assetShape = {
 };
 
 /** Weapon columns; set on weapons only. */
-export const weaponShape = {
+const weaponShape = {
   weaponCategory: z.enum(WEAPON_CATEGORIES).nullable(),
   weaponCombatType: z.enum(WEAPON_COMBAT_TYPES).nullable(),
   damageDiceCount: z.number().int().min(1).max(20).nullable(),
@@ -76,7 +77,7 @@ export const weaponShape = {
 };
 
 /** Armor and shield columns. */
-export const armorShape = {
+const armorShape = {
   armorCategory: z.enum(ARMOR_CATEGORIES).nullable(),
   baseArmorClass: z.number().int().min(0).max(30).nullable(),
   dexterityMode: z.enum(DEXTERITY_MODES).nullable(),
@@ -85,19 +86,19 @@ export const armorShape = {
   stealthDisadvantage: z.boolean(),
 };
 
-export const toolShape = {
+const toolShape = {
   toolCategory: z.enum(TOOL_CATEGORIES).nullable(),
   toolAbility: z.enum(ITEM_ABILITIES).nullable(),
   toolUses: itemTextDto.nullable(),
 };
 
-export const containerShape = {
+const containerShape = {
   capacityValue: amountDto.positive().nullable(),
   capacityUnit: z.enum(CAPACITY_UNITS).nullable(),
   capacityWeight: amountDto.positive().nullable(),
 };
 
-export const magicShape = {
+const magicShape = {
   magicBonus: z.number().int().min(ITEM_MIN_MAGIC_BONUS).max(ITEM_MAX_MAGIC_BONUS),
   magicItemType: z.enum(MAGIC_ITEM_TYPES).nullable(),
   rarity: z.enum(ITEM_RARITIES).nullable(),
@@ -136,13 +137,11 @@ export const ItemBaseSchema = z.strictObject({
   forkedFromAssetId: uuidDto.nullable(),
 });
 
-export type ItemBaseDto = z.infer<typeof ItemBaseSchema>;
-
 // ---------------------------------------------------------------------------
 // Instances
 // ---------------------------------------------------------------------------
 
-export const itemNameDto = z.string().trim().min(1).max(ITEM_NAME_MAX_LENGTH);
+const itemNameDto = z.string().trim().min(1).max(ITEM_NAME_MAX_LENGTH);
 
 /** All instance fields; the state is part of the instance row. */
 export const ItemInstanceBaseSchema = z.strictObject({
@@ -160,8 +159,6 @@ export const ItemInstanceBaseSchema = z.strictObject({
   notes: itemTextDto.nullable(),
 });
 
-export type ItemInstanceBaseDto = z.infer<typeof ItemInstanceBaseSchema>;
-
 export const ItemKnowledgeBaseSchema = z.strictObject({
   id: uuidDto,
   campaignId: uuidDto,
@@ -172,5 +169,3 @@ export const ItemKnowledgeBaseSchema = z.strictObject({
   knownName: itemNameDto.nullable(),
   knownDescription: itemTextDto.nullable(),
 });
-
-export type ItemKnowledgeBaseDto = z.infer<typeof ItemKnowledgeBaseSchema>;

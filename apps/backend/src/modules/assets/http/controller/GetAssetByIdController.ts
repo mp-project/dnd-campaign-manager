@@ -12,9 +12,9 @@ export class GetAssetByIdController extends AbstractController {
     this.execute(async () => {
       const params = RequestAssetParamsSchema.parse(request.params);
 
-      return this.getAssetByIdUseCase.execute(
+      return this.ok(await this.getAssetByIdUseCase.execute(
         request.requestContext,
         params.assetId,
-      );
+      ));
     });
 }

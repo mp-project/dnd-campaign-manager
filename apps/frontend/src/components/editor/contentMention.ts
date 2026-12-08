@@ -13,7 +13,7 @@ import MentionPicker from "./MentionPicker.vue";
 const MENTION = /^@\[([^\]\n]+)\]\(([a-z][a-z0-9-]*):([A-Za-z0-9_-]+)\)/;
 
 /** Brackets and line breaks would end the stored mention early, so they leave the name. */
-export const mentionLabel = (name: string) => name.replace(/[[\]\n]/g, " ").replace(/\s+/g, " ").trim();
+const mentionLabel = (name: string) => name.replace(/[[\]\n]/g, " ").replace(/\s+/g, " ").trim();
 
 export const mentionAttrs = (item: MentionItem) => ({ id: item.id, label: mentionLabel(item.name), type: item.type });
 

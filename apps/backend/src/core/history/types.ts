@@ -13,7 +13,7 @@ export const HISTORY_LIMITS = {
   high: 200,
 } as const;
 
-export type HistoryLimit = keyof typeof HISTORY_LIMITS;
+type HistoryLimit = keyof typeof HISTORY_LIMITS;
 
 export const DEFAULT_HISTORY_LIMIT: HistoryLimit = "standard";
 
@@ -31,7 +31,7 @@ export const BASE_COLUMN_KEYS = [
   "updatedBy",
 ] as const;
 
-export type BaseColumnKey = (typeof BASE_COLUMN_KEYS)[number];
+type BaseColumnKey = (typeof BASE_COLUMN_KEYS)[number];
 
 export type TrackedTable = AnyPgTable & {
   id: AnyPgColumn;
@@ -74,7 +74,7 @@ export type ListFieldRule = RuleOptions & {
   save(db: AppDatabase, id: string, values: readonly string[], actorId: string): Promise<void>;
 };
 
-export type ColumnFieldRule =
+type ColumnFieldRule =
   | ValueFieldRule
   | CounterFieldRule
   | PositionFieldRule
@@ -84,13 +84,13 @@ export type ColumnFieldRule =
 
 export type FieldRule = ColumnFieldRule | ListFieldRule;
 
-export type FieldKind = FieldRule["kind"];
+type FieldKind = FieldRule["kind"];
 
 /** Kinds that keep a readable value in the history. */
 export const VALUE_KINDS: readonly FieldKind[] = ["value", "counter", "position", "list"];
 
 /** Change data handed to `access.revert`. */
-export type RevertRequestInfo = {
+type RevertRequestInfo = {
   actorId: string | null;
   action: string;
   fields: readonly string[];
@@ -136,6 +136,11 @@ export type TrackedEntity<T extends TrackedTable = TrackedTable> = {
   groups?: readonly (readonly string[])[];
   campaignId?(row: T["$inferSelect"]): string | null;
   root?(row: T["$inferSelect"]): { type: string; id: string } | null;
+  /**
+   * A finer type of the row for listeners of its events (`HistoryEvent.kind`): the content type of
+   * an asset row, so a module hears about its own content whichever action changed it.
+   */
+  kind?(row: T["$inferSelect"]): string | null;
   /**
    * Whether the row is part of the content of its root (a class row of its asset), so that a
    * change of it has the root's content checked again at the end of the action. False for rows that
@@ -186,6 +191,8 @@ export type StoredFieldValue = { known: true; value: unknown } | { known: false 
 
 export type ActionScope = {
   readonly actionId: string;
+  /** Who runs the action; checks at its end name only what this actor may read. */
+  readonly context: RequestContext;
   /** Transaction of this action, for reads and link tables. Tracked rows only change through the scope. */
   readonly tx: AppDatabase;
   valueAt<T extends TrackedTable>(
@@ -249,6 +256,8 @@ export type HistoryEvent = {
   campaignId: string | null;
   actorId: string | null;
   fields: string[];
+  /** The row's finer type (`TrackedEntityDefinition.kind`), e.g. the content type of an asset; null without one. */
+  kind: string | null;
   /** What happened to the row: created, changed, (soft) deleted, or a change undone or a version restored. */
   change: HistoryChange;
 };
@@ -256,7 +265,7 @@ export type HistoryEvent = {
 export type HistoryChange = "created" | "updated" | "deleted" | "reverted" | "restored";
 
 /** What the log line of an action needs besides its history events. */
-export type ActionLog = {
+type ActionLog = {
   action: string;
   actionId: string;
   actorId: string | null;
@@ -287,6 +296,12 @@ export type FieldChangeItem = {
   delta: number | null;
   redacted: boolean;
   isBaseline: boolean;
+  /**
+   * Whether the whole action this change belongs to can be undone as far as its changes go (rights
+   * aside): no row of it was only created, no field of it is kept from undoing, it is no undo itself.
+   * Covers rows of the action outside the history that was asked for.
+   */
+  actionRevertible: boolean;
   actorId: string | null;
   reason: string | null;
   revertsEventId: string | null;
@@ -344,7 +359,8 @@ export type TouchedEntity = {
  */
 export type ActionVerifier = {
   name: string;
-  verify(touched: readonly TouchedEntity[], db: AppDatabase): Promise<void>;
+  /** `context` is the action's actor: a refusal names only what it may read. */
+  verify(touched: readonly TouchedEntity[], db: AppDatabase, context: RequestContext): Promise<void>;
 };
 
 /** Public port of the history module, available as `container.ports.history`. */

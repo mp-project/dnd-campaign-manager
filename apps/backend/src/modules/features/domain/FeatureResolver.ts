@@ -25,7 +25,7 @@ import {
 } from "#src/modules/features/domain/dto/FeatureDefinitionDto";
 import type { FeatureStackingMode } from "#src/modules/features/domain/dto/BaseFeatureDto";
 
-export type Ability = (typeof ABILITIES)[number];
+type Ability = (typeof ABILITIES)[number];
 
 /** Values a source module stores for its grant of the feature. */
 export type FeatureBindings = {
@@ -47,7 +47,7 @@ export type ActorSnapshot = {
   facts?: Record<string, CampaignFactValue> | undefined;
 };
 
-export type ResolvedSelection = {
+type ResolvedSelection = {
   code: string | null;
   label: string | null;
   value: unknown;
@@ -116,7 +116,7 @@ export function proficiencyBonusFor(level: number): number {
   return 2 + Math.floor((Math.max(1, level) - 1) / 4);
 }
 
-export function levelFor(track: Pick<FeatureScalingTrack, "scaleBy">, actor: ActorSnapshot) {
+function levelFor(track: Pick<FeatureScalingTrack, "scaleBy">, actor: ActorSnapshot) {
   switch (track.scaleBy) {
     case "CHARACTER_LEVEL":
       return actor.characterLevel ?? null;
@@ -128,7 +128,7 @@ export function levelFor(track: Pick<FeatureScalingTrack, "scaleBy">, actor: Act
 }
 
 /** The value of the highest step the level has reached; null below the first step. */
-export function scalingValueAt(track: FeatureScalingTrack, level: number | null): unknown {
+function scalingValueAt(track: FeatureScalingTrack, level: number | null): unknown {
   if (level === null) {
     return null;
   }
@@ -406,7 +406,7 @@ export type FeatureInstance = {
   resolved: ResolvedFeatureGraph;
 };
 
-export type InstanceStatus = "APPLIED" | "REPLACED" | "UPGRADED" | "DUPLICATE";
+type InstanceStatus = "APPLIED" | "REPLACED" | "UPGRADED" | "DUPLICATE";
 
 export type EvaluatedEffects = {
   instances: { index: number; assetId: string; status: InstanceStatus }[];

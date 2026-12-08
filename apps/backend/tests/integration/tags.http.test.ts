@@ -1,4 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
+import { visibleIds } from "#test/helpers/visibleIds";
 
 import type { AppModule } from "#core/app/moduleSystem";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
@@ -21,7 +22,7 @@ import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ID = {
   ruleset: "10000000-0000-4000-8000-000000002024",
@@ -63,8 +64,7 @@ const visibilityModule: AppModule = {
       .require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES)
       .service.registerVisibilityProvider({
         name: "test-shares",
-        listVisibleAssetIds: async ({ actorId }) =>
-          actorId === ID.player ? [ID.shared, ID.sharedArchived] : [],
+        visibleIds: ({ actorId }) => visibleIds(actorId === ID.player ? [ID.shared, ID.sharedArchived] : []),
       });
   },
 };
@@ -121,9 +121,12 @@ describe("tags", () => {
       .from(assetTags)
       .where(and(eq(assetTags.assetId, assetId), isNull(assetTags.deletedAt)));
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     session = buildTestApp({ modules: [...defaultAppModules, visibilityModule] });
+    await session.app.ready();
+  });
 
+  beforeEach(async () => {
     await db.insert(rulesets).values({
       id: ID.ruleset,
       code: "TAGS_MAIN",
@@ -206,11 +209,8 @@ describe("tags", () => {
     });
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 

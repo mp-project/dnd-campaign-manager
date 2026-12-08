@@ -1,7 +1,8 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z, type ZodType } from "zod";
 
-import { errorResponseDto } from "#core/http/dto";
+import { READS_ONLY } from "#core/campaign/campaignWrites";
+import { errorResponses } from "#core/http/errorResponses";
 import { type IHttpResponse, sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseAssetUsagesSchema } from "#src/modules/asset-links/index";
 import { CreateItemSchema, ForkItemSchema } from "#src/modules/items/domain/dto/CreateItemDto";
@@ -51,66 +52,62 @@ import { ITEM_INSTANCES_PERMISSIONS, ITEMS_PERMISSIONS } from "#src/modules/item
 
 type Handler = { handle(request: FastifyRequest): Promise<IHttpResponse<unknown>> };
 
-export const ITEM_ROUTE_IDS = [
-  "listCampaignItems",
-  "createCampaignItem",
-  "getCampaignItem",
-  "updateCampaignItem",
-  "deleteCampaignItem",
-  "restoreCampaignItem",
-  "validateCampaignItem",
-  "getCampaignItemUsages",
-  "listItemCatalog",
-  "getCatalogItem",
-  "getCatalogItemEffects",
-  "getCatalogItemUsages",
-  "listCatalogItemInstances",
-  "resolveItem",
-  "forkItem",
-  "listSystemItems",
-  "createSystemItem",
-  "getSystemItem",
-  "updateSystemItem",
-  "deleteSystemItem",
-  "restoreSystemItem",
-  "validateSystemItem",
-  "listItemInstances",
-  "createItemInstance",
-  "getItemInstance",
-  "updateItemInstance",
-  "deleteItemInstance",
-  "transferItemInstance",
-  "splitItemInstance",
-  "mergeItemInstances",
-  "adjustItemInstanceQuantity",
-  "equipItemInstance",
-  "attuneItemInstance",
-  "spendItemInstanceCharge",
-  "identifyItemInstance",
-  "resolveItemInstance",
-] as const;
+type ItemRouteId =
+  | "listCampaignItems"
+  | "createCampaignItem"
+  | "getCampaignItem"
+  | "updateCampaignItem"
+  | "deleteCampaignItem"
+  | "restoreCampaignItem"
+  | "validateCampaignItem"
+  | "getCampaignItemUsages"
+  | "listItemCatalog"
+  | "getCatalogItem"
+  | "getCatalogItemEffects"
+  | "getCatalogItemUsages"
+  | "listCatalogItemInstances"
+  | "resolveItem"
+  | "forkItem"
+  | "listSystemItems"
+  | "createSystemItem"
+  | "getSystemItem"
+  | "updateSystemItem"
+  | "deleteSystemItem"
+  | "restoreSystemItem"
+  | "validateSystemItem"
+  | "listItemInstances"
+  | "createItemInstance"
+  | "getItemInstance"
+  | "updateItemInstance"
+  | "deleteItemInstance"
+  | "transferItemInstance"
+  | "splitItemInstance"
+  | "mergeItemInstances"
+  | "adjustItemInstanceQuantity"
+  | "equipItemInstance"
+  | "attuneItemInstance"
+  | "spendItemInstanceCharge"
+  | "identifyItemInstance"
+  | "resolveItemInstance";
 
 /** The controllers of all item routes, keyed like the routes below. */
-export type ItemsRouteControllers = Record<(typeof ITEM_ROUTE_IDS)[number], Handler>;
+export type ItemsRouteControllers = Record<ItemRouteId, Handler>;
 
 const security = [{ bearerAuth: [] }] as const;
 
-const readErrors = {
-  400: errorResponseDto,
-  401: errorResponseDto,
-  403: errorResponseDto,
-  404: errorResponseDto,
-} as const;
+const readErrors = errorResponses(400, 401, 403, 404);
 
 /** Reads answer 409 when the stored definition no longer parses. */
-const definitionReadErrors = { ...readErrors, 409: errorResponseDto } as const;
-const writeErrors = { ...readErrors, 409: errorResponseDto, 412: errorResponseDto } as const;
+const definitionReadErrors = errorResponses(400, 401, 403, 404, 409);
+const writeErrors = errorResponses(400, 401, 403, 404, 409, 412);
 
 const P = ITEMS_PERMISSIONS;
 const IP = ITEM_INSTANCES_PERMISSIONS;
 const hidden = (key: string) => ({ key, hideAsNotFoundForPlayers: true });
 
 type RouteSpec = {
+  /** Runs while the campaign is read-only too (`#core/campaign/campaignWrites`). */
+  whileReadOnly?: string;
   method: "GET" | "POST" | "PATCH" | "DELETE";
   url: string;
   operationId: keyof ItemsRouteControllers;
@@ -202,6 +199,7 @@ function definitionRoutes(campaign: boolean): RouteSpec[] {
     {
       method: "POST",
       url: `${item}/validate`,
+      whileReadOnly: READS_ONLY,
       operationId: id("validate"),
       permission: { key: P.validate },
       tag: "Items",
@@ -286,6 +284,7 @@ const catalogRoutes: RouteSpec[] = [
   {
     method: "POST",
     url: `${catalogItem}/resolve`,
+    whileReadOnly: READS_ONLY,
     operationId: "resolveItem",
     permission: hidden(P.resolve),
     tag: "Items",
@@ -398,6 +397,7 @@ const instanceRoutes: RouteSpec[] = [
   {
     method: "POST",
     url: `${instance}/resolve`,
+    whileReadOnly: READS_ONLY,
     operationId: "resolveItemInstance",
     permission: hidden(IP.read),
     tag: "Item instances",
@@ -425,7 +425,7 @@ export function registerItemsRoutes(app: FastifyInstance, controllers: ItemsRout
     app.route({
       method: route.method,
       url: route.url,
-      config: { permission: route.permission },
+      config: { permission: route.permission, ...(route.whileReadOnly ? { whileReadOnly: route.whileReadOnly } : {}) },
       schema: {
         tags: [route.tag],
         operationId: route.operationId,

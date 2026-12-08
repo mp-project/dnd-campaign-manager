@@ -4,7 +4,7 @@ import { defineTrackedEntity, field } from "#core/history/defineTrackedEntity";
 import { RulesetBaseSchema } from "#src/modules/ruleset/domain/dto/BaseRulesetDto";
 import { rulesets } from "#src/modules/ruleset/domain/entities/RulesetTable";
 
-export const RULESET_ENTITY_TYPE = "ruleset";
+const RULESET_ENTITY_TYPE = "ruleset";
 
 export const RULESET_ACTIONS = actionNames(ACTION_EVENTS.ruleset);
 

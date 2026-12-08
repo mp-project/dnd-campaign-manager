@@ -42,9 +42,12 @@ describe("dropdown menu", () => {
     await wrapper.find("button").trigger("click");
     await nextTick();
 
-    $("[role=menu]")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    $("[role=menu]")!.dispatchEvent(event);
     await nextTick();
     expect($("[role=menu]")).toBeNull();
+    // Used up, so a drawer or dialog around the menu stays open.
+    expect(event.defaultPrevented).toBe(true);
   });
 });
 

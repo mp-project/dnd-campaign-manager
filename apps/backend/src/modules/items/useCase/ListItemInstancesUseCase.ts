@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import { ValidationError } from "#core/error/http/index";
 import type { RequestContext } from "#core/http/requestContext";
 import type { AssetsService, ContentAccess } from "#src/modules/assets/index";
@@ -15,7 +16,7 @@ const HIDDEN_FILTERS = ["itemAssetId", "ownerType", "ownerAssetId"] as const;
 export class ListItemInstancesUseCase {
   constructor(
     private readonly instances: ItemInstancesService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
     private readonly presenter: ItemInstancePresenter,
   ) {}
 

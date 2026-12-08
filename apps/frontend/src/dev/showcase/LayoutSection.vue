@@ -15,6 +15,7 @@ import SiteHeader from "@/components/layout/SiteHeader.vue";
 import WingSeal from "@/components/layout/WingSeal.vue";
 import AppBreadcrumb from "@/components/page/AppBreadcrumb.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
+import VersionConflictNote from "@/components/page/VersionConflictNote.vue";
 import TabNav from "@/components/page/TabNav.vue";
 import type { BottomNavTarget, NavEntry, NavLink } from "@/core/navigation/navigation";
 
@@ -23,6 +24,7 @@ import ShowcaseSection from "./ShowcaseSection.vue";
 import ShowcaseVariant from "./ShowcaseVariant.vue";
 
 const tab = ref("anmelden");
+const conflictChoice = ref("");
 
 // The clickdummy's navigation as example; in the app the entries come from the registered modules.
 const link = (id: string, label: string, icon: NavLink["icon"]): NavLink => ({ id, label, icon, to: `/_bausteine#${id}` });
@@ -177,7 +179,7 @@ const playerBottom: BottomNavTarget[] = [
 
     <ShowcaseComponent
       name="TabNav"
-      description="Mit to: eigene URL je Tab (aktiv nach Pfad), sonst v-model; mobil horizontal scrollbar"
+      description="Mit to: eigene URL je Tab (aktiv nach Pfad), sonst v-model; mobil horizontal scrollbar; Zeichen oben rechts mit Erklärung (Hover/Fokus, Klick heftet an): mark unsaved/conflict, oder automatisch per provideUnsavedMarks"
     >
       <ShowcaseVariant
         label="boxed, v-model"
@@ -206,6 +208,19 @@ const playerBottom: BottomNavTarget[] = [
           ]"
         />
       </ShowcaseVariant>
+      <ShowcaseVariant
+        label="mark: unsaved, conflict"
+        wide
+      >
+        <TabNav
+          v-model="tab"
+          label="Einstellungen"
+          :tabs="[
+            { id: 'anmelden', label: 'Anmelden', icon: 'ui-key', mark: 'unsaved' },
+            { id: 'registrieren', label: 'Registrieren', icon: 'ui-user', mark: 'conflict' },
+          ]"
+        />
+      </ShowcaseVariant>
     </ShowcaseComponent>
 
     <ShowcaseComponent
@@ -229,6 +244,31 @@ const playerBottom: BottomNavTarget[] = [
         <InfoNote tone="danger">
           E-Mail-Adresse oder Passwort ist falsch.
         </InfoNote>
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="VersionConflictNote"
+      description="412 beim Speichern: Eingaben bleiben, neu laden oder eigene Änderung behalten (useVersionedForm)"
+    >
+      <ShowcaseVariant
+        label="Standard / busy / Speichern versucht"
+        wide
+      >
+        <div class="flex w-full flex-col gap-3">
+          <VersionConflictNote
+            @reload="conflictChoice = 'Neu laden'"
+            @keep="conflictChoice = 'Eigene Änderung behalten'"
+          />
+          <VersionConflictNote busy />
+          <VersionConflictNote :asked="1" />
+          <p
+            v-if="conflictChoice"
+            class="meta"
+          >
+            Gewählt: {{ conflictChoice }}
+          </p>
+        </div>
       </ShowcaseVariant>
     </ShowcaseComponent>
 

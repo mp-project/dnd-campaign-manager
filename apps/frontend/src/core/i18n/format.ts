@@ -35,6 +35,31 @@ export function useFormat() {
     return new Intl.NumberFormat(intlLocale.value, options).format(value);
   }
 
+  /** Several names as one phrase of the language: "A, B und C", or "A, B oder C" for a choice. */
+  function list(items: readonly string[], type: "conjunction" | "disjunction" = "conjunction"): string {
+    return new Intl.ListFormat(intlLocale.value, { style: "long", type }).format(items.filter(Boolean));
+  }
+
+  /**
+   * File and storage sizes, counted in steps of 1024 as the server does, named like the plans
+   * (GB, MB): 5 GiB shows as "5 GB".
+   */
+  function bytes(value: number): string {
+    const units = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"] as const;
+    let size = Math.max(0, value);
+    let unit = 0;
+    while (size >= 1024 && unit < units.length - 1) {
+      size /= 1024;
+      unit += 1;
+    }
+    return new Intl.NumberFormat(intlLocale.value, {
+      style: "unit",
+      unit: units[unit],
+      unitDisplay: "short",
+      maximumFractionDigits: size < 10 && unit > 0 ? 1 : 0,
+    }).format(size);
+  }
+
   function relative(value: Date | string | number, now: Date = new Date()): string {
     if (Number.isNaN(new Date(value).getTime())) return "";
     const seconds = Math.round((new Date(value).getTime() - now.getTime()) / 1000);
@@ -53,5 +78,5 @@ export function useFormat() {
     return format.format(seconds, "second");
   }
 
-  return { date, number, relative };
+  return { date, number, list, bytes, relative };
 }

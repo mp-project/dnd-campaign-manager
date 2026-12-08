@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import { errorResponseDto } from "#core/http/dto";
+import { sendHttpResponse } from "#core/http/httpResponse";
 import {
   RequestHistoryActionParamsSchema,
   RequestHistoryEntityParamsSchema,
@@ -23,7 +24,7 @@ import { RevertHistoryActionController } from "#src/modules/history/http/control
 import { RevertHistoryEventController } from "#src/modules/history/http/controller/RevertHistoryEventController";
 import { HISTORY_PERMISSIONS } from "#src/modules/history/permissions/HistoryPermissions";
 
-export type HistoryRouteControllers = {
+type HistoryRouteControllers = {
   listHistoryController: ListHistoryController;
   getHistoryVersionController: GetHistoryVersionController;
   revertHistoryEventController: RevertHistoryEventController;
@@ -67,7 +68,7 @@ export function registerHistoryRoutes(
         response: { 200: ResponseFieldChangePageSchema, ...readErrorResponses },
       },
     },
-    controllers.listHistoryController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listHistoryController.handle(request)),
   );
 
   app.get(
@@ -81,7 +82,7 @@ export function registerHistoryRoutes(
         response: { 200: ResponseEntityVersionSchema, ...readErrorResponses },
       },
     },
-    controllers.getHistoryVersionController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.getHistoryVersionController.handle(request)),
   );
 
   app.post(
@@ -96,7 +97,7 @@ export function registerHistoryRoutes(
         response: { 200: ResponseHistoryActionSchema, ...writeErrorResponses },
       },
     },
-    controllers.restoreHistoryVersionController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.restoreHistoryVersionController.handle(request)),
   );
 
   app.post(
@@ -111,7 +112,7 @@ export function registerHistoryRoutes(
         response: { 200: ResponseHistoryActionSchema, ...writeErrorResponses },
       },
     },
-    controllers.revertHistoryEventController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.revertHistoryEventController.handle(request)),
   );
 
   app.post(
@@ -126,6 +127,6 @@ export function registerHistoryRoutes(
         response: { 200: ResponseHistoryActionSchema, ...writeErrorResponses },
       },
     },
-    controllers.revertHistoryActionController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.revertHistoryActionController.handle(request)),
   );
 }

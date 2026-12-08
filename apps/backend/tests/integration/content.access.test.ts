@@ -9,7 +9,7 @@ import { ContentAccess } from "#src/modules/assets/index";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const OWNER = "a2000000-0000-4000-8000-000000000001";
 const PLAYER = "a2000000-0000-4000-8000-000000000002";

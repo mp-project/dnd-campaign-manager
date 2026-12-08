@@ -1,9 +1,10 @@
 import type { FastifyInstance } from "fastify";
 
-import { errorResponseDto } from "#core/http/dto";
+import { READS_ONLY } from "#core/campaign/campaignWrites";
+import { errorResponses } from "#core/http/errorResponses";
 import { sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseAssetUsagesSchema } from "#src/modules/asset-links/index";
-import { CreateBackgroundSchema } from "#src/modules/backgrounds/domain/dto/CreateBackgroundDto";
+import { CreateBackgroundSchema, ForkBackgroundSchema } from "#src/modules/backgrounds/domain/dto/CreateBackgroundDto";
 import {
   BackgroundFeatOptionsSchema,
   RequestBackgroundCatalogQuerySchema,
@@ -32,6 +33,7 @@ import {
 } from "#src/modules/backgrounds/domain/dto/UpdateBackgroundDto";
 import type { CreateBackgroundController } from "#src/modules/backgrounds/http/controller/CreateBackgroundController";
 import type { DeleteBackgroundController } from "#src/modules/backgrounds/http/controller/DeleteBackgroundController";
+import type { ForkBackgroundController } from "#src/modules/backgrounds/http/controller/ForkBackgroundController";
 import type { GetBackgroundController } from "#src/modules/backgrounds/http/controller/GetBackgroundController";
 import type { GetBackgroundFeatOptionsController } from "#src/modules/backgrounds/http/controller/GetBackgroundFeatOptionsController";
 import type { GetBackgroundSectionController } from "#src/modules/backgrounds/http/controller/GetBackgroundSectionController";
@@ -45,7 +47,7 @@ import type { UpdateBackgroundController } from "#src/modules/backgrounds/http/c
 import type { ValidateBackgroundController } from "#src/modules/backgrounds/http/controller/ValidateBackgroundController";
 import { BACKGROUNDS_PERMISSIONS } from "#src/modules/backgrounds/permissions/BackgroundsPermissions";
 
-export type BackgroundsRouteControllers = {
+type BackgroundsRouteControllers = {
   listCampaignBackgroundsController: ListCampaignBackgroundsController;
   listBackgroundCatalogController: ListBackgroundCatalogController;
   listSystemBackgroundsController: ListSystemBackgroundsController;
@@ -62,26 +64,18 @@ export type BackgroundsRouteControllers = {
   deleteBackgroundController: DeleteBackgroundController;
   restoreBackgroundController: RestoreBackgroundController;
   validateBackgroundController: ValidateBackgroundController;
+  forkBackgroundController: ForkBackgroundController;
 };
 
 const security = [{ bearerAuth: [] }] as const;
 const tags = ["Backgrounds"];
 
-const readErrorResponses = {
-  400: errorResponseDto,
-  401: errorResponseDto,
-  403: errorResponseDto,
-  404: errorResponseDto,
-} as const;
+const readErrorResponses = errorResponses(400, 401, 403, 404);
 
 /** Reads answer 409 when the stored definition no longer parses. */
-const definitionReadErrorResponses = { ...readErrorResponses, 409: errorResponseDto } as const;
+const definitionReadErrorResponses = errorResponses(400, 401, 403, 404, 409);
 
-const writeErrorResponses = {
-  ...readErrorResponses,
-  409: errorResponseDto,
-  412: errorResponseDto,
-} as const;
+const writeErrorResponses = errorResponses(400, 401, 403, 404, 409, 412);
 
 const campaignRead = { key: BACKGROUNDS_PERMISSIONS.read, hideAsNotFoundForPlayers: true };
 const campaignUsages = { key: BACKGROUNDS_PERMISSIONS.readUsages, hideAsNotFoundForPlayers: true };
@@ -201,7 +195,7 @@ export function registerBackgroundsRoutes(app: FastifyInstance, controllers: Bac
   app.post(
     "/campaigns/:campaignId/backgrounds/:backgroundId/validate",
     {
-      config: { permission: { key: BACKGROUNDS_PERMISSIONS.validate } },
+      config: { permission: { key: BACKGROUNDS_PERMISSIONS.validate }, whileReadOnly: READS_ONLY },
       schema: {
         tags,
         operationId: "validateCampaignBackground",
@@ -211,6 +205,22 @@ export function registerBackgroundsRoutes(app: FastifyInstance, controllers: Bac
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.validateBackgroundController.handle(request)),
+  );
+
+  app.post(
+    "/campaigns/:campaignId/catalog/backgrounds/:backgroundId/fork",
+    {
+      config: { permission: { key: BACKGROUNDS_PERMISSIONS.fork } },
+      schema: {
+        tags,
+        operationId: "forkBackground",
+        security,
+        params: RequestCampaignBackgroundParamsSchema,
+        body: ForkBackgroundSchema,
+        response: { 201: ResponseBackgroundFullSchema, ...writeErrorResponses },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.forkBackgroundController.handle(request)),
   );
 
   app.get(
@@ -298,7 +308,7 @@ export function registerBackgroundsRoutes(app: FastifyInstance, controllers: Bac
   app.post(
     "/campaigns/:campaignId/catalog/backgrounds/:backgroundId/resolve",
     {
-      config: { permission: campaignResolve },
+      config: { permission: campaignResolve, whileReadOnly: READS_ONLY },
       schema: {
         tags,
         operationId: "resolveBackground",
@@ -314,7 +324,7 @@ export function registerBackgroundsRoutes(app: FastifyInstance, controllers: Bac
   app.post(
     "/campaigns/:campaignId/catalog/backgrounds/:backgroundId/feat-options",
     {
-      config: { permission: campaignResolve },
+      config: { permission: campaignResolve, whileReadOnly: READS_ONLY },
       schema: {
         tags,
         operationId: "getBackgroundFeatOptions",

@@ -16,7 +16,7 @@ import { onClerkSessionChange, sessionToken } from "@/core/auth/clerk";
 import { campaignIdOfParam } from "@/core/campaign/campaign";
 import { logger } from "@/core/log";
 import { dispatchInvalidate, type RealtimeHandler } from "@/core/realtime/handlers";
-import { setRealtimeCampaign, setRealtimeConnected } from "@/core/realtime/status";
+import { setRealtimeCampaign, setRealtimeClosed, setRealtimeConnected } from "@/core/realtime/status";
 
 type RealtimeSocket = Socket<RealtimeServerToClientEvents, RealtimeClientToServerEvents>;
 
@@ -248,7 +248,7 @@ export function startRealtime(options: RealtimeOptions): () => void {
     joinedCampaign = null;
     leftWhileAway.clear();
     connectedBefore = false;
-    setRealtimeConnected(false);
+    setRealtimeClosed();
   }
 
   const unhookRoute = router.afterEach((to) => {

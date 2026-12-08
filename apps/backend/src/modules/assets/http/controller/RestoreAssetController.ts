@@ -18,9 +18,9 @@ export class RestoreAssetController extends AbstractController {
       const params = RequestAssetParamsSchema.parse(request.params);
       const body = AssetLifecycleCommandSchema.parse(request.body);
 
-      return this.restoreAssetUseCase.execute(request.requestContext, {
+      return this.ok(await this.restoreAssetUseCase.execute(request.requestContext, {
         assetId: params.assetId,
         command: body,
-      });
+      }));
     });
 }

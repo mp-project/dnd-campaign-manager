@@ -93,7 +93,12 @@ export const ITEM_RARITIES = [
   "ARTIFACT",
   "VARIES",
 ] as const;
-export const ATTUNEMENT_MODES = ["NONE", "OPTIONAL", "REQUIRED"] as const;
+/**
+ * Whether an item asks for attunement (decision of 06.12.): a yes/no as most rules and imports give
+ * it. Kept as an enum in this one constant, so another value (or another name) can be added later
+ * with a migration instead of changing a column type.
+ */
+export const ATTUNEMENT_MODES = ["NONE", "REQUIRED"] as const;
 
 export const ITEM_OWNER_TYPES = ["UNASSIGNED", "ACTOR", "LOCATION", "QUEST", "OTHER"] as const;
 export const ITEM_CONDITIONS = ["PRISTINE", "WORN", "DAMAGED", "BROKEN", "DESTROYED"] as const;
@@ -102,6 +107,7 @@ export const ITEM_KNOWLEDGE_LEVELS = ["UNKNOWN", "SEEN", "IDENTIFIED"] as const;
 /** Upper bounds; the DTOs use the same values. */
 export const ITEM_TEXT_MAX_LENGTH = 50_000;
 export const ITEM_NAME_MAX_LENGTH = 200;
+export const ITEM_CODE_MAX_LENGTH = 100;
 export const ITEM_MAX_QUANTITY = 1_000_000;
 export const ITEM_MAX_CHARGES = 1_000;
 export const ITEM_MAX_MAGIC_BONUS = 10;
@@ -124,9 +130,6 @@ export const itemAttunementModeEnum = pgEnum("item_attunement_mode", ATTUNEMENT_
 export const itemOwnerTypeEnum = pgEnum("item_owner_type", ITEM_OWNER_TYPES);
 export const itemConditionEnum = pgEnum("item_condition", ITEM_CONDITIONS);
 export const itemKnowledgeLevelEnum = pgEnum("item_knowledge_level", ITEM_KNOWLEDGE_LEVELS);
-
-/** Parts of the definition stored as one jsonb value each and validated by the DTOs. */
-export const ITEM_DEFINITION_PARTS = ["weaponProperties", "effects", "featureGrants", "spells"] as const;
 
 const max = (value: number) => sql.raw(String(value));
 

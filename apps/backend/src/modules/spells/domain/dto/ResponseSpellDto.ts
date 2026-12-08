@@ -127,7 +127,7 @@ export const ResponseUpdateSpellSchema = ResponseSpellFullSchema.extend({
  * View for players. Strict, so nothing else can leave the server: no audit data, rulesets or
  * release flag, no options of assets the player may not see and only lists they may see.
  */
-export const ResponseSpellPlayerSchema = SpellBaseSchema.pick({
+const ResponseSpellPlayerSchema = SpellBaseSchema.pick({
   id: true,
   assetId: true,
   scope: true,
@@ -160,8 +160,13 @@ const listItemCore = {
   school: true,
   isRitual: true,
   castingTimeType: true,
+  castingTimeAmount: true,
   rangeType: true,
+  rangeDistance: true,
+  rangeUnit: true,
   durationType: true,
+  durationAmount: true,
+  durationUnit: true,
   requiresConcentration: true,
   componentVerbal: true,
   componentSomatic: true,
@@ -169,8 +174,11 @@ const listItemCore = {
   selectable: true,
 } as const;
 
+/** The spell lists a listed spell belongs to that the viewer may read, by name. */
+const spellListRefsDto = z.array(z.strictObject({ id: uuidDto, assetId: uuidDto, name: z.string() }));
+
 /** List entry for GMs and editors: everything to sort and pick a spell, but no definition. */
-export const ResponseSpellListItemFullSchema = ResponseSpellFullSchema.pick({
+const ResponseSpellListItemFullSchema = ResponseSpellFullSchema.pick({
   ...listItemCore,
   version: true,
   createdAt: true,
@@ -185,9 +193,9 @@ export const ResponseSpellListItemFullSchema = ResponseSpellFullSchema.pick({
   rulesetIds: true,
   assetFamilyId: true,
   releasedToPlayers: true,
-});
+}).extend({ lists: spellListRefsDto });
 
-export const ResponseSpellListItemPlayerSchema = ResponseSpellPlayerSchema.pick(listItemCore);
+const ResponseSpellListItemPlayerSchema = ResponseSpellPlayerSchema.pick(listItemCore).extend({ lists: spellListRefsDto });
 
 export const ResponseSpellListSchema = standardListResponseDto(
   z.discriminatedUnion("view", [ResponseSpellListItemFullSchema, ResponseSpellListItemPlayerSchema]),
@@ -277,8 +285,7 @@ export const ResponseSpellResolutionSchema = z.strictObject({
 });
 
 export type ResponseSpellFullDto = z.infer<typeof ResponseSpellFullSchema>;
-export type ResponseUpdateSpellDto = z.infer<typeof ResponseUpdateSpellSchema>;
-export type ResponseSpellPlayerDto = z.infer<typeof ResponseSpellPlayerSchema>;
+type ResponseSpellPlayerDto = z.infer<typeof ResponseSpellPlayerSchema>;
 export type ResponseSpellDto = z.infer<typeof ResponseSpellSchema>;
 export type ResponseSpellListDto = z.infer<typeof ResponseSpellListSchema>;
 export type ResponseValidationDto = z.infer<typeof ResponseValidationSchema>;
@@ -302,7 +309,7 @@ export const ResponseUpdateSpellListSchema = ResponseSpellListFullSchema.extend(
 });
 
 /** Players see the list with the entries they may see; spells naming it come with its spells. */
-export const ResponseSpellListPlayerSchema = SpellListBaseSchema.pick({
+const ResponseSpellListPlayerSchema = SpellListBaseSchema.pick({
   id: true,
   assetId: true,
   scope: true,
@@ -329,7 +336,7 @@ const listListItemCore = {
   selectable: true,
 } as const;
 
-export const ResponseSpellListListItemFullSchema = ResponseSpellListFullSchema.pick({
+const ResponseSpellListListItemFullSchema = ResponseSpellListFullSchema.pick({
   ...listListItemCore,
   version: true,
   createdAt: true,
@@ -346,15 +353,14 @@ export const ResponseSpellListListItemFullSchema = ResponseSpellListFullSchema.p
   releasedToPlayers: true,
 }).extend({ entryCount: z.number().int() });
 
-export const ResponseSpellListListItemPlayerSchema = ResponseSpellListPlayerSchema.pick(listListItemCore);
+const ResponseSpellListListItemPlayerSchema = ResponseSpellListPlayerSchema.pick(listListItemCore);
 
 export const ResponseSpellListListSchema = standardListResponseDto(
   z.discriminatedUnion("view", [ResponseSpellListListItemFullSchema, ResponseSpellListListItemPlayerSchema]),
 );
 
 export type ResponseSpellListFullDto = z.infer<typeof ResponseSpellListFullSchema>;
-export type ResponseUpdateSpellListDto = z.infer<typeof ResponseUpdateSpellListSchema>;
-export type ResponseSpellListPlayerDto = z.infer<typeof ResponseSpellListPlayerSchema>;
+type ResponseSpellListPlayerDto = z.infer<typeof ResponseSpellListPlayerSchema>;
 export type ResponseSpellListDetailDto = z.infer<typeof ResponseSpellListDetailSchema>;
 export type ResponseSpellListListDto = z.infer<typeof ResponseSpellListListSchema>;
 
@@ -483,8 +489,13 @@ function listItemOf({ spell: row, asset }: SpellWithAsset) {
     school: row.school,
     isRitual: row.isRitual,
     castingTimeType: row.castingTimeType,
+    castingTimeAmount: row.castingTimeAmount,
     rangeType: row.rangeType,
+    rangeDistance: row.rangeDistance,
+    rangeUnit: row.rangeUnit,
     durationType: row.durationType,
+    durationAmount: row.durationAmount,
+    durationUnit: row.durationUnit,
     requiresConcentration: row.requiresConcentration,
     componentVerbal: row.componentVerbal,
     componentSomatic: row.componentSomatic,
@@ -493,7 +504,9 @@ function listItemOf({ spell: row, asset }: SpellWithAsset) {
   };
 }
 
-export function toSpellListItemFullResponse(record: SpellRecord) {
+export type SpellListRef = { id: string; assetId: string; name: string };
+
+export function toSpellListItemFullResponse(record: SpellRecord, lists: readonly SpellListRef[]) {
   const asset = assetFieldsOf(record.asset, record.rulesetIds);
 
   return {
@@ -507,11 +520,12 @@ export function toSpellListItemFullResponse(record: SpellRecord) {
     rulesetIds: asset.rulesetIds,
     assetFamilyId: asset.assetFamilyId,
     releasedToPlayers: asset.releasedToPlayers,
+    lists: [...lists],
   };
 }
 
-export function toSpellListItemPlayerResponse(item: SpellWithAsset) {
-  return { view: "PLAYER" as const, ...listItemOf(item) };
+export function toSpellListItemPlayerResponse(item: SpellWithAsset, lists: readonly SpellListRef[]) {
+  return { view: "PLAYER" as const, ...listItemOf(item), lists: [...lists] };
 }
 
 export function toSpellPageResponse(params: {

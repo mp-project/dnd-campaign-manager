@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 
 import { errorResponseDto } from "#core/http/dto";
+import { sendHttpResponse } from "#core/http/httpResponse";
 import { SENSITIVE_ROUTE_RATE_LIMIT } from "#core/http/rateLimit";
 import { CreateCampaignInvitationSchema } from "#src/modules/campaign-invitations/domain/dto/CreateCampaignInvitationDto";
 import {
@@ -18,17 +19,23 @@ import {
   CampaignInvitationTargetResponseSchema,
   MyCampaignInvitationListResponseSchema,
 } from "#src/modules/campaign-invitations/domain/dto/ResponseCampaignInvitationDto";
+import {
+  CampaignInvitationPreviewResponseSchema,
+  PreviewCampaignInvitationSchema,
+} from "#src/modules/campaign-invitations/domain/dto/PreviewCampaignInvitationDto";
 import { AcceptCampaignInvitationController } from "#src/modules/campaign-invitations/http/controller/AcceptCampaignInvitationController";
 import { AcceptMyCampaignInvitationController } from "#src/modules/campaign-invitations/http/controller/AcceptMyCampaignInvitationController";
 import { CreateCampaignInvitationController } from "#src/modules/campaign-invitations/http/controller/CreateCampaignInvitationController";
+import { DeclineCampaignInvitationController } from "#src/modules/campaign-invitations/http/controller/DeclineCampaignInvitationController";
 import { DeclineMyCampaignInvitationController } from "#src/modules/campaign-invitations/http/controller/DeclineMyCampaignInvitationController";
 import { DeleteCampaignInvitationController } from "#src/modules/campaign-invitations/http/controller/DeleteCampaignInvitationController";
 import { ListCampaignInvitationsController } from "#src/modules/campaign-invitations/http/controller/ListCampaignInvitationsController";
 import { ListMyCampaignInvitationsController } from "#src/modules/campaign-invitations/http/controller/ListMyCampaignInvitationsController";
 import { LookupCampaignInvitationTargetController } from "#src/modules/campaign-invitations/http/controller/LookupCampaignInvitationTargetController";
+import { PreviewCampaignInvitationController } from "#src/modules/campaign-invitations/http/controller/PreviewCampaignInvitationController";
 import { CAMPAIGN_INVITATION_PERMISSIONS } from "#src/modules/campaign-invitations/permissions/CampaignInvitationsPermissions";
 
-export type CampaignInvitationsRouteControllers = {
+type CampaignInvitationsRouteControllers = {
   createCampaignInvitationController: CreateCampaignInvitationController;
   listCampaignInvitationsController: ListCampaignInvitationsController;
   lookupCampaignInvitationTargetController: LookupCampaignInvitationTargetController;
@@ -37,6 +44,8 @@ export type CampaignInvitationsRouteControllers = {
   listMyCampaignInvitationsController: ListMyCampaignInvitationsController;
   acceptMyCampaignInvitationController: AcceptMyCampaignInvitationController;
   declineMyCampaignInvitationController: DeclineMyCampaignInvitationController;
+  previewCampaignInvitationController: PreviewCampaignInvitationController;
+  declineCampaignInvitationController: DeclineCampaignInvitationController;
 };
 
 const tags = ["Campaign Invitations"];
@@ -69,8 +78,7 @@ export function registerCampaignInvitationsRoutes(
         },
       },
     },
-    async (request, reply) =>
-      reply.code(201).send(await controllers.createCampaignInvitationController.handle(request)),
+    async (request, reply) => sendHttpResponse(reply, await controllers.createCampaignInvitationController.handle(request)),
   );
 
   app.get(
@@ -90,7 +98,7 @@ export function registerCampaignInvitationsRoutes(
         },
       },
     },
-    controllers.listCampaignInvitationsController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listCampaignInvitationsController.handle(request)),
   );
 
   app.get(
@@ -113,13 +121,13 @@ export function registerCampaignInvitationsRoutes(
         },
       },
     },
-    controllers.lookupCampaignInvitationTargetController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.lookupCampaignInvitationTargetController.handle(request)),
   );
 
   app.delete(
     "/campaigns/:campaignId/invitations/:invitationId",
     {
-      config: { permission: { key: CAMPAIGN_INVITATION_PERMISSIONS.revoke } },
+      config: { permission: { key: CAMPAIGN_INVITATION_PERMISSIONS.revoke }, whileReadOnly: "revoking only ends an invitation" },
       schema: {
         tags,
         operationId: "revokeCampaignInvitation",
@@ -133,10 +141,7 @@ export function registerCampaignInvitationsRoutes(
         },
       },
     },
-    async (request, reply) => {
-      await controllers.deleteCampaignInvitationController.handle(request);
-      return reply.code(204).send();
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.deleteCampaignInvitationController.handle(request)),
   );
 
   app.post(
@@ -161,7 +166,53 @@ export function registerCampaignInvitationsRoutes(
         },
       },
     },
-    controllers.acceptCampaignInvitationController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.acceptCampaignInvitationController.handle(request)),
+  );
+
+  app.post(
+    "/invitations/preview",
+    {
+      config: {
+        public: "invitation link before signing in; the one-time token in the body is the secret",
+        rateLimit: SENSITIVE_ROUTE_RATE_LIMIT,
+      },
+      schema: {
+        tags,
+        operationId: "previewCampaignInvitation",
+        body: PreviewCampaignInvitationSchema,
+        response: {
+          200: CampaignInvitationPreviewResponseSchema,
+          400: errorResponseDto,
+          404: errorResponseDto,
+        },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.previewCampaignInvitationController.handle(request)),
+  );
+
+  app.post(
+    "/invitations/decline",
+    {
+      config: {
+        rateLimit: SENSITIVE_ROUTE_RATE_LIMIT,
+        permission: { key: CAMPAIGN_INVITATION_PERMISSIONS.accept },
+      },
+      schema: {
+        tags,
+        operationId: "declineCampaignInvitation",
+        security,
+        body: AcceptCampaignInvitationSchema,
+        response: {
+          204: z.null(),
+          400: errorResponseDto,
+          401: errorResponseDto,
+          403: errorResponseDto,
+          404: errorResponseDto,
+          409: errorResponseDto,
+        },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.declineCampaignInvitationController.handle(request)),
   );
 
   app.get(
@@ -178,7 +229,7 @@ export function registerCampaignInvitationsRoutes(
         },
       },
     },
-    controllers.listMyCampaignInvitationsController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listMyCampaignInvitationsController.handle(request)),
   );
 
   app.post(
@@ -200,7 +251,7 @@ export function registerCampaignInvitationsRoutes(
         },
       },
     },
-    controllers.acceptMyCampaignInvitationController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.acceptMyCampaignInvitationController.handle(request)),
   );
 
   app.post(
@@ -222,9 +273,6 @@ export function registerCampaignInvitationsRoutes(
         },
       },
     },
-    async (request, reply) => {
-      await controllers.declineMyCampaignInvitationController.handle(request);
-      return reply.code(204).send();
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.declineMyCampaignInvitationController.handle(request)),
   );
 }

@@ -6,7 +6,7 @@ import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ID = {
   ruleset: "10000000-0000-4000-8000-000000002024",
@@ -238,9 +238,12 @@ describe("spells", () => {
   const spellAssetCount = async () =>
     (await db.select().from(assets).where(eq(assets.assetType, "SPELL"))).length;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     session = buildTestApp();
+    await session.app.ready();
+  });
 
+  beforeEach(async () => {
     await db.insert(rulesets).values(
       [
         { id: ID.ruleset, code: "SPELLS_2024", editionYear: 2024 },
@@ -284,11 +287,8 @@ describe("spells", () => {
     ]);
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 
@@ -337,7 +337,9 @@ describe("spells", () => {
       expect((await inject(FOREIGN_GM, "GET", itemUrl(item))).statusCode).toBe(404);
       expect((await inject(GM, "GET", `${campaignUrl(ID.foreignCampaign)}/${item.id}`)).statusCode).toBe(404);
       expect((await inject(GM, "GET", `${campaignUrl()}/${ID.unknown}`)).statusCode).toBe(404);
-      expect((await create({ name: "Other", code: "fire-bolt" })).statusCode).toBe(409);
+      const taken = await create({ name: "Other", code: "fire-bolt" });
+      expect(taken.statusCode).toBe(409);
+      expect(taken.json().error.details).toEqual({ reason: "codeTaken" });
     });
 
     it("updates with versions, checks the merged state, reports conflicts and keeps a history", async () => {
@@ -441,6 +443,31 @@ describe("spells", () => {
       expect(view).not.toHaveProperty("rulesetIds");
     });
 
+    it("copies a spell of the catalog into a custom draft with the next free code", async () => {
+      const global = await createSystem(FIREBALL);
+
+      expect((await inject(PLAYER, "POST", `${catalogUrl()}/${global.id}/fork`, {})).statusCode).toBe(403);
+
+      const fork = await expectStatus<SpellBody>(
+        await inject(GM, "POST", `${catalogUrl()}/${global.id}/fork`, { name: "Fireball (house)" }),
+        201,
+      );
+
+      expect(fork).toMatchObject({
+        campaignId: ID.campaign,
+        scope: "CAMPAIGN",
+        name: "Fireball (house)",
+        code: global.code,
+        status: "DRAFT",
+        releasedToPlayers: false,
+        level: 3,
+        school: FIREBALL.school,
+      });
+
+      const again = await expectStatus<SpellBody>(await inject(GM, "POST", `${catalogUrl()}/${fork.id}/fork`, {}), 201);
+      expect(again).toMatchObject({ name: "Fireball (house)", code: `${global.code}-2` });
+    });
+
     it("filters by level, school, ritual, concentration, component and effect", async () => {
       await createOk();
       await createOk(FIREBALL);
@@ -464,9 +491,15 @@ describe("spells", () => {
       });
 
       expect(await names(`${catalogUrl()}?level=3`)).toEqual(["Fireball"]);
+      // Several values of one filter: any of them.
+      expect(await names(`${catalogUrl()}?level=0&level=3`)).toEqual(["Fire Bolt", "Fireball"]);
+      expect(await names(`${catalogUrl()}?school=ABJURATION,DIVINATION`)).toEqual(["Detect Magic", "Shield"]);
+      expect((await inject(GM, "GET", `${catalogUrl()}?level=10`)).statusCode).toBe(400);
       expect(await names(`${catalogUrl()}?maxLevel=1`)).toEqual(["Fire Bolt", "Detect Magic", "Shield"]);
       expect(await names(`${catalogUrl()}?school=ABJURATION`)).toEqual(["Shield"]);
       expect(await names(`${catalogUrl()}?ritual=true`)).toEqual(["Detect Magic"]);
+      const [fireball] = (await expectStatus<Page<SpellBody>>(await inject(GM, "GET", `${catalogUrl()}?level=3`), 200)).data;
+      expect(await names(`${catalogUrl()}?assetId=${fireball!.assetId}`)).toEqual(["Fireball"]);
       expect(await names(`${catalogUrl()}?concentration=false&level=1`)).toEqual(["Shield"]);
       expect(await names(`${catalogUrl()}?component=MATERIAL`)).toEqual(["Fireball"]);
       expect(await names(`${catalogUrl()}?effect=MODIFIER`)).toEqual(["Shield"]);
@@ -517,6 +550,20 @@ describe("spells", () => {
       );
 
       expect(lists.lists).toEqual([expect.objectContaining({ assetId: wizard.assetId, membership: "NAMED_BY_SPELL" })]);
+
+      // List entries name the lists a spell belongs to: by entry and by the spell naming it.
+      const page = await expectStatus<Page<SpellBody & { lists: { assetId: string; name: string }[] }>>(
+        await inject(GM, "GET", catalogUrl()),
+        200,
+      );
+      const listsOf = (name: string) => page.data.filter((item) => item.name === name).map((item) => item.lists.map((list) => list.assetId));
+      expect(listsOf("Fire Bolt")).toEqual([[wizard.assetId]]);
+      expect(listsOf("Shield")).toEqual([[wizard.assetId]]);
+      expect(listsOf("Fireball")).toEqual([[]]);
+
+      // Several lists: spells of any of them.
+      const cleric = await createList({ name: "Cleric", rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset], spellIds: [fireball.assetId] }, ADMIN, listSystemUrl);
+      expect(await names(`${catalogUrl()}?list=${wizard.id}&list=${cleric.id}`)).toEqual(["Fire Bolt", "Shield", "Fireball"]);
       expect((await inject(GM, "GET", `${catalogUrl()}?list=${ID.unknown}`)).statusCode).toBe(404);
     });
 

@@ -1,0 +1,353 @@
+{
+  "nav": {
+    "species": "Spezies"
+  },
+  "subtitle": "Spezies des Regelwerks und eigene Spezies der Kampagne, mit ihren Varianten",
+  "playerSubtitle": "Spezies aus dem Regelwerk und die, die deine Spielleitung freigegeben hat.",
+  "search": {
+    "placeholder": "Spezies durchsuchen …",
+    "page": "Spezies",
+    "pageKeywords": "Kompendium Volk Rasse Abstammung Unterrasse Variante Größe Geschwindigkeit",
+    "createKeywords": "neu anlegen Spezies Volk Rasse"
+  },
+  "filter": {
+    "size": "Größe",
+    "creatureType": "Kreaturentyp",
+    "source": "Quelle",
+    "archived": "Archiviert"
+  },
+  "source": {
+    "SYSTEM": "Regelwerk",
+    "CAMPAIGN": "Eigener Inhalt"
+  },
+  "columns": {
+    "name": "Name",
+    "creatureType": "Kreaturentyp",
+    "size": "Größe",
+    "speed": "Geschwindigkeit",
+    "source": "Quelle"
+  },
+  "actions": {
+    "menu": "Aktionen für {name}",
+    "view": "Ansehen",
+    "release": "Für Spieler freigeben",
+    "withdraw": "Freigabe zurückziehen",
+    "fork": "Mit Varianten als eigenen Entwurf kopieren",
+    "archive": "Archivieren",
+    "restore": "Wiederherstellen",
+    "edit": "Bearbeiten"
+  },
+  "toast": {
+    "released": "{name} ist für Spieler freigegeben.",
+    "withdrawn": "Freigabe von {name} zurückgezogen.",
+    "restored": "{name} wiederhergestellt.",
+    "archived": "{name} archiviert.",
+    "forked": "{name} mit Varianten als eigener Entwurf angelegt.",
+    "saved": "{name} gespeichert."
+  },
+  "archive": {
+    "title": "Spezies archivieren",
+    "text": "{name} verschwindet aus dem Kompendium. Du kannst die Spezies unter „Archiviert“ wiederherstellen. Solange sie aktive Varianten hat, lässt sie sich nicht archivieren.",
+    "confirm": "Archivieren"
+  },
+  "count": "Eine Spezies | {count} Spezies",
+  "shown": "{count} Spezies angezeigt | {count} Spezies angezeigt",
+  "caption": "Spezies der Kampagne",
+  "empty": "Noch keine Spezies. Das Regelwerk bringt keine mit.",
+  "emptyPlayer": "Noch keine Spezies sichtbar.",
+  "emptyFilter": "Keine Spezies passt zu Suche und Filtern.",
+  "loadMore": "Mehr laden",
+  "sizes": {
+    "TINY": "Winzig",
+    "SMALL": "Klein",
+    "MEDIUM": "Mittelgroß",
+    "LARGE": "Groß"
+  },
+  "creatureTypes": {
+    "ABERRATION": "Aberration",
+    "BEAST": "Tier",
+    "CELESTIAL": "Himmlisches Wesen",
+    "CONSTRUCT": "Konstrukt",
+    "DRAGON": "Drache",
+    "ELEMENTAL": "Elementar",
+    "FEY": "Feenwesen",
+    "FIEND": "Unhold",
+    "GIANT": "Riese",
+    "HUMANOID": "Humanoid",
+    "MONSTROSITY": "Monstrosität",
+    "OOZE": "Schlick",
+    "PLANT": "Pflanze",
+    "UNDEAD": "Untoter"
+  },
+  "grantOperations": {
+    "UPGRADE": "verbessert {name}",
+    "REPLACE": "ersetzt {name}"
+  },
+  "format": {
+    "movement": "{mode} {distance}",
+    "likeWalking": "wie Gehen",
+    "adulthood": "erwachsen mit einem Jahr | erwachsen mit {count} Jahren",
+    "lifespan": "lebt etwa ein Jahr | lebt etwa {count} Jahre",
+    "maximum": "höchstens ein Jahr | höchstens {count} Jahre",
+    "chooseUpTo": "Wähle bis zu eine. | Wähle bis zu {count}.",
+    "chooseExactly": "Wähle eine. | Wähle {count}.",
+    "chooseBetween": "Wähle {minimum} bis {maximum}.",
+    "fromLevel": "ab Stufe {level}"
+  },
+  "dialog": {
+    "title": "Spezies",
+    "noDescription": "Noch keine Beschreibung.",
+    "values": "Werte",
+    "size": "Größe",
+    "speed": "Geschwindigkeit",
+    "creatureType": "Kreaturentyp",
+    "grants": "Merkmale",
+    "details": "Alter und Gestalt",
+    "age": "Alter",
+    "height": "Größe (Formel)",
+    "weight": "Gewicht (Formel)",
+    "physique": "Gestalt",
+    "description": "Beschreibung"
+  },
+  "create": "Spezies erstellen",
+  "editor": {
+    "titleNew": "Spezies erstellen",
+    "titleEdit": "Spezies bearbeiten",
+    "save": "Spezies speichern",
+    "sectionsNav": {
+      "basics": "Grunddaten",
+      "basicsHint": "Name, Kreaturentyp, Status, Freigabe",
+      "picture": "Bild",
+      "pictureHint": "Titelbild der Spezies",
+      "values": "Größe und Bewegung",
+      "valuesHint": "Größen, Geschwindigkeit, weitere Bewegungsarten",
+      "age": "Alter und Gestalt",
+      "ageHint": "Lebensdauer, Größe und Gewicht",
+      "features": "Merkmale",
+      "featuresHint": "Gewährte Merkmale, auch ab einer Stufe",
+      "variants": "Variantengruppen",
+      "variantsHint": "Abstammungen, Erblinien und was zu wählen ist",
+      "sections": "Abschnitte",
+      "sectionsHint": "Namen, Kultur, Aussehen …",
+      "text": "Beschreibung",
+      "textHint": "Beschreibung der Spezies",
+      "links": "Verknüpfungen",
+      "linksHint": "Verknüpfte Inhalte der Kampagne"
+    },
+    "name": "Name",
+    "namePlaceholder": "z. B. Tiefling",
+    "summary": "Kurzbeschreibung",
+    "summaryHint": "Ein Satz für Listen und Karten.",
+    "creatureType": "Kreaturentyp",
+    "creatureTypeHint": "Fast alle spielbaren Spezies sind humanoid.",
+    "status": "Status",
+    "statusHint": "Entwürfe sehen nur Spielleitung und Editoren.",
+    "release": "Für Spieler freigeben",
+    "releaseHint": "Alle Spieler der Kampagne sehen die Spezies und können sie wählen, mit ihren aktiven Varianten außer denen, die „Nur SL“ bleiben.",
+    "description": "Beschreibung",
+    "descriptionHint": "Herkunft und Wesen der Spezies, in Worten.",
+    "sizes": "Größen",
+    "sizesHint": "Die Größen, aus denen ein Charakter wählt.",
+    "defaultSize": "Größe ohne Wahl",
+    "defaultSizeHint": "Gilt, wenn bei der Charaktererstellung keine Größe gewählt wird.",
+    "walk": "Geschwindigkeit",
+    "walkHint": "Die Grundgeschwindigkeit zu Fuß.",
+    "movements": "Weitere Bewegungsarten",
+    "noMovements": "Keine weiteren Bewegungsarten.",
+    "movementMode": "Bewegungsart",
+    "likeWalking": "Wie Geschwindigkeit zu Fuß",
+    "distance": "Entfernung",
+    "addMovement": "Bewegungsart hinzufügen",
+    "removeMovement": "{mode} entfernen",
+    "lifespanMode": "Lebensdauer",
+    "lifespanModeHint": "Woher die Lebensdauer kommt.",
+    "lifespanModes": {
+      "RULESET_DEFAULT": "Wie im Regelwerk",
+      "SPECIES_SPECIFIC": "Eigene Werte",
+      "UNSPECIFIED": "Keine Angabe"
+    },
+    "adulthoodAge": "Erwachsen ab (Jahre)",
+    "typicalLifespan": "Lebt etwa (Jahre)",
+    "maximumLifespan": "Höchstens (Jahre)",
+    "ageNotes": "Hinweise zum Alter",
+    "heightFormula": "Größe (Formel)",
+    "weightFormula": "Gewicht (Formel)",
+    "formulaHint": "Wie im Regelwerk gedruckt, z. B. 4'8\" + 2W10.",
+    "physicalNotes": "Hinweise zur Gestalt",
+    "featuresHint": "Merkmale, die jeder Charakter der Spezies erhält. Ab einer Stufe für Merkmale, die später hinzukommen; Verbessern und Ersetzen nur für Merkmale dieser Spezies. Merkmale, die von einer Klassenstufe abhängen, passen nie zu Spezies; ab 2024 auch keine, die Attributswerte erhöhen.",
+    "noFeatures": "Noch keine Merkmale.",
+    "addFeature": "Merkmal hinzufügen",
+    "level": "Ab Stufe",
+    "levelHint": "Charakterstufe 1–20.",
+    "groupsHint": "Gruppen, aus denen ein Charakter Varianten wählt (etwa Elfische Abstammung). Die Varianten legst du im Dialog der Spezies an; eine Gruppe mit Varianten bleibt.",
+    "noGroups": "Keine Variantengruppen.",
+    "groupN": "Gruppe {n}",
+    "groupName": "Name der Gruppe",
+    "groupNamePlaceholder": "z. B. Elfische Abstammung",
+    "groupUsed": "Eine Variante gehört dazu | {count} Varianten gehören dazu",
+    "groupRequired": "Muss gewählt werden",
+    "groupMinimum": "Mindestens",
+    "groupMaximum": "Höchstens",
+    "addGroup": "Gruppe hinzufügen",
+    "removeGroup": "Gruppe {n} entfernen",
+    "sectionsHint": "Weitere Abschnitte wie Namen, Kultur oder Aussehen.",
+    "noSections": "Keine Abschnitte.",
+    "sectionN": "Abschnitt {n}",
+    "sectionTitle": "Titel",
+    "sectionContent": "Text",
+    "addSection": "Abschnitt hinzufügen",
+    "removeSection": "Abschnitt {n} entfernen",
+    "pictureAfterSave": "Ein Bild lässt sich hinzufügen, sobald die Spezies gespeichert ist.",
+    "linksAfterSave": "Verknüpfungen lassen sich hinzufügen, sobald die Spezies gespeichert ist.",
+    "errors": {
+      "nameRequired": "Gib der Spezies einen Namen.",
+      "required": "Pflichtfeld.",
+      "tooLong": "Höchstens {max} Zeichen.",
+      "wholeNumber": "Eine ganze Zahl.",
+      "range": "Zwischen {min} und {max}.",
+      "number": "Eine Zahl.",
+      "sizeRequired": "Wähle mindestens eine Größe.",
+      "defaultOffered": "Die Größe ohne Wahl muss angeboten sein.",
+      "lifespanRequired": "Eigene Werte brauchen eine übliche oder höchste Lebensdauer.",
+      "ageOrder": "Erwachsenenalter, übliche und höchste Lebensdauer dürfen nicht abnehmen.",
+      "rowsMax": "Höchstens {max} Einträge.",
+      "groupInUse": "Eine Gruppe, zu der Varianten gehören, lässt sich nicht entfernen.",
+      "minimumAboveMaximum": "Höchstens so viele wie das Maximum.",
+      "duplicate": "Dieser Schlüssel ist schon vergeben.",
+      "selfTarget": "Ein Merkmal kann sich nicht selbst verbessern oder ersetzen.",
+      "targetNotGranted": "Wähle ein Merkmal, das diese Spezies gewährt.",
+      "beforeTarget": "Nicht früher als das Merkmal, das es ändert.",
+      "rows": "Bitte prüfe die markierten Einträge.",
+      "rule": "Das passt nicht zu den Regeln.",
+      "forbidden": {
+        "USES_CLASS_LEVEL": "Dieses Merkmal hängt von einer Klassenstufe ab; Spezies können es nicht gewähren.",
+        "RAISES_ABILITY_SCORE": "Ab 2024 erhöhen Spezies keine Attributswerte, das übernimmt der Hintergrund.",
+        "FEAT_CATEGORY": "Dieses Talent hat eine Kategorie, die hier nicht erlaubt ist.",
+        "ITEM_CATEGORY": "Dieser Gegenstand hat eine Kategorie, die hier nicht erlaubt ist.",
+        "TOOL_CATEGORY": "Dieses Werkzeug hat eine Kategorie, die hier nicht erlaubt ist."
+      },
+      "refused": "Die Spezies wurde nicht gespeichert: Bitte prüfe die markierten Abschnitte.",
+      "codeTaken": "Eine Spezies mit diesem Namen gibt es in der Kampagne schon.",
+      "variantNameRequired": "Gib der Variante einen Namen.",
+      "variantGroupRequired": "Wähle die Gruppe der Variante.",
+      "targetNotGrantedVariant": "Wähle ein Merkmal, das die Spezies oder diese Variante gewährt."
+    },
+    "groupEmpty": "Noch keine Varianten: Charaktere können aus dieser Gruppe nichts wählen."
+  },
+  "editions": {
+    "2014": {
+      "nav": {
+        "species": "Völker"
+      },
+      "subtitle": "Völker des Regelwerks und eigene Völker der Kampagne, mit ihren Varianten",
+      "playerSubtitle": "Völker aus dem Regelwerk und die, die deine Spielleitung freigegeben hat.",
+      "search": {
+        "placeholder": "Völker durchsuchen …"
+      },
+      "archive": {
+        "title": "Volk archivieren",
+        "text": "{name} verschwindet aus dem Kompendium. Du kannst das Volk unter „Archiviert“ wiederherstellen. Solange es aktive Varianten hat, lässt es sich nicht archivieren."
+      },
+      "count": "Ein Volk | {count} Völker",
+      "shown": "{count} Volk angezeigt | {count} Völker angezeigt",
+      "caption": "Völker der Kampagne",
+      "empty": "Noch keine Völker. Das Regelwerk bringt keine mit.",
+      "emptyPlayer": "Noch keine Völker sichtbar.",
+      "emptyFilter": "Kein Volk passt zu Suche und Filtern.",
+      "dialog": {
+        "title": "Volk"
+      },
+      "create": "Volk erstellen",
+      "editor": {
+        "titleNew": "Volk erstellen",
+        "titleEdit": "Volk bearbeiten",
+        "save": "Volk speichern",
+        "sectionsNav": {
+          "pictureHint": "Titelbild des Volks",
+          "textHint": "Beschreibung des Volks"
+        },
+        "creatureTypeHint": "Fast alle spielbaren Völker sind humanoid.",
+        "releaseHint": "Alle Spieler der Kampagne sehen das Volk und können es wählen, mit seinen aktiven Varianten außer denen, die „Nur SL“ bleiben.",
+        "descriptionHint": "Herkunft und Wesen des Volks, in Worten.",
+        "featuresHint": "Merkmale, die jeder Charakter des Volks erhält. Ab einer Stufe für Merkmale, die später hinzukommen; Verbessern und Ersetzen nur für Merkmale dieses Volks. Merkmale, die von einer Klassenstufe abhängen, passen nie zu einem Volk.",
+        "pictureAfterSave": "Ein Bild lässt sich hinzufügen, sobald das Volk gespeichert ist.",
+        "linksAfterSave": "Verknüpfungen lassen sich hinzufügen, sobald das Volk gespeichert ist.",
+        "errors": {
+          "nameRequired": "Gib dem Volk einen Namen.",
+          "targetNotGranted": "Wähle ein Merkmal, das dieses Volk gewährt.",
+          "refused": "Das Volk wurde nicht gespeichert: Bitte prüfe die markierten Abschnitte.",
+          "codeTaken": "Ein Volk mit diesem Namen gibt es in der Kampagne schon.",
+          "targetNotGrantedVariant": "Wähle ein Merkmal, das das Volk oder diese Variante gewährt."
+        },
+        "groupsHint": "Gruppen, aus denen ein Charakter Varianten wählt (etwa Elfische Abstammung). Die Varianten legst du im Dialog des Volks an; eine Gruppe mit Varianten bleibt."
+      },
+      "variants": {
+        "errors": {
+          "codeTaken": "Eine Variante mit diesem Namen gibt es bei diesem Volk schon."
+        },
+        "editor": {
+          "groupHint": "Die Gruppe des Volks, aus der Charaktere diese Variante wählen.",
+          "withSpecies": "Mit dem Volk freigeben",
+          "withSpeciesHint": "Ist das Volk freigegeben, sehen Spieler auch diese Variante. Aus: Nur SL.",
+          "featuresHint": "Merkmale, die ein Charakter mit dieser Variante zusätzlich erhält. Verbessern und Ersetzen für Merkmale des Volks oder dieser Variante.",
+          "speciesArchived": "Das Volk ist archiviert; seine Varianten lassen sich erst nach dem Wiederherstellen ändern."
+        }
+      }
+    }
+  },
+  "variants": {
+    "add": "Variante hinzufügen",
+    "addTo": "Variante zu {group} hinzufügen",
+    "edit": "{name} bearbeiten",
+    "emptyGroup": "Noch keine Varianten in dieser Gruppe.",
+    "active": "Aktiv",
+    "activeOf": "{name} aktiv",
+    "deactivated": "Deaktiviert · nicht wählbar",
+    "delete": "{name} löschen",
+    "deleteTitle": "{name} löschen?",
+    "deleteText": "Die Variante wird endgültig gelöscht, mit ihrem Verlauf. Das lässt sich nicht rückgängig machen. Löschen geht nur, solange nichts die Variante nutzt oder mit ihr verknüpft ist.",
+    "deleteConfirm": "Endgültig löschen",
+    "blocked": "{name} lässt sich nicht löschen, solange etwas sie nutzt oder mit ihr verknüpft ist: {names}. Du kannst sie stattdessen deaktivieren – dann kann sie niemand mehr neu wählen.",
+    "blockedUnnamed": "{name} lässt sich nicht löschen, solange etwas sie nutzt oder mit ihr verknüpft ist. Du kannst sie stattdessen deaktivieren – dann kann sie niemand mehr neu wählen.",
+    "deactivate": "Deaktivieren",
+    "kind": "Variante",
+    "of": "Variante von {species} · {group}",
+    "features": "Merkmale",
+    "noFeatures": "Diese Variante gewährt keine eigenen Merkmale.",
+    "toast": {
+      "saved": "{name} gespeichert.",
+      "deactivated": "{name} deaktiviert – nicht mehr neu wählbar.",
+      "activated": "{name} ist wieder wählbar.",
+      "deleted": "{name} gelöscht."
+    },
+    "errors": {
+      "codeTaken": "Eine Variante mit diesem Namen gibt es bei dieser Spezies schon.",
+      "refused": "Die Variante wurde nicht gespeichert: Bitte prüfe die markierten Abschnitte."
+    },
+    "editor": {
+      "titleNew": "Variante von {species}",
+      "titleEdit": "Variante bearbeiten",
+      "save": "Variante speichern",
+      "name": "Name",
+      "group": "Gruppe",
+      "groupHint": "Die Gruppe der Spezies, aus der Charaktere diese Variante wählen.",
+      "statusHint": "Entwürfe sehen nur Spielleitung und Redaktion.",
+      "withSpecies": "Mit der Spezies freigeben",
+      "withSpeciesHint": "Ist die Spezies freigegeben, sehen Spieler auch diese Variante. Aus: Nur SL.",
+      "featuresHint": "Merkmale, die ein Charakter mit dieser Variante zusätzlich erhält. Verbessern und Ersetzen für Merkmale der Spezies oder dieser Variante.",
+      "speciesArchived": "Die Spezies ist archiviert; ihre Varianten lassen sich erst nach dem Wiederherstellen ändern.",
+      "sectionsNav": {
+        "basics": "Grunddaten",
+        "basicsHint": "Name, Gruppe, Status, Freigabe",
+        "picture": "Bild",
+        "pictureHint": "Titelbild der Variante",
+        "features": "Merkmale",
+        "featuresHint": "Gewährte Merkmale, auch ab einer Stufe",
+        "text": "Beschreibung",
+        "textHint": "Beschreibung der Variante",
+        "links": "Verknüpfungen",
+        "linksHint": "Verknüpfte Inhalte"
+      }
+    }
+  }
+}

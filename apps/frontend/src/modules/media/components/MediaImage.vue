@@ -26,6 +26,11 @@ const props = withDefaults(
   { variant: undefined, fit: "cover" },
 );
 
+const emit = defineEmits<{
+  /** The picture's own size once it loaded (maps take its proportions). */
+  loaded: [size: { width: number; height: number }];
+}>();
+
 const link = useQuery(computed(() => mediaLinkQuery(props.campaignId, props.mediaId, props.variant)));
 const url = computed(() => link.data.value?.url ?? null);
 /** Whether the current image already had its second chance; a successful load gives it back. */
@@ -42,8 +47,10 @@ watch(
   },
 );
 
-function onLoad() {
+function onLoad(event: Event) {
   retried.value = false;
+  const image = event.target as HTMLImageElement;
+  if (image.naturalWidth && image.naturalHeight) emit("loaded", { width: image.naturalWidth, height: image.naturalHeight });
 }
 
 /**
@@ -70,7 +77,7 @@ async function onLoadError() {
 <template>
   <span
     class="block overflow-hidden"
-    :class="fit === 'contain' ? 'bg-navy-900' : 'bg-parchment-sunk'"
+    :class="fit === 'contain' ? 'bg-transparent' : 'bg-parchment-sunk'"
     :aria-busy="link.isPending.value ? 'true' : undefined"
   >
     <img

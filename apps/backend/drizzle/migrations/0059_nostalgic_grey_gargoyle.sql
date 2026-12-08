@@ -1,0 +1,1 @@
+CREATE INDEX "locations_connections_idx" ON "locations" USING gin ("connections" jsonb_path_ops);

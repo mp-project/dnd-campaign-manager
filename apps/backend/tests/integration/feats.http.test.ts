@@ -3,10 +3,11 @@ import { eq } from "drizzle-orm";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import { assets, campaignMemberships, campaigns, feats, rulesets, users } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
+import { givePlan } from "#test/helpers/plans";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ID = {
   ruleset: "10000000-0000-4000-8000-000000002024",
@@ -145,9 +146,12 @@ describe("feats", () => {
   const featAssetCount = async () =>
     (await db.select().from(assets).where(eq(assets.assetType, "FEAT"))).length;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     session = buildTestApp();
+    await session.app.ready();
+  });
 
+  beforeEach(async () => {
     await db.insert(rulesets).values(
       [
         { id: ID.ruleset, code: "FEATS_2024", editionYear: 2024 },
@@ -170,6 +174,8 @@ describe("feats", () => {
         emailVerifiedAt: new Date(),
       })),
     );
+    // Owns more than one active campaign.
+    await givePlan(db, ID.gm, "PRO");
     await db.insert(campaigns).values(
       [
         { id: ID.campaign, ownerUserId: ID.gm, slug: "own", rulesetId: ID.ruleset },
@@ -191,11 +197,8 @@ describe("feats", () => {
     ]);
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 
@@ -418,6 +421,40 @@ describe("feats", () => {
     });
   });
 
+  describe("copies", () => {
+    it("copies a feat of the catalog into a custom draft with the next free code", async () => {
+      const global = await createSystem({ ...ELEMENTAL_ADEPT });
+
+      expect((await inject(PLAYER, "POST", `${catalogUrl()}/${global.id}/fork`, {})).statusCode).toBe(403);
+
+      const fork = await expectStatus<FeatBody>(
+        await inject(GM, "POST", `${catalogUrl()}/${global.id}/fork`, { name: "Elemental Adept (house)" }),
+        201,
+      );
+
+      expect(fork).toMatchObject({
+        campaignId: ID.campaign,
+        scope: "CAMPAIGN",
+        name: "Elemental Adept (house)",
+        code: global.code,
+        status: "DRAFT",
+        releasedToPlayers: false,
+        category: global.category,
+      });
+      expect(fork).toMatchObject(
+        Object.fromEntries((["repeatability", "choices", "prerequisites", "minimumCharacterLevel"] as const).map((key) => [key, (global as Record<string, unknown>)[key]])),
+      );
+
+      const again = await expectStatus<FeatBody>(await inject(GM, "POST", `${catalogUrl()}/${fork.id}/fork`, {}), 201);
+      expect(again).toMatchObject({ name: "Elemental Adept (house)", code: `${global.code}-2` });
+
+      // A code given by hand that is taken says so.
+      const taken = await inject(GM, "POST", `${catalogUrl()}/${global.id}/fork`, { code: global.code });
+      expect(taken.statusCode).toBe(409);
+      expect(taken.json().error.details).toEqual({ reason: "codeTaken" });
+    });
+  });
+
   describe("global feats", () => {
     it("are changed by administrators only and keep codes unique per ruleset", async () => {
       expect((await create({}, GM, systemUrl)).statusCode).toBe(403);
@@ -520,6 +557,10 @@ describe("feats", () => {
           .sort();
 
       expect(await names("category=ORIGIN")).toEqual(["Origin"]);
+      expect(await names("category=ORIGIN&category=EPIC_BOON")).toEqual(["Boon", "Origin"]);
+      expect(await names("category=ORIGIN,EPIC_BOON")).toEqual(["Boon", "Origin"]);
+      const [origin] = (await expectStatus<{ data: FeatBody[] }>(await inject(GM, "GET", `${catalogUrl()}?category=ORIGIN`), 200)).data;
+      expect(await names(`assetId=${origin!.assetId}`)).toEqual(["Origin"]);
       expect(await names("level=4")).toEqual(["Elemental Adept", "Origin"]);
       expect(await names("repeatable=true")).toEqual(["Elemental Adept"]);
       expect(await names("repeatable=false")).toEqual(["Boon", "Origin"]);

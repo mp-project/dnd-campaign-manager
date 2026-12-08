@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
@@ -28,6 +29,7 @@ import { CreateSpeciesController } from "#src/modules/species/http/controller/Cr
 import { CreateSpeciesVariantController } from "#src/modules/species/http/controller/CreateSpeciesVariantController";
 import { DeleteSpeciesController } from "#src/modules/species/http/controller/DeleteSpeciesController";
 import { DeleteSpeciesVariantController } from "#src/modules/species/http/controller/DeleteSpeciesVariantController";
+import { PurgeSpeciesVariantController } from "#src/modules/species/http/controller/PurgeSpeciesVariantController";
 import { GetSpeciesController } from "#src/modules/species/http/controller/GetSpeciesController";
 import { GetSpeciesCreationOptionsController } from "#src/modules/species/http/controller/GetSpeciesCreationOptionsController";
 import { GetSpeciesFeaturesController } from "#src/modules/species/http/controller/GetSpeciesFeaturesController";
@@ -53,6 +55,7 @@ import { CreateSpeciesUseCase } from "#src/modules/species/useCase/CreateSpecies
 import { CreateSpeciesVariantUseCase } from "#src/modules/species/useCase/CreateSpeciesVariantUseCase";
 import { DeleteSpeciesUseCase } from "#src/modules/species/useCase/DeleteSpeciesUseCase";
 import { DeleteSpeciesVariantUseCase } from "#src/modules/species/useCase/DeleteSpeciesVariantUseCase";
+import { PurgeSpeciesVariantUseCase } from "#src/modules/species/useCase/PurgeSpeciesVariantUseCase";
 import { GetSpeciesUseCase } from "#src/modules/species/useCase/GetSpeciesUseCase";
 import { ListCampaignSpeciesUseCase } from "#src/modules/species/useCase/ListCampaignSpeciesUseCase";
 import { ListSpeciesCatalogUseCase } from "#src/modules/species/useCase/ListSpeciesCatalogUseCase";
@@ -74,6 +77,11 @@ import { ValidateSpeciesUseCase } from "#src/modules/species/useCase/ValidateSpe
 import { ValidateSpeciesVariantUseCase } from "#src/modules/species/useCase/ValidateSpeciesVariantUseCase";
 import { purgeCampaignSpecies } from "#src/modules/species/purge/purgeCampaignSpecies";
 
+import { MEDIA_MODULE_DEPENDENCIES, type MediaModuleDependencies } from "#src/modules/media/index";
+import { PublishSpeciesChangesHandler } from "#src/modules/species/events/PublishSpeciesChangesHandler";
+import { ForkSpeciesController } from "#src/modules/species/http/controller/ForkSpeciesController";
+import { ForkSpeciesUseCase } from "#src/modules/species/useCase/ForkSpeciesUseCase";
+
 export const SPECIES_MODULE_DEPENDENCIES = "species.module.dependencies";
 
 /**
@@ -87,9 +95,9 @@ export const SPECIES_MODULE_DEPENDENCIES = "species.module.dependencies";
  * out entirely and is only a preview. This module changes no actor.
  */
 export type SpeciesModuleDependencies = {
-  service: SpeciesService;
-  variants: SpeciesVariantsService;
-  selection: SpeciesSelectionService;
+  service: PublicService<SpeciesService>;
+  variants: PublicService<SpeciesVariantsService>;
+  selection: PublicService<SpeciesSelectionService>;
 };
 
 const READ_MODES: readonly SpeciesReadMode[] = ["campaign", "catalog", "system"];
@@ -102,18 +110,15 @@ function perMode<T>(build: (mode: SpeciesReadMode) => T): Record<SpeciesReadMode
 }
 
 async function registerSpeciesModule(app: FastifyInstance, container: AppContainer): Promise<void> {
-  container.ports.permissionService?.registerDefinitions("species", speciesPermissionDefinitions);
+  container.ports.permissionService.registerDefinitions("species", speciesPermissionDefinitions);
 
   const assets = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
   const campaigns = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
   const assetLinks = container.dependencies.require<AssetLinksModuleDependencies>(ASSET_LINKS_MODULE_DEPENDENCIES);
   const features = container.dependencies.require<FeaturesModuleDependencies>(FEATURES_MODULE_DEPENDENCIES);
   const rulesets = container.dependencies.require<RulesetModuleDependencies>(RULESET_MODULE_DEPENDENCIES);
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const media = container.dependencies.require<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES);
+  const history = container.requirePort("history");
 
   const assetsService = assets.service;
   const service = new SpeciesService(
@@ -123,26 +128,21 @@ async function registerSpeciesModule(app: FastifyInstance, container: AppContain
     assetsService,
     assetLinks.service,
     features.service,
-    {
-      findCampaignRole: (campaignId, actorId, db) =>
-        campaigns.service.findCampaignRole(campaignId, actorId, db),
-      findRulesetId: async (campaignId, db) =>
-        (await campaigns.repository.findMembershipCampaign(db, campaignId))?.rulesetId ?? null,
-      findRulesetIds: (campaignIds, db) => campaigns.repository.listRulesetIds(db, campaignIds),
-      findEditionYears: (rulesetIds, db) => rulesets.repository.listEditionYears(db, rulesetIds),
-    },
+    campaigns.access,
+    rulesets.service,
   );
   const variants = new SpeciesVariantsService(service);
-  const selection = new SpeciesSelectionService(features.service);
+  const selection = new SpeciesSelectionService(container.db, features.service);
 
   history.register(service.trackedSpecies);
   history.register(service.trackedVariant);
+  container.ports.eventBus.register(new PublishSpeciesChangesHandler(container.ports.realtime));
   // Custom features of a released species or variant become visible with it.
   assetsService.registerVisibilityProvider({
     name: "species-features",
-    listVisibleAssetIds: (input, db) => service.listReleasedFeatureIds(input, db),
+    visibleIds: (input) => service.releasedFeatureIds(input),
   });
-  // Custom species and variants reach players through a release, not through content shares.
+  // Custom species reach players through a release, not through content shares; variants with it.
   assetsService.registerContentType({
     assetType: "SPECIES",
     kind: "RULE",
@@ -154,6 +154,8 @@ async function registerSpeciesModule(app: FastifyInstance, container: AppContain
   assetsService.registerContentType({
     assetType: "SPECIES_VARIANT",
     kind: "RULE",
+    // Released with the species; a variant's own release off keeps it to the game master.
+    releasedWith: (campaignId) => service.releasedVariantIds(campaignId),
     editRoutes: (input, db) => service.findVariantEditRoutes(input, db),
     revertibleActions: SPECIES_ASSET_ACTIONS,
     references: (asset, db) => service.listContentReferences(asset, db),
@@ -215,6 +217,9 @@ async function registerSpeciesModule(app: FastifyInstance, container: AppContain
       deleteVariantController: new DeleteSpeciesVariantController(
         new DeleteSpeciesVariantUseCase(history, service, variants),
       ),
+      purgeVariantController: new PurgeSpeciesVariantController(
+        new PurgeSpeciesVariantUseCase(history, service, variants),
+      ),
       restoreVariantController: new RestoreSpeciesVariantController(
         new RestoreSpeciesVariantUseCase(history, service, variants),
       ),
@@ -236,6 +241,9 @@ async function registerSpeciesModule(app: FastifyInstance, container: AppContain
       getCatalogUsagesController: new GetSpeciesUsagesController(
         new GetSpeciesUsagesUseCase(reader, service, false),
       ),
+      forkSpeciesController: new ForkSpeciesController(
+        new ForkSpeciesUseCase(history, service.writer, service, variants, assetsService, media.service),
+      ),
     });
   });
 }
@@ -251,6 +259,7 @@ export const speciesModule: AppModule = {
     "assets",
     "asset-links",
     "features",
+    "media",
   ],
   register: registerSpeciesModule,
 };

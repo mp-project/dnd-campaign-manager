@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { reportError } from "#core/log/reportError";
 import { rulesetPermissionDefinitions } from "#src/modules/ruleset/permissions/RulesetPermissions";
@@ -27,24 +28,19 @@ export const RULESET_MODULE_DEPENDENCIES = "ruleset.module.dependencies";
 const DEFAULT_RULESETS_RETRY_MS = 30_000;
 
 export type RulesetModuleDependencies = {
-  repository: RulesetRepository;
-  service: RulesetService;
+  service: PublicService<RulesetService>;
 };
 
 async function registerRulesetModule(
   app: FastifyInstance,
   container: AppContainer,
 ): Promise<void> {
-  container.ports.permissionService?.registerDefinitions(
+  container.ports.permissionService.registerDefinitions(
     "ruleset",
     rulesetPermissionDefinitions,
   );
 
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const history = container.requirePort("history");
 
   history.register(trackedRuleset);
 
@@ -52,7 +48,6 @@ async function registerRulesetModule(
   const service = new RulesetService(container.db, container.transactionManager, repository);
 
   container.dependencies.set<RulesetModuleDependencies>(RULESET_MODULE_DEPENDENCIES, {
-    repository,
     service,
   });
 

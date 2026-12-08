@@ -33,8 +33,6 @@ const columns = computed<TableColumn[]>(() => [
   { key: "status", label: t("campaigns.table.status"), width: "9rem" },
   { key: "members", label: t("campaigns.table.members"), width: "8rem", class: "num" },
 ]);
-const rows = computed(() => props.campaigns as unknown as Record<string, unknown>[]);
-const asCampaign = (row: Record<string, unknown>) => row as unknown as Row;
 const matchHint = (row: Row) => {
   const member = props.matches.get(row.id)?.member;
   if (!member) return "";
@@ -47,62 +45,62 @@ const matchHint = (row: Row) => {
 <template>
   <DataTable
     :columns="columns"
-    :rows="rows"
+    :rows="campaigns"
     :caption="caption"
-    :row-to="(row) => campaignHomePath(asCampaign(row))"
+    :row-to="(row) => campaignHomePath(row)"
   >
     <template #cell-name="{ row }">
       <RouterLink
-        :to="campaignHomePath(asCampaign(row))"
+        :to="campaignHomePath(row)"
         class="name-link"
       >
-        {{ asCampaign(row).name }}
+        {{ row.name }}
       </RouterLink>
       <span
-        v-if="matchHint(asCampaign(row))"
+        v-if="matchHint(row)"
         class="meta block"
-      >{{ matchHint(asCampaign(row)) }}</span>
+      >{{ matchHint(row) }}</span>
     </template>
     <template #cell-role="{ row }">
       <RoleBadge
-        v-if="asCampaign(row).role"
-        :role="asCampaign(row).role!"
+        v-if="row.role"
+        :role="row.role!"
       />
     </template>
     <template #cell-ruleset="{ row }">
       <Badge
-        v-if="rulesetNames.get(asCampaign(row).rulesetId)"
+        v-if="rulesetNames.get(row.rulesetId)"
         tone="outline"
         icon="nav-regelwerk"
       >
-        {{ rulesetNames.get(asCampaign(row).rulesetId) }}
+        {{ rulesetNames.get(row.rulesetId) }}
       </Badge>
     </template>
     <template #cell-status="{ row }">
-      <StatusBadge :status="asCampaign(row).status" />
+      <StatusBadge :status="row.status" />
     </template>
     <template #cell-members="{ row }">
-      {{ asCampaign(row).memberCount ?? "—" }}
+      {{ row.memberCount ?? "—" }}
     </template>
     <template #mobile="{ row }">
       <span class="flex min-w-0 flex-col gap-1.5">
         <RouterLink
-          :to="campaignHomePath(asCampaign(row))"
+          :to="campaignHomePath(row)"
           class="name-link text-[1.0625rem]"
-        >{{ asCampaign(row).name }}</RouterLink>
+        >{{ row.name }}</RouterLink>
         <span class="flex flex-wrap items-center gap-1.5">
           <RoleBadge
-            v-if="asCampaign(row).role"
-            :role="asCampaign(row).role!"
+            v-if="row.role"
+            :role="row.role!"
           />
           <StatusBadge
-            v-if="asCampaign(row).status !== 'ACTIVE'"
-            :status="asCampaign(row).status"
+            v-if="row.status !== 'ACTIVE'"
+            :status="row.status"
           />
           <span
-            v-if="asCampaign(row).memberCount !== undefined"
+            v-if="row.memberCount !== undefined"
             class="meta"
-          >{{ t("campaigns.card.members", asCampaign(row).memberCount!, { count: asCampaign(row).memberCount }) }}</span>
+          >{{ t("campaigns.card.members", row.memberCount!, { count: row.memberCount }) }}</span>
         </span>
       </span>
     </template>
@@ -110,8 +108,8 @@ const matchHint = (row: Row) => {
       <BaseButton
         size="sm"
         icon="aktion-ansehen"
-        :to="campaignHomePath(asCampaign(row))"
-        :aria-label="t('campaigns.card.openLabel', { name: asCampaign(row).name })"
+        :to="campaignHomePath(row)"
+        :aria-label="t('campaigns.card.openLabel', { name: row.name })"
       >
         {{ t("campaigns.card.open") }}
       </BaseButton>

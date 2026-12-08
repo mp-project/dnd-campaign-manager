@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import { errorResponseDto } from "#core/http/dto";
+import { errorResponses } from "#core/http/errorResponses";
 import { sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseAssetUsagesSchema } from "#src/modules/asset-links/index";
 import { CreateNoteSchema } from "#src/modules/notes/domain/dto/CreateNoteDto";
@@ -28,7 +29,7 @@ import { RestoreNoteController } from "#src/modules/notes/http/controller/Restor
 import { UpdateNoteController } from "#src/modules/notes/http/controller/UpdateNoteController";
 import { NOTES_PERMISSIONS } from "#src/modules/notes/permissions/NotesPermissions";
 
-export type NotesRouteControllers = {
+type NotesRouteControllers = {
   listNotesController: ListNotesController;
   getNoteController: GetNoteController;
   getNoteUsagesController: GetNoteUsagesController;
@@ -41,18 +42,9 @@ export type NotesRouteControllers = {
 const security = [{ bearerAuth: [] }] as const;
 const tags = ["Notes"];
 
-const readErrorResponses = {
-  401: errorResponseDto,
-  403: errorResponseDto,
-  404: errorResponseDto,
-} as const;
+const readErrorResponses = errorResponses(401, 403, 404);
 
-const writeErrorResponses = {
-  400: errorResponseDto,
-  ...readErrorResponses,
-  409: errorResponseDto,
-  412: errorResponseDto,
-} as const;
+const writeErrorResponses = errorResponses(400, 401, 403, 404, 409, 412);
 
 export function registerNotesRoutes(app: FastifyInstance, controllers: NotesRouteControllers): void {
   app.get(

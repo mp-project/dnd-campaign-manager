@@ -7,6 +7,7 @@ import { localizedPath } from "@/core/i18n/localizedRoutes";
 
 import { publicPageOf } from "./publicPages";
 import { absoluteUrl } from "./site";
+import { prerenderHoldsSettled } from "@/core/seo/prerenderHold";
 
 const MARK = "data-page-meta";
 
@@ -14,7 +15,7 @@ const MARK = "data-page-meta";
 const OG_LOCALE: Record<Locale, string> = { de: "de_DE", en: "en_US" };
 
 /** Preview pictures in `public/og` (1200 × 630): one per language for the start page, one for the rest. */
-export const OG_IMAGE = { width: 1200, height: 630 } as const;
+const OG_IMAGE = { width: 1200, height: 630 } as const;
 const ogImagePath = (path: string, locale: Locale) => (path === "" ? `/og/start-${locale}.jpg` : "/og/seite.jpg");
 
 function element<K extends "meta" | "link" | "script">(tag: K, key: string): HTMLElementTagNameMap[K] {
@@ -120,11 +121,14 @@ export function usePageMeta(options: {
 }
 
 /**
- * Once the page is rendered and its fonts are in, `<html data-prerendered="ready">` tells the
+ * Once the page is rendered (lazy parts included, `holdPrerender`) and its fonts are in, `<html data-prerendered="ready">` tells the
  * prerendering at build time (`scripts/prerender.ts`) that the page can be saved.
  */
 function usePrerenderReady(): void {
   onMounted(async () => {
+    await nextTick();
+    // Lazy parts (landing showcases) load at once while prerendering and hold until they are in.
+    await prerenderHoldsSettled();
     await nextTick();
     await document.fonts?.ready;
     document.documentElement.dataset.prerendered = "ready";

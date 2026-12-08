@@ -6,34 +6,42 @@
  * others are read. New notes start private; sharing them needs the game master's permission.
  */
 import { parseRefSegment, toRefSegment } from "@dnd/contracts";
-import { useInfiniteQuery, useQuery } from "@tanstack/vue-query";
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
+import NoteCardSkeleton from "../components/NoteCardSkeleton.vue";
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import FormSkeleton from "@/components/page/FormSkeleton.vue";
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import Icon from "@/components/base/Icon.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import SafeHtml from "@/components/content/SafeHtml.vue";
+import UnsavedChangesDialog from "@/components/content/UnsavedChangesDialog.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
+import VersionConflictNote from "@/components/page/VersionConflictNote.vue";
 import PageHeader from "@/components/page/PageHeader.vue";
 import TabNav, { type TabItem } from "@/components/page/TabNav.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useMe } from "@/core/auth/session";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCampaignInfiniteQuery, useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
+import { useLeaveGuard } from "@/core/ui/leaveGuard";
 import { useFormat } from "@/core/i18n/format";
 import { useSettledTerm } from "@/core/search/settledTerm";
-import { membersQuery } from "@/modules/campaign-memberships/queries";
 import { provideContentMentions } from "@/core/content/contentMentions";
+import { focusFirstInvalid } from "@/core/ui/focusInvalid";
+import { useReducedMotion } from "@/core/motion/reducedMotion";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
 import { settingsQuery } from "@/modules/campaign-settings/queries";
 
 import type { FullNote, NoteListItem } from "../api";
-import NoteFields, { type Reader } from "../components/NoteFields.vue";
+import NoteFields from "../components/NoteFields.vue";
 import { CATEGORY_ICON } from "../model";
 import { useNoteEditing } from "../noteEditing";
 import { noteQuery, notesQuery } from "../queries";
+import { useCampaignReaders } from "../campaignReaders";
 
 const { t } = useAppI18n();
 const { relative } = useFormat();
@@ -42,6 +50,8 @@ const router = useRouter();
 const me = useMe();
 const { campaign, campaignId } = useCurrentCampaign();
 const myId = computed(() => me.data.value?.id ?? null);
+/** Everybody of the campaign (for `@` mentions) and the players a note can be opened to. */
+const { members, memberReaders, players } = useCampaignReaders(campaignId, myId);
 
 const shared = computed(() => route.query.bereich === "geteilt");
 const tabs = computed<TabItem[]>(() => [
@@ -51,14 +61,11 @@ const tabs = computed<TabItem[]>(() => [
 
 const term = ref("");
 const search = useSettledTerm(term);
-const notes = useInfiniteQuery(
-  computed(() => ({
-    ...notesQuery(campaignId.value ?? "", {
-      ...(shared.value ? {} : { mine: true }),
-      ...(search.value ? { search: search.value } : {}),
-    }),
-    enabled: !!campaignId.value,
-  })),
+const notes = useCampaignInfiniteQuery(campaignId, (id) =>
+  notesQuery(id, {
+    ...(shared.value ? {} : { mine: true }),
+    ...(search.value ? { search: search.value } : {}),
+  }),
 );
 const items = computed<NoteListItem[]>(() =>
   (notes.data.value?.pages.flatMap((page) => page.data) ?? []).filter((note) =>
@@ -66,20 +73,10 @@ const items = computed<NoteListItem[]>(() =>
   ),
 );
 
-const members = useQuery(computed(() => ({ ...membersQuery(campaignId.value ?? ""), enabled: !!campaignId.value })));
 const names = computed(() => new Map((members.data.value?.data ?? []).map((member) => [member.userId, member.displayName])));
 // Mentions in the notes read here show current names and open their content.
 provideContentMentions(campaignId, () => memberReaders.value);
-/** Everybody of the campaign, for `@` mentions. */
-const memberReaders = computed<Reader[]>(() =>
-  (members.data.value?.data ?? []).map((member) => ({ userId: member.userId, displayName: member.displayName })),
-);
-const players = computed<Reader[]>(() =>
-  (members.data.value?.data ?? [])
-    .filter((member) => member.role === "PLAYER" && !member.isOwner && member.userId !== myId.value)
-    .map((member) => ({ userId: member.userId, displayName: member.displayName })),
-);
-const settings = useQuery(computed(() => ({ ...settingsQuery(campaignId.value ?? ""), enabled: !!campaignId.value })));
+const settings = useCampaignQuery(campaignId, settingsQuery);
 const canShare = computed(() => settings.data.value?.playerRights.shareNotes ?? false);
 
 /** The picked note, from the address; `neu` writes a new one. */
@@ -89,8 +86,10 @@ const picked = computed(() => {
   return typeof value === "string" ? (parseRefSegment(value)?.id ?? null) : null;
 });
 const pickedId = computed(() => (picked.value && picked.value !== "new" ? picked.value : null));
-const detail = useQuery(
-  computed(() => ({ ...noteQuery(campaignId.value ?? "", pickedId.value ?? ""), enabled: !!campaignId.value && !!pickedId.value })),
+const detail = useCampaignQuery(
+  campaignId,
+  (id) => noteQuery(id, pickedId.value ?? ""),
+  () => !!pickedId.value,
 );
 const ownNote = computed<FullNote | null>(() =>
   detail.data.value?.view === "FULL" && detail.data.value.authorId === myId.value ? detail.data.value : null,
@@ -101,21 +100,32 @@ const writing = computed(() => picked.value === "new" || !!ownNote.value);
 const editing = useNoteEditing({
   campaignId,
   note: ownNote,
+  key: () => picked.value,
   defaults: () => ({ visibility: "PRIVATE" }),
   withGmNotes: computed(() => false),
 });
-watch([ownNote, picked], () => editing.reset(), { immediate: true });
+// Another note, "new" or leaving the page asks first while the input isn't saved.
+const leaveGuard = useLeaveGuard(() => editing.unsaved.value);
 
 const panel = ref<HTMLElement>();
+const reducedMotion = useReducedMotion();
+/**
+ * Mobile shows list and note one below the other: picking a note is a step forward there (history
+ * entry, so "back" returns to the list) and scrolls to the note. Desktop shows both side by side and
+ * only swaps the note.
+ */
 async function pick(value: string): Promise<void> {
-  await router.replace({ query: { ...route.query, notiz: value } });
+  const mobile = !!window.matchMedia?.("(max-width: 767px)").matches;
+  const to = { query: { ...route.query, notiz: value } };
+  await (mobile ? router.push(to) : router.replace(to));
   await nextTick();
-  if (window.matchMedia?.("(max-width: 767px)").matches) panel.value?.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (mobile) panel.value?.scrollIntoView({ behavior: reducedMotion.value ? "auto" : "smooth", block: "start" });
 }
 
 async function save(): Promise<void> {
   const stored = await editing.save();
   if (stored && picked.value === "new") await router.replace({ query: { notiz: toRefSegment(stored.id) } });
+  else if (!stored && (editing.errors.name || editing.errors.summary)) void focusFirstInvalid(panel.value);
 }
 
 const breadcrumb = computed(() => [
@@ -159,12 +169,18 @@ const breadcrumb = computed(() => [
           :placeholder="t('notes.search.placeholder')"
         />
       </label>
-      <p
+      <SkeletonSwitch
         v-if="notes.isPending.value"
-        class="meta mt-4"
+        class="mt-4"
+        loading
       >
-        {{ t("common.states.loading") }}
-      </p>
+        <template #skeleton>
+          <NoteCardSkeleton
+            list
+            :count="4"
+          />
+        </template>
+      </SkeletonSwitch>
       <InfoNote
         v-else-if="notes.isError.value"
         tone="danger"
@@ -231,12 +247,18 @@ const breadcrumb = computed(() => [
       class="card scroll-mt-4 p-4 md:p-5"
       aria-labelledby="note-panel-title"
     >
-      <p
+      <SkeletonSwitch
         v-if="pickedId && detail.isPending.value"
-        class="meta"
+        loading
       >
-        {{ t("common.states.loading") }}
-      </p>
+        <template #skeleton>
+          <FormSkeleton
+            bare
+            textarea
+            :fields="3"
+          />
+        </template>
+      </SkeletonSwitch>
       <InfoNote
         v-else-if="pickedId && detail.isError.value"
         tone="danger"
@@ -278,7 +300,16 @@ const breadcrumb = computed(() => [
           >
             {{ t("common.links.afterSave") }}
           </InfoNote>
+          <VersionConflictNote
+            v-if="editing.conflict.value"
+            class="mt-4"
+            :busy="editing.busy.value"
+            :asked="editing.asked.value"
+            @reload="editing.reset()"
+            @keep="editing.keep(save)"
+          />
           <p
+            v-else
             class="mt-4 min-h-6"
             aria-live="polite"
           >
@@ -359,4 +390,5 @@ const breadcrumb = computed(() => [
   >
     {{ t("notes.gmOnlyInfo") }}
   </InfoNote>
+  <UnsavedChangesDialog :guard="leaveGuard" />
 </template>

@@ -44,6 +44,6 @@ export const NoteBaseSchema = z.strictObject({
     .refine((ids) => new Set(ids).size === ids.length, { message: "Tag ids must be unique" }),
 });
 
-export type NoteBaseDto = z.infer<typeof NoteBaseSchema>;
+type NoteBaseDto = z.infer<typeof NoteBaseSchema>;
 export type NoteCategory = NoteBaseDto["category"];
 export type NoteVisibility = NoteBaseDto["visibility"];

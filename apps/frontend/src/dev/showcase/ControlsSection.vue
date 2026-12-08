@@ -107,6 +107,14 @@ const ruleset = ref("2024");
           :options="[{ value: 'table', label: 'Tabelle', icon: 'ui-list' }, { value: 'grid', label: 'Kacheln', icon: 'ui-grid' }]"
         />
       </ShowcaseVariant>
+      <ShowcaseVariant label="disabled">
+        <SegmentedControl
+          v-model="density"
+          label="Dichte"
+          disabled
+          :options="[{ value: 'comfortable', label: 'Komfortabel' }, { value: 'compact', label: 'Kompakt' }]"
+        />
+      </ShowcaseVariant>
       <ShowcaseVariant
         label="3 Optionen"
         wide

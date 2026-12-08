@@ -1,7 +1,9 @@
-import { and, asc, count, desc, eq, gt, ilike, inArray, isNull, lt, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNull, lt, ne, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
+import { lockForKey } from "#core/db/advisoryLock";
 import { escapeLike } from "#core/db/escapeLike";
+import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { ValidationError } from "#core/error/http/index";
 import { decodeStringCursor } from "#core/http/listResponse";
@@ -25,14 +27,15 @@ export type ItemPage = { items: ItemWithAsset[]; hasMore: boolean };
 export type ItemListFilter = {
   limit: number;
   cursor?: string | undefined;
-  category?: ItemRow["category"] | undefined;
-  rarity?: NonNullable<ItemRow["rarity"]> | undefined;
+  category?: readonly ItemRow["category"][] | undefined;
+  rarity?: readonly NonNullable<ItemRow["rarity"]>[] | undefined;
   weaponCategory?: NonNullable<ItemRow["weaponCategory"]> | undefined;
   armorCategory?: NonNullable<ItemRow["armorCategory"]> | undefined;
   magical?: boolean | undefined;
-  attunement?: ItemRow["attunementMode"] | undefined;
+  attunement?: readonly ItemRow["attunementMode"][] | undefined;
   effect?: EffectPayloadType | undefined;
   search?: string | undefined;
+  assetId?: string | undefined;
   /** Which entries, as a condition on their asset (e.g. `ContentAccess.listWhere`). */
   where: SQL;
 };
@@ -72,11 +75,36 @@ export class ItemsRepository {
   /** Other global items with this code, with their assets; for the code check per ruleset. */
   async listSystemByCode(
     db: AppDatabase,
-    input: { code: string; exceptItemId: string },
+    input: { code: string; exceptId: string },
   ): Promise<ItemWithAsset[]> {
     return this.selectWithAsset(db).where(
-      and(isNull(items.deletedAt), isNull(items.campaignId), eq(items.code, input.code), ne(items.id, input.exceptItemId)),
+      and(isNull(items.deletedAt), isNull(items.campaignId), eq(items.code, input.code), ne(items.id, input.exceptId)),
     );
+  }
+  /** Codes of the campaign's active items that are `base` or `base-<something>`, for a free copy code. */
+  async listCampaignCodesLike(db: AppDatabase, input: { campaignId: string; base: string }): Promise<string[]> {
+    const rows = await db
+      .select({ code: items.code })
+      .from(items)
+      .where(
+        and(
+          isNull(items.deletedAt),
+          eq(items.campaignId, input.campaignId),
+          or(eq(items.code, input.base), ilike(items.code, `${escapeLike(input.base)}-%`)),
+        ),
+      );
+
+    return rows.map((row) => row.code);
+  }
+
+  /** Keeps two copies at once from picking the same free code in a campaign. */
+  async lockCampaignCode(db: AppDatabase, campaignId: string, base: string): Promise<void> {
+    await lockForKey(db, `items.campaignCode:${campaignId}:${base}`);
+  }
+
+  /** Keeps two transactions from giving global items the same code at the same time. */
+  async lockSystemCode(db: AppDatabase, code: string): Promise<void> {
+    await lockForKey(db, `items.code:${code}`);
   }
 
   async listPage(db: AppDatabase, filter: ItemListFilter): Promise<ItemPage> {
@@ -85,12 +113,13 @@ export class ItemsRepository {
         and(
           isNull(items.deletedAt),
           filter.where,
-          filter.category ? eq(items.category, filter.category) : undefined,
-          filter.rarity ? eq(items.rarity, filter.rarity) : undefined,
+          filter.assetId ? eq(items.assetId, filter.assetId) : undefined,
+          filter.category ? inArray(items.category, [...filter.category]) : undefined,
+          filter.rarity ? inArray(items.rarity, [...filter.rarity]) : undefined,
           filter.weaponCategory ? eq(items.weaponCategory, filter.weaponCategory) : undefined,
           filter.armorCategory ? eq(items.armorCategory, filter.armorCategory) : undefined,
           filter.magical !== undefined ? eq(items.isMagical, filter.magical) : undefined,
-          filter.attunement ? eq(items.attunementMode, filter.attunement) : undefined,
+          filter.attunement ? inArray(items.attunementMode, [...filter.attunement]) : undefined,
           filter.effect ? sql`${items.effects} @> ${jsonArray([{ payload: { type: filter.effect } }])}` : undefined,
           filter.search
             ? or(
@@ -98,7 +127,7 @@ export class ItemsRepository {
                 ilike(items.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          this.buildCursorWhere(filter.cursor),
+          ascendingAfter(filter.cursor, decodeStringCursor, items.code, items.id),
         ),
       )
       .orderBy(asc(items.code), asc(items.id))
@@ -113,19 +142,9 @@ export class ItemsRepository {
       .from(items)
       .innerJoin(assets, and(eq(assets.id, items.assetId), isNull(assets.deletedAt)));
   }
-
-  private buildCursorWhere(cursor: string | undefined): SQL | undefined {
-    if (!cursor) {
-      return undefined;
-    }
-
-    const { value, id } = decodeStringCursor(cursor);
-
-    return or(gt(items.code, value), and(eq(items.code, value), gt(items.id, id)));
-  }
 }
 
-export type ItemInstanceListFilter = {
+type ItemInstanceListFilter = {
   campaignId: string;
   limit: number;
   cursor?: string | undefined;
@@ -259,12 +278,12 @@ export class ItemInstancesRepository {
 
   /** Keeps two actions from attuning one actor to more items than allowed at the same time. */
   async lockOwner(db: AppDatabase, ownerAssetId: string): Promise<void> {
-    await db.execute(sql`select pg_advisory_xact_lock(hashtext(${`item-instances.owner:${ownerAssetId}`}))`);
+    await lockForKey(db, `item-instances.owner:${ownerAssetId}`);
   }
 
   /** Keeps two actions from writing the first knowledge entry of a player at the same time. */
   async lockKnowledge(db: AppDatabase, instanceId: string): Promise<void> {
-    await db.execute(sql`select pg_advisory_xact_lock(hashtext(${`item-instances.knowledge:${instanceId}`}))`);
+    await lockForKey(db, `item-instances.knowledge:${instanceId}`);
   }
 
   private knownNameMatches(userId: string, search: string): SQL {
@@ -301,9 +320,4 @@ export class ItemInstancesRepository {
 
     return or(lt(createdAtMs, createdAt), and(eq(createdAtMs, createdAt), lt(itemInstances.id, id)));
   }
-}
-
-/** Keeps two transactions from giving global items the same code at the same time. */
-export async function lockSystemCode(db: AppDatabase, code: string) {
-  await db.execute(sql`select pg_advisory_xact_lock(hashtext(${`items.code:${code}`}))`);
 }

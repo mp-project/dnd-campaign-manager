@@ -1,6 +1,8 @@
-import { and, asc, eq, gt, ilike, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 
+import { lockForKey } from "#core/db/advisoryLock";
 import { escapeLike } from "#core/db/escapeLike";
+import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeStringCursor } from "#core/http/listResponse";
 import { assets, type AssetRow } from "#src/modules/assets/index";
@@ -22,7 +24,8 @@ export type BackgroundListFilter = {
   cursor?: string | undefined;
   customizationMode?: CustomizationMode | undefined;
   abilityMode?: AbilityRuleMode | undefined;
-  ability?: string | undefined;
+  ability?: readonly string[] | undefined;
+  assetId?: string | undefined;
   search?: string | undefined;
   /** Which entries, as a condition on their asset (e.g. `ContentAccess.listWhere`). */
   where: SQL;
@@ -56,21 +59,42 @@ export class BackgroundsRepository {
   /** Other global backgrounds with this code, with their assets; for the code check per ruleset. */
   async listSystemByCode(
     db: AppDatabase,
-    input: { code: string; exceptBackgroundId: string },
+    input: { code: string; exceptId: string },
   ): Promise<BackgroundWithAsset[]> {
     return this.selectWithAsset(db).where(
       and(
         isNull(backgrounds.deletedAt),
         isNull(backgrounds.campaignId),
         eq(backgrounds.code, input.code),
-        ne(backgrounds.id, input.exceptBackgroundId),
+        ne(backgrounds.id, input.exceptId),
       ),
     );
   }
 
+  /** Codes of the campaign's backgrounds that are `base` or `base-<n>`; for the next free code of a copy. */
+  async listCampaignCodesLike(db: AppDatabase, input: { campaignId: string; base: string }): Promise<string[]> {
+    const rows = await db
+      .select({ code: backgrounds.code })
+      .from(backgrounds)
+      .where(
+        and(
+          isNull(backgrounds.deletedAt),
+          eq(backgrounds.campaignId, input.campaignId),
+          or(eq(backgrounds.code, input.base), ilike(backgrounds.code, `${escapeLike(input.base)}-%`)),
+        ),
+      );
+
+    return rows.map((row) => row.code);
+  }
+
+  /** Keeps two copies from taking the same free code of a campaign at the same time. */
+  async lockCampaignCode(db: AppDatabase, campaignId: string, base: string): Promise<void> {
+    await lockForKey(db, `backgrounds.campaignCode:${campaignId}:${base}`);
+  }
+
   /** Keeps two transactions from giving global backgrounds the same code at the same time. */
   async lockSystemCode(db: AppDatabase, code: string): Promise<void> {
-    await db.execute(sql`select pg_advisory_xact_lock(hashtext(${`backgrounds.code:${code}`}))`);
+    await lockForKey(db, `backgrounds.code:${code}`);
   }
 
   async listPage(db: AppDatabase, filter: BackgroundListFilter): Promise<BackgroundPage> {
@@ -81,10 +105,15 @@ export class BackgroundsRepository {
           filter.where,
           filter.customizationMode ? eq(backgrounds.customizationMode, filter.customizationMode) : undefined,
           filter.abilityMode ? sql`${backgrounds.abilityRule} ->> 'mode' = ${filter.abilityMode}` : undefined,
-          filter.ability
-            ? sql`(${backgrounds.abilityRule} -> 'allowedAbilities' ? ${filter.ability}
-                or jsonb_path_exists(${backgrounds.abilityRule}, '$.increases[*] ? (@.ability == $ability)',
-                  jsonb_build_object('ability', ${filter.ability}::text)))`
+          filter.assetId ? eq(backgrounds.assetId, filter.assetId) : undefined,
+          filter.ability?.length
+            ? sql`(${backgrounds.abilityRule} -> 'allowedAbilities' ?| ${sql.param([...filter.ability])}::text[]
+                or exists (
+                  select 1 from jsonb_array_elements(
+                    case when jsonb_typeof(${backgrounds.abilityRule} -> 'increases') = 'array'
+                      then ${backgrounds.abilityRule} -> 'increases' else '[]'::jsonb end
+                  ) as increase(value)
+                  where increase.value ->> 'ability' = any(${sql.param([...filter.ability])}::text[])))`
             : undefined,
           filter.search
             ? or(
@@ -92,7 +121,7 @@ export class BackgroundsRepository {
                 ilike(backgrounds.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          this.buildCursorWhere(filter.cursor),
+          ascendingAfter(filter.cursor, decodeStringCursor, backgrounds.code, backgrounds.id),
         ),
       )
       .orderBy(asc(backgrounds.code), asc(backgrounds.id))
@@ -106,8 +135,9 @@ export class BackgroundsRepository {
    * feats, tool and equipment items. Read straight from the stored json, so a definition that no
    * longer parses cannot break what players see elsewhere.
    */
-  async listReleasedReferencedIds(db: AppDatabase, campaignId: string): Promise<string[]> {
-    const rows = await db.execute<{ id: string }>(sql`
+  /** Released content's references as a select of text `id` (for `AssetsService.campaignAssetsAmong`). */
+  releasedReferencedIdsQuery(campaignId: string): SQL {
+    return sql`
       select distinct ids.id
       from ${backgrounds}
       join ${assets} on ${assets.id} = ${backgrounds.assetId} and ${assets.deletedAt} is null
@@ -138,9 +168,7 @@ export class BackgroundsRepository {
         and ids.id is not null
         -- Bound values may be free text; only ids can be assets.
         and ids.id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-    `);
-
-    return rows.rows.map((row) => row.id);
+    `;
   }
 
   private selectWithAsset(db: AppDatabase) {
@@ -148,15 +176,5 @@ export class BackgroundsRepository {
       .select({ background: backgrounds, asset: assets })
       .from(backgrounds)
       .innerJoin(assets, and(eq(assets.id, backgrounds.assetId), isNull(assets.deletedAt)));
-  }
-
-  private buildCursorWhere(cursor: string | undefined): SQL | undefined {
-    if (!cursor) {
-      return undefined;
-    }
-
-    const { value, id } = decodeStringCursor(cursor);
-
-    return or(gt(backgrounds.code, value), and(eq(backgrounds.code, value), gt(backgrounds.id, id)));
   }
 }

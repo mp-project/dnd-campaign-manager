@@ -8,7 +8,7 @@ import type { CampaignMembershipRow } from "#src/modules/campaign-memberships/do
 /**
  * Full member view for campaign managers (owner, editors, system admins).
  */
-export const CampaignMemberResponseSchema = CampaignMembershipBaseSchema.pick({
+const CampaignMemberResponseSchema = CampaignMembershipBaseSchema.pick({
   id: true,
   userId: true,
   userTag: true,
@@ -25,7 +25,7 @@ export const CampaignMemberResponseSchema = CampaignMembershipBaseSchema.pick({
 /**
  * Reduced member view for players.
  */
-export const CampaignMemberLimitedResponseSchema = CampaignMembershipBaseSchema.pick({
+const CampaignMemberLimitedResponseSchema = CampaignMembershipBaseSchema.pick({
   id: true,
   userId: true,
   userTag: true,
@@ -33,7 +33,7 @@ export const CampaignMemberLimitedResponseSchema = CampaignMembershipBaseSchema.
   role: true,
 }).extend({ isOwner: z.boolean() });
 
-export const CampaignMemberListItemResponseSchema = z.union([
+const CampaignMemberListItemResponseSchema = z.union([
   CampaignMemberResponseSchema,
   CampaignMemberLimitedResponseSchema,
 ]);
@@ -42,7 +42,7 @@ export const CampaignMemberListResponseSchema = standardListResponseDto(
   CampaignMemberListItemResponseSchema,
 );
 
-export const CampaignMembershipResponseSchema = CampaignMembershipBaseSchema.pick({
+const CampaignMembershipResponseSchema = CampaignMembershipBaseSchema.pick({
   id: true,
   role: true,
   status: true,
@@ -55,7 +55,7 @@ export const UpdateCampaignMembershipResponseSchema = CampaignMembershipResponse
 });
 
 export type CampaignMemberListResponseDto = z.infer<typeof CampaignMemberListResponseSchema>;
-export type CampaignMembershipResponseDto = z.infer<typeof CampaignMembershipResponseSchema>;
+type CampaignMembershipResponseDto = z.infer<typeof CampaignMembershipResponseSchema>;
 
 export type UpdateCampaignMembershipResponseDto = z.infer<
   typeof UpdateCampaignMembershipResponseSchema
@@ -67,7 +67,7 @@ export type CampaignMember = {
   displayName: string;
 };
 
-export function toCampaignMembershipResponse(
+function toCampaignMembershipResponse(
   membership: CampaignMembershipRow,
 ): CampaignMembershipResponseDto {
   return {

@@ -104,7 +104,7 @@ export const ResponseUpdateBackgroundSchema = ResponseBackgroundFullSchema.exten
  * release flag, no GM-only sections, and no options, feats, grants or items of assets the player
  * may not see.
  */
-export const ResponseBackgroundPlayerSchema = BackgroundBaseSchema.pick({
+const ResponseBackgroundPlayerSchema = BackgroundBaseSchema.pick({
   id: true,
   assetId: true,
   scope: true,
@@ -123,10 +123,12 @@ export const ResponseBackgroundSchema = z.discriminatedUnion("view", [
 const listSummaryShape = {
   abilityMode: z.enum(ABILITY_RULE_MODES).nullable(),
   abilities: z.array(z.enum(ABILITIES)),
+  /** Skills every character with the background gets (fixed skill grants), as codes. */
+  skills: z.array(z.string()),
 };
 
 /** List entry for GMs and editors: everything to sort and pick a background, but no definition. */
-export const ResponseBackgroundListItemFullSchema = ResponseBackgroundFullSchema.pick({
+const ResponseBackgroundListItemFullSchema = ResponseBackgroundFullSchema.pick({
   id: true,
   version: true,
   createdAt: true,
@@ -152,7 +154,7 @@ export const ResponseBackgroundListItemFullSchema = ResponseBackgroundFullSchema
   selectable: true,
 }).extend(listSummaryShape);
 
-export const ResponseBackgroundListItemPlayerSchema = ResponseBackgroundPlayerSchema.pick({
+const ResponseBackgroundListItemPlayerSchema = ResponseBackgroundPlayerSchema.pick({
   id: true,
   view: true,
   assetId: true,
@@ -175,6 +177,8 @@ export const ResponseBackgroundListSchema = standardListResponseDto(
 const issueDto = z.strictObject({
   path: z.array(z.union([z.string(), z.number()])),
   message: z.string(),
+  /** What a referenced asset is that its place forbids (`USES_CLASS_LEVEL` …), for a text at the field. */
+  code: z.string().optional(),
 });
 
 export const ResponseBackgroundValidationSchema = z.strictObject({
@@ -327,12 +331,11 @@ export const ResponseBackgroundFeatOptionsSchema = z.strictObject({
 });
 
 export type ResponseBackgroundFullDto = z.infer<typeof ResponseBackgroundFullSchema>;
-export type ResponseUpdateBackgroundDto = z.infer<typeof ResponseUpdateBackgroundSchema>;
-export type ResponseBackgroundPlayerDto = z.infer<typeof ResponseBackgroundPlayerSchema>;
+type ResponseBackgroundPlayerDto = z.infer<typeof ResponseBackgroundPlayerSchema>;
 export type ResponseBackgroundDto = z.infer<typeof ResponseBackgroundSchema>;
 export type ResponseBackgroundListDto = z.infer<typeof ResponseBackgroundListSchema>;
-export type ResponseBackgroundListItemFullDto = z.infer<typeof ResponseBackgroundListItemFullSchema>;
-export type ResponseBackgroundListItemPlayerDto = z.infer<typeof ResponseBackgroundListItemPlayerSchema>;
+type ResponseBackgroundListItemFullDto = z.infer<typeof ResponseBackgroundListItemFullSchema>;
+type ResponseBackgroundListItemPlayerDto = z.infer<typeof ResponseBackgroundListItemPlayerSchema>;
 export type ResponseBackgroundValidationDto = z.infer<typeof ResponseBackgroundValidationSchema>;
 export type ResponseBackgroundResolutionDto = z.infer<typeof ResponseBackgroundResolutionSchema>;
 export type ResponseBackgroundFeatOptionsDto = z.infer<typeof ResponseBackgroundFeatOptionsSchema>;
@@ -361,6 +364,17 @@ function renderedOf(definition: BackgroundDefinition) {
 }
 
 /** Mode and abilities of the ability rule, read without parsing the whole definition. */
+/** Codes of the fixed skill grants; read defensively, so an unparsable part can't break lists. */
+function fixedSkillsOf(grants: unknown): string[] {
+  if (!Array.isArray(grants)) return [];
+
+  return grants.flatMap((grant: { type?: unknown; selectionMode?: unknown; options?: unknown }) =>
+    grant?.type === "SKILL" && grant.selectionMode === "FIXED" && Array.isArray(grant.options)
+      ? grant.options.flatMap((option: { code?: unknown }) => (typeof option?.code === "string" ? [option.code] : []))
+      : [],
+  );
+}
+
 function listSummaryOf(row: BackgroundRow) {
   const rule = (row.abilityRule ?? {}) as {
     mode?: unknown;
@@ -380,6 +394,7 @@ function listSummaryOf(row: BackgroundRow) {
       ? (rule.mode as (typeof ABILITY_RULE_MODES)[number])
       : null,
     abilities: named.filter(isAbility),
+    skills: fixedSkillsOf(row.proficiencyGrants),
   };
 }
 

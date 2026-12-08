@@ -139,7 +139,7 @@ export async function setLocale(
 type Composer = {
   t(key: string, named: Record<string, unknown>, options: { locale?: string }): string;
   t(key: string, plural: number, options: { locale?: string; named?: Record<string, unknown> }): string;
-  te(key: string): boolean;
+  te(key: string, locale?: string): boolean;
   locale: { value: string };
 };
 
@@ -206,4 +206,31 @@ export function useGlossary() {
   }
 
   return { term };
+}
+
+/**
+ * Where a message is worded differently for a rule edition (2014 "Volk" instead of "Spezies"):
+ * `<namespace>.editions.<edition>.<rest>` stands in for `<namespace>.<rest>`. `npm run i18n:check`
+ * makes sure every such message has its base message and the same placeholders.
+ */
+export function editionKey(key: string, edition: RulesetEdition): string {
+  const dot = key.indexOf(".");
+  return `${key.slice(0, dot)}.editions.${edition}.${key.slice(dot + 1)}`;
+}
+
+/**
+ * `useAppI18n` and `useGlossary` in the wording of a rule edition: messages with a variant for
+ * `edition()` (`editionKey`) use it, all others the usual text. Without an edition both stay as
+ * they are.
+ */
+export function useEditionI18n(edition: () => RulesetEdition | null) {
+  const composer = globalComposer();
+  const { term: glossaryTerm } = useGlossary();
+  const t = ((...[key, ...rest]: TranslateArgs) => {
+    const current = edition();
+    const variant = current ? editionKey(key, current) : null;
+    return safeTranslate(composer, variant && composer.te(variant, DEFAULT_LOCALE) ? variant : key, ...rest);
+  }) as Translate;
+
+  return { t, term: (name: GlossaryTerm) => glossaryTerm(name, edition()), locale: composer.locale };
 }

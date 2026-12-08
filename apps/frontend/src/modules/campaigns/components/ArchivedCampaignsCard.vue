@@ -4,7 +4,7 @@
  * while there is none. Only the game master archives and restores; archived campaigns the account
  * joined show for information. The game master may also delete one for good from here.
  */
-import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -37,11 +37,13 @@ const confirmPurge = computed({
   },
 });
 
+const restoreMutation = useMutation({ mutationFn: (id: string) => restoreCampaign(id) });
+
 async function restore(campaignId: string): Promise<void> {
   busy.value = campaignId;
   failure.value = "";
   try {
-    await restoreCampaign(campaignId);
+    await restoreMutation.mutateAsync(campaignId);
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: archivedCampaignsQuery.queryKey }),
       queryClient.invalidateQueries({ queryKey: myCampaignsQuery.queryKey }),

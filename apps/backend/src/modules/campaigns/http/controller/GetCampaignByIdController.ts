@@ -12,6 +12,6 @@ export class GetCampaignByIdController extends AbstractController {
     this.execute(async () => {
       const params = RequestCampaignParamsSchema.parse(request.params);
 
-      return this.getCampaignByIdUseCase.execute(request.requestContext, params.campaignId);
+      return this.ok(await this.getCampaignByIdUseCase.execute(request.requestContext, params.campaignId));
     });
 }

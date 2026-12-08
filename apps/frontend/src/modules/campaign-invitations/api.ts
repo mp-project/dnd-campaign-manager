@@ -51,3 +51,13 @@ export function acceptMyInvitation(invitationId: string) {
 export function declineMyInvitation(invitationId: string) {
   return unwrap(api.POST("/api/v1/me/invitations/{invitationId}/decline", { params: { path: { invitationId } } }));
 }
+
+/** What the email's link shows before signing in (public; the token goes in the body). */
+export function previewInvitation(token: string) {
+  return unwrap(api.POST("/api/v1/invitations/preview", { body: { token } }));
+}
+
+/** Declining by the email's token, for the signed-in account it is addressed to. */
+export function declineInvitationByToken(token: string) {
+  return unwrap(api.POST("/api/v1/invitations/decline", { body: { token } }));
+}

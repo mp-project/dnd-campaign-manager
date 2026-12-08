@@ -4,10 +4,12 @@
  * ruleset can't be changed later. Afterwards the new campaign opens. Templates from the
  * marketplace follow with it.
  */
-import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import Skeleton from "@/components/base/Skeleton.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import FormField from "@/components/base/FormField.vue";
 import Icon from "@/components/base/Icon.vue";
@@ -19,12 +21,14 @@ import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { campaignHomePath, myCampaignsQuery } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
+import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 
 import { createCampaign } from "../api";
 import { rulesetsQuery } from "../queries";
 
 const open = defineModel<boolean>({ default: false });
 const { t } = useAppI18n();
+const formEl = ref<HTMLFormElement>();
 const router = useRouter();
 const queryClient = useQueryClient();
 const rulesets = useQuery(rulesetsQuery);
@@ -49,17 +53,22 @@ watch(open, (isOpen) => {
 });
 watch(() => rulesets.data.value?.data, preselectRuleset, { immediate: true });
 
+const createMutation = useMutation({ mutationFn: (body: Parameters<typeof createCampaign>[0]) => createCampaign(body) });
+
 async function submit(): Promise<void> {
   failure.value = "";
   const name = form.name.trim();
   errors.name = name.length >= 1 && name.length <= 160 ? "" : t("campaigns.create.nameRequired");
   errors.rulesetId = form.rulesetId ? "" : t("campaigns.create.rulesetRequired");
-  if (errors.name || errors.rulesetId) return;
+  if (errors.name || errors.rulesetId) {
+    void focusFirstInvalid(formEl.value);
+    return;
+  }
 
   busy.value = true;
   try {
     const description = form.description.trim();
-    const campaign = await createCampaign({ name, rulesetId: form.rulesetId, ...(description ? { description } : {}) });
+    const campaign = await createMutation.mutateAsync({ name, rulesetId: form.rulesetId, ...(description ? { description } : {}) });
     await queryClient.invalidateQueries({ queryKey: myCampaignsQuery.queryKey });
     open.value = false;
     await router.push(campaignHomePath(campaign));
@@ -77,9 +86,11 @@ async function submit(): Promise<void> {
     :title="t('campaigns.create.title')"
     width="640px"
     :close-label="t('common.actions.close')"
+    :busy="busy"
   >
     <form
       id="create-campaign"
+      ref="formEl"
       class="flex flex-col gap-5"
       novalidate
       @submit.prevent="submit"
@@ -97,6 +108,7 @@ async function submit(): Promise<void> {
           :placeholder="t('campaigns.create.namePlaceholder')"
           :invalid="field.invalid"
           :aria-describedby="field.describedby"
+          :aria-required="field.required || undefined"
         />
       </FormField>
 
@@ -107,12 +119,18 @@ async function submit(): Promise<void> {
             aria-hidden="true"
           >*</span>
         </legend>
-        <p
+        <SkeletonSwitch
           v-if="rulesets.isPending.value"
-          class="text-ink-2"
+          loading
         >
-          {{ t("common.states.loading") }}
-        </p>
+          <template #skeleton>
+            <Skeleton
+              shape="block"
+              height="2.875rem"
+              class="rounded-control!"
+            />
+          </template>
+        </SkeletonSwitch>
         <InfoNote
           v-else-if="rulesets.isError.value"
           tone="danger"
@@ -184,7 +202,7 @@ async function submit(): Promise<void> {
         icon="aktion-hinzufuegen"
         type="submit"
         form="create-campaign"
-        :disabled="busy"
+        :loading="busy"
       >
         {{ t("campaigns.create.action") }}
       </BaseButton>

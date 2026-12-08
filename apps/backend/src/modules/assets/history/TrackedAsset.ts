@@ -61,6 +61,7 @@ export function createTrackedAsset(deps: TrackedAssetDeps) {
     table: assets,
     baseSchema: AssetBaseSchema,
     campaignId: (row) => row.campaignId,
+    kind: (row) => row.assetType,
     groups: [["rulesetPolicy", "rulesetIds"]],
     access: {
       hiddenFrom: async (context, row, db) =>
@@ -99,7 +100,8 @@ export function createTrackedAsset(deps: TrackedAssetDeps) {
       }),
     },
     validate: (next, current) => {
-      if (current.status === "ARCHIVED" && next.status === "ARCHIVED") {
+      // Deleting for good (`deleteBase`) works on archived assets too.
+      if (current.status === "ARCHIVED" && next.status === "ARCHIVED" && !next.deletedAt) {
         throw new ConflictError("Archived assets cannot be modified");
       }
 

@@ -120,6 +120,7 @@ describe("history configuration", () => {
       campaignId: "c",
       actorId: "u",
       fields: ["name"],
+      kind: null,
       change: "updated" as const,
     };
 

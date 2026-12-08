@@ -29,6 +29,20 @@ spec:
             {{- toYaml .Values.migrations.resources | nindent 12 }}
           {{- include "app.container" . | nindent 10 }}
           {{- include "app.tmpMount" . | nindent 10 }}
+        # Then the content reference index, in batches, when its version is older than the code's
+        # (usually a single query); the API starts with it complete.
+        - name: reindex
+          image: {{ include "app.image" . | quote }}
+          args: ["--enable-source-maps", "dist/jobs/reindexContent.js"]
+          env:
+            {{- include "app.backendEnv" . | nindent 12 }}
+          envFrom:
+            - secretRef:
+                name: app-secrets
+          resources:
+            {{- toYaml .Values.reindex.resources | nindent 12 }}
+          {{- include "app.container" . | nindent 10 }}
+          {{- include "app.tmpMount" . | nindent 10 }}
       containers:
         - name: backend
           image: {{ include "app.image" . | quote }}
@@ -44,8 +58,8 @@ spec:
                 name: app-secrets
           readinessProbe:
             httpGet: { path: /ready, port: http }
-          # Start-up work before listening (reference index rebuild, default rulesets, S3 bootstrap)
-          # may take minutes; liveness only counts once the server answers.
+          # Start-up work before listening (default rulesets, S3 bootstrap) may take a while;
+          # liveness only counts once the server answers.
           startupProbe:
             httpGet: { path: /health, port: http }
             periodSeconds: 5

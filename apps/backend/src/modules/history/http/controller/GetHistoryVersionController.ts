@@ -12,6 +12,6 @@ export class GetHistoryVersionController extends AbstractController {
     this.execute(async () => {
       const params = RequestHistoryVersionParamsSchema.parse(request.params);
 
-      return this.useCase.execute(request.requestContext, params);
+      return this.ok(await this.useCase.execute(request.requestContext, params));
     });
 }

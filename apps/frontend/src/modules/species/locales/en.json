@@ -1,0 +1,353 @@
+{
+  "nav": {
+    "species": "Species"
+  },
+  "subtitle": "Species of the ruleset and the campaign's own species, with their variants",
+  "playerSubtitle": "Species of the ruleset and those your game master has released.",
+  "search": {
+    "placeholder": "Search species …",
+    "page": "Species",
+    "pageKeywords": "compendium race lineage ancestry subrace variant size speed",
+    "createKeywords": "new create species race"
+  },
+  "filter": {
+    "size": "Size",
+    "creatureType": "Creature type",
+    "source": "Source",
+    "archived": "Archived"
+  },
+  "source": {
+    "SYSTEM": "Ruleset",
+    "CAMPAIGN": "Own content"
+  },
+  "columns": {
+    "name": "Name",
+    "creatureType": "Creature type",
+    "size": "Size",
+    "speed": "Speed",
+    "source": "Source"
+  },
+  "actions": {
+    "menu": "Actions for {name}",
+    "view": "View",
+    "release": "Release to players",
+    "withdraw": "Withdraw release",
+    "fork": "Copy with variants as own draft",
+    "archive": "Archive",
+    "restore": "Restore",
+    "edit": "Edit"
+  },
+  "toast": {
+    "released": "{name} is released to players.",
+    "withdrawn": "Release of {name} withdrawn.",
+    "restored": "{name} restored.",
+    "archived": "{name} archived.",
+    "forked": "{name} created with its variants as own draft.",
+    "saved": "{name} saved."
+  },
+  "archive": {
+    "title": "Archive species",
+    "text": "{name} leaves the compendium. You can restore the species under “Archived”. While it has active variants it can't be archived.",
+    "confirm": "Archive"
+  },
+  "count": "One species | {count} species",
+  "shown": "{count} species shown | {count} species shown",
+  "caption": "Species of the campaign",
+  "empty": "No species yet. The ruleset brings none.",
+  "emptyPlayer": "No species visible yet.",
+  "emptyFilter": "No species matches search and filters.",
+  "loadMore": "Load more",
+  "sizes": {
+    "TINY": "Tiny",
+    "SMALL": "Small",
+    "MEDIUM": "Medium",
+    "LARGE": "Large"
+  },
+  "creatureTypes": {
+    "ABERRATION": "Aberration",
+    "BEAST": "Beast",
+    "CELESTIAL": "Celestial",
+    "CONSTRUCT": "Construct",
+    "DRAGON": "Dragon",
+    "ELEMENTAL": "Elemental",
+    "FEY": "Fey",
+    "FIEND": "Fiend",
+    "GIANT": "Giant",
+    "HUMANOID": "Humanoid",
+    "MONSTROSITY": "Monstrosity",
+    "OOZE": "Ooze",
+    "PLANT": "Plant",
+    "UNDEAD": "Undead"
+  },
+  "grantOperations": {
+    "UPGRADE": "improves {name}",
+    "REPLACE": "replaces {name}"
+  },
+  "format": {
+    "movement": "{mode} {distance}",
+    "likeWalking": "like walking",
+    "adulthood": "adult at one year | adult at {count} years",
+    "lifespan": "lives about one year | lives about {count} years",
+    "maximum": "at most one year | at most {count} years",
+    "chooseUpTo": "Choose up to one. | Choose up to {count}.",
+    "chooseExactly": "Choose one. | Choose {count}.",
+    "chooseBetween": "Choose {minimum} to {maximum}.",
+    "fromLevel": "from level {level}"
+  },
+  "dialog": {
+    "title": "Species",
+    "noDescription": "No description yet.",
+    "values": "Values",
+    "size": "Size",
+    "speed": "Speed",
+    "creatureType": "Creature type",
+    "grants": "Traits",
+    "details": "Age and physique",
+    "age": "Age",
+    "height": "Height (formula)",
+    "weight": "Weight (formula)",
+    "physique": "Physique",
+    "description": "Description"
+  },
+  "create": "Create species",
+  "editor": {
+    "titleNew": "Create species",
+    "titleEdit": "Edit species",
+    "save": "Save species",
+    "sectionsNav": {
+      "basics": "Basics",
+      "basicsHint": "Name, creature type, status, release",
+      "picture": "Picture",
+      "pictureHint": "Cover picture of the species",
+      "values": "Size and movement",
+      "valuesHint": "Sizes, speed, other ways to move",
+      "age": "Age and physique",
+      "ageHint": "Lifespan, height and weight",
+      "features": "Traits",
+      "featuresHint": "Granted features, also from a level",
+      "variants": "Variant groups",
+      "variantsHint": "Lineages, ancestries and what to choose",
+      "sections": "Sections",
+      "sectionsHint": "Names, culture, appearance …",
+      "text": "Description",
+      "textHint": "Description of the species",
+      "links": "Links",
+      "linksHint": "Linked content of the campaign"
+    },
+    "name": "Name",
+    "namePlaceholder": "e.g. Tiefling",
+    "summary": "Summary",
+    "summaryHint": "One sentence for lists and cards.",
+    "creatureType": "Creature type",
+    "creatureTypeHint": "Almost every playable species is humanoid.",
+    "status": "Status",
+    "statusHint": "Drafts are seen by game master and editors only.",
+    "release": "Release to players",
+    "releaseHint": "Every player of the campaign sees the species and may choose it, with its active variants except those kept to the GM.",
+    "description": "Description",
+    "descriptionHint": "Origin and nature of the species, in words.",
+    "sizes": "Sizes",
+    "sizesHint": "The sizes a character chooses from.",
+    "defaultSize": "Size without a choice",
+    "defaultSizeHint": "Applies when no size is chosen while creating a character.",
+    "walk": "Speed",
+    "walkHint": "The base walking speed.",
+    "movements": "Other ways to move",
+    "noMovements": "No other ways to move.",
+    "movementMode": "Way to move",
+    "likeWalking": "Same as walking speed",
+    "distance": "Distance",
+    "addMovement": "Add way to move",
+    "removeMovement": "Remove {mode}",
+    "lifespanMode": "Lifespan",
+    "lifespanModeHint": "Where the lifespan comes from.",
+    "lifespanModes": {
+      "RULESET_DEFAULT": "As in the ruleset",
+      "SPECIES_SPECIFIC": "Own values",
+      "UNSPECIFIED": "Not given"
+    },
+    "adulthoodAge": "Adult at (years)",
+    "typicalLifespan": "Lives about (years)",
+    "maximumLifespan": "At most (years)",
+    "ageNotes": "Notes on age",
+    "heightFormula": "Height (formula)",
+    "weightFormula": "Weight (formula)",
+    "formulaHint": "As printed in the ruleset, e.g. 4'8\" + 2d10.",
+    "physicalNotes": "Notes on physique",
+    "featuresHint": "Features every character of the species gets. From a level for features that come later; improving and replacing only for features of this species. Features depending on a class level never fit a species; from 2024 neither do features raising ability scores.",
+    "noFeatures": "No traits yet.",
+    "addFeature": "Add trait",
+    "level": "From level",
+    "levelHint": "Character level 1–20.",
+    "groupsHint": "Groups a character chooses variants from (such as Elven Lineage). You add the variants in the species dialog; a group with variants stays.",
+    "noGroups": "No variant groups.",
+    "groupN": "Group {n}",
+    "groupName": "Name of the group",
+    "groupNamePlaceholder": "e.g. Elven Lineage",
+    "groupUsed": "One variant belongs to it | {count} variants belong to it",
+    "groupRequired": "Must be chosen",
+    "groupMinimum": "At least",
+    "groupMaximum": "At most",
+    "addGroup": "Add group",
+    "removeGroup": "Remove group {n}",
+    "sectionsHint": "Further sections such as names, culture or appearance.",
+    "noSections": "No sections.",
+    "sectionN": "Section {n}",
+    "sectionTitle": "Title",
+    "sectionContent": "Text",
+    "addSection": "Add section",
+    "removeSection": "Remove section {n}",
+    "pictureAfterSave": "A picture can be added once the species is saved.",
+    "linksAfterSave": "Links can be added once the species is saved.",
+    "errors": {
+      "nameRequired": "Give the species a name.",
+      "required": "Required.",
+      "tooLong": "At most {max} characters.",
+      "wholeNumber": "A whole number.",
+      "range": "Between {min} and {max}.",
+      "number": "A number.",
+      "sizeRequired": "Choose at least one size.",
+      "defaultOffered": "The size without a choice must be offered.",
+      "lifespanRequired": "Own values need a typical or maximum lifespan.",
+      "ageOrder": "Adulthood, typical and maximum lifespan must not decrease.",
+      "rowsMax": "At most {max} entries.",
+      "groupInUse": "A group variants belong to can't be removed.",
+      "minimumAboveMaximum": "At most as many as the maximum.",
+      "duplicate": "This key is already taken.",
+      "selfTarget": "A feature can't improve or replace itself.",
+      "targetNotGranted": "Choose a feature this species grants.",
+      "beforeTarget": "Not earlier than the feature it changes.",
+      "rows": "Please check the marked entries.",
+      "rule": "That doesn't fit the rules.",
+      "forbidden": {
+        "USES_CLASS_LEVEL": "This feature depends on a class level; species can't grant it.",
+        "RAISES_ABILITY_SCORE": "From 2024 on, species don't raise ability scores; the background does.",
+        "FEAT_CATEGORY": "This feat has a category that isn't allowed here.",
+        "ITEM_CATEGORY": "This item has a category that isn't allowed here.",
+        "TOOL_CATEGORY": "This tool has a category that isn't allowed here."
+      },
+      "refused": "The species wasn't saved: please check the marked sections.",
+      "codeTaken": "The campaign already has a species with this name.",
+      "variantNameRequired": "Give the variant a name.",
+      "variantGroupRequired": "Choose the variant’s group.",
+      "targetNotGrantedVariant": "Choose a feature the species or this variant grants."
+    },
+    "groupEmpty": "No variants yet: characters can choose nothing from this group."
+  },
+  "editions": {
+    "2014": {
+      "nav": {
+        "species": "Races"
+      },
+      "subtitle": "Races of the ruleset and the campaign's own races, with their variants",
+      "playerSubtitle": "Races of the ruleset and those your game master has released.",
+      "search": {
+        "placeholder": "Search races …"
+      },
+      "archive": {
+        "title": "Archive race",
+        "text": "{name} leaves the compendium. You can restore the race under “Archived”. While it has active variants it can't be archived."
+      },
+      "count": "One race | {count} races",
+      "shown": "{count} race shown | {count} races shown",
+      "caption": "Races of the campaign",
+      "empty": "No races yet. The ruleset brings none.",
+      "emptyPlayer": "No races visible yet.",
+      "emptyFilter": "No race matches search and filters.",
+      "dialog": {
+        "title": "Race"
+      },
+      "create": "Create race",
+      "editor": {
+        "titleNew": "Create race",
+        "titleEdit": "Edit race",
+        "save": "Save race",
+        "sectionsNav": {
+          "pictureHint": "Cover picture of the race",
+          "textHint": "Description of the race"
+        },
+        "creatureTypeHint": "Almost every playable race is humanoid.",
+        "releaseHint": "Every player of the campaign sees the race and may choose it, with its active variants except those kept to the GM.",
+        "descriptionHint": "Origin and nature of the race, in words.",
+        "featuresHint": "Features every character of the race gets. From a level for features that come later; improving and replacing only for features of this race. Features depending on a class level never fit a race.",
+        "pictureAfterSave": "A picture can be added once the race is saved.",
+        "linksAfterSave": "Links can be added once the race is saved.",
+        "errors": {
+          "nameRequired": "Give the race a name.",
+          "targetNotGranted": "Choose a feature this race grants.",
+          "refused": "The race wasn't saved: please check the marked sections.",
+          "codeTaken": "The campaign already has a race with this name.",
+          "targetNotGrantedVariant": "Choose a feature the race or this variant grants."
+        },
+        "groupsHint": "Groups a character chooses variants from (such as Elven Lineage). You add the variants in the race dialog; a group with variants stays."
+      },
+      "variants": {
+        "errors": {
+          "codeTaken": "This race already has a variant with this name."
+        },
+        "editor": {
+          "groupHint": "The race’s group characters choose this variant from.",
+          "withSpecies": "Release with the race",
+          "withSpeciesHint": "Once the race is released, players see this variant too. Off: GM only.",
+          "featuresHint": "Features a character with this variant gets in addition. Upgrades and replacements for features of the race or this variant.",
+          "speciesArchived": "The race is archived; its variants can only change once it is restored."
+        }
+      }
+    }
+  },
+  "variants": {
+    "add": "Add variant",
+    "addTo": "Add variant to {group}",
+    "edit": "Edit {name}",
+    "emptyGroup": "No variants in this group yet.",
+    "active": "Active",
+    "activeOf": "{name} active",
+    "deactivated": "Deactivated · not selectable",
+    "delete": "Delete {name}",
+    "deleteTitle": "Delete {name}?",
+    "deleteText": "The variant is deleted for good, with its history. This cannot be undone. Deleting only works while nothing uses or links the variant.",
+    "deleteConfirm": "Delete for good",
+    "blocked": "{name} cannot be deleted while something uses or links it: {names}. You can deactivate it instead – then nobody can choose it anew.",
+    "blockedUnnamed": "{name} cannot be deleted while something uses or links it. You can deactivate it instead – then nobody can choose it anew.",
+    "deactivate": "Deactivate",
+    "kind": "Variant",
+    "of": "Variant of {species} · {group}",
+    "features": "Features",
+    "noFeatures": "This variant grants no features of its own.",
+    "toast": {
+      "saved": "{name} saved.",
+      "deactivated": "{name} deactivated – no longer selectable.",
+      "activated": "{name} can be chosen again.",
+      "deleted": "{name} deleted."
+    },
+    "errors": {
+      "codeTaken": "This species already has a variant with this name.",
+      "refused": "The variant was not saved: please check the marked sections."
+    },
+    "editor": {
+      "titleNew": "Variant of {species}",
+      "titleEdit": "Edit variant",
+      "save": "Save variant",
+      "name": "Name",
+      "group": "Group",
+      "groupHint": "The species’ group characters choose this variant from.",
+      "statusHint": "Only the GM and editors see drafts.",
+      "withSpecies": "Release with the species",
+      "withSpeciesHint": "Once the species is released, players see this variant too. Off: GM only.",
+      "featuresHint": "Features a character with this variant gets in addition. Upgrades and replacements for features of the species or this variant.",
+      "speciesArchived": "The species is archived; its variants can only change once it is restored.",
+      "sectionsNav": {
+        "basics": "Basics",
+        "basicsHint": "Name, group, status, release",
+        "picture": "Picture",
+        "pictureHint": "Cover picture of the variant",
+        "features": "Features",
+        "featuresHint": "Granted features, also from a level",
+        "text": "Description",
+        "textHint": "Description of the variant",
+        "links": "Links",
+        "linksHint": "Linked content"
+      }
+    }
+  }
+}

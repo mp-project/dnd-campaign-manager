@@ -3,7 +3,6 @@
 export {
   SYSTEM_ROLE,
   SYSTEM_ROLES,
-  SYS_ADMIN_ROLES,
   type SystemRole,
   isElevatedSystemRole,
   isSysAdminRole,

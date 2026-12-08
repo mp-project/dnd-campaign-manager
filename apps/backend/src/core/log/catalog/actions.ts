@@ -20,11 +20,31 @@ function contentActions(subject: string, prefix = subject) {
 }
 
 const note = contentActions("note");
+const npc = contentActions("npc");
+const location = {
+  ...contentActions("location"),
+  savePositions: defineActionEvent({ type: "locationPosition.saved", action: "location.position.save", subject: "locationPosition" }),
+  createMarker: defineActionEvent({ type: "locationMarker.created", action: "location.marker.create", subject: "locationMarker" }),
+  updateMarker: defineActionEvent({ type: "locationMarker.updated", action: "location.marker.update", subject: "locationMarker" }),
+  deleteMarker: defineActionEvent({ type: "locationMarker.deleted", action: "location.marker.delete", subject: "locationMarker" }),
+};
 const feature = contentActions("feature");
-const characterClass = contentActions("class");
-const subclass = contentActions("subclass");
-const feat = contentActions("feat");
-const background = contentActions("background");
+const characterClass = {
+  ...contentActions("class"),
+  fork: defineActionEvent({ type: "class.forked", action: "class.fork", subject: "class" }),
+};
+const subclass = {
+  ...contentActions("subclass"),
+  purge: defineActionEvent({ type: "subclass.deleted", action: "subclass.purge", subject: "subclass" }),
+};
+const feat = {
+  ...contentActions("feat"),
+  fork: defineActionEvent({ type: "feat.forked", action: "feat.fork", subject: "feat" }),
+};
+const background = {
+  ...contentActions("background"),
+  fork: defineActionEvent({ type: "background.forked", action: "background.fork", subject: "background" }),
+};
 
 const species = {
   ...contentActions("species"),
@@ -32,11 +52,14 @@ const species = {
   updateVariant: defineActionEvent({ type: "speciesVariant.updated", action: "species.variant.update", subject: "speciesVariant" }),
   deleteVariant: defineActionEvent({ type: "speciesVariant.archived", action: "species.variant.delete", subject: "speciesVariant" }),
   restoreVariant: defineActionEvent({ type: "speciesVariant.restored", action: "species.variant.restore", subject: "speciesVariant" }),
+  purgeVariant: defineActionEvent({ type: "speciesVariant.deleted", action: "species.variant.purge", subject: "speciesVariant" }),
+  fork: defineActionEvent({ type: "species.forked", action: "species.fork", subject: "species" }),
 };
 
 const spellList = contentActions("spellList");
 const spell = {
   ...contentActions("spell"),
+  fork: defineActionEvent({ type: "spell.forked", action: "spell.fork", subject: "spell" }),
   createList: spellList.create,
   updateList: spellList.update,
   deleteList: spellList.delete,
@@ -141,6 +164,11 @@ const campaignSettings = {
     action: "campaignSettings.updatePlayerRights",
     subject: "campaignSettings",
   }),
+  updateUnits: defineActionEvent({
+    type: "campaignSettings.unitsChanged",
+    action: "campaignSettings.updateUnits",
+    subject: "campaignSettings",
+  }),
 };
 
 /** Changes of an administrator to an account (role, status): kept as long as the security events. */
@@ -168,7 +196,9 @@ export const ACTION_EVENTS = {
   feature,
   history,
   item,
+  location,
   note,
+  npc,
   ruleset,
   species,
   spell,

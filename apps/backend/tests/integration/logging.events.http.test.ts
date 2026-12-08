@@ -5,7 +5,7 @@ import { rulesets, users } from "#core/db/schema";
 import { buildTestApp } from "#test/helpers/buildTestApp";
 import { captureLogs } from "#test/helpers/logCapture";
 
-const TEST_DB_URL = process.env.TEST_DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+const TEST_DB_URL = process.env.TEST_DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 const OWNER = { actorId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", systemRole: "USER" as const };
 const PLAYER = { actorId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", systemRole: "USER" as const };
 
@@ -36,7 +36,7 @@ describe("event log of a campaign's first steps", () => {
 
     // Only what changed; reading the own invitations writes nothing. Every line is an event.
     expect(logs.lines().every((line) => typeof line.event === "string")).toBe(true);
-    // A fresh app rebuilds the reference index once at start (`system.contentReindexed`).
+    // Start-up lines (`system.*`) are covered elsewhere.
     expect(logs.lines().map((line) => line.event).filter((type) => type !== "email.skipped" && !type?.startsWith("system."))).toEqual([
       "account.signedIn",
       "campaign.created",

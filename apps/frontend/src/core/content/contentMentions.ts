@@ -1,13 +1,11 @@
-import { toRefSegment } from "@dnd/contracts";
-import { type MaybeRefOrGetter, provide, shallowReactive, toValue, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { type MaybeRefOrGetter, onScopeDispose, provide, shallowReactive, toValue, watch } from "vue";
 
 import { api, unwrap } from "@/core/api/client";
 import { logger } from "@/core/log";
+import { useContentOpener } from "@/core/content/contentOpener";
 import { MENTION_OPENER, MENTION_RESOLVER, type MentionRef, type MentionTarget } from "@/core/content/mentions";
 import { useAppI18n } from "@/core/i18n";
 import type { SearchContentKind } from "@/core/modules";
-import { kindOfHit, useSearchContentKinds } from "@/core/search/entries";
 
 type Found = { name: string; assetType: string; summary: string | null; facet: string | null } | null;
 
@@ -28,9 +26,6 @@ export function provideContentMentions(
   members: MaybeRefOrGetter<readonly { userId: string; displayName: string }[]> = [],
 ): void {
   const { t } = useAppI18n();
-  const route = useRoute();
-  const router = useRouter();
-  const kinds = useSearchContentKinds();
   const found = shallowReactive(new Map<string, Found>());
   const waiting = new Set<string>();
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -40,6 +35,10 @@ export function provideContentMentions(
     () => toValue(campaignId),
     () => found.clear(),
   );
+  // A lookup still planned when the page goes would answer nobody.
+  onScopeDispose(() => {
+    if (timer) clearTimeout(timer);
+  });
 
   async function lookup(): Promise<void> {
     timer = null;
@@ -53,20 +52,22 @@ export function provideContentMentions(
         const answer = await unwrap(
           api.POST("/api/v1/campaigns/{campaignId}/assets/lookup", { params: { path: { campaignId: id } }, body: { ids: chunk } }),
         );
+        // The page moved to another campaign meanwhile: these names belong to the old one.
+        if (toValue(campaignId) !== id) return;
         const named = new Map(answer.items.map((item) => [item.id, item]));
         for (const asset of chunk) {
           const item = named.get(asset);
           found.set(asset, item ? { name: item.name, assetType: item.assetType, summary: item.summary, facet: item.facet } : null);
         }
       } catch (error) {
-        // The stored names stay; a later render asks again.
+        // The stored names stay; the ids are no longer waiting, so the next render asks again.
         logger.warn("Mentions could not be resolved", { error });
       }
     }
   }
 
-  const kindOf = (asset: NonNullable<Found>): SearchContentKind | undefined => kindOfHit(kinds, asset);
-  const view = () => (route.meta.area === "player" ? "player" : "campaign");
+  const opener = useContentOpener();
+  const kindOf = (asset: NonNullable<Found>): SearchContentKind | undefined => opener.kindOf(asset);
 
   provide(MENTION_RESOLVER, (mention: MentionRef): MentionTarget | null | undefined => {
     if (mention.type === "user") {
@@ -98,9 +99,6 @@ export function provideContentMentions(
 
   provide(MENTION_OPENER, (mention: MentionRef) => {
     const asset = found.get(mention.id);
-    const name = asset ? kindOf(asset)?.routes[view()] : undefined;
-    const segment = route.params.campaign;
-    if (!name || typeof segment !== "string") return;
-    void router.push({ name, params: { campaign: segment, asset: toRefSegment(mention.id) } });
+    if (asset) opener.open({ ...asset, id: mention.id });
   });
 }

@@ -12,6 +12,6 @@ export class UpdateMeController extends AbstractController {
     this.execute(async () => {
       const body = UpdateMeSchema.parse(request.body);
 
-      return this.updateMeUseCase.execute(request.requestContext, body);
+      return this.ok(await this.updateMeUseCase.execute(request.requestContext, body));
     });
 }

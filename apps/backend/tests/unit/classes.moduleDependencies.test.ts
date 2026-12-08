@@ -53,6 +53,7 @@ describe("classes module dependency injection", () => {
         "assets",
         "asset-links",
         "features",
+        "media",
       ]);
 
       const tracked = container.ports.history?.listEntities().find((item) => item.type === "class");
@@ -79,7 +80,7 @@ describe("classes module dependency injection", () => {
       container.dependencies.set("asset-links.module.dependencies", {} as never);
 
       await expect(classesModule.register(app, container)).rejects.toThrow(
-        "Features module dependencies are missing",
+        "Missing dependency registration for 'features.module.dependencies'",
       );
     });
   });

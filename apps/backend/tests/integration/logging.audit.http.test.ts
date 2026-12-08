@@ -5,7 +5,7 @@ import { captureLogs } from "#test/helpers/logCapture";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const OWNER = { actorId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", systemRole: "USER" as const };
 const RULESET_ID = "11111111-1111-4111-8111-111111111111";
@@ -16,9 +16,14 @@ describe("log lines of committed actions", () => {
   let logs: ReturnType<typeof captureLogs>;
   let session: ReturnType<typeof buildTestApp>;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     logs = captureLogs();
     session = buildTestApp({ logger: logs.logger });
+    await session.app.ready();
+  });
+
+  beforeEach(async () => {
+    logs.clear();
 
     await db.insert(rulesets).values({
       id: RULESET_ID,
@@ -41,11 +46,8 @@ describe("log lines of committed actions", () => {
     });
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 
@@ -68,8 +70,8 @@ describe("log lines of committed actions", () => {
     request?: string;
     security?: boolean;
   };
-  // A fresh app rebuilds the reference index once at start (`system.contentReindexed`); each
-  // session's first request is its sign-in. Both are covered elsewhere.
+  // Start-up lines (`system.*`) and each session's first request, its sign-in, are covered
+  // elsewhere.
   const events = () =>
     logs
       .lines()

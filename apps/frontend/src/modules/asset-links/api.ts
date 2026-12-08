@@ -1,7 +1,4 @@
-import { api, type ApiData, unwrap } from "@/core/api/client";
-
-export type AssetUsages = ApiData<"getAssetUsages">;
-export type AssetUsage = AssetUsages["outgoing"][number];
+import { api, unwrap } from "@/core/api/client";
 
 /** Where the asset is used and what it links to, as the viewer may see it. */
 export function getAssetUsages(campaignId: string, assetId: string) {

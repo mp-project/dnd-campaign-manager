@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { InvalidateFeatureResolutionsHandler } from "#src/modules/features/events/InvalidateFeatureResolutionsHandler";
 import {
@@ -53,42 +54,22 @@ export const FEATURES_MODULE_DEPENDENCIES = "features.module.dependencies";
  * grants and bindings themselves.
  */
 export type FeaturesModuleDependencies = {
-  service: FeaturesService;
+  service: PublicService<FeaturesService>;
 };
 
 async function registerFeaturesModule(
   app: FastifyInstance,
   container: AppContainer,
 ): Promise<void> {
-  container.ports.permissionService?.registerDefinitions("features", featuresPermissionDefinitions);
+  container.ports.permissionService.registerDefinitions("features", featuresPermissionDefinitions);
 
-  const assets = container.dependencies.get<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
+  const assets = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
 
-  if (!assets) {
-    throw new Error("Assets module dependencies are missing");
-  }
+  const campaigns = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
 
-  const campaigns = container.dependencies.get<CampaignsModuleDependencies>(
-    CAMPAIGNS_MODULE_DEPENDENCIES,
-  );
+  const assetLinks = container.dependencies.require<AssetLinksModuleDependencies>(ASSET_LINKS_MODULE_DEPENDENCIES);
 
-  if (!campaigns) {
-    throw new Error("Campaigns module dependencies are missing");
-  }
-
-  const assetLinks = container.dependencies.get<AssetLinksModuleDependencies>(
-    ASSET_LINKS_MODULE_DEPENDENCIES,
-  );
-
-  if (!assetLinks) {
-    throw new Error("Asset links module dependencies are missing");
-  }
-
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const history = container.requirePort("history");
 
   const assetsService = assets.service;
   const service = new FeaturesService(
@@ -97,16 +78,12 @@ async function registerFeaturesModule(
     new FeaturesRepository(),
     assetsService,
     assetLinks.service,
-    {
-      findCampaignRole: (campaignId, actorId, db) =>
-        campaigns.service.findCampaignRole(campaignId, actorId, db),
-      findRulesetId: async (campaignId, db) =>
-        (await campaigns.repository.findMembershipCampaign(db, campaignId))?.rulesetId ?? null,
-    },
+    campaigns.access,
   );
 
   history.register(service.trackedFeature);
   container.ports.eventBus.register(new InvalidateFeatureResolutionsHandler(service.cache));
+  container.memory.register(() => service.cache.clear());
   // Custom features reach players through a release, not through content shares.
   assetsService.registerContentType({
     assetType: "FEATURE",

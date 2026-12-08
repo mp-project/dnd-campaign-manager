@@ -1,9 +1,10 @@
 import type { FastifyInstance } from "fastify";
 
-import { errorResponseDto } from "#core/http/dto";
+import { READS_ONLY } from "#core/campaign/campaignWrites";
+import { errorResponses } from "#core/http/errorResponses";
 import { sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseAssetUsagesSchema } from "#src/modules/asset-links/index";
-import { CreateFeatSchema } from "#src/modules/feats/domain/dto/CreateFeatDto";
+import { CreateFeatSchema, ForkFeatSchema } from "#src/modules/feats/domain/dto/CreateFeatDto";
 import {
   EligibilityCheckSchema,
   RequestCampaignFeatParamsSchema,
@@ -34,6 +35,7 @@ import {
 import type { CheckFeatEligibilityController } from "#src/modules/feats/http/controller/CheckFeatEligibilityController";
 import type { CreateFeatController } from "#src/modules/feats/http/controller/CreateFeatController";
 import type { DeleteFeatController } from "#src/modules/feats/http/controller/DeleteFeatController";
+import type { ForkFeatController } from "#src/modules/feats/http/controller/ForkFeatController";
 import type { GetFeatCategoriesController } from "#src/modules/feats/http/controller/GetFeatCategoriesController";
 import type { GetFeatController } from "#src/modules/feats/http/controller/GetFeatController";
 import type { GetFeatSectionController } from "#src/modules/feats/http/controller/GetFeatSectionController";
@@ -46,7 +48,7 @@ import type { UpdateFeatController } from "#src/modules/feats/http/controller/Up
 import type { ValidateFeatController } from "#src/modules/feats/http/controller/ValidateFeatController";
 import { FEATS_PERMISSIONS } from "#src/modules/feats/permissions/FeatsPermissions";
 
-export type FeatsRouteControllers = {
+type FeatsRouteControllers = {
   listCampaignFeatsController: ListCampaignFeatsController;
   listFeatCatalogController: ListFeatCatalogController;
   listSystemFeatsController: ListSystemFeatsController;
@@ -61,6 +63,7 @@ export type FeatsRouteControllers = {
   getCatalogFeatUsagesController: GetFeatSectionController;
   checkFeatEligibilityController: CheckFeatEligibilityController;
   resolveFeatController: ResolveFeatController;
+  forkFeatController: ForkFeatController;
   createFeatController: CreateFeatController;
   updateFeatController: UpdateFeatController;
   deleteFeatController: DeleteFeatController;
@@ -71,21 +74,12 @@ export type FeatsRouteControllers = {
 const security = [{ bearerAuth: [] }] as const;
 const tags = ["Feats"];
 
-const readErrorResponses = {
-  400: errorResponseDto,
-  401: errorResponseDto,
-  403: errorResponseDto,
-  404: errorResponseDto,
-} as const;
+const readErrorResponses = errorResponses(400, 401, 403, 404);
 
 /** Reads answer 409 when the stored definition no longer parses. */
-const definitionReadErrorResponses = { ...readErrorResponses, 409: errorResponseDto } as const;
+const definitionReadErrorResponses = errorResponses(400, 401, 403, 404, 409);
 
-const writeErrorResponses = {
-  ...readErrorResponses,
-  409: errorResponseDto,
-  412: errorResponseDto,
-} as const;
+const writeErrorResponses = errorResponses(400, 401, 403, 404, 409, 412);
 
 const campaignRead = { key: FEATS_PERMISSIONS.read, hideAsNotFoundForPlayers: true };
 const campaignUsages = { key: FEATS_PERMISSIONS.readUsages, hideAsNotFoundForPlayers: true };
@@ -204,7 +198,7 @@ export function registerFeatsRoutes(app: FastifyInstance, controllers: FeatsRout
   app.post(
     "/campaigns/:campaignId/feats/:featId/validate",
     {
-      config: { permission: { key: FEATS_PERMISSIONS.validate } },
+      config: { permission: { key: FEATS_PERMISSIONS.validate }, whileReadOnly: READS_ONLY },
       schema: {
         tags,
         operationId: "validateCampaignFeat",
@@ -322,7 +316,7 @@ export function registerFeatsRoutes(app: FastifyInstance, controllers: FeatsRout
   app.post(
     "/campaigns/:campaignId/catalog/feats/:featId/eligibility-check",
     {
-      config: { permission: campaignEligibility },
+      config: { permission: campaignEligibility, whileReadOnly: READS_ONLY },
       schema: {
         tags,
         operationId: "checkFeatEligibility",
@@ -338,7 +332,7 @@ export function registerFeatsRoutes(app: FastifyInstance, controllers: FeatsRout
   app.post(
     "/campaigns/:campaignId/catalog/feats/:featId/resolve",
     {
-      config: { permission: campaignEligibility },
+      config: { permission: campaignEligibility, whileReadOnly: READS_ONLY },
       schema: {
         tags,
         operationId: "resolveFeat",
@@ -349,6 +343,22 @@ export function registerFeatsRoutes(app: FastifyInstance, controllers: FeatsRout
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.resolveFeatController.handle(request)),
+  );
+
+  app.post(
+    "/campaigns/:campaignId/catalog/feats/:featId/fork",
+    {
+      config: { permission: { key: FEATS_PERMISSIONS.fork } },
+      schema: {
+        tags,
+        operationId: "forkFeat",
+        security,
+        params: RequestCampaignFeatParamsSchema,
+        body: ForkFeatSchema,
+        response: { 201: ResponseFeatFullSchema, ...writeErrorResponses },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.forkFeatController.handle(request)),
   );
 
   // ---------------------------------------------------------------------------

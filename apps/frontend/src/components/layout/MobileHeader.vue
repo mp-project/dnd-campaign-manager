@@ -1,15 +1,22 @@
 <script setup lang="ts">
-/** Mobile top bar (< 768 px): menu, the Questaria logo, account; below it the campaign context. */
+/**
+ * Mobile top bar (< 768 px): menu, the Questaria logo, account; in a campaign one 44 px row below
+ * with the campaign (opens the menu at the campaign switch) and the role. The ruleset is in the
+ * menu's campaign card. The whole bar gives way while an editor drawer is open: the page behind is
+ * inert then anyway, and the editor needs the room above the keyboard.
+ */
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 
 import Icon from "@/components/base/Icon.vue";
-import { roleMessageKey, useRuleset } from "@/core/campaign/campaign";
+import Skeleton from "@/components/base/Skeleton.vue";
+import { roleMessageKey } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { useHomePath } from "@/core/i18n/localizedRoutes";
 import { useNavigation } from "@/core/navigation/navigation";
 import { useShellStore } from "@/core/ui/shell";
 
+import ConnectionStatus from "./ConnectionStatus.vue";
 import ShellParts from "./ShellParts.vue";
 import UserMenu from "./UserMenu.vue";
 
@@ -19,13 +26,15 @@ const route = useRoute();
 const shell = useShellStore();
 const nav = useNavigation();
 const campaign = computed(() => (route.meta.area === "campaign" ? nav.campaign.value : null));
-const ruleset = useRuleset(() => campaign.value?.rulesetId);
 /** The Questaria logo for navy: white ring and word mark, red dragon with a gold contour. */
 const brandLogo = `${import.meta.env.BASE_URL}assets/brand/questaria-logo-hell.svg`;
 </script>
 
 <template>
-  <header class="shrink-0 bg-navy-900 text-parchment md:hidden">
+  <header
+    v-if="!shell.editorOpen"
+    class="shrink-0 bg-navy-900 text-parchment md:hidden"
+  >
     <div class="flex h-14 items-center gap-2 px-2">
       <button
         type="button"
@@ -53,6 +62,7 @@ const brandLogo = `${import.meta.env.BASE_URL}assets/brand/questaria-logo-hell.s
         >
       </RouterLink>
       <div class="ml-auto flex items-center gap-1">
+        <ConnectionStatus compact />
         <ShellParts place="header" />
         <UserMenu
           compact
@@ -61,52 +71,44 @@ const brandLogo = `${import.meta.env.BASE_URL}assets/brand/questaria-logo-hell.s
       </div>
     </div>
     <div
-      v-if="campaign"
-      class="grid grid-cols-2 gap-2 px-3 pb-3"
+      v-if="route.meta.area === 'campaign' && !campaign && nav.campaignLoading.value"
+      class="px-3 pb-2"
+      aria-hidden="true"
+    >
+      <Skeleton
+        shape="chip"
+        tone="navy"
+        width="100%"
+      />
+    </div>
+    <div
+      v-else-if="campaign"
+      class="px-3 pb-2"
     >
       <button
         type="button"
-        class="shell-chip col-span-2 text-[1rem]"
+        class="shell-chip w-full text-[1rem]"
         :aria-label="`${campaign.name} – ${t('common.shell.switchCampaign')}`"
-        @click="shell.openMobileNav()"
+        @click="shell.openMobileNav('campaigns')"
       >
         <Icon
           name="nav-kampagne"
           :size="20"
+          class="shrink-0 text-gold-light"
+        /><span class="min-w-0 truncate">{{ campaign.name }}</span><span
+          v-if="campaign.role"
+          class="ml-auto flex shrink-0 items-center gap-1.5 text-[0.875rem] text-parchment/80"
+        ><Icon
+          name="orig-krone"
+          :size="18"
           class="text-gold-light"
-        /><span class="truncate">{{ campaign.name }}</span><Icon
+        />{{ t(roleMessageKey(campaign.role)) }}</span><Icon
           name="ui-chevron-down"
           :size="18"
-          class="ml-auto"
+          class="shrink-0"
+          :class="!campaign.role && 'ml-auto'"
         />
       </button>
-      <span
-        class="shell-chip min-w-0 text-[1rem]"
-        :title="t('common.shell.ruleset')"
-      ><Icon
-        name="orig-wuerfel"
-        :size="20"
-        class="shrink-0 text-gold-light"
-      /><span class="truncate">{{ ruleset.data.value?.name }}</span></span>
-      <span
-        v-if="campaign.role"
-        class="shell-chip min-w-0 text-[1rem]"
-        :title="t('common.shell.role')"
-      ><Icon
-        name="orig-krone"
-        :size="20"
-        class="shrink-0 text-gold-light"
-      /><span class="truncate">{{ t(roleMessageKey(campaign.role)) }}</span></span>
-    </div>
-    <div
-      v-else
-      class="px-3 pb-3"
-    >
-      <span class="shell-chip w-full text-[1rem]"><Icon
-        name="nav-dashboard"
-        :size="20"
-        class="text-gold-light"
-      />{{ t("common.nav.account") }}</span>
     </div>
   </header>
 </template>

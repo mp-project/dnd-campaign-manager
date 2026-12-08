@@ -13,9 +13,17 @@
   "CONTENT_TYPE_MISMATCH": "The file's content doesn't match its type.",
   "INVALID_MAGIC_BYTES": "The file is damaged or not of the stated type.",
   "MAX_UPLOAD_SIZE_EXCEEDED": "The file is too large.",
-  "STORAGE_QUOTA_EXCEEDED": "The campaign's storage is full. Delete files to make room.",
+  "STORAGE_QUOTA_EXCEEDED": "No storage left: the campaign or the game master's account is full. Delete files to make room.",
+  "TOO_MANY_OPEN_UPLOADS": "Too many uploads are running at the same time. Wait for one to finish or cancel one.",
   "UPLOAD_STREAM_FAILED": "The file could not be uploaded completely. Please try again.",
   "S3_CONFIGURATION_ERROR": "The file storage can't be reached right now.",
   "NETWORK_ERROR": "No connection to the server.",
-  "UNKNOWN_ERROR": "Unknown error."
+  "UNKNOWN_ERROR": "Unknown error.",
+  "reasons": {
+    "campaignArchived": "The campaign is archived and can't be changed.",
+    "campaignOverPlan": "The campaign is read-only because its game master's plan allows fewer active campaigns.",
+    "campaignLimit": "The plan allows no further active campaign. Archive another campaign first.",
+    "inUse": "Still used by: {names}. Remove it there first.",
+    "hiddenUsages": "no other content | one more item you can't see | {count} more items you can't see"
+  }
 }

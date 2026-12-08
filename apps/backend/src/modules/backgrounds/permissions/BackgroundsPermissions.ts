@@ -13,6 +13,7 @@ export const BACKGROUNDS_PERMISSIONS = {
   validate: "backgrounds.validate",
   readUsages: "backgrounds.readUsages",
   resolve: "backgrounds.resolve",
+  fork: "backgrounds.fork",
 } as const;
 
 export const BACKGROUNDS_PERMISSION_KEYS = Object.values(BACKGROUNDS_PERMISSIONS);
@@ -65,5 +66,10 @@ export const backgroundsPermissionDefinitions: readonly PermissionDefinition[] =
     campaignRoles: ANY_CAMPAIGN_ROLE,
     description:
       "Check a character's background choices and preview what the background gives; players for backgrounds they may see",
+  },
+  {
+    key: BACKGROUNDS_PERMISSIONS.fork,
+    campaignRoles: CAMPAIGN_EDITOR_ROLES,
+    description: "Copy a background of the catalog into a custom background of the campaign",
   },
 ];

@@ -21,6 +21,7 @@ export const API_ERROR_CODES = [
   "INVALID_MAGIC_BYTES",
   "MAX_UPLOAD_SIZE_EXCEEDED",
   "STORAGE_QUOTA_EXCEEDED",
+  "TOO_MANY_OPEN_UPLOADS",
   "UPLOAD_STREAM_FAILED",
   "S3_CONFIGURATION_ERROR",
 ] as const;
@@ -44,19 +45,6 @@ function codeOfStatus(status: number): ApiErrorCode {
 
 /** `NETWORK_ERROR`: no answer at all (offline, server down); `UNKNOWN_ERROR`: an answer without the error envelope. */
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number] | "NETWORK_ERROR" | "UNKNOWN_ERROR";
-
-/** One field the server refused to merge on a 412 (history conflict). */
-export type VersionConflictField = {
-  field: string;
-  changedBy?: string | null;
-  yours?: unknown;
-  current?: unknown;
-};
-
-export type VersionConflictDetails = {
-  currentVersion: number | null;
-  conflicts: VersionConflictField[];
-};
 
 export class ApiError extends Error {
   readonly status: number;
@@ -150,23 +138,66 @@ export function isVersionConflict(
 }
 
 /**
- * What the editor needs to offer "reload" or "keep my change": the current version and the
- * fields that conflict. Plain optimistic-lock conflicts carry no field list.
+ * Reasons (`details.reason` of a 409) any write may meet, whatever module it belongs to: the
+ * campaign is read-only (archived, or over its owner's plan), or the plan has no place for another
+ * active campaign.
  */
-export function versionConflictDetails(error: ApiError): VersionConflictDetails {
-  const details = (error.details ?? {}) as Partial<VersionConflictDetails>;
-  return {
-    currentVersion: typeof details.currentVersion === "number" ? details.currentVersion : null,
-    conflicts: Array.isArray(details.conflicts) ? details.conflicts : [],
-  };
+type GeneralReasonKey = "errors.reasons.campaignArchived" | "errors.reasons.campaignOverPlan" | "errors.reasons.campaignLimit";
+
+function generalReasonKey(error: ApiError): GeneralReasonKey | null {
+  if (error.status !== 409) return null;
+  const details = error.details as { reason?: unknown; readOnly?: unknown } | null;
+
+  if (details?.reason === "campaignLimit") return "errors.reasons.campaignLimit";
+  if (details?.reason === "campaignReadOnly") {
+    return details.readOnly === "ARCHIVED" ? "errors.reasons.campaignArchived" : "errors.reasons.campaignOverPlan";
+  }
+
+  return null;
+}
+
+/**
+ * The names of what still uses content that may not be archived (409 with
+ * `details.blockingUsages`, from the content kernel: lists holding a spell, notes linking a place …);
+ * empty for every other error.
+ */
+export function blockingUsagesOf(error: unknown): string[] {
+  if (!isApiError(error) || error.status !== 409) return [];
+  const usages = (error.details as { blockingUsages?: unknown } | null)?.blockingUsages;
+  if (!Array.isArray(usages)) return [];
+  return [
+    ...new Set(
+      usages.flatMap((usage: unknown) => {
+        const label = (usage as { label?: unknown } | null)?.label;
+        return typeof label === "string" && label ? [label] : [];
+      }),
+    ),
+  ];
+}
+
+/**
+ * Whether the error refuses because something still uses the content (409 with
+ * `details.blockingUsages`, possibly all unnamed), not for another reason such as a read-only campaign.
+ */
+export function isInUseConflict(error: unknown): boolean {
+  return isApiError(error) && error.status === 409 && Array.isArray((error.details as { blockingUsages?: unknown } | null)?.blockingUsages);
+}
+
+/** How many usages of a 409 `blockingUsagesOf` leaves unnamed because the reader may not see them. */
+export function hiddenUsagesOf(error: unknown): number {
+  if (!isApiError(error) || error.status !== 409) return 0;
+  const hidden = (error.details as { hiddenUsages?: unknown } | null)?.hiddenUsages;
+  return typeof hidden === "number" && hidden > 0 ? hidden : 0;
 }
 
 /**
  * The message for an error, to pass to `t()`. The backend's own text (`message`) is for logs only.
  * i18n-dynamic: errors.*
  */
-export function errorMessageKey(error: unknown): `errors.${ApiErrorCode}` {
+export function errorMessageKey(error: unknown): `errors.${ApiErrorCode}` | GeneralReasonKey {
   if (!isApiError(error)) return "errors.UNKNOWN_ERROR";
+  const reason = generalReasonKey(error);
+  if (reason) return reason;
   // A code the frontend doesn't know still gets the general text of its status.
   return `errors.${error.code === "UNKNOWN_ERROR" ? codeOfStatus(error.status) : error.code}`;
 }

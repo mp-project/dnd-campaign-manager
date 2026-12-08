@@ -11,10 +11,11 @@ import {
   users,
 } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
+import { givePlan } from "#test/helpers/plans";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ID = {
   ruleset: "10000000-0000-4000-8000-000000002024",
@@ -165,9 +166,12 @@ describe("species", () => {
   const speciesAssetCount = async () =>
     (await db.select().from(assets).where(eq(assets.assetType, "SPECIES"))).length;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     session = buildTestApp();
+    await session.app.ready();
+  });
 
+  beforeEach(async () => {
     await db.insert(rulesets).values(
       [
         { id: ID.ruleset, code: "SPECIES_2024", editionYear: 2024 },
@@ -190,6 +194,8 @@ describe("species", () => {
         emailVerifiedAt: new Date(),
       })),
     );
+    // Owns more than one active campaign.
+    await givePlan(db, ID.gm, "PRO");
     await db.insert(campaigns).values(
       [
         { id: ID.campaign, ownerUserId: ID.gm, slug: "own", rulesetId: ID.ruleset },
@@ -211,11 +217,8 @@ describe("species", () => {
     ]);
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 
@@ -370,6 +373,56 @@ describe("species", () => {
       await expectStatus(await restore(variantUrl(drow), archivedDrow), 200);
     });
 
+    it("deletes a variant for good only while nothing links or uses it", async () => {
+      const item = await createOk();
+      const drow = await createVariantOk(item);
+      const wood = await createVariantOk(item, { name: "Wood Elf" });
+      const purge = (variant: VariantBody, as: TestActor = GM) =>
+        inject(as, "POST", `${variantUrl(variant)}/purge`, { expectedAssetVersion: variant.assetVersion });
+
+      expect((await purge(drow, PLAYER)).statusCode).toBe(403);
+      expect((await purge({ ...drow, assetVersion: drow.assetVersion + 1 })).statusCode).toBe(412);
+
+      // A link from other content keeps it, also while the variant is deactivated (archived).
+      const link = await inject(GM, "POST", `/api/v1/campaigns/${ID.campaign}/assets/${item.assetId}/links`, {
+        targetAssetId: wood.assetId,
+        relationType: "RELATED_TO",
+      });
+
+      expect(link.statusCode).toBe(201);
+
+      const archivedWood = await expectStatus<VariantBody>(await remove(variantUrl(wood), wood), 200);
+      const refused = await purge(archivedWood);
+
+      expect(refused.statusCode).toBe(409);
+      expect(refused.json().error.details.blockingUsages).toEqual([
+        expect.objectContaining({ type: "RELATED_TO", assetId: item.assetId }),
+      ]);
+
+      // The species of a variant, for its preview.
+      const ofVariant = async () =>
+        (await expectStatus<{ data: SpeciesBody[] }>(await inject(GM, "GET", `${catalogUrl()}?variantAssetId=${drow.assetId}`), 200)).data.map((entry) => entry.id);
+
+      expect(await ofVariant()).toEqual([item.id]);
+
+      // Unused: gone for good, with its history; the code is free again.
+      expect((await purge(drow)).statusCode).toBe(204);
+      expect(await ofVariant()).toEqual([]);
+      expect((await inject(GM, "GET", variantUrl(drow))).statusCode).toBe(404);
+      expect((await inject(GM, "GET", `/api/v1/history/speciesVariant/${drow.id}`)).statusCode).toBe(404);
+
+      const list = await expectStatus<{ data: VariantBody[] }>(await inject(GM, "GET", variantsUrl(item)), 200);
+
+      expect(list.data.map((variant) => variant.code)).toEqual(["wood-elf"]);
+      expect((await createVariant(item, { name: "Drow" })).statusCode).toBe(201);
+
+      // A deactivated (archived) variant goes as well once nothing links it.
+      const created = link.json() as { id: string };
+
+      expect((await inject(GM, "DELETE", `/api/v1/campaigns/${ID.campaign}/assets/${item.assetId}/links/${created.id}`)).statusCode).toBe(204);
+      expect((await purge(archivedWood)).statusCode).toBe(204);
+    });
+
     it("refuses to remove a group or a granted feature that variants still need", async () => {
       const darkvision = await createFeature();
       const superior = await createFeature({ name: "Superior Darkvision" });
@@ -507,6 +560,10 @@ describe("species", () => {
 
       expect(modern.statusCode).toBe(409);
       expect(JSON.stringify(modern.json())).toContain("ability score increases");
+      // The issue names the rule, so the editor can say it at the field.
+      expect(modern.json().error.details.issues).toContainEqual(
+        expect.objectContaining({ path: ["featureGrants", 0, "featureAssetId"], code: "RAISES_ABILITY_SCORE" }),
+      );
       await createOk(grant(oldAsi.assetId), GM, campaignUrl(ID.oldCampaign));
 
       const systemOld = await createSystemFeature([ID.oldRuleset], { name: "ASI", ...asiEffect() });
@@ -668,7 +725,71 @@ describe("species", () => {
       expect(await codes(`${catalogUrl()}?scope=SYSTEM`)).toEqual(["dwarf"]);
       expect(await codes(campaignUrl())).toEqual(["sea-elf"]);
       expect(await codes(`${catalogUrl()}?size=SMALL`)).toEqual([]);
+      expect(await codes(`${catalogUrl()}?size=SMALL&size=MEDIUM`)).toEqual(["dwarf", "sea-elf"]);
+      expect(await codes(`${catalogUrl()}?creatureType=FEY,HUMANOID`)).toEqual(["dwarf", "sea-elf"]);
+      expect(await codes(`${catalogUrl()}?creatureType=FEY`)).toEqual([]);
       expect(await codes(`${systemUrl}?rulesetId=${ID.oldRuleset}`)).toEqual(["old-dwarf"]);
+    });
+  });
+
+  describe("copies", () => {
+    it("copies a species with its usable variants and pictures into a custom draft with the next free code", async () => {
+      const source = await createSystem({ name: "Elf", code: "elf" });
+      const drow = await createVariantOk(source, { name: "Drow", code: "drow", description: "Of the *Underdark*" }, ADMIN);
+      await createVariantOk(source, { name: "Draft lineage", code: "draft-lineage", status: "DRAFT" }, ADMIN);
+      const gone = await createVariantOk(source, { name: "High Elf", code: "high-elf" }, ADMIN);
+      expect((await remove(variantUrl(gone), gone, ADMIN)).statusCode).toBe(200);
+
+      expect((await inject(PLAYER, "POST", `${catalogUrl()}/${source.id}/fork`, {})).statusCode).toBe(403);
+
+      const fork = await expectStatus<SpeciesBody & Record<string, unknown>>(
+        await inject(GM, "POST", `${catalogUrl()}/${source.id}/fork`, { name: "Elf (house)" }),
+        201,
+      );
+
+      expect(fork).toMatchObject({
+        campaignId: ID.campaign,
+        scope: "CAMPAIGN",
+        name: "Elf (house)",
+        code: "elf",
+        status: "DRAFT",
+        releasedToPlayers: false,
+      });
+      for (const part of ["sizeOptions", "movementModes", "ageProfile", "textSections", "variantGroups", "featureGrants"]) {
+        expect(fork[part]).toEqual((source as Record<string, unknown>)[part]);
+      }
+
+      // Active global variants come along; drafts of global content and archived ones do not.
+      const variants = await expectStatus<{ data: VariantBody[] }>(await inject(GM, "GET", variantsUrl(fork)), 200);
+      expect(variants.data.map((variant) => [variant.code, variant.campaignId])).toEqual([["drow", ID.campaign]]);
+      // Copied variants go with the (unreleased) copy, as new custom variants do.
+      expect(variants.data[0]).toMatchObject({ name: "Drow", status: "ACTIVE", releasedToPlayers: true });
+      expect(variants.data[0]?.descriptionHtml).toEqual(drow.descriptionHtml);
+
+      // Copies of the campaign's own species take the next free code, own drafts included.
+      await createVariantOk(fork, { name: "Sea", code: "sea", status: "DRAFT", releasedToPlayers: false });
+      const again = await expectStatus<SpeciesBody>(await inject(GM, "POST", `${catalogUrl()}/${fork.id}/fork`, {}), 201);
+      expect(again).toMatchObject({ name: "Elf (house)", code: "elf-2" });
+      const copied = await expectStatus<{ data: VariantBody[] }>(await inject(GM, "GET", variantsUrl(again)), 200);
+      // Own variants keep whether they go with the species or stay with the game master.
+      expect(copied.data.map((variant) => [variant.code, variant.status, variant.releasedToPlayers])).toEqual([
+        ["drow", "ACTIVE", true],
+        ["sea", "DRAFT", false],
+      ]);
+
+      // A code given by hand that is taken says so.
+      const taken = await inject(GM, "POST", `${catalogUrl()}/${source.id}/fork`, { code: "elf" });
+      expect(taken.statusCode).toBe(409);
+      expect(taken.json().error.details).toEqual({ reason: "codeTaken" });
+    });
+
+    it("finds a species of the catalog by its asset", async () => {
+      const item = await createOk();
+      const list = async (query: string) =>
+        (await expectStatus<{ data: { id: string }[] }>(await inject(GM, "GET", `${catalogUrl()}?${query}`), 200)).data;
+
+      expect((await list(`assetId=${item.assetId}`)).map((entry) => entry.id)).toEqual([item.id]);
+      expect(await list("assetId=00000000-0000-4000-8000-000000000099")).toEqual([]);
     });
   });
 
@@ -822,15 +943,16 @@ describe("species", () => {
       expect((await inject(PLAYER, "PATCH", itemUrl(own), { expectedVersion: 1, expectedAssetVersion: 1, name: "X" })).statusCode).toBe(403);
     });
 
-    it("see released variants only, and custom features through a released species", async () => {
+    it("see the variants going with a released species, and custom features through it", async () => {
       const darkvision = await createFeature();
       const item = await createOk({
         releasedToPlayers: true,
         featureGrants: [{ key: "darkvision", featureAssetId: darkvision.assetId }],
       });
-      const drow = await createVariantOk(item, { releasedToPlayers: true });
+      const drow = await createVariantOk(item);
 
-      await createVariantOk(item, { name: "High Elf" });
+      // Kept to the game master ("Nur SL").
+      await createVariantOk(item, { name: "High Elf", releasedToPlayers: false });
 
       const variants = await expectStatus<{ data: { code: string; view: string }[] }>(
         await inject(PLAYER, "GET", `${catalogUrl()}/${item.id}/variants`),
@@ -852,6 +974,32 @@ describe("species", () => {
         (await inject(PLAYER, "POST", `${catalogUrl()}/${item.id}/resolve`, { variantAssetIds: [drow.assetId] }))
           .statusCode,
       ).toBe(200);
+    });
+
+    it("get the variants with the release of their species, also in lookups", async () => {
+      const item = await createOk();
+      const drow = await createVariantOk(item);
+      const lookup = async () =>
+        expectStatus<{ items: { id: string }[]; unavailable: { id: string; reason: string }[] }>(
+          await inject(PLAYER, "POST", `/api/v1/campaigns/${ID.campaign}/assets/lookup`, { ids: [drow.assetId] }),
+          200,
+        );
+      const notReleased = [expect.objectContaining({ id: drow.assetId, reason: "NOT_RELEASED" })];
+
+      expect(drow).toMatchObject({ releasedToPlayers: true });
+      // The species is not released: neither is its variant, though it goes with it.
+      expect((await lookup()).unavailable).toEqual(notReleased);
+
+      const released = await expectStatus<{ version: number; assetVersion: number }>(
+        await update(itemUrl(item), item, { releasedToPlayers: true }),
+        200,
+      );
+
+      expect((await lookup()).items.map((asset) => asset.id)).toEqual([drow.assetId]);
+
+      await expectStatus(await update(itemUrl(item), released, { releasedToPlayers: false }), 200);
+
+      expect((await lookup()).unavailable).toEqual(notReleased);
     });
   });
 
@@ -980,6 +1128,9 @@ describe("species", () => {
 
       expect(refused.statusCode).toBe(409);
       expect(JSON.stringify(refused.json())).toContain("class level");
+      expect(refused.json().error.details.issues).toContainEqual(
+        expect.objectContaining({ path: ["featureGrants", 0, "featureAssetId"], code: "USES_CLASS_LEVEL" }),
+      );
 
       const byCharacter = await createFeature({ name: "Breath", ...classScaling("CHARACTER_LEVEL") });
 

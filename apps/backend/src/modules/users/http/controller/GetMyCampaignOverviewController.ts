@@ -8,5 +8,5 @@ export class GetMyCampaignOverviewController extends AbstractController {
   }
 
   handle = async (request: { requestContext: RequestContext }) =>
-    this.execute(async () => this.getMyCampaignOverviewUseCase.execute(request.requestContext));
+    this.execute(async () => this.ok(await this.getMyCampaignOverviewUseCase.execute(request.requestContext)));
 }

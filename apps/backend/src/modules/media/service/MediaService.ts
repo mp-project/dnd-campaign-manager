@@ -1,5 +1,7 @@
 import type { Readable } from "node:stream";
 
+import type { PublicService } from "#core/app/publicService";
+import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import { API_BASE_PATH } from "#core/config/constants";
 import { campaignRoleOf } from "#core/content/viewer";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
@@ -31,21 +33,12 @@ import type { MediaCleanupService } from "#src/modules/media/service/MediaCleanu
 import { MediaLinkSigner } from "#src/modules/media/service/MediaLinkSigner";
 import { VARIANT_MIME_TYPES } from "#src/modules/media/domain/mediaVariantTypes";
 
-/** Campaign facts the module needs; provided by the campaigns module. */
-export type MediaCampaignAccessPort = {
-  findCampaignRole(
-    campaignId: string,
-    actorId: string,
-    db: AppDatabase,
-  ): Promise<{ role: "EDITOR" | "PLAYER" | null; isOwner: boolean } | null>;
-};
-
-export type MediaDeliveryConfig = {
+type MediaDeliveryConfig = {
   downloadUrlTtlSeconds: number;
 };
 
 /** What a request gets: the file itself, or a smaller variant of it. */
-export type MediaContentTarget = {
+type MediaContentTarget = {
   mediaId: string;
   /** The variant delivered; null for the original, also when a requested variant isn't ready. */
   kind: MediaVariantRow["kind"] | null;
@@ -57,7 +50,7 @@ export type MediaContentTarget = {
   disposition: string;
 };
 
-export type MediaContentLink = { url: string; expiresAt: Date };
+type MediaContentLink = { url: string; expiresAt: Date };
 
 type AssignmentPath = { campaignId: string; assetId: string; assignmentId: string };
 
@@ -75,8 +68,8 @@ export class MediaService {
     public readonly transactionManager: TransactionManager,
     public readonly repository: MediaRepository,
     private readonly storage: StoragePort,
-    private readonly assets: AssetsService,
-    campaignAccess: MediaCampaignAccessPort,
+    private readonly assets: PublicService<AssetsService>,
+    campaignAccess: CampaignAccessPort,
     private readonly cleanup: MediaCleanupService,
     public readonly config: MediaDeliveryConfig,
     private readonly linkSigner: MediaLinkSigner = new MediaLinkSigner(),
@@ -122,7 +115,9 @@ export class MediaService {
 
   /**
    * The files of `requireFileForViewer`, for many at once; those the viewer may not see (or that
-   * don't exist) are left out without a trace. Global files are visible to every campaign.
+   * don't exist) are left out without a trace. Global files are visible to every campaign. In the
+   * full view, a file attached only to content private to somebody else is as private as that
+   * content (administrators included); a file attached nowhere stays visible.
    */
   async listFilesForViewer(access: ContentAccess, mediaIds: string[]): Promise<MediaFileRow[]> {
     const { campaignId } = access.viewer;
@@ -131,7 +126,7 @@ export class MediaService {
     );
 
     if (access.isFullView) {
-      return files;
+      return this.withoutHiddenOnly(access, files);
     }
 
     const ready = files.filter((file) => file.status === "READY");
@@ -145,6 +140,28 @@ export class MediaService {
     return ready.filter((file) =>
       (assetIdsByFile.get(file.id) ?? []).some((assetId) => readable.has(assetId)),
     );
+  }
+
+  private async withoutHiddenOnly(
+    access: ContentAccess,
+    files: MediaFileRow[],
+  ): Promise<MediaFileRow[]> {
+    const hidden = access.hiddenAssetIds;
+
+    if (hidden.size === 0 || files.length === 0) {
+      return files;
+    }
+
+    const assetIdsByFile = await this.repository.listAssetIdsOfFiles(
+      this.db,
+      files.map((file) => file.id),
+    );
+
+    return files.filter((file) => {
+      const assetIds = assetIdsByFile.get(file.id) ?? [];
+
+      return assetIds.length === 0 || assetIds.some((assetId) => !hidden.has(assetId));
+    });
   }
 
   /** A variant that isn't ready yet, or doesn't exist for this type, falls back to the file. */
@@ -376,6 +393,43 @@ export class MediaService {
   }
 
   /**
+   * Gives a copy of content (a fork) the pictures and files of its source: the same files, each
+   * with the source's role, order, texts and visibility, so the copy looks like what it was made
+   * from without a second upload (no new storage). Only files of this campaign that can be
+   * delivered; a source of another campaign or without campaign (global content) brings none.
+   */
+  async copyAssignments(
+    scope: ActionScope,
+    params: { campaignId: string; fromAssetId: string; toAssetId: string },
+  ): Promise<number> {
+    const rows = await this.repository.listAssignmentsOfAsset(scope.tx, params.fromAssetId);
+    const copies = rows.filter(
+      ({ assignment, file }) =>
+        assignment.campaignId === params.campaignId &&
+        file.status === "READY" &&
+        (file.scope !== "CAMPAIGN" || file.campaignId === params.campaignId),
+    );
+
+    for (const { assignment } of copies) {
+      await scope.create(this.trackedAssignment, {
+        campaignId: params.campaignId,
+        assetId: params.toAssetId,
+        mediaId: assignment.mediaId,
+        role: assignment.role,
+        title: assignment.title,
+        caption: assignment.caption,
+        altText: assignment.altText,
+        visibility: assignment.visibility,
+        isPrimary: assignment.isPrimary,
+        displayOrder: assignment.displayOrder,
+        isImage: assignment.isImage,
+      });
+    }
+
+    return copies.length;
+  }
+
+  /**
    * Also covers reordering and choosing the primary file: a new primary replaces the old one.
    * Fields the client sent unchanged while somebody else changed them keep the newer value; they
    * are listed in `merged`.
@@ -402,6 +456,16 @@ export class MediaService {
         };
       }),
     );
+  }
+
+  /**
+   * Ends every picture assignment of an asset deleted for good (delete hook of the assets kernel);
+   * the files stay, like on `detach`.
+   */
+  async detachAllOfAsset(scope: ActionScope, assetId: string): Promise<void> {
+    for (const { assignment } of await this.repository.listAssignmentsOfAsset(scope.tx, assetId)) {
+      await scope.softDelete(this.trackedAssignment, assignment.id);
+    }
   }
 
   /** Removes the assignment only; the file stays. Also works on archived assets. */
@@ -486,7 +550,7 @@ function contentDisposition(file: MediaFileRow, mimeType: string): string {
   return `${inline}; filename="${normalizeFilename(file.originalName)}"`;
 }
 
-/** Headers for content the API streams itself; the caller adds `cache-control`. */
+/** Headers for content the API streams itself; `cache-control` comes from the route's policy. */
 export function streamedContentHeaders(target: MediaContentTarget): Record<string, string> {
   return {
     "content-type": target.mimeType,

@@ -36,7 +36,7 @@ import { createTestEnv } from "#test/helpers/testEnv";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ACTOR = "a1000000-0000-4000-8000-000000000001";
 const RULESET_2014 = "11000000-0000-4000-8000-000000002014";

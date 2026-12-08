@@ -28,7 +28,8 @@ const settings = computed(() => browserSettings(String(locale.value)));
     :title="t('auth.register.title')"
     :subtitle="t('auth.register.subtitle')"
   >
-    <RotatingQuote />
+    <!-- Mobile: straight to the form, the quote would push it below the fold. -->
+    <RotatingQuote class="hidden md:block" />
 
     <ClerkPanel>
       <SignUp

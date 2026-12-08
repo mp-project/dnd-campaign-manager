@@ -1,4 +1,5 @@
 import { Readable } from "node:stream";
+import { visibleIds } from "#test/helpers/visibleIds";
 
 import { and, eq } from "drizzle-orm";
 
@@ -25,18 +26,14 @@ import {
   type AssetsModuleDependencies,
 } from "#src/modules/assets/index";
 import { defaultAppModules } from "#src/modules/index";
-import {
-  MEDIA_MODULE_DEPENDENCIES,
-  type MediaLimitOverrides,
-  type MediaModuleDependencies,
-} from "#src/modules/media/index";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { captureLogs } from "#test/helpers/logCapture";
 import { sendMediaUpload } from "#test/helpers/mediaUpload";
+import { givePlan } from "#test/helpers/plans";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ID = {
   ruleset: "10000000-0000-4000-8000-000000002024",
@@ -92,29 +89,10 @@ const visibilityModule: AppModule = {
       .require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES)
       .service.registerVisibilityProvider({
         name: "test-shares",
-        listVisibleAssetIds: async ({ actorId }) => (actorId === ID.player ? [ID.shared] : []),
+        visibleIds: ({ actorId }) => visibleIds(actorId === ID.player ? [ID.shared] : []),
       });
   },
 };
-
-let limitOverrides: MediaLimitOverrides | null = null;
-
-const limitsModule: AppModule = {
-  name: "test-media-limits",
-  dependencies: ["media"],
-  register: (_app, container) => {
-    container.dependencies
-      .require<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES)
-      .quota.registerLimitsProvider({
-        findOverrides: async (campaignId) => (campaignId === ID.campaign ? limitOverrides : null),
-      });
-  },
-};
-
-/** Limits only apply to S3; this gives the tests of limits the same rules without a real one. */
-class S3LikeStorage extends InMemoryStorage {
-  public override readonly driver = "s3";
-}
 
 describe("media", () => {
   const pool = createPgPool(TEST_DB_URL);
@@ -130,7 +108,7 @@ describe("media", () => {
     storage = newStorage;
     session = buildTestApp({
       env,
-      modules: [...defaultAppModules, visibilityModule, limitsModule],
+      modules: [...defaultAppModules, visibilityModule],
       publicPorts: { storagePort: storage },
     });
   };
@@ -214,7 +192,6 @@ describe("media", () => {
   };
 
   beforeEach(async () => {
-    limitOverrides = null;
     startSession();
 
     await db.insert(rulesets).values({
@@ -537,11 +514,6 @@ describe("media", () => {
         uploadedBy: ID.gm,
       });
 
-    beforeEach(async () => {
-      await session.app.close();
-      startSession({}, new S3LikeStorage());
-    });
-
     it("allows files up to the default limit of their type, before any byte is sent", async () => {
       expect((await announce(image(50 * MIB))).statusCode).toBe(201);
 
@@ -586,6 +558,61 @@ describe("media", () => {
       });
     });
 
+    it("counts the owner's campaigns together, archived ones included, without telling others which is full", async () => {
+      const archived = "c0000000-0000-4000-8000-00000000000d";
+
+      await db.insert(campaigns).values({
+        ownerUserId: ID.gm,
+        slug: "archived",
+        rulesetId: ID.ruleset,
+        name: "Archived",
+        status: "ACTIVE",
+        archivedAt: new Date(),
+        createdBy: ID.gm,
+        id: archived,
+      });
+      await storeFile(archived, 6 * GIB);
+      // This campaign alone has room left (4 of 5 GiB), the account doesn't (10 of 10 GiB).
+      await storeFile(ID.campaign, 4 * GIB);
+
+      const full = await announce(image(10 * MIB));
+
+      expect(full.statusCode).toBe(413);
+      expect(full.json().error).toMatchObject({
+        code: "STORAGE_QUOTA_EXCEEDED",
+        details: { scope: "account", totalBytes: 10 * GIB },
+      });
+
+      const byEditor = await announce(image(10 * MIB), EDITOR);
+
+      expect(byEditor.json().error.code).toBe("STORAGE_QUOTA_EXCEEDED");
+      expect(byEditor.json().error.details).toBeNull();
+
+      const usage = (await session.injectAs(GM, { method: "GET", url: mediaUrl() })).json().storageUsage;
+
+      expect(usage.account).toEqual({ usedBytes: expect.any(Number), totalBytes: 10 * GIB });
+      expect(usage.account.usedBytes).toBeGreaterThanOrEqual(10 * GIB);
+    });
+
+    it("lets one account keep at most five uploads open at a time, in any campaign", async () => {
+      for (let index = 0; index < 5; index += 1) {
+        expect((await announce(image(MIB))).statusCode).toBe(201);
+      }
+
+      const sixth = await announce(image(MIB));
+
+      expect(sixth.statusCode).toBe(409);
+      expect(sixth.json().error).toMatchObject({ code: "TOO_MANY_OPEN_UPLOADS", details: { maxOpenUploads: 5 } });
+      // Somebody else's uploads don't count.
+      expect((await announce(image(MIB), EDITOR)).statusCode).toBe(201);
+
+      // Aborting one frees its place.
+      const open = await db.select({ id: mediaUploads.id }).from(mediaUploads).where(eq(mediaUploads.createdBy, ID.gm)).limit(1);
+      await session.injectAs(GM, { method: "DELETE", url: `${uploadsUrl()}/${open[0]!.id}` });
+
+      expect((await announce(image(MIB))).statusCode).toBe(201);
+    });
+
     it("doesn't count deleted files or expired uploads", async () => {
       await storeFile(ID.campaign, 5 * GIB);
       await db.update(mediaFiles).set({ deletedAt: new Date() }).where(eq(mediaFiles.campaignId, ID.campaign));
@@ -609,12 +636,12 @@ describe("media", () => {
       expect(storage.countOpenUploads()).toBe(1);
     });
 
-    it("lets a provider replace single limits per campaign, whoever uploads", async () => {
-      limitOverrides = { maxFileBytes: { image: 60 * MIB }, totalBytes: 10 * GIB };
+    it("takes the limits of the owner's plan, whoever uploads", async () => {
+      await givePlan(db, ID.gm, "PLUS");
 
-      expect((await announce(image(60 * MIB), EDITOR)).statusCode).toBe(201);
-      expect((await announce(image(60 * MIB + 1), EDITOR)).statusCode).toBe(413);
-      // Whatever the provider leaves out keeps its default.
+      expect((await announce(image(100 * MIB), EDITOR)).statusCode).toBe(201);
+      expect((await announce(image(100 * MIB + 1), EDITOR)).statusCode).toBe(413);
+      // Large media files stay at what the virus scanner can check, in every plan.
       expect((await announce({ originalName: "a.mp4", mimeType: "video/mp4", sizeBytes: 100 * MIB + 1 })).statusCode).toBe(413);
 
       await storeFile(ID.campaign, 6 * GIB);
@@ -625,9 +652,11 @@ describe("media", () => {
 
       expect(listed.json().storageUsage).toEqual({
         usedBytes: expect.any(Number),
-        totalBytes: 10 * GIB,
+        totalBytes: 15 * GIB,
+        account: { usedBytes: expect.any(Number), totalBytes: 30 * GIB },
       });
 
+      // Another owner's campaign keeps Free, even for the same uploader's plan.
       const foreign = await session.injectAs(FOREIGN_GM, {
         method: "POST",
         url: `${mediaUrl(ID.foreignCampaign)}/uploads`,
@@ -635,6 +664,19 @@ describe("media", () => {
       });
 
       expect(foreign.statusCode).toBe(413);
+    });
+
+    it("counts open uploads by the uploader's own plan", async () => {
+      await givePlan(db, ID.editor, "PRO");
+
+      for (let index = 0; index < 10; index += 1) {
+        expect((await announce(image(MIB), EDITOR)).statusCode).toBe(201);
+      }
+
+      const eleventh = await announce(image(MIB), EDITOR);
+
+      expect(eleventh.statusCode).toBe(409);
+      expect(eleventh.json().error.details).toEqual({ maxOpenUploads: 10 });
     });
 
     it("reports the usage after every change to the owner and to administrators", async () => {
@@ -646,7 +688,7 @@ describe("media", () => {
 
       const announced = await announce(image(MIB));
 
-      expect(announced.json().storageUsage).toEqual({ usedBytes: start + MIB, totalBytes: 5 * GIB });
+      expect(announced.json().storageUsage).toMatchObject({ usedBytes: start + MIB, totalBytes: 5 * GIB });
 
       const aborted = await session.injectAs(GM, {
         method: "DELETE",
@@ -699,19 +741,19 @@ describe("media", () => {
   });
 
   describe("without S3", () => {
-    it("applies no limits and reports no usage", async () => {
+    it("applies the same limits and reports the usage", async () => {
       const announced = await announce({
         originalName: "a.txt",
         mimeType: "text/plain",
         sizeBytes: 100 * 1024 * 1024 * 1024,
       });
 
-      expect(announced.statusCode).toBe(201);
-      expect(announced.json().storageUsage).toBeNull();
+      expect(announced.statusCode).toBe(413);
+      expect(announced.json().error.code).toBe("MAX_UPLOAD_SIZE_EXCEEDED");
 
       const listed = await session.injectAs(GM, { method: "GET", url: mediaUrl() });
 
-      expect(listed.json().storageUsage).toBeNull();
+      expect(listed.json().storageUsage).toMatchObject({ totalBytes: 5 * 1024 * 1024 * 1024 });
     });
   });
 
@@ -743,7 +785,7 @@ describe("media", () => {
   });
 
   describe("reading and downloading", () => {
-    it("streams the content with safe headers", async () => {
+    it("streams the content with safe headers, kept as long as a signed link works", async () => {
       const image = await uploadOk(png());
       const document = await uploadOk(pdf("my notes.pdf"));
       const imageResponse = await content(image.id);
@@ -755,7 +797,7 @@ describe("media", () => {
         "content-type": "image/png",
         "content-length": String(PNG.length),
         "x-content-type-options": "nosniff",
-        "cache-control": "private, no-store",
+        "cache-control": "private, max-age=900",
       });
       expect(imageResponse.headers["content-disposition"]).toContain("inline");
       expect(documentResponse.headers["content-disposition"]).toBe(
@@ -802,6 +844,46 @@ describe("media", () => {
         (await session.injectAs(GM, { method: "GET", url: `${mediaUrl()}?cursor=nonsense` }))
           .statusCode,
       ).toBe(400);
+    });
+
+    it("keeps files of private notes as private as the notes, also from administrators", async () => {
+      const created = await session.injectAs(GM, {
+        method: "POST",
+        url: `/api/v1/campaigns/${ID.campaign}/notes`,
+        payload: { name: "Secret plans", category: "NOTE", content: "Mine.", visibility: "PRIVATE" },
+      });
+      expect(created.statusCode).toBe(201);
+      const privateNote = (created.json() as { assetId: string }).assetId;
+
+      const onlyPrivate = await uploadOk(png("only-private.png"));
+      const alsoShared = await uploadOk(png("also-shared.png"));
+      const unattached = await uploadOk(png("unattached.png"));
+      await attachOk(privateNote, { mediaId: onlyPrivate.id });
+      await attachOk(privateNote, { mediaId: alsoShared.id });
+      await attachOk(ID.shared, { mediaId: alsoShared.id });
+
+      const listed = async (as: TestActor) =>
+        Object.fromEntries(
+          (await session.injectAs(as, { method: "GET", url: `${mediaUrl()}?limit=100` }))
+            .json()
+            .data.map((file: { id: string; usageCount: number }) => [file.id, file.usageCount]),
+        );
+
+      expect(await listed(GM)).toMatchObject({ [onlyPrivate.id]: 1, [alsoShared.id]: 2 });
+
+      for (const other of [EDITOR, ADMIN]) {
+        const files = await listed(other);
+        expect(files).not.toHaveProperty(onlyPrivate.id);
+        expect(files).toMatchObject({ [alsoShared.id]: 1, [unattached.id]: 0 });
+
+        const get = (id: string) =>
+          session.injectAs(other, { method: "GET", url: `${mediaUrl()}/${id}` });
+        expect((await get(onlyPrivate.id)).statusCode).toBe(404);
+        expect((await content(onlyPrivate.id, other)).statusCode).toBe(404);
+        expect((await get(alsoShared.id)).json()).toMatchObject({ usageCount: 1 });
+      }
+
+      expect((await content(onlyPrivate.id, GM)).statusCode).toBe(200);
     });
   });
 
@@ -1174,6 +1256,41 @@ describe("media", () => {
       expect(
         (await session.injectAs(PLAYER, { method: "GET", url: assetMediaUrl(ID.hidden) })).statusCode,
       ).toBe(404);
+    });
+
+    it("get the covers of assets they see, the first one attached for them", async () => {
+      const coversUrl = `/api/v1/campaigns/${ID.campaign}/assets/covers`;
+      const gmOnly = await uploadOk(png("gm-only.png"));
+      const forPlayers = await uploadOk(png("for-players.png"));
+      const onHidden = await uploadOk(png("hidden.png"));
+      const notACover = await uploadOk(png("gallery.png"));
+
+      await attachOk(ID.shared, { mediaId: gmOnly.id, role: "COVER", isPrimary: true });
+      await attachOk(ID.shared, {
+        mediaId: forPlayers.id,
+        role: "COVER",
+        visibility: "WITH_ASSET",
+        displayOrder: 1,
+        altText: "Ein Schwert",
+      });
+      await attachOk(ID.shared, { mediaId: notACover.id, visibility: "WITH_ASSET", altText: "Galerie" });
+      await attachOk(ID.hidden, { mediaId: onHidden.id, role: "COVER", visibility: "WITH_ASSET", altText: "Versteckt" });
+      const covers = (as: TestActor, assetIds: string[] = [ID.shared, ID.hidden]) =>
+        session.injectAs(as, { method: "POST", url: coversUrl, payload: { assetIds } });
+
+      const forGm = await covers(GM);
+      expect(forGm.statusCode).toBe(200);
+      expect(forGm.json().data).toHaveLength(2);
+      expect(forGm.json().data).toEqual(
+        expect.arrayContaining([
+          { assetId: ID.shared, mediaId: gmOnly.id, altText: null },
+          { assetId: ID.hidden, mediaId: onHidden.id, altText: "Versteckt" },
+        ]),
+      );
+      expect((await covers(PLAYER)).json().data).toEqual([
+        { assetId: ID.shared, mediaId: forPlayers.id, altText: "Ein Schwert" },
+      ]);
+      expect((await covers(PLAYER, [])).statusCode).toBe(400);
     });
 
     it("lose access when the assignment is hidden or the asset archived", async () => {

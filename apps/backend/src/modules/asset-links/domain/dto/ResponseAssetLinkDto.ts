@@ -40,7 +40,7 @@ export const ResponseUpdateAssetLinkSchema = ResponseAssetLinkFullSchema.extend(
 });
 
 /** Reduced view for players; contains no metadata, status or audit data. */
-export const ResponseAssetLinkPlayerSchema = AssetLinkBaseSchema.pick({
+const ResponseAssetLinkPlayerSchema = AssetLinkBaseSchema.pick({
   id: true,
   sourceAssetId: true,
   targetAssetId: true,
@@ -52,14 +52,14 @@ export const ResponseAssetLinkPlayerSchema = AssetLinkBaseSchema.pick({
   relatedAsset: RelatedAssetPlayerSchema,
 });
 
-export const ResponseAssetLinkSchema = z.discriminatedUnion("view", [
+const ResponseAssetLinkSchema = z.discriminatedUnion("view", [
   ResponseAssetLinkFullSchema,
   ResponseAssetLinkPlayerSchema,
 ]);
 
 export const ResponseAssetLinkListSchema = standardListResponseDto(ResponseAssetLinkSchema);
 
-export const AssetUsageItemSchema = z.strictObject({
+const AssetUsageItemSchema = z.strictObject({
   id: z.string().min(1),
   type: z.string().min(1),
   label: z.string().nullable(),
@@ -83,8 +83,8 @@ export const ResponseAssetUsagesSchema = z.strictObject({
 
 export type ResponseAssetLinkFullDto = z.infer<typeof ResponseAssetLinkFullSchema>;
 export type ResponseUpdateAssetLinkDto = z.infer<typeof ResponseUpdateAssetLinkSchema>;
-export type ResponseAssetLinkPlayerDto = z.infer<typeof ResponseAssetLinkPlayerSchema>;
-export type ResponseAssetLinkDto = z.infer<typeof ResponseAssetLinkSchema>;
+type ResponseAssetLinkPlayerDto = z.infer<typeof ResponseAssetLinkPlayerSchema>;
+type ResponseAssetLinkDto = z.infer<typeof ResponseAssetLinkSchema>;
 export type ResponseAssetLinkListDto = z.infer<typeof ResponseAssetLinkListSchema>;
 export type AssetUsageItemDto = z.infer<typeof AssetUsageItemSchema>;
 export type ResponseAssetUsagesDto = z.infer<typeof ResponseAssetUsagesSchema>;

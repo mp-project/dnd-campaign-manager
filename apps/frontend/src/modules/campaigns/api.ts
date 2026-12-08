@@ -1,7 +1,6 @@
 import { api, type ApiData, unwrap } from "@/core/api/client";
 
-export type Ruleset = ApiData<"listRulesets">["data"][number];
-export type CampaignListItem = ApiData<"listCampaigns">["data"][number];
+type CampaignListItem = ApiData<"listCampaigns">["data"][number];
 export type CampaignSearchMatch = NonNullable<CampaignListItem["searchMatch"]>;
 
 export function createCampaign(body: { name: string; rulesetId: string; description?: string }) {

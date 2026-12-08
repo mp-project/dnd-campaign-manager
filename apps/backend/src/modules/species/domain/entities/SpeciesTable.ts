@@ -46,21 +46,6 @@ export const SPECIES_DESCRIPTION_MAX_LENGTH = 50_000;
 export const speciesCreatureTypeEnum = pgEnum("species_creature_type", CREATURE_TYPES);
 export const speciesLifespanModeEnum = pgEnum("species_lifespan_mode", LIFESPAN_MODES);
 
-/**
- * Parts of a species definition, each stored as one jsonb value and validated by the DTOs. They
- * don't refer to each other, apart from upgrades and replacements among the feature grants, which
- * are one part.
- */
-export const SPECIES_DEFINITION_PARTS = [
-  "sizeOptions",
-  "movementModes",
-  "ageProfile",
-  "physicalProfile",
-  "textSections",
-  "variantGroups",
-  "featureGrants",
-] as const;
-
 const jsonArray = (name: string) => jsonb(name).notNull().default(sql`'[]'::jsonb`);
 const codeFormat = (column: unknown) => sql`${column} ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`;
 const descriptionLength = (column: unknown) =>

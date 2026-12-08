@@ -1,6 +1,8 @@
-import { and, asc, eq, gt, ilike, inArray, isNull, lte, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, isNull, lte, ne, or, type SQL, sql } from "drizzle-orm";
 
+import { lockForKey } from "#core/db/advisoryLock";
 import { escapeLike } from "#core/db/escapeLike";
+import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeStringCursor } from "#core/http/listResponse";
 import { assets, type AssetRow } from "#src/modules/assets/index";
@@ -19,7 +21,8 @@ export type FeatPage = { items: FeatWithAsset[]; hasMore: boolean };
 export type FeatListFilter = {
   limit: number;
   cursor?: string | undefined;
-  category?: FeatCategory | undefined;
+  category?: readonly FeatCategory[] | undefined;
+  assetId?: string | undefined;
   level?: number | undefined;
   repeatable?: boolean | undefined;
   search?: string | undefined;
@@ -62,21 +65,42 @@ export class FeatsRepository {
   /** Other global feats with this code, with their assets; for the code check per ruleset. */
   async listSystemByCode(
     db: AppDatabase,
-    input: { code: string; exceptFeatId: string },
+    input: { code: string; exceptId: string },
   ): Promise<FeatWithAsset[]> {
     return this.selectWithAsset(db).where(
       and(
         isNull(feats.deletedAt),
         isNull(feats.campaignId),
         eq(feats.code, input.code),
-        ne(feats.id, input.exceptFeatId),
+        ne(feats.id, input.exceptId),
       ),
     );
   }
 
+  /** Codes of the campaign's feats that are `base` or `base-<n>`; for the next free code of a copy. */
+  async listCampaignCodesLike(db: AppDatabase, input: { campaignId: string; base: string }): Promise<string[]> {
+    const rows = await db
+      .select({ code: feats.code })
+      .from(feats)
+      .where(
+        and(
+          isNull(feats.deletedAt),
+          eq(feats.campaignId, input.campaignId),
+          or(eq(feats.code, input.base), ilike(feats.code, `${escapeLike(input.base)}-%`)),
+        ),
+      );
+
+    return rows.map((row) => row.code);
+  }
+
+  /** Keeps two copies from taking the same free code of a campaign at the same time. */
+  async lockCampaignCode(db: AppDatabase, campaignId: string, base: string): Promise<void> {
+    await lockForKey(db, `feats.campaignCode:${campaignId}:${base}`);
+  }
+
   /** Keeps two transactions from giving global feats the same code at the same time. */
   async lockSystemCode(db: AppDatabase, code: string): Promise<void> {
-    await db.execute(sql`select pg_advisory_xact_lock(hashtext(${`feats.code:${code}`}))`);
+    await lockForKey(db, `feats.code:${code}`);
   }
 
   /**
@@ -84,7 +108,7 @@ export class FeatsRepository {
    * other at the same time; each sees the other's change before checking for cycles.
    */
   async lockPrerequisiteGraph(db: AppDatabase): Promise<void> {
-    await db.execute(sql`select pg_advisory_xact_lock(hashtext('feats.prerequisites'))`);
+    await lockForKey(db, "feats.prerequisites");
   }
 
   async listPage(db: AppDatabase, filter: FeatListFilter): Promise<FeatPage> {
@@ -93,7 +117,8 @@ export class FeatsRepository {
         and(
           isNull(feats.deletedAt),
           filter.where,
-          filter.category ? eq(feats.category, filter.category) : undefined,
+          filter.assetId ? eq(feats.assetId, filter.assetId) : undefined,
+          filter.category?.length ? inArray(feats.category, [...filter.category]) : undefined,
           filter.level !== undefined
             ? or(isNull(feats.minimumCharacterLevel), lte(feats.minimumCharacterLevel, filter.level))
             : undefined,
@@ -108,7 +133,7 @@ export class FeatsRepository {
                 ilike(feats.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          this.buildCursorWhere(filter.cursor),
+          ascendingAfter(filter.cursor, decodeStringCursor, feats.code, feats.id),
         ),
       )
       .orderBy(asc(feats.code), asc(feats.id))
@@ -122,8 +147,9 @@ export class FeatsRepository {
    * options. Read straight from the stored json, so a definition that no longer parses cannot
    * break what players see elsewhere.
    */
-  async listReleasedReferencedIds(db: AppDatabase, campaignId: string): Promise<string[]> {
-    const rows = await db.execute<{ id: string }>(sql`
+  /** Released content's references as a select of text `id` (for `AssetsService.campaignAssetsAmong`). */
+  releasedReferencedIdsQuery(campaignId: string): SQL {
+    return sql`
       select distinct ids.id
       from ${feats}
       join ${assets} on ${assets.id} = ${feats.assetId} and ${assets.deletedAt} is null
@@ -139,9 +165,33 @@ export class FeatsRepository {
         and ${assets.status} = 'ACTIVE'
         and ${assets.releasedToPlayers} = true
         and ids.id is not null
-    `);
+    `;
+  }
 
-    return rows.rows.map((row) => row.id);
+  /**
+   * What the feats among `featAssetIds` (a select of `id`) grant, upgrade, offer as options or bind,
+   * as a select of text `id`, like `releasedReferencedIdsQuery`.
+   */
+  grantedReferencesQuery(featAssetIds: SQL): SQL {
+    return sql`
+      select ids.id
+      from ${feats}
+      cross join lateral (
+        select jsonb_path_query(${feats.featureGrants}, '$[*].featureAssetId') #>> '{}'
+        union all
+        select jsonb_path_query(${feats.featureGrants}, '$[*].targetFeatureAssetId') #>> '{}'
+        union all
+        select jsonb_path_query(${feats.choices}, '$[*].options[*].linkedAssetId') #>> '{}'
+        union all
+        select jsonb_path_query(
+          ${feats.featureGrants},
+          '$[*].bindings[*] ? (@.bindingSource == "STATIC" && @.staticValue.type() == "string").staticValue'
+        ) #>> '{}'
+      ) as ids(id)
+      where ${feats.deletedAt} is null
+        and ${feats.assetId} in (${featAssetIds})
+        and ids.id is not null
+    `;
   }
 
   private selectWithAsset(db: AppDatabase) {
@@ -149,15 +199,5 @@ export class FeatsRepository {
       .select({ feat: feats, asset: assets })
       .from(feats)
       .innerJoin(assets, and(eq(assets.id, feats.assetId), isNull(assets.deletedAt)));
-  }
-
-  private buildCursorWhere(cursor: string | undefined): SQL | undefined {
-    if (!cursor) {
-      return undefined;
-    }
-
-    const { value, id } = decodeStringCursor(cursor);
-
-    return or(gt(feats.code, value), and(eq(feats.code, value), gt(feats.id, id)));
   }
 }

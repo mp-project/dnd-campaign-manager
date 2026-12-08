@@ -18,9 +18,9 @@ export class UpdateRulesetController extends AbstractController {
       const params = RequestRulesetParamsSchema.parse(request.params);
       const body = UpdateRulesetSchema.parse(request.body);
 
-      return this.updateRulesetUseCase.execute(request.requestContext, {
+      return this.ok(await this.updateRulesetUseCase.execute(request.requestContext, {
         rulesetId: params.rulesetId,
         command: body,
-      });
+      }));
     });
 }

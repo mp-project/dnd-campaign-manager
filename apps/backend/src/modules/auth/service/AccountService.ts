@@ -91,6 +91,11 @@ export class AccountService implements AccountPort {
   /** Identities that got no account, until when they are refused without asking the provider. */
   private readonly refusedUntil = new Map<string, number>();
 
+  /** Forgets the refused identities, so they are asked about at the provider again. */
+  forgetRefusals(): void {
+    this.refusedUntil.clear();
+  }
+
   /**
    * A known account comes from the cache, else with one query. On the first request of a new
    * identity the account is created (or a local account with the same verified address and no

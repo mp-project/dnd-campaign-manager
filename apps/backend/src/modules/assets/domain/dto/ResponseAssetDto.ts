@@ -43,7 +43,7 @@ export const ResponseAssetListSchema = standardListResponseDto(ResponseAssetSche
 
 export type ResponseAssetFullDto = z.infer<typeof ResponseAssetFullSchema>;
 export type ResponseUpdateAssetDto = z.infer<typeof ResponseUpdateAssetSchema>;
-export type ResponseAssetPlayerDto = z.infer<typeof ResponseAssetPlayerSchema>;
+type ResponseAssetPlayerDto = z.infer<typeof ResponseAssetPlayerSchema>;
 export type ResponseAssetDto = z.infer<typeof ResponseAssetSchema>;
 export type ResponseAssetListDto = z.infer<typeof ResponseAssetListSchema>;
 
@@ -90,7 +90,7 @@ export function toAssetPlayerResponse({ asset }: AssetRecord): ResponseAssetPlay
   };
 }
 
-export function toAssetResponse(record: AssetRecord, view: ContentView): ResponseAssetDto {
+function toAssetResponse(record: AssetRecord, view: ContentView): ResponseAssetDto {
   return view === "FULL" ? toAssetFullResponse(record) : toAssetPlayerResponse(record);
 }
 

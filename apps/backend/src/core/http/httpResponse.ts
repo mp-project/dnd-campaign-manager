@@ -19,7 +19,7 @@ export class HttpResponse<T> implements IHttpResponse<T> {
 }
 
 /** The part of Fastify's reply the adapter uses; typed replies of any route fit it. */
-export interface HttpReply {
+interface HttpReply {
   code(statusCode: number): HttpReply;
   headers(values: Record<string, string>): HttpReply;
   send(payload?: unknown): HttpReply;

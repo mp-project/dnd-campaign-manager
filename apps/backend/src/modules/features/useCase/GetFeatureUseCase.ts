@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
 import {
   type AssetsService,
@@ -13,7 +14,7 @@ import {
 import type { FeatureWithAsset } from "#src/modules/features/domain/repository/FeaturesRepository";
 import { FeaturesService } from "#src/modules/features/service/FeaturesService";
 
-export type FeatureReadMode = ContentReadMode;
+type FeatureReadMode = ContentReadMode;
 
 /**
  * GMs and editors get the full view of what the campaign may use, players the player view of active
@@ -23,7 +24,7 @@ export type FeatureReadMode = ContentReadMode;
 export class GetFeatureUseCase {
   constructor(
     private readonly featuresService: FeaturesService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
     private readonly mode: FeatureReadMode,
   ) {}
 

@@ -11,7 +11,7 @@ import {
 import { CAMPAIGN_ACTIONS } from "#src/modules/campaigns/history/TrackedCampaign";
 import { CampaignsService } from "#src/modules/campaigns/service/CampaignsService";
 
-export type CorrectCampaignTimeInput = {
+type CorrectCampaignTimeInput = {
   campaignId: string;
   command: CorrectCampaignTimeDto;
 };

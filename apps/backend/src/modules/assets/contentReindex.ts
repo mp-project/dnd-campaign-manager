@@ -1,4 +1,5 @@
 import type { AppModule } from "#core/app/moduleSystem";
+import type { PublicService } from "#core/app/publicService";
 import {
   ASSETS_MODULE_DEPENDENCIES,
   type AssetsModuleDependencies,
@@ -7,11 +8,11 @@ import type { AssetsService } from "#src/modules/assets/service/AssetsService";
 
 /**
  * A module that only hands out the assets service once every other module has registered its
- * content types, for the reindex script (`npm run content:reindex`) and its test.
+ * content types, for the reindex job (`src/jobs/reindexContent.ts`).
  */
 export function createContentReindexModule(
   modules: readonly AppModule[],
-  onReady: (service: AssetsService) => void,
+  onReady: (service: PublicService<AssetsService>) => void,
 ): AppModule {
   return {
     name: "content-reindex",

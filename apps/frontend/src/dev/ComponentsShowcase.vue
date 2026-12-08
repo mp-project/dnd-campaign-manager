@@ -7,11 +7,13 @@
  */
 import BadgesSection from "./showcase/BadgesSection.vue";
 import ButtonsSection from "./showcase/ButtonsSection.vue";
+import CanvasSection from "./showcase/CanvasSection.vue";
 import ContentSection from "./showcase/ContentSection.vue";
 import ControlsSection from "./showcase/ControlsSection.vue";
 import DataSection from "./showcase/DataSection.vue";
 import FieldsSection from "./showcase/FieldsSection.vue";
 import IconsSection from "./showcase/IconsSection.vue";
+import LoadingSection from "./showcase/LoadingSection.vue";
 import LayoutSection from "./showcase/LayoutSection.vue";
 import MenusSection from "./showcase/MenusSection.vue";
 import MotionSection from "./showcase/MotionSection.vue";
@@ -31,6 +33,8 @@ const sections = [
   { id: "layout", label: "Layout und Navigation" },
   { id: "page", label: "Seitenbausteine" },
   { id: "data", label: "Daten und Editor" },
+  { id: "loading", label: "Laden" },
+  { id: "canvas", label: "Flächen" },
 ];
 </script>
 
@@ -81,6 +85,8 @@ const sections = [
       <LayoutSection />
       <PageSection />
       <DataSection />
+      <LoadingSection />
+      <CanvasSection />
     </div>
     <!-- Drawers teleport here, like into the shells. -->
     <div

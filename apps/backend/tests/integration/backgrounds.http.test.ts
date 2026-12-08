@@ -3,9 +3,10 @@ import { eq } from "drizzle-orm";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import { assets, backgrounds, campaignMemberships, campaigns, rulesets, users } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
+import { givePlan } from "#test/helpers/plans";
 
 const TEST_DB_URL =
-  process.env.TEST_DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  process.env.TEST_DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ID = {
   ruleset: "10000000-0000-4000-8000-000000002024",
@@ -165,9 +166,12 @@ describe("backgrounds", () => {
   const backgroundAssetCount = async () =>
     (await db.select().from(assets).where(eq(assets.assetType, "BACKGROUND"))).length;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     session = buildTestApp();
+    await session.app.ready();
+  });
 
+  beforeEach(async () => {
     await db.insert(rulesets).values(
       [
         { id: ID.ruleset, code: "BG_2024", editionYear: 2024 },
@@ -190,6 +194,8 @@ describe("backgrounds", () => {
         emailVerifiedAt: new Date(),
       })),
     );
+    // Owns more than one active campaign.
+    await givePlan(db, ID.gm, "PRO");
     await db.insert(campaigns).values(
       [
         { id: ID.campaign, ownerUserId: ID.gm, slug: "own", rulesetId: ID.ruleset },
@@ -212,11 +218,8 @@ describe("backgrounds", () => {
     ]);
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 
@@ -297,15 +300,16 @@ describe("backgrounds", () => {
       ).toBe(409);
 
       const general = await createIn("feats", { name: "Alert", category: "GENERAL" });
+      const notOrigin = await inject(GM, "POST", campaignUrl(), {
+        ...acolyte2024(f),
+        featGrants: [{ key: "origin_feat", selectionMode: "FIXED", featAssetId: general.assetId }],
+      });
 
-      expect(
-        (
-          await inject(GM, "POST", campaignUrl(), {
-            ...acolyte2024(f),
-            featGrants: [{ key: "origin_feat", selectionMode: "FIXED", featAssetId: general.assetId }],
-          })
-        ).statusCode,
-      ).toBe(409);
+      expect(notOrigin.statusCode).toBe(409);
+      // The issue names what the feat is that its place forbids, for a text at the field.
+      expect(notOrigin.json().error.details.issues).toContainEqual(
+        expect.objectContaining({ path: ["featGrants", 0, "featAssetId"], code: "FEAT_CATEGORY_GENERAL" }),
+      );
 
       // 2014: no distributed increases; customization is allowed.
       expect(
@@ -426,6 +430,12 @@ describe("backgrounds", () => {
 
       expect((await list("ability=wis")).data.map((entry) => entry.id)).toEqual([item.id]);
       expect((await list("ability=str")).data).toEqual([]);
+      expect((await list("ability=str&ability=wis")).data.map((entry) => entry.id)).toEqual([item.id]);
+      expect((await list("ability=str,cha")).data.map((entry) => entry.id)).toEqual([item.id]);
+      expect((await list(`assetId=${item.assetId}`)).data.map((entry) => entry.id)).toEqual([item.id]);
+      expect((await list("assetId=00000000-0000-4000-8000-000000000099")).data).toEqual([]);
+      // Lists name the skills every character gets, not the ones to choose.
+      expect((await list("")).data[0]).toMatchObject({ skills: ["insight", "religion"] });
       expect((await list("abilityMode=CHOOSE_2024")).data[0]?.abilities).toEqual(["int", "wis", "cha"]);
 
       const validation = await expectStatus<{ valid: boolean; issues: unknown[] }>(
@@ -442,6 +452,40 @@ describe("backgrounds", () => {
       expect(
         (await expectStatus<{ valid: boolean }>(await inject(GM, "POST", `${itemUrl(item)}/validate`), 200)).valid,
       ).toBe(false);
+    });
+  });
+
+  describe("copies", () => {
+    it("copies a background of the catalog into a custom draft with the next free code and its pictures", async () => {
+      const f = await fixtures();
+      const source = await createOk(acolyte2024(f));
+
+      expect((await inject(PLAYER, "POST", `${catalogUrl()}/${source.id}/fork`, {})).statusCode).toBe(403);
+
+      const fork = await expectStatus<Body & Record<string, unknown>>(
+        await inject(GM, "POST", `${catalogUrl()}/${source.id}/fork`, { name: "Acolyte (house)" }),
+        201,
+      );
+
+      expect(fork).toMatchObject({
+        campaignId: ID.campaign,
+        scope: "CAMPAIGN",
+        name: "Acolyte (house)",
+        code: `${source.code}-2`,
+        status: "DRAFT",
+        releasedToPlayers: false,
+      });
+      for (const part of ["sections", "abilityRule", "proficiencyGrants", "featGrants", "equipmentOptions", "promptTables"]) {
+        expect(fork[part]).toEqual((source as Record<string, unknown>)[part]);
+      }
+
+      const again = await expectStatus<Body>(await inject(GM, "POST", `${catalogUrl()}/${fork.id}/fork`, {}), 201);
+      expect(again).toMatchObject({ name: "Acolyte (house)", code: `${source.code}-2-2` });
+
+      // A code given by hand that is taken says so.
+      const taken = await inject(GM, "POST", `${catalogUrl()}/${source.id}/fork`, { code: source.code });
+      expect(taken.statusCode).toBe(409);
+      expect(taken.json().error.details).toEqual({ reason: "codeTaken" });
     });
   });
 

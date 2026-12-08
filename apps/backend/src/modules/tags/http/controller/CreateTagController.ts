@@ -18,6 +18,6 @@ export class CreateTagController extends AbstractController {
       const params = RequestTagsParamsSchema.parse(request.params);
       const command = CreateTagSchema.parse(request.body);
 
-      return this.createTagUseCase.execute(request.requestContext, { ...params, command });
+      return this.created(await this.createTagUseCase.execute(request.requestContext, { ...params, command }));
     });
 }

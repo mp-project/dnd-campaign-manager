@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { USERS_MODULE_DEPENDENCIES, type UsersModuleDependencies } from "#src/modules/users/index";
 import { NotificationsRepository } from "#src/modules/notifications/domain/repository/NotificationsRepository";
@@ -26,14 +27,14 @@ export const NOTIFICATIONS_MODULE_DEPENDENCIES = "notifications.module.dependenc
 
 /** For modules that send letters: `service.deliver` from a durable event handler. */
 export type NotificationsModuleDependencies = {
-  service: NotificationsService;
+  service: PublicService<NotificationsService>;
 };
 
 async function registerNotificationsModule(
   app: FastifyInstance,
   container: AppContainer,
 ): Promise<void> {
-  container.ports.permissionService?.registerDefinitions(
+  container.ports.permissionService.registerDefinitions(
     "notifications",
     notificationsPermissionDefinitions,
   );

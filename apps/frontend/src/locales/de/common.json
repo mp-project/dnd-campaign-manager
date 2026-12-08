@@ -19,7 +19,8 @@
     "reload": "Neu laden",
     "retry": "Erneut versuchen",
     "showMore": "Mehr anzeigen",
-    "showLess": "Weniger anzeigen"
+    "showLess": "Weniger anzeigen",
+    "undo": "Rückgängig"
   },
   "states": {
     "loading": "Wird geladen …",
@@ -57,7 +58,7 @@
     },
     "all": {
       "label": "Alle Mitglieder",
-      "short": "Öffentlich",
+      "short": "Für Spieler sichtbar",
       "hint": "Für alle Kampagnenmitglieder sichtbar."
     }
   },
@@ -87,6 +88,7 @@
     "DISCARDED": "Verworfen",
     "DISCOVERED": "Entdeckt",
     "ARCHIVED": "Archiviert",
+    "READ_ONLY": "Schreibgeschützt",
     "BLOCKED": "Gesperrt",
     "REJECTED": "Abgelehnt",
     "FAILED": "Gescheitert",
@@ -96,26 +98,39 @@
   },
   "conflict": {
     "title": "Inzwischen geändert",
+    "field": "Konflikt · von anderen geändert",
     "body": "Dieser Inhalt wurde geändert, während du ihn bearbeitet hast.",
+    "keptHint": "Deine Eingaben sind noch da. „Neu laden“ verwirft sie, „Eigene Änderung behalten“ speichert sie über die neue Fassung.",
     "reload": "Neu laden",
-    "keepMine": "Eigene Änderung behalten"
+    "keepMine": "Eigene Änderung behalten",
+    "decide": "Bitte zuerst entscheiden: „Neu laden“ oder „Eigene Änderung behalten“."
+  },
+  "unsaved": {
+    "title": "Änderungen verwerfen?",
+    "text": "Du hast Änderungen, die noch nicht gespeichert sind. Wenn du weitergehst, sind sie verloren.",
+    "stay": "Weiter bearbeiten",
+    "leave": "Verwerfen",
+    "mark": {
+      "unsaved": "Nicht gespeichert",
+      "unsavedText": "Hier gibt es Änderungen, die noch nicht gespeichert sind. Speichere sie, bevor du den Bereich verlässt, sonst gehen sie verloren.",
+      "conflict": "Gleichzeitig geändert",
+      "conflictText": "Jemand anderes hat hier dasselbe geändert, während du es bearbeitet hast. Behältst du deine Fassung, wird die andere überschrieben; lädst du neu, gehen deine Änderungen verloren."
+    }
+  },
+  "fieldSave": {
+    "saving": "Speichert …",
+    "saved": "Gespeichert",
+    "failed": "Nicht gespeichert",
+    "failedWith": "Nicht gespeichert: {message}"
   },
   "language": {
     "label": "Sprache",
     "de": "Deutsch",
     "en": "English"
   },
-  "password": {
-    "placeholder": "Passwort",
-    "show": "Passwort anzeigen",
-    "hide": "Passwort verbergen"
-  },
   "stepper": {
     "decrease": "{label} verringern",
     "increase": "{label} erhöhen"
-  },
-  "code": {
-    "digit": "Ziffer {index} von {total}"
   },
   "menu": {
     "more": "Weitere Aktionen"
@@ -300,5 +315,198 @@
     "hint": "Für fremde Seiten ist Questaria nicht verantwortlich. Gib dort keine Zugangsdaten ein, die du hier verwendest.",
     "open": "Seite öffnen",
     "marker": "(externer Link)"
+  },
+  "connection": {
+    "offline": "Offline",
+    "reconnecting": "Verbinde neu …"
+  },
+  "usage": {
+    "ofLimit": "{used} von {limit}"
+  },
+  "unavailable": {
+    "ARCHIVED": "Dieser Inhalt ist archiviert.",
+    "NOT_RELEASED": "Dieser Inhalt ist nicht (mehr) für Spieler freigegeben.",
+    "UNAVAILABLE": "Dieser Inhalt ist nicht verfügbar."
+  },
+  "reference": {
+    "unknown": "Nicht verfügbarer Inhalt",
+    "change": "Auswahl ändern",
+    "remove": "Auswahl entfernen",
+    "hint": "Aus der Liste wählen oder nach dem Namen suchen.",
+    "rulebook": "Regelwerk",
+    "own": "Eigener Inhalt",
+    "unknownInline": "nicht verfügbarer Inhalt"
+  },
+  "rules": {
+    "damageTypes": {
+      "ACID": "Säure",
+      "BLUDGEONING": "Wucht",
+      "COLD": "Kälte",
+      "FIRE": "Feuer",
+      "FORCE": "Energie",
+      "LIGHTNING": "Blitz",
+      "NECROTIC": "Nekrotisch",
+      "PIERCING": "Stich",
+      "POISON": "Gift",
+      "PSYCHIC": "Psychisch",
+      "RADIANT": "Gleißend",
+      "SLASHING": "Hieb",
+      "THUNDER": "Schall"
+    },
+    "abilities": {
+      "str": "Stärke",
+      "dex": "Geschicklichkeit",
+      "con": "Konstitution",
+      "int": "Intelligenz",
+      "wis": "Weisheit",
+      "cha": "Charisma"
+    },
+    "stats": {
+      "ac": "Rüstungsklasse",
+      "attack": "Angriffswürfe",
+      "damage": "Schadenswürfe",
+      "spellAttack": "Zauberangriffe",
+      "spellDc": "Zauber-SG",
+      "saveAll": "Alle Rettungswürfe",
+      "save": "Rettungswurf auf {ability}",
+      "ability": "{ability}",
+      "check": "Attributswurf auf {ability}",
+      "initiative": "Initiative",
+      "speed": "Bewegungsrate",
+      "hpMax": "Maximale Trefferpunkte",
+      "concentration": "Konzentration"
+    },
+    "conditions": {
+      "BLINDED": "Blind",
+      "CHARMED": "Bezaubert",
+      "DEAFENED": "Taub",
+      "EXHAUSTION": "Erschöpfung",
+      "FRIGHTENED": "Verängstigt",
+      "GRAPPLED": "Gepackt",
+      "INCAPACITATED": "Kampfunfähig",
+      "INVISIBLE": "Unsichtbar",
+      "PARALYZED": "Gelähmt",
+      "PETRIFIED": "Versteinert",
+      "POISONED": "Vergiftet",
+      "PRONE": "Liegend",
+      "RESTRAINED": "Festgesetzt",
+      "STUNNED": "Betäubt",
+      "UNCONSCIOUS": "Bewusstlos"
+    },
+    "senses": {
+      "DARKVISION": "Dunkelsicht",
+      "BLINDSIGHT": "Blindsicht",
+      "TREMORSENSE": "Erschütterungssinn",
+      "TRUESIGHT": "Wahrsicht"
+    },
+    "movementModes": {
+      "WALK": "Gehen",
+      "FLY": "Fliegen",
+      "SWIM": "Schwimmen",
+      "CLIMB": "Klettern",
+      "BURROW": "Graben"
+    },
+    "grantTypes": {
+      "RESISTANCE": "Resistenz",
+      "IMMUNITY": "Immunität",
+      "VULNERABILITY": "Anfälligkeit",
+      "CONDITION_IMMUNITY": "Immunität gegen Zustand",
+      "SENSE": "Sinn",
+      "LANGUAGE": "Sprache",
+      "PROFICIENCY": "Übung",
+      "CONDITION": "Zustand"
+    },
+    "advantageModes": {
+      "ADVANTAGE": "Vorteil",
+      "DISADVANTAGE": "Nachteil"
+    },
+    "dice": "{count}W{faces}",
+    "currencies": {
+      "CP": "KM",
+      "SP": "SM",
+      "EP": "EM",
+      "GP": "GM",
+      "PP": "PM"
+    },
+    "skills": {
+      "acrobatics": "Akrobatik",
+      "animal-handling": "Mit Tieren umgehen",
+      "arcana": "Arkane Kunde",
+      "athletics": "Athletik",
+      "deception": "Täuschen",
+      "history": "Geschichte",
+      "insight": "Motiv erkennen",
+      "intimidation": "Einschüchtern",
+      "investigation": "Nachforschungen",
+      "medicine": "Heilkunde",
+      "nature": "Naturkunde",
+      "perception": "Wahrnehmung",
+      "performance": "Auftreten",
+      "persuasion": "Überzeugen",
+      "religion": "Religion",
+      "sleight-of-hand": "Fingerfertigkeit",
+      "stealth": "Heimlichkeit",
+      "survival": "Überlebenskunst"
+    },
+    "languages": {
+      "common": "Gemeinsprache",
+      "common-sign-language": "Gemeinsame Zeichensprache",
+      "draconic": "Drakonisch",
+      "dwarvish": "Zwergisch",
+      "elvish": "Elfisch",
+      "giant": "Riesisch",
+      "gnomish": "Gnomisch",
+      "goblin": "Goblinisch",
+      "halfling": "Halblingisch",
+      "orc": "Orkisch",
+      "abyssal": "Abyssisch",
+      "celestial": "Celestisch",
+      "deep-speech": "Tiefensprache",
+      "druidic": "Druidisch",
+      "infernal": "Infernalisch",
+      "primordial": "Urtümlich",
+      "sylvan": "Sylvanisch",
+      "thieves-cant": "Diebessprache",
+      "undercommon": "Gemeinsprache der Unterreiche"
+    },
+    "armor": {
+      "light": "Leichte Rüstung",
+      "medium": "Mittelschwere Rüstung",
+      "heavy": "Schwere Rüstung",
+      "shield": "Schilde"
+    },
+    "weapons": {
+      "simple": "Einfache Waffen",
+      "martial": "Kriegswaffen"
+    }
+  },
+  "pinned": {
+    "pin": "Als Fenster anheften (bleibt offen, zum Vergleichen)",
+    "showPinned": "Angeheftetes Fenster zeigen",
+    "region": "Angeheftete Fenster",
+    "count": "Angeheftet · {count} von {max}",
+    "collapse": "Leiste der angehefteten Fenster einklappen",
+    "expand": "Leiste der angehefteten Fenster ausklappen",
+    "open": "{name} öffnen",
+    "float": "Frei verschieben",
+    "dock": "Andocken (zurück in die Leiste)",
+    "minimize": "Minimieren",
+    "minimizeSheet": "Minimieren (zurück in den Knopf)",
+    "close": "{name} schließen",
+    "drag": "Ziehen, um das Fenster frei zu verschieben",
+    "resize": "Größe ändern",
+    "bundle": "Ein angeheftetes Fenster | {count} angeheftete Fenster",
+    "closeFan": "Fächer schließen",
+    "morePage": "Weitere Fenster (Seite {page} von {pages})",
+    "pinShort": "Als Fenster anheften",
+    "showPinnedShort": "Angeheftetes Fenster zeigen"
+  },
+  "canvas": {
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "fit": "Ganze Fläche einpassen",
+    "level": "{level} %",
+    "overview": "Übersicht: Ausschnitt verschieben",
+    "scrollHint": "Zum Zoomen Strg bzw. ⌘ + Mausrad · Verschieben: ziehen"
   }
 }

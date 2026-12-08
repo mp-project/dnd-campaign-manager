@@ -12,6 +12,6 @@ export class AbortMediaUploadController extends AbstractController {
     this.execute(async () => {
       const params = RequestMediaUploadParamsSchema.parse(request.params);
 
-      return this.useCase.execute(request.requestContext, params);
+      return this.ok(await this.useCase.execute(request.requestContext, params));
     });
 }

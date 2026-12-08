@@ -18,7 +18,7 @@ export const LOG_EVENT_CATEGORIES = [
   "error",
 ] as const;
 
-export type LogEventCategory = (typeof LOG_EVENT_CATEGORIES)[number];
+type LogEventCategory = (typeof LOG_EVENT_CATEGORIES)[number];
 
 export type LogEventOutcome = "success" | "failure" | "denied";
 
@@ -41,7 +41,7 @@ export type LogEventDefinition<Schema extends ZodType = ZodType> = {
 export type LogEventContent<Definition extends LogEventDefinition> = z.input<Definition["schema"]>;
 
 /** What an action's line says about its main row; the action may add what its type's `details` allow. */
-export const ACTION_SUBJECT_SCHEMA = z.object({
+const ACTION_SUBJECT_SCHEMA = z.object({
   id: z.string(),
   version: z.number().int().optional(),
   /** Changed fields; not for created rows. */
@@ -54,7 +54,7 @@ export const ACTION_SUBJECT_SCHEMA = z.object({
  * A write action of the history: the name it is stored under (`note.create`, kept for the history
  * and its undo rights) and the log event written once per committed action (`note.created`).
  */
-export type ActionEventDefinition<Schema extends ZodType = ZodType> = LogEventDefinition<Schema> & {
+type ActionEventDefinition<Schema extends ZodType = ZodType> = LogEventDefinition<Schema> & {
   readonly action: string;
 };
 

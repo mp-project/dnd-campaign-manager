@@ -13,6 +13,6 @@ export class RevertHistoryActionController extends AbstractController {
       const params = RequestHistoryActionParamsSchema.parse(request.params);
       const body = RevertHistoryActionSchema.parse(request.body);
 
-      return this.useCase.execute(request.requestContext, params.actionId, body);
+      return this.ok(await this.useCase.execute(request.requestContext, params.actionId, body));
     });
 }

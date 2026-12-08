@@ -8,7 +8,7 @@ import { buildTestApp, clearTestCaches } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 // Standard Webhooks secret as Clerk shows it (`whsec_` + base64 key).
 const WEBHOOK_KEY = Buffer.from("questaria-test-webhook-signing-key");

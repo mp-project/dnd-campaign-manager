@@ -30,7 +30,7 @@ import { closeTestRedis, createTestRedis, TEST_REDIS_URL } from "#test/helpers/t
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ID = {
   ruleset: "10000000-0000-4000-8000-000000002024",
@@ -392,5 +392,31 @@ describe("realtime gateway", () => {
     await waitFor<void>((resolve) => player.once("connect", () => resolve()));
     expect(player.recovered).toBe(true);
     await until(async () => (await io.in(`campaign:${ID.campaign}:players`).fetchSockets()).length === 0);
+  });
+
+  it("keeps only the new account's room when a recovered connection brings another account's token", async () => {
+    const socket = connectClient(url, {
+      path: REALTIME_PATH,
+      auth: { token: tokenOf(ID.player) },
+      transports: ["websocket"],
+      forceNew: true,
+      reconnectionDelay: 300,
+      randomizationFactor: 0,
+    }) as Client;
+    clients.push(socket);
+    await waitFor<void>((resolve) => socket.once("connect", () => resolve()));
+    // Like the test above: without an exchange after connecting, Socket.IO offers no recovery.
+    await join(socket, ID.campaign);
+
+    socket.auth = { token: tokenOf(ID.gm) };
+    const reconnected = waitFor<void>((resolve) => socket.once("connect", () => resolve()));
+    socket.io.engine.close();
+    // The server keeps the session for recovery only once it noticed the interruption.
+    await until(async () => (await io.in(`user:${ID.player}`).fetchSockets()).length === 0);
+
+    await reconnected;
+    expect(socket.recovered).toBe(true);
+    await until(async () => (await io.in(`user:${ID.gm}`).fetchSockets()).length === 1);
+    expect(await io.in(`user:${ID.player}`).fetchSockets()).toHaveLength(0);
   });
 });

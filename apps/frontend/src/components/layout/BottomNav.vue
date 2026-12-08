@@ -15,7 +15,7 @@ const emit = defineEmits<{ panel: [panel: "content" | "more"] }>();
 
 <template>
   <nav
-    class="safe-bottom shrink-0 bg-navy-950 text-parchment md:hidden"
+    class="shrink-0 bg-navy-950 text-parchment md:hidden"
     :aria-label="label"
   >
     <ul

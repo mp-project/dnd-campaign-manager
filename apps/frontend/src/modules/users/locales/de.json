@@ -10,7 +10,9 @@
     "appearanceTab": "Darstellung",
     "appearanceSubtitle": "Textgröße und Seitenleiste",
     "notificationsTab": "Benachrichtigungen",
-    "notificationsSubtitle": "E-Mail und Push zu deinen Briefen"
+    "notificationsSubtitle": "E-Mail und Push zu deinen Briefen",
+    "subscriptionTab": "Abo",
+    "subscriptionSubtitle": "Dein Abo, dein Verbrauch und die Abos im Vergleich"
   },
   "profile": {
     "title": "Profil",
@@ -29,6 +31,7 @@
     "language": "Sprache",
     "timezone": "Zeitzone",
     "timezoneHint": "Für Termine und Zeitangaben in der App.",
+    "timezoneDevice": "{zone} (dieses Gerät)",
     "reducedMotion": "Bewegung reduzieren",
     "reducedMotionHint": "Animationen entfallen, Inhalte erscheinen sofort. Gilt zusätzlich zur Einstellung deines Geräts.",
     "save": "Profil speichern",

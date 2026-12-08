@@ -13,9 +13,17 @@
   "CONTENT_TYPE_MISMATCH": "Der Inhalt der Datei passt nicht zu ihrem Typ.",
   "INVALID_MAGIC_BYTES": "Die Datei ist beschädigt oder hat nicht den angegebenen Typ.",
   "MAX_UPLOAD_SIZE_EXCEEDED": "Die Datei ist zu groß.",
-  "STORAGE_QUOTA_EXCEEDED": "Der Speicherplatz der Kampagne ist voll. Lösche Dateien, um Platz zu schaffen.",
+  "STORAGE_QUOTA_EXCEEDED": "Kein Speicherplatz mehr frei: Die Kampagne oder das Konto der Spielleitung ist voll. Lösche Dateien, um Platz zu schaffen.",
+  "TOO_MANY_OPEN_UPLOADS": "Es laufen schon zu viele Uploads gleichzeitig. Warte, bis einer fertig ist, oder brich einen ab.",
   "UPLOAD_STREAM_FAILED": "Die Datei konnte nicht vollständig hochgeladen werden. Bitte versuche es noch einmal.",
   "S3_CONFIGURATION_ERROR": "Der Dateispeicher ist gerade nicht erreichbar.",
   "NETWORK_ERROR": "Keine Verbindung zum Server.",
-  "UNKNOWN_ERROR": "Unbekannter Fehler."
+  "UNKNOWN_ERROR": "Unbekannter Fehler.",
+  "reasons": {
+    "campaignArchived": "Die Kampagne ist archiviert und kann nicht geändert werden.",
+    "campaignOverPlan": "Die Kampagne ist schreibgeschützt, weil das Abo ihrer Spielleitung weniger aktive Kampagnen erlaubt.",
+    "campaignLimit": "Das Abo erlaubt keine weitere aktive Kampagne. Archiviere zuerst eine andere Kampagne.",
+    "inUse": "Wird noch verwendet von: {names}. Entferne es dort zuerst.",
+    "hiddenUsages": "keinem weiteren Inhalt | einem weiteren Inhalt, den du nicht siehst | {count} weiteren Inhalten, die du nicht siehst"
+  }
 }

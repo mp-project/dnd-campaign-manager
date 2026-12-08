@@ -29,6 +29,9 @@ import type { Redis } from "#core/redis/client";
 import { InProcessEventBus, type EventBus } from "#core/events/EventBus";
 import { createPushPortFromEnv, type PushPort } from "#core/push/index";
 import { createRealtimeBroker, type RealtimeBroker } from "#core/realtime/index";
+import type { CampaignWritesPort } from "#core/campaign/campaignWrites";
+import { createEntitlementsPort, type EntitlementsPort } from "#core/entitlements/index";
+import { createProcessMemory, type ProcessMemory } from "#core/app/processMemory";
 import type { FastifyBaseLogger } from "fastify";
 
 export type CampaignAccessFacts = {
@@ -40,7 +43,7 @@ export type CampaignAccessFacts = {
   campaignRole: CampaignRole | null;
 };
 
-export type CampaignFactPort = {
+type CampaignFactPort = {
   hasVisitedLocation: BaseCampaignFactPort["hasVisitedLocation"];
   hasMetNpc: BaseCampaignFactPort["hasMetNpc"];
   hasResolvedEncounter: BaseCampaignFactPort["hasResolvedEncounter"];
@@ -72,12 +75,30 @@ export type AppPublicPorts = {
   realtime?: RealtimeBroker;
   /** Push messages to accounts (Pusher Beams; without settings nothing is sent). */
   pushPort?: PushPort;
+  /** What each account's plan allows; the subscriptions module registers where plans come from. */
+  entitlements?: EntitlementsPort;
+  /** Whether a campaign is read-only (archived, over its owner's plan); set by the campaigns module. */
+  campaignWrites?: CampaignWritesPort;
 };
 
-export type DependencyRegistry = {
+type DependencyRegistry = {
   set<T>(token: string, dependency: T): void;
   get<T>(token: string): T | undefined;
   require<T>(token: string): T;
+};
+
+/** Ports the container always sets (defaults unless overridden); `history`, `identityPort` and `accountPort` come from modules. */
+type AppPorts = AppPublicPorts & {
+  permissionService: PermissionService;
+  campaignFactPort: CampaignFactPort;
+  storagePort: StoragePort;
+  emailPort: EmailPort;
+  errorReporter: ErrorReporter;
+  eventBus: EventBus;
+  cacheStore: CacheStore;
+  realtime: RealtimeBroker;
+  pushPort: PushPort;
+  entitlements: EntitlementsPort;
 };
 
 export type AppContainer = {
@@ -85,14 +106,16 @@ export type AppContainer = {
   pool: Pool;
   db: AppDatabase;
   transactionManager: TransactionManager;
-  /** `eventBus`, `cacheStore`, `realtime` and `pushPort` are always set: overrides replace them, but can't leave them out. */
-  ports: AppPublicPorts & {
-    eventBus: EventBus;
-    cacheStore: CacheStore;
-    realtime: RealtimeBroker;
-    pushPort: PushPort;
-  };
+  /** Overrides replace the always-set ports, but can't leave them out. */
+  ports: AppPorts;
+  /**
+   * A port another module sets (`history`, `identityPort`, `accountPort`) that this one can't work
+   * without; throws at registration when it is missing, so a module never starts half wired.
+   */
+  requirePort<K extends keyof AppPorts>(name: K): NonNullable<AppPorts[K]>;
   dependencies: DependencyRegistry;
+  /** In-process shortcuts beyond the cache store, which tests forget between cases. */
+  memory: ProcessMemory;
 };
 
 type CreateAppContainerParams = {
@@ -155,23 +178,38 @@ export function createAppContainer(params: CreateAppContainerParams): AppContain
     createRealtimeBroker(params.redis, params.logger ?? { warn: () => undefined });
   const pushPort = params.publicPorts?.pushPort ?? createPushPortFromEnv(params.config);
 
+  const entitlements = params.publicPorts?.entitlements ?? createEntitlementsPort();
+
+  const ports: AppPorts = {
+    ...params.publicPorts,
+    permissionService,
+    campaignFactPort,
+    storagePort,
+    emailPort,
+    errorReporter,
+    cacheStore,
+    eventBus,
+    realtime,
+    pushPort,
+    entitlements,
+  };
+
   return {
     config: params.config,
     pool: params.pool,
     db,
     transactionManager: createTransactionManager(db),
     dependencies: createDependencyRegistry(),
-    ports: {
-      ...params.publicPorts,
-      permissionService,
-      campaignFactPort,
-      storagePort,
-      emailPort,
-      errorReporter,
-      cacheStore,
-      eventBus,
-      realtime,
-      pushPort,
+    memory: createProcessMemory(),
+    ports,
+    requirePort: (name) => {
+      const port = ports[name];
+
+      if (port === undefined || port === null) {
+        throw new Error(`Missing port '${name}'`);
+      }
+
+      return port;
     },
   };
 }

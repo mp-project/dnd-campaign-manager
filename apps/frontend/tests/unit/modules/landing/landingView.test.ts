@@ -1,49 +1,12 @@
-import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createMemoryHistory, createRouter } from "vue-router";
 
 import { installLocaleRoutes } from "@/app/localeRoutes";
-import { buildRoutes } from "@/app/router";
-import { meQuery } from "@/core/auth/session";
 import { createAppI18n, setLocale } from "@/core/i18n";
 import { localizedPath, localizedRouteName } from "@/core/i18n/localizedRoutes";
-import { defineFrontendModule } from "@/core/modules";
-import { authModule } from "@/modules/auth";
-import { contactModule } from "@/modules/contact";
-import { landingModule } from "@/modules/landing";
 import { demoScreenUrl, demoUrl } from "@/core/demo";
-import LandingView from "@/modules/landing/views/LandingView.vue";
-import { legalModule } from "@/modules/legal";
 
-import { mountWithApp } from "../../helpers/mount";
-
-const pages = defineFrontendModule({
-  name: "pages",
-  routes: { account: [{ path: "dashboard", name: "dashboard", component: { render: () => null } }] },
-});
-
-function landingRouter() {
-  return createRouter({
-    history: createMemoryHistory(),
-    routes: buildRoutes([landingModule, authModule, legalModule, contactModule, pages]),
-  });
-}
-
-async function open(options: { url?: string; locale?: string; signedIn?: boolean } = {}) {
-  const router = landingRouter();
-  await router.push(options.url ?? "/");
-  const queryClient = new QueryClient();
-  if (options.signedIn) queryClient.setQueryData(meQuery.queryKey, { id: "u1" } as never);
-  const fetchSpy = vi.spyOn(globalThis, "fetch");
-  const { wrapper } = await mountWithApp(LandingView, {
-    router,
-    locale: options.locale ?? "de",
-    global: { plugins: [[VueQueryPlugin, { queryClient }]] },
-  });
-  await flushPromises();
-  return { wrapper, router, fetchSpy };
-}
+import { landingRouter, open } from "./landingApp";
 
 const hrefs = (wrapper: Awaited<ReturnType<typeof open>>["wrapper"]) =>
   wrapper.findAll("a").map((link) => link.attributes("href"));
@@ -176,42 +139,6 @@ describe("landing page", () => {
     // The watercolour behind it is decoration; the screen is the picture with a description.
     expect(section.find("img:not([alt=''])").attributes("alt")).toContain("Ruf-Übersicht");
     expect(section.find("a").attributes("href")).toBe("https://demo.example.com/#/kampagne/welt/ruf");
-    wrapper.unmount();
-  });
-
-  it("rides over the storyline board scene by scene, on the route the visitor chooses", { timeout: 20000 }, async () => {
-    vi.stubEnv("VITE_DEMO_URL", "https://demo.example.com/");
-    const { wrapper } = await open();
-    const article = wrapper.find("article[aria-labelledby=landing-feature-storylines]");
-    // At first the whole board with a hint, no scene. The board is drawn live: its cards, not a picture.
-    expect(article.text()).toContain("zwei Routen durch die Festung und zwei mögliche Enden");
-    const board = article.find("[role=img]");
-    expect(board.findAll("article").map((card) => card.find("h3").text())).toContain("Am alten Tor");
-    expect(board.findAll(".is-lit, .is-current")).toHaveLength(0);
-    const steps = () => article.findAll("ol button");
-    expect(steps().map((step) => step.text())).toEqual([
-      "1Spuren im Nebel",
-      "2Die Wache bestechen",
-      "3Am alten Tor",
-      "4Torwache",
-      "5Licht über Grauhafen",
-    ]);
-    await steps()[2]!.trigger("click");
-    expect(steps()[2]!.attributes("aria-current")).toBe("step");
-    expect(article.text()).toContain("Szene 3 von 5 · Offizieller Weg");
-    // Once the camera arrived, the lines of the way get thicker and the gold runs along them,
-    // one after the other; the section lights up when the gold reached it.
-    await vi.waitFor(() => expect(board.findAll("path.line.is-lit")).not.toHaveLength(0), { timeout: 3000 });
-    await vi.waitFor(() => expect(board.find(".is-current h3").text()).toBe("Am alten Tor"), { timeout: 9000 });
-    await article.findAll("[role=radio]")[1]!.trigger("click");
-    expect(steps().map((step) => step.text())).toContain("4Das versiegelte Gewölbe");
-    expect(steps().map((step) => step.text())).toContain("5Der Nebel bleibt");
-    expect(steps()[0]!.attributes("aria-current")).toBe("step");
-    expect(article.text()).toContain("Szene 1 von 5 · Geheimer Zugang");
-    // The stage leads nowhere itself; the demo link sits below it.
-    expect(article.find("a").attributes("href")).toBe(
-      "https://demo.example.com/#/kampagne/abenteuer/storylines/schatten-elaria/akt",
-    );
     wrapper.unmount();
   });
 

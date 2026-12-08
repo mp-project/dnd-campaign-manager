@@ -2,6 +2,8 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
 import { errorResponseDto } from "#core/http/dto";
+import { errorResponses } from "#core/http/errorResponses";
+import { sendHttpResponse } from "#core/http/httpResponse";
 import { CreateAssetLinkSchema } from "#src/modules/asset-links/domain/dto/CreateAssetLinkDto";
 import {
   RequestAssetLinkItemParamsSchema,
@@ -22,7 +24,7 @@ import { ListAssetLinksController } from "#src/modules/asset-links/http/controll
 import { UpdateAssetLinkController } from "#src/modules/asset-links/http/controller/UpdateAssetLinkController";
 import { ASSET_LINKS_PERMISSIONS } from "#src/modules/asset-links/permissions/AssetLinksPermissions";
 
-export type AssetLinksRouteControllers = {
+type AssetLinksRouteControllers = {
   listAssetLinksController: ListAssetLinksController;
   createAssetLinkController: CreateAssetLinkController;
   updateAssetLinkController: UpdateAssetLinkController;
@@ -33,18 +35,9 @@ export type AssetLinksRouteControllers = {
 const security = [{ bearerAuth: [] }] as const;
 const tags = ["Asset Links"];
 
-const readErrorResponses = {
-  401: errorResponseDto,
-  403: errorResponseDto,
-  404: errorResponseDto,
-} as const;
+const readErrorResponses = errorResponses(401, 403, 404);
 
-const writeErrorResponses = {
-  400: errorResponseDto,
-  ...readErrorResponses,
-  409: errorResponseDto,
-  412: errorResponseDto,
-} as const;
+const writeErrorResponses = errorResponses(400, 401, 403, 404, 409, 412);
 
 export function registerAssetLinksRoutes(
   app: FastifyInstance,
@@ -72,7 +65,7 @@ export function registerAssetLinksRoutes(
         },
       },
     },
-    controllers.listAssetLinksController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listAssetLinksController.handle(request)),
   );
 
   app.post(
@@ -93,11 +86,7 @@ export function registerAssetLinksRoutes(
         },
       },
     },
-    async (request, reply) => {
-      const created = await controllers.createAssetLinkController.handle(request);
-
-      return reply.code(201).send(created);
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.createAssetLinkController.handle(request)),
   );
 
   app.patch(
@@ -118,7 +107,7 @@ export function registerAssetLinksRoutes(
         },
       },
     },
-    controllers.updateAssetLinkController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.updateAssetLinkController.handle(request)),
   );
 
   app.delete(
@@ -138,11 +127,7 @@ export function registerAssetLinksRoutes(
         },
       },
     },
-    async (request, reply) => {
-      await controllers.deleteAssetLinkController.handle(request);
-
-      return reply.code(204).send();
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.deleteAssetLinkController.handle(request)),
   );
 
   app.get(
@@ -165,6 +150,6 @@ export function registerAssetLinksRoutes(
         },
       },
     },
-    controllers.getAssetUsagesController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.getAssetUsagesController.handle(request)),
   );
 }

@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import { NotFoundError, UnauthenticatedError } from "#core/error/http/index";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import type { ActionScope } from "#core/history/types";
@@ -12,7 +13,7 @@ import type { CampaignsService } from "#src/modules/campaigns/service/CampaignsS
 import type { UsersModuleDependencies } from "#src/modules/users/index";
 import type { CampaignAccessFacts } from "#core/app/container";
 
-export type CreateCampaignMembershipInput = {
+type CreateCampaignMembershipInput = {
   campaignId: string;
   userId: string;
   role: CampaignMembershipRow["role"];
@@ -27,7 +28,7 @@ export class CampaignMembershipsService {
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
     public readonly repository: CampaignMembershipsRepository,
-    private readonly campaignsService: CampaignsService,
+    private readonly campaignsService: PublicService<CampaignsService>,
     private readonly usersDependencies: UsersModuleDependencies,
   ) {}
 
@@ -132,6 +133,16 @@ export class CampaignMembershipsService {
 
   async getActiveByUser(campaignId: string, userId: string, db: AppDatabase = this.db) {
     return this.repository.findActiveByUser(db, campaignId, userId);
+  }
+
+  /** A membership of the campaign in any status; null for another campaign's or a deleted one. */
+  getById(campaignId: string, membershipId: string, db: AppDatabase) {
+    return this.repository.findById(db, campaignId, membershipId);
+  }
+
+  /** Active memberships of the campaign, oldest first. */
+  listActiveByCampaign(campaignId: string, db: AppDatabase) {
+    return this.repository.listActiveByCampaign(db, campaignId);
   }
 
   createActiveFromInvitation(scope: ActionScope, input: CreateCampaignMembershipInput) {

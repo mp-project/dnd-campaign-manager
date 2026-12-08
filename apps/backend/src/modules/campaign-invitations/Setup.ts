@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { CampaignInvitationsRepository } from "#src/modules/campaign-invitations/domain/repository/CampaignInvitationsRepository";
 import { registerCampaignInvitationsRoutes } from "#src/modules/campaign-invitations/http/routes/v1/CampaignInvitationsRoutes";
@@ -13,6 +14,8 @@ import { DeleteCampaignInvitationUseCase } from "#src/modules/campaign-invitatio
 import { AcceptCampaignInvitationUseCase } from "#src/modules/campaign-invitations/useCase/AcceptCampaignInvitationUseCase";
 import { ListMyCampaignInvitationsUseCase } from "#src/modules/campaign-invitations/useCase/ListMyCampaignInvitationsUseCase";
 import { AcceptMyCampaignInvitationUseCase } from "#src/modules/campaign-invitations/useCase/AcceptMyCampaignInvitationUseCase";
+import { DeclineCampaignInvitationUseCase } from "#src/modules/campaign-invitations/useCase/DeclineCampaignInvitationUseCase";
+import { PreviewCampaignInvitationUseCase } from "#src/modules/campaign-invitations/useCase/PreviewCampaignInvitationUseCase";
 import { DeclineMyCampaignInvitationUseCase } from "#src/modules/campaign-invitations/useCase/DeclineMyCampaignInvitationUseCase";
 import { CreateCampaignInvitationController } from "#src/modules/campaign-invitations/http/controller/CreateCampaignInvitationController";
 import { ListCampaignInvitationsController } from "#src/modules/campaign-invitations/http/controller/ListCampaignInvitationsController";
@@ -21,6 +24,8 @@ import { DeleteCampaignInvitationController } from "#src/modules/campaign-invita
 import { AcceptCampaignInvitationController } from "#src/modules/campaign-invitations/http/controller/AcceptCampaignInvitationController";
 import { ListMyCampaignInvitationsController } from "#src/modules/campaign-invitations/http/controller/ListMyCampaignInvitationsController";
 import { AcceptMyCampaignInvitationController } from "#src/modules/campaign-invitations/http/controller/AcceptMyCampaignInvitationController";
+import { DeclineCampaignInvitationController } from "#src/modules/campaign-invitations/http/controller/DeclineCampaignInvitationController";
+import { PreviewCampaignInvitationController } from "#src/modules/campaign-invitations/http/controller/PreviewCampaignInvitationController";
 import { DeclineMyCampaignInvitationController } from "#src/modules/campaign-invitations/http/controller/DeclineMyCampaignInvitationController";
 import {
   CAMPAIGN_MEMBERSHIPS_MODULE_DEPENDENCIES,
@@ -30,6 +35,8 @@ import {
   CAMPAIGNS_MODULE_DEPENDENCIES,
   type CampaignsModuleDependencies,
 } from "#src/modules/campaigns/index";
+import { CloseInvitationsOfArchivedCampaignHandler } from "#src/modules/campaign-invitations/events/CloseInvitationsOfArchivedCampaignHandler";
+import { CloseInvitationsOfReadOnlyCampaignsHandler } from "#src/modules/campaign-invitations/events/CloseInvitationsOfReadOnlyCampaignsHandler";
 import { NotifyConfirmedAddressHandler } from "#src/modules/campaign-invitations/events/NotifyConfirmedAddressHandler";
 import { NotifyInvitedAccountHandler } from "#src/modules/campaign-invitations/events/NotifyInvitedAccountHandler";
 import {
@@ -42,45 +49,28 @@ import {
 } from "#src/modules/users/index";
 import { purgeCampaignInvitations } from "#src/modules/campaign-invitations/purge/purgeCampaignInvitations";
 
-export const CAMPAIGN_INVITATIONS_MODULE_DEPENDENCIES = "campaignInvitations.module.dependencies";
+const CAMPAIGN_INVITATIONS_MODULE_DEPENDENCIES = "campaignInvitations.module.dependencies";
 
-export type CampaignInvitationsModuleDependencies = {
-  repository: CampaignInvitationsRepository;
-  service: CampaignInvitationsService;
+type CampaignInvitationsModuleDependencies = {
+  service: PublicService<CampaignInvitationsService>;
 };
 
 async function registerCampaignInvitationsModule(
   app: FastifyInstance,
   container: AppContainer,
 ): Promise<void> {
-  container.ports.permissionService?.registerDefinitions(
+  container.ports.permissionService.registerDefinitions(
     "campaign-invitations",
     campaignInvitationPermissionDefinitions,
   );
 
-  const campaignsDependencies = container.dependencies.get<CampaignsModuleDependencies>(
-    CAMPAIGNS_MODULE_DEPENDENCIES,
-  );
-  const membershipsDependencies = container.dependencies.get<CampaignMembershipsModuleDependencies>(
-    CAMPAIGN_MEMBERSHIPS_MODULE_DEPENDENCIES,
-  );
-  const usersDependencies = container.dependencies.get<UsersModuleDependencies>(
-    USERS_MODULE_DEPENDENCIES,
-  );
+  const campaignsDependencies = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
+  const membershipsDependencies = container.dependencies.require<CampaignMembershipsModuleDependencies>(CAMPAIGN_MEMBERSHIPS_MODULE_DEPENDENCIES);
+  const usersDependencies = container.dependencies.require<UsersModuleDependencies>(USERS_MODULE_DEPENDENCIES);
 
-  const notificationsDependencies = container.dependencies.get<NotificationsModuleDependencies>(
-    NOTIFICATIONS_MODULE_DEPENDENCIES,
-  );
+  const notificationsDependencies = container.dependencies.require<NotificationsModuleDependencies>(NOTIFICATIONS_MODULE_DEPENDENCIES);
 
-  if (!campaignsDependencies || !membershipsDependencies || !usersDependencies || !notificationsDependencies) {
-    throw new Error("Campaign, membership, users or notifications module dependencies are missing");
-  }
-
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const history = container.requirePort("history");
 
   const repository = new CampaignInvitationsRepository();
   const service = new CampaignInvitationsService(
@@ -93,8 +83,12 @@ async function registerCampaignInvitationsModule(
     container.ports.emailPort,
     container.config.FRONTEND_ORIGIN,
     container.ports.eventBus,
+    notificationsDependencies.service,
+    () => container.ports.campaignWrites,
   );
 
+  container.ports.eventBus.register(new CloseInvitationsOfArchivedCampaignHandler(service));
+  container.ports.eventBus.register(new CloseInvitationsOfReadOnlyCampaignsHandler(service));
   container.ports.eventBus.register(
     new NotifyConfirmedAddressHandler(service, notificationsDependencies.service),
   );
@@ -104,7 +98,7 @@ async function registerCampaignInvitationsModule(
 
   container.dependencies.set<CampaignInvitationsModuleDependencies>(
     CAMPAIGN_INVITATIONS_MODULE_DEPENDENCIES,
-    { repository, service },
+    { service },
   );
 
   campaignsDependencies.purge.register({ module: "campaign-invitations", purge: purgeCampaignInvitations });
@@ -134,6 +128,12 @@ async function registerCampaignInvitationsModule(
       ),
       declineMyCampaignInvitationController: new DeclineMyCampaignInvitationController(
         new DeclineMyCampaignInvitationUseCase(service),
+      ),
+      previewCampaignInvitationController: new PreviewCampaignInvitationController(
+        new PreviewCampaignInvitationUseCase(service),
+      ),
+      declineCampaignInvitationController: new DeclineCampaignInvitationController(
+        new DeclineCampaignInvitationUseCase(service),
       ),
     });
   });

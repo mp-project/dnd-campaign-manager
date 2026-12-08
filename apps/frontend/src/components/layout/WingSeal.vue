@@ -5,7 +5,7 @@
  * names the ground: `navy` on the dark shell, `parchment` on parchment, `light`/`active` in the
  * mobile bottom bar. A colour class on it (e.g. `text-gold-bright`) wins over the tone.
  */
-export type SealTone = "navy" | "parchment" | "light" | "active";
+type SealTone = "navy" | "parchment" | "light" | "active";
 
 withDefaults(defineProps<{ size?: number; tone?: SealTone }>(), { size: 64, tone: "navy" });
 

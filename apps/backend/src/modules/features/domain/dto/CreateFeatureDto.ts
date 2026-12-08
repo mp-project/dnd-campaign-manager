@@ -5,7 +5,7 @@ import { FeatureBaseSchema } from "#src/modules/features/domain/dto/BaseFeatureD
 import { validateFeatureDefinition } from "#src/modules/features/domain/FeatureDefinition";
 
 /** Graph parts default to empty lists, so a plain rule text is a valid feature. */
-export const FeatureGraphInputShape = {
+const FeatureGraphInputShape = {
   sections: FeatureBaseSchema.shape.sections.default([]),
   parameters: FeatureBaseSchema.shape.parameters.default([]),
   choices: FeatureBaseSchema.shape.choices.default([]),

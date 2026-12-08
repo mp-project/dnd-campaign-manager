@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
 import {
   type AssetsService,
@@ -15,8 +16,8 @@ import type { SpellsService } from "#src/modules/spells/service/SpellsService";
 
 export type SpellReadMode = ContentReadMode;
 
-export type ReadableSpell = ReadableContent<SpellWithAsset>;
-export type ReadableSpellList = ReadableContent<SpellListWithAsset>;
+type ReadableSpell = ReadableContent<SpellWithAsset>;
+type ReadableSpellList = ReadableContent<SpellListWithAsset>;
 
 /** A spell in the catalog of a campaign; the input of the catalog sections. */
 export type SpellCatalogInput = { campaignId: string; spellId: string };
@@ -38,7 +39,7 @@ export const readableSpellHeader = (readable: ReadableSpell) => ({
 export class SpellReader {
   constructor(
     private readonly spellsService: SpellsService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {}
 
   async read(

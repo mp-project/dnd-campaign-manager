@@ -88,4 +88,3 @@ export type RequestMediaContentQueryDto = z.infer<typeof RequestMediaContentQuer
 export type CreateMediaUploadDto = z.infer<typeof CreateMediaUploadSchema>;
 export type AttachMediaDto = z.infer<typeof AttachMediaSchema>;
 export type UpdateAssetMediaDto = z.infer<typeof UpdateAssetMediaSchema>;
-export type MediaVariantDto = z.infer<typeof mediaVariantDto>;

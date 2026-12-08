@@ -7,7 +7,7 @@ import { type ItemColumns, type ItemState, validateItemDefinition } from "#src/m
 const B = ItemBaseSchema.shape;
 
 /** Asset fields of a create request; scope, campaign and origin follow from the route. */
-export const assetCreateShape = {
+const assetCreateShape = {
   name: B.name,
   summary: B.summary.optional(),
   status: AssetEditableStatusSchema.default("ACTIVE"),

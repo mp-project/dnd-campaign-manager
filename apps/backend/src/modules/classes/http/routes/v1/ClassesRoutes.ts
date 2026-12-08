@@ -1,9 +1,10 @@
 import type { FastifyInstance } from "fastify";
 
-import { errorResponseDto } from "#core/http/dto";
+import { READS_ONLY } from "#core/campaign/campaignWrites";
+import { errorResponses } from "#core/http/errorResponses";
 import { sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseAssetUsagesSchema } from "#src/modules/asset-links/index";
-import { CreateClassSchema } from "#src/modules/classes/domain/dto/CreateClassDto";
+import { CreateClassSchema, ForkClassSchema } from "#src/modules/classes/domain/dto/CreateClassDto";
 import {
   RequestCampaignClassesParamsSchema,
   RequestCampaignClassesQuerySchema,
@@ -27,6 +28,7 @@ import {
   UpdateClassSchema,
 } from "#src/modules/classes/domain/dto/UpdateClassDto";
 import type { CreateClassController } from "#src/modules/classes/http/controller/CreateClassController";
+import type { ForkClassController } from "#src/modules/classes/http/controller/ForkClassController";
 import type { DeleteClassController } from "#src/modules/classes/http/controller/DeleteClassController";
 import type { GetClassController } from "#src/modules/classes/http/controller/GetClassController";
 import type { GetClassSectionController } from "#src/modules/classes/http/controller/GetClassSectionController";
@@ -39,7 +41,7 @@ import type { UpdateClassController } from "#src/modules/classes/http/controller
 import type { ValidateClassController } from "#src/modules/classes/http/controller/ValidateClassController";
 import { CLASSES_PERMISSIONS } from "#src/modules/classes/permissions/ClassesPermissions";
 
-export type ClassesRouteControllers = {
+type ClassesRouteControllers = {
   listCampaignClassesController: ListCampaignClassesController;
   listClassCatalogController: ListClassCatalogController;
   listSystemClassesController: ListSystemClassesController;
@@ -54,23 +56,15 @@ export type ClassesRouteControllers = {
   validateClassController: ValidateClassController;
   getCampaignClassUsagesController: GetClassUsagesController;
   getCatalogClassUsagesController: GetClassUsagesController;
+  forkClassController: ForkClassController;
 };
 
 const security = [{ bearerAuth: [] }] as const;
 const tags = ["Classes"];
 
-const readErrorResponses = {
-  400: errorResponseDto,
-  401: errorResponseDto,
-  403: errorResponseDto,
-  404: errorResponseDto,
-} as const;
+const readErrorResponses = errorResponses(400, 401, 403, 404);
 
-const writeErrorResponses = {
-  ...readErrorResponses,
-  409: errorResponseDto,
-  412: errorResponseDto,
-} as const;
+const writeErrorResponses = errorResponses(400, 401, 403, 404, 409, 412);
 
 const campaignRead = { key: CLASSES_PERMISSIONS.read, hideAsNotFoundForPlayers: true };
 const campaignUsages = { key: CLASSES_PERMISSIONS.readUsages, hideAsNotFoundForPlayers: true };
@@ -194,7 +188,7 @@ export function registerClassesRoutes(
   app.post(
     "/campaigns/:campaignId/classes/:classId/validate",
     {
-      config: { permission: { key: CLASSES_PERMISSIONS.validate } },
+      config: { permission: { key: CLASSES_PERMISSIONS.validate }, whileReadOnly: READS_ONLY },
       schema: {
         tags,
         operationId: "validateCampaignClass",
@@ -286,6 +280,22 @@ export function registerClassesRoutes(
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.getCatalogClassUsagesController.handle(request)),
+  );
+
+  app.post(
+    "/campaigns/:campaignId/catalog/classes/:classId/fork",
+    {
+      config: { permission: { key: CLASSES_PERMISSIONS.fork } },
+      schema: {
+        tags,
+        operationId: "forkClass",
+        security,
+        params: RequestCampaignClassParamsSchema,
+        body: ForkClassSchema,
+        response: { 201: ResponseClassFullSchema, ...writeErrorResponses },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.forkClassController.handle(request)),
   );
 
   // ---------------------------------------------------------------------------

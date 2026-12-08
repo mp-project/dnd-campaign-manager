@@ -15,9 +15,17 @@ export function scrubAddress(value: string): string {
   return withoutQuery.replace(SHORT_ID_WITH_SLUG, "/$1");
 }
 
-/** Returns a copy of `value` with every address scrubbed (strings anywhere in objects and arrays). */
+/** Every address inside a text, also in the middle ("failed to load https://…?token=…"). */
+export function scrubText(text: string): string {
+  return text.replace(/(https?:\/\/|\/)[^\s"'<>]*/g, (address) => scrubAddress(address));
+}
+
+/**
+ * Returns a copy of `value` with every address scrubbed (strings anywhere in objects and arrays,
+ * also addresses in the middle of a text).
+ */
 export function scrubAddresses<T>(value: T, depth = 0): T {
-  if (typeof value === "string") return scrubAddress(value) as T;
+  if (typeof value === "string") return scrubText(value) as T;
   if (depth > MAX_DEPTH || value === null || typeof value !== "object") return value;
   if (Array.isArray(value)) return value.map((entry: unknown) => scrubAddresses(entry, depth + 1)) as T;
 

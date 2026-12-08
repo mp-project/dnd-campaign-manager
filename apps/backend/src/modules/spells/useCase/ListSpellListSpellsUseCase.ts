@@ -15,7 +15,7 @@ export class ListSpellListSpellsUseCase {
   ) {
     return this.listing.listCatalog(context, {
       campaignId: input.campaignId,
-      query: { ...input.query, list: input.spellListId },
+      query: { ...input.query, list: [input.spellListId] },
     });
   }
 }

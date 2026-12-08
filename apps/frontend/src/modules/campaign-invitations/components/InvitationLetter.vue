@@ -8,6 +8,8 @@
 import { useQuery } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import Skeleton from "@/components/base/Skeleton.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { campaignHomePath, roleMessageKey, useMyCampaigns } from "@/core/campaign/campaign";
@@ -45,12 +47,26 @@ async function onDecline(): Promise<void> {
 
 <template>
   <div>
-    <p
+    <SkeletonSwitch
       v-if="loading"
-      class="meta"
+      loading
     >
-      {{ t("common.states.loading") }}
-    </p>
+      <template #skeleton>
+        <div class="flex flex-col gap-3 rounded-control bg-parchment-sunk p-3">
+          <Skeleton :lines="2" />
+          <div class="flex gap-2">
+            <Skeleton
+              shape="chip"
+              width="7rem"
+            />
+            <Skeleton
+              shape="chip"
+              width="6rem"
+            />
+          </div>
+        </div>
+      </template>
+    </SkeletonSwitch>
     <div
       v-else-if="pending"
       class="rounded-control bg-parchment-sunk p-3"

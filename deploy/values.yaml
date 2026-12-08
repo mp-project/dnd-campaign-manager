@@ -19,6 +19,8 @@ backend:
   env:
     LOG_LEVEL: info
     DEFAULT_RULESETS_ON_START: "true"
+    # The init container `reindex` brings the content reference index up to date before the API starts.
+    CONTENT_REINDEX_ON_START: "false"
     # Mail (Plesk mailbox no-reply@questaria.de). The host is the server's own name: mail.questaria.de
     # points to the same server, but its certificate only covers *.webhosting.systems.
     MAIL_DRIVER: smtp
@@ -59,6 +61,12 @@ migrations:
   resources:
     requests: {cpu: 25m, memory: 128Mi}
     limits: {memory: 256Mi}
+# Init container `reindex` (dist/jobs/reindexContent.js): builds the app's wiring like the worker,
+# then rebuilds the content reference index in batches when its version is older.
+reindex:
+  resources:
+    requests: {cpu: 25m, memory: 128Mi}
+    limits: {memory: 384Mi}
 worker:
   resources:
     requests: {cpu: 25m, memory: 128Mi}

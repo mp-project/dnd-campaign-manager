@@ -20,6 +20,5 @@ export const CampaignInvitationBaseSchema = z.strictObject({
   createdAt: isoDateTimeDto,
 });
 
-export type CampaignInvitationBaseDto = z.infer<typeof CampaignInvitationBaseSchema>;
+type CampaignInvitationBaseDto = z.infer<typeof CampaignInvitationBaseSchema>;
 export type CampaignInvitationRole = CampaignInvitationBaseDto["role"];
-export type CampaignInvitationStatus = CampaignInvitationBaseDto["status"];

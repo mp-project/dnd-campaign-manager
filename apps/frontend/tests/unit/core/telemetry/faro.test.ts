@@ -41,6 +41,20 @@ describe("Faro privacy", () => {
     });
     expect(item.meta.page.url).toContain("?redirect");
   });
+
+  it("scrubs addresses in the middle of a text, as Sentry does", () => {
+    const shortId = "7Yd4QfrNcvx8kQm2nP3sTu";
+
+    expect(
+      scrubAddresses({
+        message: `Failed to load https://app.example.de/invitations/accept#token=abc, see /k/${shortId}-schatten-von-elaria?tab=1`,
+        plain: "Saved? yes #1",
+      }),
+    ).toEqual({
+      message: `Failed to load https://app.example.de/invitations/accept see /k/${shortId}`,
+      plain: "Saved? yes #1",
+    });
+  });
 });
 
 describe("Faro logs", () => {

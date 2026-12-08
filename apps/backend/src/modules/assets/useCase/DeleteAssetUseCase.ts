@@ -11,7 +11,7 @@ import {
 import { ASSET_ACTIONS } from "#src/modules/assets/history/TrackedAsset";
 import { AssetsService } from "#src/modules/assets/service/AssetsService";
 
-export type DeleteAssetInput = {
+type DeleteAssetInput = {
   assetId: string;
   command: AssetLifecycleCommandDto;
 };
@@ -27,6 +27,11 @@ export class DeleteAssetUseCase extends MutationUseCase<DeleteAssetInput, Respon
     private readonly assetsService: AssetsService,
   ) {
     super(history);
+  }
+
+  /** Not while the asset's campaign is read-only; the route has no `:campaignId` the central check could see. */
+  protected override async prepare(context: RequestContext, input: DeleteAssetInput): Promise<void> {
+    await this.assetsService.assertCampaignWritableForAsset(input.assetId, (db) => this.authorize(context, input, db).then(() => undefined));
   }
 
   protected async authorize(

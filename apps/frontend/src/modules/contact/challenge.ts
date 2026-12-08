@@ -2,11 +2,9 @@ import { solveChallenge } from "altcha-lib";
 import { deriveKey } from "altcha-lib/algorithms/web/sha";
 
 import { api, unwrap } from "@/core/api/client";
-import type { operations } from "@/core/api/generated/schema";
 
 import type { ContactMessage } from "./api";
 
-export type ContactChallenge = operations["issueContactChallenge"]["responses"][200]["content"]["application/json"];
 export type ContactChallengeSolution = ContactMessage["challenge"];
 
 /**

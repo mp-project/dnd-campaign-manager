@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 
+import type { PublicService } from "#core/app/publicService";
 import { type AssetsService, ContentListing } from "#src/modules/assets/index";
 import type {
   RequestCampaignClassesQueryDto,
@@ -29,7 +30,7 @@ type ClassListTypes = {
 export class ClassListing extends ContentListing<ClassListTypes> {
   constructor(
     private readonly classesService: ClassesService,
-    assetsService: AssetsService,
+    assetsService: PublicService<AssetsService>,
   ) {
     super(assetsService);
   }
@@ -40,6 +41,8 @@ export class ClassListing extends ContentListing<ClassListTypes> {
       cursor: query.cursor,
       hitDie: query.hitDie,
       spellcastingType: query.spellcastingType,
+      primaryAbility: query.primaryAbility,
+      assetId: query.assetId,
       search: query.search,
     };
   }

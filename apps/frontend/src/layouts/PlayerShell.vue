@@ -14,7 +14,10 @@ import AppSidebar from "@/components/layout/AppSidebar.vue";
 import BottomNav from "@/components/layout/BottomNav.vue";
 import MobileNavPanel from "@/components/layout/MobileNavPanel.vue";
 import ParchmentFrame from "@/components/layout/ParchmentFrame.vue";
+import ConnectionStatus from "@/components/layout/ConnectionStatus.vue";
 import ShellParts from "@/components/layout/ShellParts.vue";
+import PinnedWindowsHost from "@/app/contentWindows/PinnedWindowsHost.vue";
+import { usePinnedContent } from "@/core/content/pinnedContent";
 import UserMenu from "@/components/layout/UserMenu.vue";
 import { roleMessageKey, useRuleset } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
@@ -24,6 +27,7 @@ import { useShellStore } from "@/core/ui/shell";
 
 const { t } = useAppI18n();
 const route = useRoute();
+const pins = usePinnedContent();
 const shell = useShellStore();
 const nav = useNavigation();
 const campaign = nav.campaign;
@@ -67,6 +71,7 @@ useScrollToTopOnNewPage(scroller);
             >{{ t(roleMessageKey(campaign.role)) }}</span>
           </template>
           <div class="ml-auto flex items-center gap-1">
+            <ConnectionStatus compact />
             <ShellParts place="header" />
             <UserMenu
               compact
@@ -76,11 +81,15 @@ useScrollToTopOnNewPage(scroller);
         </div>
       </header>
 
-      <div class="relative flex min-h-0 flex-1 flex-col">
+      <!-- --pinned-room: room for pinned windows on the right (desktop); the work surface gives way. -->
+      <div
+        class="relative flex min-h-0 flex-1 flex-col"
+        :style="{ '--pinned-room': `${pins.reserved}px` }"
+      >
         <main
           id="main"
           ref="scroller"
-          class="scroll-thin-light min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-backdrop p-1.5 md:p-1"
+          class="scroll-thin-light min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-backdrop p-1.5 md:mr-(--pinned-room) md:p-1"
         >
           <ParchmentFrame
             class="min-h-full"
@@ -90,9 +99,11 @@ useScrollToTopOnNewPage(scroller);
           </ParchmentFrame>
         </main>
         <ShellParts place="surface" />
+        <!-- Pinned windows: column on the right, edge icons, floating ones; on phones the button with the fan. -->
+        <PinnedWindowsHost />
         <div
           id="overlay-host"
-          class="pointer-events-none absolute inset-0 z-30 overflow-hidden *:pointer-events-auto"
+          class="pointer-events-none absolute inset-0 z-45 overflow-hidden *:pointer-events-auto"
         />
       </div>
 

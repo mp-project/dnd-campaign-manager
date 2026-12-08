@@ -12,7 +12,7 @@ import { playerRightsOf } from "#src/modules/campaign-settings/domain/PlayerRigh
 import { CAMPAIGN_SETTINGS_ACTIONS } from "#src/modules/campaign-settings/history/TrackedCampaignSettings";
 import { type CampaignSettingsService, sentParts } from "#src/modules/campaign-settings/service/CampaignSettingsService";
 
-export type UpdatePlayerRightsInput = { campaignId: string; changes: UpdatePlayerRightsDto };
+type UpdatePlayerRightsInput = { campaignId: string; changes: UpdatePlayerRightsDto };
 
 /**
  * The game master changes what players may do (only the sent rights change). Same versioning and

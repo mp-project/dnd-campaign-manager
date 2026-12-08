@@ -55,6 +55,7 @@ describe("subclasses module dependency injection", () => {
         "asset-links",
         "features",
         "classes",
+        "media",
       ]);
 
       const tracked = container.ports.history
@@ -86,7 +87,7 @@ describe("subclasses module dependency injection", () => {
       container.dependencies.set("features.module.dependencies", {} as never);
 
       await expect(subclassesModule.register(app, container)).rejects.toThrow(
-        "Classes module dependencies are missing",
+        "Missing dependency registration for 'classes.module.dependencies'",
       );
     });
   });

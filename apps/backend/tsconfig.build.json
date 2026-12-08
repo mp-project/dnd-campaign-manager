@@ -2,6 +2,8 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": false,
+    // Not incremental: after "clean" an incremental build would think dist is up to date.
+    "incremental": false,
     "types": ["node"],
     "rootDir": "src",
     "outDir": "dist",

@@ -1,5 +1,5 @@
 /**
- * The demo for `npm run dev`: the clickdummy's dev server (http://localhost:5180), which the start
+ * The demo for `npm run dev`: the clickdummy's dev server (http://localhost:5303, the project's port, whatever the clickdummy's own config says), which the start
  * page links as the demo (`VITE_DEMO_URL`). The clickdummy is local only (gitignored), so without
  * it, or without its dependencies, this says so and waits instead of exiting: the dev runner
  * (`scripts/dev.mjs`) would otherwise stop the backend and frontend too.
@@ -20,7 +20,7 @@ if (!existsSync(`${clickdummy}package.json`)) {
 } else if (!existsSync(`${clickdummy}node_modules`)) {
   idle("clickdummy dependencies missing, run `npm install` in clickdummy/ once");
 } else {
-  const child = spawn("npm", ["run", "-s", "dev"], { cwd: clickdummy, stdio: "inherit", shell: process.platform === "win32" });
+  const child = spawn("npm", ["run", "-s", "dev", "--", "--port", "5303", "--strictPort"], { cwd: clickdummy, stdio: "inherit", shell: process.platform === "win32" });
   for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => child.kill(signal));
   child.on("exit", (code) => process.exit(code ?? 0));
 }

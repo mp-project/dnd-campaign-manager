@@ -44,5 +44,3 @@ export const TagBaseSchema = z.strictObject({
   description: z.string().trim().min(1).max(500).nullable(),
   sortOrder: z.number().int().min(0).max(1_000_000),
 });
-
-export type TagBaseDto = z.infer<typeof TagBaseSchema>;

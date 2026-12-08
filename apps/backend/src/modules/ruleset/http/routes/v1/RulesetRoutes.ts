@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 
 import { errorResponseDto } from "#core/http/dto";
+import { sendHttpResponse } from "#core/http/httpResponse";
 import {
   RequestRulesetListQuerySchema,
   RequestRulesetParamsSchema,
@@ -22,7 +23,7 @@ import { ListRulesetsController } from "#src/modules/ruleset/http/controller/Lis
 import { UpdateRulesetController } from "#src/modules/ruleset/http/controller/UpdateRulesetController";
 import { ValidateRulesetController } from "#src/modules/ruleset/http/controller/ValidateRulesetController";
 
-export type RulesetRouteControllers = {
+type RulesetRouteControllers = {
   listRulesetsController: ListRulesetsController;
   getRulesetByIdController: GetRulesetByIdController;
   createRulesetController: CreateRulesetController;
@@ -57,7 +58,7 @@ export function registerRulesetRoutes(
         },
       },
     },
-    controllers.listRulesetsController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listRulesetsController.handle(request)),
   );
 
   app.get(
@@ -79,7 +80,7 @@ export function registerRulesetRoutes(
         },
       },
     },
-    controllers.getRulesetByIdController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.getRulesetByIdController.handle(request)),
   );
 
   app.post(
@@ -102,10 +103,7 @@ export function registerRulesetRoutes(
         },
       },
     },
-    async (request, reply) => {
-      const created = await controllers.createRulesetController.handle(request);
-      return reply.code(201).send(created);
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.createRulesetController.handle(request)),
   );
 
   app.patch(
@@ -131,7 +129,7 @@ export function registerRulesetRoutes(
         },
       },
     },
-    controllers.updateRulesetController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.updateRulesetController.handle(request)),
   );
 
   app.delete(
@@ -154,10 +152,7 @@ export function registerRulesetRoutes(
         },
       },
     },
-    async (request, reply) => {
-      await controllers.deleteRulesetController.handle(request);
-      return reply.code(204).send();
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.deleteRulesetController.handle(request)),
   );
 
   app.post(
@@ -179,6 +174,6 @@ export function registerRulesetRoutes(
         },
       },
     },
-    controllers.validateRulesetController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.validateRulesetController.handle(request)),
   );
 }

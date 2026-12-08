@@ -1,6 +1,6 @@
 import { computed } from "vue";
 
-import { useMe } from "@/core/auth/session";
+import { isAdministrator, useMe } from "@/core/auth/session";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
 
 /**
@@ -29,5 +29,7 @@ export function useCan() {
     role: computed(() => (inUrl.value ? role.value : null)),
     /** Game master: the owner of the campaign of the page. */
     isGameMaster: computed(() => inUrl.value && role.value === "OWNER"),
+    /** Administrator of the system (passes rights checks, also as a member of the campaign). */
+    isAdministrator: computed(() => isAdministrator(me.data.value)),
   };
 }

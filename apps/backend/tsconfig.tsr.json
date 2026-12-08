@@ -1,0 +1,13 @@
+{
+  // Only for tsr (unused code check): its resolver reads no package.json, so the subpath imports
+  // (`imports` there) are repeated as paths. tests/unit/tsrPaths.test.ts keeps both in step.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "incremental": false,
+    "paths": {
+      "#core/*": ["./src/core/*"],
+      "#src/*": ["./src/*"],
+      "#test/*": ["./tests/*"]
+    }
+  }
+}

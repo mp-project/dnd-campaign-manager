@@ -30,9 +30,9 @@ Campaign manager for D&D 5E (Node web app, repository `dnd-campaign-manager`).
 - Start backend + frontend together from root (services already running):
 	- npm run dev
 - Backend local URL output appears as:
-	- REST-API: http://api.localhost:3000/api/v1 (OK)
+	- REST-API: http://api.localhost:5301/api/v1 (OK)
 - Frontend local URL output appears as:
-	- http://app.localhost:5173/
+	- http://app.localhost:5300/
 
 ## Docker Orchestration
 
@@ -65,9 +65,9 @@ Campaign manager for D&D 5E (Node web app, repository `dnd-campaign-manager`).
 ## HTTPS with Caddy
 
 - API domain:
-	- https://api.localhost:8443
+	- https://api.localhost:5310
 - Frontend domain:
-	- https://app.localhost:8443
+	- https://app.localhost:5310
 - Caddy routes requests to backend and frontend containers and issues local certificates with tls internal.
 
 ## Local Mail Testing

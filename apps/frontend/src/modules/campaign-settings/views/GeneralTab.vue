@@ -1,35 +1,47 @@
 <script setup lang="ts">
 /**
  * General settings of the campaign: name, description and where the game stands (status); the
- * ruleset is fixed once the campaign exists. Archiving is apart from the status: the campaign
+ * ruleset is fixed once the campaign exists. The status saves as soon as it is chosen; name and
+ * description save with the button, which also sends a status that didn't go through. Archiving is apart from the status: the campaign
  * leaves the lists and is read-only until it is restored from the dashboard. The danger zone at the
- * end deletes it for good (game master only, archived or not).
+ * end deletes it for good (game master only, archived or not). Save sits right below the general
+ * fields; archiving and the danger zone are their own sections outside the form.
  */
-import { useQuery, useQueryClient } from "@tanstack/vue-query";
-import { computed, reactive, ref, watch } from "vue";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
+import { computed, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
+import FieldSaveState from "@/components/base/FieldSaveState.vue";
 import FormField from "@/components/base/FormField.vue";
 import SegmentedControl from "@/components/base/SegmentedControl.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
+import UnsavedChangesDialog from "@/components/content/UnsavedChangesDialog.vue";
 import FormFooter from "@/components/page/FormFooter.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
-import { errorMessageKey, isVersionConflict } from "@/core/api/errors";
+import VersionConflictNote from "@/components/page/VersionConflictNote.vue";
+import { errorMessageKey } from "@/core/api/errors";
 import { type Campaign, campaignQuery, myCampaignsQuery, rememberCampaign, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
+import { useLeaveGuard } from "@/core/ui/leaveGuard";
+import { useVersionedForm } from "@/core/ui/versionedForm";
 import { useCan } from "@/core/permissions/useCan";
-import { archiveCampaign, type CampaignStatus, updateCampaign } from "@/modules/campaigns/api";
+import { focusFirstInvalid } from "@/core/ui/focusInvalid";
+import { useToast } from "@/core/ui/toast";
+import { archiveCampaign, type CampaignStatus, restoreCampaign, updateCampaign } from "@/modules/campaigns/api";
 import PurgeCampaignDialog from "@/modules/campaigns/components/PurgeCampaignDialog.vue";
 import { archivedCampaignsQuery, rulesetsQuery } from "@/modules/campaigns/queries";
+import UnitsCard from "../components/UnitsCard.vue";
 
 const STATUSES: CampaignStatus[] = ["PREPARING", "ACTIVE", "PAUSED", "COMPLETED"];
 const NAME_MAX = 160;
 const DESCRIPTION_MAX = 4000;
 
 const { t } = useAppI18n();
+const toast = useToast();
+const formEl = ref<HTMLFormElement>();
 const router = useRouter();
 const queryClient = useQueryClient();
 const { campaign } = useCurrentCampaign();
@@ -37,33 +49,49 @@ const { can } = useCan();
 const rulesets = useQuery(rulesetsQuery);
 /** Archived campaigns are read-only until restored from the dashboard. */
 const archived = computed(() => !!campaign.value?.archivedAt);
-
-const form = reactive({ name: "", description: "", status: "PREPARING" as CampaignStatus });
-const errors = reactive({ name: "", description: "" });
-const saved = ref(false);
-const failure = ref("");
-const busy = ref(false);
-/** What the form was filled with; a newer campaign only replaces untouched fields. */
-let base = { ...form };
+/** Archived or over the owner's plan: nothing to save; archiving and deleting stay possible. */
+const readOnly = computed(() => !!campaign.value?.readOnly);
 
 const valuesOf = (current: Campaign) => ({
   name: current.name,
   description: current.description ?? "",
   status: current.status,
 });
+type Form = ReturnType<typeof valuesOf>;
 
-watch(
-  campaign,
-  (current) => {
-    if (!current) return;
-    const next = valuesOf(current);
-    for (const key of Object.keys(next) as Array<keyof typeof next>) {
-      if (form[key] === base[key]) (form as Record<typeof key, unknown>)[key] = next[key];
-    }
-    base = next;
+const updateMutation = useMutation({
+  mutationFn: (args: Parameters<typeof updateCampaign>) => updateCampaign(...args),
+});
+async function reload(campaignId: string): Promise<void> {
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: campaignQuery(campaignId).queryKey }),
+    queryClient.invalidateQueries({ queryKey: myCampaignsQuery.queryKey }),
+  ]);
+}
+
+/** A newer campaign (another editor, realtime) only replaces untouched fields; a 412 keeps the input. */
+const editing = useVersionedForm<Form>({
+  stored: () => (campaign.value ? valuesOf(campaign.value) : null),
+  blank: () => ({ name: "", description: "", status: "PREPARING" as CampaignStatus }),
+  key: () => campaign.value?.id,
+  // The status saves at once, against the version the campaign has when it goes out.
+  instant: {
+    keys: ["status"],
+    send: async (_key, value) => {
+      const current = campaign.value;
+      if (!current) return;
+      await updateMutation.mutateAsync([current.id, { status: value as CampaignStatus, expectedVersion: current.version }]);
+      await reload(current.id);
+    },
+    reload: async () => {
+      if (campaign.value) await reload(campaign.value.id);
+    },
   },
-  { immediate: true },
-);
+});
+const { form, saved, failure, busy, conflict } = editing;
+// Another tab or page asks first while the input isn't saved.
+const leaveGuard = useLeaveGuard(() => editing.unsaved.value);
+const errors = reactive({ name: "", description: "" });
 
 // i18n-dynamic: common.status.*
 const statusOptions = computed(() => STATUSES.map((status) => ({ value: status, label: t(`common.status.${status}`) })));
@@ -84,45 +112,39 @@ function validate(): boolean {
   return !errors.name && !errors.description;
 }
 
-async function reload(campaignId: string): Promise<void> {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: campaignQuery(campaignId).queryKey }),
-    queryClient.invalidateQueries({ queryKey: myCampaignsQuery.queryKey }),
-  ]);
-}
-
 async function save(): Promise<void> {
-  const current = campaign.value;
+  const id = campaign.value?.id;
   saved.value = false;
   failure.value = "";
-  if (!current || !validate()) return;
-
-  const description = form.description.trim() || null;
-  const changes = {
-    ...(form.name.trim() !== current.name ? { name: form.name.trim() } : {}),
-    ...(description !== current.description ? { description } : {}),
-    ...(form.status !== current.status ? { status: form.status } : {}),
-  };
-  if (Object.keys(changes).length === 0) {
-    saved.value = true;
+  if (!id) return;
+  if (!validate()) {
+    void focusFirstInvalid(formEl.value);
     return;
   }
 
-  busy.value = true;
-  try {
-    await updateCampaign(current.id, { ...changes, expectedVersion: current.version });
-    await reload(current.id);
-    saved.value = true;
-  } catch (error) {
-    failure.value = t(errorMessageKey(error));
-    // Somebody else changed the campaign: load it, the untouched fields follow.
-    if (isVersionConflict(error)) await reload(current.id);
-  } finally {
-    busy.value = false;
-  }
+  // Somebody else changed the campaign: load it, the untouched fields follow.
+  await editing.submit(
+    async () => {
+      // Read after a status still on its way is stored: its version, and only what is left.
+      const current = campaign.value;
+      if (!current) return;
+      const description = form.description.trim() || null;
+      const changes = {
+        ...(form.name.trim() !== current.name ? { name: form.name.trim() } : {}),
+        ...(description !== current.description ? { description } : {}),
+        ...(form.status !== current.status ? { status: form.status } : {}),
+      };
+      if (Object.keys(changes).length === 0) return;
+      await updateMutation.mutateAsync([current.id, { ...changes, expectedVersion: current.version }]);
+      await reload(current.id);
+    },
+    { reload: () => reload(id) },
+  );
 }
 
 // Archiving, after a confirmation.
+const archiveMutation = useMutation({ mutationFn: (id: string) => archiveCampaign(id) });
+const restoreMutation = useMutation({ mutationFn: (id: string) => restoreCampaign(id) });
 const confirmArchive = ref(false);
 const archiving = ref(false);
 const archiveFailure = ref("");
@@ -133,7 +155,7 @@ async function archive(): Promise<void> {
   archiving.value = true;
   archiveFailure.value = "";
   try {
-    await archiveCampaign(current.id);
+    await archiveMutation.mutateAsync(current.id);
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: myCampaignsQuery.queryKey }),
       queryClient.invalidateQueries({ queryKey: archivedCampaignsQuery.queryKey }),
@@ -142,10 +164,27 @@ async function archive(): Promise<void> {
     // It is no current campaign any more (sidebar, switcher).
     rememberCampaign(null);
     await router.push("/dashboard");
+    toast.show(t("campaign-settings.archive.done", { name: current.name }), {
+      action: { label: t("common.actions.restore"), run: () => restoreArchived(current.id, current.name) },
+    });
   } catch (error) {
     archiveFailure.value = t(errorMessageKey(error));
   } finally {
     archiving.value = false;
+  }
+}
+
+/** "Wiederherstellen" in the toast after archiving; failures come as a toast too (the page is gone). */
+async function restoreArchived(id: string, name: string): Promise<void> {
+  try {
+    await restoreMutation.mutateAsync(id);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: myCampaignsQuery.queryKey }),
+      queryClient.invalidateQueries({ queryKey: archivedCampaignsQuery.queryKey }),
+    ]);
+    toast.show(t("campaign-settings.archive.restored", { name }));
+  } catch (error) {
+    toast.show(t(errorMessageKey(error)), { tone: "danger" });
   }
 }
 
@@ -154,88 +193,119 @@ const confirmPurge = ref(false);
 </script>
 
 <template>
-  <form
+  <div
     v-if="campaign"
-    novalidate
     class="flex flex-col gap-4"
-    @submit.prevent="save"
   >
-    <section
-      class="card p-4 md:grid md:grid-cols-[15rem_1fr] md:p-5"
-      :aria-label="t('campaign-settings.general.title')"
+    <!-- Only the general fields are the form: save sits right below them, and Enter can never reach
+         archiving or the danger zone. -->
+    <form
+      ref="formEl"
+      novalidate
+      class="flex flex-col gap-4"
+      @submit.prevent="save"
     >
-      <div class="flex flex-col gap-2 border-b border-line pb-4 md:border-r md:border-b-0 md:pr-5 md:pb-0">
-        <h2 class="section-title hidden text-brand md:block">
-          {{ t("campaign-settings.general.title") }}
-        </h2>
-        <p class="text-ink-2">
-          {{ t("campaign-settings.general.intro") }}
-        </p>
-      </div>
-      <div class="flex flex-col gap-4 pt-4 md:pt-0 md:pl-6">
-        <FormField
-          v-slot="field"
-          :label="t('campaign-settings.general.name')"
-          :error="errors.name"
-          required
-        >
-          <TextInput
-            :id="field.id"
-            v-model="form.name"
-            :invalid="!!errors.name"
-            :maxlength="NAME_MAX"
-          />
-        </FormField>
-        <FormField
-          v-slot="field"
-          :label="t('campaign-settings.general.description')"
-          :hint="t('campaign-settings.general.descriptionHint')"
-          :error="errors.description"
-          :counter="`${form.description.length} / ${DESCRIPTION_MAX}`"
-        >
-          <RichTextEditor
-            :id="field.id"
-            v-model="form.description"
-            :invalid="!!errors.description"
-          />
-        </FormField>
-        <div class="flex flex-col gap-2">
-          <SegmentedControl
-            v-model="form.status"
-            :options="statusOptions"
-            :label="t('campaign-settings.general.status')"
-          />
-          <p class="meta">
-            {{ statusHint }}
+      <section
+        class="card p-4 md:grid md:grid-cols-[15rem_1fr] md:p-5"
+        :aria-label="t('campaign-settings.general.title')"
+      >
+        <div class="flex flex-col gap-2 border-b border-line pb-4 md:border-r md:border-b-0 md:pr-5 md:pb-0">
+          <h2 class="section-title hidden text-brand md:block">
+            {{ t("campaign-settings.general.title") }}
+          </h2>
+          <p class="text-ink-2">
+            {{ t("campaign-settings.general.intro") }}
           </p>
         </div>
-        <FormField :label="t('campaign-settings.general.ruleset')">
-          <p class="text-ink">
-            {{ rulesetName }}
-          </p>
-          <p class="meta">
-            {{ t("campaign-settings.general.rulesetHint") }}
-          </p>
-        </FormField>
-      </div>
-    </section>
+        <div class="flex flex-col gap-4 pt-4 md:pt-0 md:pl-6">
+          <FormField
+            v-slot="field"
+            :label="t('campaign-settings.general.name')"
+            name="name"
+            :error="errors.name"
+            required
+          >
+            <TextInput
+              :id="field.id"
+              v-model="form.name"
+              :invalid="!!errors.name"
+              :aria-describedby="field.describedby"
+              :aria-required="field.required || undefined"
+              :maxlength="NAME_MAX"
+            />
+          </FormField>
+          <FormField
+            v-slot="field"
+            :label="t('campaign-settings.general.description')"
+            name="description"
+            :hint="t('campaign-settings.general.descriptionHint')"
+            :error="errors.description"
+            :counter="`${form.description.length} / ${DESCRIPTION_MAX}`"
+          >
+            <RichTextEditor
+              :id="field.id"
+              v-model="form.description"
+              :invalid="!!errors.description"
+            />
+          </FormField>
+          <div class="flex flex-col gap-2">
+            <SegmentedControl
+              v-model="form.status"
+              :options="statusOptions"
+              :label="t('campaign-settings.general.status')"
+              :disabled="readOnly"
+            />
+            <p class="meta">
+              {{ statusHint }}
+            </p>
+            <FieldSaveState name="status" />
+          </div>
+          <FormField :label="t('campaign-settings.general.ruleset')">
+            <p class="text-ink">
+              {{ rulesetName }}
+            </p>
+            <p class="meta">
+              {{ t("campaign-settings.general.rulesetHint") }}
+            </p>
+          </FormField>
+        </div>
+      </section>
 
-    <div class="flex flex-col gap-2">
-      <InfoNote
-        v-if="saved"
-        tone="ok"
-        announce
-      >
-        {{ t("campaign-settings.general.saved") }}
-      </InfoNote>
-      <InfoNote
-        v-if="failure"
-        tone="danger"
-        announce
-      >
-        {{ failure }}
-      </InfoNote>
-    </div>
+      <div class="flex flex-col gap-2">
+        <InfoNote
+          v-if="saved"
+          tone="ok"
+          announce
+        >
+          {{ t("campaign-settings.general.saved") }}
+        </InfoNote>
+        <VersionConflictNote
+          v-if="conflict"
+          :busy="busy"
+          :asked="editing.asked.value"
+          @reload="editing.discard()"
+          @keep="editing.keep(save)"
+        />
+        <InfoNote
+          v-else-if="failure"
+          tone="danger"
+          announce
+        >
+          {{ failure }}
+        </InfoNote>
+      </div>
+
+      <FormFooter
+        v-if="!readOnly"
+        class="mt-0!"
+        :save-label="t('campaign-settings.general.save')"
+        :busy="busy"
+        :unchanged="!editing.dirty.value"
+        @discard="editing.discard()"
+      />
+    </form>
+
+    <UnitsCard />
 
     <section
       v-if="!archived"
@@ -286,19 +356,12 @@ const confirmPurge = ref(false);
         </BaseButton>
       </div>
     </section>
-
-    <FormFooter
-      v-if="!archived"
-      :save-label="t('campaign-settings.general.save')"
-      :busy="busy"
-      @save="save"
-      @discard="campaign && Object.assign(form, valuesOf(campaign)); saved = false; failure = ''"
-    />
-  </form>
+  </div>
 
   <ModalDialog
     v-model="confirmArchive"
     :title="t('campaign-settings.archive.confirmTitle')"
+    :busy="archiving"
   >
     <p>{{ t("campaign-settings.archive.confirmText", { campaign: campaign?.name ?? "" }) }}</p>
     <InfoNote
@@ -320,7 +383,7 @@ const confirmPurge = ref(false);
       <BaseButton
         variant="primary"
         icon="orig-truhe"
-        :disabled="archiving"
+        :loading="archiving"
         @click="archive"
       >
         {{ t("campaign-settings.archive.action") }}
@@ -333,4 +396,5 @@ const confirmPurge = ref(false);
     :campaign="campaign ?? null"
     @deleted="router.push('/dashboard')"
   />
+  <UnsavedChangesDialog :guard="leaveGuard" />
 </template>

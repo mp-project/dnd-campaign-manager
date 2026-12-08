@@ -4,7 +4,7 @@
  * the letter's kind shows about its subject (`LetterKind.component`: an invitation to answer …),
  * loaded before the letter showed. Opening marks it read; archive or restore and delete in the footer.
  */
-import { useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref, watch } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -43,11 +43,16 @@ const reload = () => reloadLetters(queryClient);
 /** What the letter's kind shows below the text (an invitation to answer …), if anything. */
 const subject = computed(() => (letter.value ? letterKind(letter.value.kind)?.component : undefined));
 
+const readMutation = useMutation({ mutationFn: (id: string) => readLetter(id) });
+const archiveMutation = useMutation({ mutationFn: (id: string) => archiveLetter(id) });
+const restoreMutation = useMutation({ mutationFn: (id: string) => restoreLetter(id) });
+const deleteMutation = useMutation({ mutationFn: (id: string) => deleteLetter(id) });
+
 watch(letter, async (opened) => {
   failure.value = "";
   if (!opened || opened.readAt) return;
   try {
-    await readLetter(opened.id);
+    await readMutation.mutateAsync(opened.id);
     await reload();
   } catch (error) {
     // Reading is only a mark; the letter is open either way, and the next opening tries again.
@@ -75,6 +80,7 @@ async function run(action: (id: string) => Promise<unknown>): Promise<void> {
   <ModalDialog
     v-model="visible"
     :title="content?.title ?? ''"
+    :busy="busy"
   >
     <article
       v-if="letter && content"
@@ -120,7 +126,7 @@ async function run(action: (id: string) => Promise<unknown>): Promise<void> {
           icon="aktion-loeschen"
           class="text-danger"
           :disabled="busy"
-          @click="run(deleteLetter)"
+          @click="run(deleteMutation.mutateAsync)"
         >
           {{ t("notifications.letter.delete") }}
         </BaseButton>
@@ -128,7 +134,7 @@ async function run(action: (id: string) => Promise<unknown>): Promise<void> {
           v-if="letter && !letter.archivedAt"
           icon="orig-truhe"
           :disabled="busy"
-          @click="run(archiveLetter)"
+          @click="run(archiveMutation.mutateAsync)"
         >
           {{ t("notifications.letter.archive") }}
         </BaseButton>
@@ -136,7 +142,7 @@ async function run(action: (id: string) => Promise<unknown>): Promise<void> {
           v-else
           icon="ui-refresh"
           :disabled="busy"
-          @click="run(restoreLetter)"
+          @click="run(restoreMutation.mutateAsync)"
         >
           {{ t("notifications.letter.restore") }}
         </BaseButton>

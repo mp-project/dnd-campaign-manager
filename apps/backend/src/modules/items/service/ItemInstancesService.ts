@@ -1,3 +1,5 @@
+import type { PublicService } from "#core/app/publicService";
+import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import { campaignRoleOf } from "#core/content/viewer";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError, ValidationError, VersionConflictError } from "#core/error/http/index";
@@ -28,13 +30,13 @@ import {
   type TrackedItemInstance,
   type TrackedItemKnowledge,
 } from "#src/modules/items/history/TrackedItem";
-import type { ItemCampaignAccessPort, ItemsService } from "#src/modules/items/service/ItemsService";
+import type { ItemsService } from "#src/modules/items/service/ItemsService";
 
 /** How many items one actor can be attuned to at a time. */
-export const ATTUNEMENT_LIMIT = 3;
+const ATTUNEMENT_LIMIT = 3;
 
 /** Asset types an owner type accepts; `OTHER` takes any campaign asset but items. */
-export const OWNER_ASSET_TYPES: Record<Exclude<ItemInstanceRow["ownerType"], "UNASSIGNED">, readonly AssetType[] | null> = {
+const OWNER_ASSET_TYPES: Record<Exclude<ItemInstanceRow["ownerType"], "UNASSIGNED">, readonly AssetType[] | null> = {
   ACTOR: ["PLAYER_CHARACTER", "NPC", "MONSTER"],
   LOCATION: ["LOCATION"],
   QUEST: ["QUEST"],
@@ -77,8 +79,8 @@ export class ItemInstancesService {
     public readonly transactionManager: TransactionManager,
     public readonly repository: ItemInstancesRepository,
     private readonly items: ItemsService,
-    private readonly assets: AssetsService,
-    private readonly campaignAccess: ItemCampaignAccessPort,
+    private readonly assets: PublicService<AssetsService>,
+    private readonly campaignAccess: CampaignAccessPort,
   ) {
     const resolveRole = async (campaignId: string, actorId: string, tx: AppDatabase) =>
       campaignRoleOf(await campaignAccess.findCampaignRole(campaignId, actorId, tx));

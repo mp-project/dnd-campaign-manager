@@ -15,9 +15,10 @@ import {
   type SQL,
 } from "drizzle-orm";
 
+import { escapeLike } from "#core/db/escapeLike";
 import type { AppDatabase } from "#core/db/pool";
 import { systemRuntimeState } from "#core/db/schemas/runtimeState.table";
-import { decodePaginationCursor } from "#core/http/listResponse";
+import { decodeStringCursor } from "#core/http/listResponse";
 import {
   assetFamilies,
   assetReferences,
@@ -29,8 +30,11 @@ import type {
   AssetType,
 } from "#src/modules/assets/domain/dto/BaseAssetDto";
 
+/** `UUID_PATTERN` for a Postgres regular expression (`~*`). */
+const UUID_SQL_PATTERN = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$";
+
 export type AssetRow = typeof assets.$inferSelect;
-export type AssetFamilyRow = typeof assetFamilies.$inferSelect;
+type AssetFamilyRow = typeof assetFamilies.$inferSelect;
 
 export type AssetRecord = {
   asset: AssetRow;
@@ -48,21 +52,17 @@ type PageInput = {
   search?: string | undefined;
 };
 
-export type AssetListFilter = PageInput & {
+type AssetListFilter = PageInput & {
   assetType?: AssetType | undefined;
   /** Which assets, e.g. `ContentAccess.listWhere`. */
   where: SQL;
 };
 
 /** Active global assets of a type, for the catalog outside a campaign. */
-export type AssetCatalogFilter = PageInput & {
+type AssetCatalogFilter = PageInput & {
   assetType: AssetType;
   rulesetId: string | null;
 };
-
-function containsPattern(search: string): string {
-  return `%${search.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
-}
 
 const REFERENCE_INDEX_STATE_KEY = "content.reference_index";
 
@@ -98,14 +98,18 @@ export class AssetsRepository {
   }
 
   /** Sorted, so parallel callers lock rows in the same order. */
-  async findByIdForUpdate(db: AppDatabase, assetId: string): Promise<AssetRow | null> {
-    const [row] = await db
+  /** Existing assets among the ids, locked for update in id order (the order every action uses). */
+  async findByIdsForUpdate(db: AppDatabase, assetIds: readonly string[]): Promise<AssetRow[]> {
+    if (assetIds.length === 0) {
+      return [];
+    }
+
+    return db
       .select()
       .from(assets)
-      .where(and(eq(assets.id, assetId), isNull(assets.deletedAt)))
+      .where(and(inArray(assets.id, [...assetIds]), isNull(assets.deletedAt)))
+      .orderBy(asc(assets.id))
       .for("update");
-
-    return row ?? null;
   }
 
   async lockShared(db: AppDatabase, assetIds: readonly string[]): Promise<void> {
@@ -219,13 +223,12 @@ export class AssetsRepository {
           isNull(assets.deletedAt),
           filter.where,
           filter.assetType ? eq(assets.assetType, filter.assetType) : undefined,
-          filter.search ? ilike(assets.title, containsPattern(filter.search)) : undefined,
+          filter.search ? ilike(assets.title, `%${escapeLike(filter.search)}%`) : undefined,
         ),
       );
 
     return row?.total ?? 0;
   }
-
 
   /**
    * Lists selectable definitions: active system assets plus (optionally) assets of one campaign,
@@ -301,42 +304,134 @@ export class AssetsRepository {
     return new Set(rows.map((row) => row.id));
   }
 
-  /** Active custom assets released to the players of the campaign. */
-  async listReleasedIds(db: AppDatabase, campaignId: string): Promise<string[]> {
-    const rows = await db
-      .select({ id: assets.id })
-      .from(assets)
-      .where(
-        and(
-          eq(assets.campaignId, campaignId),
-          eq(assets.releasedToPlayers, true),
-          eq(assets.status, "ACTIVE"),
-          isNull(assets.deletedAt),
-        ),
-      );
-
-    return rows.map((row) => row.id);
+  /**
+   * Active custom assets released to the players of the campaign by their own release, as a select
+   * of `id`; types whose release follows other content (`releasedWith`) are left to their rule.
+   */
+  releasedIdsQuery(campaignId: string, exceptTypes: readonly AssetType[] = []): SQL {
+    const except =
+      exceptTypes.length === 0
+        ? sql``
+        : sql` and ${assets.assetType} not in (${sql.join(
+            exceptTypes.map((type) => sql`${type}`),
+            sql`, `,
+          )})`;
+    return sql`select ${assets.id} as id from ${assets}
+      where ${assets.campaignId} = ${campaignId}
+        and ${assets.releasedToPlayers} = true
+        and ${assets.status} = 'ACTIVE'
+        and ${assets.deletedAt} is null${except}`;
   }
 
-  /** Adds what the stored content of the asset refers to, in the order the module reported it. */
+  /**
+   * The campaign's assets among ids read from stored JSON, as a select of `id`. The ids stay text
+   * until they look like one, so free text or a damaged definition matches nothing instead of
+   * failing the cast (and with it every read of the campaign).
+   */
+  campaignAssetsAmongQuery(
+    ids: SQL,
+    filter: { campaignId: string; types?: readonly AssetType[] | undefined },
+  ): SQL {
+    const types =
+      filter.types === undefined
+        ? sql``
+        : sql` and ${assets.assetType} in (${sql.join(
+            filter.types.map((type) => sql`${type}`),
+            sql`, `,
+          )})`;
+
+    return sql`select ${assets.id} as id from ${assets}
+      where ${assets.campaignId} = ${filter.campaignId}
+        and ${assets.deletedAt} is null${types}
+        and ${assets.id} in (
+          select case when listed.id ~* ${UUID_SQL_PATTERN} then listed.id::uuid end
+          from (${ids}) as listed(id)
+        )`;
+  }
+
+  /**
+   * Runs the parts of a viewer's access in one query: each part is a select of one column `id`,
+   * `visible` what a player may read, `hidden` what is private to somebody else.
+   */
+  async listVisibility(
+    db: AppDatabase,
+    parts: { visible: readonly SQL[]; hidden: readonly SQL[] },
+  ): Promise<{ visibleIds: string[]; hiddenIds: string[] }> {
+    const tagged = [
+      ...parts.visible.map((part) => sql`select 'visible' as kind, part.id::text as id from (${part}) as part(id)`),
+      ...parts.hidden.map((part) => sql`select 'hidden' as kind, part.id::text as id from (${part}) as part(id)`),
+    ];
+
+    if (tagged.length === 0) {
+      return { visibleIds: [], hiddenIds: [] };
+    }
+
+    const rows = await db.execute<{ kind: "visible" | "hidden"; id: string }>(
+      sql`select distinct kind, id from (${sql.join(tagged, sql` union all `)}) as access`,
+    );
+
+    return {
+      visibleIds: rows.rows.filter((row) => row.kind === "visible").map((row) => row.id),
+      hiddenIds: rows.rows.filter((row) => row.kind === "hidden").map((row) => row.id),
+    };
+  }
+
+  /**
+   * Adds what the stored content of each asset refers to, in the order the module reported it,
+   * in one statement.
+   */
   async createReferences(
     db: AppDatabase,
-    sourceAssetId: string,
-    references: readonly StoredAssetReference[],
+    entries: readonly { sourceAssetId: string; references: readonly StoredAssetReference[] }[],
   ): Promise<void> {
-    if (references.length > 0) {
-      await db.insert(assetReferences).values(
-        references.map((reference, position) => ({
-          sourceAssetId,
-          position,
-          targetAssetId: reference.targetAssetId,
-          path: reference.path,
-          kind: reference.kind,
-          forbids: [...reference.forbids],
-          dependent: reference.dependent,
-        })),
-      );
+    const values = entries.flatMap(({ sourceAssetId, references }) =>
+      references.map((reference, position) => ({
+        sourceAssetId,
+        position,
+        targetAssetId: reference.targetAssetId,
+        path: reference.path,
+        kind: reference.kind,
+        forbids: [...reference.forbids],
+        dependent: reference.dependent,
+      })),
+    );
+
+    if (values.length > 0) {
+      await db.insert(assetReferences).values(values);
     }
+  }
+
+  /** The stored references of each source, in the order the module reported them. */
+  async listReferencesOf(
+    db: AppDatabase,
+    sourceAssetIds: readonly string[],
+  ): Promise<Map<string, StoredAssetReference[]>> {
+    const bySource = new Map<string, StoredAssetReference[]>();
+
+    if (sourceAssetIds.length === 0) {
+      return bySource;
+    }
+
+    const rows = await db
+      .select()
+      .from(assetReferences)
+      .where(inArray(assetReferences.sourceAssetId, [...sourceAssetIds]))
+      .orderBy(asc(assetReferences.sourceAssetId), asc(assetReferences.position));
+
+    for (const row of rows) {
+      bySource.set(row.sourceAssetId, [
+        ...(bySource.get(row.sourceAssetId) ?? []),
+        {
+          targetAssetId: row.targetAssetId,
+          path: row.path,
+          kind: row.kind,
+          forbids: row.forbids,
+          dependent: row.dependent,
+        },
+      ]);
+    }
+
+    return bySource;
   }
 
   async deleteReferences(db: AppDatabase, sourceAssetIds: readonly string[]): Promise<void> {
@@ -356,6 +451,21 @@ export class AssetsRepository {
     targetAssetId: string,
     filter: { campaignId?: string | undefined } = {},
   ): Promise<{ source: AssetRow; reference: StoredAssetReference }[]> {
+    return (await this.listReferencingMany(db, [targetAssetId], filter)).get(targetAssetId) ?? [];
+  }
+
+  /** `listReferencing` for several targets in one query, by target. */
+  async listReferencingMany(
+    db: AppDatabase,
+    targetAssetIds: readonly string[],
+    filter: { campaignId?: string | undefined } = {},
+  ): Promise<Map<string, { source: AssetRow; reference: StoredAssetReference }[]>> {
+    const byTarget = new Map<string, { source: AssetRow; reference: StoredAssetReference }[]>();
+
+    if (targetAssetIds.length === 0) {
+      return byTarget;
+    }
+
     const rows = await db
       .select({ source: assets, reference: assetReferences })
       .from(assetReferences)
@@ -365,7 +475,7 @@ export class AssetsRepository {
       )
       .where(
         and(
-          eq(assetReferences.targetAssetId, targetAssetId),
+          inArray(assetReferences.targetAssetId, [...targetAssetIds]),
           filter.campaignId
             ? or(isNull(assets.campaignId), eq(assets.campaignId, filter.campaignId))
             : undefined,
@@ -373,7 +483,14 @@ export class AssetsRepository {
       )
       .orderBy(asc(assets.title), asc(assets.id), asc(assetReferences.position));
 
-    return rows.map(({ source, reference }) => ({ source, reference }));
+    for (const { source, reference } of rows) {
+      byTarget.set(reference.targetAssetId, [
+        ...(byTarget.get(reference.targetAssetId) ?? []),
+        { source, reference },
+      ]);
+    }
+
+    return byTarget;
   }
 
   /**
@@ -430,12 +547,6 @@ export class AssetsRepository {
       );
   }
 
-
-  /** Serializes rebuilding the reference index across app instances, until the transaction ends. */
-  async lockReferenceIndex(db: AppDatabase): Promise<void> {
-    await db.execute(sql`select pg_advisory_xact_lock(hashtext(${REFERENCE_INDEX_STATE_KEY}))`);
-  }
-
   async findReferenceIndexVersion(db: AppDatabase): Promise<number | null> {
     const [row] = await db
       .select({ value: systemRuntimeState.value })
@@ -468,8 +579,15 @@ export class AssetsRepository {
     }
   }
 
-  /** Assets of these types, archived ones included, for rebuilding the references. */
-  async listIdsOfTypes(db: AppDatabase, assetTypes: readonly AssetType[]): Promise<string[]> {
+  /**
+   * Assets of these types, archived ones included, for rebuilding the references: one page in id
+   * order after `after`.
+   */
+  async listIdsOfTypes(
+    db: AppDatabase,
+    assetTypes: readonly AssetType[],
+    page: { after: string | null; limit: number },
+  ): Promise<string[]> {
     if (assetTypes.length === 0) {
       return [];
     }
@@ -477,8 +595,15 @@ export class AssetsRepository {
     const rows = await db
       .select({ id: assets.id })
       .from(assets)
-      .where(and(isNull(assets.deletedAt), inArray(assets.assetType, [...assetTypes])))
-      .orderBy(asc(assets.id));
+      .where(
+        and(
+          isNull(assets.deletedAt),
+          inArray(assets.assetType, [...assetTypes]),
+          page.after === null ? undefined : gt(assets.id, page.after),
+        ),
+      )
+      .orderBy(asc(assets.id))
+      .limit(page.limit);
 
     return rows.map((row) => row.id);
   }
@@ -518,12 +643,12 @@ export class AssetsRepository {
     const where: (SQL | undefined)[] = [];
 
     if (input.search) {
-      where.push(ilike(assets.title, containsPattern(input.search)));
+      where.push(ilike(assets.title, `%${escapeLike(input.search)}%`));
     }
 
     if (input.cursor) {
-      const cursor = decodePaginationCursor(input.cursor);
-      const title = String(cursor.sortValue);
+      const cursor = decodeStringCursor(input.cursor);
+      const title = cursor.value;
 
       where.push(
         or(gt(assets.title, title), and(eq(assets.title, title), gt(assets.id, cursor.id))),

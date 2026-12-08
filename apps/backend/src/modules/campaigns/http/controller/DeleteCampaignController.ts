@@ -13,5 +13,7 @@ export class DeleteCampaignController extends AbstractController {
       const params = RequestCampaignParamsSchema.parse(request.params);
 
       await this.deleteCampaignUseCase.execute(request.requestContext, { campaignId: params.campaignId });
+
+      return this.noContent();
     });
 }

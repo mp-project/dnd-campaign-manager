@@ -40,7 +40,7 @@ function duplicates(keys: readonly string[]): Set<string> {
 }
 
 /** Every node of the tree with its path and depth (root: depth 1). */
-export function walkPrerequisites<Ref>(
+function walkPrerequisites<Ref>(
   root: PrerequisiteNode<Ref> | null,
   path: (string | number)[] = ["prerequisites"],
 ): { node: PrerequisiteNode<Ref>; path: (string | number)[]; depth: number }[] {
@@ -283,7 +283,7 @@ export function prerequisiteFeatIds(root: PrerequisiteNode | null): string[] {
  * Bound values that may be asset ids; hidden from players like references. Free text is left out,
  * because it is no asset and must not reach a uuid column.
  */
-export function staticBindingValues(grants: readonly FeatFeatureGrant[]): string[] {
+function staticBindingValues(grants: readonly FeatFeatureGrant[]): string[] {
   return grants.flatMap((grant) =>
     grant.bindings.flatMap((binding) =>
       binding.bindingSource === "STATIC" &&

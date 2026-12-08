@@ -1,14 +1,7 @@
 import { z } from "zod";
 
-import { domainErrorCodes } from "#core/error/http/index";
-
 export const uuidDto = z.string().uuid();
 
-/**
- * Boolean query parameter: accepts only "true" and "false", because `z.coerce.boolean()` turns
- * every non-empty string into `true`, including "false".
- * Real booleans stay valid because controllers parse the query again after route validation.
- */
 /**
  * Any JSON value. Use this one instance instead of `z.json()`: `z.json()` builds a new recursive
  * schema on every call, which the OpenAPI document can only describe as a named component.
@@ -16,10 +9,33 @@ export const uuidDto = z.string().uuid();
 export const jsonValueDto = z.json();
 z.globalRegistry.add(jsonValueDto, { id: "JsonValue" });
 
+/**
+ * Boolean query parameter: accepts only "true" and "false", because `z.coerce.boolean()` turns
+ * every non-empty string into `true`, including "false".
+ * Real booleans stay valid because controllers parse the query again after route validation.
+ */
 export const booleanQueryDto = z.union([
   z.boolean(),
   z.enum(["true", "false"]).transform((value) => value === "true"),
 ]);
+
+/**
+ * Query parameter naming one or more values, repeated (`level=1&level=2`) or as a comma list, each
+ * checked by `item` (which may coerce, e.g. numbers). Parsing twice (route, then controller) gives
+ * the same list, so an already split list is taken as it is.
+ */
+export function valueListQueryDto<T extends z.ZodType>(item: T, max: number) {
+  return z.preprocess(
+    (value) =>
+      typeof value === "string" ? [...new Set(value.split(",").map((entry) => entry.trim()).filter(Boolean))] : value,
+    z.array(item).min(1).max(max),
+  );
+}
+
+/** `valueListQueryDto` over the values of an enum, at most each once. */
+export function enumListQueryDto<T extends z.ZodEnum>(values: T) {
+  return valueListQueryDto(values, values.options.length);
+}
 
 export const slugDto = z
   .string()
@@ -29,8 +45,13 @@ export const slugDto = z
 
 export const isoDateTimeDto = z.string().datetime({ offset: true });
 
-export const paginationDto = z.strictObject({
+/** Lists that answer one page only (`nextCursor` always null): few rows per viewer, no paging. */
+export const limitDto = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+/** Lists with keyset paging: `cursor` is the previous page's `nextCursor`. */
+export const paginationDto = limitDto.extend({
   cursor: z.string().min(1).optional(),
 });
 
@@ -68,7 +89,7 @@ export function nonEmptyPatch<T extends z.ZodRawShape>(shape: T) {
     });
 }
 
-export const pageInfoDto = z.strictObject({
+const pageInfoDto = z.strictObject({
   limit: z.number().int().positive(),
   nextCursor: z.string().nullable(),
   total: z.number().int().nonnegative().optional(),
@@ -86,8 +107,6 @@ export function standardListResponseDto<T extends z.ZodTypeAny>(itemDto: T) {
     pageInfo: pageInfoDto,
   });
 }
-
-export const domainErrorCodeDto = z.enum(domainErrorCodes);
 
 export const errorResponseDto = z.strictObject({
   error: z.strictObject({

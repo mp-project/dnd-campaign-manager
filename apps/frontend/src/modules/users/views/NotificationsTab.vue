@@ -1,22 +1,29 @@
 <script setup lang="ts">
 /**
  * Notifications: per kind whether a mail and a push message come besides the letter in the inbox
- * (which always comes), saved to the account; and push on this device, which the browser has to
+ * (which always comes), saved to the account as soon as a switch changes (a switch that didn't go
+ * through stays and brings the save button); and push on this device, which the browser has to
  * allow (asked only on the button, browsers refuse prompts without a click). Only kinds with a
  * source today; more come with their modules.
  */
-import { useQueryClient } from "@tanstack/vue-query";
-import { onMounted, reactive, ref, watch } from "vue";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
+import { onMounted, ref } from "vue";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import FormSkeleton from "@/components/page/FormSkeleton.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
+import FieldSaveState from "@/components/base/FieldSaveState.vue";
 import Icon from "@/components/base/Icon.vue";
 import type { IconName } from "@/components/base/iconNames";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
+import UnsavedChangesDialog from "@/components/content/UnsavedChangesDialog.vue";
 import FormFooter from "@/components/page/FormFooter.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
-import { type Me, meQuery, useMe } from "@/core/auth/session";
+import { meQuery, useMe } from "@/core/auth/session";
 import { useAppI18n } from "@/core/i18n";
+import { useLeaveGuard } from "@/core/ui/leaveGuard";
+import { useVersionedForm } from "@/core/ui/versionedForm";
 import type { MessageKey } from "@/core/i18n/keys";
 import { disablePush, enablePush, type PushState, pushState } from "@/services/pushNotifications";
 
@@ -48,55 +55,60 @@ const { t } = useAppI18n();
 const queryClient = useQueryClient();
 const me = useMe();
 
-const form = reactive<NotificationChannels>({
-  campaignInvitation: { email: true, push: true },
-  campaignDeleted: { email: true, push: true },
-});
-const saved = ref(false);
-const failure = ref("");
-const busy = ref(false);
-/** What the form was filled with; newer profile data only replaces untouched fields. */
-/** A plain copy (the form is reactive, so `structuredClone` can't take it). */
-const copy = (channels: NotificationChannels): NotificationChannels =>
-  Object.fromEntries(
-    Object.entries(channels).map(([kind, value]) => [kind, { ...value }]),
-  ) as NotificationChannels;
+/** One switch: a kind and a channel, as the form's key (`campaignInvitation.email`). */
+type Switch = `${Kind}.${Channel}`;
+type Form = Record<Switch, boolean>;
+const switchOf = (kind: Kind, channel: Channel): Switch => `${kind}.${channel}`;
 
-let base: NotificationChannels = copy(form);
-
-function reset(profile: Me | undefined): void {
-  if (!profile) return;
-  base = copy(profile.settings.notificationChannels);
-  Object.assign(form, copy(base));
+/** The stored choices as one switch per field. */
+function formOf(channels: NotificationChannels): Form {
+  return Object.fromEntries(
+    KINDS.flatMap(({ kind }) => CHANNELS.map(({ channel }) => [switchOf(kind, channel), channels[kind][channel]])),
+  ) as Form;
 }
 
-watch(
-  () => me.data.value,
-  (profile) => {
-    if (!profile) return;
-    const next = profile.settings.notificationChannels;
-    for (const { kind } of KINDS) {
-      for (const { channel } of CHANNELS) {
-        if (form[kind][channel] === base[kind][channel]) form[kind][channel] = next[kind][channel];
-      }
-    }
-    base = copy(next);
-  },
-  { immediate: true },
-);
-
-async function save(): Promise<void> {
-  saved.value = false;
-  failure.value = "";
-  busy.value = true;
-  try {
-    queryClient.setQueryData(meQuery.queryKey, await updateSettings({ notificationChannels: copy(form) }));
-    saved.value = true;
-  } catch (error) {
-    failure.value = t(errorMessageKey(error));
-  } finally {
-    busy.value = false;
+/** The channels to send: what is stored, with the given switches as in the form. */
+function channelsWith(switches: readonly Switch[]): NotificationChannels | null {
+  const stored = me.data.value?.settings.notificationChannels;
+  if (!stored) return null;
+  const channels = Object.fromEntries(
+    Object.entries(stored).map(([kind, value]) => [kind, { ...value }]),
+  ) as NotificationChannels;
+  for (const name of switches) {
+    const [kind, channel] = name.split(".") as [Kind, Channel];
+    channels[kind][channel] = form[name];
   }
+  return channels;
+}
+
+const settingsMutation = useMutation({ mutationFn: (changes: Parameters<typeof updateSettings>[0]) => updateSettings(changes) });
+
+async function store(channels: NotificationChannels | null): Promise<void> {
+  if (!channels) return;
+  queryClient.setQueryData(meQuery.queryKey, await settingsMutation.mutateAsync({ notificationChannels: channels }));
+}
+
+const ALL_SWITCHES = KINDS.flatMap(({ kind }) => CHANNELS.map(({ channel }) => switchOf(kind, channel)));
+
+/** Every switch saves at once; newer profile data only replaces untouched ones. */
+const editing = useVersionedForm<Form>({
+  stored: () => (me.data.value ? formOf(me.data.value.settings.notificationChannels) : null),
+  blank: () => Object.fromEntries(ALL_SWITCHES.map((name) => [name, true])) as Form,
+  instant: {
+    keys: ALL_SWITCHES,
+    // The channels are sent whole: what is stored, with this one switch changed.
+    send: (key) => store(channelsWith([key])),
+    // The settings have no version; there is no 412 to reload after.
+    reload: async () => undefined,
+  },
+});
+const { form, saved, failure, busy } = editing;
+// Another tab or page asks first while a switch isn't saved.
+const leaveGuard = useLeaveGuard(() => editing.unsaved.value);
+
+/** Sends again what didn't go through at once (the button shows only then). */
+async function save(): Promise<void> {
+  await editing.submit(() => store(channelsWith(ALL_SWITCHES)), { reload: async () => undefined });
 }
 
 // Push on this device: the browser's permission and the choice made here.
@@ -178,14 +190,19 @@ async function offHere(): Promise<void> {
             </div>
           </div>
           <div class="grid grid-cols-2 gap-x-6 border-t border-line pt-2 md:flex md:border-0 md:pt-0">
-            <ToggleSwitch
+            <div
               v-for="channel in CHANNELS"
               :key="channel.channel"
-              v-model="form[entry.kind][channel.channel]"
-              :label="t(channel.label)"
-              :aria-label="`${t(entry.label)} – ${t(channel.label)}`"
-              switch-left
-            />
+              class="flex flex-col md:min-w-36"
+            >
+              <ToggleSwitch
+                v-model="form[switchOf(entry.kind, channel.channel)]"
+                :label="t(channel.label)"
+                :aria-label="`${t(entry.label)} – ${t(channel.label)}`"
+                switch-left
+              />
+              <FieldSaveState :name="switchOf(entry.kind, channel.channel)" />
+            </div>
           </div>
         </li>
       </ul>
@@ -258,22 +275,26 @@ async function offHere(): Promise<void> {
       </InfoNote>
     </div>
     <FormFooter
+      v-if="editing.dirty.value || busy"
       :save-label="t('users.notifications.save')"
       :busy="busy"
-      @save="save"
-      @discard="reset(me.data.value); saved = false; failure = ''"
+      :unchanged="!editing.dirty.value"
+      @discard="editing.discard()"
     />
   </form>
-  <p
+  <SkeletonSwitch
     v-else-if="me.isPending.value"
-    class="text-ink-2"
+    loading
   >
-    {{ t("common.states.loading") }}
-  </p>
+    <template #skeleton>
+      <FormSkeleton :fields="3" />
+    </template>
+  </SkeletonSwitch>
   <InfoNote
     v-else
     tone="danger"
   >
     {{ t(errorMessageKey(me.error.value)) }}
   </InfoNote>
+  <UnsavedChangesDialog :guard="leaveGuard" />
 </template>

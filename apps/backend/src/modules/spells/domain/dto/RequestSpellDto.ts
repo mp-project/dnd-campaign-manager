@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { booleanQueryDto, paginationDto, uuidDto } from "#core/http/dto";
+import { booleanQueryDto, enumListQueryDto, paginationDto, uuidDto, valueListQueryDto } from "#core/http/dto";
 import { EFFECT_PAYLOAD_TYPES } from "#core/rules/contracts";
 import { AssetBaseSchema } from "#src/modules/assets/index";
 import { featureKeyDto } from "#src/modules/features/index";
@@ -8,7 +8,7 @@ import { SpellBaseSchema } from "#src/modules/spells/domain/dto/BaseSpellDto";
 import { SPELL_MAX_CHARACTER_LEVEL } from "#src/modules/spells/domain/dto/SpellDefinitionDto";
 import { SPELL_MAX_LEVEL } from "#src/modules/spells/domain/entities/SpellsTable";
 
-export const SPELL_COMPONENTS = ["VERBAL", "SOMATIC", "MATERIAL"] as const;
+const SPELL_COMPONENTS = ["VERBAL", "SOMATIC", "MATERIAL"] as const;
 
 export const RequestCampaignParamsSchema = z.strictObject({
   campaignId: uuidDto,
@@ -33,11 +33,19 @@ export const RequestSpellParamsSchema = RequestScopeParamsSchema.extend({
 
 const levelQueryDto = z.coerce.number().int().min(0).max(SPELL_MAX_LEVEL);
 
-const listFilterShape = SpellBaseSchema.pick({ school: true, status: true })
+/** Most spell lists one query may name (`list`). */
+const LIST_FILTER_MAX = 20;
+
+const listFilterShape = SpellBaseSchema.pick({ status: true })
   .partial()
   .extend({
     search: z.string().trim().min(1).max(200).optional(),
-    level: levelQueryDto.optional(),
+    /** The spell of this asset (opening a search hit). */
+    assetId: uuidDto.optional(),
+    /** One or more levels (0 = cantrips). */
+    level: valueListQueryDto(levelQueryDto, SPELL_MAX_LEVEL + 1).optional(),
+    /** One or more schools. */
+    school: enumListQueryDto(SpellBaseSchema.shape.school).optional(),
     /** Spells up to this level, cantrips included. */
     maxLevel: levelQueryDto.optional(),
     ritual: booleanQueryDto.optional(),
@@ -55,14 +63,15 @@ export const RequestCampaignSpellsQuerySchema = z
 
 /**
  * The catalog shows global spells for the campaign ruleset and the campaign's own ones. `list`
- * (a spell list id) keeps the spells of that list in the campaign: its own entries and the spells
- * that name it; `class` (a class id) does the same for the spell list of the class.
+ * (one or more spell list ids) keeps the spells of any of those lists in the campaign: their own
+ * entries and the spells that name them; `class` (a class id) does the same for the spell list of
+ * the class.
  */
 export const RequestSpellCatalogQuerySchema = z
   .strictObject(listFilterShape)
   .extend({
     scope: AssetBaseSchema.shape.scope.optional(),
-    list: uuidDto.optional(),
+    list: valueListQueryDto(uuidDto, LIST_FILTER_MAX).optional(),
     class: uuidDto.optional(),
   })
   .extend(paginationDto.shape);

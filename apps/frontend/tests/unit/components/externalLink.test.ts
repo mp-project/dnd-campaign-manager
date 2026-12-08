@@ -49,6 +49,40 @@ describe("links in server text", () => {
     expect(externalLink.href).toBeNull();
   });
 
+  it("asks before leaving on a middle click too, and lets own paths open in a new tab", async () => {
+    await mountWithApp(Page);
+    await flushPromises();
+
+    const middleClick = (text: string) => {
+      const event = new MouseEvent("auxclick", { bubbles: true, cancelable: true, button: 1 });
+      link(text).dispatchEvent(event);
+      return event;
+    };
+
+    expect(middleClick("Beyond").defaultPrevented).toBe(true);
+    expect(externalLink.href).toBe("https://www.dndbeyond.com/sources?x=1");
+    closeExternalLink();
+
+    expect(middleClick("Notizen").defaultPrevented).toBe(false);
+    expect(externalLink.href).toBeNull();
+  });
+
+  it("drops pictures and links the server never makes, and follows none that slip through", async () => {
+    const html =
+      '<p><img src="https://tracker.example/pixel.gif" alt="x">' +
+      '<a href="//evil.example/path">Protocol-relative</a> <a href="ftp://files.example/a">Ftp</a> ' +
+      '<a href="mailto:a@example.test">Mail</a></p>';
+    await mountWithApp(SafeHtml, { props: { html } });
+    await flushPromises();
+
+    const root = document.body.querySelector(".safe-html")!;
+    expect(root.querySelector("img")).toBeNull();
+    for (const text of ["Protocol-relative", "Ftp", "Mail"]) {
+      const anchor = link(text);
+      expect(anchor.hasAttribute("href")).toBe(false);
+    }
+  });
+
   it("asks before leaving, shows the domain and opens the page without access to the app", async () => {
     const opened = vi.spyOn(window, "open").mockReturnValue(null);
     await mountWithApp(Page);

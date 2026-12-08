@@ -7,8 +7,17 @@ import type {
   CampaignRow,
   CampaignsRepository,
 } from "#src/modules/campaigns/domain/repository/CampaignsRepository";
+import { CampaignAccess } from "#src/modules/campaigns/service/CampaignAccess";
 import { CampaignsService } from "#src/modules/campaigns/service/CampaignsService";
 import { ListCampaignsUseCase } from "#src/modules/campaigns/useCase/ListCampaignsUseCase";
+import type { CampaignPlanLimits } from "#src/modules/campaigns/service/CampaignPlanLimits";
+
+/** Plan limits that never refuse and find every campaign writable. */
+const planLimits = {
+  activeLimitOf: async () => 10,
+  assertPlaceFree: async () => undefined,
+  readOnlyStates: async () => new Map(),
+} as unknown as CampaignPlanLimits;
 
 const OWNER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const OTHER_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -61,6 +70,7 @@ function createService(
     {} as AppDatabase,
     transactionManager,
     repository,
+    new CampaignAccess(repository),
     userLookup.dependencies,
     {} as RulesetModuleDependencies,
   );
@@ -108,7 +118,7 @@ describe("campaign use cases", () => {
 
       const users = createUsersDependencies();
       const service = createService(repository, undefined, users);
-      const useCase = new ListCampaignsUseCase(service);
+      const useCase = new ListCampaignsUseCase(service, planLimits);
 
       const result = await useCase.execute(ownerContext, {
         archived: false,
@@ -139,7 +149,7 @@ describe("campaign use cases", () => {
 
       const users = createUsersDependencies();
       const service = createService(repository, undefined, users);
-      const useCase = new ListCampaignsUseCase(service);
+      const useCase = new ListCampaignsUseCase(service, planLimits);
 
       const result = await useCase.execute(adminContext, {
         archived: false,
@@ -170,7 +180,7 @@ describe("campaign use cases", () => {
       } as unknown as CampaignsRepository;
       const users = createUsersDependencies();
       const service = createService(repository, undefined, users);
-      const useCase = new ListCampaignsUseCase(service);
+      const useCase = new ListCampaignsUseCase(service, planLimits);
 
       await expect(
         useCase.execute(ownerContext, {
@@ -198,7 +208,7 @@ describe("campaign use cases", () => {
 
       const users = createUsersDependencies();
       const service = createService(repository, undefined, users);
-      const useCase = new ListCampaignsUseCase(service);
+      const useCase = new ListCampaignsUseCase(service, planLimits);
 
       const result = await useCase.execute(ownerContext, {
         archived: false,
@@ -219,7 +229,7 @@ describe("campaign use cases", () => {
     it("returns unauthenticated when actor is missing", async () => {
       const repository = {} as CampaignsRepository;
       const service = createService(repository);
-      const useCase = new ListCampaignsUseCase(service);
+      const useCase = new ListCampaignsUseCase(service, planLimits);
 
       await expect(
         useCase.execute(
@@ -245,7 +255,7 @@ describe("campaign use cases", () => {
       } as unknown as CampaignsRepository;
       const users = createUsersDependencies([OWNER_ID]);
       const service = createService(repository, undefined, users);
-      const useCase = new ListCampaignsUseCase(service);
+      const useCase = new ListCampaignsUseCase(service, planLimits);
 
       await expect(
         useCase.execute(
@@ -274,7 +284,7 @@ describe("campaign use cases", () => {
       } as unknown as CampaignsRepository;
       const users = createUsersDependencies([ADMIN_ID]);
       const service = createService(repository, undefined, users);
-      const useCase = new ListCampaignsUseCase(service);
+      const useCase = new ListCampaignsUseCase(service, planLimits);
 
       await expect(
         useCase.execute(adminContext, {

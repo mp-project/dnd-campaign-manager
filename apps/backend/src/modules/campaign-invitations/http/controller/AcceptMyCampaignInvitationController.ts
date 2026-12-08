@@ -12,6 +12,6 @@ export class AcceptMyCampaignInvitationController extends AbstractController {
     this.execute(async () => {
       const { invitationId } = MyCampaignInvitationParamsSchema.parse(request.params);
 
-      return this.acceptMyCampaignInvitationUseCase.execute(request.requestContext, invitationId);
+      return this.ok(await this.acceptMyCampaignInvitationUseCase.execute(request.requestContext, invitationId));
     });
 }

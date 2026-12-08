@@ -20,6 +20,8 @@ const UNTRACKED_TABLES: Record<string, string> = {
   system_runtime_state: "Technical runtime state",
   event_outbox: "Events waiting for their durable handlers; deleted once relayed",
   notifications: "Letters belong to their recipient, who reads, files and deletes them",
+  kept_campaigns: "An owner's choice which campaigns stay writable over the plan limit; a ranking, not campaign content",
+  subscriptions: "Set only by the operators' script (later payment webhooks), never through routes; every change is logged as subscription.changed",
   // Decided against: nothing worth restoring, and the row records its own course.
   media_files: "Nobody can edit a file; the status only records the course of the upload",
   media_uploads: "A running upload; nothing to restore",

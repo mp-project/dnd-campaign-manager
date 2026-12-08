@@ -36,6 +36,7 @@ export {
   campaignMemberRoleEnum,
   campaignMembershipStatusEnum,
   campaignStatusEnum,
+  keptCampaigns,
 } from "../../../modules/campaigns/domain/entities/CampaignsTable.js";
 
 export {
@@ -85,6 +86,26 @@ export {
   noteCategoryEnum,
   noteVisibilityEnum,
 } from "../../../modules/notes/domain/entities/NotesTable.js";
+
+export {
+  locationAccessibilityEnum,
+  locationConditionEnum,
+  locations,
+  locationTypeEnum,
+} from "../../../modules/locations/domain/entities/LocationsTable.js";
+
+export {
+  npcAttitudeEnum,
+  npcLifeStatusEnum,
+  npcRoleEnum,
+  npcs,
+} from "../../../modules/npcs/domain/entities/NpcsTable.js";
+export {
+  locationMapViewEnum,
+  locationMarkers,
+  locationMarkerVisibilityEnum,
+  locationPositions,
+} from "../../../modules/locations/domain/entities/LocationMapTables.js";
 
 export {
   features,
@@ -156,4 +177,9 @@ export {
   notifications,
 } from "../../../modules/notifications/domain/entities/NotificationsTable.js";
 export type { NotificationRow } from "../../../modules/notifications/domain/entities/NotificationsTable.js";
+export {
+  subscriptionPlanEnum,
+  subscriptionSourceEnum,
+  subscriptions,
+} from "../../../modules/subscriptions/domain/entities/SubscriptionsTable.js";
 export { campaignSettings } from "../../../modules/campaign-settings/domain/entities/CampaignSettingsTable.js";

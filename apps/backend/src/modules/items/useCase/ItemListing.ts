@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 
+import type { PublicService } from "#core/app/publicService";
 import { type AssetsService, ContentListing } from "#src/modules/assets/index";
 import type {
   RequestCampaignItemsQueryDto,
@@ -29,7 +30,7 @@ type ItemListTypes = {
 export class ItemListing extends ContentListing<ItemListTypes> {
   constructor(
     private readonly itemsService: ItemsService,
-    assetsService: AssetsService,
+    assetsService: PublicService<AssetsService>,
   ) {
     super(assetsService);
   }
@@ -46,6 +47,7 @@ export class ItemListing extends ContentListing<ItemListTypes> {
       attunement: query.attunement,
       effect: query.effect,
       search: query.search,
+      assetId: query.assetId,
     };
   }
 

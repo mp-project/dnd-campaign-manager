@@ -1,6 +1,7 @@
 import "#test/helpers/testActions";
 import { eq } from "drizzle-orm";
 
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import {
@@ -30,8 +31,8 @@ import { authorized } from "#core/history/authorization";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { createContentUse } from "#test/helpers/contentUse";
 
-let assetsService: AssetsService;
-let featuresService: FeaturesService;
+let assetsService: PublicService<AssetsService>;
+let featuresService: PublicService<FeaturesService>;
 let history: HistoryPort;
 
 /** Hands out services, for the reference index and for actions no route makes. */
@@ -51,7 +52,7 @@ const assetsModule: AppModule = {
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ID = {
   ruleset: "10000000-0000-4000-8000-000000002024",
@@ -221,9 +222,13 @@ describe("features", () => {
   const featureAssetCount = async () =>
     (await db.select().from(assets).where(eq(assets.assetType, "FEATURE"))).length;
 
+  beforeAll(async () => {
+    session = buildTestApp({ modules: [...defaultAppModules, assetsModule, contentUse.module] });
+    await session.app.ready();
+  });
+
   beforeEach(async () => {
     contentUse.reset();
-    session = buildTestApp({ modules: [...defaultAppModules, assetsModule, contentUse.module] });
 
     await db.insert(rulesets).values(
       [
@@ -303,11 +308,8 @@ describe("features", () => {
     ]);
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 
@@ -544,11 +546,23 @@ describe("features", () => {
         `${improved.assetId}>${base.assetId}@supersedes.0.targetAssetId:SUPERSEDES`,
       ]);
 
-      // Built again from the stored content, the index is the same.
+      // Built again from the stored content, the index is the same, also one asset per batch.
       await db.delete(assetReferences);
-      await assetsService.rebuildReferences();
+      const read = await assetsService.rebuildReferences();
 
       expect(await stored()).toEqual(maintained);
+
+      await db.delete(assetReferences);
+      expect(await assetsService.rebuildReferences({ batchSize: 1 })).toBe(read);
+      expect(await stored()).toEqual(maintained);
+
+      // References that stay the same are not written again.
+      const [before] = await db.select().from(assetReferences);
+      const described = await update(improved, { description: "Same references" });
+
+      expect(described.statusCode).toBe(200);
+      expect((await db.select().from(assetReferences))[0]?.createdAt).toEqual(before?.createdAt);
+      Object.assign(improved, described.json());
 
       // At startup the app builds it once when the stored index version is missing or older.
       await db.delete(assetReferences);
@@ -762,6 +776,9 @@ describe("features", () => {
         "rage-2024",
       ]);
       expect((await get(`${catalogUrl()}?scope=CAMPAIGN`)).json().data).toHaveLength(1);
+      // Grants name features by their asset: the catalog finds the feature of one asset, if readable.
+      expect((await get(`${catalogUrl()}?assetId=${current.assetId}`)).json().data.map((item: FeatureBody) => item.code)).toEqual(["rage-2024"]);
+      expect((await get(`${catalogUrl()}?assetId=${old.assetId}`)).json().data).toEqual([]);
       expect((await get(`${catalogUrl()}/${current.id}`)).statusCode).toBe(200);
       expect((await get(`${catalogUrl()}/${old.id}`)).statusCode).toBe(404);
       expect((await get(`${catalogUrl()}/${draft.id}`)).statusCode).toBe(404);

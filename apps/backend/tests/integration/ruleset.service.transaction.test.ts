@@ -26,7 +26,7 @@ function buildLevelProgressions() {
 describe("ruleset service transactions", () => {
   const testDatabaseUrl =
     process.env.TEST_DATABASE_URL ??
-    "postgres://postgres:postgres@127.0.0.1:55432/dnd_campaign_manager_test";
+    "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
   const pool = createPgPool(testDatabaseUrl);
   const db = createDrizzleDb(pool);

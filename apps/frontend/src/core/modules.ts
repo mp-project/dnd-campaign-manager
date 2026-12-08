@@ -3,6 +3,7 @@ import type { Component } from "vue";
 import type { RouteRecordRaw } from "vue-router";
 
 import type { IconName } from "@/components/base/iconNames";
+import type { ContentView } from "@/core/content/contentPeek";
 import type { MessageKey } from "@/core/i18n/keys";
 import type { LetterKind } from "@/core/letters";
 import type { RealtimeHandler } from "@/core/realtime/handlers";
@@ -86,6 +87,11 @@ export type SearchContentKind = {
    * as parameters; the view without a route doesn't find the kind.
    */
   routes: Partial<Record<"campaign" | "player", string>>;
+  /**
+   * How the kind shows over what is open (`defineContentView`): peeks for references in dialogs
+   * and mentions, pinned windows; without it they open through `routes`.
+   */
+  view?: ContentView;
 };
 
 /** A page or action of the general search (`FrontendModule.search`). */

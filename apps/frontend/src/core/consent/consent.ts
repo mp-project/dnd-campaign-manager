@@ -1,5 +1,6 @@
 /**
- * Consent for what is not technically necessary (today: Grafana Faro). Cookiebot asks and stores
+ * Consent for what is not technically necessary (today: Grafana Faro, Google Analytics, PostHog and
+ * Sentry Session Replay; Sentry error reports need none). Cookiebot asks and stores
  * the answer; the app only reads the category "statistics" and starts or stops what depends on it.
  * Cookiebot runs in manual mode (no `data-blockingmode="auto"`): automatic blocking would hold back
  * the app's own scripts, and nothing in the app loads a tracker by itself. Its Google Consent Mode

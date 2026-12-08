@@ -5,12 +5,14 @@
  * rests) and the next session (empty until sessions exist). Campaigns have no picture yet, so
  * the banner is the navy band with the compass rose. The game master changes name and game state
  * in the value editor and the description in place (`RichTextField`), not in the player view and
- * not while archived.
+ * not while the campaign is read-only (archived, or over its owner's plan, which a note explains).
  */
-import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import ListSkeleton from "@/components/data/ListSkeleton.vue";
 import Avatar from "@/components/base/Avatar.vue";
 import EditableValue from "@/components/base/EditableValue.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
@@ -23,12 +25,14 @@ import StatTile from "@/components/data/StatTile.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import BaseButton from "@/components/base/BaseButton.vue";
 import { campaignQuery, myCampaignsQuery, useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { editValues } from "@/core/ui/valueEditor";
 import { useCan } from "@/core/permissions/useCan";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
 
+import CampaignReadOnlyNote from "../components/CampaignReadOnlyNote.vue";
 import RoleBadge from "../components/RoleBadge.vue";
 import { type CampaignStatus, updateCampaign } from "../api";
 import { rulesetsQuery } from "../queries";
@@ -38,11 +42,13 @@ const { date, number } = useFormat();
 const { campaign } = useCurrentCampaign();
 const route = useRoute();
 const { can } = useCan();
-/** Only the game master invites, and not from the player view. */
-const canInvite = computed(() => route.meta.area === "campaign" && can("campaignInvitations.create"));
-/** The game master edits in the campaign area; archived campaigns stay read-only. */
+/** Only the game master invites, not from the player view and not while the campaign is read-only. */
+const canInvite = computed(
+  () => route.meta.area === "campaign" && can("campaignInvitations.create") && !campaign.value?.readOnly,
+);
+/** The game master edits in the campaign area; read-only campaigns (archived, over the plan) stay as they are. */
 const canEdit = computed(
-  () => route.meta.area === "campaign" && can("campaigns.update") && !!campaign.value && !campaign.value.archivedAt,
+  () => route.meta.area === "campaign" && can("campaigns.update") && !!campaign.value && !campaign.value.readOnly,
 );
 const queryClient = useQueryClient();
 
@@ -50,12 +56,16 @@ const NAME_MAX = 120;
 const DESCRIPTION_MAX = 2000;
 const STATUSES: CampaignStatus[] = ["PREPARING", "ACTIVE", "PAUSED", "COMPLETED"];
 
+const updateMutation = useMutation({
+  mutationFn: (args: Parameters<typeof updateCampaign>) => updateCampaign(...args),
+});
+
 /** Sends one change with the version; a 412 stays in the editor with its message and reloads. */
 async function change(body: { name?: string; description?: string | null; status?: CampaignStatus }): Promise<void> {
   const current = campaign.value;
   if (!current) return;
   try {
-    await updateCampaign(current.id, { ...body, expectedVersion: current.version });
+    await updateMutation.mutateAsync([current.id, { ...body, expectedVersion: current.version }]);
   } finally {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: campaignQuery(current.id).queryKey }),
@@ -98,9 +108,7 @@ function editStatus(anchor: HTMLElement): void {
 }
 
 const rulesets = useQuery(rulesetsQuery);
-const members = useQuery(
-  computed(() => ({ ...membersQuery(campaign.value?.id ?? ""), enabled: !!campaign.value })),
-);
+const members = useCampaignQuery(() => campaign.value?.id, membersQuery);
 
 const rulesetName = computed(
   () => rulesets.data.value?.data.find((ruleset) => ruleset.id === campaign.value?.rulesetId)?.name ?? "",
@@ -173,6 +181,7 @@ function initials(name: string): string {
         </div>
       </div>
     </section>
+    <CampaignReadOnlyNote class="mb-5" />
 
     <div class="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       <div class="flex flex-col gap-5">
@@ -219,12 +228,17 @@ function initials(name: string): string {
               {{ t("campaigns.overview.invite") }}
             </BaseButton>
           </template>
-          <p
+          <SkeletonSwitch
             v-if="members.isPending.value"
-            class="meta"
+            loading
           >
-            {{ t("common.states.loading") }}
-          </p>
+            <template #skeleton>
+              <ListSkeleton
+                :rows="3"
+                no-chip
+              />
+            </template>
+          </SkeletonSwitch>
           <InfoNote
             v-else-if="members.isError.value"
             tone="danger"

@@ -7,7 +7,7 @@ import {
 } from "#core/realtime/rooms";
 
 /** Who gets a message. The sender picks it; the gateway decided who is in each room. */
-export type RealtimeAudience =
+type RealtimeAudience =
   | { kind: "user"; userId: string }
   /** Game master, editors and administrators of the campaign. */
   | { kind: "campaignEditors"; campaignId: string }
@@ -40,7 +40,7 @@ export interface RealtimeTransport {
   leave(room: string, rooms: string[]): void;
 }
 
-export function roomOf(audience: RealtimeAudience): string {
+function roomOf(audience: RealtimeAudience): string {
   switch (audience.kind) {
     case "user":
       return userRoom(audience.userId);
@@ -52,7 +52,7 @@ export function roomOf(audience: RealtimeAudience): string {
 }
 
 /** One action often changes many rows; their messages go out once per window. */
-export const INVALIDATE_COALESCE_MS = 150;
+const INVALIDATE_COALESCE_MS = 150;
 
 type Pending = { room: string; message: InvalidateMessage; ids: Set<string> | null };
 

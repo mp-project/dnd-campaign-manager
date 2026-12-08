@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import type { ResolvedFeatureGraph } from "#src/modules/features/domain/FeatureResolver";
 
-export type FeatureResolutionKey = {
+type FeatureResolutionKey = {
   featureId: string;
   assetId: string;
   /** Version of the feature row and of its asset; a change of either is a new entry. */
@@ -84,6 +84,12 @@ export class FeatureResolutionCache {
     for (const key of [...(this.keysByEntity.get(entityId) ?? [])]) {
       this.remove(key);
     }
+  }
+
+  /** Drops every entry. */
+  clear(): void {
+    this.entries.clear();
+    this.keysByEntity.clear();
   }
 
   private remove(key: string): void {

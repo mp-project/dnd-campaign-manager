@@ -9,7 +9,7 @@ import { normalizeTagName, TagBaseSchema } from "#src/modules/tags/domain/dto/Ba
 import { tags } from "#src/modules/tags/domain/entities/TagsTable";
 import type { TagRow } from "#src/modules/tags/domain/repository/TagsRepository";
 
-export const TAG_ENTITY_TYPE = "tag";
+const TAG_ENTITY_TYPE = "tag";
 
 export const TAG_ACTIONS = actionNames(ACTION_EVENTS.tag);
 

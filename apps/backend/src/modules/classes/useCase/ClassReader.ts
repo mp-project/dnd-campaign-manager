@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { ContentView } from "#core/content/viewer";
 import type { RequestContext } from "#core/http/requestContext";
 import { type AssetsService, type ContentReadMode, readContent } from "#src/modules/assets/index";
@@ -6,7 +7,7 @@ import { ClassesService } from "#src/modules/classes/service/ClassesService";
 
 export type ClassReadMode = ContentReadMode;
 
-export type ReadableClass = {
+type ReadableClass = {
   found: ClassWithAsset;
   view: ContentView;
   /** For the player view; always true for GMs. */
@@ -22,7 +23,7 @@ export type ReadableClass = {
 export class ClassReader {
   constructor(
     private readonly classesService: ClassesService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {}
 
   async read(

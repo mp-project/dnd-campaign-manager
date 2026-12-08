@@ -19,6 +19,7 @@
     "resetSearch": "Reset search",
     "welcomeTitle": "Welcome to your chronicle",
     "welcomeText": "You aren't in a campaign yet. Create your first one or wait for an invitation from your game master.",
+    "pendingInvitations": "You have one open invitation. | You have one open invitation. | You have {count} open invitations.",
     "error": "Your campaigns couldn't be loaded.",
     "matchedGameMaster": "Found by the game master {name}",
     "matchedMember": "Found by {name}",
@@ -65,6 +66,11 @@
       "statusLabel": "Game state",
       "addDescription": "No description yet.",
       "descriptionPlaceholder": "What is the campaign about? Setting, tone, what the group is in for."
+    },
+    "overPlan": {
+      "owner": "Your plan allows fewer active campaigns than you have, so this campaign is read-only: everything is kept, nothing can be changed.",
+      "choose": "Choose writable campaigns",
+      "member": "This campaign is read-only for now because the game master's plan allows fewer active campaigns. Everything is kept."
     }
   },
   "archived": {
@@ -78,7 +84,8 @@
     "confirmTitle": "Delete campaign for good?",
     "warning": "“{campaign}” is deleted with all its content, files, memberships, invitations and history. Every member loses access at once and is told by letter. This cannot be undone.",
     "typeName": "To confirm, type the campaign's name: {campaign}",
-    "renamed": "The campaign was renamed in the meantime. Please type its current name."
+    "renamed": "The campaign was renamed in the meantime. Please type its current name.",
+    "done": "“{name}” is deleted for good."
   },
   "search": {
     "create": "Create campaign",
@@ -90,5 +97,9 @@
     "ruleset": "Ruleset",
     "status": "Game state",
     "members": "Members"
+  },
+  "readOnly": {
+    "archivedOwner": "This campaign is archived and can't be changed. Bring it back from the dashboard.",
+    "archivedMember": "This campaign is archived and can't be changed any more."
   }
 }

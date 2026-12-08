@@ -4,6 +4,7 @@ import { getTableColumns } from "drizzle-orm";
 
 import { toAuditActorId } from "#core/db/auditActor";
 import type { AppDatabase } from "#core/db/pool";
+import type { RequestContext } from "#core/http/requestContext";
 import { assertEventName, type DomainEvent, type EmittedEvent } from "#core/events/DomainEvent";
 import { NotFoundError, ValidationError, VersionConflictError } from "#core/error/http/index";
 import {
@@ -27,10 +28,11 @@ import {
   type TrackedTable,
 } from "#core/history/types";
 import { isSysAdminRole } from "#core/permissions/roles";
-import type {
-  ChangeFieldInsert,
-  EntityRef,
-  HistoryRepository,
+import {
+  TRIM_BUFFER,
+  type ChangeFieldInsert,
+  type EntityRef,
+  type HistoryRepository,
 } from "#src/modules/history/domain/repository/HistoryRepository";
 import {
   applyGroups,
@@ -41,12 +43,12 @@ import {
 } from "#src/modules/history/service/HistoryMerge";
 
 /** Marks the soft-delete entry. It stays on record, but a deleted row stays deleted. */
-export const LIFECYCLE_FIELD = "deletedAt";
+const LIFECYCLE_FIELD = "deletedAt";
 
 const BASELINE_ACTION = "history.baseline";
 
 /** Internal options of `change`, used by revert and restore. */
-export type ChangeOptions = {
+type ChangeOptions = {
   revertsEventId?: string;
   restoredFromVersion?: number;
   lifecycle?: boolean;
@@ -102,6 +104,8 @@ export class HistoryActionScope implements ActionScope {
   readonly touched: TouchedEntity[] = [];
   /** Events of `emit`, published after the commit. */
   readonly domainEvents: DomainEvent[] = [];
+  /** Rows of this action that already have entries (`ensureBaseline`). */
+  private readonly withEntries = new Set<string>();
 
   constructor(
     readonly tx: AppDatabase,
@@ -109,6 +113,10 @@ export class HistoryActionScope implements ActionScope {
     readonly actionId: string,
     private readonly meta: Pick<ActionMeta<unknown>, "action" | "context" | "reason" | "revertible">,
   ) {}
+
+  get context(): RequestContext {
+    return this.meta.context;
+  }
 
   private get actorId(): string | null {
     return this.meta.context.actorId;
@@ -149,6 +157,7 @@ export class HistoryActionScope implements ActionScope {
     });
 
     await this.saveLists(erased, row.id, listValues);
+    this.withEntries.add(historyKey(erased, row.id));
     this.touch(erased, row, { created: true, fields: Object.keys(values) });
     await this.writeEvent(
       erased,
@@ -166,9 +175,17 @@ export class HistoryActionScope implements ActionScope {
    * version, otherwise the first change could never be undone or compared.
    */
   private async ensureBaseline(entity: TrackedEntity, state: TrackedRow): Promise<void> {
-    const ref: EntityRef = { entityType: entity.type, entityId: state.id };
+    const key = historyKey(entity, state.id);
 
-    if (await this.repository.hasEvents(this.tx, ref)) {
+    // Asked once per row and action: after the first answer (or a create) entries exist.
+    // The row version is no shortcut: direct writes (own profile) raise it without entries.
+    if (this.withEntries.has(key)) {
+      return;
+    }
+
+    this.withEntries.add(key);
+
+    if (await this.repository.hasEvents(this.tx, { entityType: entity.type, entityId: state.id })) {
       return;
     }
 
@@ -603,7 +620,9 @@ export class HistoryActionScope implements ActionScope {
     for (const item of fields) {
       const rule = fieldRuleOf(entity, item.field);
 
-      if (rule && !item.isBaseline) {
+      // One event per entity and version, so a field holds at most `version` entries: below
+      // `limit + TRIM_BUFFER` there is nothing to trim and no need to ask.
+      if (rule && !item.isBaseline && version >= limitOf(entity, rule) + TRIM_BUFFER) {
         await this.repository.deleteOldFieldChanges(
           this.tx,
           { entityType: entity.type, entityId: row.id },
@@ -623,9 +642,14 @@ export class HistoryActionScope implements ActionScope {
       campaignId,
       actorId: this.actorId,
       fields: fields.map((item) => item.field),
+      kind: entity.kind?.(row) ?? null,
       change: changeOf(options),
     });
   }
+}
+
+function historyKey(entity: TrackedEntity, id: string): string {
+  return `${entity.type}:${id}`;
 }
 
 function baselineFields(entity: TrackedEntity, state: TrackedRow): PendingField[] {

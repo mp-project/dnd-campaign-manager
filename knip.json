@@ -1,0 +1,65 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [
+        "scripts/*.mjs",
+        "infra/cloudflare/**/worker.js"
+      ],
+      "project": [
+        "scripts/**/*.mjs",
+        "tests/e2e/**/*.ts"
+      ]
+    },
+    "apps/backend": {
+      "entry": [
+        "src/workers/*.ts",
+        "src/jobs/*.ts",
+        "scripts/*.ts"
+      ],
+      "project": [
+        "src/**/*.ts",
+        "tests/**/*.ts",
+        "scripts/**/*.ts"
+      ],
+      "paths": {
+        "#core/*": [
+          "src/core/*"
+        ],
+        "#src/*": [
+          "src/*"
+        ],
+        "#test/*": [
+          "tests/*"
+        ]
+      }
+    },
+    "apps/frontend": {
+      "entry": [
+        "scripts/*.ts",
+        "public/service-worker.js"
+      ],
+      "project": [
+        "src/**/*.{ts,vue,css}",
+        "scripts/**/*.ts",
+        "tests/**/*.ts"
+      ]
+    },
+    "packages/*": {}
+  },
+  "ignoreIssues": {
+    "apps/backend/**": [
+      "files",
+      "exports",
+      "types",
+      "nsExports",
+      "nsTypes",
+      "duplicates",
+      "enumMembers",
+      "namespaceMembers"
+    ]
+  },
+  "ignoreBinaries": [
+    "k6"
+  ]
+}

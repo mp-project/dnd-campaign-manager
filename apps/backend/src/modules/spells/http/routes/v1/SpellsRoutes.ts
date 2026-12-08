@@ -1,10 +1,11 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { ZodType } from "zod";
 
-import { errorResponseDto } from "#core/http/dto";
+import { READS_ONLY } from "#core/campaign/campaignWrites";
+import { errorResponses } from "#core/http/errorResponses";
 import { type IHttpResponse, sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseAssetUsagesSchema } from "#src/modules/asset-links/index";
-import { CreateSpellListSchema, CreateSpellSchema } from "#src/modules/spells/domain/dto/CreateSpellDto";
+import { CreateSpellListSchema, CreateSpellSchema, ForkSpellSchema } from "#src/modules/spells/domain/dto/CreateSpellDto";
 import {
   RequestCampaignParamsSchema,
   RequestCampaignSpellListParamsSchema,
@@ -58,6 +59,7 @@ export type SpellsRouteControllers = Record<
   | "getCatalogSpellLists"
   | "getCatalogSpellUsages"
   | "resolveSpell"
+  | "forkSpell"
   | "listSystemSpells"
   | "createSystemSpell"
   | "getSystemSpell"
@@ -89,21 +91,12 @@ export type SpellsRouteControllers = Record<
 
 const security = [{ bearerAuth: [] }] as const;
 
-const readErrorResponses = {
-  400: errorResponseDto,
-  401: errorResponseDto,
-  403: errorResponseDto,
-  404: errorResponseDto,
-} as const;
+const readErrorResponses = errorResponses(400, 401, 403, 404);
 
 /** Reads answer 409 when the stored definition no longer parses. */
-const definitionReadErrorResponses = { ...readErrorResponses, 409: errorResponseDto } as const;
+const definitionReadErrorResponses = errorResponses(400, 401, 403, 404, 409);
 
-const writeErrorResponses = {
-  ...readErrorResponses,
-  409: errorResponseDto,
-  412: errorResponseDto,
-} as const;
+const writeErrorResponses = errorResponses(400, 401, 403, 404, 409, 412);
 
 const P = SPELLS_PERMISSIONS;
 const campaignRead = { key: P.read, hideAsNotFoundForPlayers: true };
@@ -111,6 +104,8 @@ const campaignUsages = { key: P.readUsages, hideAsNotFoundForPlayers: true };
 const campaignResolve = { key: P.resolve, hideAsNotFoundForPlayers: true };
 
 type RouteSpec = {
+  /** Runs while the campaign is read-only too (`#core/campaign/campaignWrites`). */
+  whileReadOnly?: string;
   method: "GET" | "POST" | "PATCH" | "DELETE";
   url: string;
   operationId: keyof SpellsRouteControllers;
@@ -216,6 +211,7 @@ function contentRoutes(input: {
     {
       method: "POST",
       url: `${item}/validate`,
+      whileReadOnly: READS_ONLY,
       operationId: id("validate"),
       permission: { key: P.validate },
       tag: input.tag,
@@ -336,6 +332,7 @@ const catalogRoutes: RouteSpec[] = [
   {
     method: "POST",
     url: `${catalogSpell}/resolve`,
+    whileReadOnly: READS_ONLY,
     operationId: "resolveSpell",
     permission: campaignResolve,
     tag: "Spells",
@@ -343,6 +340,18 @@ const catalogRoutes: RouteSpec[] = [
     body: ResolveSpellSchema,
     response: ResponseSpellResolutionSchema,
     errors: definitionReadErrorResponses,
+  },
+  {
+    method: "POST",
+    url: `${catalogSpell}/fork`,
+    operationId: "forkSpell",
+    permission: { key: P.fork },
+    tag: "Spells",
+    params: RequestCampaignSpellParamsSchema,
+    body: ForkSpellSchema,
+    status: 201,
+    response: ResponseSpellFullSchema,
+    errors: writeErrorResponses,
   },
   {
     method: "GET",
@@ -411,7 +420,7 @@ export function registerSpellsRoutes(app: FastifyInstance, controllers: SpellsRo
     app.route({
       method: route.method,
       url: route.url,
-      config: { permission: route.permission },
+      config: { permission: route.permission, ...(route.whileReadOnly ? { whileReadOnly: route.whileReadOnly } : {}) },
       schema: {
         tags: [route.tag],
         operationId: route.operationId,

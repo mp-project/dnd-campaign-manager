@@ -77,6 +77,11 @@ const envSchema = z
     TEST_DATABASE_URL: optionalUrlString,
     // Clerk (sign-in, registration, waitlist). Without the secret key no request is signed in.
     CLERK_SECRET_KEY: optionalNonEmptyString,
+    /**
+     * Local load tests only: tokens `load-test:<secret>:<n>` sign in as the synthetic account n
+     * (`LoadTestIdentityPort`). Refused at start outside NODE_ENV=development.
+     */
+    LOAD_TEST_IDENTITY_SECRET: optionalNonEmptyString,
     // PEM public key of the instance; verifies session tokens without fetching the JWKS.
     CLERK_JWT_KEY: optionalNonEmptyString,
     // Frontend origins whose session tokens are accepted (comma separated; `azp` claim).
@@ -92,7 +97,7 @@ const envSchema = z
     // Where answers to the app's mails go (e.g. kontakt@<domain>); a message may set its own.
     MAIL_REPLY_TO: optionalEmailString,
     MAIL_SMTP_HOST: z.string().min(1).default("127.0.0.1"),
-    MAIL_SMTP_PORT: positiveInt.default(1025),
+    MAIL_SMTP_PORT: positiveInt.default(5350),
     MAIL_SMTP_SECURE: booleanFromEnv.default(false),
     MAIL_SMTP_USER: optionalNonEmptyString,
     MAIL_SMTP_PASS: optionalNonEmptyString,
@@ -114,6 +119,9 @@ const envSchema = z
     ),
     // Create the default rulesets at start (once per version); off in tests, which start empty.
     DEFAULT_RULESETS_ON_START: booleanFromEnv.default(true),
+    // Bring the content reference index up to date in the background after start (local
+    // development); deployments do it in the `reindex` init container and switch this off.
+    CONTENT_REINDEX_ON_START: booleanFromEnv.default(true),
     LOG_LEVEL: z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
       .default("info"),
@@ -142,9 +150,9 @@ const envSchema = z
     // Without it each process counts and caches on its own (named at start in stage and production).
     REDIS_URL: optionalUrlString,
     // Port of the realtime gateway (`npm run realtime`), a process of its own next to the API.
-    REALTIME_PORT: z.coerce.number().int().min(1).max(65_535).default(3001),
+    REALTIME_PORT: z.coerce.number().int().min(1).max(65_535).default(5302),
     CORS_ORIGIN: z.string().min(1),
-    FRONTEND_ORIGIN: z.string().url().default("http://app.localhost:5173"),
+    FRONTEND_ORIGIN: z.string().url().default("http://app.localhost:5300"),
     STORAGE_DRIVER: z.enum(["local", "s3"]).default("s3"),
     STORAGE_LOCAL_ROOT: z.string().min(1).default("var/storage"),
     STORAGE_ALLOWED_MIME_TYPES: z
@@ -169,6 +177,22 @@ const envSchema = z
     // Missing settings of a single integration (Clerk, S3, mail, Redis, telemetry) never stop the
     // app: that part is switched off and named at start (`missingIntegrations`). Only a value that
     // is set but wrong is refused here.
+    if (env.LOAD_TEST_IDENTITY_SECRET !== undefined) {
+      if (env.NODE_ENV !== "development") {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["LOAD_TEST_IDENTITY_SECRET"],
+          message: "LOAD_TEST_IDENTITY_SECRET is only allowed with NODE_ENV=development",
+        });
+      } else if (env.LOAD_TEST_IDENTITY_SECRET.length < 32) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["LOAD_TEST_IDENTITY_SECRET"],
+          message: "LOAD_TEST_IDENTITY_SECRET must be at least 32 characters",
+        });
+      }
+    }
+
     if (isProductionLikeNodeEnv(env.NODE_ENV) && env.STORAGE_DRIVER !== "s3") {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

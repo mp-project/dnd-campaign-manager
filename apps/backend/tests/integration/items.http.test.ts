@@ -9,6 +9,7 @@ import {
   itemInstanceKnowledge,
   itemInstances,
   items,
+  mediaFiles,
   rulesets,
   users,
 } from "#core/db/schema";
@@ -16,7 +17,7 @@ import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ID = {
   ruleset: "10000000-0000-4000-8000-000000002024",
@@ -161,13 +162,13 @@ const GAUNTLETS = {
   ],
 };
 
-/** A belt that gives +1 Strength while attuned and +1 armor class while worn. */
+/** A belt that, once attuned, gives +1 Strength and, while worn, +1 armor class. */
 const BELT = {
   name: "Belt of Vigor",
   category: "MAGIC_ITEM",
   magicItemType: "WONDROUS_ITEM",
   rarity: "RARE",
-  attunementMode: "OPTIONAL",
+  attunementMode: "REQUIRED",
   effects: [
     { key: "might", activation: "ATTUNED", payload: { type: "MODIFIER", stat: "ability.str", amount: constant(1) } },
     { key: "guard", activation: "EQUIPPED", payload: { type: "MODIFIER", stat: "ac", amount: constant(1) } },
@@ -265,9 +266,12 @@ describe("items", () => {
       201,
     );
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     session = buildTestApp();
+    await session.app.ready();
+  });
 
+  beforeEach(async () => {
     await db.insert(rulesets).values({
       id: ID.ruleset,
       code: "ITEMS_2024",
@@ -323,11 +327,8 @@ describe("items", () => {
     );
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 
@@ -495,7 +496,7 @@ describe("items", () => {
       expect(global.code).toBe("longsword");
     });
 
-    it("filters by category, magic and attunement", async () => {
+    it("filters by category, magic and attunement, each by one or more values", async () => {
       await createOk(LONGSWORD);
       await createOk(HALF_PLATE);
       await createOk(GAUNTLETS);
@@ -506,9 +507,14 @@ describe("items", () => {
         );
 
       expect(await names("category=ARMOR")).toEqual(["Half Plate"]);
+      expect(await names("category=ARMOR&category=WEAPON")).toEqual(["Half Plate", "Longsword"]);
+      expect(await names("category=ARMOR,WEAPON")).toEqual(["Half Plate", "Longsword"]);
+      expect((await inject(GM, "GET", `${catalogUrl()}?category=SPELL`)).statusCode).toBe(400);
       expect(await names("magical=true")).toEqual(["Gauntlets of Ogre Power"]);
       expect(await names("attunement=REQUIRED")).toEqual(["Gauntlets of Ogre Power"]);
+      expect(await names("attunement=NONE")).toEqual(["Half Plate", "Longsword"]);
       expect(await names("effect=BASE_VALUE")).toEqual(["Gauntlets of Ogre Power"]);
+      expect(await names(`assetId=${(await createOk(RAPIER)).assetId}`)).toEqual(["Rapier +1"]);
     });
 
     it("forks an item of the catalog into a custom copy", async () => {
@@ -531,6 +537,59 @@ describe("items", () => {
         forkedFromAssetId: global.assetId,
         rulesetIds: [ID.ruleset],
       });
+
+      // Copies of the campaign's own item get the next free code instead of a conflict.
+      const again = await expectStatus<ItemBody>(await inject(GM, "POST", `${catalogUrl()}/${fork.id}/fork`, {}), 201);
+      const third = await expectStatus<ItemBody>(await inject(GM, "POST", `${catalogUrl()}/${fork.id}/fork`, {}), 201);
+
+      expect([again.code, third.code]).toEqual(["rapier-1-2", "rapier-1-3"]);
+
+      // A copy of the campaign's own item keeps its pictures: the same files, nothing uploaded again.
+      const [picture] = await db
+        .insert(mediaFiles)
+        .values({
+          campaignId: ID.campaign,
+          scope: "CAMPAIGN",
+          storageKey: `media/${ID.campaign}/rapier.png`,
+          originalName: "rapier.png",
+          mimeType: "image/png",
+          sizeBytes: 1024,
+          sha256: "a".repeat(64),
+          status: "READY",
+          uploadedBy: ID.gm,
+        })
+        .returning();
+      const mediaUrl = (assetId: string) => `/api/v1/campaigns/${ID.campaign}/assets/${assetId}/media`;
+      await expectStatus(
+        await inject(GM, "POST", mediaUrl(fork.assetId), {
+          mediaId: picture!.id,
+          role: "COVER",
+          isPrimary: true,
+          visibility: "WITH_ASSET",
+          altText: "A slender rapier",
+        }),
+        201,
+      );
+      const pictured = await expectStatus<ItemBody>(await inject(GM, "POST", `${catalogUrl()}/${fork.id}/fork`, {}), 201);
+      const copied = await expectStatus<{ data: Array<Record<string, unknown>> }>(
+        await inject(GM, "GET", mediaUrl(pictured.assetId)),
+        200,
+      );
+
+      expect(copied.data).toEqual([
+        expect.objectContaining({
+          mediaId: picture!.id,
+          role: "COVER",
+          isPrimary: true,
+          visibility: "WITH_ASSET",
+          altText: "A slender rapier",
+        }),
+      ]);
+
+      // A new item takes its code from the name; a taken one is a conflict the editor can name.
+      const taken = await inject(GM, "POST", campaignUrl(), { ...RAPIER, name: "Rapier 1" });
+      expect(taken.statusCode).toBe(409);
+      expect(taken.json()).toMatchObject({ error: { details: { reason: "codeTaken" } } });
     });
   });
 
@@ -591,7 +650,8 @@ describe("items", () => {
       const worn = await resolve(belt, { actor: fighter, state: { equipped: true, attuned: true } });
 
       expect(worn.totals.modifiers).toEqual({ "ability.str": 1, ac: 1 });
-      expect((await resolve(belt, { actor: fighter, state: { equipped: true } })).totals.modifiers).toEqual({ ac: 1 });
+      // Requiring attunement, it does nothing while worn without it.
+      expect((await resolve(belt, { actor: fighter, state: { equipped: true } })).totals.modifiers).toEqual({});
     });
 
     it("resolves granted features and spells with charges", async () => {
@@ -762,7 +822,7 @@ describe("items", () => {
         category: "MAGIC_ITEM",
         magicItemType: "WONDROUS_ITEM",
         rarity: "RARE",
-        attunementMode: "OPTIONAL",
+        attunementMode: "REQUIRED",
         isStackable: true,
         chargesMaximum: 3,
       });

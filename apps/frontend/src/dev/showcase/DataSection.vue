@@ -13,13 +13,18 @@ import ContentThumb from "@/components/data/ContentThumb.vue";
 import CountMeta from "@/components/data/CountMeta.vue";
 import DataTable, { type TableSort } from "@/components/data/DataTable.vue";
 import GridCard from "@/components/data/GridCard.vue";
+import Avatar from "@/components/base/Avatar.vue";
 import HpBar from "@/components/data/HpBar.vue";
 import KpiCard from "@/components/data/KpiCard.vue";
 import MetaItem from "@/components/data/MetaItem.vue";
 import StatTile from "@/components/data/StatTile.vue";
+import UsageMeter from "@/components/data/UsageMeter.vue";
 import VisibilityLabel from "@/components/data/VisibilityLabel.vue";
 import EditorDrawer from "@/components/editor/EditorDrawer.vue";
 import LinkPicker, { type LinkCandidate } from "@/components/editor/LinkPicker.vue";
+import ReferenceField from "@/components/editor/ReferenceField.vue";
+import ReferenceName from "@/components/content/ReferenceName.vue";
+import UnavailableNote from "@/components/content/UnavailableNote.vue";
 import MentionPicker from "@/components/editor/MentionPicker.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
 import RichTextField from "@/components/editor/RichTextField.vue";
@@ -78,6 +83,11 @@ const fits = (term: string) => EXAMPLES.filter((item) => item.name.toLowerCase()
 const linkTerm = ref("ro");
 const linkHits = computed(() => (linkTerm.value.trim().length >= 2 ? fits(linkTerm.value) : []));
 const picked = ref<string[]>([]);
+// ReferenceField over the same examples: one chosen, one whose content became unavailable.
+const reference = ref<LinkCandidate | null>(EXAMPLES[0]!);
+const referenceTerm = ref("");
+const referenceOpen = ref(false);
+const referenceHits = computed(() => fits(referenceTerm.value));
 // A fixed mention source with example content, so picker and editor work without the API.
 const mentionTerm = ref("");
 const mentionSection = ref("all");
@@ -206,6 +216,28 @@ async function saveField(markdown: string): Promise<void> {
           </MetaItem>
         </GridCard>
       </ShowcaseVariant>
+      <ShowcaseVariant label="Eigenes Bild (Slot media)">
+        <GridCard
+          class="w-72"
+          title="Mara Lichtwacht"
+          description="Archivarin der Sternwarte"
+        >
+          <template #media>
+            <Avatar
+              initials="ML"
+              tone="violet"
+              :size="56"
+              class="shrink-0"
+            />
+          </template>
+          <MetaItem
+            icon="nav-orte"
+            label="Aufenthaltsort"
+          >
+            Sternwarte von Elaria
+          </MetaItem>
+        </GridCard>
+      </ShowcaseVariant>
     </ShowcaseComponent>
 
     <ShowcaseComponent
@@ -320,6 +352,37 @@ async function saveField(markdown: string): Promise<void> {
     </ShowcaseComponent>
 
     <ShowcaseComponent
+      name="UsageMeter"
+      description="Verbrauch eines Limits: ab 80 % Warnfarbe, am Limit rot; Texte formatiert die Seite"
+    >
+      <ShowcaseVariant label="Stufen">
+        <div class="flex w-80 flex-col gap-4">
+          <UsageMeter
+            label="Speicher"
+            :used="1.2"
+            :limit="10"
+            used-text="1,2 GB"
+            limit-text="10 GB"
+          />
+          <UsageMeter
+            label="Speicher"
+            :used="8.6"
+            :limit="10"
+            used-text="8,6 GB"
+            limit-text="10 GB"
+          />
+          <UsageMeter
+            label="Gleichzeitige Uploads"
+            :used="5"
+            :limit="5"
+            used-text="5"
+            limit-text="5"
+          />
+        </div>
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
       name="HpBar"
       description="Unter 35 % rot, temporäre TP als blaues Schild; dark auf Navy"
     >
@@ -356,6 +419,79 @@ async function saveField(markdown: string): Promise<void> {
             dark
           />
         </div>
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="ReferenceField"
+      description="Verweis auf genau einen Inhalt: zeigt den gewählten mit aktuellem Namen, warnt, wenn er nicht mehr verfügbar ist, und sucht zum Wählen"
+    >
+      <ShowcaseVariant label="Gewählt">
+        <div class="w-80">
+          <ReferenceField
+            id="showcase-reference"
+            v-model:open="referenceOpen"
+            v-model:term="referenceTerm"
+            :value="reference?.id ?? null"
+            :reference="reference"
+            icon="nav-personen"
+            :hits="referenceHits"
+            @pick="reference = $event"
+            @clear="reference = null"
+          />
+        </div>
+      </ShowcaseVariant>
+      <ShowcaseVariant label="Nicht mehr verfügbar">
+        <div class="w-80">
+          <ReferenceField
+            id="showcase-reference-gone"
+            value="gone"
+            :reference="null"
+            warning="UNAVAILABLE"
+            icon="nav-zauber"
+          />
+        </div>
+      </ShowcaseVariant>
+      <ShowcaseVariant label="Archiviert">
+        <div class="w-80">
+          <ReferenceField
+            id="showcase-reference-archived"
+            value="archived"
+            :reference="{ name: 'Alter Bannspruch', detail: 'Regelwerk' }"
+            warning="ARCHIVED"
+            icon="nav-zauber"
+          />
+        </div>
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="UnavailableNote"
+      description="Warum ein Verweis nicht (mehr) verfügbar ist; nennt nur, was der Betrachter wissen darf"
+    >
+      <ShowcaseVariant label="Archiviert">
+        <UnavailableNote reason="ARCHIVED" />
+      </ShowcaseVariant>
+      <ShowcaseVariant label="Nicht freigegeben">
+        <UnavailableNote reason="NOT_RELEASED" />
+      </ShowcaseVariant>
+      <ShowcaseVariant label="Nicht verfügbar">
+        <UnavailableNote reason="UNAVAILABLE" />
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="ReferenceName"
+      description="Name verknüpften Inhalts: Link, wo er sich öffnen lässt, sonst Text"
+    >
+      <ShowcaseVariant label="Öffnet den Inhalt">
+        <ReferenceName
+          name="Dunkelsicht"
+          :open="() => undefined"
+        />
+      </ShowcaseVariant>
+      <ShowcaseVariant label="Nicht lesbar">
+        <ReferenceName name="Nicht verfügbarer Inhalt" />
       </ShowcaseVariant>
     </ShowcaseComponent>
 

@@ -21,7 +21,6 @@ import { getEnv, type AppEnv } from "#core/env";
 import { closeRedisClient, createRedisClient, type Redis } from "#core/redis/client";
 import { API_BASE_PATH } from "#core/config/constants";
 import { registerErrorHandler } from "#core/error/registerErrorHandler";
-import { getErrorReporter } from "#core/log/errorReporter";
 import { createLogger, loggerSettingsFromEnv, type AppLogger } from "#core/log/logger";
 import { registerRequestLogActor, registerRequestLogging } from "#core/log/requestLog";
 import { registerAuthorizationPlugin } from "#core/http/authorization";
@@ -120,14 +119,17 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   containers.set(app, container);
 
   registerRequestLogging(app, env);
-  registerSecurityPlugins(app, env, redis);
+  registerSecurityPlugins(app, env, redis, container.memory);
   registerAuthPlugin(app, container);
   registerRequestContextPlugin(app);
   registerCampaignContextPlugin(app, container);
   registerRequestLogActor(app);
   registerAuthorizationPlugin(app, container, { protectedPrefix: API_BASE_PATH });
-  registerHttpCache(app, { prefix: API_BASE_PATH });
-  registerErrorHandler(app, env, container.ports.errorReporter ?? getErrorReporter());
+  registerHttpCache(app, {
+    prefix: API_BASE_PATH,
+    signedLinkMaxAgeSeconds: env.STORAGE_DOWNLOAD_URL_TTL_SECONDS,
+  });
+  registerErrorHandler(app, env, container.ports.errorReporter);
   registerOpenApi(app);
   registerHealthRoutes(app, readyProbe);
   registerApiRoutes(app, container, modules, API_BASE_PATH);

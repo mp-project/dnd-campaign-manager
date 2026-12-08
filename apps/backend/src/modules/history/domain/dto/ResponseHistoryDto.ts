@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { isoDateTimeDto, uuidDto } from "#core/http/dto";
 
-export const ResponseFieldChangeSchema = z.strictObject({
+const ResponseFieldChangeSchema = z.strictObject({
   seq: z.number().int(),
   eventId: uuidDto,
   actionId: uuidDto,
@@ -16,6 +16,7 @@ export const ResponseFieldChangeSchema = z.strictObject({
   delta: z.number().nullable(),
   redacted: z.boolean(),
   isBaseline: z.boolean(),
+  actionRevertible: z.boolean(),
   actorId: uuidDto.nullable(),
   reason: z.string().nullable(),
   revertsEventId: uuidDto.nullable(),

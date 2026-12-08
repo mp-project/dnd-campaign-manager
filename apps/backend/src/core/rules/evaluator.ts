@@ -7,13 +7,13 @@ import type {
   ValueExpression,
 } from "#core/rules/contracts";
 
-export type RuleEvaluationOptions = {
+type RuleEvaluationOptions = {
   maxDepth?: number;
   maxNodes?: number;
 };
 
-export const DEFAULT_RULE_MAX_DEPTH = 12;
-export const DEFAULT_RULE_MAX_NODES = 256;
+const DEFAULT_RULE_MAX_DEPTH = 12;
+const DEFAULT_RULE_MAX_NODES = 256;
 
 export type ValueEvaluationContext = {
   values: Record<string, number>;
@@ -22,7 +22,7 @@ export type ValueEvaluationContext = {
   dice?: Record<string, { count: number; faces: DieFaces }>;
 };
 
-export type PredicateEvaluationContext = {
+type PredicateEvaluationContext = {
   values: Record<string, number>;
   allowedValueKeys: ReadonlySet<string>;
   actorLevel?: number;
@@ -33,13 +33,13 @@ export type PredicateEvaluationContext = {
   facts?: Record<string, CampaignFactValue>;
 };
 
-export type ValueEvaluationResult = {
+type ValueEvaluationResult = {
   value: number | null;
   trace: string[];
   reasons: string[];
 };
 
-export type PredicateEvaluationResult = {
+type PredicateEvaluationResult = {
   outcome: CampaignFactValue;
   trace: string[];
   reasons: string[];
@@ -469,7 +469,7 @@ export function evaluatePredicateExpression(
 }
 
 /** A roll with its dice count resolved; null when a value it depends on is missing. */
-export type ResolvedDice = { count: number | null; faces: DieFaces };
+type ResolvedDice = { count: number | null; faces: DieFaces };
 
 /**
  * An effect payload with all expressions replaced by numbers. Values that cannot be computed are

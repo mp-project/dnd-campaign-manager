@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
 import type { ResponseAssetUsagesDto } from "#src/modules/asset-links/index";
 import type { AssetsService } from "#src/modules/assets/index";
@@ -11,7 +12,7 @@ import { ClassesService } from "#src/modules/classes/service/ClassesService";
 export class GetClassUsagesUseCase {
   constructor(
     private readonly classesService: ClassesService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
     private readonly ownOnly: boolean,
   ) {}
 

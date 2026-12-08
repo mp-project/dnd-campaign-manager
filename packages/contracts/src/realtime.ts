@@ -22,8 +22,24 @@ export type RealtimeResource =
   | "campaign-settings"
   /** The content shares of a campaign. */
   | "content-shares"
+  /** The campaign's classes and their subclasses (without ids: what a player sees depends on releases). */
+  | "classes"
+  /** The campaign's backgrounds (without ids: what a player sees depends on releases). */
+  | "backgrounds"
+  /** The campaign's species and their variants (without ids: what a player sees depends on releases). */
+  | "species"
+  /** The campaign's items (without ids: what a player sees depends on releases). */
+  | "items"
+  /** The campaign's feats (without ids: what a player sees depends on releases). */
+  | "feats"
+  /** The places of a campaign (without ids: what a player reads depends on shares). */
+  | "locations"
   /** The notes of a campaign (without ids: who may read a note differs per member). */
   | "notes"
+  /** The persons of a campaign (without ids: what a player reads depends on shares). */
+  | "npcs"
+  /** The campaign's spells and spell lists (without ids: what a player sees depends on releases). */
+  | "spells"
   /** The own letters (new, read, archived, deleted); sent to the account only. */
   | "notifications";
 

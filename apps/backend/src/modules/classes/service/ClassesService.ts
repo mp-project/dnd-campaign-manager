@@ -1,12 +1,18 @@
+import type { SQL } from "drizzle-orm";
+
+import type { PublicService } from "#core/app/publicService";
+import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError, ValidationError } from "#core/error/http/index";
+import { withBaseGroup } from "#core/history/baseGroup";
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
+import { nextFreeCode } from "#core/content/freeCode";
 import { warnFallback } from "#core/log/warnFallback";
-import { type AssetLinksService, editRoutePrefix } from "#src/modules/asset-links/index";
+import type { AssetLinksService } from "#src/modules/asset-links/index";
 import {
   ASSET_TYPES,
   assetContentWriter,
@@ -16,14 +22,16 @@ import {
   type ContentAccess,
   type ContentReference,
   type ContentWriter,
+  RuleContentRules,
   slugify,
+  UniqueSystemCodes,
 } from "#src/modules/assets/index";
 import type {
   ClassDefinition,
   FeatureGrant,
   ProgressionTrack,
 } from "#src/modules/classes/domain/dto/ClassDefinitionDto";
-import { type CreateClassDto, fillLevels } from "#src/modules/classes/domain/dto/CreateClassDto";
+import { type CreateClassDto, fillLevels, type ForkClassDto } from "#src/modules/classes/domain/dto/CreateClassDto";
 import type { UpdateClassDto } from "#src/modules/classes/domain/dto/UpdateClassDto";
 import {
   boundAssetIds,
@@ -44,16 +52,6 @@ import {
   type TrackedClass,
 } from "#src/modules/classes/history/TrackedClass";
 import { checkTypedValue, type FeaturesService } from "#src/modules/features/index";
-
-/** Campaign facts the module needs; provided by the campaigns module. */
-export type ClassCampaignAccessPort = {
-  findCampaignRole(
-    campaignId: string,
-    actorId: string,
-    db: AppDatabase,
-  ): Promise<{ role: "EDITOR" | "PLAYER" | null; isOwner: boolean } | null>;
-  findRulesetId(campaignId: string, db: AppDatabase): Promise<string | null>;
-};
 
 const ASSET_FIELD_NAMES: Record<string, string> = { title: "name" };
 const ASSET_FIELDS = [
@@ -76,6 +74,17 @@ const TRACK_PARAMETER_TYPES: Record<string, readonly string[]> = {
   TEXT: ["TEXT"],
 };
 
+const CLASS_CODE_MAX_LENGTH = 100;
+
+/**
+ * What another module copies along when a class is copied into a campaign (the subclasses module
+ * its subclasses), inside the copy's action. `access` is the copying campaign's catalog view.
+ */
+type ClassForkStep = (
+  scope: ActionScope,
+  params: { access: ContentAccess; actorId: string; campaignId: string; source: ClassWithAsset; copy: ClassRecord },
+) => Promise<void>;
+
 /** The types of classes for the shared write use cases (`CreateContentUseCase` …). */
 export type ClassContent = {
   path: { campaignId: string | null; classId: string };
@@ -93,18 +102,34 @@ export type ClassContent = {
  */
 export class ClassesService {
   public readonly trackedClass: TrackedClass;
+  /** Finding, records and edit routes as in the other rule content modules. */
+  private readonly content: RuleContentRules<ClassWithAsset, ClassRow>;
+  private readonly codes: UniqueSystemCodes<ClassWithAsset>;
   /** Loading and writing for the shared write use cases. */
   public readonly writer: ContentWriter<ClassContent>;
+  private readonly forkSteps: ClassForkStep[] = [];
 
   constructor(
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
     public readonly repository: ClassesRepository,
-    private readonly assets: AssetsService,
-    private readonly links: AssetLinksService,
-    private readonly features: FeaturesService,
-    private readonly campaignAccess: ClassCampaignAccessPort,
+    private readonly assets: PublicService<AssetsService>,
+    private readonly links: PublicService<AssetLinksService>,
+    private readonly features: PublicService<FeaturesService>,
+    private readonly campaignAccess: CampaignAccessPort,
   ) {
+    this.content = new RuleContentRules({
+      label: "Class",
+      routeSegment: "classes",
+      rowOf: (found) => found.characterClass,
+      repository,
+      assets,
+    });
+    this.codes = new UniqueSystemCodes({
+      conflictMessage: "Class code is already used for one of these rulesets",
+      repository,
+      assets,
+    });
     this.trackedClass = createTrackedClass({
       resolveRole: async (campaignId, actorId, tx) =>
         campaignRoleOf(await campaignAccess.findCampaignRole(campaignId, actorId, tx)),
@@ -128,14 +153,13 @@ export class ClassesService {
   // Reading
   // ---------------------------------------------------------------------------
 
+  /** The class, or null when it doesn't exist (any scope and status). */
+  findById(db: AppDatabase, classId: string): Promise<ClassWithAsset | null> {
+    return this.repository.findById(db, classId);
+  }
+
   async requireClass(db: AppDatabase, classId: string): Promise<ClassWithAsset> {
-    const found = await this.repository.findById(db, classId);
-
-    if (!found) {
-      throw new NotFoundError("Class not found");
-    }
-
-    return found;
+    return this.content.require(db, classId);
   }
 
   /** A custom class of the campaign; global classes and those of other campaigns are 404. */
@@ -143,41 +167,27 @@ export class ClassesService {
     db: AppDatabase,
     path: { campaignId: string; classId: string },
   ): Promise<ClassWithAsset> {
-    const found = await this.requireClass(db, path.classId);
-
-    if (found.characterClass.campaignId !== path.campaignId) {
-      throw new NotFoundError("Class not found");
-    }
-
-    return found;
+    return this.content.requireIn(db, path.campaignId, path.classId);
   }
 
   /** A global class; custom classes are 404 here. */
   async requireSystemClass(db: AppDatabase, classId: string): Promise<ClassWithAsset> {
-    const found = await this.requireClass(db, classId);
-
-    if (found.characterClass.campaignId !== null) {
-      throw new NotFoundError("Class not found");
-    }
-
-    return found;
+    return this.content.requireIn(db, null, classId);
   }
 
   /**
    * A class of the campaign the viewer may read for this purpose (`ContentReadPurpose`): `MANAGE`
    * for the routes of the campaign's own classes, `CATALOG` for what the campaign may choose.
-   * Archived classes stay in the catalog while the campaign still uses them.
+   * Archived classes stay in the catalog while the campaign still uses them. Callers inside a
+   * transaction pass its handle as `db`.
    */
   async requireReadableClass(
     access: ContentAccess,
     classId: string,
     purpose: ContentReadPurpose,
+    db: AppDatabase = this.db,
   ): Promise<ClassWithAsset> {
-    const found = await this.requireClass(this.db, classId);
-
-    await access.require(purpose, found.asset, "Class not found");
-
-    return found;
+    return this.content.requireReadable(access, classId, purpose, db);
   }
 
   /**
@@ -231,18 +241,11 @@ export class ClassesService {
   }
 
   async loadRecord(db: AppDatabase, found: ClassWithAsset): Promise<ClassRecord> {
-    const [record] = await this.loadRecords(db, [found]);
-
-    return record as ClassRecord;
+    return this.content.loadRecord(db, found);
   }
 
   async loadRecords(db: AppDatabase, items: readonly ClassWithAsset[]): Promise<ClassRecord[]> {
-    const rulesetIds = await this.assets.repository.listRulesetIds(
-      db,
-      items.map(({ asset }) => asset.id),
-    );
-
-    return items.map((item) => ({ ...item, rulesetIds: rulesetIds.get(item.asset.id) ?? [] }));
+    return this.content.loadRecords(db, items);
   }
 
   /**
@@ -271,16 +274,12 @@ export class ClassesService {
    * parsing the definitions: this runs for every player request in every module, so one stored
    * definition that no longer parses must not break it.
    */
-  async listReleasedFeatureIds(
-    input: { campaignId: string },
-    db: AppDatabase,
-  ): Promise<string[]> {
-    const ids = await this.repository.listReleasedReferencedIds(db, input.campaignId);
-    const found = await this.assets.findMany(ids, db);
-
-    return [...found.values()]
-      .filter((asset) => asset.assetType === "FEATURE" && asset.campaignId === input.campaignId)
-      .map((asset) => asset.id);
+  /** Custom features released content of the campaign grants, as a select of `id` (visibility provider). */
+  releasedFeatureIds(input: { campaignId: string }): SQL {
+    return this.assets.campaignAssetsAmong(this.repository.releasedReferencedIdsQuery(input.campaignId), {
+      campaignId: input.campaignId,
+      types: ["FEATURE"],
+    });
   }
 
   /** Edit routes for asset-links, for all custom classes of one request in one query. */
@@ -288,16 +287,7 @@ export class ClassesService {
     input: { campaignId: string | null; assetIds: readonly string[] },
     db: AppDatabase,
   ): Promise<Map<string, string>> {
-    const found = await this.repository.findByAssetIds(db, input.assetIds);
-
-    return new Map(
-      [...found]
-        .filter(([, { characterClass }]) => characterClass.campaignId === input.campaignId)
-        .map(([assetId, { characterClass }]) => [
-          assetId,
-          `${editRoutePrefix(input.campaignId)}/classes/${characterClass.id}`,
-        ]),
-    );
+    return this.content.findEditRoutes(input, db);
   }
 
   // ---------------------------------------------------------------------------
@@ -326,9 +316,66 @@ export class ClassesService {
     db: AppDatabase,
     path: { campaignId: string | null; classId: string },
   ): Promise<ClassWithAsset> {
-    return path.campaignId === null
-      ? this.requireSystemClass(db, path.classId)
-      : this.requireCampaignClass(db, { campaignId: path.campaignId, classId: path.classId });
+    return this.content.requireIn(db, path.campaignId, path.classId);
+  }
+
+  /** Registers what a module copies along with a class (see `ClassForkStep`); at module setup. */
+  registerForkStep(step: ClassForkStep): void {
+    this.forkSteps.push(step);
+  }
+
+  /**
+   * A custom copy of a class in the campaign: the asset's fields and the whole definition; the code
+   * is the source's with the next free number unless given. Not released, a draft unless asked.
+   * Then the registered fork steps copy what belongs to the class (its subclasses).
+   */
+  async forkClass(
+    scope: ActionScope,
+    params: { access: ContentAccess; actorId: string; campaignId: string; source: ClassWithAsset },
+    input: ForkClassDto,
+  ): Promise<ClassRecord> {
+    const { characterClass: source, asset } = params.source;
+    let code = input.code;
+
+    if (code === undefined) {
+      await this.repository.lockCampaignCode(scope.tx, params.campaignId, source.code);
+      code = nextFreeCode(
+        source.code,
+        await this.repository.listCampaignCodesLike(scope.tx, { campaignId: params.campaignId, base: source.code }),
+        CLASS_CODE_MAX_LENGTH,
+      );
+    }
+
+    const copy = await this.createClass(scope, { actorId: params.actorId, campaignId: params.campaignId }, {
+      name: input.name ?? asset.title,
+      code,
+      summary: asset.summary,
+      description: source.description,
+      maximumLevel: source.maximumLevel,
+      hitDie: source.hitDie,
+      firstLevelHitPoints: source.firstLevelHitPoints,
+      fixedHitPointsPerLevel: source.fixedHitPointsPerLevel,
+      subclassSelectionLevel: source.subclassSelectionLevel,
+      displayOrder: source.displayOrder,
+      status: input.status,
+      releasedToPlayers: false,
+      ...(asset.sourceReference ? { sourceReference: asset.sourceReference as CreateClassDto["sourceReference"] } : {}),
+      rulesetPolicy: asset.rulesetPolicy,
+      primaryAbilities: source.primaryAbilities as CreateClassDto["primaryAbilities"],
+      proficiencies: source.proficiencies as CreateClassDto["proficiencies"],
+      startingEquipment: source.startingEquipment as CreateClassDto["startingEquipment"],
+      progressionTracks: source.progressionTracks as CreateClassDto["progressionTracks"],
+      levels: source.levels as CreateClassDto["levels"],
+      choices: source.choices as CreateClassDto["choices"],
+      spellcasting: source.spellcasting as CreateClassDto["spellcasting"],
+      multiclass: source.multiclass as CreateClassDto["multiclass"],
+    });
+
+    for (const step of this.forkSteps) {
+      await step(scope, { ...params, copy });
+    }
+
+    return copy;
   }
 
   /** Asset and class in the transaction of the action; any failure undoes both. */
@@ -432,7 +479,7 @@ export class ClassesService {
     if (Object.keys(set).length > 0) {
       const result = await this.withConstraintErrors(() =>
         scope.change(this.trackedClass, characterClass.id, async (current) => ({
-          set: await this.withBaseDefinition(scope, current, set, expectedVersion),
+          set: await withBaseGroup(scope, this.trackedClass, current, CLASS_DEFINITION_GROUP, set, expectedVersion),
           baseVersion: expectedVersion,
         })),
       );
@@ -451,33 +498,6 @@ export class ClassesService {
    * somebody else changed one of them in the meantime, the group makes that a conflict instead of
    * a mix of two versions.
    */
-  private async withBaseDefinition(
-    scope: ActionScope,
-    current: ClassRow,
-    set: Record<string, unknown>,
-    baseVersion: number,
-  ): Promise<Record<string, unknown>> {
-    const group: readonly string[] = CLASS_DEFINITION_GROUP;
-
-    if (baseVersion >= current.version || !Object.keys(set).some((key) => group.includes(key))) {
-      return set;
-    }
-
-    const completed = { ...set };
-
-    for (const part of CLASS_DEFINITION_GROUP) {
-      if (completed[part] === undefined) {
-        const stored = await scope.valueAt(this.trackedClass, current.id, part, baseVersion);
-
-        if (stored.known) {
-          completed[part] = stored.value;
-        }
-      }
-    }
-
-    return completed;
-  }
-
   /**
    * What the stored definition refers to, for the reference index: the referenced assets and the
    * bound values that are asset ids. Nothing if the definition no longer parses.
@@ -546,41 +566,7 @@ export class ClassesService {
     db: AppDatabase,
     row: Pick<ClassRow, "assetId" | "campaignId" | "code"> & { id: string | null },
   ): Promise<void> {
-    if (row.campaignId !== null) {
-      return;
-    }
-
-    await this.repository.lockSystemCode(db, row.code);
-
-    const others = (
-      await this.repository.listSystemByCode(db, {
-        code: row.code,
-        exceptClassId: row.id ?? "00000000-0000-0000-0000-000000000000",
-      })
-    ).filter(({ asset }) => asset.status !== "ARCHIVED" && asset.id !== row.assetId);
-
-    if (others.length === 0) {
-      return;
-    }
-
-    const own = await this.assets.ownRulesets(db, row.assetId);
-    const otherRulesets = await this.assets.repository.listRulesetIds(
-      db,
-      others.map(({ asset }) => asset.id),
-    );
-
-    for (const { asset } of others) {
-      const theirs = asset.rulesetPolicy === "NEUTRAL" ? null : (otherRulesets.get(asset.id) ?? []);
-      const overlaps =
-        own === null || theirs === null || own.some((rulesetId) => theirs.includes(rulesetId));
-
-      if (overlaps) {
-        throw new ConflictError("Class code is already used for one of these rulesets", {
-          code: row.code,
-          assetId: asset.id,
-        });
-      }
-    }
+    await this.codes.assertFree(db, row);
   }
 
   /**

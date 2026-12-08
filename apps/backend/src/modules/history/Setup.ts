@@ -21,7 +21,7 @@ async function registerHistoryModule(
   app: FastifyInstance,
   container: AppContainer,
 ): Promise<void> {
-  container.ports.permissionService?.registerDefinitions(
+  container.ports.permissionService.registerDefinitions(
     "history",
     historyPermissionDefinitions,
   );
@@ -32,6 +32,7 @@ async function registerHistoryModule(
     new HistoryRepository(),
     app.log,
     container.ports.eventBus,
+    () => container.ports.campaignWrites,
   );
 
   container.ports.history = service;

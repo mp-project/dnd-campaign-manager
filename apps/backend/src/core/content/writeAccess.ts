@@ -18,7 +18,7 @@ export type ContentWriteAction =
   | "REVERT"
   | "RESTORE_VERSION";
 
-export type ContentWriteDecision = "ALLOWED" | "FORBIDDEN" | "NOT_FOUND";
+type ContentWriteDecision = "ALLOWED" | "FORBIDDEN" | "NOT_FOUND";
 
 /**
  * The one rule who may change content. Administrators may do everything. Global content

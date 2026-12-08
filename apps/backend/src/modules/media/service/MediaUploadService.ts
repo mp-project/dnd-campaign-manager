@@ -28,7 +28,7 @@ const PART_SIZE_BYTES = 8 * 1024 * 1024;
 const UPLOAD_LIFETIME_MS = 24 * 60 * 60 * 1000;
 import { VARIANT_MIME_TYPES } from "#src/modules/media/domain/mediaVariantTypes";
 
-export type MediaUploadConfig = {
+type MediaUploadConfig = {
   allowedMimeTypes: ReadonlySet<string>;
   /** With a virus scanner new files wait as `PENDING` until the media worker scanned them. */
   scanUploads?: boolean;
@@ -85,7 +85,10 @@ export class MediaUploadService {
 
     const check = {
       campaignId,
-      limits: await this.quota.findLimits(campaignId),
+      ownerUserId: owner.ownerUserId,
+      actorId,
+      limits: await this.quota.findLimits(owner.ownerUserId),
+      maxOpenUploads: await this.quota.findMaxOpenUploads(actorId),
       mimeType,
       sizeBytes: input.sizeBytes,
       now,
@@ -113,7 +116,8 @@ export class MediaUploadService {
           throw new NotFoundError("Campaign not found");
         }
 
-        await this.quota.assertWithinLimits(tx, check);
+        await this.quota.lockForUpload(tx, { ownerUserId: locked.ownerUserId, actorId });
+        await this.quota.assertWithinLimits(tx, { ...check, ownerUserId: locked.ownerUserId });
 
         return this.repository.createUpload(tx, {
           id,

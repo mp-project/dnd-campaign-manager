@@ -2,9 +2,11 @@ import { eq } from "drizzle-orm";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import {
+  assetMedia,
   assets,
   campaignMemberships,
   campaigns,
+  mediaFiles,
   rulesets,
   subclasses,
   users,
@@ -14,7 +16,7 @@ import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ID = {
   ruleset: "10000000-0000-4000-8000-000000002024",
@@ -168,9 +170,12 @@ describe("subclasses", () => {
   const subclassAssetCount = async () =>
     (await db.select().from(assets).where(eq(assets.assetType, "SUBCLASS"))).length;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     session = buildTestApp({ modules: defaultAppModules });
+    await session.app.ready();
+  });
 
+  beforeEach(async () => {
     await db.insert(rulesets).values(
       [
         { id: ID.ruleset, code: "SUBCLASSES_2024", editionYear: 2024 },
@@ -213,11 +218,8 @@ describe("subclasses", () => {
     ]);
   });
 
-  afterEach(async () => {
-    await session.app.close();
-  });
-
   afterAll(async () => {
+    await session.app.close();
     await pool.end();
   });
 
@@ -529,6 +531,209 @@ describe("subclasses", () => {
       expect(result.valid).toBe(false);
       expect(result.issues.map((issue) => issue.message).join()).toContain("subclass selection level");
       expect((await inject(PLAYER, "POST", url)).statusCode).toBe(403);
+    });
+  });
+
+  describe("catalog list", () => {
+    it("finds a subclass by its asset for those who may read it", async () => {
+      const base = await createClass();
+      const berserker = await createOk({ classId: base.id });
+      await createOk({ classId: base.id, name: "Path of the Zealot", code: "zealot" });
+      const listUrl = `/api/v1/campaigns/${ID.campaign}/catalog/subclasses`;
+      const names = async (as: TestActor, query: string) =>
+        (await expectStatus<{ data: Body[] }>(await inject(as, "GET", `${listUrl}?${query}`), 200)).data.map((item) => item.name);
+
+      expect(await names(GM, `assetId=${berserker.assetId}`)).toEqual(["Path of the Berserker"]);
+      expect(await names(GM, `classId=${base.id}`)).toEqual(["Path of the Berserker", "Path of the Zealot"]);
+      // Neither the class nor the subclass is released.
+      expect(await names(PLAYER, `assetId=${berserker.assetId}`)).toEqual([]);
+    });
+  });
+
+  describe("deleting for good", () => {
+    it("deletes an unused subclass, active or archived, and refuses while something links it", async () => {
+      const base = await createClass();
+      const berserker = await createOk({ classId: base.id });
+      const zealot = await createOk({ classId: base.id, name: "Path of the Zealot", code: "zealot" });
+      const purge = (item: Body, as: TestActor = GM) =>
+        inject(as, "POST", `${itemUrl(item)}/purge`, { expectedAssetVersion: item.assetVersion });
+
+      expect((await purge(berserker, PLAYER)).statusCode).toBe(403);
+      expect((await purge({ ...berserker, assetVersion: berserker.assetVersion + 1 })).statusCode).toBe(412);
+
+      // A link from other content keeps it, also while the subclass is archived.
+      const link = await inject(GM, "POST", `/api/v1/campaigns/${ID.campaign}/assets/${base.assetId}/links`, {
+        targetAssetId: zealot.assetId,
+        relationType: "RELATED_TO",
+      });
+
+      expect(link.statusCode).toBe(201);
+
+      const archivedZealot = await expectStatus<Body>(await remove(zealot, itemUrl(zealot)), 200);
+      const refused = await purge(archivedZealot);
+
+      expect(refused.statusCode).toBe(409);
+      expect(refused.json().error.details).toMatchObject({
+        blockingUsages: [expect.objectContaining({ type: "RELATED_TO", assetId: base.assetId })],
+        hiddenUsages: 0,
+      });
+
+      // A private note of the editor linking the subclass keeps it too, but the game master never
+      // learns its name: it only counts.
+      const note = await expectStatus<{ assetId: string }>(
+        await inject(EDITOR, "POST", `/api/v1/campaigns/${ID.campaign}/notes`, {
+          name: "Test private suspicion",
+          category: "NOTE",
+          content: "Test",
+          visibility: "PRIVATE",
+        }),
+        201,
+      );
+
+      const noteLink = await expectStatus<{ id: string }>(
+        await inject(EDITOR, "POST", `/api/v1/campaigns/${ID.campaign}/assets/${note.assetId}/links`, {
+          targetAssetId: berserker.assetId,
+          relationType: "RELATED_TO",
+        }),
+        201,
+      );
+
+      const hidden = await purge(berserker);
+
+      expect(hidden.statusCode).toBe(409);
+      expect(hidden.json().error.details).toMatchObject({ blockingUsages: [], hiddenUsages: 1 });
+      expect(JSON.stringify(hidden.json())).not.toContain("Test private suspicion");
+
+      // The editor, who reads the note, gets it named.
+      const named = await inject(EDITOR, "POST", `${itemUrl(berserker)}/purge`, { expectedAssetVersion: berserker.assetVersion });
+
+      expect(named.json().error.details).toMatchObject({
+        blockingUsages: [expect.objectContaining({ assetId: note.assetId, label: "Test private suspicion" })],
+        hiddenUsages: 0,
+      });
+
+      expect(
+        (await inject(EDITOR, "DELETE", `/api/v1/campaigns/${ID.campaign}/assets/${note.assetId}/links/${noteLink.id}`)).statusCode,
+      ).toBe(204);
+
+      // Unused: gone for good, with its history; the code is free again.
+      expect((await purge(berserker)).statusCode).toBe(204);
+      expect((await inject(GM, "GET", itemUrl(berserker))).statusCode).toBe(404);
+      expect((await inject(GM, "GET", `/api/v1/history/subclass/${berserker.id}`)).statusCode).toBe(404);
+      await createOk({ classId: base.id });
+
+      // A deactivated (archived) one goes as well once nothing links it.
+      const created = link.json() as { id: string };
+
+      expect((await inject(GM, "DELETE", `/api/v1/campaigns/${ID.campaign}/assets/${base.assetId}/links/${created.id}`)).statusCode).toBe(204);
+      expect((await purge(archivedZealot)).statusCode).toBe(204);
+    });
+
+    it("ends the picture assignments of a deleted subclass, the file stays", async () => {
+      const base = await createClass();
+      const berserker = await createOk({ classId: base.id });
+      const [file] = await db
+        .insert(mediaFiles)
+        .values({
+          campaignId: ID.campaign,
+          scope: "CAMPAIGN",
+          storageKey: `media/${ID.campaign}/cover.pdf`,
+          originalName: "cover.pdf",
+          mimeType: "application/pdf",
+          sizeBytes: 4,
+          sha256: "a".repeat(64),
+          status: "READY",
+          uploadedBy: ID.gm,
+        })
+        .returning();
+      const attached = await inject(GM, "POST", `/api/v1/campaigns/${ID.campaign}/assets/${berserker.assetId}/media`, {
+        mediaId: file!.id,
+        role: "GALLERY",
+      });
+
+      expect(attached.statusCode).toBe(201);
+
+      const current = await expectStatus<Body>(await inject(GM, "GET", itemUrl(berserker)), 200);
+
+      expect((await inject(GM, "POST", `${itemUrl(current)}/purge`, { expectedAssetVersion: current.assetVersion })).statusCode).toBe(204);
+
+      const assignments = await db.select().from(assetMedia).where(eq(assetMedia.assetId, berserker.assetId));
+
+      expect(assignments).toHaveLength(1);
+      expect(assignments[0]?.deletedAt).not.toBeNull();
+      expect((await db.select().from(mediaFiles).where(eq(mediaFiles.id, file!.id)))[0]?.deletedAt).toBeNull();
+    });
+  });
+
+  describe("copying a class", () => {
+    const forkUrl = (classId: string) => `/api/v1/campaigns/${ID.campaign}/catalog/classes/${classId}/fork`;
+
+    it("copies a global class with the subclasses the campaign may use, unreleased, with the next free code", async () => {
+      const global = await createSystemClass({ name: "Barbarian", code: "barbarian", summary: "Rage" });
+      const feature = await createFeature(ADMIN, "/api/v1/features");
+      await createOk(
+        {
+          classId: global.id,
+          name: "Champion",
+          code: "champion",
+          levels: [{ level: 3, featureGrants: [grant("crit", feature.assetId)] }],
+        },
+        ADMIN,
+        systemUrl,
+      );
+      await createOk({ classId: global.id, name: "Hidden", code: "hidden", status: "DRAFT" }, ADMIN, systemUrl);
+      const archived = await createOk({ classId: global.id, name: "Old", code: "old" });
+      await expectStatus(await remove(archived, itemUrl(archived)), 200);
+      await createOk({ classId: global.id, name: "Homebrew", code: "homebrew", status: "DRAFT" });
+
+      expect((await inject(PLAYER, "POST", forkUrl(global.id), {})).statusCode).toBe(403);
+
+      const copy = await expectStatus<ClassBody & Record<string, unknown>>(
+        await inject(GM, "POST", forkUrl(global.id), {}),
+        201,
+      );
+
+      expect(copy).toMatchObject({
+        scope: "CAMPAIGN",
+        campaignId: ID.campaign,
+        name: "Barbarian",
+        code: "barbarian",
+        summary: "Rage",
+        status: "DRAFT",
+        releasedToPlayers: false,
+      });
+
+      const copied = (await inject(GM, "GET", classSubclassesUrl(copy.id))).json().data as (Body & Record<string, unknown>)[];
+
+      expect(copied.map((item) => [item.name, item.code, item.status, item.releasedToPlayers])).toEqual([
+        ["Champion", "champion", "ACTIVE", false],
+        ["Homebrew", "homebrew", "DRAFT", false],
+      ]);
+      const champion = await expectStatus<Body>(await inject(GM, "GET", `${campaignUrl()}/${copied[0]?.id}`), 200);
+
+      expect(champion.classId).toBe(copy.id);
+      expect(champion.levels).toEqual([
+        expect.objectContaining({ level: 3, featureGrants: [expect.objectContaining({ featureAssetId: feature.assetId })] }),
+      ]);
+
+      const again = await expectStatus<ClassBody & Record<string, unknown>>(
+        await inject(GM, "POST", forkUrl(copy.id), { name: "Barbarian (house)" }),
+        201,
+      );
+
+      expect(again).toMatchObject({ name: "Barbarian (house)", code: "barbarian-2" });
+      expect((await inject(GM, "POST", forkUrl(global.id), { code: "barbarian" })).statusCode).toBe(409);
+    });
+
+    it("gives a custom subclass sharing a global one's code the next free code in the copy", async () => {
+      const global = await createSystemClass({ name: "Fighter", code: "fighter" });
+      await createOk({ classId: global.id, name: "Champion", code: "champion" }, ADMIN, systemUrl);
+      await createOk({ classId: global.id, name: "Champion (house)", code: "champion" });
+
+      const copy = await expectStatus<ClassBody>(await inject(GM, "POST", forkUrl(global.id), {}), 201);
+      const copied = (await inject(GM, "GET", classSubclassesUrl(copy.id))).json().data as (Body & Record<string, unknown>)[];
+
+      expect(copied.map((item) => item.code).sort()).toEqual(["champion", "champion-2"]);
     });
   });
 

@@ -17,7 +17,7 @@ import type {
  * Locale and timezone keep looser rules than the input: a stored timezone that a later runtime no
  * longer knows must not make `/me` fail.
  */
-export const ResponseUserSettingsSchema = UserSettingsBaseSchema.extend({
+const ResponseUserSettingsSchema = UserSettingsBaseSchema.extend({
   locale: z.string().min(2).max(12),
   timezone: z.string().min(1).max(80),
 });
@@ -44,7 +44,7 @@ export const ResponseUserSchema = UserBaseSchema;
 /**
  * Reduced user view for everyone else.
  */
-export const ResponseLimitedUserSchema = UserBaseSchema.pick({
+const ResponseLimitedUserSchema = UserBaseSchema.pick({
   userTag: true,
   displayName: true,
 });

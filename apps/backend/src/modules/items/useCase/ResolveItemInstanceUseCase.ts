@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import { NotFoundError } from "#core/error/http/index";
 import type { RequestContext } from "#core/http/requestContext";
 import type { AssetsService } from "#src/modules/assets/index";
@@ -20,7 +21,7 @@ export class ResolveItemInstanceUseCase {
   constructor(
     private readonly instances: ItemInstancesService,
     private readonly itemsService: ItemsService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {}
 
   async execute(

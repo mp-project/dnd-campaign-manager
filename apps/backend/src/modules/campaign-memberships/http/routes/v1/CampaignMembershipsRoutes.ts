@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 
 import { errorResponseDto } from "#core/http/dto";
+import { sendHttpResponse } from "#core/http/httpResponse";
 import { CAMPAIGN_MEMBERSHIP_PERMISSIONS } from "#src/modules/campaign-memberships/permissions/CampaignMembershipsPermissions";
 import {
   CampaignMemberListResponseSchema,
@@ -18,7 +19,7 @@ import { GetMyCampaignPermissionsController } from "#src/modules/campaign-member
 import { ListCampaignMembersController } from "#src/modules/campaign-memberships/http/controller/ListCampaignMembersController";
 import { UpdateCampaignMemberController } from "#src/modules/campaign-memberships/http/controller/UpdateCampaignMemberController";
 
-export type CampaignMembershipsRouteControllers = {
+type CampaignMembershipsRouteControllers = {
   listCampaignMembersController: ListCampaignMembersController;
   updateCampaignMemberController: UpdateCampaignMemberController;
   deleteCampaignMemberController: DeleteCampaignMemberController;
@@ -51,7 +52,7 @@ export function registerCampaignMembershipsRoutes(
         },
       },
     },
-    controllers.listCampaignMembersController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listCampaignMembersController.handle(request)),
   );
 
   app.patch(
@@ -77,13 +78,14 @@ export function registerCampaignMembershipsRoutes(
         },
       },
     },
-    controllers.updateCampaignMemberController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.updateCampaignMemberController.handle(request)),
   );
 
   app.delete(
     "/campaigns/:campaignId/members/:memberId",
     {
       config: {
+        whileReadOnly: "members may leave and be removed: it only ends access",
         permission: { key: CAMPAIGN_MEMBERSHIP_PERMISSIONS.revoke },
       },
       schema: {
@@ -101,10 +103,7 @@ export function registerCampaignMembershipsRoutes(
         },
       },
     },
-    async (request, reply) => {
-      await controllers.deleteCampaignMemberController.handle(request);
-      return reply.code(204).send();
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.deleteCampaignMemberController.handle(request)),
   );
 
   app.get(
@@ -126,6 +125,6 @@ export function registerCampaignMembershipsRoutes(
         },
       },
     },
-    controllers.getMyCampaignPermissionsController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.getMyCampaignPermissionsController.handle(request)),
   );
 }

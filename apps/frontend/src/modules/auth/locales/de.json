@@ -8,7 +8,9 @@
       "deeds": "„Taten sprechen so viel lauter als Worte.“",
       "nextAdventure": "„Dein nächstes Abenteuer wartet bereits.“",
       "newStories": "„Neue Geschichten warten darauf, erzählt zu werden.“"
-    }
+    },
+    "pauseQuotes": "Sprüche anhalten",
+    "resumeQuotes": "Sprüche weiterlaufen lassen"
   },
   "login": {
     "title": "Anmelden",

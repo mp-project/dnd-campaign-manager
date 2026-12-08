@@ -15,5 +15,7 @@ export class DeleteRulesetController extends AbstractController {
       await this.deleteRulesetUseCase.execute(request.requestContext, {
         rulesetId: params.rulesetId,
       });
+
+      return this.noContent();
     });
 }

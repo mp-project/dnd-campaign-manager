@@ -3,7 +3,7 @@ import type { Authorization } from "#core/history/authorization";
 import type { ActionScope, HistoryPort } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
 
-export type MutationOptions = {
+type MutationOptions = {
   /** Value of the `Idempotency-Key` header; needs `onReplay` in the use case. */
   idempotencyKey?: string;
 };
@@ -14,7 +14,7 @@ export type MutationOptions = {
  * `execute` is fixed, the module only supplies the rights check and the domain logic. The route
  * permission only checks the system role, so rights on the concrete row belong in `authorize`.
  */
-export abstract class MutationUseCase<Input, Output> {
+export abstract class MutationUseCase<Input, Output, Prepared = void> {
   protected abstract readonly action: string;
 
   /** False for actions with side effects outside the database, such as an email. */
@@ -24,9 +24,10 @@ export abstract class MutationUseCase<Input, Output> {
 
   /**
    * Runs before the transaction, for lookups in other modules: they use a connection of their own,
-   * which could block the API while the transaction holds one. Throw to deny.
+   * which could block the API while the transaction holds one. Throw to deny. What it returns
+   * reaches `perform` (e.g. a plan limit read outside of the transaction).
    */
-  protected prepare?(context: RequestContext, input: Input): Promise<void>;
+  protected prepare?(context: RequestContext, input: Input): Promise<Prepared>;
 
   /**
    * Runs first in the transaction, also for a repeated request. Only use `db` for queries, because
@@ -42,6 +43,7 @@ export abstract class MutationUseCase<Input, Output> {
     scope: ActionScope,
     context: RequestContext,
     input: Input,
+    prepared: Prepared,
   ): Promise<Output>;
 
   /** Answer for a repeated request. Without it, this use case does not accept idempotency keys. */
@@ -57,7 +59,7 @@ export abstract class MutationUseCase<Input, Output> {
   ): Promise<Output> {
     const { idempotencyKey } = options;
 
-    await this.prepare?.(context, input);
+    const prepared = (await this.prepare?.(context, input)) as Prepared;
 
     if (idempotencyKey !== undefined && !this.onReplay) {
       throw new Error(`Action '${this.action}' does not support idempotency keys`);
@@ -80,7 +82,7 @@ export abstract class MutationUseCase<Input, Output> {
             }
           : {}),
       },
-      (scope) => this.perform(scope, context, input),
+      (scope) => this.perform(scope, context, input, prepared),
     );
   }
 }

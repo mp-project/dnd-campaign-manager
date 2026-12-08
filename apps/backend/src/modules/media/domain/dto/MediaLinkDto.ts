@@ -4,7 +4,7 @@ import { isoDateTimeDto, uuidDto } from "#core/http/dto";
 import { mediaVariantDto } from "#src/modules/media/domain/dto/RequestMediaDto";
 
 /** Enough for a gallery page; larger galleries ask in pages. */
-export const MEDIA_LINKS_MAX_IDS = 100;
+const MEDIA_LINKS_MAX_IDS = 100;
 
 export const ListMediaLinksSchema = z.strictObject({
   mediaIds: z.array(uuidDto).min(1).max(MEDIA_LINKS_MAX_IDS),

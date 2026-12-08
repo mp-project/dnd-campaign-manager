@@ -1,12 +1,19 @@
+import { nextFreeCode } from "#core/content/freeCode";
+import { SUBCLASS_CODE_MAX_LENGTH } from "#src/modules/subclasses/domain/entities/SubclassesTable";
+import type { SQL } from "drizzle-orm";
+
+import type { PublicService } from "#core/app/publicService";
+import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError, ValidationError } from "#core/error/http/index";
+import { withBaseGroup } from "#core/history/baseGroup";
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
 import { warnFallback } from "#core/log/warnFallback";
-import { type AssetLinksService, editRoutePrefix } from "#src/modules/asset-links/index";
+import type { AssetLinksService } from "#src/modules/asset-links/index";
 import {
   assetContentWriter,
   type AssetRow,
@@ -14,6 +21,7 @@ import {
   type ContentAccess,
   type ContentReference,
   type ContentWriter,
+  RuleContentRules,
   slugify,
 } from "#src/modules/assets/index";
 import {
@@ -48,18 +56,8 @@ import {
   type TrackedSubclass,
 } from "#src/modules/subclasses/history/TrackedSubclass";
 
-/** Campaign facts the module needs; provided by the campaigns module. */
-export type SubclassCampaignAccessPort = {
-  findCampaignRole(
-    campaignId: string,
-    actorId: string,
-    db: AppDatabase,
-  ): Promise<{ role: "EDITOR" | "PLAYER" | null; isOwner: boolean } | null>;
-  findRulesetId(campaignId: string, db: AppDatabase): Promise<string | null>;
-};
-
 /** Kind of the reference from a subclass to its class; usages show it as `SUBCLASS_BASE_CLASS`. */
-export const BASE_CLASS_REFERENCE_KIND = "BASE_CLASS";
+const BASE_CLASS_REFERENCE_KIND = "BASE_CLASS";
 
 const ASSET_FIELD_NAMES: Record<string, string> = { title: "name" };
 const ASSET_FIELDS = [
@@ -86,9 +84,9 @@ type ClassCheck = {
 };
 
 /** Why a class assignment can't take a subclass; see `validateSelection`. */
-export type SubclassSelectionIssue = { code: string; message: string };
+type SubclassSelectionIssue = { code: string; message: string };
 
-export type SubclassSelectionInput = {
+type SubclassSelectionInput = {
   subclassId: string;
   /** The class of the assignment that takes the subclass. */
   classId: string;
@@ -97,7 +95,7 @@ export type SubclassSelectionInput = {
   currentSubclassId: string | null;
 };
 
-export type SubclassSelectionResult = {
+type SubclassSelectionResult = {
   found: SubclassWithAsset;
   definition: SubclassDefinition;
   valid: boolean;
@@ -123,6 +121,8 @@ export type SubclassContent = {
  */
 export class SubclassesService {
   public readonly trackedSubclass: TrackedSubclass;
+  /** Finding, records and edit routes as in the other rule content modules. */
+  private readonly content: RuleContentRules<SubclassWithAsset, SubclassRow>;
   /** Loading and writing for the shared write use cases. */
   public readonly writer: ContentWriter<SubclassContent>;
 
@@ -130,16 +130,26 @@ export class SubclassesService {
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
     public readonly repository: SubclassesRepository,
-    private readonly assets: AssetsService,
-    private readonly links: AssetLinksService,
-    private readonly features: FeaturesService,
-    private readonly classes: ClassesService,
-    private readonly campaignAccess: SubclassCampaignAccessPort,
+    private readonly assets: PublicService<AssetsService>,
+    private readonly links: PublicService<AssetLinksService>,
+    private readonly features: PublicService<FeaturesService>,
+    private readonly classes: PublicService<ClassesService>,
+    private readonly campaignAccess: CampaignAccessPort,
   ) {
+    this.content = new RuleContentRules({
+      label: "Subclass",
+      routeSegment: "subclasses",
+      rowOf: (found) => found.subclass,
+      repository,
+      assets,
+    });
     this.trackedSubclass = createTrackedSubclass({
       resolveRole: async (campaignId, actorId, tx) =>
         campaignRoleOf(await campaignAccess.findCampaignRole(campaignId, actorId, tx)),
       assertChangeable: async (row, tx) => {
+        // Deleting goes with its asset (deleted first), archived or not.
+        if (row.deletedAt) return;
+
         const asset = await assets.requireAsset(tx, row.assetId);
 
         if (asset.status === "ARCHIVED") {
@@ -160,13 +170,7 @@ export class SubclassesService {
   // ---------------------------------------------------------------------------
 
   async requireSubclass(db: AppDatabase, subclassId: string): Promise<SubclassWithAsset> {
-    const found = await this.repository.findById(db, subclassId);
-
-    if (!found) {
-      throw new NotFoundError("Subclass not found");
-    }
-
-    return found;
+    return this.content.require(db, subclassId);
   }
 
   /** A subclass of a write route: a custom one of the campaign, or a global one without it. */
@@ -256,18 +260,11 @@ export class SubclassesService {
   }
 
   async loadRecord(db: AppDatabase, found: SubclassWithAsset): Promise<SubclassRecord> {
-    const [record] = await this.loadRecords(db, [found]);
-
-    return record as SubclassRecord;
+    return this.content.loadRecord(db, found);
   }
 
   async loadRecords(db: AppDatabase, items: readonly SubclassWithAsset[]): Promise<SubclassRecord[]> {
-    const rulesetIds = await this.assets.repository.listRulesetIds(
-      db,
-      items.map(({ asset }) => asset.id),
-    );
-
-    return items.map((item) => ({ ...item, rulesetIds: rulesetIds.get(item.asset.id) ?? [] }));
+    return this.content.loadRecords(db, items);
   }
 
   /**
@@ -303,17 +300,12 @@ export class SubclassesService {
    * definitions: this runs for every player request in every module, so one stored definition
    * that no longer parses must not break it.
    */
-  async listReleasedContentIds(input: { campaignId: string }, db: AppDatabase): Promise<string[]> {
-    const ids = await this.repository.listReleasedReferencedIds(db, input.campaignId);
-    const found = await this.assets.findMany(ids, db);
-
-    return [...found.values()]
-      .filter(
-        (asset) =>
-          ["FEATURE", "SPELL", "SPELL_LIST"].includes(asset.assetType) &&
-          asset.campaignId === input.campaignId,
-      )
-      .map((asset) => asset.id);
+  /** Custom features, spells and spell lists released subclasses refer to, as a select of `id` (visibility provider). */
+  releasedContentIds(input: { campaignId: string }): SQL {
+    return this.assets.campaignAssetsAmong(this.repository.releasedReferencedIdsQuery(input.campaignId), {
+      campaignId: input.campaignId,
+      types: ["FEATURE", "SPELL", "SPELL_LIST"],
+    });
   }
 
   /** Edit routes for asset-links, for all custom subclasses of one request in one query. */
@@ -321,16 +313,7 @@ export class SubclassesService {
     input: { campaignId: string | null; assetIds: readonly string[] },
     db: AppDatabase,
   ): Promise<Map<string, string>> {
-    const found = await this.repository.findByAssetIds(db, input.assetIds);
-
-    return new Map(
-      [...found]
-        .filter(([, { subclass }]) => subclass.campaignId === input.campaignId)
-        .map(([assetId, { subclass }]) => [
-          assetId,
-          `${editRoutePrefix(input.campaignId)}/subclasses/${subclass.id}`,
-        ]),
-    );
+    return this.content.findEditRoutes(input, db);
   }
 
   // ---------------------------------------------------------------------------
@@ -429,9 +412,65 @@ export class SubclassesService {
     return this.assets.assertCanWrite(context, "EDIT", campaignId, db);
   }
 
+  /**
+   * Deletes a subclass for good, active or archived: the kernel's delete guards refuse (409,
+   * `details.blockingUsages`) while anything uses, links or refers to it. Its history becomes
+   * unreadable; there is no undo.
+   */
+  async deleteSubclass(scope: ActionScope, found: SubclassWithAsset, expectedAssetVersion: number): Promise<void> {
+    await this.assets.deleteBase(scope, { assetId: found.asset.id, expectedVersion: expectedAssetVersion });
+    await scope.softDelete(this.trackedSubclass, found.subclass.id);
+  }
+
   /** Id of the acting user, after `assertCanWrite` checked the rights. */
   actorIdOf(context: RequestContext): string {
     return this.assets.assertAuthenticated(context);
+  }
+
+  /**
+   * Copies of a class's subclasses for a copy of the class (`ClassesService.registerForkStep`):
+   * every subclass of the source the campaign may use that is not archived, with code, texts and
+   * definition; not released (like the class copy), drafts stay drafts, rulesets from the copy.
+   * Returns pairs of source and copy asset, so the caller can copy the pictures.
+   */
+  async forkForClass(
+    scope: ActionScope,
+    params: { access: ContentAccess; actorId: string; campaignId: string; sourceClassId: string; copyClassId: string },
+  ): Promise<{ fromAssetId: string; toAssetId: string }[]> {
+    const sources = (
+      await this.listReadableForClass(params.access, params.sourceClassId, "CATALOG", scope.tx)
+    ).filter(({ asset }) => asset.status !== "ARCHIVED");
+    const copied: { fromAssetId: string; toAssetId: string }[] = [];
+    // A custom subclass of a global class may share its code with a global one; in the copy both
+    // belong to one class, where codes are unique, so a repeated code gets the next free one.
+    const codes = new Set<string>();
+
+    for (const { subclass, asset } of sources) {
+      const code = nextFreeCode(subclass.code, codes, SUBCLASS_CODE_MAX_LENGTH);
+      codes.add(code);
+      const created = await this.createSubclass(scope, { actorId: params.actorId, campaignId: params.campaignId }, {
+        name: asset.title,
+        classId: params.copyClassId,
+        code,
+        summary: asset.summary,
+        description: subclass.description,
+        displayOrder: subclass.displayOrder,
+        status: asset.status === "DRAFT" ? "DRAFT" : "ACTIVE",
+        releasedToPlayers: false,
+        ...(asset.sourceReference
+          ? { sourceReference: asset.sourceReference as CreateSubclassDto["sourceReference"] }
+          : {}),
+        levels: subclass.levels as CreateSubclassDto["levels"],
+        progressionTracks: subclass.progressionTracks as CreateSubclassDto["progressionTracks"],
+        choices: subclass.choices as CreateSubclassDto["choices"],
+        spellcasting: subclass.spellcasting as CreateSubclassDto["spellcasting"],
+        spellGrants: subclass.spellGrants as CreateSubclassDto["spellGrants"],
+      });
+
+      copied.push({ fromAssetId: asset.id, toAssetId: created.asset.id });
+    }
+
+    return copied;
   }
 
   /**
@@ -458,7 +497,7 @@ export class SubclassesService {
         : undefined;
     const rulesetIds = input.rulesetIds ?? classRulesets;
     const code =
-      input.code ?? slugify(input.name, { fallback: "subclass" }).slice(0, 100).replace(/-+$/, "");
+      input.code ?? slugify(input.name, { fallback: "subclass" }).slice(0, SUBCLASS_CODE_MAX_LENGTH).replace(/-+$/, "");
     const { asset } = await this.assets.createBase(
       scope,
       { actorId: params.actorId, campaignId: params.campaignId },
@@ -541,7 +580,7 @@ export class SubclassesService {
     if (Object.keys(set).length > 0) {
       const result = await this.withConstraintErrors(() =>
         scope.change(this.trackedSubclass, subclass.id, async (current) => ({
-          set: await this.withBaseDefinition(scope, current, set, expectedVersion),
+          set: await withBaseGroup(scope, this.trackedSubclass, current, SUBCLASS_DEFINITION_GROUP, set, expectedVersion),
           baseVersion: expectedVersion,
         })),
       );
@@ -559,33 +598,6 @@ export class SubclassesService {
    * their value at the client's base version, so a concurrent change to any of them is a conflict
    * instead of a mix of two versions (like classes).
    */
-  private async withBaseDefinition(
-    scope: ActionScope,
-    current: SubclassRow,
-    set: Record<string, unknown>,
-    baseVersion: number,
-  ): Promise<Record<string, unknown>> {
-    const group: readonly string[] = SUBCLASS_DEFINITION_GROUP;
-
-    if (baseVersion >= current.version || !Object.keys(set).some((key) => group.includes(key))) {
-      return set;
-    }
-
-    const completed = { ...set };
-
-    for (const part of SUBCLASS_DEFINITION_GROUP) {
-      if (completed[part] === undefined) {
-        const stored = await scope.valueAt(this.trackedSubclass, current.id, part, baseVersion);
-
-        if (stored.known) {
-          completed[part] = stored.value;
-        }
-      }
-    }
-
-    return completed;
-  }
-
   // ---------------------------------------------------------------------------
   // Content kernel
   // ---------------------------------------------------------------------------
@@ -725,7 +737,7 @@ export class SubclassesService {
     const empty = { classMissing: [], classIssues: [], missing: [], issues: [] };
     const base = options.lock
       ? await this.classes.lockForDependent(db, subclass.classId)
-      : await this.classes.repository.findById(db, subclass.classId);
+      : await this.classes.findById(db, subclass.classId);
     const definition = parseSubclassDefinition(subclass);
 
     if (!base || !this.mayBuildOn(subclass.campaignId, base)) {
@@ -771,7 +783,7 @@ export class SubclassesService {
    * Each class is locked and read once for all of its subclasses. Throws one 409 naming every
    * subclass that would no longer fit.
    */
-  async verifyDependents(sources: readonly AssetRow[], db: AppDatabase): Promise<void> {
+  async verifyDependents(sources: readonly AssetRow[], db: AppDatabase, context: RequestContext): Promise<void> {
     const found = [...(await this.repository.findByAssetIds(db, sources.map((asset) => asset.id))).values()];
     const byClass = new Map<string, SubclassWithAsset[]>();
 
@@ -779,7 +791,7 @@ export class SubclassesService {
       byClass.set(item.subclass.classId, [...(byClass.get(item.subclass.classId) ?? []), item]);
     }
 
-    const rulesets = await this.assets.repository.listRulesetIds(
+    const rulesets = await this.assets.listRulesetIds(
       db,
       found.map(({ asset }) => asset.id),
     );
@@ -823,9 +835,17 @@ export class SubclassesService {
     }
 
     if (failures.length > 0) {
+      // Only subclasses the actor reads are named; the others still refuse and are counted.
+      const readable = await this.assets.readableAmong(
+        context,
+        found.filter(({ asset }) => failures.some((item) => item.assetId === asset.id)).map(({ asset }) => asset),
+        db,
+      );
+      const shown = failures.filter((item) => readable.has(item.assetId));
+
       throw new ConflictError(
-        `Subclasses would no longer fit their class: ${failures.map((item) => `'${item.name}'`).join(", ")}`,
-        { subclasses: failures },
+        `Subclasses would no longer fit their class: ${shown.map((item) => `'${item.name}'`).join(", ")}`,
+        { subclasses: shown, hiddenUsages: failures.length - shown.length },
       );
     }
   }
@@ -907,7 +927,7 @@ export class SubclassesService {
         if (!check.compatible.has(campaignRulesetId)) {
           check.compatible.set(
             campaignRulesetId,
-            await this.assets.repository.isCompatible(db, classAsset.id, campaignRulesetId),
+            await this.assets.isCompatible(db, classAsset.id, campaignRulesetId),
           );
         }
 
@@ -948,7 +968,7 @@ export class SubclassesService {
     campaignId: string | null,
     classId: string,
   ): Promise<ClassWithAsset> {
-    const base = await this.classes.repository.findById(db, classId);
+    const base = await this.classes.findById(db, classId);
 
     if (!base || !this.mayBuildOn(campaignId, base)) {
       throw new NotFoundError("Class not found");

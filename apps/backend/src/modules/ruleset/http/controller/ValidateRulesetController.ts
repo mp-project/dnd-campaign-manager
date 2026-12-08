@@ -12,6 +12,6 @@ export class ValidateRulesetController extends AbstractController {
     this.execute(async () => {
       const params = RequestRulesetParamsSchema.parse(request.params);
 
-      return this.validateRulesetUseCase.execute(request.requestContext, params.rulesetId);
+      return this.ok(await this.validateRulesetUseCase.execute(request.requestContext, params.rulesetId));
     });
 }

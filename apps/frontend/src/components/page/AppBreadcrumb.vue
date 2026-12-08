@@ -34,7 +34,7 @@ const { t } = useAppI18n();
         <RouterLink
           v-if="item.to && index < items.length - 1"
           :to="item.to"
-          class="hover:text-brand hover:underline"
+          class="inline-block py-2 underline decoration-line-strong underline-offset-4 hover:text-brand hover:decoration-current md:py-0"
         >
           <span
             v-if="item.mobileLabel"

@@ -12,6 +12,7 @@ export const CLASSES_PERMISSIONS = {
   restore: "classes.restore",
   validate: "classes.validate",
   readUsages: "classes.readUsages",
+  fork: "classes.fork",
 } as const;
 
 export const CLASSES_PERMISSION_KEYS = Object.values(CLASSES_PERMISSIONS);
@@ -58,5 +59,10 @@ export const classesPermissionDefinitions: readonly PermissionDefinition[] = [
     key: CLASSES_PERMISSIONS.readUsages,
     campaignRoles: ANY_CAMPAIGN_ROLE,
     description: "See where a class is used in the campaign; players only for classes they may see",
+  },
+  {
+    key: CLASSES_PERMISSIONS.fork,
+    campaignRoles: CAMPAIGN_EDITOR_ROLES,
+    description: "Copy a class of the catalog with its subclasses into a custom class of the campaign",
   },
 ];

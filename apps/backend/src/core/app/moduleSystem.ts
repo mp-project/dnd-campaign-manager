@@ -12,7 +12,7 @@ export type AppModule = {
   ) => Promise<void> | void;
 };
 
-export type ModuleRegistrationErrorCode =
+type ModuleRegistrationErrorCode =
   | "DUPLICATE_MODULE"
   | "MISSING_DEPENDENCY"
   | "CYCLIC_DEPENDENCY";

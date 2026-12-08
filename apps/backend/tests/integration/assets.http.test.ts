@@ -15,10 +15,11 @@ import {
 } from "#src/modules/assets/index";
 import { defaultAppModules } from "#src/modules/index";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
+import { visibleIds } from "#test/helpers/visibleIds";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ID = {
   ruleset2014: "10000000-0000-4000-8000-000000002014",
@@ -57,10 +58,10 @@ const testVisibilityModule: AppModule = {
       .require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES)
       .service.registerVisibilityProvider({
         name: "test-shares",
-        listVisibleAssetIds: async ({ campaignId, actorId }) =>
-          campaignId === ID.campaignA && actorId === ID.player
-            ? [ID.campaignSpell, ID.campaignDraft]
-            : [],
+        visibleIds: ({ campaignId, actorId }) =>
+          visibleIds(
+            campaignId === ID.campaignA && actorId === ID.player ? [ID.campaignSpell, ID.campaignDraft] : [],
+          ),
       });
   },
 };
@@ -252,6 +253,23 @@ describe("assets HTTP routes", () => {
         url: `/api/v1/campaigns/${ID.campaignA}/assets?assetType=NPC`,
       });
       expect(titles(npcs.json())).toEqual(["Mira"]);
+    });
+
+    it("matches LIKE wildcards in the search literally and refuses a broken cursor", async () => {
+      for (const wildcard of ["_", "%"]) {
+        const search = await injectAs(GM, {
+          method: "GET",
+          url: `/api/v1/campaigns/${ID.campaignA}/assets?search=${encodeURIComponent(wildcard)}`,
+        });
+        expect(search.statusCode).toBe(200);
+        expect(titles(search.json())).toEqual([]);
+      }
+
+      const brokenCursor = await injectAs(GM, {
+        method: "GET",
+        url: `/api/v1/campaigns/${ID.campaignA}/assets?cursor=abc`,
+      });
+      expect(brokenCursor.statusCode).toBe(400);
     });
   });
 

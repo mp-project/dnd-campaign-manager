@@ -1,5 +1,6 @@
-import { and, asc, eq, exists, gt, gte, inArray, isNotNull, isNull, lt, lte, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, exists, gt, gte, inArray, isNotNull, isNull, lt, lte, ne, not, notInArray, or, sql, type SQL } from "drizzle-orm";
 
+import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeStringCursor } from "#core/http/listResponse";
 import { campaigns } from "#src/modules/campaigns/domain/entities/CampaignsTable";
@@ -15,7 +16,7 @@ export type AssetMediaRow = typeof assetMedia.$inferSelect;
 export type MediaUploadRow = typeof mediaUploads.$inferSelect;
 export type MediaVariantRow = typeof mediaVariants.$inferSelect;
 export type CampaignOwner = { ownerUserId: string };
-export type AssetMediaWithFile = { assignment: AssetMediaRow; file: MediaFileRow };
+type AssetMediaWithFile = { assignment: AssetMediaRow; file: MediaFileRow };
 
 export type MediaFilePage = {
   items: MediaFileRow[];
@@ -100,6 +101,8 @@ export class MediaRepository {
       limit: number;
       cursor?: string | undefined;
       onAssetIds?: readonly string[] | undefined;
+      /** Leaves out files attached only to these assets (content private to somebody else). */
+      hiddenAssetIds?: readonly string[] | undefined;
     },
   ): Promise<MediaFilePage> {
     if (filter.onAssetIds?.length === 0) {
@@ -115,7 +118,8 @@ export class MediaRepository {
           filter.onAssetIds
             ? and(eq(mediaFiles.status, "READY"), this.playerSeesOn(filter.onAssetIds))
             : eq(mediaFiles.campaignId, filter.campaignId),
-          this.buildCursorWhere(filter.cursor),
+          filter.hiddenAssetIds?.length ? not(this.onlyOn(filter.hiddenAssetIds)) : undefined,
+          ascendingAfter(filter.cursor, decodeStringCursor, mediaFiles.originalName, mediaFiles.id),
         ),
       )
       .orderBy(asc(mediaFiles.originalName), asc(mediaFiles.id))
@@ -124,9 +128,11 @@ export class MediaRepository {
     return { items: rows.slice(0, filter.limit), hasMore: rows.length > filter.limit };
   }
 
+  /** Active assignments per file; `excludeAssetIds` leaves out those on assets the viewer can't know. */
   async countAssignments(
     db: AppDatabase,
     mediaIds: readonly string[],
+    excludeAssetIds: readonly string[] = [],
   ): Promise<Map<string, number>> {
     if (mediaIds.length === 0) {
       return new Map();
@@ -135,10 +141,39 @@ export class MediaRepository {
     const rows = await db
       .select({ mediaId: assetMedia.mediaId, total: sql<number>`count(*)::int` })
       .from(assetMedia)
-      .where(and(inArray(assetMedia.mediaId, [...mediaIds]), isNull(assetMedia.deletedAt)))
+      .where(
+        and(
+          inArray(assetMedia.mediaId, [...mediaIds]),
+          isNull(assetMedia.deletedAt),
+          excludeAssetIds.length > 0 ? notInArray(assetMedia.assetId, [...excludeAssetIds]) : undefined,
+        ),
+      )
       .groupBy(assetMedia.mediaId);
 
     return new Map(rows.map((row) => [row.mediaId, row.total]));
+  }
+
+  /** Per file every asset it is actively attached to, whatever the assignment's visibility. */
+  async listAssetIdsOfFiles(
+    db: AppDatabase,
+    mediaIds: readonly string[],
+  ): Promise<Map<string, string[]>> {
+    const result = new Map<string, string[]>();
+
+    if (mediaIds.length === 0) {
+      return result;
+    }
+
+    const rows = await db
+      .select({ mediaId: assetMedia.mediaId, assetId: assetMedia.assetId })
+      .from(assetMedia)
+      .where(and(inArray(assetMedia.mediaId, [...mediaIds]), isNull(assetMedia.deletedAt)));
+
+    for (const row of rows) {
+      result.set(row.mediaId, [...(result.get(row.mediaId) ?? []), row.assetId]);
+    }
+
+    return result;
   }
 
   /** Per file the assets it is attached to for players. */
@@ -217,6 +252,34 @@ export class MediaRepository {
       .orderBy(asc(assetMedia.role), asc(assetMedia.displayOrder), asc(assetMedia.id));
   }
 
+  /**
+   * The cover pictures (or maps, `role`) of many assets that can be delivered (file `READY`), the primary one of an
+   * asset first, then by order: the first row of an asset is its cover.
+   */
+  async listCoversOfAssets(
+    db: AppDatabase,
+    assetIds: readonly string[],
+    role: "COVER" | "MAP" = "COVER",
+  ): Promise<AssetMediaWithFile[]> {
+    if (assetIds.length === 0) return [];
+
+    return db
+      .select({ assignment: assetMedia, file: mediaFiles })
+      .from(assetMedia)
+      .innerJoin(mediaFiles, eq(mediaFiles.id, assetMedia.mediaId))
+      .where(
+        and(
+          inArray(assetMedia.assetId, [...assetIds]),
+          eq(assetMedia.role, role),
+          eq(assetMedia.isImage, true),
+          isNull(assetMedia.deletedAt),
+          isNull(mediaFiles.deletedAt),
+          eq(mediaFiles.status, "READY"),
+        ),
+      )
+      .orderBy(asc(assetMedia.assetId), desc(assetMedia.isPrimary), asc(assetMedia.displayOrder), asc(assetMedia.id));
+  }
+
   // ---------------------------------------------------------------------------
   // Limits
   // ---------------------------------------------------------------------------
@@ -252,6 +315,62 @@ export class MediaRepository {
       .where(and(eq(mediaUploads.campaignId, campaignId), gt(mediaUploads.expiresAt, now)));
 
     return Number(files?.total ?? 0) + Number(uploads?.total ?? 0);
+  }
+
+  /** Files and running uploads of every campaign the account owns, archived ones included. */
+  async sumOwnerUsage(db: AppDatabase, ownerUserId: string, now: Date): Promise<number> {
+    const owned = db.select({ id: campaigns.id }).from(campaigns).where(eq(campaigns.ownerUserId, ownerUserId));
+    const [files] = await db
+      .select({ total: sql<string>`coalesce(sum(${mediaFiles.sizeBytes}), 0)::text` })
+      .from(mediaFiles)
+      .where(
+        and(
+          inArray(mediaFiles.campaignId, owned),
+          isNull(mediaFiles.deletedAt),
+          ne(mediaFiles.status, "FAILED"),
+        ),
+      );
+    const [uploads] = await db
+      .select({ total: sql<string>`coalesce(sum(${mediaUploads.sizeBytes}), 0)::text` })
+      .from(mediaUploads)
+      .where(and(inArray(mediaUploads.campaignId, owned), gt(mediaUploads.expiresAt, now)));
+
+    return Number(files?.total ?? 0) + Number(uploads?.total ?? 0);
+  }
+
+  /** Per campaign the account owns (archived ones too): its files and running uploads, by name. */
+  async listOwnerCampaignUsage(
+    db: AppDatabase,
+    ownerUserId: string,
+    now: Date,
+  ): Promise<{ campaignId: string; name: string; archived: boolean; used: number }[]> {
+    const files = sql<string>`coalesce((select sum(${mediaFiles.sizeBytes}) from ${mediaFiles}
+      where ${mediaFiles.campaignId} = ${campaigns.id} and ${mediaFiles.deletedAt} is null
+      and ${mediaFiles.status} <> 'FAILED'), 0)`;
+    const uploads = sql<string>`coalesce((select sum(${mediaUploads.sizeBytes}) from ${mediaUploads}
+      where ${mediaUploads.campaignId} = ${campaigns.id} and ${mediaUploads.expiresAt} > ${now}), 0)`;
+    const rows = await db
+      .select({
+        campaignId: campaigns.id,
+        name: campaigns.name,
+        archived: sql<boolean>`${campaigns.archivedAt} is not null`,
+        used: sql<string>`(${files} + ${uploads})::text`,
+      })
+      .from(campaigns)
+      .where(eq(campaigns.ownerUserId, ownerUserId))
+      .orderBy(asc(campaigns.name), asc(campaigns.id));
+
+    return rows.map((row) => ({ ...row, used: Number(row.used) }));
+  }
+
+  /** Uploads the account announced and hasn't finished or aborted yet, in any campaign. */
+  async countOpenUploadsBy(db: AppDatabase, actorId: string, now: Date): Promise<number> {
+    const [row] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(mediaUploads)
+      .where(and(eq(mediaUploads.createdBy, actorId), gt(mediaUploads.expiresAt, now)));
+
+    return row?.count ?? 0;
   }
 
   private selectCampaignOwner(db: AppDatabase, campaignId: string) {
@@ -545,6 +664,20 @@ export class MediaRepository {
     return row !== undefined;
   }
 
+  /** The file is attached, and only to these assets. */
+  private onlyOn(assetIds: readonly string[]): SQL {
+    const active = (onAssets: SQL) => sql`exists (select 1 from ${assetMedia} where ${and(
+      eq(assetMedia.mediaId, mediaFiles.id),
+      isNull(assetMedia.deletedAt),
+      onAssets,
+    )})`;
+
+    return and(
+      active(inArray(assetMedia.assetId, [...assetIds])),
+      not(active(notInArray(assetMedia.assetId, [...assetIds]))),
+    ) as SQL;
+  }
+
   private playerSeesOn(assetIds: readonly string[]): SQL {
     return sql`exists (select 1 from ${assetMedia} where ${and(
       eq(assetMedia.mediaId, mediaFiles.id),
@@ -552,18 +685,5 @@ export class MediaRepository {
       eq(assetMedia.visibility, WITH_ASSET),
       isNull(assetMedia.deletedAt),
     )})`;
-  }
-
-  private buildCursorWhere(cursor: string | undefined): SQL | undefined {
-    if (!cursor) {
-      return undefined;
-    }
-
-    const { value, id } = decodeStringCursor(cursor);
-
-    return or(
-      gt(mediaFiles.originalName, value),
-      and(eq(mediaFiles.originalName, value), gt(mediaFiles.id, id)),
-    );
   }
 }

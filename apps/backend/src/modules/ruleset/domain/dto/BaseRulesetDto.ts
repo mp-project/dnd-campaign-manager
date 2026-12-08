@@ -29,6 +29,3 @@ export const RulesetSpellSlotProgressionBaseSchema = z.strictObject({
   slotLevel: z.coerce.number().int().min(1).max(9),
   slotCount: z.coerce.number().int().min(0),
 });
-
-export type RulesetBaseDto = z.infer<typeof RulesetBaseSchema>;
-export type RulesetStatus = RulesetBaseDto["status"];

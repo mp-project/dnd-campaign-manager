@@ -4,7 +4,7 @@ import type { RequestContext } from "#core/http/requestContext";
 import { ContentMutation } from "#src/modules/assets/kit/ContentMutation";
 import type { ContentTypes } from "#src/modules/assets/kit/ContentWriter";
 
-export type RestoreContentInput<T extends ContentTypes> = T["path"] & {
+type RestoreContentInput<T extends ContentTypes> = T["path"] & {
   command: { expectedAssetVersion: number };
 };
 

@@ -116,7 +116,7 @@ export const ResponseUpdateClassSchema = ResponseClassFullSchema.extend({
  * View for players. Strict, so nothing else can leave the server: no audit data, rulesets or
  * release flag, and no references to assets the player may not see.
  */
-export const ResponseClassPlayerSchema = ClassBaseSchema.pick({
+const ResponseClassPlayerSchema = ClassBaseSchema.pick({
   id: true,
   assetId: true,
   scope: true,
@@ -139,7 +139,7 @@ export const ResponseClassSchema = z.discriminatedUnion("view", [
 const castingTypeDto = SpellcastingProfileSchema.shape.castingType;
 
 /** List entry for GMs and editors: everything to sort and pick a class, but no definition. */
-export const ResponseClassListItemFullSchema = ResponseClassFullSchema.pick({
+const ResponseClassListItemFullSchema = ResponseClassFullSchema.pick({
   id: true,
   version: true,
   createdAt: true,
@@ -164,9 +164,13 @@ export const ResponseClassListItemFullSchema = ResponseClassFullSchema.pick({
   assetFamilyId: true,
   releasedToPlayers: true,
   selectable: true,
-}).extend({ spellcastingType: castingTypeDto });
+}).extend({
+  spellcastingType: castingTypeDto,
+  /** Saving throws the class gives as starting class (fixed ones), as ability codes. */
+  savingThrows: z.array(z.string()),
+});
 
-export const ResponseClassListItemPlayerSchema = ResponseClassPlayerSchema.pick({
+const ResponseClassListItemPlayerSchema = ResponseClassPlayerSchema.pick({
   id: true,
   view: true,
   assetId: true,
@@ -178,7 +182,11 @@ export const ResponseClassListItemPlayerSchema = ResponseClassPlayerSchema.pick(
   displayOrder: true,
   primaryAbilities: true,
   selectable: true,
-}).extend({ spellcastingType: castingTypeDto });
+}).extend({
+  spellcastingType: castingTypeDto,
+  /** Saving throws the class gives as starting class (fixed ones), as ability codes. */
+  savingThrows: z.array(z.string()),
+});
 
 export const ResponseClassListSchema = standardListResponseDto(
   z.discriminatedUnion("view", [ResponseClassListItemFullSchema, ResponseClassListItemPlayerSchema]),
@@ -204,7 +212,6 @@ const sectionHeader = {
   assetId: uuidDto,
   view: z.enum(["FULL", "PLAYER"]),
 };
-
 
 export const CLASS_SECTIONS = [
   "progression",
@@ -275,12 +282,11 @@ export type ResponseClassSectionDto = z.infer<
 >;
 
 export type ResponseClassFullDto = z.infer<typeof ResponseClassFullSchema>;
-export type ResponseUpdateClassDto = z.infer<typeof ResponseUpdateClassSchema>;
-export type ResponseClassPlayerDto = z.infer<typeof ResponseClassPlayerSchema>;
+type ResponseClassPlayerDto = z.infer<typeof ResponseClassPlayerSchema>;
 export type ResponseClassDto = z.infer<typeof ResponseClassSchema>;
 export type ResponseClassListDto = z.infer<typeof ResponseClassListSchema>;
-export type ResponseClassListItemFullDto = z.infer<typeof ResponseClassListItemFullSchema>;
-export type ResponseClassListItemPlayerDto = z.infer<typeof ResponseClassListItemPlayerSchema>;
+type ResponseClassListItemFullDto = z.infer<typeof ResponseClassListItemFullSchema>;
+type ResponseClassListItemPlayerDto = z.infer<typeof ResponseClassListItemPlayerSchema>;
 export type ResponseClassValidationDto = z.infer<typeof ResponseClassValidationSchema>;
 
 // ---------------------------------------------------------------------------
@@ -294,6 +300,20 @@ const castingTypeOf = (row: Pick<ClassRow, "spellcasting">) =>
   ((row.spellcasting as { castingType?: string } | null)?.castingType ?? "NONE") as z.infer<
     typeof castingTypeDto
   >;
+
+/** Codes of the fixed saving throw proficiencies a starting class gets; read leniently from stored json. */
+function savingThrowsOf(rules: unknown): string[] {
+  if (!Array.isArray(rules)) return [];
+
+  return rules.flatMap((rule: { proficiencyType?: unknown; acquisitionMode?: unknown; selectionMode?: unknown; options?: unknown }) =>
+    rule?.proficiencyType === "SAVING_THROW" &&
+    rule.acquisitionMode === "STARTING_CLASS" &&
+    rule.selectionMode === "FIXED" &&
+    Array.isArray(rule.options)
+      ? rule.options.flatMap((option: { code?: unknown }) => (typeof option?.code === "string" ? [option.code] : []))
+      : [],
+  );
+}
 
 function coreOf(row: ClassRow) {
   return {
@@ -413,6 +433,7 @@ export function toClassListItemFullResponse({
     displayOrder: characterClass.displayOrder,
     primaryAbilities: PrimaryAbilitiesSchema.parse(characterClass.primaryAbilities),
     spellcastingType: castingTypeOf(characterClass),
+    savingThrows: savingThrowsOf(characterClass.proficiencies),
     rulesetPolicy: asset.rulesetPolicy,
     rulesetIds: [...rulesetIds].sort(),
     assetFamilyId: asset.assetFamilyId,
@@ -437,6 +458,7 @@ export function toClassListItemPlayerResponse({
     displayOrder: characterClass.displayOrder,
     primaryAbilities: PrimaryAbilitiesSchema.parse(characterClass.primaryAbilities),
     spellcastingType: castingTypeOf(characterClass),
+    savingThrows: savingThrowsOf(characterClass.proficiencies),
     selectable: asset.status === "ACTIVE",
   };
 }

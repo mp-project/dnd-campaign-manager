@@ -43,7 +43,7 @@ describe("users module dependency injection", () => {
 
     try {
       await expect(usersModule.register(app, container)).rejects.toThrow(
-        "History port is missing",
+        "Missing port 'history'",
       );
     } finally {
       await app.close();

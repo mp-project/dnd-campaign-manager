@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import { AbstractEventHandler } from "#core/events/AbstractEventHandler";
 import { EventHandler } from "#core/events/EventHandler";
 import type { CampaignInvitationCreatedEvent } from "#src/modules/campaign-invitations/events/CampaignInvitationCreatedEvent";
@@ -17,7 +18,7 @@ import type { NotificationsService } from "#src/modules/notifications/service/No
 export class NotifyInvitedAccountHandler extends AbstractEventHandler<CampaignInvitationCreatedEvent> {
   constructor(
     private readonly invitations: CampaignInvitationsService,
-    private readonly notifications: NotificationsService,
+    private readonly notifications: PublicService<NotificationsService>,
   ) {
     super();
   }

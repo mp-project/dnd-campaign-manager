@@ -13,6 +13,7 @@ function vueFiles(dir: string): string[] {
 const SHOWN_IN_SHELL = new Set([
   "AppSidebar",
   "AppTopbar",
+  "ConnectionStatus",
   "MobileHeader",
   "MobileNavPanel",
   "ShellNavigation",
@@ -26,7 +27,7 @@ const SHOWN_IN_EDITOR = new Set(["MentionChip"]);
 
 describe("building blocks page (/_bausteine)", () => {
   it("shows every shared component with its variants", () => {
-    const components = ["base", "content", "page", "layout", "data", "editor"]
+    const components = ["base", "content", "page", "layout", "data", "editor", "canvas"]
       .flatMap((group) => vueFiles(join(SRC, "components", group)))
       .map((file) => basename(file, ".vue"))
       .filter((name) => !SHOWN_IN_SHELL.has(name) && !SHOWN_IN_EDITOR.has(name));

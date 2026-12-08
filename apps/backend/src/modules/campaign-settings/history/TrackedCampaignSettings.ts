@@ -36,6 +36,7 @@ export function createTrackedCampaignSettings(deps: {
       tableRules: field.value(),
       // Rights, so never undone or restored by the history.
       playerRights: field.value({ revertible: false }),
+      units: field.value(),
       // Set once when the settings are first stored.
       campaignId: field.ignore(),
     },
@@ -45,5 +46,3 @@ export function createTrackedCampaignSettings(deps: {
     },
   });
 }
-
-export type TrackedCampaignSettings = ReturnType<typeof createTrackedCampaignSettings>;

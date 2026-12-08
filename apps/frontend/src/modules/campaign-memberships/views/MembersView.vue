@@ -6,9 +6,11 @@
  * members after a confirmation; the game master (owner) keeps their role and stays. Players
  * never get here: the navigation hides the page and the API refuses the changes anyway.
  */
-import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import ListSkeleton from "@/components/data/ListSkeleton.vue";
 import Avatar from "@/components/base/Avatar.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import DropdownMenu, { type DropdownItem } from "@/components/base/DropdownMenu.vue";
@@ -19,6 +21,7 @@ import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey, isVersionConflict } from "@/core/api/errors";
 import { meQuery } from "@/core/auth/session";
 import { campaignQuery, roleMessageKey, useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useCan } from "@/core/permissions/useCan";
@@ -36,9 +39,7 @@ const { campaignId } = useCurrentCampaign();
 const queryClient = useQueryClient();
 const me = useQuery(meQuery);
 
-const members = useQuery(
-  computed(() => ({ ...membersQuery(campaignId.value ?? ""), enabled: !!campaignId.value })),
-);
+const members = useCampaignQuery(campaignId, membersQuery);
 const rows = computed(() => members.data.value?.data ?? []);
 const canChangeRoles = computed(() => can("campaignMembers.updateRole"));
 const canRemove = computed(() => can("campaignMembers.revoke"));
@@ -64,6 +65,11 @@ async function refresh(): Promise<void> {
   if (campaignId.value) await queryClient.invalidateQueries({ queryKey: membersQuery(campaignId.value).queryKey });
 }
 
+const roleMutation = useMutation({
+  mutationFn: (args: Parameters<typeof changeMemberRole>) => changeMemberRole(...args),
+});
+const removeMutation = useMutation({ mutationFn: (args: Parameters<typeof removeMember>) => removeMember(...args) });
+
 const ROLES: MemberRole[] = ["PLAYER", "EDITOR"];
 
 function editRole(member: CampaignMember, anchor: HTMLElement): void {
@@ -83,7 +89,7 @@ function editRole(member: CampaignMember, anchor: HTMLElement): void {
     ],
     onSave: async (values) => {
       try {
-        await changeMemberRole(id, member.id, { role: values.role as MemberRole, expectedVersion: member.version });
+        await roleMutation.mutateAsync([id, member.id, { role: values.role as MemberRole, expectedVersion: member.version }]);
       } catch (error) {
         // Somebody changed the membership meanwhile: the list loads the new version, the editor
         // shows the conflict, and the next try starts from what is current.
@@ -128,7 +134,7 @@ async function confirmRemove(): Promise<void> {
   removeBusy.value = true;
   removeError.value = "";
   try {
-    await removeMember(campaignId.value, member.id);
+    await removeMutation.mutateAsync([campaignId.value, member.id]);
     removeOpen.value = false;
     await refresh();
   } catch (error) {
@@ -142,12 +148,14 @@ async function confirmRemove(): Promise<void> {
 <template>
   <SharingHeader :members="members.data.value ? rows.length : null" />
 
-  <p
+  <SkeletonSwitch
     v-if="members.isPending.value"
-    class="text-ink-2"
+    loading
   >
-    {{ t("common.states.loading") }}
-  </p>
+    <template #skeleton>
+      <ListSkeleton :rows="4" />
+    </template>
+  </SkeletonSwitch>
   <InfoNote
     v-else-if="members.isError.value"
     tone="danger"
@@ -238,6 +246,7 @@ async function confirmRemove(): Promise<void> {
   <ModalDialog
     v-model="removeOpen"
     :title="t('campaign-memberships.members.removeTitle', { name: removing?.displayName ?? '' })"
+    :busy="removeBusy"
   >
     <p class="text-ink-2">
       {{
@@ -264,7 +273,7 @@ async function confirmRemove(): Promise<void> {
       <BaseButton
         variant="danger"
         icon="aktion-loeschen"
-        :disabled="removeBusy"
+        :loading="removeBusy"
         @click="confirmRemove"
       >
         {{ t("campaign-memberships.members.removeConfirm") }}

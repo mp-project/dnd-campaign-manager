@@ -14,4 +14,3 @@ export const RequestNotificationParamsSchema = z.strictObject({
 });
 
 export type RequestNotificationsQueryDto = z.infer<typeof RequestNotificationsQuerySchema>;
-export type RequestNotificationParamsDto = z.infer<typeof RequestNotificationParamsSchema>;

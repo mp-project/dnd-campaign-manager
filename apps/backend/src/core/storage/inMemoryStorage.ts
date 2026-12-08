@@ -44,6 +44,12 @@ export class InMemoryStorage implements StoragePort {
     { contentType: string; parts: Map<number, Buffer> }
   >();
 
+  /** Drops every object and open upload (tests that keep one storage across cases). */
+  clear(): void {
+    this.objects.clear();
+    this.uploads.clear();
+  }
+
   async createMultipartUpload(_key: string, contentType: string): Promise<string> {
     const uploadId = randomUUID();
 

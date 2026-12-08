@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { AppDatabase } from "#core/db/pool";
 import { authorized, type Authorization } from "#core/history/authorization";
 import { MutationUseCase } from "#core/history/MutationUseCase";
@@ -7,7 +8,7 @@ import { ASSET_LINK_ACTIONS } from "#src/modules/asset-links/history/TrackedAsse
 import { AssetLinksService } from "#src/modules/asset-links/service/AssetLinksService";
 import type { AssetsService } from "#src/modules/assets/index";
 
-export type DeleteAssetLinkInput = {
+type DeleteAssetLinkInput = {
   campaignId: string;
   assetId: string;
   linkId: string;
@@ -20,7 +21,7 @@ export class DeleteAssetLinkUseCase extends MutationUseCase<DeleteAssetLinkInput
   constructor(
     history: HistoryPort,
     private readonly linksService: AssetLinksService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {
     super(history);
   }

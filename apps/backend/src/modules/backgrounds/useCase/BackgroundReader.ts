@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { ContentView } from "#core/content/viewer";
 import type { RequestContext } from "#core/http/requestContext";
 import {
@@ -13,7 +14,7 @@ import type { BackgroundsService } from "#src/modules/backgrounds/service/Backgr
 
 export type BackgroundReadMode = ContentReadMode;
 
-export type ReadableBackground = {
+type ReadableBackground = {
   found: BackgroundWithAsset;
   view: ContentView;
   /** Null outside a campaign. */
@@ -32,7 +33,7 @@ export type ReadableBackground = {
 export class BackgroundReader {
   constructor(
     private readonly backgroundsService: BackgroundsService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {}
 
   async read(

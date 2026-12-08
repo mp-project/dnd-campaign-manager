@@ -20,6 +20,6 @@ export class ListContentSharesController extends AbstractController {
       const params = RequestContentSharesParamsSchema.parse(request.params);
       const query = RequestContentSharesQuerySchema.parse(request.query);
 
-      return this.listContentSharesUseCase.execute(request.requestContext, { ...params, query });
+      return this.ok(await this.listContentSharesUseCase.execute(request.requestContext, { ...params, query }));
     });
 }

@@ -1,12 +1,15 @@
 import type { FastifyInstance } from "fastify";
+import { z } from "zod";
 
-import { errorResponseDto } from "#core/http/dto";
+import { READS_ONLY } from "#core/campaign/campaignWrites";
+import { errorResponses } from "#core/http/errorResponses";
 import { sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseAssetUsagesSchema } from "#src/modules/asset-links/index";
 import { CreateSubclassSchema } from "#src/modules/subclasses/domain/dto/CreateSubclassDto";
 import {
   RequestCampaignSubclassesParamsSchema,
   RequestCampaignSubclassesQuerySchema,
+  RequestCatalogSubclassesQuerySchema,
   RequestCampaignSubclassParamsSchema,
   RequestCatalogClassSubclassesParamsSchema,
   RequestSubclassSelectionCheckSchema,
@@ -36,16 +39,19 @@ import type { GetSubclassController } from "#src/modules/subclasses/http/control
 import type { GetSubclassSectionController } from "#src/modules/subclasses/http/controller/GetSubclassSectionController";
 import type { GetSubclassUsagesController } from "#src/modules/subclasses/http/controller/GetSubclassUsagesController";
 import type { ListCampaignSubclassesController } from "#src/modules/subclasses/http/controller/ListCampaignSubclassesController";
+import type { ListCatalogSubclassesController } from "#src/modules/subclasses/http/controller/ListCatalogSubclassesController";
 import type { ListClassSubclassesController } from "#src/modules/subclasses/http/controller/ListClassSubclassesController";
 import type { ListSystemSubclassesController } from "#src/modules/subclasses/http/controller/ListSystemSubclassesController";
+import type { PurgeSubclassController } from "#src/modules/subclasses/http/controller/PurgeSubclassController";
 import type { RestoreSubclassController } from "#src/modules/subclasses/http/controller/RestoreSubclassController";
 import type { UpdateSubclassController } from "#src/modules/subclasses/http/controller/UpdateSubclassController";
 import type { ValidateSubclassController } from "#src/modules/subclasses/http/controller/ValidateSubclassController";
 import { SUBCLASSES_PERMISSIONS } from "#src/modules/subclasses/permissions/SubclassesPermissions";
 
-export type SubclassesRouteControllers = {
+type SubclassesRouteControllers = {
   listCampaignSubclassesController: ListCampaignSubclassesController;
   listClassSubclassesController: ListClassSubclassesController;
+  listCatalogSubclassesController: ListCatalogSubclassesController;
   listSystemSubclassesController: ListSystemSubclassesController;
   getCampaignSubclassController: GetSubclassController;
   getCatalogSubclassController: GetSubclassController;
@@ -56,6 +62,7 @@ export type SubclassesRouteControllers = {
   updateSubclassController: UpdateSubclassController;
   deleteSubclassController: DeleteSubclassController;
   restoreSubclassController: RestoreSubclassController;
+  purgeSubclassController: PurgeSubclassController;
   validateSubclassController: ValidateSubclassController;
   getCampaignSubclassUsagesController: GetSubclassUsagesController;
   getCatalogSubclassUsagesController: GetSubclassUsagesController;
@@ -64,18 +71,9 @@ export type SubclassesRouteControllers = {
 const security = [{ bearerAuth: [] }] as const;
 const tags = ["Subclasses"];
 
-const readErrorResponses = {
-  400: errorResponseDto,
-  401: errorResponseDto,
-  403: errorResponseDto,
-  404: errorResponseDto,
-} as const;
+const readErrorResponses = errorResponses(400, 401, 403, 404);
 
-const writeErrorResponses = {
-  ...readErrorResponses,
-  409: errorResponseDto,
-  412: errorResponseDto,
-} as const;
+const writeErrorResponses = errorResponses(400, 401, 403, 404, 409, 412);
 
 const campaignRead = { key: SUBCLASSES_PERMISSIONS.read, hideAsNotFoundForPlayers: true };
 const campaignUsages = { key: SUBCLASSES_PERMISSIONS.readUsages, hideAsNotFoundForPlayers: true };
@@ -176,6 +174,23 @@ export function registerSubclassesRoutes(
     async (request, reply) => sendHttpResponse(reply, await controllers.deleteSubclassController.handle(request)),
   );
 
+  // Deleting for good: only while nothing uses, links or refers to the subclass.
+  app.post(
+    "/campaigns/:campaignId/subclasses/:subclassId/purge",
+    {
+      config: { permission: { key: SUBCLASSES_PERMISSIONS.delete } },
+      schema: {
+        tags,
+        operationId: "purgeCampaignSubclass",
+        security,
+        params: RequestCampaignSubclassParamsSchema,
+        body: SubclassLifecycleCommandSchema,
+        response: { 204: z.null(), ...writeErrorResponses },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.purgeSubclassController.handle(request)),
+  );
+
   app.post(
     "/campaigns/:campaignId/subclasses/:subclassId/restore",
     {
@@ -195,7 +210,7 @@ export function registerSubclassesRoutes(
   app.post(
     "/campaigns/:campaignId/subclasses/:subclassId/validate",
     {
-      config: { permission: { key: SUBCLASSES_PERMISSIONS.validate } },
+      config: { permission: { key: SUBCLASSES_PERMISSIONS.validate }, whileReadOnly: READS_ONLY },
       schema: {
         tags,
         operationId: "validateCampaignSubclass",
@@ -225,6 +240,22 @@ export function registerSubclassesRoutes(
   // ---------------------------------------------------------------------------
   // Catalog of a campaign
   // ---------------------------------------------------------------------------
+
+  app.get(
+    "/campaigns/:campaignId/catalog/subclasses",
+    {
+      config: { permission: campaignRead },
+      schema: {
+        tags,
+        operationId: "listCatalogSubclasses",
+        security,
+        params: RequestCampaignSubclassesParamsSchema,
+        querystring: RequestCatalogSubclassesQuerySchema,
+        response: { 200: ResponseSubclassListSchema, ...readErrorResponses },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.listCatalogSubclassesController.handle(request)),
+  );
 
   app.get(
     "/campaigns/:campaignId/catalog/classes/:classId/subclasses",
@@ -291,7 +322,7 @@ export function registerSubclassesRoutes(
   app.post(
     "/campaigns/:campaignId/catalog/subclasses/:subclassId/selection-check",
     {
-      config: { permission: campaignRead },
+      config: { permission: campaignRead, whileReadOnly: READS_ONLY },
       schema: {
         tags,
         operationId: "checkCatalogSubclassSelection",

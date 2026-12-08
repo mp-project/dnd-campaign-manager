@@ -24,7 +24,7 @@ import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const ID = {
   ruleset: "10000000-0000-4000-8000-000000000001",
@@ -209,7 +209,7 @@ const testEntitiesModule: AppModule = {
 };
 
 const CREATE_TEST_TABLES = `
-  CREATE TABLE history_test_items (
+  CREATE TABLE IF NOT EXISTS history_test_items (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     version integer NOT NULL DEFAULT 1,
     created_at timestamptz NOT NULL DEFAULT now(),
@@ -234,7 +234,7 @@ const CREATE_TEST_TABLES = `
     scope text,
     last_seen_at timestamptz
   );
-  CREATE TABLE history_test_children (
+  CREATE TABLE IF NOT EXISTS history_test_children (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     version integer NOT NULL DEFAULT 1,
     created_at timestamptz NOT NULL DEFAULT now(),
@@ -640,6 +640,20 @@ describe("history module", () => {
         expect(await fieldRows(item.id, "name")).toHaveLength(3);
       });
 
+      it("refuses undoing an undo, also for administrators", async () => {
+        const item = await createItem();
+
+        await updateItem(item.id, { set: { name: "Boss" } });
+        await post(GM, `/history/events/${(await latestEvent(item.id)).id}/revert`);
+
+        const undo = await latestEvent(item.id);
+
+        expect((await post(GM, `/history/events/${undo.id}/revert`)).statusCode).toBe(409);
+        expect((await post(ADMIN, `/history/events/${undo.id}/revert`)).statusCode).toBe(409);
+        expect((await post(ADMIN, `/history/actions/${undo.actionId}/revert`)).statusCode).toBe(409);
+        expect((await currentItem(item.id)).name).toBe("Goblin");
+      });
+
       it("rejects undoing a value someone changed later", async () => {
         const item = await createItem();
 
@@ -692,20 +706,6 @@ describe("history module", () => {
         expect((await post(GM, `/history/events/${event.id}/revert`)).statusCode).toBe(200);
         expect((await post(GM, `/history/events/${event.id}/revert`)).statusCode).toBe(409);
         expect((await currentItem(item.id)).hp).toBe(10);
-      });
-
-      it("can undo a revert", async () => {
-        const item = await createItem();
-
-        await updateItem(item.id, { set: { name: "Boss" } });
-        await post(GM, `/history/events/${(await latestEvent(item.id)).id}/revert`);
-
-        expect((await currentItem(item.id)).name).toBe("Goblin");
-
-        const response = await post(GM, `/history/events/${(await latestEvent(item.id)).id}/revert`);
-
-        expect(response.statusCode).toBe(200);
-        expect((await currentItem(item.id)).name).toBe("Boss");
       });
 
       it("cannot undo the first version", async () => {

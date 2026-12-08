@@ -5,7 +5,7 @@ import { AssetEditableStatusSchema } from "#src/modules/assets/index";
 import { NoteBaseSchema } from "#src/modules/notes/domain/dto/BaseNoteDto";
 
 /** `expectedAssetVersion` is the version of the asset, which holds name, summary, status and tags. */
-export const expectedAssetVersionDto = z.strictObject({
+const expectedAssetVersionDto = z.strictObject({
   expectedAssetVersion: z.coerce.number().int().positive(),
 });
 
@@ -43,4 +43,3 @@ export const UpdateNoteSchema = NoteBaseSchema.pick({
 export const NoteLifecycleCommandSchema = expectedAssetVersionDto;
 
 export type UpdateNoteDto = z.infer<typeof UpdateNoteSchema>;
-export type NoteLifecycleCommandDto = z.infer<typeof NoteLifecycleCommandSchema>;

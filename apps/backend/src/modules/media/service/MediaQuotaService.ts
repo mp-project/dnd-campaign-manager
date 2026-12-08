@@ -1,94 +1,103 @@
 import type { AppDatabase } from "#core/db/pool";
+import { lockForKey } from "#core/db/advisoryLock";
+import type { EntitlementsPort } from "#core/entitlements/index";
 import type { RequestContext } from "#core/http/requestContext";
 import { isSysAdminRole } from "#core/permissions/roles";
-import { StorageError, type StoragePort } from "#core/storage/index";
-import {
-  applyMediaLimitOverrides,
-  type MediaLimits,
-  type MediaLimitsProvider,
-  toMediaCategory,
-} from "#src/modules/media/domain/MediaLimits";
+import { StorageError } from "#core/storage/index";
+import { type MediaLimits, mediaLimitsOf, toMediaCategory } from "#src/modules/media/domain/MediaLimits";
 import type {
   CampaignOwner,
   MediaRepository,
 } from "#src/modules/media/domain/repository/MediaRepository";
 
-export type MediaStorageUsage = {
+type MediaStorageUsage = {
   usedBytes: number;
   totalBytes: number;
+  account: { usedBytes: number; totalBytes: number };
 };
 
 /**
- * Limits of a campaign: the defaults, unless a provider replaces them. They only apply to S3, where
- * most files end up. Only administrators and the campaign owner get to see the numbers.
+ * Limits of a campaign, from the entitlements of the owner's plan (`#core/entitlements`); they apply
+ * with every storage. Per file and per campaign, per owner across all their campaigns (archived
+ * ones too), and open uploads per uploading account (from that account's own plan). Only
+ * administrators and the campaign owner get to see the numbers.
  */
 export class MediaQuotaService {
-  private limitsProvider: MediaLimitsProvider | null = null;
-
   constructor(
     private readonly db: AppDatabase,
     private readonly repository: MediaRepository,
-    private readonly storage: StoragePort,
+    private readonly entitlements: EntitlementsPort,
   ) {}
 
-  registerLimitsProvider(provider: MediaLimitsProvider): void {
-    if (this.limitsProvider) {
-      throw new Error("A media limits provider is already registered");
-    }
-
-    this.limitsProvider = provider;
+  /** May use its own connection, so call it before opening a transaction. */
+  async findLimits(ownerUserId: string): Promise<MediaLimits> {
+    return mediaLimitsOf(await this.entitlements.forAccount(ownerUserId));
   }
 
-  /** May use its own connection, so call it before opening a transaction. */
-  async findLimits(campaignId: string): Promise<MediaLimits> {
-    return applyMediaLimitOverrides(
-      (await this.limitsProvider?.findOverrides(campaignId)) ?? null,
-    );
+  /** The uploader's own plan, whatever campaign they upload to. Call it before a transaction. */
+  async findMaxOpenUploads(actorId: string): Promise<number> {
+    return (await this.entitlements.forAccount(actorId))["media.openUploads"];
+  }
+
+  /** Tells the entitlements what an account uses, for its own plan page. */
+  registerUsage(): void {
+    this.entitlements.registerUsage("media.campaignBytes", async (accountId) => ({
+      campaigns: await this.repository.listOwnerCampaignUsage(this.db, accountId, new Date()),
+    }));
+    this.entitlements.registerUsage("media.accountBytes", async (accountId) => ({
+      used: await this.repository.sumOwnerUsage(this.db, accountId, new Date()),
+    }));
+    this.entitlements.registerUsage("media.openUploads", async (accountId) => ({
+      used: await this.repository.countOpenUploadsBy(this.db, accountId, new Date()),
+    }));
   }
 
   maySeeUsage(owner: CampaignOwner, viewer: Pick<RequestContext, "actorId" | "systemRole">): boolean {
     return owner.ownerUserId === viewer.actorId || isSysAdminRole(viewer.systemRole);
   }
 
-  /** Null for everybody else, and if no limits apply, because there is nothing to display then. */
+  /** Null for everybody else. */
   async findVisibleUsage(
     context: RequestContext,
     campaignId: string,
   ): Promise<MediaStorageUsage | null> {
-    if (!this.limitsApply) {
-      return null;
-    }
-
     const owner = await this.repository.findCampaignOwner(this.db, campaignId);
 
     if (!owner || !this.maySeeUsage(owner, context)) {
       return null;
     }
 
-    const { totalBytes } = await this.findLimits(campaignId);
+    const limits = await this.findLimits(owner.ownerUserId);
+    const now = new Date();
 
     return {
-      usedBytes: await this.repository.sumCampaignUsage(this.db, campaignId, new Date()),
-      totalBytes,
+      usedBytes: await this.repository.sumCampaignUsage(this.db, campaignId, now),
+      totalBytes: limits.totalBytes,
+      account: {
+        usedBytes: await this.repository.sumOwnerUsage(this.db, owner.ownerUserId, now),
+        totalBytes: limits.accountTotalBytes,
+      },
     };
   }
 
-  /** Everybody else only learns that the file doesn't fit, not the numbers behind it. */
+  /**
+   * Everybody else only learns that the file doesn't fit, not the numbers behind it, nor whether
+   * the campaign or the owner's account is full. Run it again under `lockForUpload`, where it counts.
+   */
   async assertWithinLimits(
     db: AppDatabase,
     upload: {
       campaignId: string;
+      ownerUserId: string;
+      actorId: string;
       limits: MediaLimits;
+      maxOpenUploads: number;
       mimeType: string;
       sizeBytes: number;
       now: Date;
       revealLimits: boolean;
     },
   ): Promise<void> {
-    if (!this.limitsApply) {
-      return;
-    }
-
     const { limits } = upload;
     const category = toMediaCategory(upload.mimeType);
     const maxBytes = limits.maxFileBytes[category];
@@ -100,17 +109,47 @@ export class MediaQuotaService {
       });
     }
 
+    if ((await this.repository.countOpenUploadsBy(db, upload.actorId, upload.now)) >= upload.maxOpenUploads) {
+      // About the uploader's own uploads and plan, so the number is no secret.
+      throw new StorageError("TOO_MANY_OPEN_UPLOADS", "Too many uploads are open at the same time", {
+        statusCode: 409,
+        details: { maxOpenUploads: upload.maxOpenUploads },
+      });
+    }
+
     const usedBytes = await this.repository.sumCampaignUsage(db, upload.campaignId, upload.now);
 
     if (usedBytes + upload.sizeBytes > limits.totalBytes) {
-      throw new StorageError("STORAGE_QUOTA_EXCEEDED", "The storage of this campaign is full", {
-        statusCode: 413,
-        ...(upload.revealLimits ? { details: { usedBytes, totalBytes: limits.totalBytes } } : {}),
+      throw quotaExceeded(upload.revealLimits, { scope: "campaign", usedBytes, totalBytes: limits.totalBytes });
+    }
+
+    const accountBytes = await this.repository.sumOwnerUsage(db, upload.ownerUserId, upload.now);
+
+    if (accountBytes + upload.sizeBytes > limits.accountTotalBytes) {
+      throw quotaExceeded(upload.revealLimits, {
+        scope: "account",
+        usedBytes: accountBytes,
+        totalBytes: limits.accountTotalBytes,
       });
     }
   }
 
-  private get limitsApply(): boolean {
-    return this.storage.driver === "s3";
+  /**
+   * Makes uploads wait that count against the same space or the same uploader, so several can't
+   * use the same free bytes or open slots. Owner before uploader, always in this order.
+   */
+  async lockForUpload(db: AppDatabase, upload: { ownerUserId: string; actorId: string }): Promise<void> {
+    await lockForKey(db, `media-quota:owner:${upload.ownerUserId}`);
+    await lockForKey(db, `media-quota:uploader:${upload.actorId}`);
   }
+}
+
+function quotaExceeded(
+  revealLimits: boolean,
+  details: { scope: "campaign" | "account"; usedBytes: number; totalBytes: number },
+): StorageError {
+  return new StorageError("STORAGE_QUOTA_EXCEEDED", "The storage is full", {
+    statusCode: 413,
+    ...(revealLimits ? { details } : {}),
+  });
 }

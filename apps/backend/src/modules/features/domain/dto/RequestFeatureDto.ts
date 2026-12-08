@@ -32,6 +32,8 @@ const listFilterShape = FeatureBaseSchema.pick({ featureType: true, status: true
   .partial()
   .extend({
     search: z.string().trim().min(1).max(200).optional(),
+    /** The feature of one asset: grants of other content name features by their asset. */
+    assetId: uuidDto.optional(),
   }).shape;
 
 /** `status` only applies to GMs and editors; players always get active features they may see. */
@@ -67,7 +69,7 @@ export const ActorSnapshotSchema = z.strictObject({
   facts: z.record(z.string().min(1).max(100), z.enum(campaignFactValues)).optional(),
 });
 
-export const FeatureBindingsSchema = z.strictObject({
+const FeatureBindingsSchema = z.strictObject({
   parameters: z.record(featureKeyDto, jsonValueDto).optional(),
   choices: z
     .record(featureKeyDto, z.array(z.string().min(1).max(100)).max(50))

@@ -21,10 +21,10 @@ export class UploadMediaPartController extends AbstractController {
       const params = RequestMediaUploadPartParamsSchema.parse(request.params);
       const length = Number(request.headers["content-length"]);
 
-      return this.useCase.execute(request.requestContext, {
+      return this.ok(await this.useCase.execute(request.requestContext, {
         ...params,
         contentLength: Number.isInteger(length) ? length : null,
         stream: request.body as Readable,
-      });
+      }));
     });
 }

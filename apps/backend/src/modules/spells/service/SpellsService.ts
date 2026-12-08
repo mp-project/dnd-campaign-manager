@@ -1,11 +1,17 @@
+import type { SQL } from "drizzle-orm";
+
+import { nextFreeCode } from "#core/content/freeCode";
+import type { PublicService } from "#core/app/publicService";
+import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError, ValidationError } from "#core/error/http/index";
+import { withBaseGroup } from "#core/history/baseGroup";
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
-import { type AssetLinksService, editRoutePrefix } from "#src/modules/asset-links/index";
+import type { AssetLinksService } from "#src/modules/asset-links/index";
 import {
   assetContentWriter,
   type AssetReference,
@@ -14,19 +20,22 @@ import {
   type ContentAccess,
   type ContentReference,
   type ContentWriter,
+  RuleContentRules,
   slugify,
+  UniqueSystemCodes,
 } from "#src/modules/assets/index";
-import type { CreateSpellDto, CreateSpellListDto } from "#src/modules/spells/domain/dto/CreateSpellDto";
+import type { CreateSpellDto, CreateSpellListDto, ForkSpellDto } from "#src/modules/spells/domain/dto/CreateSpellDto";
+import type { SpellListRef } from "#src/modules/spells/domain/dto/ResponseSpellDto";
 import {
   type SpellDefinition,
   SpellListEntriesSchema,
 } from "#src/modules/spells/domain/dto/SpellDefinitionDto";
 import type { UpdateSpellDto, UpdateSpellListDto } from "#src/modules/spells/domain/dto/UpdateSpellDto";
 import {
-  lockSystemCode,
   type SpellListMembership,
   type SpellListRecord,
   type SpellListsRepository,
+  type SpellListRow,
   type SpellListWithAsset,
   type SpellRecord,
   type SpellRow,
@@ -51,16 +60,6 @@ import {
   tryParseSpellDefinition,
 } from "#src/modules/spells/history/TrackedSpell";
 
-/** Campaign facts the module needs; provided by the campaigns module. */
-export type SpellCampaignAccessPort = {
-  findCampaignRole(
-    campaignId: string,
-    actorId: string,
-    db: AppDatabase,
-  ): Promise<{ role: "EDITOR" | "PLAYER" | null; isOwner: boolean } | null>;
-  findRulesetId(campaignId: string, db: AppDatabase): Promise<string | null>;
-};
-
 /** Fields of the asset that spells and spell lists show as their own; `name` is its title. */
 const ASSET_FIELDS = [
   "releasedToPlayers",
@@ -74,6 +73,23 @@ const ASSET_FIELDS = [
 ] as const;
 
 type ContentKindName = "spell" | "spell list";
+
+/** Columns a copy takes over: everything but identity, audit, campaign, asset and code. */
+const NOT_COPIED = new Set([
+  "id",
+  "version",
+  "createdAt",
+  "updatedAt",
+  "deletedAt",
+  "createdBy",
+  "updatedBy",
+  "campaignId",
+  "assetId",
+  "code",
+]);
+
+/** Longest spell code (`spellCodeDto`). */
+const SPELL_CODE_MAX_LENGTH = 100;
 
 type Owner = { id: string; assetId: string; campaignId: string | null; code: string };
 
@@ -105,6 +121,11 @@ export type SpellListContent = {
 export class SpellsService {
   public readonly trackedSpell: TrackedSpell;
   public readonly trackedSpellList: TrackedSpellList;
+  /** Finding, records and edit routes as in the other rule content modules, per kind. */
+  private readonly spellContent: RuleContentRules<SpellWithAsset, SpellRow>;
+  private readonly listContent: RuleContentRules<SpellListWithAsset, SpellListRow>;
+  private readonly spellCodes: UniqueSystemCodes<SpellWithAsset>;
+  private readonly listCodes: UniqueSystemCodes<SpellListWithAsset>;
   /** Loading and writing of spells and of spell lists for the shared write use cases. */
   public readonly writer: ContentWriter<SpellContent>;
   public readonly listWriter: ContentWriter<SpellListContent>;
@@ -114,10 +135,34 @@ export class SpellsService {
     public readonly transactionManager: TransactionManager,
     public readonly repository: SpellsRepository,
     public readonly listRepository: SpellListsRepository,
-    public readonly assets: AssetsService,
-    private readonly links: AssetLinksService,
-    private readonly campaignAccess: SpellCampaignAccessPort,
+    public readonly assets: PublicService<AssetsService>,
+    private readonly links: PublicService<AssetLinksService>,
+    private readonly campaignAccess: CampaignAccessPort,
   ) {
+    this.spellContent = new RuleContentRules({
+      label: "Spell",
+      routeSegment: "spells",
+      rowOf: (found) => found.spell,
+      repository,
+      assets,
+    });
+    this.listContent = new RuleContentRules({
+      label: "Spell list",
+      routeSegment: "spell-lists",
+      rowOf: (found) => found.spellList,
+      repository: listRepository,
+      assets,
+    });
+    this.spellCodes = new UniqueSystemCodes({
+      conflictMessage: "The spell code is already used for one of these rulesets",
+      repository,
+      assets,
+    });
+    this.listCodes = new UniqueSystemCodes({
+      conflictMessage: "The spell list code is already used for one of these rulesets",
+      repository: listRepository,
+      assets,
+    });
     const deps = {
       resolveRole: async (campaignId: string, actorId: string, tx: AppDatabase) =>
         campaignRoleOf(await campaignAccess.findCampaignRole(campaignId, actorId, tx)),
@@ -150,14 +195,13 @@ export class SpellsService {
   // Reading spells
   // ---------------------------------------------------------------------------
 
+  /** The spells of these assets (deleted ones missing), for modules that build on them. */
+  findByAssetIds(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, SpellWithAsset>> {
+    return this.repository.findByAssetIds(db, assetIds);
+  }
+
   async requireSpell(db: AppDatabase, spellId: string): Promise<SpellWithAsset> {
-    const found = await this.repository.findById(db, spellId);
-
-    if (!found) {
-      throw new NotFoundError("Spell not found");
-    }
-
-    return found;
+    return this.spellContent.require(db, spellId);
   }
 
   /**
@@ -168,13 +212,7 @@ export class SpellsService {
     db: AppDatabase,
     path: { campaignId: string | null; spellId: string },
   ): Promise<SpellWithAsset> {
-    const found = await this.requireSpell(db, path.spellId);
-
-    if (found.spell.campaignId !== path.campaignId) {
-      throw new NotFoundError("Spell not found");
-    }
-
-    return found;
+    return this.spellContent.requireIn(db, path.campaignId, path.spellId);
   }
 
   /**
@@ -189,11 +227,7 @@ export class SpellsService {
     purpose: ContentReadPurpose,
     db: AppDatabase = this.db,
   ): Promise<SpellWithAsset> {
-    const found = await this.requireSpell(db, spellId);
-
-    await access.require(purpose, found.asset, "Spell not found", db);
-
-    return found;
+    return this.spellContent.requireReadable(access, spellId, purpose, db);
   }
 
   /**
@@ -250,13 +284,11 @@ export class SpellsService {
   }
 
   async loadRecord(db: AppDatabase, found: SpellWithAsset): Promise<SpellRecord> {
-    const [record] = await this.loadRecords(db, [found]);
-
-    return record as SpellRecord;
+    return this.spellContent.loadRecord(db, found);
   }
 
   async loadRecords(db: AppDatabase, items: readonly SpellWithAsset[]): Promise<SpellRecord[]> {
-    return this.withRulesets(db, items);
+    return this.spellContent.loadRecords(db, items);
   }
 
   /**
@@ -280,13 +312,12 @@ export class SpellsService {
   }
 
   /** Custom spells that released custom lists of the campaign contain; players see them too. */
-  async listReleasedEntryIds(input: { campaignId: string }, db: AppDatabase): Promise<string[]> {
-    const ids = await this.repository.listReleasedEntryIds(db, input.campaignId);
-    const found = await this.assets.findMany(ids, db);
-
-    return [...found.values()]
-      .filter((asset) => asset.assetType === "SPELL" && asset.campaignId === input.campaignId)
-      .map((asset) => asset.id);
+  /** Custom spells of released spell lists, as a select of `id` (visibility provider). */
+  releasedEntryIds(input: { campaignId: string }): SQL {
+    return this.assets.campaignAssetsAmong(this.repository.releasedEntryIdsQuery(input.campaignId), {
+      campaignId: input.campaignId,
+      types: ["SPELL"],
+    });
   }
 
   /** Edit routes for asset-links, for all custom spells of one request in one query. */
@@ -294,29 +325,14 @@ export class SpellsService {
     input: { campaignId: string | null; assetIds: readonly string[] },
     db: AppDatabase,
   ): Promise<Map<string, string>> {
-    const found = await this.repository.findByAssetIds(db, input.assetIds);
-
-    return new Map(
-      [...found]
-        .filter(([, item]) => item.spell.campaignId === input.campaignId)
-        .map(([assetId, item]) => [assetId, `${editRoutePrefix(input.campaignId)}/spells/${item.spell.id}`]),
-    );
+    return this.spellContent.findEditRoutes(input, db);
   }
 
   async findListEditRoutes(
     input: { campaignId: string | null; assetIds: readonly string[] },
     db: AppDatabase,
   ): Promise<Map<string, string>> {
-    const found = await this.listRepository.findByAssetIds(db, input.assetIds);
-
-    return new Map(
-      [...found]
-        .filter(([, item]) => item.spellList.campaignId === input.campaignId)
-        .map(([assetId, item]) => [
-          assetId,
-          `${editRoutePrefix(input.campaignId)}/spell-lists/${item.spellList.id}`,
-        ]),
-    );
+    return this.listContent.findEditRoutes(input, db);
   }
 
   // ---------------------------------------------------------------------------
@@ -324,26 +340,14 @@ export class SpellsService {
   // ---------------------------------------------------------------------------
 
   async requireSpellList(db: AppDatabase, spellListId: string): Promise<SpellListWithAsset> {
-    const found = await this.listRepository.findById(db, spellListId);
-
-    if (!found) {
-      throw new NotFoundError("Spell list not found");
-    }
-
-    return found;
+    return this.listContent.require(db, spellListId);
   }
 
   async requireScopedSpellList(
     db: AppDatabase,
     path: { campaignId: string | null; spellListId: string },
   ): Promise<SpellListWithAsset> {
-    const found = await this.requireSpellList(db, path.spellListId);
-
-    if (found.spellList.campaignId !== path.campaignId) {
-      throw new NotFoundError("Spell list not found");
-    }
-
-    return found;
+    return this.listContent.requireIn(db, path.campaignId, path.spellListId);
   }
 
   async requireReadableSpellList(
@@ -352,11 +356,7 @@ export class SpellsService {
     purpose: ContentReadPurpose,
     db: AppDatabase = this.db,
   ): Promise<SpellListWithAsset> {
-    const found = await this.requireSpellList(db, spellListId);
-
-    await access.require(purpose, found.asset, "Spell list not found", db);
-
-    return found;
+    return this.listContent.requireReadable(access, spellListId, purpose, db);
   }
 
   /**
@@ -374,13 +374,11 @@ export class SpellsService {
   }
 
   async loadListRecord(db: AppDatabase, found: SpellListWithAsset): Promise<SpellListRecord> {
-    const [record] = await this.withRulesets(db, [found]);
-
-    return record as SpellListRecord;
+    return this.listContent.loadRecord(db, found);
   }
 
   async loadListRecords(db: AppDatabase, items: readonly SpellListWithAsset[]): Promise<SpellListRecord[]> {
-    return this.withRulesets(db, items);
+    return this.listContent.loadRecords(db, items);
   }
 
   /** Which spells belong to the list in the campaign: its own entries and the spells naming it. */
@@ -410,6 +408,42 @@ export class SpellsService {
     return [...all.values()]
       .filter(({ asset }) => readable.has(asset.id))
       .sort((a, b) => a.spellList.code.localeCompare(b.spellList.code));
+  }
+
+  /**
+   * For a page of spells: the lists each belongs to (entries and lists it names), only those
+   * `readable` keeps, ordered by name.
+   */
+  async listsOfSpells(
+    items: readonly SpellWithAsset[],
+    readable: (lists: readonly AssetRow[]) => Promise<ReadonlySet<string>>,
+    db: AppDatabase = this.db,
+  ): Promise<Map<string, SpellListRef[]>> {
+    const containing = await this.listRepository.listContainingAny(db, items.map(({ asset }) => asset.id));
+    const named = await this.listRepository.findByAssetIds(db, items.flatMap(({ spell }) => storedSpellListIds(spell)));
+    const all = new Map<string, SpellListWithAsset>();
+
+    for (const item of [...containing, ...named.values()]) {
+      all.set(item.asset.id, item);
+    }
+
+    const allowed = await readable([...all.values()].map(({ asset }) => asset));
+    const lists = [...all.values()]
+      .filter(({ asset }) => allowed.has(asset.id))
+      .sort((a, b) => a.asset.title.localeCompare(b.asset.title));
+
+    return new Map(
+      items.map(({ spell, asset }) => {
+        const names = new Set(storedSpellListIds(spell));
+
+        return [
+          asset.id,
+          lists
+            .filter((list) => names.has(list.asset.id) || storedSpellIds(list.spellList).includes(asset.id))
+            .map((list) => ({ id: list.spellList.id, assetId: list.asset.id, name: list.asset.title })),
+        ];
+      }),
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -457,6 +491,41 @@ export class SpellsService {
     );
 
     return this.loadRecord(scope.tx, await this.requireSpell(scope.tx, created.id));
+  }
+
+  /**
+   * A custom copy of a spell in the campaign: the asset's fields and every column but identity,
+   * audit, campaign and code; the code is the source's with the next free number unless given.
+   */
+  async forkSpell(
+    scope: ActionScope,
+    params: { actorId: string; campaignId: string; source: SpellWithAsset },
+    input: ForkSpellDto,
+  ): Promise<SpellRecord> {
+    const { spell: source, asset: sourceAsset } = params.source;
+    const asset = await this.createAsset(scope, params, "SPELL", {
+      name: input.name ?? sourceAsset.title,
+      summary: sourceAsset.summary,
+      status: input.status,
+      releasedToPlayers: false,
+      sourceReference: (sourceAsset.sourceReference as CreateSpellDto["sourceReference"] | null) ?? undefined,
+      rulesetPolicy: sourceAsset.rulesetPolicy,
+      rulesetIds: undefined,
+      assetFamilyId: undefined,
+    });
+    const copied = Object.fromEntries(Object.entries(source).filter(([key]) => !NOT_COPIED.has(key)));
+    const code = input.code ?? (await this.freeCampaignCode(scope.tx, params.campaignId, source.code));
+    const created = await this.withConstraintErrors("spell", () =>
+      scope.create(this.trackedSpell, { ...copied, campaignId: params.campaignId, assetId: asset.id, code }),
+    );
+
+    return this.loadRecord(scope.tx, await this.requireSpell(scope.tx, created.id));
+  }
+
+  private async freeCampaignCode(tx: AppDatabase, campaignId: string, base: string): Promise<string> {
+    await this.repository.lockCampaignCode(tx, campaignId, base);
+
+    return nextFreeCode(base, await this.repository.listCampaignCodesLike(tx, { campaignId, base }), SPELL_CODE_MAX_LENGTH);
   }
 
   async createSpellList(
@@ -616,7 +685,7 @@ export class SpellsService {
       params.kind === "spell"
         ? await this.withConstraintErrors(params.kind, () =>
             scope.change(this.trackedSpell, params.rowId, async (current) => ({
-              set: await this.withBaseDefinition(scope, current, set, expectedVersion),
+              set: await withBaseGroup(scope, this.trackedSpell, current, SPELL_DEFINITION_GROUP, set, expectedVersion),
               baseVersion: expectedVersion,
             })),
           )
@@ -635,33 +704,6 @@ export class SpellsService {
    * its base version: when somebody else changed one of them in the meantime, the group makes that
    * a conflict (412) instead of a mix of two versions. Like `FeatsService`.
    */
-  private async withBaseDefinition(
-    scope: ActionScope,
-    current: SpellRow,
-    set: Record<string, unknown>,
-    baseVersion: number,
-  ): Promise<Record<string, unknown>> {
-    const group: readonly string[] = SPELL_DEFINITION_GROUP;
-
-    if (baseVersion >= current.version || !Object.keys(set).some((key) => group.includes(key))) {
-      return set;
-    }
-
-    const completed = { ...set };
-
-    for (const part of SPELL_DEFINITION_GROUP) {
-      if (completed[part] === undefined) {
-        const stored = await scope.valueAt(this.trackedSpell, current.id, part, baseVersion);
-
-        if (stored.known) {
-          completed[part] = stored.value;
-        }
-      }
-    }
-
-    return completed;
-  }
-
   // ---------------------------------------------------------------------------
   // Content kernel
   // ---------------------------------------------------------------------------
@@ -840,7 +882,7 @@ export class SpellsService {
     asset: AssetRow,
   ): Promise<{ assetId: string; assetType: string; name: string; path: string; message: string }[]> {
     const kind = asset.assetType === "SPELL" ? "ENTRY" : "LIST";
-    const referrers = (await this.assets.repository.listReferencing(db, asset.id)).filter(
+    const referrers = (await this.assets.listReferencing(db, asset.id)).filter(
       ({ source, reference }) => source.status !== "ARCHIVED" && reference.kind === kind,
     );
     const result: { assetId: string; assetType: string; name: string; path: string; message: string }[] = [];
@@ -881,45 +923,7 @@ export class SpellsService {
     row: Owner,
     options: { lock: boolean } = { lock: true },
   ): Promise<void> {
-    if (row.campaignId !== null) {
-      return;
-    }
-
-    if (options.lock) {
-      await lockSystemCode(db, kind === "spell" ? "spells" : "spell-lists", row.code);
-    }
-
-    const sameCode =
-      kind === "spell"
-        ? (await this.repository.listSystemByCode(db, { code: row.code, exceptSpellId: row.id })).map(
-            ({ asset }) => asset,
-          )
-        : (await this.listRepository.listSystemByCode(db, { code: row.code, exceptSpellListId: row.id })).map(
-            ({ asset }) => asset,
-          );
-    const others = sameCode.filter((asset) => asset.status !== "ARCHIVED" && asset.id !== row.assetId);
-
-    if (others.length === 0) {
-      return;
-    }
-
-    const own = await this.assets.ownRulesets(db, row.assetId);
-    const otherRulesets = await this.assets.repository.listRulesetIds(
-      db,
-      others.map((asset) => asset.id),
-    );
-
-    for (const asset of others) {
-      const theirs = asset.rulesetPolicy === "NEUTRAL" ? null : (otherRulesets.get(asset.id) ?? []);
-      const overlaps = own === null || theirs === null || own.some((rulesetId) => theirs.includes(rulesetId));
-
-      if (overlaps) {
-        throw new ConflictError(`The ${kind} code is already used for one of these rulesets`, {
-          code: row.code,
-          assetId: asset.id,
-        });
-      }
-    }
+    await (kind === "spell" ? this.spellCodes : this.listCodes).assertFree(db, row, options);
   }
 
   /**
@@ -950,18 +954,6 @@ export class SpellsService {
     return this.links.getUsages(access, assetId);
   }
 
-  private async withRulesets<T extends { asset: AssetRow }>(
-    db: AppDatabase,
-    items: readonly T[],
-  ): Promise<(T & { rulesetIds: readonly string[] })[]> {
-    const rulesetIds = await this.assets.repository.listRulesetIds(
-      db,
-      items.map(({ asset }) => asset.id),
-    );
-
-    return items.map((item) => ({ ...item, rulesetIds: rulesetIds.get(item.asset.id) ?? [] }));
-  }
-
   private async withConstraintErrors<T>(kind: ContentKindName, work: () => Promise<T>): Promise<T> {
     try {
       return await work();
@@ -969,7 +961,7 @@ export class SpellsService {
       const code = findPgErrorCode(error);
 
       if (code === "23505") {
-        throw new ConflictError(`The ${kind} code is already in use`);
+        throw new ConflictError(`The ${kind} code is already in use`, { reason: "codeTaken" }, { cause: error });
       }
 
       if (code === "23503") {

@@ -9,14 +9,14 @@ import {
 
 const DEFAULT_MAGIC_BYTES_LIMIT = 64;
 
-export type UploadInspectionResult = {
+type UploadInspectionResult = {
   contentType: string;
   contentLength: number;
   sha256: string;
   detectedMimeType: string | null;
 };
 
-export type UploadInspectorOptions = {
+type UploadInspectorOptions = {
   declaredMimeType: string;
   allowedMimeTypes: ReadonlySet<string>;
   maxBytes: number;

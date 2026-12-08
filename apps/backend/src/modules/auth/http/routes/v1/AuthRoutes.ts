@@ -1,10 +1,11 @@
 import type { FastifyInstance } from "fastify";
 
 import { errorResponseDto } from "#core/http/dto";
+import { sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseClerkWebhookSchema } from "#src/modules/auth/domain/dto/ResponseClerkWebhookDto";
 import type { HandleClerkWebhookController } from "#src/modules/auth/http/controller/HandleClerkWebhookController";
 
-export type AuthRouteControllers = {
+type AuthRouteControllers = {
   handleClerkWebhookController: HandleClerkWebhookController;
 };
 
@@ -36,7 +37,7 @@ export function registerAuthRoutes(app: FastifyInstance, controllers: AuthRouteC
           },
         },
       },
-      async (request) => controllers.handleClerkWebhookController.handle(request),
+      async (request, reply) => sendHttpResponse(reply, await controllers.handleClerkWebhookController.handle(request)),
     );
   });
 }

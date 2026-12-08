@@ -15,6 +15,8 @@ export class RevokeContentShareController extends AbstractController {
     this.execute(async () => {
       const params = RequestContentShareItemParamsSchema.parse(request.params);
 
-      return this.revokeContentShareUseCase.execute(request.requestContext, params);
+      await this.revokeContentShareUseCase.execute(request.requestContext, params);
+
+      return this.noContent();
     });
 }

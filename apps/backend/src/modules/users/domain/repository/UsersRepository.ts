@@ -17,9 +17,9 @@ export type UserAggregate = {
   settings: UserSettingsRow;
 };
 
-export type UserListFilter = RequestUsersDto["listQuery"];
-export type UpdateProfilePatch = UpdateMeDto;
-export type UpdateSettingsPatch = UpdateSettingsDto;
+type UserListFilter = RequestUsersDto["listQuery"];
+type UpdateProfilePatch = UpdateMeDto;
+type UpdateSettingsPatch = UpdateSettingsDto;
 
 export class UsersRepository {
   async findById(db: AppDatabase, userId: string): Promise<UserRow | null> {

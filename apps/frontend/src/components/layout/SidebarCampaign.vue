@@ -1,11 +1,14 @@
 <script setup lang="ts">
 /**
  * The campaign card in the navigation: which campaign the entries below belong to, and the switch
- * to the other campaigns of the account. Without a campaign it lists them right away.
+ * to the other campaigns of the account. Without a campaign it lists them right away. In the mobile
+ * menu opened from the header's campaign chip it starts unfolded (`mobileNavFocus` `campaigns`).
+ * While the campaign loads (`loading`), a skeleton of the card stands in its place.
  */
 import { computed, ref } from "vue";
 
 import Icon from "@/components/base/Icon.vue";
+import Skeleton from "@/components/base/Skeleton.vue";
 import {
   campaignHomePath,
   type Campaign,
@@ -16,14 +19,14 @@ import {
 import { useAppI18n } from "@/core/i18n";
 import { useShellStore } from "@/core/ui/shell";
 
-const props = defineProps<{ campaign: Campaign | null; compact?: boolean }>();
+const props = defineProps<{ campaign: Campaign | null; compact?: boolean; loading?: boolean }>();
 const emit = defineEmits<{ navigate: [] }>();
 
 const { t } = useAppI18n();
 const shell = useShellStore();
 const campaigns = useMyCampaigns();
 const ruleset = useRuleset(() => props.campaign?.rulesetId);
-const choosing = ref(false);
+const choosing = ref(!props.compact && shell.mobileNavOpen && shell.mobileNavFocus === "campaigns");
 
 const list = computed(() => campaigns.data.value?.data ?? []);
 const subline = computed(() => {
@@ -45,7 +48,39 @@ function picked(): void {
 
 <template>
   <div
-    v-if="compact"
+    v-if="loading && !campaign"
+    :class="compact ? 'flex justify-center pb-2' : 'px-4 pb-2'"
+    aria-hidden="true"
+  >
+    <Skeleton
+      v-if="compact"
+      shape="chip"
+      tone="navy"
+      width="2.75rem"
+    />
+    <div
+      v-else
+      class="flex items-center gap-3 rounded-control border border-navy-line bg-navy-900 px-3 py-2"
+    >
+      <Skeleton
+        shape="circle"
+        size="1.375rem"
+        tone="navy"
+      />
+      <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+        <Skeleton
+          tone="navy"
+          width="70%"
+        />
+        <Skeleton
+          tone="navy"
+          width="45%"
+        />
+      </div>
+    </div>
+  </div>
+  <div
+    v-else-if="compact"
     class="flex justify-center pb-2"
   >
     <button
@@ -89,6 +124,7 @@ function picked(): void {
     </button>
     <ul
       v-if="choosing || !campaign"
+      data-campaign-switch
       class="mt-1 flex flex-col gap-0.5"
     >
       <li
@@ -97,7 +133,7 @@ function picked(): void {
       >
         <RouterLink
           :to="campaignHomePath(entry)"
-          class="flex w-full items-center gap-2.5 rounded-control px-3 py-1.5 text-[0.9375rem] text-parchment hover:bg-navy-800"
+          class="flex min-h-11 w-full items-center gap-2.5 rounded-control px-3 py-1.5 text-[0.9375rem] text-parchment hover:bg-navy-800"
           :class="entry.id === campaign?.id && 'text-gold-light'"
           :aria-current="entry.id === campaign?.id ? 'true' : undefined"
           @click="picked"
@@ -117,7 +153,7 @@ function picked(): void {
       <li>
         <RouterLink
           to="/dashboard"
-          class="flex w-full items-center gap-2.5 rounded-control px-3 py-1.5 text-[0.9375rem] text-parchment/80 hover:bg-navy-800"
+          class="flex min-h-11 w-full items-center gap-2.5 rounded-control px-3 py-1.5 text-[0.9375rem] text-parchment/80 hover:bg-navy-800"
           @click="picked"
         >
           <Icon

@@ -17,13 +17,13 @@ import {
 
 export const ABILITY_RULE_MODES = ["NONE", "FIXED", "CHOOSE_2024"] as const;
 export const PROFICIENCY_GRANT_TYPES = ["SKILL", "TOOL", "LANGUAGE"] as const;
-export const SELECTION_MODES = ["FIXED", "CHOOSE"] as const;
+const SELECTION_MODES = ["FIXED", "CHOOSE"] as const;
 export const GRANT_OPERATIONS = ["GRANT", "UPGRADE", "REPLACE"] as const;
 /** Parameters of a granted feature are fixed or come from the character. */
-export const BINDING_SOURCES = ["STATIC", "CONTEXT"] as const;
-export const EQUIPMENT_OPTION_TYPES = ["EQUIPMENT", "CURRENCY", "MIXED"] as const;
+const BINDING_SOURCES = ["STATIC", "CONTEXT"] as const;
+const EQUIPMENT_OPTION_TYPES = ["EQUIPMENT", "CURRENCY", "MIXED"] as const;
 export const PROMPT_TYPES = ["PERSONALITY_TRAIT", "IDEAL", "BOND", "FLAW", "OTHER"] as const;
-export const ROLL_DICE = [4, 6, 8, 10, 12, 20, 100] as const;
+const ROLL_DICE = [4, 6, 8, 10, 12, 20, 100] as const;
 
 export type AbilityRuleMode = (typeof ABILITY_RULE_MODES)[number];
 export type ProficiencyGrantType = (typeof PROFICIENCY_GRANT_TYPES)[number];
@@ -31,11 +31,11 @@ export type Ability = (typeof ABILITIES)[number];
 export type Currency = (typeof itemCurrencyEnum.enumValues)[number];
 
 /** The 2024 rule: +3 in total, as +2/+1 or +1/+1/+1, from the three abilities the background names. */
-export const ABILITY_INCREASE_2024 = { abilities: 3, total: 3, maximumPerAbility: 2 } as const;
+const ABILITY_INCREASE_2024 = { abilities: 3, total: 3, maximumPerAbility: 2 } as const;
 
 /** Maximum entries per list part. */
-export const BACKGROUND_PART_MAX_ITEMS = 30;
-export const BACKGROUND_SECTION_MAX_LENGTH = 20_000;
+const BACKGROUND_PART_MAX_ITEMS = 30;
+const BACKGROUND_SECTION_MAX_LENGTH = 20_000;
 
 const displayOrderDto = z.number().int().min(0).max(1_000).default(0);
 const labelDto = z.string().trim().min(1).max(160);
@@ -114,7 +114,7 @@ const proficiencyOptionShape = {
   assetId: uuidDto.nullable().default(null),
 };
 
-export const ProficiencyOptionSchema = z
+const ProficiencyOptionSchema = z
   .strictObject(proficiencyOptionShape)
   .refine((option) => (option.code === null) !== (option.assetId === null), {
     message: "An option has either a code or an asset",
@@ -190,7 +190,7 @@ export const ProficiencyGrantSchema = z
 // ---------------------------------------------------------------------------
 
 /** Which feats a `CHOOSE` grant offers: by category, optionally only the named ones. */
-export const FeatOptionFilterSchema = z.strictObject({
+const FeatOptionFilterSchema = z.strictObject({
   categories: z.array(z.enum(featCategoryEnum.enumValues)).min(1).max(featCategoryEnum.enumValues.length),
   featAssetIds: z.array(uuidDto).max(50).default([]),
 });
@@ -207,7 +207,7 @@ const featGrantShape = {
 export const FeatGrantViewSchema = z.strictObject(featGrantShape);
 
 /** `FIXED` names the feat (2024: the origin feat); `CHOOSE` offers feats through the filter. */
-export const FeatGrantSchema = z.strictObject(featGrantShape).superRefine((grant, ctx) => {
+const FeatGrantSchema = z.strictObject(featGrantShape).superRefine((grant, ctx) => {
   if (grant.selectionMode === "FIXED" && (grant.featAssetId === null || grant.optionFilter !== null)) {
     ctx.addIssue({
       code: "custom",
@@ -234,7 +234,7 @@ export const FeatGrantSchema = z.strictObject(featGrantShape).superRefine((grant
 // ---------------------------------------------------------------------------
 
 /** Where the value of a feature parameter comes from when the background grants the feature. */
-export const BackgroundFeatureBindingSchema = z
+const BackgroundFeatureBindingSchema = z
   .strictObject({
     parameterKey: featureKeyDto,
     bindingSource: z.enum(BINDING_SOURCES),
@@ -272,7 +272,7 @@ export const BackgroundFeatureGrantViewSchema = z.strictObject({
   bindings: z.array(z.strictObject(BackgroundFeatureBindingSchema.shape)),
 });
 
-export const BackgroundFeatureGrantSchema = z
+const BackgroundFeatureGrantSchema = z
   .strictObject(featureGrantShape)
   .superRefine((grant, ctx) => {
     if (grant.operation === "GRANT" && grant.targetFeatureAssetId !== null) {
@@ -305,7 +305,7 @@ export const BackgroundFeatureGrantSchema = z
 // ---------------------------------------------------------------------------
 
 /** Items a choice entry offers: by category and tool category, optionally only the named ones. */
-export const EquipmentChoiceFilterSchema = z
+const EquipmentChoiceFilterSchema = z
   .strictObject({
     categories: z.array(z.enum(itemCategoryEnum.enumValues)).max(12).default([]),
     toolCategories: z.array(z.enum(itemToolCategoryEnum.enumValues)).max(4).default([]),
@@ -326,9 +326,9 @@ const equipmentEntryShape = {
   choiceFilter: EquipmentChoiceFilterSchema.nullable().default(null),
 };
 
-export const EquipmentEntryViewSchema = z.strictObject(equipmentEntryShape);
+const EquipmentEntryViewSchema = z.strictObject(equipmentEntryShape);
 
-export const EquipmentEntrySchema = z
+const EquipmentEntrySchema = z
   .strictObject(equipmentEntryShape)
   .refine((entry) => (entry.itemAssetId === null) !== (entry.choiceFilter === null), {
     path: ["itemAssetId"],
@@ -336,7 +336,7 @@ export const EquipmentEntrySchema = z
   });
 
 /** Coins per currency, e.g. `{ GP: 50 }`. */
-export const CurrencyAmountsSchema = z
+const CurrencyAmountsSchema = z
   .partialRecord(z.enum(itemCurrencyEnum.enumValues), z.number().int().min(1).max(100_000))
   .refine((amounts) => Object.keys(amounts).length > 0, { message: "Currency needs an amount" });
 
@@ -386,7 +386,7 @@ export const EquipmentOptionSchema = z
 // Prompt tables
 // ---------------------------------------------------------------------------
 
-export const PromptOptionSchema = z
+const PromptOptionSchema = z
   .strictObject({
     rollMin: z.number().int().min(1).max(100).nullable().default(null),
     rollMax: z.number().int().min(1).max(100).nullable().default(null),
@@ -479,14 +479,9 @@ export const BackgroundDefinitionSchema = z.strictObject({
   promptTables: z.array(PromptTableSchema).max(BACKGROUND_PART_MAX_ITEMS),
 });
 
-export type BackgroundSection = z.infer<typeof BackgroundSectionSchema>;
-export type AbilityRule = z.infer<typeof AbilityRuleSchema>;
-export type ProficiencyOption = z.infer<typeof ProficiencyOptionSchema>;
 export type ProficiencyGrant = z.infer<typeof ProficiencyGrantSchema>;
 export type FeatGrant = z.infer<typeof FeatGrantSchema>;
-export type BackgroundFeatureBinding = z.infer<typeof BackgroundFeatureBindingSchema>;
 export type BackgroundFeatureGrant = z.infer<typeof BackgroundFeatureGrantSchema>;
 export type EquipmentEntry = z.infer<typeof EquipmentEntrySchema>;
 export type EquipmentOption = z.infer<typeof EquipmentOptionSchema>;
-export type PromptTable = z.infer<typeof PromptTableSchema>;
 export type BackgroundDefinition = z.infer<typeof BackgroundDefinitionSchema>;

@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { ContentReadPurpose } from "#core/content/access";
 import type { ContentView } from "#core/content/viewer";
 import { NotFoundError } from "#core/error/http/index";
@@ -20,7 +21,7 @@ export type ReadableContent<Found> = {
 };
 
 /** How a module finds one piece of its content, globally or in a campaign. */
-export type ContentLookups<Found> = {
+type ContentLookups<Found> = {
   global(): Promise<Found>;
   readable(access: ContentAccess, purpose: ContentReadPurpose): Promise<Found>;
   /** The message of the 404 for global content a non-administrator may not see. */
@@ -40,7 +41,7 @@ export function contentReadPurposeOf(mode: ContentReadMode): ContentReadPurpose 
  * content; anything else is a 404.
  */
 export async function readContent<Found extends { asset: { status: string } }>(
-  assets: AssetsService,
+  assets: PublicService<AssetsService>,
   context: RequestContext,
   mode: ContentReadMode,
   campaignId: string | undefined,

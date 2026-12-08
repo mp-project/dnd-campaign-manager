@@ -15,10 +15,11 @@ import { REALTIME_PATH } from "#core/realtime/messages";
 import { closeRedisClient, createRedisClient } from "#core/redis/client";
 import { warnMissingIntegrations } from "#core/runtime/integrations";
 import { ProcessShutdown, shutdownDeadlineMs } from "#core/runtime/shutdown";
+import { appMetrics, observeGauges } from "#core/telemetry/metrics";
 import { AccountRepository } from "#src/modules/auth/domain/repository/AccountRepository";
 import { AccountCache } from "#src/modules/auth/service/AccountCache";
 import { AccountService } from "#src/modules/auth/service/AccountService";
-import { createClerkIdentityPort } from "#src/modules/auth/service/ClerkIdentityPort";
+import { createIdentityPortFromEnv } from "#src/modules/auth/service/identityFromEnv";
 import { CampaignsRepository } from "#src/modules/campaigns/domain/repository/CampaignsRepository";
 import { attachRealtimeGateway, type RealtimeServer } from "#src/realtime/RealtimeGateway";
 
@@ -55,7 +56,7 @@ async function runGateway(): Promise<void> {
   const adapterRedis = env.REDIS_URL
     ? createRedisClient(env.REDIS_URL, logger, "realtime-adapter", { blocking: true })
     : undefined;
-  const identityPort = createClerkIdentityPort(env);
+  const identityPort = createIdentityPortFromEnv(env, logger);
   const accountService = new AccountService(
     db,
     createTransactionManager(db),
@@ -98,6 +99,14 @@ async function runGateway(): Promise<void> {
       "Realtime gateway has no Redis: connections are refused, there are no live updates",
     );
   }
+
+  // Rooms of this gateway (accounts and campaigns; Socket.IO adds one per socket, left out).
+  const stopObserving = observeGauges([appMetrics.realtime.rooms], (record) => {
+    const rooms = io.of("/").adapter.rooms;
+    const sockets = io.of("/").sockets;
+    record(appMetrics.realtime.rooms, [...rooms.keys()].filter((room) => !sockets.has(room)).length);
+  });
+  shutdown.add("metrics", stopObserving);
 
   attachRealtimeGateway(io, {
     identityPort,

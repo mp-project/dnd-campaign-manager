@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { trackedUser } from "#src/modules/users/history/TrackedUser";
 import { UsersRepository } from "#src/modules/users/domain/repository/UsersRepository";
@@ -28,8 +29,7 @@ import { UpdateUserUseCase } from "#src/modules/users/useCase/UpdateUserUseCase"
 export const USERS_MODULE_DEPENDENCIES = "users.module.dependencies";
 
 export type UsersModuleDependencies = {
-  repository: UsersRepository;
-  service: UsersService;
+  service: PublicService<UsersService>;
   useCases: {
     getOneUserBy: GetOneUserByUseCase;
   };
@@ -39,16 +39,12 @@ async function registerUsersModule(
   app: FastifyInstance,
   container: AppContainer,
 ): Promise<void> {
-  container.ports.permissionService?.registerDefinitions(
+  container.ports.permissionService.registerDefinitions(
     "users",
     usersPermissionDefinitions,
   );
 
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const history = container.requirePort("history");
 
   history.register(trackedUser);
 
@@ -63,7 +59,6 @@ async function registerUsersModule(
   );
 
   container.dependencies.set<UsersModuleDependencies>(USERS_MODULE_DEPENDENCIES, {
-    repository,
     service,
     useCases: {
       getOneUserBy: new GetOneUserByUseCase(service),

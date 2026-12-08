@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import {
   ASSETS_MODULE_DEPENDENCIES,
@@ -35,36 +36,20 @@ export const TAGS_MODULE_DEPENDENCIES = "tags.module.dependencies";
  * `getUsageCount`) inside their own actions; `repository.listForAsset` reads the tags of an asset.
  */
 export type TagsModuleDependencies = {
-  service: TagsService;
+  service: PublicService<TagsService>;
 };
 
 async function registerTagsModule(
   app: FastifyInstance,
   container: AppContainer,
 ): Promise<void> {
-  container.ports.permissionService?.registerDefinitions("tags", tagsPermissionDefinitions);
+  container.ports.permissionService.registerDefinitions("tags", tagsPermissionDefinitions);
 
-  const assetsDependencies = container.dependencies.get<AssetsModuleDependencies>(
-    ASSETS_MODULE_DEPENDENCIES,
-  );
+  const assetsDependencies = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
 
-  if (!assetsDependencies) {
-    throw new Error("Assets module dependencies are missing");
-  }
+  const campaignsDependencies = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
 
-  const campaignsDependencies = container.dependencies.get<CampaignsModuleDependencies>(
-    CAMPAIGNS_MODULE_DEPENDENCIES,
-  );
-
-  if (!campaignsDependencies) {
-    throw new Error("Campaigns module dependencies are missing");
-  }
-
-  const history = container.ports.history;
-
-  if (!history) {
-    throw new Error("History port is missing");
-  }
+  const history = container.requirePort("history");
 
   const assetsService = assetsDependencies.service;
   const service = new TagsService(
@@ -72,10 +57,7 @@ async function registerTagsModule(
     container.transactionManager,
     new TagsRepository(),
     assetsService,
-    {
-      findCampaignRole: (campaignId, actorId, db) =>
-        campaignsDependencies.service.findCampaignRole(campaignId, actorId, db),
-    },
+    campaignsDependencies.access,
   );
 
   history.register(service.trackedTag);

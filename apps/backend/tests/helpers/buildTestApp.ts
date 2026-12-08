@@ -1,6 +1,6 @@
 import type { InjectOptions, Response as InjectResponse } from "light-my-request";
 
-import { buildApp } from "#src/app";
+import { appContainerOf, buildApp } from "#src/app";
 import type { AppModule } from "#core/app/moduleSystem";
 import type { AppPublicPorts } from "#core/app/container";
 import { MemoryCacheStore } from "#core/cache/memoryCacheStore";
@@ -17,7 +17,7 @@ export type TestActor = {
   systemRole: SystemRole;
 };
 
-export type BuildTestAppOptions = {
+type BuildTestAppOptions = {
   env?: Partial<AppEnv>;
   modules?: readonly AppModule[];
   readyProbe?: () => Promise<{ database: boolean; migrations: boolean }>;
@@ -34,19 +34,19 @@ export type BuildTestAppOptions = {
   redis?: Redis;
 };
 
-export type TestInjectRequest = InjectOptions;
+type TestInjectRequest = InjectOptions;
 
-/** The caches of the apps built in this test file; emptied with the database before every test. */
-const testCacheStores = new Set<MemoryCacheStore>();
+/** How to reset each open app built in this test file; an app leaves the set when it closes. */
+const openTestApps = new Set<() => void>();
 
 /**
- * Empties every per-process cache of an app built with `buildTestApp`, so no entry of a row from
- * an earlier test survives the database reset (`tests/setup/integration.ts`). A test with Redis
- * empties it with `createTestRedis`.
+ * Resets every open app built with `buildTestApp` (`reset`), so no entry of a row from an earlier
+ * test survives the database reset (`tests/setup/integration.ts`) and one app can serve a whole
+ * file. A test with Redis empties it with `createTestRedis`.
  */
 export function clearTestCaches(): void {
-  for (const store of testCacheStores) {
-    store.clear();
+  for (const reset of openTestApps) {
+    reset();
   }
 }
 
@@ -88,11 +88,11 @@ export function buildTestApp(options: BuildTestAppOptions = {}) {
     ...(options.publicPorts ?? {}),
   };
 
-  if (!publicPorts.cacheStore && !options.redis) {
-    const cacheStore = new MemoryCacheStore();
+  const ownCacheStore =
+    !publicPorts.cacheStore && !options.redis ? new MemoryCacheStore() : undefined;
 
-    testCacheStores.add(cacheStore);
-    publicPorts.cacheStore = cacheStore;
+  if (ownCacheStore) {
+    publicPorts.cacheStore = ownCacheStore;
   }
 
   if (options.realAccounts) {
@@ -128,6 +128,22 @@ export function buildTestApp(options: BuildTestAppOptions = {}) {
   }
 
   const app = buildApp(buildOptions);
+  const container = appContainerOf(app);
+
+  /**
+   * Forgets what the app remembers in its process (the cache store it got from here, refused
+   * identities, noted sessions, feature resolutions, rate-limit counters). Runs before every test
+   * with the database reset; the fake identities and actor roles stay, they hold no rows.
+   */
+  const reset = (): void => {
+    ownCacheStore?.clear();
+    container.memory.forget();
+  };
+
+  openTestApps.add(reset);
+  app.addHook("onClose", async () => {
+    openTestApps.delete(reset);
+  });
 
   /** The authorization header for an actor; also for requests sent outside `inject`. */
   const authorizationFor = (actor: TestActor): string => {
@@ -163,6 +179,7 @@ export function buildTestApp(options: BuildTestAppOptions = {}) {
     app,
     env,
     identity,
+    reset,
     authorizationFor,
     injectAs,
     injectAsIdentity,

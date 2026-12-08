@@ -31,3 +31,12 @@ if (typeof Range !== "undefined") {
       ({ length: 0, item: () => null, [Symbol.iterator]: [][Symbol.iterator] }) as unknown as DOMRectList;
   }
 }
+
+/**
+ * Node's own Web Storage would shadow jsdom's `localStorage`/`sessionStorage` with an unusable
+ * one (`--no-experimental-webstorage` in vitest.config.ts turns it off). Fail loudly if a pool
+ * change ever lets it back in instead of letting storage tests fail in odd ways.
+ */
+if (!(window.localStorage instanceof window.Storage) || !(window.sessionStorage instanceof window.Storage)) {
+  throw new Error("Tests need jsdom's Web Storage, but Node's own shadows it.");
+}

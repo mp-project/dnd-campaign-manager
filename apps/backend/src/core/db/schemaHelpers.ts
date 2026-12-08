@@ -36,7 +36,7 @@ export function baseColumns() {
  * @param deletedAtColumn Column containing soft-delete timestamps.
  * @returns Drizzle expression representing active rows.
  */
-export function activeOnly(deletedAtColumn: AnyPgColumn) {
+function activeOnly(deletedAtColumn: AnyPgColumn) {
   return isNull(deletedAtColumn);
 }
 

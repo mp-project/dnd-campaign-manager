@@ -1,7 +1,9 @@
-import { and, type AnyColumn, asc, eq, gt, ilike, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, type AnyColumn, asc, eq, ilike, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
+import { lockForKey } from "#core/db/advisoryLock";
 import { escapeLike } from "#core/db/escapeLike";
+import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeStringCursor } from "#core/http/listResponse";
 import { assets, type AssetRow } from "#src/modules/assets/index";
@@ -29,8 +31,11 @@ export type SpeciesPage = { items: SpeciesWithAsset[]; hasMore: boolean };
 export type SpeciesListFilter = {
   limit: number;
   cursor?: string | undefined;
-  creatureType?: CreatureType | undefined;
-  size?: SpeciesSize | undefined;
+  creatureType?: readonly CreatureType[] | undefined;
+  size?: readonly SpeciesSize[] | undefined;
+  assetId?: string | undefined;
+  /** The species a variant of this asset belongs to. */
+  variantAssetId?: string | undefined;
   search?: string | undefined;
   /** Which entries, as a condition on their asset (e.g. `ContentAccess.listWhere`). */
   where: SQL;
@@ -68,14 +73,14 @@ export class SpeciesRepository {
   /** Other global species with this code, with their assets; for the code check per ruleset. */
   async listSystemByCode(
     db: AppDatabase,
-    input: { code: string; exceptSpeciesId: string },
+    input: { code: string; exceptId: string },
   ): Promise<SpeciesWithAsset[]> {
     return this.selectWithAsset(db).where(
       and(
         isNull(species.deletedAt),
         isNull(species.campaignId),
         eq(species.code, input.code),
-        ne(species.id, input.exceptSpeciesId),
+        ne(species.id, input.exceptId),
       ),
     );
   }
@@ -90,9 +95,30 @@ export class SpeciesRepository {
     await db.select({ id: species.id }).from(species).where(eq(species.id, speciesId)).for("update");
   }
 
+  /** Codes of the campaign's species that are `base` or `base-<n>`; for the next free code of a copy. */
+  async listCampaignCodesLike(db: AppDatabase, input: { campaignId: string; base: string }): Promise<string[]> {
+    const rows = await db
+      .select({ code: species.code })
+      .from(species)
+      .where(
+        and(
+          isNull(species.deletedAt),
+          eq(species.campaignId, input.campaignId),
+          or(eq(species.code, input.base), ilike(species.code, `${escapeLike(input.base)}-%`)),
+        ),
+      );
+
+    return rows.map((row) => row.code);
+  }
+
+  /** Keeps two copies from taking the same free code of a campaign at the same time. */
+  async lockCampaignCode(db: AppDatabase, campaignId: string, base: string): Promise<void> {
+    await lockForKey(db, `species.campaignCode:${campaignId}:${base}`);
+  }
+
   /** Keeps two transactions from giving global species the same code at the same time. */
   async lockSystemCode(db: AppDatabase, code: string): Promise<void> {
-    await db.execute(sql`select pg_advisory_xact_lock(hashtext(${`species.code:${code}`}))`);
+    await lockForKey(db, `species.code:${code}`);
   }
 
   async listPage(db: AppDatabase, filter: SpeciesListFilter): Promise<SpeciesPage> {
@@ -101,9 +127,18 @@ export class SpeciesRepository {
         and(
           isNull(species.deletedAt),
           filter.where,
-          filter.creatureType ? eq(species.creatureType, filter.creatureType) : undefined,
-          filter.size
-            ? sql`jsonb_path_exists(${species.sizeOptions}, '$[*] ? (@.size == $size)', jsonb_build_object('size', ${filter.size}::text))`
+          filter.creatureType?.length ? inArray(species.creatureType, [...filter.creatureType]) : undefined,
+          filter.size?.length
+            ? sql`exists (
+                select 1 from jsonb_array_elements(
+                  case when jsonb_typeof(${species.sizeOptions}) = 'array' then ${species.sizeOptions} else '[]'::jsonb end
+                ) as size_option(value)
+                where size_option.value ->> 'size' = any(${sql.param([...filter.size])}::text[]))`
+            : undefined,
+          filter.assetId ? eq(species.assetId, filter.assetId) : undefined,
+          filter.variantAssetId
+            ? sql`exists (select 1 from ${speciesVariants} where ${speciesVariants.speciesId} = ${species.id}
+                and ${speciesVariants.assetId} = ${filter.variantAssetId} and ${speciesVariants.deletedAt} is null)`
             : undefined,
           filter.search
             ? or(
@@ -111,7 +146,7 @@ export class SpeciesRepository {
                 ilike(species.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          this.buildCursorWhere(filter.cursor),
+          ascendingAfter(filter.cursor, decodeStringCursor, species.code, species.id),
         ),
       )
       .orderBy(asc(species.code), asc(species.id))
@@ -160,7 +195,8 @@ export class SpeciesRepository {
    * reach variants through their species. Read straight from the stored json, so a definition that
    * no longer parses cannot break what players see elsewhere.
    */
-  async listReleasedReferencedIds(db: AppDatabase, campaignId: string): Promise<string[]> {
+  /** Released content's references as a select of text `id` (for `AssetsService.campaignAssetsAmong`). */
+  releasedReferencedIdsQuery(campaignId: string): SQL {
     const referencedIds = (column: AnyColumn) => sql`
       cross join lateral (
         select jsonb_path_query(${column}, '$[*].featureAssetId') #>> '{}'
@@ -171,7 +207,7 @@ export class SpeciesRepository {
     const released = (asset: { deletedAt: AnyColumn; status: AnyColumn; releasedToPlayers: AnyColumn }) =>
       sql`${asset.deletedAt} is null and ${asset.status} = 'ACTIVE' and ${asset.releasedToPlayers} = true`;
     const speciesAsset = alias(assets, "species_asset");
-    const rows = await db.execute<{ id: string }>(sql`
+    return sql`
       select ids.id
       from ${species}
       join ${assets} on ${assets.id} = ${species.assetId}
@@ -192,9 +228,28 @@ export class SpeciesRepository {
         and ${released(assets)}
         and ${released(speciesAsset)}
         and ids.id is not null
-    `);
+    `;
+  }
 
-    return rows.rows.map((row) => row.id);
+  /**
+   * Custom variants of the campaign that count as released (`releasedWith`), as a select of `id`:
+   * active ones of an active released species, unless kept to the game master (the variant's own
+   * release off, "Nur SL"). Releasing the species releases its variants with it.
+   */
+  releasedVariantIdsQuery(campaignId: string): SQL {
+    const speciesAsset = alias(assets, "species_asset");
+    return sql`
+      select ${assets.id} as id
+      from ${speciesVariants}
+      join ${assets} on ${assets.id} = ${speciesVariants.assetId}
+      join ${species} on ${species.id} = ${speciesVariants.speciesId} and ${species.deletedAt} is null
+      join ${assets} as ${sql.identifier("species_asset")} on ${speciesAsset.id} = ${species.assetId}
+      where ${speciesVariants.deletedAt} is null
+        and ${speciesVariants.campaignId} = ${campaignId}
+        and ${assets.deletedAt} is null and ${assets.status} = 'ACTIVE' and ${assets.releasedToPlayers} = true
+        and ${speciesAsset.deletedAt} is null and ${speciesAsset.status} = 'ACTIVE'
+        and ${speciesAsset.releasedToPlayers} = true
+    `;
   }
 
   private selectWithAsset(db: AppDatabase) {
@@ -210,15 +265,5 @@ export class SpeciesRepository {
       .from(speciesVariants)
       .innerJoin(assets, and(eq(assets.id, speciesVariants.assetId), isNull(assets.deletedAt)))
       .innerJoin(species, eq(species.id, speciesVariants.speciesId));
-  }
-
-  private buildCursorWhere(cursor: string | undefined): SQL | undefined {
-    if (!cursor) {
-      return undefined;
-    }
-
-    const { value, id } = decodeStringCursor(cursor);
-
-    return or(gt(species.code, value), and(eq(species.code, value), gt(species.id, id)));
   }
 }

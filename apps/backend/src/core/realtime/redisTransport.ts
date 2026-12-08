@@ -3,6 +3,7 @@ import { Emitter } from "@socket.io/redis-streams-emitter";
 import type { InvalidateMessage, RealtimeServerToClientEvents } from "#core/realtime/messages";
 import type { RealtimeTransport } from "#core/realtime/broker";
 import type { Redis } from "#core/redis/client";
+import { appMetrics } from "#core/telemetry/metrics";
 
 /** The API passes Fastify's logger, the workers their own. */
 export type WarnLogger = { warn(fields: object, message: string): void };
@@ -22,6 +23,7 @@ function guardedStreamClient(redis: Redis, logger: WarnLogger): { xadd: (args: (
         await redis.xadd(...(args as Parameters<Redis["xadd"]>));
         failing = false;
       } catch (error) {
+        appMetrics.realtime.dropped.add(1);
         // A lost live update only; clients load again when they reconnect.
         if (!failing) {
           failing = true;
@@ -41,12 +43,15 @@ export function createRedisRealtimeTransport(redis: Redis, logger: WarnLogger): 
 
   return {
     emitInvalidate: (room: string, message: InvalidateMessage) => {
+      appMetrics.realtime.messages.add(1, { kind: "invalidate" });
       emitter.to(room).emit("invalidate", message);
     },
     disconnect: (room: string) => {
+      appMetrics.realtime.messages.add(1, { kind: "disconnect" });
       emitter.in(room).disconnectSockets(true);
     },
     leave: (room: string, rooms: string[]) => {
+      appMetrics.realtime.messages.add(1, { kind: "leave" });
       emitter.in(room).socketsLeave(rooms);
     },
   };

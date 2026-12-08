@@ -27,12 +27,13 @@ import { sendMediaUpload } from "#test/helpers/mediaUpload";
 import {
   createTestS3Storage,
   deleteTestBucket,
+  emptyTestBucket,
   testS3Options,
 } from "#test/helpers/s3TestStorage";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://postgres:postgres@127.0.0.1:55433/dnd_campaign_manager_test";
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
 
 const RULESET_ID = "10000000-0000-4000-8000-000000002024";
 const GM_ID = "a0000000-0000-4000-8000-000000000001";
@@ -65,7 +66,7 @@ describe("media on S3 (RustFS)", () => {
   const listObjects = async () =>
     (await storage.listKeys()).filter((key) => !key.startsWith("_system/"));
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     options = testS3Options();
     await ensureS3BucketAndCors(options);
     storage = createTestS3Storage(options);
@@ -73,6 +74,11 @@ describe("media on S3 (RustFS)", () => {
       env: { STORAGE_DOWNLOAD_URL_TTL_SECONDS: 300 },
       publicPorts: { storagePort: storage },
     });
+    await session.app.ready();
+  });
+
+  beforeEach(async () => {
+    await emptyTestBucket(options);
 
     await db.insert(users).values({
       id: GM_ID,
@@ -108,13 +114,10 @@ describe("media on S3 (RustFS)", () => {
     });
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await session.app.close();
     storage.close();
     await deleteTestBucket(options);
-  });
-
-  afterAll(async () => {
     await pool.end();
   });
 
@@ -156,6 +159,7 @@ describe("media on S3 (RustFS)", () => {
     expect(completed.json().storageUsage).toEqual({
       usedBytes: bytes.length,
       totalBytes: 5 * 1024 * 1024 * 1024,
+      account: { usedBytes: bytes.length, totalBytes: 10 * 1024 * 1024 * 1024 },
     });
 
     const removed = await session.injectAs(GM, {

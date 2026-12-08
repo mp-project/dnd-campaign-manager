@@ -2,6 +2,8 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
 import { errorResponseDto } from "#core/http/dto";
+import { errorResponses } from "#core/http/errorResponses";
+import { sendHttpResponse } from "#core/http/httpResponse";
 import { CreateContentShareSchema } from "#src/modules/content-shares/domain/dto/CreateContentShareDto";
 import {
   RequestContentShareItemParamsSchema,
@@ -23,7 +25,7 @@ import { RevokeContentShareController } from "#src/modules/content-shares/http/c
 import { UpdateContentShareController } from "#src/modules/content-shares/http/controller/UpdateContentShareController";
 import { CONTENT_SHARES_PERMISSIONS } from "#src/modules/content-shares/permissions/ContentSharesPermissions";
 
-export type ContentSharesRouteControllers = {
+type ContentSharesRouteControllers = {
   listContentSharesController: ListContentSharesController;
   getContentShareController: GetContentShareController;
   getSharedContentController: GetSharedContentController;
@@ -35,18 +37,9 @@ export type ContentSharesRouteControllers = {
 const security = [{ bearerAuth: [] }] as const;
 const tags = ["Content shares"];
 
-const readErrorResponses = {
-  401: errorResponseDto,
-  403: errorResponseDto,
-  404: errorResponseDto,
-} as const;
+const readErrorResponses = errorResponses(401, 403, 404);
 
-const writeErrorResponses = {
-  400: errorResponseDto,
-  ...readErrorResponses,
-  409: errorResponseDto,
-  412: errorResponseDto,
-} as const;
+const writeErrorResponses = errorResponses(400, 401, 403, 404, 409, 412);
 
 export function registerContentSharesRoutes(
   app: FastifyInstance,
@@ -71,7 +64,7 @@ export function registerContentSharesRoutes(
         },
       },
     },
-    controllers.listContentSharesController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.listContentSharesController.handle(request)),
   );
 
   app.post(
@@ -92,11 +85,7 @@ export function registerContentSharesRoutes(
         },
       },
     },
-    async (request, reply) => {
-      const created = await controllers.createContentShareController.handle(request);
-
-      return reply.code(201).send(created);
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.createContentShareController.handle(request)),
   );
 
   app.get(
@@ -117,7 +106,7 @@ export function registerContentSharesRoutes(
         },
       },
     },
-    controllers.getContentShareController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.getContentShareController.handle(request)),
   );
 
   app.get(
@@ -140,7 +129,7 @@ export function registerContentSharesRoutes(
         },
       },
     },
-    controllers.getSharedContentController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.getSharedContentController.handle(request)),
   );
 
   app.patch(
@@ -161,13 +150,14 @@ export function registerContentSharesRoutes(
         },
       },
     },
-    controllers.updateContentShareController.handle,
+    async (request, reply) => sendHttpResponse(reply, await controllers.updateContentShareController.handle(request)),
   );
 
   app.delete(
     "/campaigns/:campaignId/shares/:shareId",
     {
       config: {
+        whileReadOnly: "revoking only ends what players see",
         permission: { key: CONTENT_SHARES_PERMISSIONS.revoke },
       },
       schema: {
@@ -182,10 +172,6 @@ export function registerContentSharesRoutes(
         },
       },
     },
-    async (request, reply) => {
-      await controllers.revokeContentShareController.handle(request);
-
-      return reply.code(204).send();
-    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.revokeContentShareController.handle(request)),
   );
 }

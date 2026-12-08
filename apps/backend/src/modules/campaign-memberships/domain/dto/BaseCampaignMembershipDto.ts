@@ -23,7 +23,3 @@ export const CampaignMembershipBaseSchema = z.strictObject({
   joinedAt: isoDateTimeDto.nullable(),
   version: z.number().int().positive(),
 });
-
-export type CampaignMembershipBaseDto = z.infer<typeof CampaignMembershipBaseSchema>;
-export type CampaignMembershipRole = CampaignMembershipBaseDto["role"];
-export type CampaignMembershipStatus = CampaignMembershipBaseDto["status"];

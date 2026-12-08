@@ -8,7 +8,9 @@ export class GetMediaLinkContentController extends AbstractController {
   }
 
   handle = async (request: { params: unknown }) =>
-    this.execute(async () =>
-      this.useCase.execute(RequestMediaLinkContentParamsSchema.parse(request.params)),
-    );
+    this.execute(async () => {
+      const content = await this.useCase.execute(RequestMediaLinkContentParamsSchema.parse(request.params));
+
+      return this.ok(content.stream, content.headers);
+    });
 }

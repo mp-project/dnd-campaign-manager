@@ -23,7 +23,7 @@ export type PersistUploadMetadataInput = {
   sha256: string;
 };
 
-export type IngestUploadAndPersistParams<T> = {
+type IngestUploadAndPersistParams<T> = {
   storage: StoragePort;
   transactionManager: TransactionManager;
   uploadStream: Readable;
@@ -37,7 +37,7 @@ export type IngestUploadAndPersistParams<T> = {
   persistMetadata: (db: AppDatabase, input: PersistUploadMetadataInput) => Promise<T>;
 };
 
-export type IngestUploadAndPersistResult<T> = {
+type IngestUploadAndPersistResult<T> = {
   record: T;
   objectId: string;
   storageKey: string;

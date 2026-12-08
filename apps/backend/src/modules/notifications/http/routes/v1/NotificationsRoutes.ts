@@ -22,7 +22,7 @@ import type { GetPushTokenController } from "#src/modules/notifications/http/con
 import { ResponsePushTokenSchema } from "#src/modules/notifications/domain/dto/PushTokenDto";
 import { NOTIFICATIONS_PERMISSIONS } from "#src/modules/notifications/permissions/NotificationsPermissions";
 
-export type NotificationsRouteControllers = {
+type NotificationsRouteControllers = {
   listNotificationsController: ListNotificationsController;
   countUnreadNotificationsController: CountUnreadNotificationsController;
   readNotificationController: ReadNotificationController;

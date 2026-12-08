@@ -100,3 +100,22 @@ export const campaignMemberships = pgTable(
     ),
   ],
 );
+
+/**
+ * Campaigns their owner chose to keep writable while owning more active ones than the plan allows
+ * (the others are read-only). Only a ranking: without a choice the oldest stay writable; a choice
+ * of another owner (campaign handed over) counts for nothing. Not campaign content, no history.
+ */
+export const keptCampaigns = pgTable(
+  "kept_campaigns",
+  {
+    campaignId: uuid("campaign_id")
+      .primaryKey()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    ownerUserId: uuid("owner_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("kept_campaigns_owner_user_id_idx").on(table.ownerUserId)],
+);

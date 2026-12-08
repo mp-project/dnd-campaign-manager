@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { AppDatabase } from "#core/db/pool";
 import { authorized, type Authorization } from "#core/history/authorization";
 import { MutationUseCase } from "#core/history/MutationUseCase";
@@ -12,7 +13,7 @@ import type { ReplaceAssetTagsDto } from "#src/modules/tags/domain/dto/UpdateTag
 import { ASSET_TAGS_ACTION } from "#src/modules/tags/history/TrackedTag";
 import { TagsService } from "#src/modules/tags/service/TagsService";
 
-export type ReplaceAssetTagsInput = {
+type ReplaceAssetTagsInput = {
   campaignId: string;
   assetId: string;
   command: ReplaceAssetTagsDto;
@@ -27,7 +28,7 @@ export class ReplaceAssetTagsUseCase extends MutationUseCase<
   constructor(
     history: HistoryPort,
     private readonly tagsService: TagsService,
-    private readonly assetsService: AssetsService,
+    private readonly assetsService: PublicService<AssetsService>,
   ) {
     super(history);
   }

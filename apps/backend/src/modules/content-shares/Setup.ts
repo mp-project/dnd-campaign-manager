@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { PublishShareChangesHandler } from "#src/modules/content-shares/events/PublishShareChangesHandler";
 import {
@@ -39,57 +40,31 @@ export const CONTENT_SHARES_MODULE_DEPENDENCIES = "content-shares.module.depende
  * `AssetsService.registerContentType`, with their player view) can be shared; nothing else.
  */
 export type ContentSharesModuleDependencies = {
-  service: ContentSharesService;
+  service: PublicService<ContentSharesService>;
 };
 
 async function registerContentSharesModule(
   app: FastifyInstance,
   container: AppContainer,
 ): Promise<void> {
-  container.ports.permissionService?.registerDefinitions(
+  container.ports.permissionService.registerDefinitions(
     "content-shares",
     contentSharesPermissionDefinitions,
   );
 
-  const assetsDependencies = container.dependencies.get<AssetsModuleDependencies>(
-    ASSETS_MODULE_DEPENDENCIES,
-  );
+  const assetsDependencies = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
 
-  if (!assetsDependencies) {
-    throw new Error("Assets module dependencies are missing");
-  }
+  const assetLinksDependencies = container.dependencies.require<AssetLinksModuleDependencies>(ASSET_LINKS_MODULE_DEPENDENCIES);
 
-  const assetLinksDependencies = container.dependencies.get<AssetLinksModuleDependencies>(
-    ASSET_LINKS_MODULE_DEPENDENCIES,
-  );
-
-  if (!assetLinksDependencies) {
-    throw new Error("Asset links module dependencies are missing");
-  }
-
-  const membershipsDependencies = container.dependencies.get<CampaignMembershipsModuleDependencies>(
-    CAMPAIGN_MEMBERSHIPS_MODULE_DEPENDENCIES,
-  );
-
-  if (!membershipsDependencies) {
-    throw new Error("Campaign memberships module dependencies are missing");
-  }
+  const membershipsDependencies = container.dependencies.require<CampaignMembershipsModuleDependencies>(CAMPAIGN_MEMBERSHIPS_MODULE_DEPENDENCIES);
 
   const assetsService = assetsDependencies.service;
-  const membershipsRepository = membershipsDependencies.repository;
   const service = new ContentSharesService(
     container.db,
     container.transactionManager,
     new ContentSharesRepository(),
     assetsService,
-    {
-      findById: (db, campaignId, membershipId) =>
-        membershipsRepository.findById(db, campaignId, membershipId),
-      findActiveByUser: (db, campaignId, userId) =>
-        membershipsRepository.findActiveByUser(db, campaignId, userId),
-      listActiveByCampaign: (db, campaignId) =>
-        membershipsRepository.listActiveByCampaign(db, campaignId),
-    },
+    membershipsDependencies.service,
     container.ports.eventBus,
   );
 
@@ -97,7 +72,7 @@ async function registerContentSharesModule(
 
   assetsService.registerVisibilityProvider({
     name: "content-shares",
-    listVisibleAssetIds: (input, db) => service.listVisibleAssetIds(input, db),
+    visibleIds: (input) => service.visibleAssetIds(input),
   });
 
   // Content that leaves ACTIVE (draft or archive, on every path) ends its shares for good.

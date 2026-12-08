@@ -11,8 +11,18 @@ export type RealtimeResource =
   | "campaign"
   | "campaign-memberships"
   | "campaign-settings"
+  | "backgrounds"
+  | "classes"
   | "content-shares"
+  | "feats"
+  | "items"
+  /** The places of a campaign (without ids: what a player reads depends on shares). */
+  | "locations"
   | "notes"
+  /** The persons of a campaign (without ids: what a player reads depends on shares). */
+  | "npcs"
+  | "species"
+  | "spells"
   | "notifications";
 
 export type InvalidateMessage = {

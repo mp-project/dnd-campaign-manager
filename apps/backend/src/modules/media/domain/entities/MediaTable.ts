@@ -27,7 +27,7 @@ export const ASSET_MEDIA_ROLES = ["COVER", "GALLERY", "DOCUMENT", "MAP", "OTHER"
 export const ASSET_MEDIA_VISIBILITIES = ["GM_ONLY", "WITH_ASSET"] as const;
 export const MEDIA_UPLOAD_STATUSES = ["ACTIVE", "COMPLETING"] as const;
 export const MEDIA_VARIANT_KINDS = ["THUMBNAIL", "DISPLAY"] as const;
-export const MEDIA_VARIANT_STATUSES = ["PENDING", "PROCESSING", "READY", "FAILED"] as const;
+const MEDIA_VARIANT_STATUSES = ["PENDING", "PROCESSING", "READY", "FAILED"] as const;
 
 export const mediaScopeEnum = pgEnum("media_scope", MEDIA_SCOPES);
 export const mediaStatusEnum = pgEnum("media_status", MEDIA_STATUSES);

@@ -4,7 +4,7 @@ import type { MessageKey } from "@/core/i18n/keys";
 /** Where an answer leads on: another page of the site or, for the demo, its own address. */
 export type FaqLink = "demo" | "register" | "privacy";
 
-export type FaqQuestion = { id: string; question: MessageKey; answer: MessageKey; links?: readonly FaqLink[] };
+type FaqQuestion = { id: string; question: MessageKey; answer: MessageKey; links?: readonly FaqLink[] };
 export type FaqGroup = { id: string; icon: IconName; title: MessageKey; hint: MessageKey; questions: readonly FaqQuestion[] };
 
 const question = (id: string, links?: readonly FaqLink[]): FaqQuestion => ({

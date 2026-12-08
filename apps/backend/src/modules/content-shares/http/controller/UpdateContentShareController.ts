@@ -18,6 +18,6 @@ export class UpdateContentShareController extends AbstractController {
       const params = RequestContentShareItemParamsSchema.parse(request.params);
       const command = UpdateContentShareSchema.parse(request.body);
 
-      return this.updateContentShareUseCase.execute(request.requestContext, { ...params, command });
+      return this.ok(await this.updateContentShareUseCase.execute(request.requestContext, { ...params, command }));
     });
 }

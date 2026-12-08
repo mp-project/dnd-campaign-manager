@@ -26,7 +26,7 @@ export type BoardSection = Box & {
   link?: boolean;
 };
 
-export type BoardEdge = { from: string; to: string; choice?: boolean };
+type BoardEdge = { from: string; to: string; choice?: boolean };
 
 export type BoardAct = Box & { n: number; labelX: number };
 
@@ -52,7 +52,7 @@ export const SECTIONS: readonly BoardSection[] = [
   { id: "E2", kind: "end", act: 3, route: null, image: caveImage, x: 2700, y: 700, w: 420, h: 276 },
 ];
 
-export const EDGES: readonly BoardEdge[] = [
+const EDGES: readonly BoardEdge[] = [
   { from: "S00", to: "S01" },
   { from: "S00", to: "S02" },
   { from: "S00", to: "S03" },
@@ -113,7 +113,7 @@ export type EdgeShape = { key: string; edge: BoardEdge; d: string; color: LineCo
 export type JoinShape = { key: string; x: number; y: number; d: string; color: LineColor; x1: number; x2: number };
 
 export const sectionById = Object.fromEntries(SECTIONS.map((s) => [s.id, s])) as Record<string, BoardSection>;
-export const edgeKey = (edge: BoardEdge) => `${edge.from}-${edge.to}`;
+const edgeKey = (edge: BoardEdge) => `${edge.from}-${edge.to}`;
 
 export function layoutBoard(): { edges: EdgeShape[]; joins: JoinShape[] } {
   const incoming: Record<string, number> = {};

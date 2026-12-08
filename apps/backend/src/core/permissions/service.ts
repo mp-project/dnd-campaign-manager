@@ -37,7 +37,7 @@ export const CAMPAIGN_EDITOR_ROLES: readonly CampaignRole[] = ["OWNER", "EDITOR"
 /** Only the owner (game master). */
 export const CAMPAIGN_OWNER_ROLE: readonly CampaignRole[] = ["OWNER"];
 
-export type SystemRolePermissionAssignments = Partial<
+type SystemRolePermissionAssignments = Partial<
   Record<SystemRole, readonly string[]>
 >;
 
@@ -232,7 +232,6 @@ export class PermissionService {
     return Array.from(this.definitionsByKey.values());
   }
 }
-
 
 /**
  * Creates the permission service; every module registers its definitions in `Setup.ts`.

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { booleanQueryDto, paginationDto, uuidDto } from "#core/http/dto";
+import { booleanQueryDto, enumListQueryDto, paginationDto, uuidDto } from "#core/http/dto";
 import { EFFECT_PAYLOAD_TYPES } from "#core/rules/contracts";
 import { AssetBaseSchema } from "#src/modules/assets/index";
 import { ActorSnapshotSchema } from "#src/modules/features/index";
@@ -37,13 +37,18 @@ const listFilterShape = ItemBaseSchema.pick({
 })
   .partial()
   .extend({
-    rarity: ItemBaseSchema.shape.rarity.unwrap().optional(),
+    /** Items of any of these categories. */
+    category: enumListQueryDto(ItemBaseSchema.shape.category).optional(),
+    /** Items of any of these rarities. */
+    rarity: enumListQueryDto(ItemBaseSchema.shape.rarity.unwrap()).optional(),
     weaponCategory: ItemBaseSchema.shape.weaponCategory.unwrap().optional(),
     armorCategory: ItemBaseSchema.shape.armorCategory.unwrap().optional(),
     search: z.string().trim().min(1).max(200).optional(),
+    /** The item of this asset (a search hit or mention names the asset). */
+    assetId: uuidDto.optional(),
     magical: booleanQueryDto.optional(),
-    /** Items that require attunement (`REQUIRED`) or allow it (`OPTIONAL`). */
-    attunement: ItemBaseSchema.shape.attunementMode.optional(),
+    /** Items with any of these attunement modes (`NONE`, `REQUIRED`). */
+    attunement: enumListQueryDto(ItemBaseSchema.shape.attunementMode).optional(),
     /** Items with an effect of this payload type. */
     effect: z.enum(EFFECT_PAYLOAD_TYPES).optional(),
   }).shape;

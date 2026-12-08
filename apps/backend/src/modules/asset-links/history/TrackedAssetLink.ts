@@ -9,7 +9,7 @@ import { assetLinks } from "#src/modules/asset-links/domain/entities/AssetLinksT
 import type { AssetLinkRow } from "#src/modules/asset-links/domain/repository/AssetLinksRepository";
 import { ASSET_ENTITY_TYPE } from "#src/modules/assets/index";
 
-export const ASSET_LINK_ENTITY_TYPE = "assetLink";
+const ASSET_LINK_ENTITY_TYPE = "assetLink";
 
 export const ASSET_LINK_ACTIONS = actionNames(ACTION_EVENTS.assetLink);
 
@@ -39,6 +39,8 @@ export function createTrackedAssetLink(deps: TrackedAssetLinkDeps) {
     root: (row) => ({ type: ASSET_ENTITY_TYPE, id: row.sourceAssetId }),
     // Hangs off the asset; changing it doesn't change the asset's content.
     contentOfRoot: false,
+    // The relation, so modules showing links of their own relation hear of them.
+    kind: (row) => row.relationType,
     access: campaignHistoryAccess<AssetLinkRow>({
       campaignId: (row) => row.campaignId,
       resolveRole: deps.resolveRole,

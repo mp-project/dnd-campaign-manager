@@ -16,6 +16,6 @@ export class AcceptMyCampaignInvitationUseCase {
 
   async execute(context: RequestContext, invitationId: string): Promise<AcceptCampaignInvitationResponseDto> {
     const service = this.invitationsService;
-    return service.acceptInvitation(this.history, context, (tx) => service.repository.findByIdForUpdate(tx, invitationId));
+    return service.acceptInvitation(this.history, context, { invitationId });
   }
 }

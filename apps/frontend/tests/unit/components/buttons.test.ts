@@ -45,3 +45,28 @@ describe("buttons", () => {
     expect(en.wrapper.attributes("aria-label")).toBe("Close");
   });
 });
+
+describe("BaseButton loading", () => {
+  it("shows a spinner instead of the icon, stays enabled and ignores clicks while loading", async () => {
+    const clicks: unknown[] = [];
+    const { wrapper } = await mountWithApp(BaseButton, {
+      props: { icon: "aktion-speichern", loading: true },
+      attrs: { onClick: (event: unknown) => clicks.push(event) },
+      slots: { default: () => "Speichern" },
+    });
+    const button = wrapper.find("button");
+
+    expect(button.attributes("aria-busy")).toBe("true");
+    expect(button.attributes("disabled")).toBeUndefined();
+    expect(wrapper.find(".spinner").exists()).toBe(true);
+    expect(wrapper.find("svg").exists()).toBe(false);
+    await button.trigger("click");
+    expect(clicks).toHaveLength(0);
+
+    await wrapper.setProps({ loading: false });
+    await button.trigger("click");
+    expect(clicks).toHaveLength(1);
+    expect(wrapper.find(".spinner").exists()).toBe(false);
+    wrapper.unmount();
+  });
+});

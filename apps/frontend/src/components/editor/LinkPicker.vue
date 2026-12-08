@@ -3,10 +3,13 @@
  * Picks content to link: a search field and the hits below it, arrow keys and Enter or a click
  * pick one (`pick`), Esc empties the field. The page searches (`v-model:term`, `hits`,
  * `searching`); hits already linked are left out by the page. Opens as a panel where the page puts
- * it, e.g. below the "Verknüpfen" button.
+ * it, e.g. below the "Verknüpfen" button. The slot `footer` holds what the page offers instead
+ * (e.g. "Neues Merkmal anlegen").
  */
 import { computed, onMounted, ref } from "vue";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import ListSkeleton from "@/components/data/ListSkeleton.vue";
 import Icon from "@/components/base/Icon.vue";
 import type { IconName } from "@/components/base/iconNames";
 import TextInput from "@/components/base/TextInput.vue";
@@ -22,6 +25,8 @@ const props = withDefaults(
     searching?: boolean;
     /** Focus the search field when shown. */
     autofocus?: boolean;
+    /** Shown before anything is typed, instead of asking for two letters (pickers that list at once). */
+    hint?: string;
   }>(),
   { id: "link-picker", hits: () => [] },
 );
@@ -111,15 +116,19 @@ function onKeydown(event: KeyboardEvent): void {
       v-if="!typed"
       class="meta"
     >
-      {{ t("common.links.hint") }}
+      {{ hint ?? t("common.links.hint") }}
     </p>
-    <p
+    <SkeletonSwitch
       v-else-if="searching && !hits.length"
-      class="meta"
-      aria-live="polite"
+      loading
     >
-      {{ t("common.states.loading") }}
-    </p>
+      <template #skeleton>
+        <ListSkeleton
+          :rows="2"
+          no-chip
+        />
+      </template>
+    </SkeletonSwitch>
     <p
       v-else-if="!hits.length"
       class="meta"
@@ -127,5 +136,6 @@ function onKeydown(event: KeyboardEvent): void {
     >
       {{ t("common.links.empty") }}
     </p>
+    <slot name="footer" />
   </div>
 </template>

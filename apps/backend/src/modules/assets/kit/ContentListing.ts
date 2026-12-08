@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 
+import type { PublicService } from "#core/app/publicService";
 import type { ContentReadPurpose } from "#core/content/access";
 import type { RequestContext } from "#core/http/requestContext";
 import { isSysAdminRole } from "#core/permissions/roles";
@@ -8,19 +9,19 @@ import type { AssetStatus } from "#src/modules/assets/domain/dto/BaseAssetDto";
 import type { AssetsService } from "#src/modules/assets/service/AssetsService";
 
 /** What every list query of content carries besides the module's own filters. */
-export type ContentListQuery = {
+type ContentListQuery = {
   limit: number;
   status?: AssetStatus | undefined;
 };
 
 /** The catalog may also be narrowed to global or campaign content. */
-export type ContentCatalogQuery = ContentListQuery & { scope?: AssetRow["scope"] | undefined };
+type ContentCatalogQuery = ContentListQuery & { scope?: AssetRow["scope"] | undefined };
 
 /** Global lists may name a ruleset. */
-export type ContentSystemQuery = ContentListQuery & { rulesetId?: string | undefined };
+type ContentSystemQuery = ContentListQuery & { rulesetId?: string | undefined };
 
 /** The types of one kind of content's lists, as one parameter for `ContentListing`. */
-export type ContentListTypes = {
+type ContentListTypes = {
   campaignQuery: ContentListQuery;
   catalogQuery: ContentCatalogQuery;
   systemQuery: ContentSystemQuery;
@@ -39,7 +40,7 @@ export type ContentListTypes = {
  * definitions; those come with the detail view.
  */
 export abstract class ContentListing<T extends ContentListTypes> {
-  constructor(protected readonly assets: AssetsService) {}
+  constructor(protected readonly assets: PublicService<AssetsService>) {}
 
   /** The module's own filters of a query (search, category, level …) and the paging. */
   protected abstract filterOf(query: T["campaignQuery"] | T["catalogQuery"] | T["systemQuery"]): T["filter"];

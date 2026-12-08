@@ -1,12 +1,14 @@
 <script setup lang="ts">
 /** The table rules in the player view: what the table agreed on, readable by every member. */
-import { useQuery } from "@tanstack/vue-query";
 import { computed } from "vue";
 
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import FormSkeleton from "@/components/page/FormSkeleton.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import PageHeader from "@/components/page/PageHeader.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 
 import TableRulesDisplay from "../components/TableRulesDisplay.vue";
@@ -14,7 +16,7 @@ import { settingsQuery } from "../queries";
 
 const { t } = useAppI18n();
 const { campaign, campaignId } = useCurrentCampaign();
-const settings = useQuery(computed(() => ({ ...settingsQuery(campaignId.value ?? ""), enabled: !!campaignId.value })));
+const settings = useCampaignQuery(campaignId, settingsQuery);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("campaign-settings.tableRules.title") },
@@ -28,12 +30,18 @@ const breadcrumb = computed(() => [
     :subtitle="t('campaign-settings.tableRules.playerSubtitle')"
     :breadcrumb="breadcrumb"
   />
-  <p
+  <SkeletonSwitch
     v-if="settings.isPending.value"
-    class="meta"
+    loading
   >
-    {{ t("common.states.loading") }}
-  </p>
+    <template #skeleton>
+      <FormSkeleton
+        no-footer
+        textarea
+        :fields="3"
+      />
+    </template>
+  </SkeletonSwitch>
   <InfoNote
     v-else-if="settings.isError.value"
     tone="danger"

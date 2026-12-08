@@ -12,9 +12,9 @@ export const PlayerRightsSchema = z.strictObject({
 });
 
 export type PlayerRights = z.infer<typeof PlayerRightsSchema>;
-export type PlayerRight = keyof PlayerRights;
+type PlayerRight = keyof PlayerRights;
 
-export const DEFAULT_PLAYER_RIGHTS: PlayerRights = { shareNotes: true };
+const DEFAULT_PLAYER_RIGHTS: PlayerRights = { shareNotes: true };
 
 /** The stored rights with defaults for every right never stored; a broken value falls back. */
 export function playerRightsOf(stored: unknown): PlayerRights {

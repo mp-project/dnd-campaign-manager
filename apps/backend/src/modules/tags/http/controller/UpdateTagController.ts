@@ -18,6 +18,6 @@ export class UpdateTagController extends AbstractController {
       const params = RequestTagItemParamsSchema.parse(request.params);
       const command = UpdateTagSchema.parse(request.body);
 
-      return this.updateTagUseCase.execute(request.requestContext, { ...params, command });
+      return this.ok(await this.updateTagUseCase.execute(request.requestContext, { ...params, command }));
     });
 }

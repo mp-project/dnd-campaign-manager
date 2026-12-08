@@ -1,13 +1,16 @@
+import type { PublicService } from "#core/app/publicService";
+import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError, ValidationError } from "#core/error/http/index";
+import { withBaseGroup } from "#core/history/baseGroup";
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
 import { UUID_PATTERN } from "#core/uuid";
 import { warnFallback } from "#core/log/warnFallback";
-import { type AssetLinksService, editRoutePrefix } from "#src/modules/asset-links/index";
+import type { AssetLinksService } from "#src/modules/asset-links/index";
 import {
   assetContentWriter,
   type AssetRow,
@@ -16,6 +19,7 @@ import {
   type ContentProperty,
   type ContentReference,
   type ContentWriter,
+  RuleContentRules,
   slugify,
 } from "#src/modules/assets/index";
 import type { CreateFeatureDto } from "#src/modules/features/domain/dto/CreateFeatureDto";
@@ -50,16 +54,6 @@ import {
 } from "#src/modules/features/history/TrackedFeature";
 import { FeatureResolutionCache } from "#src/modules/features/service/FeatureResolutionCache";
 
-/** Campaign facts the module needs; provided by the campaigns module. */
-export type FeatureCampaignAccessPort = {
-  findCampaignRole(
-    campaignId: string,
-    actorId: string,
-    db: AppDatabase,
-  ): Promise<{ role: "EDITOR" | "PLAYER" | null; isOwner: boolean } | null>;
-  findRulesetId(campaignId: string, db: AppDatabase): Promise<string | null>;
-};
-
 const ASSET_FIELD_NAMES: Record<string, string> = { title: "name" };
 const ASSET_FIELDS = [
   "releasedToPlayers",
@@ -76,7 +70,7 @@ const ASSET_FIELDS = [
 const MAX_SUPERSEDE_CHAIN = 200;
 
 /** See `FeaturesService.inspectFeatures`. */
-export type FeatureInspection =
+type FeatureInspection =
   | {
       valid: true;
       parameters: FeatureGraph["parameters"];
@@ -108,6 +102,8 @@ export type FeatureContent = {
  */
 export class FeaturesService {
   public readonly trackedFeature: TrackedFeature;
+  /** Finding, records and edit routes as in the other rule content modules. */
+  private readonly content: RuleContentRules<FeatureWithAsset, FeatureRow>;
   /** Loading and writing for the shared write use cases. */
   public readonly writer: ContentWriter<FeatureContent>;
   public readonly cache = new FeatureResolutionCache();
@@ -116,10 +112,17 @@ export class FeaturesService {
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
     public readonly repository: FeaturesRepository,
-    private readonly assets: AssetsService,
-    private readonly links: AssetLinksService,
-    private readonly campaignAccess: FeatureCampaignAccessPort,
+    private readonly assets: PublicService<AssetsService>,
+    private readonly links: PublicService<AssetLinksService>,
+    private readonly campaignAccess: CampaignAccessPort,
   ) {
+    this.content = new RuleContentRules({
+      label: "Feature",
+      routeSegment: "features",
+      rowOf: (found) => found.feature,
+      repository,
+      assets,
+    });
     this.trackedFeature = createTrackedFeature({
       resolveRole: async (campaignId, actorId, tx) =>
         campaignRoleOf(await campaignAccess.findCampaignRole(campaignId, actorId, tx)),
@@ -143,14 +146,17 @@ export class FeaturesService {
   // Reading
   // ---------------------------------------------------------------------------
 
+  /** The features of these assets (deleted ones missing), for modules that build on them. */
+  findByAssetIds(
+    db: AppDatabase,
+    assetIds: readonly string[],
+    options: { lock?: "share" } = {},
+  ): Promise<Map<string, FeatureWithAsset>> {
+    return this.repository.findByAssetIds(db, assetIds, options);
+  }
+
   async requireFeature(db: AppDatabase, featureId: string): Promise<FeatureWithAsset> {
-    const found = await this.repository.findById(db, featureId);
-
-    if (!found) {
-      throw new NotFoundError("Feature not found");
-    }
-
-    return found;
+    return this.content.require(db, featureId);
   }
 
   /** A custom feature of the campaign; global features and those of other campaigns are 404. */
@@ -158,24 +164,12 @@ export class FeaturesService {
     db: AppDatabase,
     path: { campaignId: string; featureId: string },
   ): Promise<FeatureWithAsset> {
-    const found = await this.requireFeature(db, path.featureId);
-
-    if (found.feature.campaignId !== path.campaignId) {
-      throw new NotFoundError("Feature not found");
-    }
-
-    return found;
+    return this.content.requireIn(db, path.campaignId, path.featureId);
   }
 
   /** A global feature; custom features are 404 here. */
   async requireSystemFeature(db: AppDatabase, featureId: string): Promise<FeatureWithAsset> {
-    const found = await this.requireFeature(db, featureId);
-
-    if (found.feature.campaignId !== null) {
-      throw new NotFoundError("Feature not found");
-    }
-
-    return found;
+    return this.content.requireIn(db, null, featureId);
   }
 
   /**
@@ -187,26 +181,15 @@ export class FeaturesService {
     featureId: string,
     purpose: ContentReadPurpose,
   ): Promise<FeatureWithAsset> {
-    const found = await this.requireFeature(this.db, featureId);
-
-    await access.require(purpose, found.asset, "Feature not found");
-
-    return found;
+    return this.content.requireReadable(access, featureId, purpose, this.db);
   }
 
   async loadRecord(db: AppDatabase, found: FeatureWithAsset): Promise<FeatureRecord> {
-    const [record] = await this.loadRecords(db, [found]);
-
-    return record as FeatureRecord;
+    return this.content.loadRecord(db, found);
   }
 
   async loadRecords(db: AppDatabase, items: readonly FeatureWithAsset[]): Promise<FeatureRecord[]> {
-    const rulesetIds = await this.assets.repository.listRulesetIds(
-      db,
-      items.map(({ asset }) => asset.id),
-    );
-
-    return items.map((item) => ({ ...item, rulesetIds: rulesetIds.get(item.asset.id) ?? [] }));
+    return this.content.loadRecords(db, items);
   }
 
   /**
@@ -329,16 +312,7 @@ export class FeaturesService {
     input: { campaignId: string | null; assetIds: readonly string[] },
     db: AppDatabase,
   ): Promise<Map<string, string>> {
-    const found = await this.repository.findByAssetIds(db, input.assetIds);
-
-    return new Map(
-      [...found]
-        .filter(([, { feature }]) => feature.campaignId === input.campaignId)
-        .map(([assetId, { feature }]) => [
-          assetId,
-          `${editRoutePrefix(input.campaignId)}/features/${feature.id}`,
-        ]),
-    );
+    return this.content.findEditRoutes(input, db);
   }
 
   // ---------------------------------------------------------------------------
@@ -367,9 +341,7 @@ export class FeaturesService {
     db: AppDatabase,
     path: { campaignId: string | null; featureId: string },
   ): Promise<FeatureWithAsset> {
-    return path.campaignId === null
-      ? this.requireSystemFeature(db, path.featureId)
-      : this.requireCampaignFeature(db, { campaignId: path.campaignId, featureId: path.featureId });
+    return this.content.requireIn(db, path.campaignId, path.featureId);
   }
 
   /** Asset and feature in the transaction of the action; any failure undoes both. */
@@ -466,7 +438,7 @@ export class FeaturesService {
     if (Object.keys(set).length > 0) {
       const result = await this.withConstraintErrors(() =>
         scope.change(this.trackedFeature, feature.id, async (current) => ({
-          set: await this.withBaseGraph(scope, current, set, expectedVersion),
+          set: await withBaseGroup(scope, this.trackedFeature, current, FEATURE_GRAPH_PARTS, set, expectedVersion),
           baseVersion: expectedVersion,
         })),
       );
@@ -485,33 +457,6 @@ export class FeaturesService {
    * somebody else changed one of them in the meantime, the group makes that a conflict instead of
    * a mix of two versions.
    */
-  private async withBaseGraph(
-    scope: ActionScope,
-    current: FeatureRow,
-    set: Record<string, unknown>,
-    baseVersion: number,
-  ): Promise<Record<string, unknown>> {
-    const parts: readonly string[] = FEATURE_GRAPH_PARTS;
-
-    if (baseVersion >= current.version || !Object.keys(set).some((key) => parts.includes(key))) {
-      return set;
-    }
-
-    const completed = { ...set };
-
-    for (const part of FEATURE_GRAPH_PARTS) {
-      if (completed[part] === undefined) {
-        const stored = await scope.valueAt(this.trackedFeature, current.id, part, baseVersion);
-
-        if (stored.known) {
-          completed[part] = stored.value;
-        }
-      }
-    }
-
-    return completed;
-  }
-
   /** What the stored definition refers to, for the reference index; nothing if it no longer parses. */
   async listContentReferences(
     asset: AssetRow,
@@ -694,7 +639,7 @@ export class FeaturesService {
         continue;
       }
 
-      if (rulesetId && !(await this.assets.repository.isCompatible(db, target.id, rulesetId))) {
+      if (rulesetId && !(await this.assets.isCompatible(db, target.id, rulesetId))) {
         issues.push({ path: reference.path, message: "The asset is not available for the campaign ruleset" });
       }
     }
@@ -716,7 +661,7 @@ export class FeaturesService {
       return null;
     }
 
-    return (await this.assets.repository.listRulesetIds(db, [assetId])).get(assetId) ?? [];
+    return (await this.assets.listRulesetIds(db, [assetId])).get(assetId) ?? [];
   }
 
   /** A neutral target fits everything; a restricted one must cover every ruleset of the feature. */
@@ -734,7 +679,7 @@ export class FeaturesService {
     }
 
     const targetRulesets = new Set(
-      (await this.assets.repository.listRulesetIds(db, [target.id])).get(target.id) ?? [],
+      (await this.assets.listRulesetIds(db, [target.id])).get(target.id) ?? [],
     );
 
     return rulesets.every((rulesetId) => targetRulesets.has(rulesetId));

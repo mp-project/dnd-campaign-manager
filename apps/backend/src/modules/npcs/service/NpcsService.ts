@@ -138,6 +138,13 @@ export class NpcsService {
     },
     db: AppDatabase = this.db,
   ): Promise<NpcWithAsset[]> {
+    // Filtering by a place the reader doesn't read would tell who stays there: nobody, for them.
+    if (input.locationAssetId && !access.isFullView) {
+      const [place] = (await this.assets.findMany([input.locationAssetId], db)).values();
+
+      if (!place || !(await access.allows("READ", place, db))) return [];
+    }
+
     return this.repository.list(db, {
       campaignId: input.campaignId,
       assetId: input.assetId,

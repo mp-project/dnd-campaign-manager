@@ -680,27 +680,52 @@ export class AssetsService {
 
   /** Whether the actor reads the asset (`READ`) in its campaign; global assets count as readable. */
   private async isReadableBy(context: RequestContext, asset: AssetRow, db: AppDatabase): Promise<boolean> {
-    if (asset.campaignId === null || !context.actorId) return asset.campaignId === null;
+    return (await this.readableAmong(context, [asset], db)).has(asset.id);
+  }
 
-    const campaign = await this.campaignOf(context, asset.campaignId, context.actorId, db);
+  /**
+   * The assets among `items` the actor reads (`READ`), each in its own campaign; global assets count
+   * as readable, an actor without account (jobs) reads no campaign content. For answers that name
+   * content found by other rules than the actor's rights, such as what still uses an asset.
+   */
+  async readableAmong(context: RequestContext, items: readonly AssetRow[], db: AppDatabase): Promise<Set<string>> {
+    const readable = new Set(items.filter((asset) => asset.campaignId === null).map((asset) => asset.id));
+    const { actorId } = context;
+
+    if (!actorId) return readable;
+
+    const byCampaign = new Map<string, AssetRow[]>();
+
+    for (const asset of items) {
+      if (asset.campaignId !== null) {
+        byCampaign.set(asset.campaignId, [...(byCampaign.get(asset.campaignId) ?? []), asset]);
+      }
+    }
+
     const isAdmin = isSysAdminRole(context.systemRole);
-    const campaignRole = campaign?.campaignRole ?? null;
 
-    if (!campaign || (!campaignRole && !isAdmin)) return false;
+    for (const [campaignId, assetsOfCampaign] of byCampaign) {
+      const campaign = await this.campaignOf(context, campaignId, actorId, db);
+      const campaignRole = campaign?.campaignRole ?? null;
 
-    const access = await this.accessFor(
-      {
-        actorId: context.actorId,
-        isAdmin,
-        campaignId: campaign.campaignId,
-        rulesetId: campaign.rulesetId,
-        campaignRole,
-        view: contentViewOf({ isAdmin, campaignRole }),
-      },
-      db,
-    );
+      if (!campaign || (!campaignRole && !isAdmin)) continue;
 
-    return access.allows("READ", asset, db);
+      const access = await this.accessFor(
+        {
+          actorId,
+          isAdmin,
+          campaignId: campaign.campaignId,
+          rulesetId: campaign.rulesetId,
+          campaignRole,
+          view: contentViewOf({ isAdmin, campaignRole }),
+        },
+        db,
+      );
+
+      for (const id of await access.readableIds("READ", assetsOfCampaign, db)) readable.add(id);
+    }
+
+    return readable;
   }
 
   /**

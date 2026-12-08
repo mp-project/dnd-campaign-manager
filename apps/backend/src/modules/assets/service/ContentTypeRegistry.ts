@@ -2,6 +2,7 @@ import { type SQL, sql } from "drizzle-orm";
 import type { ZodType } from "zod";
 import type { ContentViewer } from "#core/content/viewer";
 import type { AppDatabase } from "#core/db/pool";
+import type { RequestContext } from "#core/http/requestContext";
 import type { ActionScope } from "#core/history/types";
 import type { AssetRow, AssetsRepository } from "#src/modules/assets/domain/repository/AssetsRepository";
 import { CAMPAIGN_REVERTIBLE_ASSET_ACTIONS } from "#src/modules/assets/history/TrackedAsset";
@@ -30,7 +31,8 @@ type VisibilityInput = { campaignId: string; actorId: string };
  */
 export type AssetArchiveGuard = {
   name: string;
-  assertCanArchive(asset: AssetRow, db: AppDatabase): Promise<void>;
+  /** `context` is the actor of the action; a refusal names only what it may read. */
+  assertCanArchive(asset: AssetRow, db: AppDatabase, context: RequestContext): Promise<void>;
 };
 
 /**
@@ -41,7 +43,8 @@ export type AssetArchiveGuard = {
  */
 export type AssetDeleteGuard = {
   name: string;
-  assertCanDelete(asset: AssetRow, db: AppDatabase): Promise<void>;
+  /** `context` is the actor of the action; a refusal names only what it may read. */
+  assertCanDelete(asset: AssetRow, db: AppDatabase, context: RequestContext): Promise<void>;
 };
 
 /**
@@ -319,15 +322,15 @@ export class ContentTypeRegistry {
     this.deactivateHooks.push(hook);
   }
 
-  async runArchiveGuards(asset: AssetRow, db: AppDatabase): Promise<void> {
+  async runArchiveGuards(asset: AssetRow, db: AppDatabase, context: RequestContext): Promise<void> {
     for (const guard of this.archiveGuards) {
-      await guard.assertCanArchive(asset, db);
+      await guard.assertCanArchive(asset, db, context);
     }
   }
 
-  async runDeleteGuards(asset: AssetRow, db: AppDatabase): Promise<void> {
+  async runDeleteGuards(asset: AssetRow, db: AppDatabase, context: RequestContext): Promise<void> {
     for (const guard of this.deleteGuards) {
-      await guard.assertCanDelete(asset, db);
+      await guard.assertCanDelete(asset, db, context);
     }
   }
 

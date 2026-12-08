@@ -5,7 +5,7 @@ import { errorMessageKey, isApiError } from "@/core/api/errors";
 import { campaignKey } from "@/core/api/queryClient";
 import { useAppI18n } from "@/core/i18n";
 import { useVersionedForm } from "@/core/ui/versionedForm";
-import { type ContentAudience, type ContentShare, shareAudienceOf, syncContentShare } from "@/modules/content-shares/api";
+import { type ContentAudience, type ContentShare, shareAudienceOf, syncSavedContentShare } from "@/modules/content-shares/api";
 
 import { createNpc, type CreateNpcBody, type FullNpc, type NpcAttitude, type NpcLifeStatus, type NpcRole, updateNpc, type UpdateNpcBody } from "./api";
 import { editableNpcQuery } from "./queries";
@@ -194,7 +194,7 @@ export function checkNpc(form: NpcForm): Map<NpcErrorField, Issue> {
   set("roleLabel", tooLong(values.roleLabel, ROLE_LABEL_MAX));
   set("epithet", tooLong(values.epithet, EPITHET_MAX));
   set("summary", tooLong(values.summary, SUMMARY_MAX));
-  if (form.audience === "SELECTED_PLAYERS" && form.recipientMemberIds.length === 0) set("recipientMemberIds", { key: "recipientsRequired" });
+  if (form.status === "ACTIVE" && form.audience === "SELECTED_PLAYERS" && form.recipientMemberIds.length === 0) set("recipientMemberIds", { key: "recipientsRequired" });
   set("species", tooLong(values.speciesText, SPECIES_TEXT_MAX));
   set("appearance", tooLong(values.appearance, APPEARANCE_MAX));
   set("voice", tooLong(values.voice, VOICE_MAX));
@@ -323,7 +323,12 @@ export function useNpcEditing(options: {
         // The person is stored now: a refused share must not send it again (a new person would be
         // created twice), so it is reported on its own and can be set again in the editor.
         try {
-          await syncContentShare(campaignId, npc.assetId, current ? share : null, shareAudienceOf(form.audience, form.recipientMemberIds));
+          await syncSavedContentShare(campaignId, npc.assetId, {
+            wasActive: current?.status === "ACTIVE",
+            active: npc.status === "ACTIVE",
+            share,
+            wanted: shareAudienceOf(form.audience, form.recipientMemberIds),
+          });
         } catch (error) {
           shareFailure.value = t(errorMessageKey(error));
         }

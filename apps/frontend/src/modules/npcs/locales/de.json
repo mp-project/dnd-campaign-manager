@@ -164,7 +164,7 @@
     "summary": "Kurzbeschreibung",
     "summaryHint": "Ein Satz für Liste und Vorschau.",
     "status": "Status",
-    "statusHint": "Entwürfe sehen auch freigegebene Spieler nicht.",
+    "statusHint": "Einen Entwurf sehen Spieler nicht. Wird eine freigegebene Person zum Entwurf, endet ihre Freigabe.",
     "audienceLabel": "Wer die Person sieht",
     "audienceNote": "Spieler sehen Rolle, Erscheinung und Beschreibung, aber weder Haltung, Lebensstatus, Stimme noch Notizen der Spielleitung, und das Geheimnis erst, wenn du es aufdeckst. Spezies, Aufenthaltsort und Beziehungen zeigen sie nur, wenn sie diese Inhalte auch kennen.",
     "attitude": "Haltung zur Gruppe",

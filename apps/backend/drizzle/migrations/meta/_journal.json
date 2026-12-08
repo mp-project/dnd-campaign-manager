@@ -414,6 +414,13 @@
       "when": 1796679156638,
       "tag": "0058_tough_valeria_richards",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1796759231681,
+      "tag": "0059_nostalgic_grey_gargoyle",
+      "breakpoints": true
     }
   ]
 }

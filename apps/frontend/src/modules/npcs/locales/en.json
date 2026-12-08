@@ -164,7 +164,7 @@
     "summary": "Summary",
     "summaryHint": "One sentence for list and preview.",
     "status": "Status",
-    "statusHint": "Players don’t see drafts, even when shared with them.",
+    "statusHint": "Players don’t see drafts. Turning a shared person into a draft ends its share.",
     "audienceLabel": "Who sees the person",
     "audienceNote": "Players see role, appearance and description, but neither attitude, life status, voice nor the game master’s notes, and the secret only once you reveal it. Species, whereabouts and relationships show only when they know that content too.",
     "attitude": "Attitude towards the group",

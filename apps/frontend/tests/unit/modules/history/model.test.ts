@@ -20,6 +20,7 @@ function change(over: Partial<FieldChange> & Pick<FieldChange, "actionId" | "eve
     delta: null,
     redacted: false,
     isBaseline: false,
+    actionRevertible: true,
     actorId: "00000000-0000-4000-8000-0000000000aa",
     reason: null,
     revertsEventId: null,
@@ -126,6 +127,14 @@ describe("undoable", () => {
   it("offers the content's own actions and undoing on its own row", () => {
     expect(undoable(entry("class.update", [{ entityType: "asset", fields: 1 }, { entityType: "class", fields: 1 }]), false)).toBe(true);
     expect(undoable(entry("history.restore", [{ entityType: "class", fields: 1 }]), false)).toBe(true);
+  });
+
+  it("never offers an action the API can't undo as a whole, e.g. one that also put a place on a map", () => {
+    const mixed = entriesOf([
+      change({ actionId: uuid(80), eventId: uuid(81), action: "location.positions", entityType: "locationPosition", field: "x", actionRevertible: false }),
+    ])[0]!;
+    expect(undoable(mixed, true)).toBe(false);
+    expect(undoable(mixed, false)).toBe(false);
   });
 
   it("never offers undoing an undo", () => {

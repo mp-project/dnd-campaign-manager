@@ -162,6 +162,7 @@ const conditionOptions = computed(() => LOCATION_CONDITIONS.map((value) => ({ va
       :note="t('locations.editor.audienceNote')"
       :players="players"
       :error="errors.recipientMemberIds"
+      :draft="form.status === 'DRAFT'"
     />
 
     <template v-else-if="part === 'access'">

@@ -23,6 +23,7 @@
     "campaignArchived": "Die Kampagne ist archiviert und kann nicht geändert werden.",
     "campaignOverPlan": "Die Kampagne ist schreibgeschützt, weil das Abo ihrer Spielleitung weniger aktive Kampagnen erlaubt.",
     "campaignLimit": "Das Abo erlaubt keine weitere aktive Kampagne. Archiviere zuerst eine andere Kampagne.",
-    "inUse": "Wird noch verwendet von: {names}. Entferne es dort zuerst."
+    "inUse": "Wird noch verwendet von: {names}. Entferne es dort zuerst.",
+    "hiddenUsages": "keinem weiteren Inhalt | einem weiteren Inhalt, den du nicht siehst | {count} weiteren Inhalten, die du nicht siehst"
   }
 }

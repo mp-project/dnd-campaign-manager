@@ -7,7 +7,7 @@
  * (`provideContentChain`), so nothing in it links back to itself. Content the viewer can't use
  * (any more) unpins the window with a note.
  */
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 
 import CloseButton from "@/components/base/CloseButton.vue";
 import IconButton from "@/components/base/IconButton.vue";
@@ -54,17 +54,25 @@ function fit(rect: PinnedRect): PinnedRect {
   };
 }
 
+/** Ends the drag in progress, if any: on release, and when the window goes while it is dragged. */
+let stopFollowing: (() => void) | null = null;
+
 /** Follows the pointer until it is released (pointer events instead of HTML drag and drop: touch and pen too). */
 function follow(move: (event: PointerEvent) => void): void {
+  stopFollowing?.();
   const end = () => {
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", end);
     window.removeEventListener("pointercancel", end);
+    stopFollowing = null;
   };
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", end);
   window.addEventListener("pointercancel", end);
+  stopFollowing = end;
 }
+
+onBeforeUnmount(() => stopFollowing?.());
 
 function drag(event: PointerEvent): void {
   if (event.button !== 0 || (event.target as HTMLElement).closest("button, a") || !box.value) return;

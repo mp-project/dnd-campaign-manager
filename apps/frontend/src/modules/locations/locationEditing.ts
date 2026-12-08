@@ -11,7 +11,7 @@ import {
   type ContentShare,
   type ShareAudience,
   shareAudienceOf,
-  syncContentShare,
+  syncSavedContentShare,
 } from "@/modules/content-shares/api";
 
 import {
@@ -258,7 +258,7 @@ export function checkLocation(form: LocationForm, fits: (parentId: string) => bo
   if (values.parentId && !fits(values.parentId)) set("parentId", { key: "parentLevel" });
   set("epithet", tooLong(values.epithet, EPITHET_MAX));
   set("summary", tooLong(values.summary, SUMMARY_MAX));
-  if (form.audience === "SELECTED_PLAYERS" && form.recipientMemberIds.length === 0) set("recipientMemberIds", { key: "recipientsRequired" });
+  if (form.status === "ACTIVE" && form.audience === "SELECTED_PLAYERS" && form.recipientMemberIds.length === 0) set("recipientMemberIds", { key: "recipientsRequired" });
   set("accessCondition", tooLong(values.accessCondition, ACCESS_CONDITION_MAX));
   set("description", tooLong(values.description, DESCRIPTION_MAX));
   set("secret", tooLong(values.secret, SECRET_MAX));
@@ -401,7 +401,12 @@ export function useLocationEditing(options: {
         // The place is stored now: a refused share must not send it again (a new place would be
         // created twice), so it is reported on its own and can be set again in the editor.
         try {
-          await syncContentShare(campaignId, place.assetId, current ? share : null, audienceOf(form));
+          await syncSavedContentShare(campaignId, place.assetId, {
+            wasActive: current?.status === "ACTIVE",
+            active: place.status === "ACTIVE",
+            share,
+            wanted: audienceOf(form),
+          });
         } catch (error) {
           shareFailure.value = t(errorMessageKey(error));
         }

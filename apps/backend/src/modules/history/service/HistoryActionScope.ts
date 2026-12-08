@@ -4,6 +4,7 @@ import { getTableColumns } from "drizzle-orm";
 
 import { toAuditActorId } from "#core/db/auditActor";
 import type { AppDatabase } from "#core/db/pool";
+import type { RequestContext } from "#core/http/requestContext";
 import { assertEventName, type DomainEvent, type EmittedEvent } from "#core/events/DomainEvent";
 import { NotFoundError, ValidationError, VersionConflictError } from "#core/error/http/index";
 import {
@@ -112,6 +113,10 @@ export class HistoryActionScope implements ActionScope {
     readonly actionId: string,
     private readonly meta: Pick<ActionMeta<unknown>, "action" | "context" | "reason" | "revertible">,
   ) {}
+
+  get context(): RequestContext {
+    return this.meta.context;
+  }
 
   private get actorId(): string | null {
     return this.meta.context.actorId;

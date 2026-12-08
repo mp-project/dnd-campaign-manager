@@ -191,6 +191,8 @@ export type StoredFieldValue = { known: true; value: unknown } | { known: false 
 
 export type ActionScope = {
   readonly actionId: string;
+  /** Who runs the action; checks at its end name only what this actor may read. */
+  readonly context: RequestContext;
   /** Transaction of this action, for reads and link tables. Tracked rows only change through the scope. */
   readonly tx: AppDatabase;
   valueAt<T extends TrackedTable>(
@@ -294,6 +296,12 @@ export type FieldChangeItem = {
   delta: number | null;
   redacted: boolean;
   isBaseline: boolean;
+  /**
+   * Whether the whole action this change belongs to can be undone as far as its changes go (rights
+   * aside): no row of it was only created, no field of it is kept from undoing, it is no undo itself.
+   * Covers rows of the action outside the history that was asked for.
+   */
+  actionRevertible: boolean;
   actorId: string | null;
   reason: string | null;
   revertsEventId: string | null;
@@ -351,7 +359,8 @@ export type TouchedEntity = {
  */
 export type ActionVerifier = {
   name: string;
-  verify(touched: readonly TouchedEntity[], db: AppDatabase): Promise<void>;
+  /** `context` is the action's actor: a refusal names only what it may read. */
+  verify(touched: readonly TouchedEntity[], db: AppDatabase, context: RequestContext): Promise<void>;
 };
 
 /** Public port of the history module, available as `container.ports.history`. */

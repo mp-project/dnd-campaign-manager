@@ -205,6 +205,47 @@ describe("location maps", () => {
       expect((await positions("ATLAS")).data).toHaveLength(2);
     });
 
+    it("says whether a batch can be undone, also for rows outside the history asked for", async () => {
+      const { north, south } = await world();
+      const actionsOf = async (place: Place) => {
+        const response = await session.injectAs(GM, {
+          method: "GET",
+          url: `/api/v1/history/asset/${place.assetId}?includeChildren=true`,
+        });
+
+        expect(response.statusCode).toBe(200);
+
+        return (response.json() as { data: { actionId: string; entityType: string; actionRevertible: boolean }[] }).data.filter(
+          (item) => item.entityType === "locationPosition",
+        );
+      };
+      const revert = (actionId: string) =>
+        session.injectAs(GM, { method: "POST", url: `/api/v1/history/actions/${actionId}/revert`, payload: {} });
+
+      await save({ view: "ATLAS", positions: [{ locationId: north.id, position: { x: 0.2, y: 0.2 }, expectedVersion: null }] });
+      // One batch: the north moves, the south is put on the view for the first time.
+      await save({
+        view: "ATLAS",
+        positions: [
+          { locationId: north.id, position: { x: 0.4, y: 0.4 }, expectedVersion: 1 },
+          { locationId: south.id, position: { x: 0.6, y: 0.6 }, expectedVersion: null },
+        ],
+      });
+
+      const [mixed] = await actionsOf(north);
+
+      expect(mixed).toMatchObject({ actionRevertible: false });
+      expect((await revert(mixed?.actionId ?? "")).statusCode).toBe(409);
+
+      // A batch that only moves can be undone.
+      await save({ view: "ATLAS", positions: [{ locationId: north.id, position: { x: 0.5, y: 0.5 }, expectedVersion: 2 }] });
+
+      const [moved] = await actionsOf(north);
+
+      expect(moved).toMatchObject({ actionRevertible: true });
+      expect((await revert(moved?.actionId ?? "")).statusCode).toBe(200);
+    });
+
     it("refuses a position somebody else changed meanwhile, for the whole batch", async () => {
       const { north, south } = await world();
 

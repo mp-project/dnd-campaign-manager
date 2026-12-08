@@ -167,6 +167,27 @@ export class HistoryRepository {
       );
   }
 
+  /** Every changed field of the actions, with what decides whether the action can be undone. */
+  async listFieldsOfActions(
+    db: AppDatabase,
+    actionIds: readonly string[],
+  ): Promise<{ actionId: string; action: string; revertible: boolean; entityType: string; field: string; isBaseline: boolean }[]> {
+    if (actionIds.length === 0) return [];
+
+    return db
+      .select({
+        actionId: entityChangeEvents.actionId,
+        action: entityChangeEvents.action,
+        revertible: entityChangeEvents.revertible,
+        entityType: entityChangeEvents.entityType,
+        field: entityChangeFields.field,
+        isBaseline: entityChangeFields.isBaseline,
+      })
+      .from(entityChangeEvents)
+      .innerJoin(entityChangeFields, eq(entityChangeFields.eventId, entityChangeEvents.id))
+      .where(inArray(entityChangeEvents.actionId, [...actionIds]));
+  }
+
   async listFieldsOfEvent(db: AppDatabase, eventId: string): Promise<ChangeFieldRow[]> {
     return db.select().from(entityChangeFields).where(eq(entityChangeFields.eventId, eventId));
   }

@@ -179,7 +179,7 @@ export class HistoryService implements HistoryPort {
     // Once, after every write of the action and before the commit; see `ActionVerifier`.
     if (scope.touched.length > 0) {
       for (const verifier of this.verifiers) {
-        await verifier.verify(scope.touched, tx);
+        await verifier.verify(scope.touched, tx, meta.context);
       }
     }
 
@@ -343,6 +343,7 @@ export class HistoryService implements HistoryPort {
       ...(params.includeChildren ? { includeChildren: true } : {}),
     });
     const page = rows.slice(0, params.limit);
+    const revertible = await this.revertibleActions(page.map(({ event }) => event.actionId));
     const data: FieldChangeItem[] = [];
     const visibleRows = new Map<string, { entity: TrackedEntity; row: TrackedRow } | null>();
 
@@ -359,7 +360,7 @@ export class HistoryService implements HistoryPort {
         owner &&
         (await this.canReadField(context, owner.entity, owner.row, change.field))
       ) {
-        data.push(toFieldChangeItem(event, change));
+        data.push(toFieldChangeItem(event, change, revertible.has(event.actionId)));
       }
     }
 
@@ -368,6 +369,31 @@ export class HistoryService implements HistoryPort {
       nextBefore:
         rows.length > params.limit ? (page[page.length - 1]?.event.seq ?? null) : null,
     };
+  }
+
+  /**
+   * The actions among these that `revertAction` would undo as far as their changes go: the same
+   * technical rules as `assertRevertAllowed` over every row of the action (rights are the caller's).
+   */
+  private async revertibleActions(actionIds: readonly string[]): Promise<Set<string>> {
+    const ids = [...new Set(actionIds)];
+    const blocked = new Set<string>();
+
+    for (const item of await this.repository.listFieldsOfActions(this.db, ids)) {
+      const entity = this.entities.get(item.entityType);
+
+      if (
+        !item.revertible ||
+        item.action === "history.revert" ||
+        item.isBaseline ||
+        !entity ||
+        !isRevertibleField(entity, item.field)
+      ) {
+        blocked.add(item.actionId);
+      }
+    }
+
+    return new Set(ids.filter((id) => !blocked.has(id)));
   }
 
   /** Rights are checked per entity, also for children in a combined view. */
@@ -809,7 +835,7 @@ function assertBaseSchema(entity: TrackedEntity, values: Record<string, unknown>
   }
 }
 
-function toFieldChangeItem(event: ChangeEventRow, change: ChangeFieldRow): FieldChangeItem {
+function toFieldChangeItem(event: ChangeEventRow, change: ChangeFieldRow, actionRevertible: boolean): FieldChangeItem {
   return {
     seq: event.seq,
     eventId: event.id,
@@ -824,6 +850,7 @@ function toFieldChangeItem(event: ChangeEventRow, change: ChangeFieldRow): Field
     delta: change.delta,
     redacted: change.kind === "account" || change.kind === "secret",
     isBaseline: change.isBaseline,
+    actionRevertible,
     actorId: event.actorId,
     reason: event.reason,
     revertsEventId: event.revertsEventId,

@@ -175,6 +175,13 @@ export function blockingUsagesOf(error: unknown): string[] {
   ];
 }
 
+/** How many usages of a 409 `blockingUsagesOf` leaves unnamed because the reader may not see them. */
+export function hiddenUsagesOf(error: unknown): number {
+  if (!isApiError(error) || error.status !== 409) return 0;
+  const hidden = (error.details as { hiddenUsages?: unknown } | null)?.hiddenUsages;
+  return typeof hidden === "number" && hidden > 0 ? hidden : 0;
+}
+
 /**
  * The message for an error, to pass to `t()`. The backend's own text (`message`) is for logs only.
  * i18n-dynamic: errors.*

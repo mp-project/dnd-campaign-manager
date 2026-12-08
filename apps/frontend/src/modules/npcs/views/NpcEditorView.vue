@@ -207,6 +207,7 @@ const ready = computed(() => !campaign.value?.readOnly && !places.isPending.valu
           :note="t('npcs.editor.audienceNote')"
           :players="players"
           :error="editing.errors.recipientMemberIds"
+          :draft="editing.form.status === 'DRAFT'"
         />
         <NpcFields
           v-else

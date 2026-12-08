@@ -109,6 +109,8 @@ export const locations = pgTable(
     uniqueActiveIndex("locations_asset_active_unique_idx", [table.assetId], table.deletedAt),
     index("locations_campaign_idx").on(table.campaignId, table.id),
     index("locations_parent_idx").on(table.parentId),
+    // Ways leading to a place (`connections @> [{ targetId }]`), asked on every read of a place.
+    index("locations_connections_idx").using("gin", sql`${table.connections} jsonb_path_ops`),
     check("locations_parent_not_self_check", sql`${table.parentId} is null or ${table.parentId} <> ${table.id}`),
     check(
       "locations_access_condition_check",

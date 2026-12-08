@@ -2,7 +2,8 @@
 /**
  * Who sees a piece of story content, in its editor: game master only, every player, or the chosen
  * players (the content's share, saved with the content). `legend` names the content ("Wer den Ort
- * sieht"), `note` says what players read of it.
+ * sieht"), `note` says what players read of it. A `draft` is never shared: the choice gives way to
+ * a note saying so, and comes back once the content is set active again.
  */
 import CheckBox from "@/components/base/CheckBox.vue";
 import FormField from "@/components/base/FormField.vue";
@@ -24,6 +25,8 @@ defineProps<{
   players: readonly { id: string; name: string }[];
   /** Error of the chosen players (none chosen), named `recipientMemberIds` in the form. */
   error?: string;
+  /** The content is (to be saved as) a draft: nobody but the game master sees it, nothing is shared. */
+  draft?: boolean;
 }>();
 
 const { t } = useAppI18n();
@@ -42,7 +45,16 @@ function toggle(id: string, chosen: boolean): void {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <InfoNote
+    v-if="draft"
+    icon="ui-eye"
+  >
+    {{ t("content-shares.draft") }}
+  </InfoNote>
+  <div
+    v-else
+    class="flex flex-col gap-4"
+  >
     <fieldset class="flex flex-col gap-2">
       <legend class="label mb-1">
         {{ legend }}

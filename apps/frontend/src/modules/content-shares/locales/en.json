@@ -14,5 +14,6 @@
     }
   },
   "recipients": "Players",
-  "noPlayers": "The campaign has no players yet."
+  "noPlayers": "The campaign has no players yet.",
+  "draft": "A draft is only visible to the game master and co-GMs and is not shared. An existing share ends when it is saved as a draft; once the content is active again, it can be set here anew."
 }

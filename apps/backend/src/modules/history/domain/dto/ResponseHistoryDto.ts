@@ -16,6 +16,7 @@ const ResponseFieldChangeSchema = z.strictObject({
   delta: z.number().nullable(),
   redacted: z.boolean(),
   isBaseline: z.boolean(),
+  actionRevertible: z.boolean(),
   actorId: uuidDto.nullable(),
   reason: z.string().nullable(),
   revertsEventId: uuidDto.nullable(),

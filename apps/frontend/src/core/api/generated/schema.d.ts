@@ -132,6 +132,7 @@ export interface paths {
                                 delta: number | null;
                                 redacted: boolean;
                                 isBaseline: boolean;
+                                actionRevertible: boolean;
                                 /** Format: uuid */
                                 actorId: string | null;
                                 reason: string | null;

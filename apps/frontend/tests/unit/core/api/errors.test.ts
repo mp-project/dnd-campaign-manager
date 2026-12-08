@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { API_ERROR_CODES, ApiError, blockingUsagesOf, errorMessageKey, toApiError } from "@/core/api/errors";
+import { API_ERROR_CODES, ApiError, blockingUsagesOf, errorMessageKey, hiddenUsagesOf, toApiError } from "@/core/api/errors";
 
 const BACKEND = join(import.meta.dirname, "../../../../../backend/src");
 
@@ -71,5 +71,8 @@ describe("content still in use", () => {
     expect(blockingUsagesOf(conflict({ reason: "codeTaken" }))).toEqual([]);
     expect(blockingUsagesOf(new ApiError({ status: 412, code: "VERSION_CONFLICT", message: "x", details: { blockingUsages: [{ label: "A" }] } }))).toEqual([]);
     expect(blockingUsagesOf(new Error("x"))).toEqual([]);
+    expect(hiddenUsagesOf(conflict({ blockingUsages: [], hiddenUsages: 2 }))).toBe(2);
+    expect(hiddenUsagesOf(conflict({ blockingUsages: [] }))).toBe(0);
+    expect(hiddenUsagesOf(new Error("x"))).toBe(0);
   });
 });

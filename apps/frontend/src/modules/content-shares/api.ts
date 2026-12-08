@@ -74,7 +74,7 @@ function reaches(share: ContentShare, wanted: ShareAudience): boolean {
 }
 
 /** Creates, changes or ends the content's share so it reaches `wanted` (null: nobody but the game master). */
-export async function syncContentShare(
+async function syncContentShare(
   campaignId: string,
   assetId: string,
   share: ContentShare | null,
@@ -89,4 +89,18 @@ export async function syncContentShare(
     return;
   }
   if (!reaches(share, wanted)) await updateContentShare(campaignId, share, wanted);
+}
+
+/**
+ * Brings the share of content that was just saved in line with its editor. Only active content is
+ * shared: content saved as a draft lost its share on the server already (it ends when content leaves
+ * ACTIVE), and content that was a draft before had none, whatever an older list still says.
+ */
+export async function syncSavedContentShare(
+  campaignId: string,
+  assetId: string,
+  saved: { wasActive: boolean; active: boolean; share: ContentShare | null; wanted: ShareAudience | null },
+): Promise<void> {
+  if (!saved.active) return;
+  await syncContentShare(campaignId, assetId, saved.wasActive ? saved.share : null, saved.wanted);
 }

@@ -316,6 +316,8 @@ describe("npcs", () => {
       // The species isn't released and the place isn't shared.
       expect(seen.species).toBeNull();
       expect(seen.location).toBeNull();
+      // Nor does filtering by the place tell who stays there.
+      expect(await list(PLAYER, `?locationAssetId=${harbour.assetId}`)).toEqual([]);
 
       await share(harbour.assetId);
       await update(npc, { secretRevealed: true });
@@ -327,6 +329,7 @@ describe("npcs", () => {
       expect((await list(PLAYER)).map((item) => [item.view, item.name, item.location?.name])).toEqual([
         ["PLAYER", "Mira", "Grauhafen"],
       ]);
+      expect((await list(PLAYER, `?locationAssetId=${harbour.assetId}`)).map((item) => item.name)).toEqual(["Mira"]);
     });
 
     it("get the player view as the content of a share", async () => {

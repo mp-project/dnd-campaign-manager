@@ -8,6 +8,7 @@ import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError } from "#core/error/http/index";
 import type { ActionScope, ChangeResult } from "#core/history/types";
+import type { RequestContext } from "#core/http/requestContext";
 import { reportError } from "#core/log/reportError";
 import type { CreateAssetLinkDto } from "#src/modules/asset-links/domain/dto/CreateAssetLinkDto";
 import type { UpdateAssetLinkDto } from "#src/modules/asset-links/domain/dto/UpdateAssetLinkDto";
@@ -213,7 +214,7 @@ export class AssetLinksService {
    * block their target, and non-archived content that refers to the asset (`asset_references`).
    * Runs in the transaction of the archiving.
    */
-  async assertNoBlockingUsages(asset: AssetRow, db: AppDatabase): Promise<void> {
+  async assertNoBlockingUsages(asset: AssetRow, db: AppDatabase, context: RequestContext): Promise<void> {
     const links = await this.repository.listIncomingOfTypes(
       db,
       asset.id,
@@ -245,12 +246,7 @@ export class AssetLinksService {
       })),
     );
 
-    if (blocking.length > 0) {
-      throw new ConflictError("The asset is still in use", {
-        assetId: asset.id,
-        blockingUsages: blocking,
-      });
-    }
+    await this.refuseInUse(asset, blocking, db, context);
   }
 
   /**
@@ -258,7 +254,7 @@ export class AssetLinksService {
    * direction, no content referring to it (archived content too, it could be restored) and nothing a
    * usage provider reports in its campaign. Refuses with every usage as `details.blockingUsages`.
    */
-  async assertUnused(asset: AssetRow, db: AppDatabase): Promise<void> {
+  async assertUnused(asset: AssetRow, db: AppDatabase, context: RequestContext): Promise<void> {
     const links = await this.repository.listAnyOfAsset(db, asset.id);
     const others = await this.assets.findMany(
       links.map((link) => (link.sourceAssetId === asset.id ? link.targetAssetId : link.sourceAssetId)),
@@ -280,12 +276,7 @@ export class AssetLinksService {
       }
     }
 
-    if (blocking.length > 0) {
-      throw new ConflictError("The asset is still in use", {
-        assetId: asset.id,
-        blockingUsages: blocking,
-      });
-    }
+    await this.refuseInUse(asset, blocking, db, context);
   }
 
   /**
@@ -406,6 +397,33 @@ export class AssetLinksService {
    * typed `<source type>_<kind of its first reference>` in the order the module reports them, after `sources` filtered them. Edit
    * routes only where `mayEdit` allows them.
    */
+  /**
+   * 409 while something still uses the asset. The answer names only the usages the actor reads
+   * (`READ`); the others still block and are counted as `hiddenUsages`, so a private note or
+   * content of another campaign never shows up by name.
+   */
+  private async refuseInUse(
+    asset: AssetRow,
+    blocking: AssetUsageItemDto[],
+    db: AppDatabase,
+    context: RequestContext,
+  ): Promise<void> {
+    if (blocking.length === 0) return;
+
+    const named = await this.assets.findMany(
+      blocking.flatMap((item) => (item.assetId ? [item.assetId] : [])),
+      db,
+    );
+    const readable = await this.assets.readableAmong(context, [...named.values()], db);
+    const shown = blocking.filter((item) => item.assetId === null || readable.has(item.assetId));
+
+    throw new ConflictError("The asset is still in use", {
+      assetId: asset.id,
+      blockingUsages: shown,
+      hiddenUsages: blocking.length - shown.length,
+    });
+  }
+
   private async referenceUsages(
     assetId: string,
     db: AppDatabase,

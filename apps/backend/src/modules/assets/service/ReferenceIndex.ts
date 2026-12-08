@@ -130,7 +130,7 @@ export class ReferenceIndex {
    */
   readonly verifier: ActionVerifier = {
     name: "content",
-    verify: async (touched, db) => {
+    verify: async (touched, db, context) => {
       const assetIds = [...new Set(touched.flatMap(contentChangeOf))];
       // Sorted, so concurrent actions take the locks of the checks in the same order.
       const changed = (await this.repository.findByIds(db, assetIds)).sort((a, b) =>
@@ -172,7 +172,7 @@ export class ReferenceIndex {
         } else if (archived.has(asset.id)) {
           // Archived by this action (an archived asset can't change otherwise): nothing that is
           // still active may need it, judged on the final state of everything the action changed.
-          await this.types.runArchiveGuards(asset, db);
+          await this.types.runArchiveGuards(asset, db, context);
         }
       }
 

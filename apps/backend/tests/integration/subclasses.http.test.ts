@@ -573,9 +573,48 @@ describe("subclasses", () => {
       const refused = await purge(archivedZealot);
 
       expect(refused.statusCode).toBe(409);
-      expect(refused.json().error.details.blockingUsages).toEqual([
-        expect.objectContaining({ type: "RELATED_TO", assetId: base.assetId }),
-      ]);
+      expect(refused.json().error.details).toMatchObject({
+        blockingUsages: [expect.objectContaining({ type: "RELATED_TO", assetId: base.assetId })],
+        hiddenUsages: 0,
+      });
+
+      // A private note of the editor linking the subclass keeps it too, but the game master never
+      // learns its name: it only counts.
+      const note = await expectStatus<{ assetId: string }>(
+        await inject(EDITOR, "POST", `/api/v1/campaigns/${ID.campaign}/notes`, {
+          name: "Test private suspicion",
+          category: "NOTE",
+          content: "Test",
+          visibility: "PRIVATE",
+        }),
+        201,
+      );
+
+      const noteLink = await expectStatus<{ id: string }>(
+        await inject(EDITOR, "POST", `/api/v1/campaigns/${ID.campaign}/assets/${note.assetId}/links`, {
+          targetAssetId: berserker.assetId,
+          relationType: "RELATED_TO",
+        }),
+        201,
+      );
+
+      const hidden = await purge(berserker);
+
+      expect(hidden.statusCode).toBe(409);
+      expect(hidden.json().error.details).toMatchObject({ blockingUsages: [], hiddenUsages: 1 });
+      expect(JSON.stringify(hidden.json())).not.toContain("Test private suspicion");
+
+      // The editor, who reads the note, gets it named.
+      const named = await inject(EDITOR, "POST", `${itemUrl(berserker)}/purge`, { expectedAssetVersion: berserker.assetVersion });
+
+      expect(named.json().error.details).toMatchObject({
+        blockingUsages: [expect.objectContaining({ assetId: note.assetId, label: "Test private suspicion" })],
+        hiddenUsages: 0,
+      });
+
+      expect(
+        (await inject(EDITOR, "DELETE", `/api/v1/campaigns/${ID.campaign}/assets/${note.assetId}/links/${noteLink.id}`)).statusCode,
+      ).toBe(204);
 
       // Unused: gone for good, with its history; the code is free again.
       expect((await purge(berserker)).statusCode).toBe(204);

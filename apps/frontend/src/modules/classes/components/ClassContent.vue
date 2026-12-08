@@ -30,8 +30,8 @@ import SafeHtml from "@/components/content/SafeHtml.vue";
 import UnavailableNote from "@/components/content/UnavailableNote.vue";
 import VisibilityLabel from "@/components/data/VisibilityLabel.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
-import { blockingUsagesOf, errorMessageKey } from "@/core/api/errors";
-import { useErrorText } from "@/core/api/errorText";
+import { errorMessageKey } from "@/core/api/errors";
+import { useErrorText, useUsageNames } from "@/core/api/errorText";
 import { campaignKey } from "@/core/api/queryClient";
 import { useRuleset } from "@/core/campaign/campaign";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
@@ -91,6 +91,7 @@ const visibilityOf = (subclass: SubclassListItem) =>
 
 const toast = useToast();
 const errorText = useErrorText();
+const usageNames = useUsageNames();
 const queryClient = useQueryClient();
 const subclassFailure = ref("");
 const subclassBusy = ref(false);
@@ -139,7 +140,7 @@ async function confirmDelete(): Promise<void> {
     await purgeMutation.mutateAsync([props.campaignId, subclass.id, subclass.assetVersion]);
     toast.show(t("classes.subclasses.toast.deleted", { name: subclass.name }));
   } catch (error) {
-    const names = blockingUsagesOf(error);
+    const names = usageNames(error);
     if (names.length || (error as { status?: number }).status === 409) blocked.value = { id: subclass.id, names };
     else subclassFailure.value = errorText(error);
   } finally {

@@ -28,8 +28,8 @@ import SafeHtml from "@/components/content/SafeHtml.vue";
 import UnavailableNote from "@/components/content/UnavailableNote.vue";
 import VisibilityLabel from "@/components/data/VisibilityLabel.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
-import { blockingUsagesOf, errorMessageKey } from "@/core/api/errors";
-import { useErrorText } from "@/core/api/errorText";
+import { errorMessageKey } from "@/core/api/errors";
+import { useErrorText, useUsageNames } from "@/core/api/errorText";
 import { campaignKey } from "@/core/api/queryClient";
 import { useToast } from "@/core/ui/toast";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
@@ -113,6 +113,7 @@ const opener = useContentOpener();
 const openVariant = (variant: SpeciesVariant) => opener.open({ id: variant.assetId, assetType: "SPECIES_VARIANT" });
 const toast = useToast();
 const errorText = useErrorText();
+const usageNames = useUsageNames();
 const queryClient = useQueryClient();
 const variantFailure = ref("");
 const variantBusy = ref(false);
@@ -164,7 +165,7 @@ async function confirmDelete(): Promise<void> {
     await purgeMutation.mutateAsync([props.campaignId, props.speciesId, variant.id, variant.assetVersion]);
     toast.show(t("species.variants.toast.deleted", { name: variant.name }));
   } catch (error) {
-    const names = blockingUsagesOf(error);
+    const names = usageNames(error);
     if (names.length || (error as { status?: number }).status === 409) blocked.value = { id: variant.id, names };
     else variantFailure.value = errorText(error);
   } finally {

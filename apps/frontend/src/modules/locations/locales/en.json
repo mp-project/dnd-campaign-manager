@@ -149,7 +149,7 @@
     "summary": "Short description",
     "summaryHint": "One sentence for list and preview.",
     "status": "Status",
-    "statusHint": "Drafts stay hidden even from players it is shared with.",
+    "statusHint": "Players don’t see drafts. Turning a shared place into a draft ends its share.",
     "audienceLabel": "Who sees the location",
     "audienceNote": "Players see the description and the ways, but not the game master's notes, and the secret only once you reveal it. Places above it and ways show only when they know those places too.",
     "accessibility": "Accessibility",

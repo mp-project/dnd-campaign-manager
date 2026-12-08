@@ -255,17 +255,45 @@ function nudgeMarker(marker: Marker, dx: number, dy: number): void {
   moveMarker(marker, dx / k, dy / k);
 }
 
+/**
+ * Saves of one marker run one after the other: a move made while one is on its way is sent after it,
+ * with the version that save answered, so quick arrow keys neither get lost nor conflict with
+ * themselves. The point being moved stays shown until the marker is reloaded with what was stored.
+ */
+const markerSaves = new Map<string, { again: boolean }>();
+
 async function storeMarker(marker: Marker): Promise<void> {
-  const point = markerMoves.get(marker.id);
+  const running = markerSaves.get(marker.id);
+  if (running) {
+    running.again = true;
+    return;
+  }
   const location = context.value;
-  if (!point || !campaignId.value || !location) return;
+  const id = campaignId.value;
+  if (!markerMoves.has(marker.id) || !id || !location) return;
+  const state = { again: true };
+  markerSaves.set(marker.id, state);
+  let version = marker.version;
+  let stored: Point | null = null;
   try {
-    await updateLocationMarker(campaignId.value, location.id, marker.id, { x: point.x, y: point.y, expectedVersion: marker.version });
+    while (state.again) {
+      state.again = false;
+      const point = markerMoves.get(marker.id);
+      if (!point || (stored && point.x === stored.x && point.y === stored.y)) break;
+      const saved = await updateLocationMarker(id, location.id, marker.id, { x: point.x, y: point.y, expectedVersion: version });
+      version = saved.version;
+      stored = point;
+    }
   } catch (error) {
     toast.show(isVersionConflict(error) ? t("locations.markers.moveConflict") : t(errorMessageKey(error)), { tone: "danger" });
+    stored = null;
   } finally {
-    await queryClient.invalidateQueries({ queryKey: campaignKey(campaignId.value, "locations", "markers", location.id) });
-    markerMoves.delete(marker.id);
+    await queryClient.invalidateQueries({ queryKey: campaignKey(id, "locations", "markers", location.id) });
+    markerSaves.delete(marker.id);
+    const now = markerMoves.get(marker.id);
+    // A refused save snaps back to what is stored; a move after the last save is sent on.
+    if (!stored || (now && now.x === stored.x && now.y === stored.y)) markerMoves.delete(marker.id);
+    else if (now) void storeMarker(markers.value.find((item) => item.id === marker.id) ?? marker);
   }
 }
 

@@ -149,7 +149,7 @@
     "summary": "Kurzbeschreibung",
     "summaryHint": "Ein Satz für Liste und Vorschau.",
     "status": "Status",
-    "statusHint": "Entwürfe sehen auch freigegebene Spieler nicht.",
+    "statusHint": "Einen Entwurf sehen Spieler nicht. Wird ein freigegebener Ort zum Entwurf, endet seine Freigabe.",
     "audienceLabel": "Wer den Ort sieht",
     "audienceNote": "Spieler sehen Beschreibung und Wege, aber keine Notizen der Spielleitung und das Geheimnis erst, wenn du es aufdeckst. Über ihm liegende Orte und Wege zeigen sie nur, wenn sie diese Orte auch kennen.",
     "accessibility": "Zugänglichkeit",

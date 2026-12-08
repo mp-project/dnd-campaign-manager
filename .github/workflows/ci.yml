@@ -22,8 +22,8 @@ jobs:
       backend: ${{ steps.result.outputs.backend }}
       frontend: ${{ steps.result.outputs.frontend }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dorny/paths-filter@v3
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
         id: filter
         with:
           filters: |
@@ -69,10 +69,10 @@ jobs:
     env:
       NODE_ENV: test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-workspace
       # tsc's incremental state (apps/backend/tsconfig.json); tsc checks itself what is still valid.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: node_modules/.cache/tsc
           key: tsc-backend-${{ runner.os }}-${{ github.sha }}
@@ -147,7 +147,7 @@ jobs:
       LOG_LEVEL: warn
       CORS_ORIGIN: http://localhost:5300
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # A throwaway database: durability only slows the clones and the emptying before every test.
       - name: Test database without durability
         run: >-
@@ -168,7 +168,7 @@ jobs:
       NODE_ENV: test
       VITE_API_BASE_URL: http://localhost:5301/api/v1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-workspace
       - run: npx eslint apps/frontend packages scripts tests playwright.config.ts
       - name: Typecheck frontend and shared packages
@@ -188,7 +188,7 @@ jobs:
       - id: playwright-version
         run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - id: playwright
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}-chromium
@@ -214,7 +214,7 @@ jobs:
     env:
       NODE_ENV: test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-workspace
       - name: API types match the backend
         run: |

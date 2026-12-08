@@ -1,0 +1,119 @@
+{
+  "nav": {
+    "npcs": "People"
+  },
+  "title": "People",
+  "subtitle": "Non-player characters, allies, enemies and important figures",
+  "playerSubtitle": "The people your game master has shared with you.",
+  "search": {
+    "placeholder": "Search people …",
+    "page": "People",
+    "pageKeywords": "NPC non-player character person figure allies enemies relationships attitude"
+  },
+  "filter": {
+    "role": "Role",
+    "location": "Place",
+    "attitude": "Attitude",
+    "lifeStatus": "Life status",
+    "visibility": "Visibility",
+    "status": "Status",
+    "archived": "Archived"
+  },
+  "sort": {
+    "name": "Name (A–Z)",
+    "attitude": "Attitude",
+    "updated": "Last changed"
+  },
+  "columns": {
+    "name": "Name",
+    "role": "Role",
+    "location": "Whereabouts",
+    "attitude": "Attitude",
+    "visibility": "Visible to"
+  },
+  "count": "One person | {count} people",
+  "shown": "{count} of {total} people",
+  "empty": "No people in this campaign yet.",
+  "emptyPlayer": "No people visible yet. Your game master shares them as you meet them.",
+  "emptyArchived": "No archived people.",
+  "emptyFilter": "Nobody matches the search and filters.",
+  "noLocation": "Whereabouts unknown",
+  "caption": "People of the campaign",
+  "roles": {
+    "ALLY": "Companion",
+    "AUTHORITY": "Authority",
+    "SCHOLAR": "Scholar",
+    "MERCHANT": "Merchant",
+    "MENTOR": "Mentor",
+    "CRIMINAL": "Underworld",
+    "NEUTRAL": "Neutral"
+  },
+  "attitudes": {
+    "HOSTILE": "Hostile",
+    "SUSPICIOUS": "Suspicious",
+    "NEUTRAL": "Neutral",
+    "FRIENDLY": "Friendly",
+    "ALLIED": "Allied"
+  },
+  "lifeStatuses": {
+    "ALIVE": "Alive",
+    "DEAD": "Dead",
+    "MISSING": "Missing",
+    "UNKNOWN": "Unknown"
+  },
+  "actions": {
+    "menu": "Actions for {name}",
+    "view": "View",
+    "edit": "Edit",
+    "archive": "Archive",
+    "restore": "Restore"
+  },
+  "archive": {
+    "title": "Archive person?",
+    "text": "“{name}” leaves the list. If the person is shared with players, the share ends: even once restored, only the game master sees it until you share it again.",
+    "confirm": "Archive"
+  },
+  "toast": {
+    "archived": "“{name}” archived",
+    "restored": "“{name}” restored",
+    "archivedShareEnded": "“{name}” archived, its share with players has ended"
+  },
+  "dialog": {
+    "title": "Person",
+    "epithet": "Known to the players as: {epithet}",
+    "location": "Staying at",
+    "appearance": "Appearance",
+    "voice": "Voice and manner",
+    "description": "Description",
+    "noDescription": "No description yet.",
+    "secret": "Secret",
+    "revealed": "Revealed",
+    "notRevealed": "Still hidden",
+    "relationships": "Relationships",
+    "gmNotes": "Game master's notes"
+  },
+  "relationshipLines": {
+    "OUT": {
+      "ALLY": "Allied with {name}",
+      "CONFIDANT": "Confidant of {name}",
+      "FRIEND": "Friends with {name}",
+      "FAMILY": "Related to {name}",
+      "RIVAL": "Rival of {name}",
+      "ENEMY": "Enemy of {name}",
+      "BUSINESS_PARTNER": "Business partner of {name}",
+      "SUBORDINATE": "Reports to {name}",
+      "DISTRUSTS": "Distrusts {name}"
+    },
+    "IN": {
+      "ALLY": "Allied with {name}",
+      "CONFIDANT": "Confidant of {name}",
+      "FRIEND": "Friends with {name}",
+      "FAMILY": "Related to {name}",
+      "RIVAL": "Rival of {name}",
+      "ENEMY": "Enemy of {name}",
+      "BUSINESS_PARTNER": "Business partner of {name}",
+      "SUBORDINATE": "Superior of {name}",
+      "DISTRUSTS": "Distrusted by {name}"
+    }
+  }
+}

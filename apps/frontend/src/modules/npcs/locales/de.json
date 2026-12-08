@@ -1,0 +1,119 @@
+{
+  "nav": {
+    "npcs": "Personen"
+  },
+  "title": "Personen",
+  "subtitle": "Nichtspielercharaktere, Verbündete, Feinde und wichtige Persönlichkeiten",
+  "playerSubtitle": "Die Personen, die deine Spielleitung mit dir geteilt hat.",
+  "search": {
+    "placeholder": "Personen durchsuchen …",
+    "page": "Personen",
+    "pageKeywords": "NSC NPC Nichtspielercharakter Person Figur Verbündete Feinde Beziehungen Haltung"
+  },
+  "filter": {
+    "role": "Rolle",
+    "location": "Ort",
+    "attitude": "Haltung",
+    "lifeStatus": "Lebensstatus",
+    "visibility": "Sichtbarkeit",
+    "status": "Status",
+    "archived": "Archiviert"
+  },
+  "sort": {
+    "name": "Name (A–Z)",
+    "attitude": "Haltung",
+    "updated": "Zuletzt geändert"
+  },
+  "columns": {
+    "name": "Name",
+    "role": "Rolle",
+    "location": "Aufenthaltsort",
+    "attitude": "Haltung",
+    "visibility": "Sichtbar für"
+  },
+  "count": "Eine Person | {count} Personen",
+  "shown": "{count} von {total} Personen",
+  "empty": "Noch keine Personen in dieser Kampagne.",
+  "emptyPlayer": "Noch keine Personen sichtbar. Deine Spielleitung teilt sie, wenn ihr sie trefft.",
+  "emptyArchived": "Keine archivierten Personen.",
+  "emptyFilter": "Keine Person passt zu Suche und Filtern.",
+  "noLocation": "Aufenthalt unbekannt",
+  "caption": "Personen der Kampagne",
+  "roles": {
+    "ALLY": "Mitstreiter",
+    "AUTHORITY": "Autorität",
+    "SCHOLAR": "Gelehrte",
+    "MERCHANT": "Handel",
+    "MENTOR": "Mentor",
+    "CRIMINAL": "Unterwelt",
+    "NEUTRAL": "Neutral"
+  },
+  "attitudes": {
+    "HOSTILE": "Feindlich",
+    "SUSPICIOUS": "Misstrauisch",
+    "NEUTRAL": "Neutral",
+    "FRIENDLY": "Freundlich",
+    "ALLIED": "Verbündet"
+  },
+  "lifeStatuses": {
+    "ALIVE": "Lebt",
+    "DEAD": "Tot",
+    "MISSING": "Verschollen",
+    "UNKNOWN": "Unbekannt"
+  },
+  "actions": {
+    "menu": "Aktionen für {name}",
+    "view": "Ansehen",
+    "edit": "Bearbeiten",
+    "archive": "Archivieren",
+    "restore": "Wiederherstellen"
+  },
+  "archive": {
+    "title": "Person archivieren?",
+    "text": "„{name}“ verschwindet aus der Liste. Ist die Person mit Spielern geteilt, endet die Freigabe: Auch nach dem Wiederherstellen sieht sie nur die Spielleitung, bis du sie wieder freigibst.",
+    "confirm": "Archivieren"
+  },
+  "toast": {
+    "archived": "„{name}“ archiviert",
+    "restored": "„{name}“ wiederhergestellt",
+    "archivedShareEnded": "„{name}“ archiviert, die Freigabe an Spieler ist beendet"
+  },
+  "dialog": {
+    "title": "Person",
+    "epithet": "Bei den Spielern: {epithet}",
+    "location": "Hält sich auf in",
+    "appearance": "Erscheinung",
+    "voice": "Stimme und Auftreten",
+    "description": "Beschreibung",
+    "noDescription": "Noch keine Beschreibung.",
+    "secret": "Geheimnis",
+    "revealed": "Aufgedeckt",
+    "notRevealed": "Noch verborgen",
+    "relationships": "Beziehungen",
+    "gmNotes": "Notizen der Spielleitung"
+  },
+  "relationshipLines": {
+    "OUT": {
+      "ALLY": "Verbündet mit {name}",
+      "CONFIDANT": "Vertraut mit {name}",
+      "FRIEND": "Befreundet mit {name}",
+      "FAMILY": "Verwandt mit {name}",
+      "RIVAL": "Rivalisiert mit {name}",
+      "ENEMY": "Verfeindet mit {name}",
+      "BUSINESS_PARTNER": "Geschäftlich verbunden mit {name}",
+      "SUBORDINATE": "Steht unter {name}",
+      "DISTRUSTS": "Misstraut {name}"
+    },
+    "IN": {
+      "ALLY": "Verbündet mit {name}",
+      "CONFIDANT": "Vertraut mit {name}",
+      "FRIEND": "Befreundet mit {name}",
+      "FAMILY": "Verwandt mit {name}",
+      "RIVAL": "Rivalisiert mit {name}",
+      "ENEMY": "Verfeindet mit {name}",
+      "BUSINESS_PARTNER": "Geschäftlich verbunden mit {name}",
+      "SUBORDINATE": "Steht über {name}",
+      "DISTRUSTS": "Genießt kein Vertrauen bei {name}"
+    }
+  }
+}

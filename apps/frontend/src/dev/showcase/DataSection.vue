@@ -13,6 +13,7 @@ import ContentThumb from "@/components/data/ContentThumb.vue";
 import CountMeta from "@/components/data/CountMeta.vue";
 import DataTable, { type TableSort } from "@/components/data/DataTable.vue";
 import GridCard from "@/components/data/GridCard.vue";
+import Avatar from "@/components/base/Avatar.vue";
 import HpBar from "@/components/data/HpBar.vue";
 import KpiCard from "@/components/data/KpiCard.vue";
 import MetaItem from "@/components/data/MetaItem.vue";
@@ -212,6 +213,28 @@ async function saveField(markdown: string): Promise<void> {
             label="Aufenthaltsort"
           >
             Grauhafen – Nordtor
+          </MetaItem>
+        </GridCard>
+      </ShowcaseVariant>
+      <ShowcaseVariant label="Eigenes Bild (Slot media)">
+        <GridCard
+          class="w-72"
+          title="Mara Lichtwacht"
+          description="Archivarin der Sternwarte"
+        >
+          <template #media>
+            <Avatar
+              initials="ML"
+              tone="violet"
+              :size="56"
+              class="shrink-0"
+            />
+          </template>
+          <MetaItem
+            icon="nav-orte"
+            label="Aufenthaltsort"
+          >
+            Sternwarte von Elaria
           </MetaItem>
         </GridCard>
       </ShowcaseVariant>

@@ -100,6 +100,12 @@ export {
   npcRoleEnum,
   npcs,
 } from "../../../modules/npcs/domain/entities/NpcsTable.js";
+
+export {
+  factions,
+  factionStateEnum,
+  factionTypeEnum,
+} from "../../../modules/factions/domain/entities/FactionsTable.js";
 export {
   locationMapViewEnum,
   locationMarkers,

@@ -14,6 +14,11 @@ export type AssetRelationDefinition = {
   allowSelfLink?: boolean;
   /** Allows several links with the same source, target and relation. */
   allowMultiple?: boolean;
+  /**
+   * The relation reads the same both ways (alliances, rivalries): two assets have it at most once,
+   * whichever of them is the source.
+   */
+  symmetric?: boolean;
   /** Players see links of this relation if they may also see both ends. */
   playerVisible: boolean;
   /** The target cannot be archived while such a link exists. */

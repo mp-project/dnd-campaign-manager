@@ -38,6 +38,11 @@ export const assetLinks = pgTable(
     metadata: jsonb("metadata").notNull().default({}),
     /** Copied from the relation when the link is created, so the unique index can use it. */
     allowMultiple: boolean("allow_multiple").notNull().default(false),
+    /**
+     * Copied from the relation: a symmetric relation reads the same both ways, so two assets have it
+     * at most once, whichever is the source (second unique index).
+     */
+    symmetric: boolean("symmetric").notNull().default(false),
   },
   (table) => [
     foreignKey({
@@ -48,6 +53,14 @@ export const assetLinks = pgTable(
     uniqueIndex("asset_links_active_unique_idx")
       .on(table.campaignId, table.sourceAssetId, table.targetAssetId, table.relationType)
       .where(sql`${table.deletedAt} is null and ${table.allowMultiple} = false`),
+    uniqueIndex("asset_links_symmetric_unique_idx")
+      .on(
+        table.campaignId,
+        sql`least(${table.sourceAssetId}, ${table.targetAssetId})`,
+        sql`greatest(${table.sourceAssetId}, ${table.targetAssetId})`,
+        table.relationType,
+      )
+      .where(sql`${table.deletedAt} is null and ${table.symmetric} = true`),
     index("asset_links_source_idx").on(table.campaignId, table.sourceAssetId, table.sortOrder),
     index("asset_links_target_idx").on(table.targetAssetId, table.campaignId),
     check("asset_links_sort_order_check", sql`${table.sortOrder} >= 0`),

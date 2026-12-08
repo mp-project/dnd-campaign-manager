@@ -449,6 +449,8 @@ describe("asset links", () => {
     const VALID_METADATA: Record<string, Record<string, unknown>> = {
       RELATED_TO: {},
       NPC_RELATIONSHIP: { kind: "FRIEND" },
+      MEMBER_OF: { role: "LEADER" },
+      FACTION_RELATIONSHIP: { kind: "RIVAL" },
     };
 
     const insertAsset = async (assetType: AssetType, slug: string) => {

@@ -421,6 +421,13 @@
       "when": 1796759231681,
       "tag": "0059_nostalgic_grey_gargoyle",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796767254993,
+      "tag": "0060_new_lyja",
+      "breakpoints": true
     }
   ]
 }

@@ -1,9 +1,9 @@
 import type { AppDatabase } from "#core/db/pool";
-import { assetLinks, assetMedia, assets, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { assetLinks, assetMedia, assets, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 
 /**
  * A campaign with one row of every tracked kind (and a foreign campaign beside it): members of
- * every role, rule content of each module, a note, a place, a person, file, tag and link. Used where a test must
+ * every role, rule content of each module, a note, a place, a person, a faction, file, tag and link. Used where a test must
  * cover every module at once (history rights, deleting a campaign for good).
  */
 export const FULL_CAMPAIGN_IDS = {
@@ -56,6 +56,8 @@ export const FULL_CAMPAIGN_IDS = {
   locationMarker: "f0000000-0000-4000-8000-00000000001d",
   npcAsset: "d0000000-0000-4000-8000-000000000018",
   npc: "f0000000-0000-4000-8000-00000000001e",
+  factionAsset: "d0000000-0000-4000-8000-000000000019",
+  faction: "f0000000-0000-4000-8000-00000000001f",
 } as const;
 
 export async function seedFullCampaign(db: AppDatabase): Promise<void> {
@@ -207,6 +209,24 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
     campaignId: ID.campaign,
     assetId: ID.npcAsset,
     locationAssetId: ID.locationAsset,
+    description: "Start",
+  });
+  await db.insert(assets).values({
+    id: ID.factionAsset,
+    title: "Harbour guard",
+    slug: "harbour-guard",
+    scope: "CAMPAIGN",
+    origin: "CUSTOM",
+    campaignId: ID.campaign,
+    assetType: "FACTION",
+    status: "ACTIVE",
+  });
+  await db.insert(factions).values({
+    id: ID.faction,
+    campaignId: ID.campaign,
+    assetId: ID.factionAsset,
+    type: "GUARD",
+    seatLocationAssetId: ID.locationAsset,
     description: "Start",
   });
   await db.insert(assets).values({

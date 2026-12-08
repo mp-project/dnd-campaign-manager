@@ -21,6 +21,7 @@ function contentActions(subject: string, prefix = subject) {
 
 const note = contentActions("note");
 const npc = contentActions("npc");
+const faction = contentActions("faction");
 const location = {
   ...contentActions("location"),
   savePositions: defineActionEvent({ type: "locationPosition.saved", action: "location.position.save", subject: "locationPosition" }),
@@ -192,6 +193,7 @@ export const ACTION_EVENTS = {
   campaignMembership,
   campaignSettings,
   class: characterClass,
+  faction,
   feat,
   feature,
   history,

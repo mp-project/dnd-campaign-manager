@@ -103,10 +103,9 @@ export class CampaignsService {
    * with what matched) and the people it plays with in them.
    */
   async searchForActor(actorId: string, search: string, limits: { campaigns: number; people: number }) {
-    const [items, people] = await Promise.all([
-      this.repository.listForActor(this.db, actorId, { search, archived: false, limit: limits.campaigns }),
-      this.repository.searchPeopleOfActor(this.db, actorId, search, limits.people),
-    ]);
+    // One after the other: a request holds one pool connection (see `AssetsService.accessFor`).
+    const items = await this.repository.listForActor(this.db, actorId, { search, archived: false, limit: limits.campaigns });
+    const people = await this.repository.searchPeopleOfActor(this.db, actorId, search, limits.people);
     const matches = await this.repository.findSearchMatches(
       this.db,
       items.map((item) => item.campaign.id),

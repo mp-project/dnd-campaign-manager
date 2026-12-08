@@ -73,6 +73,12 @@ export type ItemForm = ItemPartsForm & {
 
 const text = (value: number | null) => (value === null ? "" : String(value));
 
+/**
+ * Whether an amount has at most two decimals (the API's `multipleOf(0.01)`). With a tolerance:
+ * `2.3 * 100` is 229.99999999999997 in floating point, which is still 2.30.
+ */
+export const inCents = (value: number): boolean => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
+
 function formOf(item: Full): ItemForm {
   return {
     name: item.name,
@@ -417,7 +423,7 @@ export function useItemEditing(options: {
     const whole = (value: number | null, min: number, max: number) =>
       value !== null && (!Number.isInteger(value) || value < min || value > max) ? t("items.editor.errors.range", { min, max }) : "";
     const amount = (value: number | null) =>
-      value !== null && (Number.isNaN(value) || value < 0 || value > 100_000 || Math.round(value * 100) !== value * 100)
+      value !== null && (Number.isNaN(value) || value < 0 || value > 100_000 || !inCents(value))
         ? t("items.editor.errors.amount")
         : "";
     const set = (field: ItemErrorField, message: string) => {

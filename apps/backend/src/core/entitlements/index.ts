@@ -71,11 +71,14 @@ export function createEntitlementsPort(): EntitlementsPort {
       usages.set(key, usage);
     },
     async usageOf(accountId) {
-      const entries = await Promise.all(
-        [...usages].map(async ([key, usage]) => [key, await usage(accountId)] as const),
-      );
+      // One after the other: a request holds one pool connection.
+      const result: Partial<Record<EntitlementKey, EntitlementUsage>> = {};
 
-      return Object.fromEntries(entries);
+      for (const [key, usage] of usages) {
+        result[key] = await usage(accountId);
+      }
+
+      return result;
     },
   };
 }

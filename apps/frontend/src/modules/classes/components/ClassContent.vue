@@ -30,7 +30,7 @@ import SafeHtml from "@/components/content/SafeHtml.vue";
 import UnavailableNote from "@/components/content/UnavailableNote.vue";
 import VisibilityLabel from "@/components/data/VisibilityLabel.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
-import { errorMessageKey } from "@/core/api/errors";
+import { errorMessageKey, isInUseConflict } from "@/core/api/errors";
 import { useErrorText, useUsageNames } from "@/core/api/errorText";
 import { campaignKey } from "@/core/api/queryClient";
 import { useRuleset } from "@/core/campaign/campaign";
@@ -140,8 +140,7 @@ async function confirmDelete(): Promise<void> {
     await purgeMutation.mutateAsync([props.campaignId, subclass.id, subclass.assetVersion]);
     toast.show(t("classes.subclasses.toast.deleted", { name: subclass.name }));
   } catch (error) {
-    const names = usageNames(error);
-    if (names.length || (error as { status?: number }).status === 409) blocked.value = { id: subclass.id, names };
+    if (isInUseConflict(error)) blocked.value = { id: subclass.id, names: usageNames(error) };
     else subclassFailure.value = errorText(error);
   } finally {
     toDelete.value = null;

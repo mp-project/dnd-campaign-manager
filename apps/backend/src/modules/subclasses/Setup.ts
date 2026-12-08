@@ -121,7 +121,7 @@ async function registerSubclassesModule(
     revertibleActions: SUBCLASS_ASSET_ACTIONS,
     references: (asset, db) => service.listContentReferences(asset, db),
     verify: (asset, db) => service.verifyContent(asset, db),
-    verifyDependents: (sources, db) => service.verifyDependents(sources, db),
+    verifyDependents: (sources, db, context) => service.verifyDependents(sources, db, context),
   });
 
   // A copy of a class takes the subclasses the campaign may use, with their pictures.

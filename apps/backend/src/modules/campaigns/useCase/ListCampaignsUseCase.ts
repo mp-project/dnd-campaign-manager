@@ -28,10 +28,9 @@ export class ListCampaignsUseCase {
       userId: undefined,
     };
 
-    const [items, total] = await Promise.all([
-      repository.listForActor(db, targetUserId, listFilter),
-      repository.countForActor(db, targetUserId, listFilter),
-    ]);
+    // One after the other: a request holds one pool connection (see `AssetsService.accessFor`).
+    const items = await repository.listForActor(db, targetUserId, listFilter);
+    const total = await repository.countForActor(db, targetUserId, listFilter);
 
     // With a search, each campaign says why it fits (its name or a member).
     const matches = filter.search

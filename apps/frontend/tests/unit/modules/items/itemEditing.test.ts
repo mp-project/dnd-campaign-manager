@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { blankForm, changesOf, createBodyOf, type ItemForm } from "@/modules/items/itemEditing";
+import { blankForm, changesOf, createBodyOf, inCents, type ItemForm } from "@/modules/items/itemEditing";
 
 const longsword = (): ItemForm => ({
   ...blankForm(),
@@ -87,5 +87,12 @@ describe("item editing", () => {
   it("sends nothing for values typed back to what was stored", () => {
     const before = longsword();
     expect(changesOf({ ...before, name: "Langschwert", weight: "3.5" }, before)).toEqual({});
+  });
+});
+
+describe("amounts", () => {
+  it("takes two decimals despite floating point, but not three", () => {
+    for (const value of [0, 0.07, 0.29, 0.57, 1.15, 2.3, 100_000]) expect(inCents(value)).toBe(true);
+    for (const value of [0.001, 2.305, 1 / 3]) expect(inCents(value)).toBe(false);
   });
 });

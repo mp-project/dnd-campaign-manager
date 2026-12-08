@@ -93,7 +93,9 @@ export class AssetsService {
       historyOwner: (asset, db) => types.historyOwnerOf(asset, db),
       onDeactivate: (asset, db) => types.runDeactivateHooks(asset, db),
     });
-    this.references = new ReferenceIndex(db, transactionManager, repository, types);
+    this.references = new ReferenceIndex(db, transactionManager, repository, types, (context, items, tx) =>
+      this.readableAmong(context, items, tx),
+    );
     this.lifecycle = new AssetLifecycle(repository, this.trackedAsset, campaignAccess, types);
     this.contentVerifier = this.references.verifier;
   }

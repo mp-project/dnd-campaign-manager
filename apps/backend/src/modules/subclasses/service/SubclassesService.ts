@@ -783,7 +783,7 @@ export class SubclassesService {
    * Each class is locked and read once for all of its subclasses. Throws one 409 naming every
    * subclass that would no longer fit.
    */
-  async verifyDependents(sources: readonly AssetRow[], db: AppDatabase): Promise<void> {
+  async verifyDependents(sources: readonly AssetRow[], db: AppDatabase, context: RequestContext): Promise<void> {
     const found = [...(await this.repository.findByAssetIds(db, sources.map((asset) => asset.id))).values()];
     const byClass = new Map<string, SubclassWithAsset[]>();
 
@@ -835,9 +835,17 @@ export class SubclassesService {
     }
 
     if (failures.length > 0) {
+      // Only subclasses the actor reads are named; the others still refuse and are counted.
+      const readable = await this.assets.readableAmong(
+        context,
+        found.filter(({ asset }) => failures.some((item) => item.assetId === asset.id)).map(({ asset }) => asset),
+        db,
+      );
+      const shown = failures.filter((item) => readable.has(item.assetId));
+
       throw new ConflictError(
-        `Subclasses would no longer fit their class: ${failures.map((item) => `'${item.name}'`).join(", ")}`,
-        { subclasses: failures },
+        `Subclasses would no longer fit their class: ${shown.map((item) => `'${item.name}'`).join(", ")}`,
+        { subclasses: shown, hiddenUsages: failures.length - shown.length },
       );
     }
   }

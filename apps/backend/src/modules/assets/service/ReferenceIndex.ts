@@ -1,5 +1,6 @@
 import { ConflictError } from "#core/error/http/index";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
+import type { RequestContext } from "#core/http/requestContext";
 import type { ActionVerifier, TouchedEntity } from "#core/history/types";
 import type {
   AssetRow,
@@ -74,6 +75,12 @@ export class ReferenceIndex {
     private readonly transactionManager: TransactionManager,
     private readonly repository: AssetsRepository,
     private readonly types: ContentTypeRegistry,
+    /** `AssetsService.readableAmong`: what of `items` the actor reads, for refusals naming content. */
+    private readonly readableAmong: (
+      context: RequestContext,
+      items: readonly AssetRow[],
+      db: AppDatabase,
+    ) => Promise<Set<string>>,
   ) {}
 
   async rebuild(options: { batchSize?: number } = {}): Promise<number> {
@@ -168,7 +175,7 @@ export class ReferenceIndex {
       for (const asset of changed) {
         if (asset.status !== "ARCHIVED") {
           await this.types.get(asset.assetType)?.verify?.(asset, db);
-          await this.assertAllowedByReferrers(asset, referrers.get(asset.id) ?? [], db);
+          await this.assertAllowedByReferrers(asset, referrers.get(asset.id) ?? [], db, context);
         } else if (archived.has(asset.id)) {
           // Archived by this action (an archived asset can't change otherwise): nothing that is
           // still active may need it, judged on the final state of everything the action changed.
@@ -195,7 +202,7 @@ export class ReferenceIndex {
         const type = this.types.get(assetType);
 
         if (type?.verifyDependents) {
-          await type.verifyDependents(sources, db);
+          await type.verifyDependents(sources, db, context);
         } else {
           for (const source of sources) {
             await type?.verify?.(source, db);
@@ -209,6 +216,7 @@ export class ReferenceIndex {
     asset: AssetRow,
     referrers: readonly { source: AssetRow; reference: StoredAssetReference }[],
     db: AppDatabase,
+    context: RequestContext,
   ): Promise<void> {
     if (referrers.length === 0) {
       return;
@@ -238,10 +246,18 @@ export class ReferenceIndex {
 
     if (issues.length > 0) {
       const phrases = [...new Set(issues.map((issue) => issue.phrase))].join(" or ");
+      // Only what the actor reads is named; the rest still refuses and is counted.
+      const readable = await this.readableAmong(
+        context,
+        referrers.map(({ source }) => source),
+        db,
+      );
+      const shown = issues.filter((issue) => readable.has(issue.assetId));
 
       throw new ConflictError(`Referring content forbids that this asset ${phrases}`, {
         assetId: asset.id,
-        usages: issues.map(({ assetId, assetType, name, path, property }) => ({
+        hiddenUsages: new Set(issues.filter((issue) => !readable.has(issue.assetId)).map((issue) => issue.assetId)).size,
+        usages: shown.map(({ assetId, assetType, name, path, property }) => ({
           assetId,
           assetType,
           name,

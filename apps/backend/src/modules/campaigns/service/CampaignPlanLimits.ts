@@ -103,10 +103,9 @@ export class CampaignPlanLimits implements CampaignWritesPort {
 
   /** The owner's active campaigns, in the order they stay writable, with what is read-only. */
   async listActive(ownerUserId: string) {
-    const [ranked, limit] = await Promise.all([
-      this.repository.listActiveOwnedRanked(this.db, [ownerUserId]),
-      this.activeLimitOf(ownerUserId),
-    ]);
+    // One after the other: a request holds one pool connection (see `AssetsService.accessFor`).
+    const ranked = await this.repository.listActiveOwnedRanked(this.db, [ownerUserId]);
+    const limit = await this.activeLimitOf(ownerUserId);
 
     return {
       limit,
@@ -174,11 +173,14 @@ export class CampaignPlanLimits implements CampaignWritesPort {
   }
 
   private async writableIdsOf(ownerUserIds: readonly string[]): Promise<Set<string>> {
-    const [ranked, limits] = await Promise.all([
-      this.repository.listActiveOwnedRanked(this.db, ownerUserIds),
-      Promise.all(ownerUserIds.map(async (owner) => [owner, await this.activeLimitOf(owner)] as const)),
-    ]);
-    const limitOf = new Map(limits);
+    // One after the other: a request holds one pool connection (see `AssetsService.accessFor`).
+    const ranked = await this.repository.listActiveOwnedRanked(this.db, ownerUserIds);
+    const limitOf = new Map<string, number>();
+
+    for (const owner of ownerUserIds) {
+      limitOf.set(owner, await this.activeLimitOf(owner));
+    }
+
     const placed = new Map<string, number>();
     const writable = new Set<string>();
 

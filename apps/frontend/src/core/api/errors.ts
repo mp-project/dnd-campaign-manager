@@ -175,6 +175,14 @@ export function blockingUsagesOf(error: unknown): string[] {
   ];
 }
 
+/**
+ * Whether the error refuses because something still uses the content (409 with
+ * `details.blockingUsages`, possibly all unnamed), not for another reason such as a read-only campaign.
+ */
+export function isInUseConflict(error: unknown): boolean {
+  return isApiError(error) && error.status === 409 && Array.isArray((error.details as { blockingUsages?: unknown } | null)?.blockingUsages);
+}
+
 /** How many usages of a 409 `blockingUsagesOf` leaves unnamed because the reader may not see them. */
 export function hiddenUsagesOf(error: unknown): number {
   if (!isApiError(error) || error.status !== 409) return 0;

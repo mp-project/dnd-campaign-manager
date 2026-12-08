@@ -15,10 +15,9 @@ export class GetMySubscriptionUseCase {
 
   async execute(context: RequestContext): Promise<ResponseMySubscriptionDto> {
     const userId = this.service.requireUserId(context);
-    const [subscription, usage] = await Promise.all([
-      this.service.findActive(userId),
-      this.entitlements.usageOf(userId),
-    ]);
+    // One after the other: a request holds one pool connection (see `AssetsService.accessFor`).
+    const subscription = await this.service.findActive(userId);
+    const usage = await this.entitlements.usageOf(userId);
 
     return toMySubscriptionResponse(subscription, usage);
   }

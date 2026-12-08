@@ -210,9 +210,10 @@ export type ContentTypeDefinition = ContentKind & {
    * Checks non-archived content of this type after an action changed content it depends on
    * (`ContentReference.dependent`), all sources of one action at once. Only the rules against what
    * it depends on belong here: an unrelated issue of the source must not block the change to the
-   * target. Without it the kernel runs `verify` for each source.
+   * target. Without it the kernel runs `verify` for each source. `context` is the action's actor: a
+   * refusal names only the sources it reads (`AssetsService.readableAmong`).
    */
-  verifyDependents?(sources: readonly AssetRow[], db: AppDatabase): Promise<void>;
+  verifyDependents?(sources: readonly AssetRow[], db: AppDatabase, context: RequestContext): Promise<void>;
   /**
    * Groups within the type the search names and filters by (notes: their category, so "Lore" can be
    * a section of its own). `of` names the group of each asset, `where` is the condition on `assets`

@@ -3,7 +3,7 @@ import type { BadgeTone } from "@/components/base/types";
 import { foldText } from "@/core/search/settledTerm";
 import type { Visibility } from "@/core/ui/visibility";
 
-import type { FactionListItem, FactionRelationshipKind, FactionState, FactionType } from "./api";
+import type { FactionListItem, FactionMemberRole, FactionRelationshipKind, FactionState, FactionType } from "./api";
 
 /** Kinds of factions with their badge tone. */
 export const FACTION_TYPES = ["GUARD", "ORDER", "GUILD", "UNDERGROUND", "REALM", "LEAGUE"] as const satisfies readonly FactionType[];
@@ -26,8 +26,11 @@ export const FACTION_STATE_TONE: Record<FactionState, BadgeTone> = {
   DISSOLVED: "neutral",
 };
 
+/** Roles of a member; leadership is only this (several leaders allowed). */
+export const FACTION_MEMBER_ROLES = ["MEMBER", "LEADER"] as const satisfies readonly FactionMemberRole[];
+
 /** Kinds of relationships between factions, from close to hostile (also the editor's order). */
-const FACTION_RELATIONSHIP_KINDS = [
+export const FACTION_RELATIONSHIP_KINDS = [
   "ALLIED",
   "TRADE_PARTNER",
   "NEUTRAL",

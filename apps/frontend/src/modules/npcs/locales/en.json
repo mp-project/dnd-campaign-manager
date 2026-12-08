@@ -151,7 +151,9 @@
       "picture": "Portrait",
       "pictureHint": "Picture of the person for list, cards and dialog",
       "links": "Links",
-      "linksHint": "Places, notes and other content"
+      "linksHint": "Places, notes and other content",
+      "factions": "Factions",
+      "factionsHint": "Factions the person belongs to"
     },
     "name": "Name",
     "namePlaceholder": "e.g. Captain Rovan",
@@ -219,6 +221,15 @@
       "LOCATION_ARCHIVED": "The chosen place is archived.",
       "rule": "This value doesn’t fit.",
       "refused": "Not saved: please check the marked fields."
+    },
+    "factionsAfterSave": "You can assign factions once the person is saved."
+  },
+  "quickCreate": {
+    "title": "New person",
+    "note": "The person is active and seen only by game master and editors. Everything else goes into the person's own editor.",
+    "action": "Create person",
+    "errors": {
+      "tooLong": "At most {max} characters."
     }
   }
 }

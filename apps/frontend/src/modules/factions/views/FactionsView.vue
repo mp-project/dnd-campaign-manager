@@ -181,6 +181,11 @@ const viewRoute = (faction: { id: string }) => ({
   params: { ...params.value, faction: toRefSegment(faction.id) },
   query: route.query,
 });
+const editRoute = (faction: { id: string }) => ({
+  name: "campaign-factions-edit",
+  params: { ...params.value, faction: toRefSegment(faction.id) },
+  query: route.query,
+});
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("factions.title") },
@@ -249,9 +254,10 @@ function menu(faction: FactionListItem): DropdownItem[] {
       ? [...head, { label: t("factions.actions.restore"), icon: "ui-refresh", action: () => void restore(faction, faction.assetVersion, id) }]
       : head;
   }
+  const edit: DropdownItem[] = can("factions.update") ? [{ label: t("factions.actions.edit"), icon: "aktion-bearbeiten", to: editRoute(faction) }] : [];
   return can("factions.delete")
-    ? [...head, { divider: true }, { label: t("factions.actions.archive"), icon: "orig-truhe", danger: true, action: () => (archiving.value = faction) }]
-    : head;
+    ? [...head, ...edit, { divider: true }, { label: t("factions.actions.archive"), icon: "orig-truhe", danger: true, action: () => (archiving.value = faction) }]
+    : [...head, ...edit];
 }
 </script>
 
@@ -261,6 +267,8 @@ function menu(faction: FactionListItem): DropdownItem[] {
     icon="nav-fraktionen"
     :subtitle="player ? t('factions.playerSubtitle') : t('factions.subtitle')"
     :breadcrumb="breadcrumb"
+    :create-label="writable && can('factions.create') ? t('factions.create') : undefined"
+    :create-to="{ name: 'campaign-factions-new', params, query: route.query }"
   />
 
   <CampaignReadOnlyNote
@@ -499,7 +507,19 @@ function menu(faction: FactionListItem): DropdownItem[] {
           v-else
           icon="nav-fraktionen"
           :text="archived ? t('factions.emptyArchived') : player ? t('factions.emptyPlayer') : t('factions.empty')"
-        />
+        >
+          <template
+            v-if="writable && !archived && can('factions.create')"
+            #action
+          >
+            <BaseButton
+              icon="aktion-hinzufuegen"
+              :to="{ name: 'campaign-factions-new', params, query: route.query }"
+            >
+              {{ t("factions.create") }}
+            </BaseButton>
+          </template>
+        </EmptyState>
       </template>
     </DataTable>
   </template>

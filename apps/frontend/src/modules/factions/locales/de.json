@@ -86,7 +86,9 @@
   "toast": {
     "archived": "„{name}“ archiviert",
     "restored": "„{name}“ wiederhergestellt",
-    "archivedShareEnded": "„{name}“ archiviert, die Freigabe an Spieler ist beendet"
+    "archivedShareEnded": "„{name}“ archiviert, die Freigabe an Spieler ist beendet",
+    "saved": "„{name}“ gespeichert",
+    "shareFailed": "Wer die Fraktion sieht, wurde nicht gespeichert: {reason}"
   },
   "dialog": {
     "title": "Fraktion",
@@ -107,5 +109,131 @@
     "members": "Bekannte Mitglieder",
     "relationships": "Beziehungen zu anderen Fraktionen",
     "gmNotes": "Notizen der Spielleitung"
+  },
+  "create": "Fraktion erstellen",
+  "personFactions": {
+    "title": "Fraktionen"
+  },
+  "editor": {
+    "titleNew": "Fraktion erstellen",
+    "titleEdit": "Fraktion bearbeiten",
+    "save": "Fraktion speichern",
+    "sections": {
+      "basics": "Grunddaten",
+      "basicsHint": "Name, Art und wie die Spieler die Fraktion nennen",
+      "visibility": "Sichtbarkeit",
+      "visibilityHint": "Welche Spieler die Fraktion kennen",
+      "standing": "Lage & Sitz",
+      "standingHint": "Lage in der Spielwelt, Sitz und geschätzte Größe",
+      "presentation": "Darstellung",
+      "presentationHint": "Leitspruch, Wappen, Ziele und Beschreibung",
+      "members": "Mitglieder",
+      "membersHint": "Personen der Fraktion und ihre Anführung",
+      "relationships": "Beziehungen",
+      "relationshipsHint": "Wie die Fraktion zu anderen Fraktionen steht",
+      "secrets": "Geheimnis & Notizen",
+      "secretsHint": "Was nur die Spielleitung weiß",
+      "picture": "Wappenbild",
+      "pictureHint": "Bild für Liste und Dialog",
+      "links": "Verknüpfungen",
+      "linksHint": "Orte, Notizen und andere Inhalte"
+    },
+    "name": "Name",
+    "namePlaceholder": "z. B. Nordtorwache",
+    "type": "Art",
+    "typeHint": "Ordnet die Fraktion in Liste und Filter ein.",
+    "epithet": "Beiname für Spieler",
+    "epithetHint": "Wie die Spieler die Fraktion nennen, z. B. „Die Blaumäntel“.",
+    "summary": "Kurzbeschreibung",
+    "summaryHint": "Ein Satz für Liste und Vorschau.",
+    "status": "Status",
+    "statusHint": "Einen Entwurf sehen Spieler nicht. Wird eine freigegebene Fraktion zum Entwurf, endet ihre Freigabe.",
+    "audienceLabel": "Wer die Fraktion sieht",
+    "audienceNote": "Spieler sehen Art, Leitspruch, Wappen, Ziele und Beschreibung, aber weder Lage, geschätzte Größe noch Notizen der Spielleitung, und das Geheimnis erst, wenn du es aufdeckst. Sitz, Mitglieder und andere Fraktionen zeigen sie nur, wenn sie diese Inhalte auch kennen.",
+    "state": "Lage",
+    "stateHint": "Wie es der Fraktion in der Spielwelt geht; nur für die Spielleitung.",
+    "approxMembers": "Geschätzte Mitglieder",
+    "approxMembersHint": "Deine Schätzung; die bekannten Mitglieder stehen unter „Mitglieder“.",
+    "seat": "Sitz",
+    "seatHint": "Ein aktiver Ort der Kampagne.",
+    "noSeat": "Kein Sitz",
+    "seatGone": "{name} (nicht mehr aktiv)",
+    "motto": "Leitspruch",
+    "mottoHint": "Ohne Anführungszeichen; sehen Spieler, die die Fraktion kennen.",
+    "emblem": "Wappen und Erkennungszeichen",
+    "emblemHint": "In Worten, z. B. „Ein silberner Turm auf blauem Grund“.",
+    "goals": "Ziele",
+    "goalsHint": "Sehen Spieler, die die Fraktion kennen.",
+    "description": "Beschreibung",
+    "descriptionHint": "Sehen Spieler, die die Fraktion kennen.",
+    "secret": "Geheimnis",
+    "secretHint": "Bleibt verborgen, bis du es aufdeckst.",
+    "secretRevealed": "Geheimnis aufgedeckt",
+    "secretRevealedHint": "Spieler, die die Fraktion kennen, lesen das Geheimnis. Änderst du den Text, lesen sie gleich den neuen.",
+    "secretRevealedEmpty": "Schreibe zuerst ein Geheimnis.",
+    "secretAfterSave": "Aufdecken kannst du das Geheimnis, sobald die Fraktion gespeichert ist.",
+    "gmNotes": "Notizen der Spielleitung",
+    "gmNotesHint": "Nie für Spieler sichtbar.",
+    "pictureAfterSave": "Ein Wappenbild kannst du hinzufügen, sobald die Fraktion gespeichert ist.",
+    "membersAfterSave": "Mitglieder kannst du hinzufügen, sobald die Fraktion gespeichert ist.",
+    "relationshipsAfterSave": "Beziehungen kannst du hinzufügen, sobald die Fraktion gespeichert ist.",
+    "linksAfterSave": "Verknüpfungen kannst du hinzufügen, sobald die Fraktion gespeichert ist.",
+    "members": {
+      "hint": {
+        "faction": "Mitglieder werden sofort gespeichert. Eine Fraktion kann mehrere Anführer haben.",
+        "person": "Mitgliedschaften werden sofort gespeichert und erscheinen auch bei der Fraktion."
+      },
+      "list": {
+        "faction": "Mitglieder der Fraktion",
+        "person": "Fraktionen der Person"
+      },
+      "none": {
+        "faction": "Noch keine Mitglieder.",
+        "person": "Noch in keiner Fraktion."
+      },
+      "roleOf": "Rolle von {name}",
+      "remove": {
+        "faction": "{name} aus der Fraktion entfernen",
+        "person": "Mitgliedschaft in {name} beenden"
+      },
+      "removed": {
+        "faction": "„{name}“ ist kein Mitglied mehr",
+        "person": "Mitgliedschaft in „{name}“ beendet"
+      },
+      "add": {
+        "faction": "Mitglied hinzufügen",
+        "person": "Zu einer Fraktion hinzufügen"
+      },
+      "other": {
+        "faction": "Person",
+        "person": "Fraktion"
+      },
+      "role": "Rolle",
+      "addButton": "Hinzufügen",
+      "createPerson": "Neue Person anlegen",
+      "createdAndAdded": "„{name}“ angelegt und hinzugefügt"
+    },
+    "relationships": {
+      "hint": "Beziehungen werden sofort gespeichert und gelten für beide Fraktionen gleich.",
+      "list": "Beziehungen der Fraktion",
+      "none": "Noch keine Beziehungen.",
+      "kindOf": "Art der Beziehung zu {name}",
+      "remove": "Beziehung zu {name} entfernen",
+      "removed": "Beziehung zu „{name}“ entfernt",
+      "add": "Beziehung hinzufügen",
+      "kind": "Art",
+      "faction": "Fraktion",
+      "addButton": "Hinzufügen"
+    },
+    "errors": {
+      "nameRequired": "Gib der Fraktion einen Namen.",
+      "tooLong": "Höchstens {max} Zeichen.",
+      "recipientsRequired": "Wähle mindestens einen Spieler.",
+      "count": "Eine ganze Zahl ab 0, z. B. 40.",
+      "LOCATION_MISSING": "Den gewählten Ort gibt es nicht mehr.",
+      "LOCATION_ARCHIVED": "Der gewählte Ort ist archiviert.",
+      "rule": "Dieser Wert passt nicht.",
+      "refused": "Nicht gespeichert: Bitte prüfe die markierten Felder."
+    }
   }
 }

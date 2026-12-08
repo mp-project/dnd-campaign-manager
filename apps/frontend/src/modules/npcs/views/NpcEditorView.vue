@@ -2,8 +2,8 @@
 /**
  * Creating and changing a person in the editor drawer (child route of the list: `…/personen/neu`,
  * `…/personen/:npc/bearbeiten`), back to the list afterwards. Sections: basics, who sees it (its
- * share), attitude and whereabouts, presentation, relationships, secret and notes, portrait, links
- * and history (the last four once the person exists).
+ * share), attitude and whereabouts, presentation, relationships, factions, secret and notes,
+ * portrait, links and history (relationships, factions and the last three once the person exists).
  */
 import { parseRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
@@ -27,6 +27,7 @@ import ShareAudienceField from "@/modules/content-shares/components/ShareAudienc
 import { contentSharesQuery } from "@/modules/content-shares/queries";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
+import MembershipsField from "@/modules/factions/components/MembershipsField.vue";
 import { locationsQuery } from "@/modules/locations/queries";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 
@@ -36,7 +37,17 @@ import NpcRelationshipsField from "../components/NpcRelationshipsField.vue";
 import { NPC_FIELD_SECTIONS, type NpcErrorField, useNpcEditing } from "../npcEditing";
 import { editableNpcQuery } from "../queries";
 
-type Section = "basics" | "visibility" | "standing" | "presentation" | "relationships" | "secrets" | "picture" | "links" | "history";
+type Section =
+  | "basics"
+  | "visibility"
+  | "standing"
+  | "presentation"
+  | "relationships"
+  | "factions"
+  | "secrets"
+  | "picture"
+  | "links"
+  | "history";
 
 const { t } = useAppI18n();
 const toast = useToast();
@@ -77,6 +88,7 @@ const sections = computed(() => [
     icon: "nav-personen" as const,
     description: t("npcs.editor.sections.relationshipsHint"),
   },
+  { id: "factions", label: t("npcs.editor.sections.factions"), icon: "nav-fraktionen" as const, description: t("npcs.editor.sections.factionsHint") },
   { id: "secrets", label: t("npcs.editor.sections.secrets"), icon: "ui-lock" as const, description: t("npcs.editor.sections.secretsHint") },
   { id: "picture", label: t("npcs.editor.sections.picture"), icon: "ui-image" as const, description: t("npcs.editor.sections.pictureHint") },
   { id: "links", label: t("npcs.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("npcs.editor.sections.linksHint") },
@@ -175,6 +187,17 @@ const ready = computed(() => !campaign.value?.readOnly && !places.isPending.valu
           />
           <InfoNote v-else>
             {{ t("npcs.editor.relationshipsAfterSave") }}
+          </InfoNote>
+        </template>
+        <template v-else-if="current === 'factions'">
+          <MembershipsField
+            v-if="npc"
+            :campaign-id="campaignId"
+            :asset-id="npc.assetId"
+            side="person"
+          />
+          <InfoNote v-else>
+            {{ t("npcs.editor.factionsAfterSave") }}
           </InfoNote>
         </template>
         <template v-else-if="current === 'links'">

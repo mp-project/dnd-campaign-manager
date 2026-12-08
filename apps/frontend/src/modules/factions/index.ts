@@ -14,11 +14,13 @@ const reloadFactions: RealtimeHandler["invalidate"] = (message, queryClient) =>
 const list = () => import("./views/FactionsView.vue");
 const detail = () => import("./views/FactionDetailView.vue");
 const byAsset = () => import("./views/FactionByAssetView.vue");
+const editor = () => import("./views/FactionEditorView.vue");
 
 /**
  * Factions of the campaign (guards, orders, guilds …). Game master and editors:
  * `/k/<campaign>/welt/fraktionen`; players: `/k/<campaign>/spiel/fraktionen` (the factions shared
- * with them). A faction opens in the dialog at `…/:faction`; `…/inhalt/:asset` opens a search hit.
+ * with them). A faction opens in the dialog at `…/:faction`; `…/inhalt/:asset` opens a search hit. Game
+ * master and editors write factions in the editor drawer (`…/neu`, `…/:faction/bearbeiten`).
  */
 export const factionsModule = defineFrontendModule({
   name: "factions",
@@ -29,7 +31,11 @@ export const factionsModule = defineFrontendModule({
         name: "campaign-factions",
         component: list,
         meta: { nav: "campaign-factions" },
-        children: [{ path: ":faction", name: "campaign-factions-faction", component: detail }],
+        children: [
+          { path: "neu", name: "campaign-factions-new", component: editor },
+          { path: ":faction", name: "campaign-factions-faction", component: detail },
+          { path: ":faction/bearbeiten", name: "campaign-factions-edit", component: editor },
+        ],
       },
       {
         path: "welt/fraktionen/inhalt/:asset",

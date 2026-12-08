@@ -3,8 +3,8 @@
  * One person to look at, in the view the viewer gets. Top: portrait, role, name players use,
  * badges and the short description, then species and where the person stays (each opening its own
  * view). Below, each under its own heading: appearance, voice (full view), description, the secret
- * (players once revealed), relationships with other persons and, for the full view, the game
- * master's notes. Shared by the list's dialog, peeks and pinned windows.
+ * (players once revealed), relationships with other persons, the factions it belongs to and, for
+ * the full view, the game master's notes. Shared by the list's dialog, peeks and pinned windows.
  */
 import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
@@ -23,6 +23,7 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n, useGlossary } from "@/core/i18n";
 import { aroundName, NAME_MARK } from "@/core/i18n/nameInSentence";
+import PersonFactions from "@/modules/factions/components/PersonFactions.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 
 import { NPC_ATTITUDE_LOOK, NPC_LIFE_STATUS_TONE, NPC_ROLE_LOOK, orderRelationships, relationshipKey, speciesNameOf } from "../model";
@@ -291,6 +292,11 @@ const relationships = computed(() =>
             </li>
           </ul>
         </section>
+
+        <PersonFactions
+          :campaign-id="campaignId"
+          :person-asset-id="npc.assetId"
+        />
 
         <section
           v-if="npc.view === 'FULL' && npc.gmNotes"

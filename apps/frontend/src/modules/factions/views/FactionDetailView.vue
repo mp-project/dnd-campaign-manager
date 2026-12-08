@@ -8,12 +8,20 @@ import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCan } from "@/core/permissions/useCan";
 
 import FactionDialog from "../components/FactionDialog.vue";
 
 const route = useRoute();
 const router = useRouter();
-const { campaignId } = useCurrentCampaign();
+const { campaign, campaignId } = useCurrentCampaign();
+const { can } = useCan();
+/** Game master and editors open the editor from here, unless the campaign is read-only. */
+const editTo = computed(() =>
+  route.meta.area === "campaign" && can("factions.update") && !campaign.value?.readOnly
+    ? { name: "campaign-factions-edit", params: { campaign: route.params.campaign, faction: route.params.faction }, query: route.query }
+    : undefined,
+);
 const factionId = computed(() => (typeof route.params.faction === "string" ? parseRefSegment(route.params.faction)?.id : undefined));
 
 const open = computed({
@@ -36,5 +44,6 @@ const open = computed({
     v-model="open"
     :campaign-id="campaignId"
     :faction-id="factionId"
+    :edit-to="editTo"
   />
 </template>

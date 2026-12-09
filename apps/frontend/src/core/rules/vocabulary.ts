@@ -156,3 +156,53 @@ export const ADVANTAGE_TARGETS = [
   ...ABILITIES.map((ability) => `save.${ability}`),
   ...ABILITIES.map((ability) => `check.${ability}`),
 ] as const;
+
+/**
+ * Challenge ratings with the experience a defeated creature is worth and its proficiency bonus
+ * (the same in 2014 and 2024; as the backend's `#core/rules/vocabulary`).
+ */
+export const CHALLENGE_RATINGS = {
+  "0": { experience: 10, proficiencyBonus: 2 },
+  "1/8": { experience: 25, proficiencyBonus: 2 },
+  "1/4": { experience: 50, proficiencyBonus: 2 },
+  "1/2": { experience: 100, proficiencyBonus: 2 },
+  "1": { experience: 200, proficiencyBonus: 2 },
+  "2": { experience: 450, proficiencyBonus: 2 },
+  "3": { experience: 700, proficiencyBonus: 2 },
+  "4": { experience: 1_100, proficiencyBonus: 2 },
+  "5": { experience: 1_800, proficiencyBonus: 3 },
+  "6": { experience: 2_300, proficiencyBonus: 3 },
+  "7": { experience: 2_900, proficiencyBonus: 3 },
+  "8": { experience: 3_900, proficiencyBonus: 3 },
+  "9": { experience: 5_000, proficiencyBonus: 4 },
+  "10": { experience: 5_900, proficiencyBonus: 4 },
+  "11": { experience: 7_200, proficiencyBonus: 4 },
+  "12": { experience: 8_400, proficiencyBonus: 4 },
+  "13": { experience: 10_000, proficiencyBonus: 5 },
+  "14": { experience: 11_500, proficiencyBonus: 5 },
+  "15": { experience: 13_000, proficiencyBonus: 5 },
+  "16": { experience: 15_000, proficiencyBonus: 5 },
+  "17": { experience: 18_000, proficiencyBonus: 6 },
+  "18": { experience: 20_000, proficiencyBonus: 6 },
+  "19": { experience: 22_000, proficiencyBonus: 6 },
+  "20": { experience: 25_000, proficiencyBonus: 6 },
+  "21": { experience: 33_000, proficiencyBonus: 7 },
+  "22": { experience: 41_000, proficiencyBonus: 7 },
+  "23": { experience: 50_000, proficiencyBonus: 7 },
+  "24": { experience: 62_000, proficiencyBonus: 7 },
+  "25": { experience: 75_000, proficiencyBonus: 8 },
+  "26": { experience: 90_000, proficiencyBonus: 8 },
+  "27": { experience: 105_000, proficiencyBonus: 8 },
+  "28": { experience: 120_000, proficiencyBonus: 8 },
+  "29": { experience: 135_000, proficiencyBonus: 9 },
+  "30": { experience: 155_000, proficiencyBonus: 9 },
+} as const;
+export type ChallengeRatingCode = keyof typeof CHALLENGE_RATINGS;
+/** The challenge ratings in ascending order (object keys would put whole numbers before fractions). */
+export const CHALLENGE_RATING_CODES = [
+  "0",
+  "1/8",
+  "1/4",
+  "1/2",
+  ...Array.from({ length: 30 }, (_, index) => String(index + 1)),
+] as ChallengeRatingCode[];

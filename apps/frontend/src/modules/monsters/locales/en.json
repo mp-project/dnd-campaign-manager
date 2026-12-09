@@ -74,75 +74,13 @@
     "TRAITS": "Traits",
     "ACTIONS": "Actions"
   },
-  "defenseTypes": {
-    "VULNERABILITY": "Vulnerabilities",
-    "RESISTANCE": "Resistances",
-    "IMMUNITY": "Damage immunities",
-    "CONDITION_IMMUNITY": "Condition immunities"
-  },
-  "traitKinds": {
-    "TRAIT": "Traits",
-    "ACTION": "Actions",
-    "BONUS_ACTION": "Bonus actions",
-    "REACTION": "Reactions",
-    "LEGENDARY": "Legendary actions",
-    "LAIR": "Lair actions"
-  },
-  "attackTypes": {
-    "MELEE_WEAPON": "Melee weapon attack",
-    "RANGED_WEAPON": "Ranged weapon attack",
-    "MELEE_SPELL": "Melee spell attack",
-    "RANGED_SPELL": "Ranged spell attack"
-  },
-  "abilityShort": {
-    "str": "STR",
-    "dex": "DEX",
-    "con": "CON",
-    "int": "INT",
-    "wis": "WIS",
-    "cha": "CHA"
-  },
-  "format": {
-    "typeWithSubtype": "{type} ({subtype})",
-    "speed": "{mode} {value}",
-    "hover": "{speed} (hover)",
-    "sense": "{sense} {value}",
-    "withNote": "{text} ({note})",
-    "passivePerception": "passive Perception {value}",
-    "understandsOnly": "understands {language} but can't speak it",
-    "telepathy": "telepathy {value}",
-    "damage": "{average}{formula} {type} damage",
-    "reach": "reach {value}",
-    "range": "range {value}",
-    "rangeLong": "range {value}/{long}",
-    "attack": "{type}: {toHit} to hit, {range}. Hit: {damage}.",
-    "recharge": "Recharge {value}",
-    "perDay": "{count}/Day",
-    "legendaryCost": "costs {count} actions",
-    "challenge": "{rating} ({experience} XP)"
-  },
-  "statBlock": {
-    "armorClass": "Armor class",
-    "hitPoints": "Hit points",
-    "hitPointsWithFormula": "{value} ({formula})",
-    "dieLetter": "d",
-    "speed": "Speed",
-    "initiative": "Initiative",
-    "abilities": "Ability scores with modifier",
-    "savingThrows": "Saving throws",
-    "skills": "Skills",
-    "senses": "Senses",
-    "languages": "Languages",
-    "challenge": "Challenge",
-    "challengeValue": "{challenge}, proficiency bonus {bonus}",
-    "legendaryIntro": "The creature can take one legendary action per round, at the end of another creature's turn. | The creature can take {count} legendary actions per round, at the end of another creature's turn."
-  },
   "actions": {
     "menu": "Actions for {name}",
     "view": "View",
     "edit": "Edit",
     "archive": "Archive",
-    "restore": "Restore"
+    "restore": "Restore",
+    "duplicate": "Duplicate"
   },
   "archive": {
     "title": "Archive monster?",
@@ -152,7 +90,10 @@
   "toast": {
     "archived": "“{name}” archived",
     "restored": "“{name}” restored",
-    "archivedShareEnded": "“{name}” archived, the share with players has ended"
+    "archivedShareEnded": "“{name}” archived, the share with players has ended",
+    "saved": "“{name}” saved",
+    "shareFailed": "The share could not be changed: {reason}",
+    "duplicated": "Copy “{name}” created"
   },
   "dialog": {
     "title": "Monster",
@@ -169,5 +110,117 @@
     "gmOnly": "Game master only",
     "chance": "{chance} %",
     "gmNotes": "Game master's notes"
+  },
+  "format": {
+    "challenge": "{rating} ({experience} XP)"
+  },
+  "statBlock": {
+    "challenge": "Challenge",
+    "challengeValue": "{challenge}, proficiency bonus {bonus}"
+  },
+  "create": "Create monster",
+  "editor": {
+    "titleNew": "Create monster",
+    "titleEdit": "Edit monster",
+    "save": "Save monster",
+    "sections": {
+      "basics": "Basics",
+      "basicsHint": "Name, challenge and habitat",
+      "visibility": "Visibility",
+      "visibilityHint": "Which players know the monster and how much they know",
+      "statBlock": "Base values",
+      "statBlockHint": "Size, type, abilities and combat values",
+      "details": "Skills & senses",
+      "detailsHint": "Skills, movement, senses, languages and defenses",
+      "traits": "Traits & actions",
+      "traitsHint": "Traits, actions, reactions and legendary actions",
+      "loot": "Loot",
+      "lootHint": "Items and coins the monster carries",
+      "texts": "Texts",
+      "textsHint": "Description and the game master's notes",
+      "picture": "Picture",
+      "pictureHint": "Picture for list and dialog",
+      "links": "Links",
+      "linksHint": "Places, persons and other content"
+    },
+    "name": "Name",
+    "namePlaceholder": "e.g. Cave Bear",
+    "epithet": "Epithet",
+    "epithetHint": "What the players call the monster, such as “The Terror of the Moor”.",
+    "epithetPlaceholder": "e.g. The Terror of the Moor",
+    "summary": "Summary",
+    "summaryHint": "One sentence for list and search.",
+    "challenge": "Challenge rating",
+    "challengeHint": "Sets experience points and proficiency bonus.",
+    "challengeOption": "{rating} ({experience} XP)",
+    "experience": "Experience points",
+    "experienceHint": "Empty: {value} XP from the challenge rating.",
+    "habitats": "Habitat",
+    "status": "Status",
+    "statusHint": "Players never see drafts, not even with a share.",
+    "audienceLabel": "Who sees the monster",
+    "audienceNote": "Players see the monster only as far as the knowledge level goes.",
+    "knowledge": "Knowledge level",
+    "knowledgeHints": {
+      "APPEARANCE": "Players only know what it looks like.",
+      "KNOWN": "Players know the monster from tales or books.",
+      "FULL": "Players know the areas of the stat block revealed below."
+    },
+    "revealed": "Revealed areas",
+    "revealedHint": "Players see these areas of the stat block.",
+    "revealedOnlyFull": "Take effect only at the knowledge level “Full”.",
+    "seenNotShared": "The monster isn't shared yet; with a share, players would see the following.",
+    "seenShown": "Players see: {list}.",
+    "seenHidden": "Players don't see: {list}.",
+    "seen": {
+      "name": "name",
+      "epithet": "epithet",
+      "summary": "summary",
+      "description": "description",
+      "picture": "picture",
+      "sizeType": "size and type",
+      "alignment": "alignment",
+      "challenge": "challenge rating",
+      "habitats": "habitat",
+      "languages": "languages",
+      "hitPoints": "hit points",
+      "abilities": "ability scores",
+      "loot": "loot",
+      "gmNotes": "the game master's notes"
+    },
+    "description": "Description",
+    "descriptionHint": "What players learn about the monster; use {'@'} to refer to other content.",
+    "gmNotes": "Game master's notes",
+    "gmNotesHint": "Tactics, appearances, hints; only game master and editors see them.",
+    "lootItems": "Items",
+    "lootItemsHint": "Items of the compendium with quantity and chance. They are rolled later at the game table.",
+    "noLoot": "No items yet.",
+    "lootItem": "Item",
+    "lootItemSearch": "Search the compendium for an item",
+    "removeLoot": "Remove item {n}",
+    "quantity": "Quantity",
+    "quantityHint": "A number or dice, such as 2d6 or 1d4 + 1.",
+    "chance": "Chance",
+    "chanceHint": "From 1 to 100%.",
+    "addLoot": "Add item",
+    "coins": "Coins",
+    "coinsHint": "A number or dice per currency, such as 4d6 x 10.",
+    "coinsPlaceholder": "e.g. 4d6 x 10",
+    "pictureAfterSave": "A picture can be added once the monster is saved.",
+    "linksAfterSave": "Links can be set once the monster is saved.",
+    "errors": {
+      "nameRequired": "Please enter a name.",
+      "tooLong": "At most {max} characters.",
+      "recipientsRequired": "Please choose at least one player.",
+      "experience": "A whole number up to 1,000,000.",
+      "tooManyItems": "At most {max} items.",
+      "itemRequired": "Please choose an item.",
+      "itemTwice": "The item is already in the loot.",
+      "quantity": "A number or dice, such as 2d6 or 4d6 x 10.",
+      "chance": "A whole number from 1 to 100.",
+      "itemUnavailable": "The campaign may not use this item.",
+      "rule": "This value breaks a rule.",
+      "refused": "Not saved: please check the marked fields."
+    }
   }
 }

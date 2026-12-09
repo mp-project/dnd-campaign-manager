@@ -9,24 +9,24 @@ import { computed, useId } from "vue";
 import SafeHtml from "@/components/content/SafeHtml.vue";
 import { useAppI18n } from "@/core/i18n";
 
-import type { StatBlockTrait } from "../api";
-import { TRAIT_KIND_ORDER, useMonsterFormat } from "../format";
+import { useStatBlockFormat } from "../format";
+import { type StatBlockTrait, TRAIT_KINDS } from "../model";
 
 const props = defineProps<{
-  traits: readonly StatBlockTrait[];
+  traits: readonly (Omit<StatBlockTrait, "descriptionHtml"> & { descriptionHtml?: string })[];
   /** Legendary actions per round, said before them. */
   legendaryActions?: number | null;
   /** Leave out the heading of the plain traits (they follow the values directly). */
   plainTraits?: boolean;
 }>();
 
-// i18n-dynamic: monsters.traitKinds.*
+// i18n-dynamic: actors.traitKinds.*
 const { t } = useAppI18n();
-const monsterFormat = useMonsterFormat();
+const statFormat = useStatBlockFormat();
 const id = useId();
 
 const groups = computed(() =>
-  TRAIT_KIND_ORDER.map((kind) => ({ kind, traits: props.traits.filter((trait) => trait.kind === kind) })).filter(
+  TRAIT_KINDS.map((kind) => ({ kind, traits: props.traits.filter((trait) => trait.kind === kind) })).filter(
     (group) => group.traits.length > 0,
   ),
 );
@@ -39,20 +39,20 @@ const groups = computed(() =>
       :key="group.kind"
       class="grid gap-2"
       :aria-labelledby="group.kind === 'TRAIT' && plainTraits ? undefined : `${id}-${group.kind}`"
-      :aria-label="group.kind === 'TRAIT' && plainTraits ? t('monsters.traitKinds.TRAIT') : undefined"
+      :aria-label="group.kind === 'TRAIT' && plainTraits ? t('actors.traitKinds.TRAIT') : undefined"
     >
       <h4
         v-if="group.kind !== 'TRAIT' || !plainTraits"
         :id="`${id}-${group.kind}`"
         class="statblock-heading"
       >
-        {{ t(`monsters.traitKinds.${group.kind}`) }}
+        {{ t(`actors.traitKinds.${group.kind}`) }}
       </h4>
       <p
         v-if="group.kind === 'LEGENDARY' && legendaryActions"
         class="text-[0.9375rem] text-ink-2"
       >
-        {{ t("monsters.statBlock.legendaryIntro", legendaryActions, { count: legendaryActions }) }}
+        {{ t("actors.statBlock.legendaryIntro", legendaryActions, { count: legendaryActions }) }}
       </p>
       <div
         v-for="trait in group.traits"
@@ -62,11 +62,11 @@ const groups = computed(() =>
         <p>
           <span class="font-semibold italic">{{ trait.name }}</span>
           <span
-            v-if="monsterFormat.usage(trait)"
+            v-if="statFormat.usage(trait)"
             class="text-ink-2"
-          > ({{ monsterFormat.usage(trait) }})</span><span class="font-semibold italic">.</span>
+          > ({{ statFormat.usage(trait) }})</span><span class="font-semibold italic">.</span>
           <template v-if="trait.attack">
-            {{ " " }}{{ monsterFormat.attack(trait.attack) }}
+            {{ " " }}{{ statFormat.attack(trait.attack) }}
           </template>
         </p>
         <SafeHtml

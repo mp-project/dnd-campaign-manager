@@ -74,75 +74,13 @@
     "TRAITS": "Merkmale",
     "ACTIONS": "Aktionen"
   },
-  "defenseTypes": {
-    "VULNERABILITY": "Anfälligkeiten",
-    "RESISTANCE": "Resistenzen",
-    "IMMUNITY": "Schadensimmunitäten",
-    "CONDITION_IMMUNITY": "Zustandsimmunitäten"
-  },
-  "traitKinds": {
-    "TRAIT": "Merkmale",
-    "ACTION": "Aktionen",
-    "BONUS_ACTION": "Bonusaktionen",
-    "REACTION": "Reaktionen",
-    "LEGENDARY": "Legendäre Aktionen",
-    "LAIR": "Hortaktionen"
-  },
-  "attackTypes": {
-    "MELEE_WEAPON": "Nahkampf-Waffenangriff",
-    "RANGED_WEAPON": "Fernkampf-Waffenangriff",
-    "MELEE_SPELL": "Nahkampf-Zauberangriff",
-    "RANGED_SPELL": "Fernkampf-Zauberangriff"
-  },
-  "abilityShort": {
-    "str": "STÄ",
-    "dex": "GES",
-    "con": "KON",
-    "int": "INT",
-    "wis": "WEI",
-    "cha": "CHA"
-  },
-  "format": {
-    "typeWithSubtype": "{type} ({subtype})",
-    "speed": "{mode} {value}",
-    "hover": "{speed} (schwebend)",
-    "sense": "{sense} {value}",
-    "withNote": "{text} ({note})",
-    "passivePerception": "passive Wahrnehmung {value}",
-    "understandsOnly": "versteht {language}, spricht sie aber nicht",
-    "telepathy": "Telepathie {value}",
-    "damage": "{average}{formula} Schaden ({type})",
-    "reach": "Reichweite {value}",
-    "range": "Reichweite {value}",
-    "rangeLong": "Reichweite {value}/{long}",
-    "attack": "{type}: {toHit} zum Treffen, {range}. Treffer: {damage}.",
-    "recharge": "Aufladung {value}",
-    "perDay": "{count}/Tag",
-    "legendaryCost": "kostet {count} Aktionen",
-    "challenge": "{rating} ({experience} EP)"
-  },
-  "statBlock": {
-    "armorClass": "Rüstungsklasse",
-    "hitPoints": "Trefferpunkte",
-    "hitPointsWithFormula": "{value} ({formula})",
-    "dieLetter": "W",
-    "speed": "Bewegungsrate",
-    "initiative": "Initiative",
-    "abilities": "Attributswerte mit Modifikator",
-    "savingThrows": "Rettungswürfe",
-    "skills": "Fertigkeiten",
-    "senses": "Sinne",
-    "languages": "Sprachen",
-    "challenge": "Herausforderung",
-    "challengeValue": "{challenge}, Übungsbonus {bonus}",
-    "legendaryIntro": "Die Kreatur kann eine legendäre Aktion pro Runde ausführen, jeweils am Ende des Zuges einer anderen Kreatur. | Die Kreatur kann {count} legendäre Aktionen pro Runde ausführen, jeweils am Ende des Zuges einer anderen Kreatur."
-  },
   "actions": {
     "menu": "Aktionen für {name}",
     "view": "Ansehen",
     "edit": "Bearbeiten",
     "archive": "Archivieren",
-    "restore": "Wiederherstellen"
+    "restore": "Wiederherstellen",
+    "duplicate": "Duplizieren"
   },
   "archive": {
     "title": "Monster archivieren?",
@@ -152,7 +90,10 @@
   "toast": {
     "archived": "„{name}“ archiviert",
     "restored": "„{name}“ wiederhergestellt",
-    "archivedShareEnded": "„{name}“ archiviert, die Freigabe an Spieler ist beendet"
+    "archivedShareEnded": "„{name}“ archiviert, die Freigabe an Spieler ist beendet",
+    "saved": "„{name}“ gespeichert",
+    "shareFailed": "Die Freigabe konnte nicht geändert werden: {reason}",
+    "duplicated": "Kopie „{name}“ angelegt"
   },
   "dialog": {
     "title": "Monster",
@@ -169,5 +110,117 @@
     "gmOnly": "Nur für die Spielleitung",
     "chance": "{chance} %",
     "gmNotes": "Notizen der Spielleitung"
+  },
+  "format": {
+    "challenge": "{rating} ({experience} EP)"
+  },
+  "statBlock": {
+    "challenge": "Herausforderung",
+    "challengeValue": "{challenge}, Übungsbonus {bonus}"
+  },
+  "create": "Monster erstellen",
+  "editor": {
+    "titleNew": "Monster erstellen",
+    "titleEdit": "Monster bearbeiten",
+    "save": "Monster speichern",
+    "sections": {
+      "basics": "Grunddaten",
+      "basicsHint": "Name, Herausforderung und Lebensraum",
+      "visibility": "Sichtbarkeit",
+      "visibilityHint": "Welche Spieler das Monster kennen und wie viel sie wissen",
+      "statBlock": "Grundwerte",
+      "statBlockHint": "Größe, Typ, Attribute und Kampfwerte",
+      "details": "Fertigkeiten & Sinne",
+      "detailsHint": "Fertigkeiten, Bewegung, Sinne, Sprachen und Abwehr",
+      "traits": "Eigenschaften & Aktionen",
+      "traitsHint": "Merkmale, Aktionen, Reaktionen und legendäre Aktionen",
+      "loot": "Beute",
+      "lootHint": "Gegenstände und Münzen, die das Monster trägt",
+      "texts": "Texte",
+      "textsHint": "Beschreibung und Notizen der Spielleitung",
+      "picture": "Bild",
+      "pictureHint": "Bild für Liste und Dialog",
+      "links": "Verknüpfungen",
+      "linksHint": "Orte, Personen und andere Inhalte"
+    },
+    "name": "Name",
+    "namePlaceholder": "z. B. Höhlenbär",
+    "epithet": "Beiname",
+    "epithetHint": "Wie die Spieler das Monster nennen, etwa „Der Schrecken vom Moor“.",
+    "epithetPlaceholder": "z. B. Der Schrecken vom Moor",
+    "summary": "Kurzbeschreibung",
+    "summaryHint": "Ein Satz für Liste und Suche.",
+    "challenge": "Herausforderungsgrad",
+    "challengeHint": "Bestimmt Erfahrungspunkte und Übungsbonus.",
+    "challengeOption": "{rating} ({experience} EP)",
+    "experience": "Erfahrungspunkte",
+    "experienceHint": "Leer: {value} EP aus dem Herausforderungsgrad.",
+    "habitats": "Lebensraum",
+    "status": "Status",
+    "statusHint": "Entwürfe sehen Spieler nie, auch nicht mit Freigabe.",
+    "audienceLabel": "Wer das Monster sieht",
+    "audienceNote": "Spieler sehen das Monster nur so weit, wie die Wissensstufe reicht.",
+    "knowledge": "Wissensstufe",
+    "knowledgeHints": {
+      "APPEARANCE": "Spieler kennen nur das Aussehen.",
+      "KNOWN": "Spieler kennen das Monster aus Erzählungen oder Büchern.",
+      "FULL": "Spieler kennen die unten aufgedeckten Bereiche des Statblocks."
+    },
+    "revealed": "Aufgedeckte Bereiche",
+    "revealedHint": "Diese Bereiche des Statblocks sehen Spieler.",
+    "revealedOnlyFull": "Wirken erst bei der Wissensstufe „Vollständig“.",
+    "seenNotShared": "Das Monster ist noch nicht freigegeben; mit Freigabe sähen Spieler Folgendes.",
+    "seenShown": "Spieler sehen: {list}.",
+    "seenHidden": "Spieler sehen nicht: {list}.",
+    "seen": {
+      "name": "Name",
+      "epithet": "Beiname",
+      "summary": "Kurzbeschreibung",
+      "description": "Beschreibung",
+      "picture": "Bild",
+      "sizeType": "Größe und Typ",
+      "alignment": "Gesinnung",
+      "challenge": "Herausforderungsgrad",
+      "habitats": "Lebensraum",
+      "languages": "Sprachen",
+      "hitPoints": "Trefferpunkte",
+      "abilities": "Attributswerte",
+      "loot": "Beute",
+      "gmNotes": "Notizen der Spielleitung"
+    },
+    "description": "Beschreibung",
+    "descriptionHint": "Was Spieler über das Monster erfahren; mit {'@'} auf andere Inhalte verweisen.",
+    "gmNotes": "Notizen der Spielleitung",
+    "gmNotesHint": "Taktik, Auftritte, Hinweise; nur Spielleitung und Redaktion sehen sie.",
+    "lootItems": "Gegenstände",
+    "lootItemsHint": "Gegenstände aus dem Kompendium mit Menge und Wahrscheinlichkeit. Gewürfelt wird später am Spieltisch.",
+    "noLoot": "Noch keine Gegenstände.",
+    "lootItem": "Gegenstand",
+    "lootItemSearch": "Gegenstand im Kompendium suchen",
+    "removeLoot": "Gegenstand {n} entfernen",
+    "quantity": "Menge",
+    "quantityHint": "Eine Zahl oder Würfel, etwa 2W6 oder 1W4 + 1.",
+    "chance": "Wahrscheinlichkeit",
+    "chanceHint": "Von 1 bis 100 %.",
+    "addLoot": "Gegenstand hinzufügen",
+    "coins": "Münzen",
+    "coinsHint": "Eine Zahl oder Würfel je Währung, etwa 4W6 x 10.",
+    "coinsPlaceholder": "z. B. 4W6 x 10",
+    "pictureAfterSave": "Ein Bild lässt sich hinzufügen, sobald das Monster gespeichert ist.",
+    "linksAfterSave": "Verknüpfungen lassen sich setzen, sobald das Monster gespeichert ist.",
+    "errors": {
+      "nameRequired": "Bitte einen Namen eingeben.",
+      "tooLong": "Höchstens {max} Zeichen.",
+      "recipientsRequired": "Bitte mindestens einen Spieler auswählen.",
+      "experience": "Eine ganze Zahl bis 1.000.000.",
+      "tooManyItems": "Höchstens {max} Gegenstände.",
+      "itemRequired": "Bitte einen Gegenstand auswählen.",
+      "itemTwice": "Der Gegenstand steht schon in der Beute.",
+      "quantity": "Eine Zahl oder Würfel, etwa 2W6 oder 4W6 x 10.",
+      "chance": "Eine ganze Zahl von 1 bis 100.",
+      "itemUnavailable": "Diesen Gegenstand darf die Kampagne nicht verwenden.",
+      "rule": "Dieser Wert verstößt gegen eine Regel.",
+      "refused": "Nicht gespeichert: Bitte die markierten Felder prüfen."
+    }
   }
 }

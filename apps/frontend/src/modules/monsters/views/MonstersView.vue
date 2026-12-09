@@ -9,7 +9,7 @@
 import { toRefSegment } from "@dnd/contracts";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -34,6 +34,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useCan } from "@/core/permissions/useCan";
 import { foldText } from "@/core/search/settledTerm";
+import { focusFieldState } from "@/core/ui/editorFocus";
 import { useToast } from "@/core/ui/toast";
 import type { Visibility } from "@/core/ui/visibility";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
@@ -43,7 +44,7 @@ import { assetCoversQuery } from "@/modules/media/queries";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
 import { CREATURE_TYPES } from "@/core/rules/vocabulary";
 
-import { archiveMonster, type MonsterListItem, restoreMonster } from "../api";
+import { archiveMonster, duplicateMonster, type MonsterListItem, restoreMonster } from "../api";
 import MonsterImage from "../components/MonsterImage.vue";
 import { useMonsterFormat } from "../format";
 import {
@@ -65,6 +66,7 @@ const rules = useRuleLabels();
 const monsterFormat = useMonsterFormat();
 const format = useFormat();
 const route = useRoute();
+const router = useRouter();
 const queryClient = useQueryClient();
 const { can } = useCan();
 const { campaign, campaignId, segment } = useCurrentCampaign();
@@ -178,6 +180,11 @@ const viewRoute = (monster: { id: string }) => ({
   params: { ...params.value, monster: toRefSegment(monster.id) },
   query: route.query,
 });
+const editRoute = (monster: { id: string }) => ({
+  name: "campaign-monsters-edit",
+  params: { ...params.value, monster: toRefSegment(monster.id) },
+  query: route.query,
+});
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("monsters.title") },
@@ -201,6 +208,16 @@ async function run(work: () => Promise<unknown>): Promise<void> {
 
 const archiveMutation = useMutation({ mutationFn: (args: Parameters<typeof archiveMonster>) => archiveMonster(...args) });
 const restoreMutation = useMutation({ mutationFn: (args: Parameters<typeof restoreMonster>) => restoreMonster(...args) });
+const duplicateMutation = useMutation({ mutationFn: (args: Parameters<typeof duplicateMonster>) => duplicateMonster(...args) });
+
+/** Copies a monster with its stat block, loot and pictures; the copy's editor opens with the name ready to type over. */
+function duplicate(monster: { id: string }, id: string): Promise<void> {
+  return run(async () => {
+    const copy = await duplicateMutation.mutateAsync([id, monster.id]);
+    toast.show(t("monsters.toast.duplicated", { name: copy.name }));
+    await router.push({ ...editRoute(copy), state: focusFieldState() });
+  });
+}
 
 function restore(monster: { id: string; name: string }, assetVersion: number, id: string): Promise<void> {
   return run(async () => {
@@ -246,9 +263,13 @@ function menu(monster: MonsterListItem): DropdownItem[] {
       ? [...head, { label: t("monsters.actions.restore"), icon: "ui-refresh", action: () => void restore(monster, monster.assetVersion, id) }]
       : head;
   }
+  const edit: DropdownItem[] = can("monsters.update") ? [{ label: t("monsters.actions.edit"), icon: "aktion-bearbeiten", to: editRoute(monster) }] : [];
+  const copy: DropdownItem[] = can("monsters.create")
+    ? [{ label: t("monsters.actions.duplicate"), icon: "orig-buecher", action: () => void duplicate(monster, id) }]
+    : [];
   return can("monsters.delete")
-    ? [...head, { divider: true }, { label: t("monsters.actions.archive"), icon: "orig-truhe", danger: true, action: () => (archiving.value = monster) }]
-    : head;
+    ? [...head, ...edit, ...copy, { divider: true }, { label: t("monsters.actions.archive"), icon: "orig-truhe", danger: true, action: () => (archiving.value = monster) }]
+    : [...head, ...edit, ...copy];
 }
 </script>
 
@@ -258,6 +279,8 @@ function menu(monster: MonsterListItem): DropdownItem[] {
     icon="nav-monster"
     :subtitle="player ? t('monsters.playerSubtitle') : t('monsters.subtitle')"
     :breadcrumb="breadcrumb"
+    :create-label="writable && can('monsters.create') ? t('monsters.create') : undefined"
+    :create-to="{ name: 'campaign-monsters-new', params, query: route.query }"
   />
 
   <CampaignReadOnlyNote
@@ -369,7 +392,7 @@ function menu(monster: MonsterListItem): DropdownItem[] {
             <Icon
               name="ui-shield"
               :size="16"
-              :label="t('monsters.statBlock.armorClass')"
+              :label="t('actors.statBlock.armorClass')"
             />{{ row.armorClass }}
           </span>
           <span class="inline-flex items-center gap-1">
@@ -377,7 +400,7 @@ function menu(monster: MonsterListItem): DropdownItem[] {
               name="ui-heart"
               :size="16"
               class="text-brand"
-              :label="t('monsters.statBlock.hitPoints')"
+              :label="t('actors.statBlock.hitPoints')"
             />{{ row.hitPoints ?? "–" }}
           </span>
         </span>
@@ -472,7 +495,7 @@ function menu(monster: MonsterListItem): DropdownItem[] {
                     <Icon
                       name="ui-shield"
                       :size="16"
-                      :label="t('monsters.statBlock.armorClass')"
+                      :label="t('actors.statBlock.armorClass')"
                     />
                   </dt>
                   <dd>{{ row.armorClass }}</dd>
@@ -483,7 +506,7 @@ function menu(monster: MonsterListItem): DropdownItem[] {
                       name="ui-heart"
                       :size="16"
                       class="text-brand"
-                      :label="t('monsters.statBlock.hitPoints')"
+                      :label="t('actors.statBlock.hitPoints')"
                     />
                   </dt>
                   <dd>{{ row.hitPoints ?? "–" }}</dd>
@@ -510,7 +533,19 @@ function menu(monster: MonsterListItem): DropdownItem[] {
           v-else
           icon="nav-monster"
           :text="archived ? t('monsters.emptyArchived') : player ? t('monsters.emptyPlayer') : t('monsters.empty')"
-        />
+        >
+          <template
+            v-if="writable && !archived && can('monsters.create')"
+            #action
+          >
+            <BaseButton
+              icon="aktion-hinzufuegen"
+              :to="{ name: 'campaign-monsters-new', params, query: route.query }"
+            >
+              {{ t("monsters.create") }}
+            </BaseButton>
+          </template>
+        </EmptyState>
       </template>
     </DataTable>
   </template>

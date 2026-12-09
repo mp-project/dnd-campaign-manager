@@ -25,25 +25,27 @@ import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
+import StatBlockTraits from "@/modules/actors/components/StatBlockTraits.vue";
+import StatBlockView from "@/modules/actors/components/StatBlockView.vue";
+import { useStatBlockFormat } from "@/modules/actors/format";
 import { assetCoversQuery } from "@/modules/media/queries";
 
 import { useMonsterFormat } from "../format";
 import { CREATURE_TYPE_TONE, MONSTER_KNOWLEDGE_TONE, REVEALED_SECTIONS } from "../model";
 import { monsterQuery } from "../queries";
 import MonsterImage from "./MonsterImage.vue";
-import MonsterStatBlock from "./MonsterStatBlock.vue";
-import MonsterTraits from "./MonsterTraits.vue";
 
 const props = defineProps<{
   campaignId: string;
   monsterId: string;
 }>();
 
-// i18n-dynamic: monsters.habitats.*, monsters.knowledge.*, monsters.sections.*, monsters.defenseTypes.*
+// i18n-dynamic: monsters.habitats.*, monsters.knowledge.*, monsters.sections.*, actors.defenseTypes.*
 const { t } = useAppI18n();
 const format = useFormat();
 const rules = useRuleLabels();
 const monsterFormat = useMonsterFormat();
+const statFormat = useStatBlockFormat();
 const sectionId = useId();
 const opener = useContentOpener();
 const query = useCampaignQuery(() => props.campaignId, (id) => monsterQuery(id, props.monsterId));
@@ -76,9 +78,9 @@ const playerLines = computed(() => {
   if (!block) return [];
   return [
     ...(block.defenses
-      ? monsterFormat.defenses(block.defenses).map((entry) => ({ key: entry.type, label: t(`monsters.defenseTypes.${entry.type}`), text: entry.text }))
+      ? statFormat.defenses(block.defenses).map((entry) => ({ key: entry.type, label: t(`actors.defenseTypes.${entry.type}`), text: entry.text }))
       : []),
-    ...(block.senses?.length ? [{ key: "senses", label: t("monsters.statBlock.senses"), text: monsterFormat.senses(block.senses) }] : []),
+    ...(block.senses?.length ? [{ key: "senses", label: t("actors.statBlock.senses"), text: statFormat.senses(block.senses) }] : []),
   ];
 });
 const playerTraits = computed(() => [...(playerBlock.value?.traits ?? []), ...(playerBlock.value?.actions ?? [])]);
@@ -179,7 +181,7 @@ const hiddenSections = computed(() => {
               v-if="monster.view === 'PLAYER'"
               class="text-[0.9375rem] text-ink-2"
             >
-              {{ monsterFormat.typeLine(creature) }}
+              {{ statFormat.typeLine(creature) }}
             </p>
             <dl
               v-if="monster.habitats?.length || (monster.view === 'PLAYER' && monster.languages)"
@@ -195,10 +197,10 @@ const hiddenSections = computed(() => {
               </template>
               <template v-if="monster.view === 'PLAYER' && monster.languages">
                 <dt class="text-[0.875rem] text-ink-2">
-                  {{ t("monsters.statBlock.languages") }}
+                  {{ t("actors.statBlock.languages") }}
                 </dt>
                 <dd class="mb-1 @md:mb-0">
-                  {{ monsterFormat.languages(monster.languages) }}
+                  {{ statFormat.languages(monster.languages) }}
                 </dd>
               </template>
             </dl>
@@ -222,10 +224,9 @@ const hiddenSections = computed(() => {
           >
             {{ t("monsters.dialog.statBlock") }}
           </h3>
-          <MonsterStatBlock
+          <StatBlockView
             :block="monster.statBlock"
-            :challenge-rating="monster.challengeRating"
-            :experience="monster.experience"
+            :rank="monsterFormat.rank(monster.challengeRating, monster.experience, monster.statBlock.derived.proficiencyBonus)"
           />
         </section>
 
@@ -246,14 +247,14 @@ const hiddenSections = computed(() => {
           >
             <StatTile
               v-if="playerBlock.armorClass"
-              :label="t('monsters.statBlock.armorClass')"
+              :label="t('actors.statBlock.armorClass')"
               :value="String(playerBlock.armorClass.value)"
               :hint="playerBlock.armorClass.note ?? undefined"
             />
             <StatTile
               v-if="playerBlock.speeds"
-              :label="t('monsters.statBlock.speed')"
-              :value="playerBlock.speeds.length ? monsterFormat.speeds(playerBlock.speeds) : '–'"
+              :label="t('actors.statBlock.speed')"
+              :value="playerBlock.speeds.length ? statFormat.speeds(playerBlock.speeds) : '–'"
             />
           </div>
           <dl
@@ -272,7 +273,7 @@ const hiddenSections = computed(() => {
               </dd>
             </div>
           </dl>
-          <MonsterTraits
+          <StatBlockTraits
             v-if="playerTraits.length"
             :traits="playerTraits"
             :legendary-actions="playerBlock.legendaryActions"
@@ -330,7 +331,7 @@ const hiddenSections = computed(() => {
               class="card-sunk flex items-center justify-between gap-2 px-3 py-2"
             >
               <span>
-                <span class="num">{{ entry.quantity.replace("d", t("monsters.statBlock.dieLetter")) }} × </span>
+                <span class="num">{{ entry.quantity.replace("d", t("actors.statBlock.dieLetter")) }} × </span>
                 <ReferenceName
                   :name="entry.name ?? t('common.reference.unknown')"
                   :open="entry.name ? openerOf(entry.itemAssetId, 'ITEM') : null"
@@ -351,7 +352,7 @@ const hiddenSections = computed(() => {
                 :size="16"
                 class="text-gold"
               />
-              <span class="num">{{ coins.amount.replace("d", t("monsters.statBlock.dieLetter")) }} {{ rules.currency(coins.currency) }}</span>
+              <span class="num">{{ coins.amount.replace("d", t("actors.statBlock.dieLetter")) }} {{ rules.currency(coins.currency) }}</span>
             </li>
           </ul>
         </section>

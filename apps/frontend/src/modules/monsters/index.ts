@@ -14,12 +14,14 @@ const reloadMonsters: RealtimeHandler["invalidate"] = (message, queryClient) =>
 const list = () => import("./views/MonstersView.vue");
 const detail = () => import("./views/MonsterDetailView.vue");
 const byAsset = () => import("./views/MonsterByAssetView.vue");
+const editor = () => import("./views/MonsterEditorView.vue");
 
 /**
  * Monsters of the campaign with their stat blocks. Game master and editors:
  * `/k/<campaign>/welt/monster`; players: `/k/<campaign>/spiel/monster` (the monsters shared with
  * them, as far as their knowledge level tells). A monster opens in the dialog at `…/:monster`;
- * `…/inhalt/:asset` opens a search hit.
+ * `…/inhalt/:asset` opens a search hit. Game master and editors write monsters in the editor drawer
+ * (`…/neu`, `…/:monster/bearbeiten`).
  */
 export const monstersModule = defineFrontendModule({
   name: "monsters",
@@ -31,7 +33,9 @@ export const monstersModule = defineFrontendModule({
         component: list,
         meta: { nav: "campaign-monsters" },
         children: [
+          { path: "neu", name: "campaign-monsters-new", component: editor },
           { path: ":monster", name: "campaign-monsters-monster", component: detail },
+          { path: ":monster/bearbeiten", name: "campaign-monsters-edit", component: editor },
         ],
       },
       {

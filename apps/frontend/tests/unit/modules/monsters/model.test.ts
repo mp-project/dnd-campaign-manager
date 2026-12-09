@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { averageDamage } from "@/modules/actors/format";
 import type { MonsterListItem } from "@/modules/monsters/api";
-import { averageDamage } from "@/modules/monsters/format";
 import { challengeValue, compareMonsters, type MonsterCriteria, monsterMatches } from "@/modules/monsters/model";
 
 const full = (id: string, name: string, extra: Record<string, unknown> = {}) =>

@@ -8,12 +8,20 @@ import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCan } from "@/core/permissions/useCan";
 
 import MonsterDialog from "../components/MonsterDialog.vue";
 
 const route = useRoute();
 const router = useRouter();
-const { campaignId } = useCurrentCampaign();
+const { campaign, campaignId } = useCurrentCampaign();
+const { can } = useCan();
+/** Game master and editors open the editor from here, unless the campaign is read-only. */
+const editTo = computed(() =>
+  route.meta.area === "campaign" && can("monsters.update") && !campaign.value?.readOnly
+    ? { name: "campaign-monsters-edit", params: { campaign: route.params.campaign, monster: route.params.monster }, query: route.query }
+    : undefined,
+);
 const monsterId = computed(() => (typeof route.params.monster === "string" ? parseRefSegment(route.params.monster)?.id : undefined));
 
 const open = computed({
@@ -36,5 +44,6 @@ const open = computed({
     v-model="open"
     :campaign-id="campaignId"
     :monster-id="monsterId"
+    :edit-to="editTo"
   />
 </template>

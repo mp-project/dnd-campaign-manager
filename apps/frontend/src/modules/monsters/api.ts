@@ -3,9 +3,7 @@ import type { operations } from "@/core/api/generated/schema";
 
 export type MonsterListItem = ApiData<"listMonsters">["data"][number];
 type Monster = ApiData<"getMonster">;
-type FullMonster = Extract<Monster, { view: "FULL" }>;
-export type StatBlock = FullMonster["statBlock"];
-export type StatBlockTrait = StatBlock["traits"][number];
+export type FullMonster = Extract<Monster, { view: "FULL" }>;
 export type MonsterHabitat = FullMonster["habitats"][number];
 export type MonsterKnowledge = FullMonster["knowledge"];
 export type RevealedSection = FullMonster["revealedSections"][number];
@@ -38,6 +36,37 @@ export function restoreMonster(campaignId: string, monsterId: string, expectedAs
     api.POST("/api/v1/campaigns/{campaignId}/monsters/{monsterId}/restore", {
       params: { path: { campaignId, monsterId } },
       body: { expectedAssetVersion },
+    }),
+  );
+}
+
+type BodyOf<Operation extends keyof operations> = NonNullable<operations[Operation]["requestBody"]>["content"]["application/json"];
+export type CreateMonsterBody = BodyOf<"createMonster">;
+export type UpdateMonsterBody = BodyOf<"updateMonster">;
+
+/** The full view of a monster for the editor (game master and editors); null otherwise. */
+export async function getFullMonster(campaignId: string, monsterId: string): Promise<FullMonster | null> {
+  const monster = await getMonster(campaignId, monsterId);
+  return monster.view === "FULL" ? monster : null;
+}
+
+export function createMonster(campaignId: string, body: CreateMonsterBody) {
+  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/monsters", { params: { path: { campaignId } }, body }));
+}
+
+/** Sends the monster's and its asset's version, and the stat block's inside `statBlock`. */
+export function updateMonster(campaignId: string, monsterId: string, body: UpdateMonsterBody) {
+  return unwrap(
+    api.PATCH("/api/v1/campaigns/{campaignId}/monsters/{monsterId}", { params: { path: { campaignId, monsterId } }, body }),
+  );
+}
+
+/** A copy with stat block, loot and pictures (no share, tags or links), under the source's name. */
+export function duplicateMonster(campaignId: string, monsterId: string) {
+  return unwrap(
+    api.POST("/api/v1/campaigns/{campaignId}/monsters/{monsterId}/duplicate", {
+      params: { path: { campaignId, monsterId } },
+      body: {},
     }),
   );
 }

@@ -57,7 +57,9 @@
       "campaignInvitation": "Einladungen zu Kampagnen",
       "campaignInvitationHint": "Wenn dich jemand über deinen Benutzer-Tag an einen Spieltisch einlädt. Einladungen an deine E-Mail-Adresse kommen immer per E-Mail.",
       "campaignDeleted": "Gelöschte Kampagnen",
-      "campaignDeletedHint": "Wenn eine Kampagne, in der du mitspielst, endgültig gelöscht wird. Den Brief im Postfach bekommst du immer."
+      "campaignDeletedHint": "Wenn eine Kampagne, in der du mitspielst, endgültig gelöscht wird. Den Brief im Postfach bekommst du immer.",
+      "reputationTierChanged": "Ruf-Stufen",
+      "reputationTierChangedHint": "Nur als Spielleitung: wenn jemand anderes den Ruf der Gruppe in eine andere Stufe bringt. Du siehst es auch unter Welt › Ruf; ein Brief kommt dafür nicht."
     },
     "channels": {
       "email": "E-Mail",

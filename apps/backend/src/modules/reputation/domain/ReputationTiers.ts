@@ -14,7 +14,7 @@ export const REPUTATION_TIER_NAMES = REPUTATION_TIERS.map(({ tier }) => tier) as
   ...(typeof REPUTATION_TIERS)[number]["tier"][],
 ];
 
-type ReputationTier = (typeof REPUTATION_TIERS)[number]["tier"];
+export type ReputationTier = (typeof REPUTATION_TIERS)[number]["tier"];
 
 export function tierOf(points: number): ReputationTier {
   return [...REPUTATION_TIERS].reverse().find(({ min }) => points >= min)?.tier ?? "HOSTILE";
@@ -25,10 +25,10 @@ export function clampPoints(points: number): number {
   return Math.max(REPUTATION_POINTS_MIN, Math.min(REPUTATION_POINTS_MAX, points));
 }
 
-/** The kinds of content the group can have a reputation with; places only up to the region level. */
+/** The kinds of content the group can have a reputation with; places only of the kinds below. */
 export const REPUTATION_SUBJECT_TYPES = ["FACTION", "NPC", "LOCATION"] as const;
 
 export type ReputationSubjectType = (typeof REPUTATION_SUBJECT_TYPES)[number];
 
-/** Highest place level (world 1, region 2) that can have an account. */
-export const REPUTATION_LOCATION_MAX_LEVEL = 2;
+/** Places the group can have a reputation with: worlds, regions and settlements (no caves, sites, buildings or rooms). */
+export const REPUTATION_LOCATION_TYPES = ["WORLD", "REGION", "CITY", "VILLAGE"] as const;

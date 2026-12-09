@@ -1,3 +1,4 @@
+import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase } from "#core/db/pool";
 import { campaignRoleOf } from "#core/content/viewer";
 import { VersionConflictError } from "#core/error/http/index";
@@ -59,7 +60,7 @@ export class CampaignSettingsService {
         .create(this.trackedSettings, { campaignId: input.campaignId, ...input.section(null) })
         .catch((error: unknown) => {
           // Another first change stored the settings meanwhile: this one was based on version 0.
-          if (typeof error === "object" && error !== null && "code" in error && error.code === "23505") {
+          if (findPgErrorCode(error) === "23505") {
             throw new VersionConflictError("Campaign settings version mismatch", undefined, { cause: error });
           }
           throw error;

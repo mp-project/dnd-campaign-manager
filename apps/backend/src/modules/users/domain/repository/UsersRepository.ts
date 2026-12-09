@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 import { escapeLike } from "#core/db/escapeLike";
 
 import type { AppDatabase } from "#core/db/pool";
@@ -205,7 +205,7 @@ export class UsersRepository {
     const existing = await this.findOrCreateSettings(db, params.userId, params.actorId);
     const auditActorId = toAuditActorId(params.actorId);
 
-    const updateInput: Partial<typeof userSettings.$inferInsert> = {};
+    const updateInput: { [K in keyof typeof userSettings.$inferInsert]?: (typeof userSettings.$inferInsert)[K] | SQL } = {};
 
     if (params.patch.locale !== undefined) {
       updateInput.locale = params.patch.locale;
@@ -228,7 +228,8 @@ export class UsersRepository {
     }
 
     if (params.patch.notificationChannels !== undefined) {
-      updateInput.notificationChannels = params.patch.notificationChannels;
+      // Kinds not sent keep their stored choice.
+      updateInput.notificationChannels = sql`coalesce(${userSettings.notificationChannels}, '{}'::jsonb) || ${JSON.stringify(params.patch.notificationChannels)}::jsonb`;
     }
 
     const [updated] = await db

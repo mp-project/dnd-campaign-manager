@@ -1,5 +1,9 @@
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { campaignMemberships, campaigns, rulesets, users } from "#core/db/schema";
+import { campaignMemberships, campaigns, eventOutbox, rulesets, users } from "#core/db/schema";
+import type { DomainEvent } from "#core/events/DomainEvent";
+import type { PushMessage } from "#core/push/index";
+import { toShortId } from "#core/text/shortId";
+import { appContainerOf } from "#src/app";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
@@ -47,6 +51,27 @@ describe("reputation", () => {
   const pool = createPgPool(TEST_DB_URL);
   const db = createDrizzleDb(pool);
   let session: ReturnType<typeof buildTestApp>;
+  const pushed: Array<{ userId: string } & PushMessage> = [];
+
+  /** What the worker does: every recorded event to each of its durable handlers. */
+  async function runDurableHandlers(): Promise<void> {
+    const bus = appContainerOf(session.app).ports.eventBus;
+
+    for (const row of await db.select().from(eventOutbox)) {
+      const event: DomainEvent = {
+        id: row.eventId,
+        name: row.name,
+        occurredAt: row.occurredAt,
+        campaignId: row.campaignId,
+        actorId: row.actorId,
+        payload: row.payload,
+      };
+      for (const handler of bus.durableHandlersFor(row.name)) {
+        await bus.handleDurable(event, handler);
+      }
+    }
+    await db.delete(eventOutbox);
+  }
 
   const base = `/api/v1/campaigns/${ID.campaign}`;
   const accountsUrl = `${base}/reputation/accounts`;
@@ -92,11 +117,22 @@ describe("reputation", () => {
   };
 
   beforeAll(async () => {
-    session = buildTestApp();
+    session = buildTestApp({
+      publicPorts: {
+        pushPort: {
+          enabled: true,
+          async send(userId, message) {
+            pushed.push({ userId, ...message });
+          },
+          tokenFor: (userId) => `beams-token-for-${userId}`,
+        },
+      },
+    });
     await session.app.ready();
   });
 
   beforeEach(async () => {
+    pushed.length = 0;
     await db.insert(rulesets).values({
       id: ID.ruleset,
       code: "REPUTATION_MAIN",
@@ -166,12 +202,14 @@ describe("reputation", () => {
     expect(again).toMatchObject({ id: account.id, points: 25, tier: "RESPECTED" });
   });
 
-  it("opens one account per faction, person or region of the campaign", async () => {
+  it("opens one account per faction, person, region or settlement of the campaign", async () => {
     await enable();
     const guard = await content("factions", { name: "Harbour guard", type: "GUARD" });
     const rovan = await content("npcs", { name: "Rovan" });
     const region = await content("locations", { name: "Northmark", type: "REGION" });
     const city = await content("locations", { name: "Greyhaven", type: "CITY" });
+    const village = await content("locations", { name: "Phandalin", type: "VILLAGE" });
+    const tower = await content("locations", { name: "Old tower", type: "BUILDING" });
     const goblin = await content("monsters", { name: "Goblin" });
 
     const started = await open(rovan.assetId, { points: 35, note: "Old friend" });
@@ -191,7 +229,15 @@ describe("reputation", () => {
       return (response.json() as { error: { details: { reason: string } } }).error.details.reason;
     };
     expect(await refused(guard.assetId)).toBe("accountExists");
-    expect(await refused(city.assetId)).toBe("subjectLevel");
+    expect((await open(city.assetId)).subject).toMatchObject({ locationType: "CITY" });
+    expect(await refused(tower.assetId)).toBe("subjectLevel");
+    // A note without start points is kept as the start entry.
+    expect((await open(village.assetId, { note: "Heard of us" })).lastEntry).toMatchObject({
+      delta: 0,
+      pointsAfter: 0,
+      source: "START",
+      note: "Heard of us",
+    });
     expect(await refused(goblin.assetId)).toBe("subjectType");
     expect(await refused("d0000000-0000-4000-8000-0000000000ff")).toBe("subjectMissing");
 
@@ -199,7 +245,7 @@ describe("reputation", () => {
     expect(await refused((foreign.json() as Created).assetId)).toBe("subjectMissing");
 
     const factions = (await request(GM, "GET", `${accountsUrl}?subjectType=FACTION,LOCATION`)).json().data as Account[];
-    expect(factions.map((account) => account.subject.name)).toEqual(["Harbour guard", "Northmark"]);
+    expect(factions.map((account) => account.subject.name)).toEqual(["Greyhaven", "Harbour guard", "Northmark", "Phandalin"]);
     const one = (await request(GM, "GET", `${accountsUrl}?subjectAssetId=${rovan.assetId}`)).json().data as Account[];
     expect(one.map((account) => account.id)).toEqual([started.id]);
   });
@@ -256,6 +302,73 @@ describe("reputation", () => {
     const ofReversal = await request(GM, "POST", reverseUrl(body.lastEntry!.id), {});
     expect(ofReversal.json().error.details).toEqual({ reason: "isReversal" });
     expect((await request(PLAYER, "POST", reverseUrl(first.id), {})).statusCode).toBe(404);
+  });
+
+  it("refuses taking a change back that the limits would cut off", async () => {
+    await enable();
+    const guard = await content("factions", { name: "Harbour guard", type: "GUARD" });
+    const account = await open(guard.assetId);
+    const rude = (await adjustOk(account, -10, "Rude")).lastEntry!;
+    await adjustOk(account, 105, "Saved the city");
+
+    const cut = await request(GM, "POST", `${accountsUrl}/${account.id}/entries/${rude.id}/reverse`, {});
+    expect(cut.statusCode).toBe(409);
+    expect(cut.json().error.details).toEqual({ reason: "atLimit" });
+  });
+
+  it("answers the same change twice at once with a conflict, not an error", async () => {
+    await enable();
+    const guard = await content("factions", { name: "Harbour guard", type: "GUARD" });
+
+    const opened = await Promise.all([
+      request(GM, "POST", accountsUrl, { subjectAssetId: guard.assetId }),
+      request(EDITOR, "POST", accountsUrl, { subjectAssetId: guard.assetId }),
+    ]);
+    expect(opened.map((response) => response.statusCode).sort()).toEqual([201, 409]);
+
+    const account = (opened.find((response) => response.statusCode === 201)!.json()) as Account;
+    const helped = (await adjustOk(account, 30, "Helped")).lastEntry!;
+    const reverseUrl = `${accountsUrl}/${account.id}/entries/${helped.id}/reverse`;
+    const reversed = await Promise.all([request(GM, "POST", reverseUrl, {}), request(EDITOR, "POST", reverseUrl, {})]);
+    expect(reversed.map((response) => response.statusCode).sort()).toEqual([200, 409]);
+    expect(reversed.find((response) => response.statusCode === 409)!.json().error.details).toEqual({ reason: "alreadyReversed" });
+  });
+
+  it("pushes a tier change to the game master unless they made it", async () => {
+    await enable();
+    const guard = await content("factions", { name: "Harbour guard", type: "GUARD" });
+    const account = await open(guard.assetId, { points: 15 });
+    await runDurableHandlers();
+    expect(pushed).toEqual([]);
+
+    // The game master's own change: they saw it in the app.
+    await adjustOk(account, 10, "Helped");
+    await runDurableHandlers();
+    expect(pushed).toEqual([]);
+
+    // An editor moves it on into the next tier.
+    expect((await adjust(account, 40, "Saved the gate", EDITOR)).statusCode).toBe(200);
+    await runDurableHandlers();
+    expect(pushed).toEqual([
+      {
+        userId: ID.gm,
+        title: "Harbour guard: jetzt Verbündet",
+        body: "Der Ruf der Gruppe ist von Geachtet auf Verbündet gewechselt (Campaign).",
+        deepLink: expect.stringContaining(`/k/${toShortId(ID.campaign)}-campaign-0/welt/ruf/${toShortId(account.id)}`),
+      },
+    ]);
+
+    // Within a tier nothing comes, and the game master can switch it off.
+    pushed.length = 0;
+    expect((await adjust(account, 5, "More", EDITOR)).statusCode).toBe(200);
+    await runDurableHandlers();
+    expect(pushed).toEqual([]);
+    const me = (await request(GM, "GET", "/api/v1/me")).json() as { settings: { notificationChannels: Record<string, unknown> } };
+    const channels = { ...me.settings.notificationChannels, reputationTierChanged: { push: false } };
+    expect((await session.injectAs(GM, { method: "PATCH", url: "/api/v1/me/settings", payload: { notificationChannels: channels } })).statusCode).toBe(200);
+    expect((await adjust(account, -80, "Betrayed", EDITOR)).statusCode).toBe(200);
+    await runDurableHandlers();
+    expect(pushed).toEqual([]);
   });
 
   it("shows the account's changes in the history of its subject, without undo", async () => {

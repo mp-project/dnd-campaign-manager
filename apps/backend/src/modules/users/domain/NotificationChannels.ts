@@ -5,27 +5,34 @@ import { z } from "zod";
  * in the app (which always comes). Only kinds that have a source today; more come with their
  * modules (sessions, system messages, marketplace).
  */
-const NOTIFICATION_PREFERENCE_KINDS = ["campaignInvitation", "campaignDeleted"] as const;
+/** The channels each kind can use; a reputation tier change comes only as a push message. */
+const CHANNELS_OF_KIND = {
+  campaignInvitation: ["email", "push"],
+  campaignDeleted: ["email", "push"],
+  reputationTierChanged: ["push"],
+} as const satisfies Record<string, readonly Channel[]>;
 
-export type NotificationPreferenceKind = (typeof NOTIFICATION_PREFERENCE_KINDS)[number];
+type Channel = "email" | "push";
 
-const ChannelsSchema = z.strictObject({
-  /** A mail to the account's address. */
-  email: z.boolean(),
-  /** A push message to the account's linked devices. */
-  push: z.boolean(),
-});
+export type NotificationPreferenceKind = keyof typeof CHANNELS_OF_KIND;
+
+/** A mail to the account's address. */
+const email = z.boolean();
+/** A push message to the account's linked devices. */
+const push = z.boolean();
 
 export const NotificationChannelsSchema = z.strictObject({
-  campaignInvitation: ChannelsSchema,
+  campaignInvitation: z.strictObject({ email, push }),
   /** A campaign the account belonged to was deleted for good. */
-  campaignDeleted: ChannelsSchema,
+  campaignDeleted: z.strictObject({ email, push }),
+  /** The group's reputation with something moved into another tier (game master of the campaign). */
+  reputationTierChanged: z.strictObject({ push }),
 });
 
 export type NotificationChannels = z.infer<typeof NotificationChannelsSchema>;
 
 /** Everything on until the account switches it off. */
-const DEFAULT_CHANNELS = { email: true, push: true } as const;
+const DEFAULT_CHANNEL = true;
 
 /**
  * The stored choices with defaults for every kind and channel the account never chose (new kinds,
@@ -35,16 +42,14 @@ export function notificationChannelsOf(stored: unknown): NotificationChannels {
   const source = typeof stored === "object" && stored !== null ? (stored as Record<string, unknown>) : {};
 
   return Object.fromEntries(
-    NOTIFICATION_PREFERENCE_KINDS.map((kind) => {
-      const channels = source[kind];
-      const value = typeof channels === "object" && channels !== null ? (channels as Record<string, unknown>) : {};
+    Object.entries(CHANNELS_OF_KIND).map(([kind, channels]) => {
+      const value = typeof source[kind] === "object" && source[kind] !== null ? (source[kind] as Record<string, unknown>) : {};
 
       return [
         kind,
-        {
-          email: typeof value.email === "boolean" ? value.email : DEFAULT_CHANNELS.email,
-          push: typeof value.push === "boolean" ? value.push : DEFAULT_CHANNELS.push,
-        },
+        Object.fromEntries(
+          channels.map((channel) => [channel, typeof value[channel] === "boolean" ? value[channel] : DEFAULT_CHANNEL]),
+        ),
       ];
     }),
   ) as NotificationChannels;

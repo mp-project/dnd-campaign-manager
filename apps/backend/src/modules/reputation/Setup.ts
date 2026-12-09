@@ -26,6 +26,11 @@ import { CreateReputationAccountUseCase } from "#src/modules/reputation/useCase/
 import { GetReputationAccountUseCase } from "#src/modules/reputation/useCase/GetReputationAccountUseCase";
 import { ListRecentReputationEntriesUseCase } from "#src/modules/reputation/useCase/ListRecentReputationEntriesUseCase";
 import { ListReputationAccountsUseCase } from "#src/modules/reputation/useCase/ListReputationAccountsUseCase";
+import {
+  NOTIFICATIONS_MODULE_DEPENDENCIES,
+  type NotificationsModuleDependencies,
+} from "#src/modules/notifications/index";
+import { NotifyTierChangeHandler } from "#src/modules/reputation/events/NotifyTierChangeHandler";
 import { ReverseReputationEntryUseCase } from "#src/modules/reputation/useCase/ReverseReputationEntryUseCase";
 
 async function registerReputationModule(app: FastifyInstance, container: AppContainer): Promise<void> {
@@ -36,6 +41,9 @@ async function registerReputationModule(app: FastifyInstance, container: AppCont
   const locations = container.dependencies.require<LocationsModuleDependencies>(LOCATIONS_MODULE_DEPENDENCIES);
   const settings = container.dependencies.require<CampaignSettingsModuleDependencies>(
     CAMPAIGN_SETTINGS_MODULE_DEPENDENCIES,
+  );
+  const notifications = container.dependencies.require<NotificationsModuleDependencies>(
+    NOTIFICATIONS_MODULE_DEPENDENCIES,
   );
   const history = container.requirePort("history");
   const service = new ReputationService(
@@ -50,6 +58,9 @@ async function registerReputationModule(app: FastifyInstance, container: AppCont
   history.register(service.trackedAccount);
   history.register(service.trackedEntry);
   container.ports.eventBus.register(new PublishReputationChangesHandler(container.ports.realtime));
+  container.ports.eventBus.register(
+    new NotifyTierChangeHandler(service, campaigns.service, assets.service, notifications.service),
+  );
   campaigns.purge.register({ module: "reputation", purge: purgeCampaignReputation });
 
   app.register(async (reputationApp) => {
@@ -72,6 +83,6 @@ async function registerReputationModule(app: FastifyInstance, container: AppCont
 
 export const reputationModule: AppModule = {
   name: "reputation",
-  dependencies: ["system", "auth", "history", "campaigns", "campaign-settings", "assets", "locations"],
+  dependencies: ["system", "auth", "history", "campaigns", "campaign-settings", "assets", "locations", "notifications"],
   register: registerReputationModule,
 };

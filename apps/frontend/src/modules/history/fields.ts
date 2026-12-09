@@ -130,4 +130,7 @@ export const HISTORY_FIELDS: ReadonlySet<string> = new Set([
   "caption",
   "altText",
   "isPrimary",
+  "delta",
+  "pointsAfter",
+  "note",
 ]);

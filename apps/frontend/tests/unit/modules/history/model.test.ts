@@ -108,6 +108,8 @@ describe("action keys", () => {
     expect(actionKey("species.variant.create")).toBe("create");
     expect(actionKey("history.revert")).toBe("history_revert");
     expect(actionKey("history.restore")).toBe("history_restore");
+    expect(actionKey("reputation.adjust")).toBe("reputation_adjust");
+    expect(actionKey("reputation.unknown")).toBe("other");
     expect(actionKey("assetLink.delete")).toBe("link_delete");
     expect(actionKey("assetMedia.attach")).toBe("media_attach");
     expect(actionKey("item.somethingNew")).toBe("other");

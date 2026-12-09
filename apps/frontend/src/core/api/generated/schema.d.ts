@@ -5840,6 +5840,9 @@ export interface operations {
                                     email: boolean;
                                     push: boolean;
                                 };
+                                reputationTierChanged: {
+                                    push: boolean;
+                                };
                             };
                         };
                         effectiveGlobalPermissions: string[];
@@ -5914,6 +5917,9 @@ export interface operations {
                                     email: boolean;
                                     push: boolean;
                                 };
+                                reputationTierChanged: {
+                                    push: boolean;
+                                };
                             };
                         };
                         effectiveGlobalPermissions: string[];
@@ -5986,12 +5992,15 @@ export interface operations {
                     fontScale?: number;
                     sidebarCollapsed?: boolean;
                     notificationChannels?: {
-                        campaignInvitation: {
+                        campaignInvitation?: {
                             email: boolean;
                             push: boolean;
                         };
-                        campaignDeleted: {
+                        campaignDeleted?: {
                             email: boolean;
+                            push: boolean;
+                        };
+                        reputationTierChanged?: {
                             push: boolean;
                         };
                     };
@@ -6032,6 +6041,9 @@ export interface operations {
                                 };
                                 campaignDeleted: {
                                     email: boolean;
+                                    push: boolean;
+                                };
+                                reputationTierChanged: {
                                     push: boolean;
                                 };
                             };

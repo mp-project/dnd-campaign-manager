@@ -14,7 +14,8 @@ export function updateSettings(body: {
   reducedMotion?: boolean;
   fontScale?: number;
   sidebarCollapsed?: boolean;
-  notificationChannels?: NotificationChannels;
+  /** Only the kinds named change. */
+  notificationChannels?: Partial<NotificationChannels>;
 }) {
   return unwrap(api.PATCH("/api/v1/me/settings", { body }));
 }

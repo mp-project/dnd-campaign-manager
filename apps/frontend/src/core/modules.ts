@@ -2,6 +2,7 @@ import type { Locale } from "@dnd/i18n";
 import type { Component } from "vue";
 import type { RouteRecordRaw } from "vue-router";
 
+import type { CampaignFeature } from "@/core/campaign/campaignFeatures";
 import type { IconName } from "@/components/base/iconNames";
 import type { ContentView } from "@/core/content/contentPeek";
 import type { MessageKey } from "@/core/i18n/keys";
@@ -35,6 +36,8 @@ export type NavItem = {
   order: number;
   /** Hidden unless the viewer has this permission (only what the API would refuse anyway). */
   permission?: string;
+  /** Campaign entries: hidden unless this campaign feature (`FrontendModule.features`) is on. */
+  feature?: string;
 } & (
   | { area: "account" }
   | { area: "campaign"; section: CampaignNavSection; /** One of the few targets in the mobile bottom bar. */ mobile?: boolean }
@@ -71,6 +74,8 @@ export type FrontendModule = {
    * the campaign search for these asset types and opens a hit through the route of the view.
    */
   content?: SearchContentKind[];
+  /** Parts of a campaign switched on or off by a setting this module owns (`@/core/campaign/campaignFeatures`). */
+  features?: CampaignFeature[];
 };
 
 /** A kind of content of the general search (`FrontendModule.content`). */
@@ -109,6 +114,8 @@ export type SearchEntry = {
   area: "account" | "campaign" | "player";
   /** Account entries check global permissions, campaign entries the campaign's. */
   permission?: string;
+  /** Campaign entries: hidden unless this campaign feature is on. */
+  feature?: string;
 };
 
 export type ShellSlot = "header" | "surface";

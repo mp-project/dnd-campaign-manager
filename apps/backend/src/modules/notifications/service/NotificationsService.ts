@@ -156,6 +156,38 @@ export class NotificationsService {
     }
   }
 
+  /**
+   * A push message without a letter, for news that only matters right now (a reputation tier
+   * change), if the account wants this kind (`preference`). Best effort like a letter's push: a
+   * failure is logged, not thrown. `path` is where it opens in the app.
+   */
+  async pushHint(
+    userId: string,
+    preference: "reputationTierChanged",
+    message: (locale: MessageLocale) => { title: string; body: string },
+    path: string,
+  ): Promise<void> {
+    if (!this.pushPort.enabled) {
+      return;
+    }
+
+    const recipient = await this.usersDependencies.service.recipientOf(userId, this.db);
+
+    if (!recipient || recipient.status !== "ACTIVE" || !recipient.channels[preference].push) {
+      return;
+    }
+
+    try {
+      await this.pushPort.send(userId, {
+        ...message(recipient.audience.locale),
+        deepLink: new URL(path, this.frontendOrigin).toString(),
+      });
+    } catch (error) {
+      // Push is a hint; the change itself is in the app.
+      warnFallback(error, "Push message could not be sent", { preference });
+    }
+  }
+
   /** A Beams token linking the signed-in account's device; 503 without push settings. */
   pushTokenFor(context: RequestContext): string {
     return this.pushPort.tokenFor(this.requireUserId(context));

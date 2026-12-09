@@ -130,7 +130,10 @@
     "caption": "Bildunterschrift",
     "altText": "Alternativtext",
     "isPrimary": "Hauptbild",
-    "other": "Weitere Angabe"
+    "other": "Weitere Angabe",
+    "delta": "Änderung",
+    "pointsAfter": "Punkte danach",
+    "note": "Grund"
   },
   "section": "Verlauf",
   "intro": "Jede Änderung bleibt erhalten. Rückgängig machen und Wiederherstellen legen einen neuen Eintrag an.",
@@ -154,6 +157,9 @@
     "media_attach": "Bild hinzugefügt",
     "media_update": "Bild geändert",
     "media_detach": "Bild entfernt",
+    "reputation_createAccount": "Ruf-Konto eröffnet",
+    "reputation_adjust": "Ruf der Gruppe geändert",
+    "reputation_reverse": "Ruf-Änderung zurückgenommen",
     "other": "Geändert"
   },
   "restoredFrom": "Stand {version} wiederhergestellt",
@@ -170,6 +176,7 @@
     "asset": "Inhalt",
     "assetLink": "Verknüpfung",
     "assetMedia": "Bild",
+    "reputation": "Ruf der Gruppe",
     "other": "Inhalt"
   },
   "undo": "Rückgängig machen",

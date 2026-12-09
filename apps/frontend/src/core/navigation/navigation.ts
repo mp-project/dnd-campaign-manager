@@ -3,6 +3,7 @@ import { type RouteLocationRaw, useRoute } from "vue-router";
 
 import type { IconName } from "@/components/base/iconNames";
 import { useCampaignEdition, useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCampaignFeatures } from "@/core/campaign/campaignFeatures";
 import { useEditionI18n } from "@/core/i18n";
 import type { MessageKey } from "@/core/i18n/keys";
 import type { CampaignNavSection, NavItem } from "@/core/modules";
@@ -140,8 +141,10 @@ export function useNavigation() {
   const { canGlobally, canInCampaign } = useCan();
   const { campaign, segment, role, loading: campaignLoading } = useCurrentCampaign();
   // Account entries count with the account's permissions, campaign entries with the campaign's they lead to.
+  const features = useCampaignFeatures();
   const visible: Visible = (item) =>
-    !item.permission || (item.area === "account" ? canGlobally(item.permission) : canInCampaign(item.permission));
+    (!item.permission || (item.area === "account" ? canGlobally(item.permission) : canInCampaign(item.permission))) &&
+    (!item.feature || features.isOn(item.feature));
 
   const campaignMode = computed<"campaign" | "player">(() =>
     route.meta.area === "player" || (route.meta.area !== "campaign" && role.value === "PLAYER") ? "player" : "campaign",

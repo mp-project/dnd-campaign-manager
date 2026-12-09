@@ -1,10 +1,11 @@
 import { api, type ApiData, unwrap } from "@/core/api/client";
 
-type CampaignSettings = ApiData<"getCampaignSettings">;
+export type CampaignSettings = ApiData<"getCampaignSettings">;
 export type TableRules = CampaignSettings["tableRules"];
 export type SafetyTool = TableRules["safetyTools"][number];
 export type PlayerRights = CampaignSettings["playerRights"];
 export type Units = CampaignSettings["units"];
+export type ReputationSettings = CampaignSettings["reputation"];
 
 export function getCampaignSettings(campaignId: string) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/settings", { params: { path: { campaignId } } }));
@@ -30,4 +31,11 @@ export function updatePlayerRights(campaignId: string, body: Partial<PlayerRight
 /** Changes the units distances are shown in (game master); `expectedVersion` as for the table rules. */
 export function updateUnits(campaignId: string, body: Partial<Units> & { expectedVersion: number }) {
   return unwrap(api.PATCH("/api/v1/campaigns/{campaignId}/settings/units", { params: { path: { campaignId } }, body }));
+}
+
+/** Switches the group's reputation on or off (game master); `expectedVersion` as for the table rules. */
+export function updateReputationSettings(campaignId: string, body: Partial<ReputationSettings> & { expectedVersion: number }) {
+  return unwrap(
+    api.PATCH("/api/v1/campaigns/{campaignId}/settings/reputation", { params: { path: { campaignId } }, body }),
+  );
 }

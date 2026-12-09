@@ -131,7 +131,7 @@ export class ReputationRepository {
     const rows = await db
       .select({ id: reputationEntries.id, reversesEntryId: reputationEntries.reversesEntryId })
       .from(reputationEntries)
-      .where(inArray(reputationEntries.reversesEntryId, [...entryIds]));
+      .where(and(inArray(reputationEntries.reversesEntryId, [...entryIds]), isNull(reputationEntries.deletedAt)));
 
     return new Map(rows.flatMap(({ id, reversesEntryId }) => (reversesEntryId ? [[reversesEntryId, id] as const] : [])));
   }

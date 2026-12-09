@@ -1,12 +1,13 @@
 import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import { campaignRoleOf } from "#core/content/viewer";
+import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase } from "#core/db/pool";
 import { ConflictError, NotFoundError } from "#core/error/http/index";
 import type { ActionScope } from "#core/history/types";
 import type { AssetsService } from "#src/modules/assets/index";
 import type { CampaignSettingsModuleDependencies } from "#src/modules/campaign-settings/index";
-import { LOCATION_TYPE_LEVELS, type LocationsModuleDependencies } from "#src/modules/locations/index";
+import type { LocationsModuleDependencies } from "#src/modules/locations/index";
 import type { CreateReputationAccountDto } from "#src/modules/reputation/domain/dto/CreateReputationAccountDto";
 import {
   type ReputationSubjectDto,
@@ -24,9 +25,10 @@ import type {
 } from "#src/modules/reputation/domain/repository/ReputationRepository";
 import {
   clampPoints,
-  REPUTATION_LOCATION_MAX_LEVEL,
+  REPUTATION_LOCATION_TYPES,
   REPUTATION_SUBJECT_TYPES,
   type ReputationSubjectType,
+  tierOf,
 } from "#src/modules/reputation/domain/ReputationTiers";
 import {
   createTrackedReputationAccount,
@@ -39,6 +41,8 @@ type Booking = {
   source: z.infer<typeof ReputationSourceSchema>;
   note: string | null;
   reversesEntryId?: string;
+  /** Refused (409 `atLimit`) unless the whole delta applies (taking a change back). */
+  exact?: boolean;
 };
 
 function conflict(reason: string, message: string, cause?: unknown): ConflictError {
@@ -46,7 +50,7 @@ function conflict(reason: string, message: string, cause?: unknown): ConflictErr
 }
 
 function isUniqueViolation(error: unknown): boolean {
-  return typeof error === "object" && error !== null && "code" in error && error.code === "23505";
+  return findPgErrorCode(error) === "23505";
 }
 
 /**
@@ -72,9 +76,13 @@ export class ReputationService {
     this.trackedEntry = createTrackedReputationEntry({ resolveRole });
   }
 
+  async isEnabled(campaignId: string, db: AppDatabase = this.db): Promise<boolean> {
+    return (await this.settings.reputation(campaignId, db)).enabled;
+  }
+
   /** 404 while the campaign doesn't keep the group's reputation (stored accounts stay). */
   async assertEnabled(campaignId: string, db: AppDatabase = this.db): Promise<void> {
-    if (!(await this.settings.reputation(campaignId, db)).enabled) {
+    if (!(await this.isEnabled(campaignId, db))) {
       throw new NotFoundError("The campaign doesn't keep a reputation", { reason: "reputationDisabled" });
     }
   }
@@ -121,10 +129,8 @@ export class ReputationService {
       this.subjectsOf(accounts.map((account) => account.subjectAssetId), db),
       this.repository.listNewestEntries(db, accounts.map((account) => account.id)),
     ]);
-    const reversedBy = await this.repository.findReversals(
-      db,
-      [...summaries.values()].flatMap(({ newest }) => newest.slice(0, 1).map((entry) => entry.id)),
-    );
+    // The newest entry is never taken back yet: taking it back would be newer.
+    const reversedBy = new Map<string, string>();
 
     return accounts.flatMap((account) => {
       const subject = subjects.get(account.subjectAssetId);
@@ -153,8 +159,8 @@ export class ReputationService {
   // ---------------------------------------------------------------------------
 
   /**
-   * Opens an account for an active or draft faction, person or world/region place of the campaign,
-   * one per subject; a start value other than 0 is its first entry.
+   * Opens an account for an active or draft faction, person or place (world, region, city, village)
+   * of the campaign, one per subject; a start value other than 0, or a note, is its first entry.
    */
   async createAccount(scope: ActionScope, campaignId: string, input: CreateReputationAccountDto): Promise<ReputationAccountRow> {
     await this.assertSubject(scope.tx, campaignId, input.subjectAssetId);
@@ -172,7 +178,7 @@ export class ReputationService {
         throw error;
       });
 
-    if (input.points !== 0) {
+    if (input.points !== 0 || input.note) {
       await this.book(scope, account, { delta: input.points, source: "START", note: input.note ?? null });
     }
 
@@ -181,18 +187,26 @@ export class ReputationService {
 
   /**
    * Writes a change under the account's lock: the points move by `delta`, cut off at −100 and 100;
-   * what actually changed is stored. A change that changes nothing (at the limit) is a 409.
+   * what actually changed is stored. A change that changes nothing (at the limit) is a 409, except
+   * the start entry. Moving into another tier emits `reputation.account.tierChanged`.
    */
   async book(scope: ActionScope, account: ReputationAccountRow, booking: Booking): Promise<ReputationEntryRow> {
     await this.repository.lockAccount(scope.tx, account.id);
     const before = (await this.repository.findNewestEntry(scope.tx, account.id))?.pointsAfter ?? 0;
     const after = clampPoints(before + booking.delta);
 
-    if (after === before) {
+    if ((after === before && booking.source !== "START") || (booking.exact && after - before !== booking.delta)) {
       throw conflict("atLimit", "The reputation is already at its limit");
     }
+    if (booking.source !== "START" && tierOf(after) !== tierOf(before)) {
+      scope.emit({
+        name: "reputation.account.tierChanged",
+        campaignId: account.campaignId,
+        payload: { accountId: account.id, subjectAssetId: account.subjectAssetId, fromTier: tierOf(before), toTier: tierOf(after) },
+      });
+    }
 
-    return scope
+    const entry = await scope
       .create(this.trackedEntry, {
         campaignId: account.campaignId,
         accountId: account.id,
@@ -209,6 +223,8 @@ export class ReputationService {
         }
         throw error;
       });
+
+    return entry;
   }
 
   /** Takes a change back with the opposite change (once; a taking back itself can't be taken back). */
@@ -226,11 +242,13 @@ export class ReputationService {
     if (entry.reversesEntryId !== null) {
       throw conflict("isReversal", "Taking a change back can't be taken back; change the reputation instead");
     }
+    // Asked under the account's lock, so taking the same change back twice at once waits and refuses.
+    await this.repository.lockAccount(scope.tx, account.id);
     if ((await this.repository.findReversals(scope.tx, [entry.id])).has(entry.id)) {
       throw conflict("alreadyReversed", "The change was already taken back");
     }
 
-    return this.book(scope, account, { delta: -entry.delta, source: "MANUAL", note, reversesEntryId: entry.id });
+    return this.book(scope, account, { delta: -entry.delta, source: "MANUAL", note, reversesEntryId: entry.id, exact: true });
   }
 
   private async assertSubject(db: AppDatabase, campaignId: string, assetId: string): Promise<void> {
@@ -247,8 +265,8 @@ export class ReputationService {
     }
     if (asset.assetType === "LOCATION") {
       const type = (await this.locations.typesOf([asset.id], db)).get(asset.id);
-      if (!type || LOCATION_TYPE_LEVELS[type] > REPUTATION_LOCATION_MAX_LEVEL) {
-        throw conflict("subjectLevel", "Only worlds and regions can have a reputation account");
+      if (!type || !(REPUTATION_LOCATION_TYPES as readonly string[]).includes(type)) {
+        throw conflict("subjectLevel", "Only worlds, regions, cities and villages can have a reputation account");
       }
     }
   }

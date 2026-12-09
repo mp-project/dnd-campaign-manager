@@ -124,6 +124,21 @@ describe("overlay stack", () => {
     expect(document.querySelectorAll("[inert]")).toHaveLength(0);
   });
 
+  it("leaves hosts marked to stay usable (the toasts) out of the inert page", async () => {
+    const open = ref(true);
+    const toasts = document.createElement("div");
+    toasts.setAttribute("data-overlay-keep", "");
+    document.body.append(toasts);
+    await mountWithApp(defineComponent({ setup: () => () => h("div", [h("button", "Seite"), dialog(open)]) }));
+    await flushPromises();
+    expect(document.querySelectorAll("[inert]").length).toBeGreaterThan(0);
+    expect(toasts.hasAttribute("inert")).toBe(false);
+
+    open.value = false;
+    await flushPromises();
+    toasts.remove();
+  });
+
   it("keeps Tab inside the top modal, both ways round", async () => {
     const open = ref(true);
     await mountWithApp(defineComponent({ setup: () => () => dialog(open) }));

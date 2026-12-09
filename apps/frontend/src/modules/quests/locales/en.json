@@ -1,0 +1,122 @@
+{
+  "nav": {
+    "quests": "Quests"
+  },
+  "title": "Quests",
+  "subtitle": "The campaign's quests, goals and rewards",
+  "playerSubtitle": "The quests your group knows",
+  "search": {
+    "placeholder": "Search quests …",
+    "page": "Quests",
+    "pageKeywords": "quest task adventure reward goal"
+  },
+  "filter": {
+    "type": "Kind",
+    "state": "State",
+    "giver": "Quest giver",
+    "repeat": "Repetition",
+    "repeatable": "Repeatable",
+    "once": "Once",
+    "visibility": "Visibility",
+    "status": "Status",
+    "archived": "Archived"
+  },
+  "sort": {
+    "name": "Name",
+    "type": "Kind",
+    "state": "State",
+    "updated": "Last changed"
+  },
+  "columns": {
+    "name": "Quest",
+    "state": "State",
+    "giver": "Quest giver",
+    "progress": "Goals",
+    "reward": "Reward",
+    "visibility": "Visible to"
+  },
+  "count": "{count} quest | {count} quests",
+  "shown": "{count} of {total} quests",
+  "caption": "Quests of the campaign",
+  "progress": "{done} of {total} reached",
+  "empty": "No quests in this campaign yet.",
+  "emptyPlayer": "The game master hasn't shown you a quest yet.",
+  "emptyArchived": "No archived quests.",
+  "emptyFilter": "No quest matches search and filters.",
+  "types": {
+    "MAIN": "Main quest",
+    "SIDE": "Side quest",
+    "WORLD": "World quest"
+  },
+  "states": {
+    "PLANNED": "Planned",
+    "OFFERED": "Offered",
+    "ACCEPTED": "Accepted",
+    "COMPLETED": "Completed",
+    "FAILED": "Failed"
+  },
+  "itemRoles": {
+    "NEEDED": "Needed",
+    "FOUND": "Found",
+    "HANDED_IN": "Handed in"
+  },
+  "prerequisites": {
+    "LEVEL": "From level {level}",
+    "QUEST": "Quest “{name}”: {state}",
+    "ITEM": "Owning “{name}”",
+    "REPUTATION": "Reputation with “{name}” at least {points}"
+  },
+  "format": {
+    "experience": "{amount} XP",
+    "items": "{count} item | {count} items",
+    "other": "more",
+    "run": "Run {run}",
+    "runOf": "Run {run} of {max}"
+  },
+  "actions": {
+    "menu": "Actions for {name}",
+    "view": "View",
+    "archive": "Archive",
+    "restore": "Restore",
+    "changeState": "Change state",
+    "rerun": "Offer again",
+    "edit": "Edit"
+  },
+  "archive": {
+    "title": "Archive quest?",
+    "text": "“{name}” leaves the list. If the quest is shared with players, the share ends: even after restoring, only the game master sees it until you share it again.",
+    "confirm": "Archive"
+  },
+  "toast": {
+    "archived": "“{name}” archived",
+    "archivedShareEnded": "“{name}” archived, the share with players has ended",
+    "restored": "“{name}” restored",
+    "stateChanged": "“{name}”: {state}.",
+    "booked": "Reputation booked on {count} account. | Reputation booked on {count} accounts.",
+    "withdrawn": "Reputation taken back on {count} account. | Reputation taken back on {count} accounts.",
+    "missing": "No reputation account, nothing booked: {names}.",
+    "rerun": "“{name}” is offered again (run {run})."
+  },
+  "dialog": {
+    "title": "Quest",
+    "repeatable": "Repeatable",
+    "giver": "Quest giver",
+    "handIn": "Hand in to",
+    "location": "Place",
+    "stateBar": "State in the game",
+    "goals": "Goals",
+    "goalDone": "reached",
+    "goalOpen": "open",
+    "optional": "Optional",
+    "hidden": "Hidden",
+    "prerequisites": "Prerequisites",
+    "items": "Items",
+    "reward": "Reward",
+    "reputation": "Group's reputation",
+    "onSuccess": "On success {points}",
+    "onFailure": "On failure {points}",
+    "description": "Description",
+    "noDescription": "No description yet.",
+    "gmNotes": "Game master's notes"
+  }
+}

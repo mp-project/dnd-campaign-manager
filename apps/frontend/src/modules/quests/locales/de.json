@@ -1,0 +1,122 @@
+{
+  "nav": {
+    "quests": "Quests"
+  },
+  "title": "Quests",
+  "subtitle": "Aufträge, Ziele und Belohnungen der Kampagne",
+  "playerSubtitle": "Die Aufträge, die eure Gruppe kennt",
+  "search": {
+    "placeholder": "Quests durchsuchen …",
+    "page": "Quests",
+    "pageKeywords": "Auftrag Aufträge Abenteuer Belohnung Ziel"
+  },
+  "filter": {
+    "type": "Art",
+    "state": "Stand",
+    "giver": "Questgeber",
+    "repeat": "Wiederholung",
+    "repeatable": "Wiederholbar",
+    "once": "Einmalig",
+    "visibility": "Sichtbarkeit",
+    "status": "Status",
+    "archived": "Archiviert"
+  },
+  "sort": {
+    "name": "Name",
+    "type": "Art",
+    "state": "Stand",
+    "updated": "Zuletzt geändert"
+  },
+  "columns": {
+    "name": "Quest",
+    "state": "Stand",
+    "giver": "Questgeber",
+    "progress": "Ziele",
+    "reward": "Belohnung",
+    "visibility": "Sichtbar für"
+  },
+  "count": "{count} Quest | {count} Quests",
+  "shown": "{count} von {total} Quests",
+  "caption": "Quests der Kampagne",
+  "progress": "{done} von {total} erreicht",
+  "empty": "Noch keine Quests in dieser Kampagne.",
+  "emptyPlayer": "Die Spielleitung hat euch noch keine Quest gezeigt.",
+  "emptyArchived": "Keine archivierten Quests.",
+  "emptyFilter": "Keine Quest passt zu Suche und Filtern.",
+  "types": {
+    "MAIN": "Hauptquest",
+    "SIDE": "Nebenquest",
+    "WORLD": "Weltquest"
+  },
+  "states": {
+    "PLANNED": "Geplant",
+    "OFFERED": "Angeboten",
+    "ACCEPTED": "Angenommen",
+    "COMPLETED": "Abgeschlossen",
+    "FAILED": "Gescheitert"
+  },
+  "itemRoles": {
+    "NEEDED": "Wird benötigt",
+    "FOUND": "Wird gefunden",
+    "HANDED_IN": "Wird abgegeben"
+  },
+  "prerequisites": {
+    "LEVEL": "Ab Stufe {level}",
+    "QUEST": "Quest „{name}“: {state}",
+    "ITEM": "Besitz von „{name}“",
+    "REPUTATION": "Ruf bei „{name}“ mindestens {points}"
+  },
+  "format": {
+    "experience": "{amount} EP",
+    "items": "{count} Gegenstand | {count} Gegenstände",
+    "other": "Weiteres",
+    "run": "Durchlauf {run}",
+    "runOf": "Durchlauf {run} von {max}"
+  },
+  "actions": {
+    "menu": "Aktionen für {name}",
+    "view": "Ansehen",
+    "archive": "Archivieren",
+    "restore": "Wiederherstellen",
+    "changeState": "Stand ändern",
+    "rerun": "Erneut anbieten",
+    "edit": "Bearbeiten"
+  },
+  "archive": {
+    "title": "Quest archivieren?",
+    "text": "„{name}“ verschwindet aus der Liste. Ist die Quest mit Spielern geteilt, endet die Freigabe: Auch nach dem Wiederherstellen sieht sie nur die Spielleitung, bis du sie wieder freigibst.",
+    "confirm": "Archivieren"
+  },
+  "toast": {
+    "archived": "„{name}“ archiviert",
+    "archivedShareEnded": "„{name}“ archiviert, die Freigabe an Spieler ist beendet",
+    "restored": "„{name}“ wiederhergestellt",
+    "stateChanged": "„{name}“: {state}.",
+    "booked": "Ruf bei {count} Konto gebucht. | Ruf bei {count} Konten gebucht.",
+    "withdrawn": "Ruf bei {count} Konto zurückgenommen. | Ruf bei {count} Konten zurückgenommen.",
+    "missing": "Ohne Ruf-Konto, nichts gebucht: {names}.",
+    "rerun": "„{name}“ wird erneut angeboten (Durchlauf {run})."
+  },
+  "dialog": {
+    "title": "Quest",
+    "repeatable": "Wiederholbar",
+    "giver": "Questgeber",
+    "handIn": "Abgabe bei",
+    "location": "Ort",
+    "stateBar": "Stand im Spiel",
+    "goals": "Ziele",
+    "goalDone": "erreicht",
+    "goalOpen": "offen",
+    "optional": "Optional",
+    "hidden": "Verdeckt",
+    "prerequisites": "Voraussetzungen",
+    "items": "Gegenstände",
+    "reward": "Belohnung",
+    "reputation": "Ruf der Gruppe",
+    "onSuccess": "Bei Erfolg {points}",
+    "onFailure": "Beim Scheitern {points}",
+    "description": "Beschreibung",
+    "noDescription": "Noch keine Beschreibung.",
+    "gmNotes": "Notizen der Spielleitung"
+  }
+}

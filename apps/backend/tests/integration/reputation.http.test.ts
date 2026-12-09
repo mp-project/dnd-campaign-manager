@@ -1,0 +1,275 @@
+import { createDrizzleDb, createPgPool } from "#core/db/pool";
+import { campaignMemberships, campaigns, rulesets, users } from "#core/db/schema";
+import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
+
+const TEST_DB_URL =
+  process.env.TEST_DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
+
+const ID = {
+  ruleset: "10000000-0000-4000-8000-000000002024",
+  gm: "a0000000-0000-4000-8000-000000000001",
+  player: "a0000000-0000-4000-8000-000000000002",
+  editor: "a0000000-0000-4000-8000-000000000004",
+  campaign: "c0000000-0000-4000-8000-00000000000a",
+  otherCampaign: "c0000000-0000-4000-8000-00000000000b",
+} as const;
+
+const actor = (actorId: string): TestActor => ({ actorId, systemRole: "USER" });
+
+const GM = actor(ID.gm);
+const EDITOR = actor(ID.editor);
+const PLAYER = actor(ID.player);
+
+type Entry = {
+  id: string;
+  delta: number;
+  pointsAfter: number;
+  source: string;
+  note: string | null;
+  reversesEntryId: string | null;
+  reversedByEntryId: string | null;
+};
+
+type Account = {
+  id: string;
+  subject: { assetId: string; type: string; name: string; status: string; locationType: string | null };
+  points: number;
+  tier: string;
+  entryCount: number;
+  lastEntry: Entry | null;
+  trend: number[];
+  entries?: Entry[];
+};
+
+type Created = { id: string; assetId: string; version: number; assetVersion: number };
+
+describe("reputation", () => {
+  const pool = createPgPool(TEST_DB_URL);
+  const db = createDrizzleDb(pool);
+  let session: ReturnType<typeof buildTestApp>;
+
+  const base = `/api/v1/campaigns/${ID.campaign}`;
+  const accountsUrl = `${base}/reputation/accounts`;
+
+  const request = (as: TestActor, method: "GET" | "POST" | "PATCH", url: string, payload?: Record<string, unknown>) =>
+    session.injectAs(as, { method, url, ...(payload ? { payload } : {}) });
+
+  const content = async (path: string, payload: Record<string, unknown>): Promise<Created> => {
+    const response = await request(GM, "POST", `${base}/${path}`, payload);
+
+    expect({ status: response.statusCode, body: response.statusCode === 201 ? null : response.json() }).toEqual({ status: 201, body: null });
+
+    return response.json() as Created;
+  };
+
+  const enable = async (enabled = true) => {
+    const settings = (await request(GM, "GET", `${base}/settings`)).json() as { version: number };
+    const response = await request(GM, "PATCH", `${base}/settings/reputation`, {
+      enabled,
+      expectedVersion: settings.version,
+    });
+
+    expect(response.statusCode).toBe(200);
+  };
+
+  const open = async (subjectAssetId: string, extra: Record<string, unknown> = {}, as: TestActor = GM) => {
+    const response = await request(as, "POST", accountsUrl, { subjectAssetId, ...extra });
+
+    expect(response.statusCode).toBe(201);
+
+    return response.json() as Account;
+  };
+
+  const adjust = (account: Account, delta: number, note = "Because", as: TestActor = GM) =>
+    request(as, "POST", `${accountsUrl}/${account.id}/adjust`, { delta, note });
+
+  const adjustOk = async (account: Account, delta: number, note = "Because") => {
+    const response = await adjust(account, delta, note);
+
+    expect(response.statusCode).toBe(200);
+
+    return response.json() as Account;
+  };
+
+  beforeAll(async () => {
+    session = buildTestApp();
+    await session.app.ready();
+  });
+
+  beforeEach(async () => {
+    await db.insert(rulesets).values({
+      id: ID.ruleset,
+      code: "REPUTATION_MAIN",
+      name: "Ruleset",
+      status: "ACTIVE",
+      editionYear: 2024,
+      sourceReference: {},
+      licenseCode: "TEST",
+    });
+    await db.insert(users).values(
+      [ID.gm, ID.player, ID.editor].map((id) => ({
+        id,
+        email: `${id}@example.test`,
+        displayName: "User",
+        systemRole: "USER" as const,
+        status: "ACTIVE" as const,
+        emailVerifiedAt: new Date(),
+      })),
+    );
+    await db.insert(campaigns).values(
+      [ID.campaign, ID.otherCampaign].map((id, index) => ({
+        id,
+        // One campaign each, so neither is over the plan's limit.
+        ownerUserId: index === 0 ? ID.gm : ID.editor,
+        slug: `campaign-${index}`,
+        rulesetId: ID.ruleset,
+        name: "Campaign",
+        status: "ACTIVE" as const,
+        createdBy: index === 0 ? ID.gm : ID.editor,
+      })),
+    );
+    await db.insert(campaignMemberships).values([
+      { campaignId: ID.campaign, userId: ID.gm, role: "EDITOR", createdBy: ID.gm },
+      { campaignId: ID.campaign, userId: ID.editor, role: "EDITOR", createdBy: ID.gm },
+      { campaignId: ID.campaign, userId: ID.player, role: "PLAYER", createdBy: ID.gm },
+      { campaignId: ID.otherCampaign, userId: ID.editor, role: "EDITOR", createdBy: ID.editor },
+    ]);
+  });
+
+  afterAll(async () => {
+    await session.app.close();
+    await pool.end();
+  });
+
+  it("exists only while the campaign keeps it, and never for players", async () => {
+    const guard = await content("factions", { name: "Harbour guard", type: "GUARD" });
+
+    const off = await request(GM, "GET", accountsUrl);
+    expect(off.statusCode).toBe(404);
+    expect(off.json().error.details).toEqual({ reason: "reputationDisabled" });
+    expect((await request(GM, "POST", accountsUrl, { subjectAssetId: guard.assetId })).statusCode).toBe(404);
+
+    await enable();
+    const account = await open(guard.assetId, {}, EDITOR);
+    expect(account).toMatchObject({ points: 0, tier: "NEUTRAL", entryCount: 0, lastEntry: null, trend: [] });
+
+    expect((await request(PLAYER, "GET", accountsUrl)).statusCode).toBe(404);
+    expect((await request(PLAYER, "GET", `${accountsUrl}/${account.id}`)).statusCode).toBe(404);
+    expect((await adjust(account, 5, "Player", PLAYER)).statusCode).toBe(404);
+
+    // Switching it off hides the accounts; they come back unchanged.
+    await adjustOk(account, 25);
+    await enable(false);
+    expect((await request(GM, "GET", `${accountsUrl}/${account.id}`)).statusCode).toBe(404);
+    await enable(true);
+    const [again] = (await request(GM, "GET", accountsUrl)).json().data as Account[];
+    expect(again).toMatchObject({ id: account.id, points: 25, tier: "RESPECTED" });
+  });
+
+  it("opens one account per faction, person or region of the campaign", async () => {
+    await enable();
+    const guard = await content("factions", { name: "Harbour guard", type: "GUARD" });
+    const rovan = await content("npcs", { name: "Rovan" });
+    const region = await content("locations", { name: "Northmark", type: "REGION" });
+    const city = await content("locations", { name: "Greyhaven", type: "CITY" });
+    const goblin = await content("monsters", { name: "Goblin" });
+
+    const started = await open(rovan.assetId, { points: 35, note: "Old friend" });
+    expect(started).toMatchObject({
+      subject: { assetId: rovan.assetId, type: "NPC", name: "Rovan", locationType: null },
+      points: 35,
+      tier: "RESPECTED",
+      entryCount: 1,
+      lastEntry: { delta: 35, pointsAfter: 35, source: "START", note: "Old friend" },
+    });
+    await open(guard.assetId);
+    expect((await open(region.assetId)).subject).toMatchObject({ type: "LOCATION", locationType: "REGION" });
+
+    const refused = async (subjectAssetId: string) => {
+      const response = await request(GM, "POST", accountsUrl, { subjectAssetId });
+      expect(response.statusCode).toBe(409);
+      return (response.json() as { error: { details: { reason: string } } }).error.details.reason;
+    };
+    expect(await refused(guard.assetId)).toBe("accountExists");
+    expect(await refused(city.assetId)).toBe("subjectLevel");
+    expect(await refused(goblin.assetId)).toBe("subjectType");
+    expect(await refused("d0000000-0000-4000-8000-0000000000ff")).toBe("subjectMissing");
+
+    const foreign = await request(EDITOR, "POST", `/api/v1/campaigns/${ID.otherCampaign}/factions`, { name: "Foreign", type: "GUARD" });
+    expect(await refused((foreign.json() as Created).assetId)).toBe("subjectMissing");
+
+    const factions = (await request(GM, "GET", `${accountsUrl}?subjectType=FACTION,LOCATION`)).json().data as Account[];
+    expect(factions.map((account) => account.subject.name)).toEqual(["Harbour guard", "Northmark"]);
+    const one = (await request(GM, "GET", `${accountsUrl}?subjectAssetId=${rovan.assetId}`)).json().data as Account[];
+    expect(one.map((account) => account.id)).toEqual([started.id]);
+  });
+
+  it("changes the points within the limits, always with a note, and keeps every change", async () => {
+    await enable();
+    const guard = await content("factions", { name: "Harbour guard", type: "GUARD" });
+    const account = await open(guard.assetId);
+
+    expect((await request(GM, "POST", `${accountsUrl}/${account.id}/adjust`, { delta: 5 })).statusCode).toBe(400);
+    expect((await adjust(account, 0)).statusCode).toBe(400);
+    expect((await adjust(account, 5, "  ")).statusCode).toBe(400);
+
+    await adjustOk(account, 50, "Saved the gate");
+    const capped = await adjustOk(account, 80, "Saved the city");
+    expect(capped).toMatchObject({ points: 100, tier: "ALLIED", trend: [50, 100] });
+    expect(capped.lastEntry).toMatchObject({ delta: 50, pointsAfter: 100 });
+
+    const atLimit = await adjust(account, 10);
+    expect(atLimit.statusCode).toBe(409);
+    expect(atLimit.json().error.details).toEqual({ reason: "atLimit" });
+
+    const low = await adjustOk(account, -160, "Betrayed them");
+    expect(low).toMatchObject({ points: -60, tier: "HOSTILE" });
+    expect(low.entries?.map((entry) => entry.delta)).toEqual([-160, 50, 50]);
+
+    const recent = (await request(GM, "GET", `${base}/reputation/entries?limit=2`)).json().data as (Entry & { subject: { name: string } })[];
+    expect(recent.map((entry) => [entry.delta, entry.subject.name])).toEqual([
+      [-160, "Harbour guard"],
+      [50, "Harbour guard"],
+    ]);
+  });
+
+  it("takes a change back with the opposite change, once", async () => {
+    await enable();
+    const guard = await content("factions", { name: "Harbour guard", type: "GUARD" });
+    const account = await open(guard.assetId);
+    const first = (await adjustOk(account, 30, "Helped")).lastEntry!;
+    await adjustOk(account, -10, "Rude");
+
+    const reverseUrl = (entryId: string) => `${accountsUrl}/${account.id}/entries/${entryId}/reverse`;
+    const reversed = await request(GM, "POST", reverseUrl(first.id), {});
+    expect(reversed.statusCode).toBe(200);
+    const body = reversed.json() as Account;
+    expect(body).toMatchObject({ points: -10, entryCount: 3 });
+    expect(body.lastEntry).toMatchObject({ delta: -30, source: "MANUAL", note: null, reversesEntryId: first.id });
+    expect(body.entries?.find((entry) => entry.id === first.id)).toMatchObject({
+      reversedByEntryId: body.lastEntry!.id,
+    });
+
+    const twice = await request(GM, "POST", reverseUrl(first.id), {});
+    expect(twice.statusCode).toBe(409);
+    expect(twice.json().error.details).toEqual({ reason: "alreadyReversed" });
+    const ofReversal = await request(GM, "POST", reverseUrl(body.lastEntry!.id), {});
+    expect(ofReversal.json().error.details).toEqual({ reason: "isReversal" });
+    expect((await request(PLAYER, "POST", reverseUrl(first.id), {})).statusCode).toBe(404);
+  });
+
+  it("shows the account's changes in the history of its subject, without undo", async () => {
+    await enable();
+    const guard = await content("factions", { name: "Harbour guard", type: "GUARD" });
+    const account = await open(guard.assetId, { points: 20 });
+    await adjustOk(account, 5);
+
+    const history = await request(GM, "GET", `/api/v1/history/asset/${guard.assetId}?includeChildren=true`);
+    expect(history.statusCode).toBe(200);
+    const rows = history.json().data as { entityType: string; entityId: string; actionRevertible: boolean }[];
+    const ids = (type: string) => new Set(rows.filter((row) => row.entityType === type).map((row) => row.entityId));
+    expect(ids("reputationAccount")).toEqual(new Set([account.id]));
+    expect(ids("reputationEntry").size).toBe(2);
+    expect(rows.filter((row) => row.entityType.startsWith("reputation")).some((row) => row.actionRevertible)).toBe(false);
+  });
+});

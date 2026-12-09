@@ -93,6 +93,13 @@ export class LocationsService {
   // Reading
   // ---------------------------------------------------------------------------
 
+  /** The kind of each place among the assets (other assets are left out), for other modules. */
+  async typesOf(assetIds: readonly string[], db: AppDatabase = this.db): Promise<Map<string, LocationRow["locationType"]>> {
+    const found = await this.repository.findByAssetIds(db, assetIds);
+
+    return new Map([...found].map(([assetId, { location }]) => [assetId, location.locationType]));
+  }
+
   async requireLocation(db: AppDatabase, locationId: string): Promise<LocationWithAsset> {
     const found = await this.repository.findById(db, locationId);
 

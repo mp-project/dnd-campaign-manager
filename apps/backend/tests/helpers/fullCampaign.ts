@@ -1,9 +1,9 @@
 import type { AppDatabase } from "#core/db/pool";
-import { actors, assetLinks, assetMedia, assets, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { actors, assetLinks, assetMedia, assets, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, reputationAccounts, reputationEntries, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 
 /**
  * A campaign with one row of every tracked kind (and a foreign campaign beside it): members of
- * every role, rule content of each module, a note, a place, a person, a faction, a monster with its stat block, file, tag and link. Used where a test must
+ * every role, rule content of each module, a note, a place, a person, a faction with a reputation account, a monster with its stat block, file, tag and link. Used where a test must
  * cover every module at once (history rights, deleting a campaign for good).
  */
 export const FULL_CAMPAIGN_IDS = {
@@ -62,6 +62,8 @@ export const FULL_CAMPAIGN_IDS = {
   monster: "f0000000-0000-4000-8000-000000000020",
   actor: "f0000000-0000-4000-8000-000000000021",
   npcActor: "f0000000-0000-4000-8000-000000000022",
+  reputationAccount: "f0000000-0000-4000-8000-000000000023",
+  reputationEntry: "f0000000-0000-4000-8000-000000000024",
 } as const;
 
 export async function seedFullCampaign(db: AppDatabase): Promise<void> {
@@ -105,7 +107,9 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
       createdBy: campaign.ownerUserId,
     })),
   );
-  await db.insert(campaignSettings).values({ id: ID.campaignSettings, campaignId: ID.campaign, createdBy: ID.gm });
+  await db
+    .insert(campaignSettings)
+    .values({ id: ID.campaignSettings, campaignId: ID.campaign, reputation: { enabled: true }, createdBy: ID.gm });
   await db.insert(campaignMemberships).values([
     { campaignId: ID.campaign, userId: ID.gm, role: "EDITOR", createdBy: ID.gm },
     {
@@ -255,6 +259,23 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
     type: "GUARD",
     seatLocationAssetId: ID.locationAsset,
     description: "Start",
+  });
+  await db.insert(reputationAccounts).values({
+    id: ID.reputationAccount,
+    campaignId: ID.campaign,
+    subjectAssetId: ID.factionAsset,
+    createdBy: ID.gm,
+  });
+  await db.insert(reputationEntries).values({
+    id: ID.reputationEntry,
+    campaignId: ID.campaign,
+    accountId: ID.reputationAccount,
+    subjectAssetId: ID.factionAsset,
+    delta: 10,
+    pointsAfter: 10,
+    source: "MANUAL",
+    note: "Helped the guard",
+    createdBy: ID.gm,
   });
   await db.insert(assets).values({
     id: ID.monsterAsset,

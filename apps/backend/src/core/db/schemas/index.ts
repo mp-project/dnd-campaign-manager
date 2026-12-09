@@ -196,3 +196,8 @@ export {
   subscriptions,
 } from "../../../modules/subscriptions/domain/entities/SubscriptionsTable.js";
 export { campaignSettings } from "../../../modules/campaign-settings/domain/entities/CampaignSettingsTable.js";
+export {
+  reputationAccounts,
+  reputationEntries,
+  reputationSourceEnum,
+} from "../../../modules/reputation/domain/entities/ReputationTable.js";

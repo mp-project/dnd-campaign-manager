@@ -37,6 +37,8 @@ export type RealtimeResource =
   | "factions"
   /** The monsters of a campaign (without ids: what a player reads depends on shares). */
   | "monsters"
+  /** The group's reputation in a campaign (game master and editors only). */
+  | "reputation"
   | "locations"
   /** The notes of a campaign (without ids: who may read a note differs per member). */
   | "notes"

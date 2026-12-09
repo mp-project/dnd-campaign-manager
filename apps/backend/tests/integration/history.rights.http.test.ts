@@ -39,6 +39,7 @@ const locationUrl = `/api/v1/campaigns/${ID.campaign}/locations/${ID.location}`;
 const npcUrl = `/api/v1/campaigns/${ID.campaign}/npcs/${ID.npc}`;
 const factionUrl = `/api/v1/campaigns/${ID.campaign}/factions/${ID.faction}`;
 const monsterUrl = `/api/v1/campaigns/${ID.campaign}/monsters/${ID.monster}`;
+const reputationAccountsUrl = `/api/v1/campaigns/${ID.campaign}/reputation/accounts`;
 const positionsUrl = `/api/v1/campaigns/${ID.campaign}/locations/positions`;
 const markerUrl = `${locationUrl}/markers/${ID.locationMarker}`;
 const featureUrl = `/api/v1/campaigns/${ID.campaign}/features/${ID.feature}`;
@@ -106,8 +107,26 @@ describe("history rights of every tracked entity", () => {
   const putAs = (role: Role, url: string, payload: Record<string, unknown>) =>
     as(role, { method: "PUT", url, payload });
 
+  const postAs = (role: Role, url: string, payload: Record<string, unknown>) =>
+    as(role, { method: "POST", url, payload });
+
   const expectOk = (response: Response) => {
     expect(response.statusCode).toBeLessThan(300);
+  };
+
+  let reputationEntryAccount: string = ID.reputationAccount;
+
+  /** A new person with a reputation account that starts at 5, opened by the game master. */
+  const openReputationAccount = async () => {
+    const person = await postAs("gm", `/api/v1/campaigns/${ID.campaign}/npcs`, { name: unique() });
+    expectOk(person);
+    const account = await postAs("gm", reputationAccountsUrl, {
+      subjectAssetId: (person.json() as { assetId: string }).assetId,
+      points: 5,
+    });
+    expectOk(account);
+
+    return account.json() as { id: string; lastEntry: { id: string } };
   };
 
   const FIXTURES: Record<string, Fixture> = {
@@ -360,6 +379,37 @@ describe("history rights of every tracked entity", () => {
           expectedVersion: await rowVersion(monsters, ID.monster),
           expectedAssetVersion: await rowVersion(assets, ID.monsterAsset),
         }),
+    },
+    // Opened once and never changed: a change is another entry, so nothing of the row is undone.
+    // Each round opens a new account through the API, so there is a history to read.
+    reputationAccount: {
+      id: ID.reputationAccount,
+      readers: ["editor", "gm", "admin"],
+      revert: { editor: 409, gm: 409, admin: 409 },
+      // Nothing of it can be restored, so restoring changes nothing.
+      restore: { editor: 403, gm: 200, admin: 200 },
+      changers: ["editor", "gm", "admin"],
+      change: async () => {
+        FIXTURES.reputationAccount!.id = (await openReputationAccount()).id;
+      },
+      attempt: async (role) =>
+        postAs(role, `${reputationAccountsUrl}/${FIXTURES.reputationAccount!.id}/adjust`, { delta: 5, note: "Taken over" }),
+    },
+    // Written once; taking it back is a new entry.
+    reputationEntry: {
+      id: ID.reputationEntry,
+      readers: ["editor", "gm", "admin"],
+      revert: { editor: 409, gm: 409, admin: 409 },
+      // Nothing of it can be restored, so restoring changes nothing.
+      restore: { editor: 403, gm: 200, admin: 200 },
+      changers: ["editor", "gm", "admin"],
+      change: async () => {
+        const account = await openReputationAccount();
+        FIXTURES.reputationEntry!.id = account.lastEntry.id;
+        reputationEntryAccount = account.id;
+      },
+      attempt: async (role) =>
+        postAs(role, `${reputationAccountsUrl}/${reputationEntryAccount}/entries/${FIXTURES.reputationEntry!.id}/reverse`, {}),
     },
     actor: {
       id: ID.actor,
@@ -779,10 +829,11 @@ describe("history rights of every tracked entity", () => {
   });
 
   describe.each(Object.entries(FIXTURES))("%s", (type, fixture) => {
-    const historyUrl = `/api/v1/history/${type}/${fixture.id}`;
+    // Read when used: a fixture may point at a row its change just created.
+    const historyUrl = () => `/api/v1/history/${type}/${fixture.id}`;
 
     const adminEntries = async () => {
-      const response = await as("admin", { method: "GET", url: historyUrl });
+      const response = await as("admin", { method: "GET", url: historyUrl() });
 
       expect(response.statusCode).toBe(200);
 
@@ -794,8 +845,8 @@ describe("history rights of every tracked entity", () => {
         await fixture.change();
 
         const reader = fixture.readers.includes(role);
-        const list = await as(role, { method: "GET", url: historyUrl });
-        const version = await as(role, { method: "GET", url: `${historyUrl}/versions/1` });
+        const list = await as(role, { method: "GET", url: historyUrl() });
+        const version = await as(role, { method: "GET", url: `${historyUrl()}/versions/1` });
         const [latest] = await adminEntries();
         const undo = await as(role, {
           method: "POST",
@@ -804,7 +855,7 @@ describe("history rights of every tracked entity", () => {
         });
         const restore = await as(role, {
           method: "POST",
-          url: `${historyUrl}/versions/1/restore`,
+          url: `${historyUrl()}/versions/1/restore`,
           payload: {},
         });
 

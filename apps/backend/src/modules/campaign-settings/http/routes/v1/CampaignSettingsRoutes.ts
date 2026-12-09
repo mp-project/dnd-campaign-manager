@@ -6,10 +6,12 @@ import { RequestCampaignSettingsParamsSchema } from "#src/modules/campaign-setti
 import { ResponseCampaignSettingsSchema } from "#src/modules/campaign-settings/domain/dto/ResponseCampaignSettingsDto";
 import { UpdatePlayerRightsSchema } from "#src/modules/campaign-settings/domain/dto/UpdatePlayerRightsDto";
 import { UpdateTableRulesSchema } from "#src/modules/campaign-settings/domain/dto/UpdateTableRulesDto";
+import { UpdateReputationSettingsSchema } from "#src/modules/campaign-settings/domain/dto/UpdateReputationSettingsDto";
 import { UpdateUnitsSchema } from "#src/modules/campaign-settings/domain/dto/UpdateUnitsDto";
 import type { GetCampaignSettingsController } from "#src/modules/campaign-settings/http/controller/GetCampaignSettingsController";
 import type { UpdatePlayerRightsController } from "#src/modules/campaign-settings/http/controller/UpdatePlayerRightsController";
 import type { UpdateTableRulesController } from "#src/modules/campaign-settings/http/controller/UpdateTableRulesController";
+import type { UpdateReputationSettingsController } from "#src/modules/campaign-settings/http/controller/UpdateReputationSettingsController";
 import type { UpdateUnitsController } from "#src/modules/campaign-settings/http/controller/UpdateUnitsController";
 import { CAMPAIGN_SETTINGS_PERMISSIONS } from "#src/modules/campaign-settings/permissions/CampaignSettingsPermissions";
 
@@ -18,6 +20,7 @@ type CampaignSettingsRouteControllers = {
   updateTableRulesController: UpdateTableRulesController;
   updatePlayerRightsController: UpdatePlayerRightsController;
   updateUnitsController: UpdateUnitsController;
+  updateReputationSettingsController: UpdateReputationSettingsController;
 };
 
 const security = [{ bearerAuth: [] }] as const;
@@ -125,5 +128,32 @@ export function registerCampaignSettingsRoutes(app: FastifyInstance, controllers
     },
     async (request, reply) =>
       sendHttpResponse(reply, await controllers.updateUnitsController.handle(request)),
+  );
+
+  app.patch(
+    "/campaigns/:campaignId/settings/reputation",
+    {
+      config: { permission: { key: CAMPAIGN_SETTINGS_PERMISSIONS.update } },
+      schema: {
+        tags,
+        operationId: "updateCampaignReputationSettings",
+        description:
+          "Switches the group's reputation on or off (game master); accounts stay while it is off. `expectedVersion` is the settings' version, 0 while nothing was stored.",
+        security,
+        params: RequestCampaignSettingsParamsSchema,
+        body: UpdateReputationSettingsSchema,
+        response: {
+          200: ResponseCampaignSettingsSchema,
+          400: errorResponseDto,
+          401: errorResponseDto,
+          403: errorResponseDto,
+          404: errorResponseDto,
+          409: errorResponseDto,
+          412: errorResponseDto,
+        },
+      },
+    },
+    async (request, reply) =>
+      sendHttpResponse(reply, await controllers.updateReputationSettingsController.handle(request)),
   );
 }

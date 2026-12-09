@@ -1,10 +1,13 @@
 import { campaignKey } from "@/core/api/queryClient";
 import { defineFrontendModule } from "@/core/modules";
 
+import type { CampaignSettings } from "./api";
+import { settingsQuery } from "./queries";
+
 /**
  * Campaign settings (`/k/<campaign>/einstellungen`, game master): general (name, description, game
  * state, archiving) and the table rules. Players read the table rules in the player view
- * (`/k/<campaign>/spiel/tischregeln`). Player rights (sharing notes) are a tab of their own. Further sections come with the modules that use them.
+ * (`/k/<campaign>/spiel/tischregeln`). Player rights (sharing notes) and the reputation (on/off) are tabs of their own. Further sections come with the modules that use them.
  */
 export const campaignSettingsModule = defineFrontendModule({
   name: "campaign-settings",
@@ -26,6 +29,11 @@ export const campaignSettingsModule = defineFrontendModule({
             path: "spielerrechte",
             name: "campaign-settings-player-rights",
             component: () => import("./views/PlayerRightsTab.vue"),
+          },
+          {
+            path: "ruf",
+            name: "campaign-settings-reputation",
+            component: () => import("./views/ReputationTab.vue"),
           },
         ],
       },
@@ -61,6 +69,16 @@ export const campaignSettingsModule = defineFrontendModule({
       permission: "campaignSettings.update",
     },
     {
+      id: "campaign-reputation-setting",
+      kind: "page",
+      label: "campaign-settings.search.reputation",
+      keywords: "campaign-settings.search.reputationKeywords",
+      icon: "ui-scale",
+      route: "campaign-settings-reputation",
+      area: "campaign",
+      permission: "campaignSettings.update",
+    },
+    {
       id: "campaign-archive",
       kind: "action",
       label: "campaign-settings.search.archive",
@@ -89,6 +107,10 @@ export const campaignSettingsModule = defineFrontendModule({
       route: "player-table-rules",
       order: 80,
     },
+  ],
+  features: [
+    // The group's reputation (Welt › Ruf), off unless the game master switches it on.
+    { id: "reputation", query: settingsQuery, enabled: (settings: CampaignSettings) => settings.reputation.enabled },
   ],
   realtime: [
     {

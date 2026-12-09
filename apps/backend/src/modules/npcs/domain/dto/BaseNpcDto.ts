@@ -8,6 +8,7 @@ import {
   NPC_DESCRIPTION_MAX_LENGTH,
   NPC_EPITHET_MAX_LENGTH,
   NPC_GM_NOTES_MAX_LENGTH,
+  NPC_LEVEL_MAX,
   NPC_LIFE_STATUSES,
   NPC_ROLE_LABEL_MAX_LENGTH,
   NPC_ROLES,
@@ -52,4 +53,6 @@ export const NpcBaseSchema = z.strictObject({
   /** Markdown players read once it is revealed. */
   secret: optionalText(NPC_SECRET_MAX_LENGTH),
   secretRevealedAt: isoDateTimeDto.nullable(),
+  /** The level the stat block's proficiency bonus follows (null: level 1). */
+  level: z.number().int().min(1).max(NPC_LEVEL_MAX).nullable(),
 });

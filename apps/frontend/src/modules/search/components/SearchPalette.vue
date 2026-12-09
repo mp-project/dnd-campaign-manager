@@ -23,6 +23,7 @@ import { campaignHomePath, roleMessageKey, useCurrentCampaign, useMyCampaigns } 
 import { useAppI18n } from "@/core/i18n";
 import { type NavLink, useNavigation } from "@/core/navigation/navigation";
 import { useCan } from "@/core/permissions/useCan";
+import { useCampaignFeatures } from "@/core/campaign/campaignFeatures";
 import { kindOfHit, useSearchContentKinds, useSearchEntries } from "@/core/search/entries";
 import { foldText, useSettledTerm } from "@/core/search/settledTerm";
 import { useSearch } from "@/core/search/useSearch";
@@ -41,6 +42,7 @@ const route = useRoute();
 const store = useSearchStore();
 const nav = useNavigation();
 const { canGlobally, canInCampaign } = useCan();
+const features = useCampaignFeatures();
 const { campaignId, segment } = useCurrentCampaign();
 const myCampaigns = useMyCampaigns();
 const entries = useSearchEntries();
@@ -89,7 +91,7 @@ const pageItems = computed<Item[]>(() => {
   const fromModules = entries.flatMap<Item & { words: string }>((entry) => {
     if (entry.area !== "account" && (entry.area !== area || !segment.value)) return [];
     const allowed = !entry.permission || (entry.area === "account" ? canGlobally(entry.permission) : canInCampaign(entry.permission));
-    if (!allowed) return [];
+    if (!allowed || (entry.feature && !features.isOn(entry.feature))) return [];
     const label = t(entry.label);
     return [
       {

@@ -66,6 +66,6 @@ export const UserSettingsBaseSchema = z.strictObject({
   fontScale: z.number().int().min(90).max(125).multipleOf(5),
   /** Whether the sidebar starts collapsed. */
   sidebarCollapsed: z.boolean(),
-  /** Mail and push per kind of notification; the letter in the app always comes. Sent whole. */
+  /** Mail and push per kind of notification; the letter in the app always comes. */
   notificationChannels: NotificationChannelsSchema,
 });

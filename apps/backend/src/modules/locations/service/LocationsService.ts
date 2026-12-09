@@ -93,6 +93,36 @@ export class LocationsService {
   // Reading
   // ---------------------------------------------------------------------------
 
+  /** The kind of each place among the assets (other assets are left out), for other modules. */
+  async typesOf(assetIds: readonly string[], db: AppDatabase = this.db): Promise<Map<string, LocationRow["locationType"]>> {
+    const found = await this.repository.findByAssetIds(db, assetIds);
+
+    return new Map([...found].map(([assetId, { location }]) => [assetId, location.locationType]));
+  }
+
+  /**
+   * A place and the places it lies in, from the place itself upwards (asset id, kind, status);
+   * empty for an unknown place.
+   */
+  async placesAbove(
+    campaignId: string,
+    assetId: string,
+    db: AppDatabase = this.db,
+  ): Promise<Array<{ assetId: string; type: LocationRow["locationType"]; status: string }>> {
+    const nodes = await this.repository.listNodes(db, campaignId);
+    const byId = new Map(nodes.map((node) => [node.id, node]));
+    const chain: Array<{ assetId: string; type: LocationRow["locationType"]; status: string }> = [];
+    let node = nodes.find((candidate) => candidate.assetId === assetId);
+
+    // Levels only fall upwards, so the walk ends; the bound guards against stored nonsense.
+    while (node && chain.length < 10) {
+      chain.push({ assetId: node.assetId, type: node.type, status: node.status });
+      node = node.parentId ? byId.get(node.parentId) : undefined;
+    }
+
+    return chain;
+  }
+
   async requireLocation(db: AppDatabase, locationId: string): Promise<LocationWithAsset> {
     const found = await this.repository.findById(db, locationId);
 

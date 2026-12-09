@@ -67,7 +67,11 @@ const ME = {
     reducedMotion: false,
     fontScale: 100,
     sidebarCollapsed: false,
-    notificationChannels: { campaignInvitation: { email: true, push: true }, campaignDeleted: { email: true, push: true } },
+    notificationChannels: {
+      campaignInvitation: { email: true, push: true },
+      campaignDeleted: { email: true, push: true },
+      reputationTierChanged: { push: true },
+    },
   },
 };
 
@@ -256,7 +260,7 @@ describe("letters", () => {
     wrapper.unmount();
   });
 
-  it("saves a switch at once, sending the channels whole, and keeps the letter always on", async () => {
+  it("saves a switch at once, sending its kind's channels, and keeps the letter always on", async () => {
     server.answers["PATCH /api/v1/me/settings"] = { status: 200, body: ME };
 
     const { wrapper } = await open(NotificationsTab, "/konto/benachrichtigungen");
@@ -270,10 +274,7 @@ describe("letters", () => {
     await flushPromises();
 
     expect(server.calls.find((call) => call.method === "PATCH")?.body).toEqual({
-      notificationChannels: {
-        campaignInvitation: { email: false, push: true },
-        campaignDeleted: { email: true, push: true },
-      },
+      notificationChannels: { campaignInvitation: { email: false, push: true } },
     });
     expect(wrapper.text()).toContain("Gespeichert");
     wrapper.unmount();

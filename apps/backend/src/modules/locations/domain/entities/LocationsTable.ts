@@ -7,8 +7,8 @@ import { campaigns } from "../../../campaigns/domain/entities/CampaignsTable.js"
 
 /**
  * What a place is; each kind has its level in the hierarchy (`LOCATION_TYPE_LEVELS`): a world
- * holds regions, a region cities, villages, caves and other sites, those hold buildings, buildings
- * hold rooms and sub-areas.
+ * holds regions, a region cities, villages, caves and other sites, those hold districts and
+ * buildings, districts hold buildings, buildings hold rooms and sub-areas.
  */
 export const LOCATION_TYPES = [
   "WORLD",
@@ -17,6 +17,7 @@ export const LOCATION_TYPES = [
   "VILLAGE",
   "CAVE",
   "SITE",
+  "DISTRICT",
   "BUILDING",
   "ROOM",
   "SUBAREA",

@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
 import type { AppModule } from "#core/app/moduleSystem";
+import { ACTORS_MODULE_DEPENDENCIES, type ActorsModuleDependencies } from "#src/modules/actors/index";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
   type AssetLinksModuleDependencies,
@@ -38,6 +39,7 @@ async function registerNpcsModule(app: FastifyInstance, container: AppContainer)
   const assets = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
   const campaigns = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
   const assetLinks = container.dependencies.require<AssetLinksModuleDependencies>(ASSET_LINKS_MODULE_DEPENDENCIES);
+  const actors = container.dependencies.require<ActorsModuleDependencies>(ACTORS_MODULE_DEPENDENCIES);
   const history = container.requirePort("history");
   const assetsService = assets.service;
   const service = new NpcsService(
@@ -47,6 +49,7 @@ async function registerNpcsModule(app: FastifyInstance, container: AppContainer)
     assetsService,
     assetLinks.service,
     campaigns.access,
+    actors.service,
   );
 
   history.register(service.trackedNpc);
@@ -86,6 +89,6 @@ async function registerNpcsModule(app: FastifyInstance, container: AppContainer)
 
 export const npcsModule: AppModule = {
   name: "npcs",
-  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links"],
+  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links", "actors"],
   register: registerNpcsModule,
 };

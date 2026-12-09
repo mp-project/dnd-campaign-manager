@@ -1,10 +1,22 @@
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
-import { reactive, type Ref, ref, watch } from "vue";
+import { computed, reactive, type Ref, ref, watch } from "vue";
 
 import { errorMessageKey, isApiError } from "@/core/api/errors";
 import { campaignKey } from "@/core/api/queryClient";
 import { useAppI18n } from "@/core/i18n";
 import { useVersionedForm } from "@/core/ui/versionedForm";
+import { STAT_BLOCK_PARTS } from "@/modules/actors/model";
+import {
+  blankStatBlockForm,
+  changedStatBlockParts,
+  checkStatBlock,
+  liveDerived,
+  proficiencyBonusOfLevel,
+  type StatBlockForm,
+  statBlockFormOf,
+  statBlockPathOf,
+  statBlockValuesOf,
+} from "@/modules/actors/statBlockEditing";
 import { type ContentAudience, type ContentShare, shareAudienceOf, syncSavedContentShare } from "@/modules/content-shares/api";
 
 import { createNpc, type CreateNpcBody, type FullNpc, type NpcAttitude, type NpcLifeStatus, type NpcRole, updateNpc, type UpdateNpcBody } from "./api";
@@ -20,11 +32,21 @@ const VOICE_MAX = 500;
 const DESCRIPTION_MAX = 50_000;
 const SECRET_MAX = 20_000;
 const GM_NOTES_MAX = 20_000;
+const LEVEL_MAX = 20;
 
 /** Where the species comes from: content of the compendium, or the game master's own words. */
 export type SpeciesSource = "COMPENDIUM" | "TEXT";
 
-export type NpcForm = {
+/**
+ * The person's fields, and its stat block's (the same form as a monster's, spread in so a field
+ * somebody else changed is marked like any other). The stat block's fields are kept while
+ * `hasStatBlock` is off, so switching it on again brings them back until saved.
+ */
+export type NpcForm = StatBlockForm & {
+  /** Whether the person has a stat block; switching it off removes it when saved. */
+  hasStatBlock: boolean;
+  /** The person's level for the stat block's proficiency bonus; empty counts as 1. */
+  level: string;
   name: string;
   role: NpcRole;
   roleLabel: string;
@@ -54,6 +76,9 @@ export type NpcForm = {
 
 export function npcFormOf(npc: FullNpc, share: ContentShare | null): NpcForm {
   return {
+    ...(npc.statBlock ? statBlockFormOf(npc.statBlock) : blankStatBlockForm()),
+    hasStatBlock: npc.statBlock !== null,
+    level: npc.level === null ? "" : String(npc.level),
     name: npc.name,
     role: npc.role,
     roleLabel: npc.roleLabel ?? "",
@@ -79,6 +104,9 @@ export function npcFormOf(npc: FullNpc, share: ContentShare | null): NpcForm {
 
 export function blankNpcForm(): NpcForm {
   return {
+    ...blankStatBlockForm(),
+    hasStatBlock: false,
+    level: "",
     name: "",
     role: "NEUTRAL",
     roleLabel: "",
@@ -104,6 +132,13 @@ export function blankNpcForm(): NpcForm {
 
 const trimmed = (value: string) => value.trim() || null;
 
+/** A whole number, null when empty, NaN for anything else. */
+function wholeOf(value: string): number | null {
+  const text = value.trim();
+  if (!text) return null;
+  return /^\d+$/.test(text) ? Number(text) : Number.NaN;
+}
+
 /** The person's values as the API takes them (without the share, which has its own route). */
 function valuesOf(form: NpcForm) {
   const secret = trimmed(form.secret);
@@ -128,24 +163,42 @@ function valuesOf(form: NpcForm) {
     // Without a secret there is nothing to reveal.
     secretRevealed: secret !== null && form.secretRevealed,
     gmNotes: trimmed(form.gmNotes),
+    level: wholeOf(form.level),
   };
 }
 type Values = ReturnType<typeof valuesOf>;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/** A create request: empty optional values left out (a new person has no secret to reveal yet). */
+/** A create request: empty optional values left out (a new person has no secret to reveal yet), the stat block if wanted. */
 export function createBodyOf(form: NpcForm): CreateNpcBody {
-  return Object.fromEntries(
+  const values = Object.fromEntries(
     Object.entries(valuesOf(form)).filter(([key, value]) => value !== null && key !== "secretRevealed"),
-  ) as CreateNpcBody;
+  );
+  return { ...values, ...(form.hasStatBlock ? { statBlock: statBlockValuesOf(form) } : {}) } as CreateNpcBody;
 }
 
-/** The fields an update sends: those whose value differs from what the form started from. */
-export function changesOf(form: NpcForm, base: NpcForm): Partial<Values> {
+type StatBlockChange = NonNullable<UpdateNpcBody["statBlock"]> | null;
+
+/**
+ * The fields an update sends: those whose value differs from what the form started from, and the
+ * stat block: a new one (`expectedVersion: null`), its changed parts with `version`, or null to remove it.
+ */
+export function changesOf(form: NpcForm, base: NpcForm, statBlockVersion: number | null): Partial<Values> & { statBlock?: StatBlockChange } {
   const next = valuesOf(form);
   const before = valuesOf(base);
-  return Object.fromEntries(Object.entries(next).filter(([key, value]) => !same(value, before[key as keyof Values])));
+  const changes: Partial<Values> & { statBlock?: StatBlockChange } = Object.fromEntries(
+    Object.entries(next).filter(([key, value]) => !same(value, before[key as keyof Values])),
+  );
+  if (form.hasStatBlock && !base.hasStatBlock) {
+    changes.statBlock = { ...statBlockValuesOf(form), expectedVersion: null } as StatBlockChange;
+  } else if (!form.hasStatBlock && base.hasStatBlock) {
+    changes.statBlock = null;
+  } else if (form.hasStatBlock && statBlockVersion !== null) {
+    const parts = changedStatBlockParts(form, base);
+    if (Object.keys(parts).length > 0) changes.statBlock = { ...parts, expectedVersion: statBlockVersion } as StatBlockChange;
+  }
+  return changes;
 }
 
 export type NpcErrorField =
@@ -160,9 +213,11 @@ export type NpcErrorField =
   | "voice"
   | "description"
   | "secret"
-  | "gmNotes";
+  | "gmNotes"
+  | "level";
 export type NpcErrors = Record<NpcErrorField, string>;
-export type NpcSection = "basics" | "visibility" | "standing" | "presentation" | "secrets";
+/** `statBlock`, `statBlockDetails`, `statBlockTraits`: the stat block's sections (only while it is on). */
+export type NpcSection = "basics" | "visibility" | "standing" | "presentation" | "secrets" | "statBlock" | "statBlockDetails" | "statBlockTraits";
 /** Which editor section shows a field. */
 export const NPC_FIELD_SECTIONS: Record<NpcErrorField, NpcSection> = {
   name: "basics",
@@ -177,7 +232,16 @@ export const NPC_FIELD_SECTIONS: Record<NpcErrorField, NpcSection> = {
   description: "presentation",
   secret: "secrets",
   gmNotes: "secrets",
+  level: "statBlock",
 };
+
+/** The section of a stat block field (`abilities.str.score`, `senses.DARKVISION`, `traits.<key>.name` …). */
+export function statBlockSectionOf(path: string): NpcSection {
+  const first = path.split(".")[0] ?? "";
+  if (first === "traits") return "statBlockTraits";
+  if (["skills", "speeds", "senses", "languages", "defenses"].includes(first)) return "statBlockDetails";
+  return "statBlock";
+}
 const FIELDS = Object.keys(NPC_FIELD_SECTIONS) as NpcErrorField[];
 
 type Issue = { key: string; params?: Record<string, number> };
@@ -201,6 +265,10 @@ export function checkNpc(form: NpcForm): Map<NpcErrorField, Issue> {
   set("description", tooLong(values.description, DESCRIPTION_MAX));
   set("secret", tooLong(values.secret, SECRET_MAX));
   set("gmNotes", tooLong(values.gmNotes, GM_NOTES_MAX));
+  const level = values.level;
+  if (form.hasStatBlock && level !== null && (Number.isNaN(level) || level < 1 || level > LEVEL_MAX)) {
+    set("level", { key: "level", params: { max: LEVEL_MAX } });
+  }
   return issues;
 }
 
@@ -242,6 +310,10 @@ export function useNpcEditing(options: {
   /** Set when the person was saved but its share could not be changed (the page says so). */
   const shareFailure = ref("");
   const errors = reactive(Object.fromEntries(FIELDS.map((field) => [field, ""])) as NpcErrors);
+  /** Issues of the stat block by field path (`abilities.str.score` …). */
+  const statBlockErrors = reactive<Record<string, string>>({});
+  /** The values the stat block shows while typing, with the proficiency bonus of the level. */
+  const derived = computed(() => liveDerived(form, proficiencyBonusOfLevel(Number(form.level) || 1)));
 
   // A marked field stops being marked once it is changed; the next save checks everything again.
   const sourceOf = (field: NpcErrorField) =>
@@ -252,8 +324,18 @@ export function useNpcEditing(options: {
     }, { deep: true });
   }
 
+  // The stat block's parts likewise; switching it off drops all of its marks.
+  for (const part of [...STAT_BLOCK_PARTS, "hasStatBlock"] as const) {
+    watch(() => form[part], () => {
+      for (const path of Object.keys(statBlockErrors)) {
+        if (part === "hasStatBlock" || path === part || path.startsWith(`${part}.`)) delete statBlockErrors[path];
+      }
+    }, { deep: true });
+  }
+
   function clearErrors(): void {
     for (const field of FIELDS) errors[field] = "";
+    for (const path of Object.keys(statBlockErrors)) delete statBlockErrors[path];
   }
 
   function reset(): void {
@@ -267,7 +349,13 @@ export function useNpcEditing(options: {
       // i18n-dynamic: npcs.editor.errors.*
       errors[field] = t(`npcs.editor.errors.${issue.key}` as never, issue.params ?? {});
     }
-    return FIELDS.every((field) => !errors[field]);
+    if (form.hasStatBlock) {
+      for (const [path, issue] of checkStatBlock(form)) {
+        // i18n-dynamic: actors.editor.errors.*
+        statBlockErrors[path] = t(`actors.editor.errors.${issue.key}` as never, issue.params ?? {});
+      }
+    }
+    return FIELDS.every((field) => !errors[field]) && Object.keys(statBlockErrors).length === 0;
   }
 
   /** Marks the fields the API names (the species it may not use, the place), else says it in general. */
@@ -280,6 +368,14 @@ export function useNpcEditing(options: {
       const path =
         typeof issue.instancePath === "string" ? issue.instancePath.split("/").slice(1) : Array.isArray(issue.path) ? issue.path.map(String) : [];
       const code = typeof issue.code === "string" ? issue.code : "";
+      if (path[0] === "statBlock") {
+        const statPath = statBlockPathOf(path.slice(1), form);
+        if (statPath && !statBlockErrors[statPath]) {
+          statBlockErrors[statPath] = t("npcs.editor.errors.rule");
+          named = true;
+        }
+        continue;
+      }
       const field = fieldOf(path);
       if (!field || errors[field]) continue;
       // i18n-dynamic: npcs.editor.errors.*
@@ -304,7 +400,7 @@ export function useNpcEditing(options: {
 
     const current = options.npc.value;
     const share = options.share.value;
-    const changes = current ? changesOf(form, editing.base()) : null;
+    const changes = current ? changesOf(form, editing.base(), current.statBlock?.version ?? null) : null;
 
     const stored = await editing.submit(
       async () => {
@@ -354,6 +450,8 @@ export function useNpcEditing(options: {
   return {
     form,
     errors,
+    statBlockErrors,
+    derived,
     failure: editing.failure,
     conflict: editing.conflict,
     asked: editing.asked,

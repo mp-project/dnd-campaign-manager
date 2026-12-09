@@ -55,6 +55,7 @@ export function createTrackedAssetLink(deps: TrackedAssetLinkDeps) {
       targetAssetId: field.ignore(),
       relationType: field.ignore(),
       allowMultiple: field.ignore(),
+      symmetric: field.ignore(),
     },
     validate: (next) => {
       if (!next.deletedAt) {

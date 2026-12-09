@@ -478,6 +478,43 @@
     "weapons": {
       "simple": "Einfache Waffen",
       "martial": "Kriegswaffen"
+    },
+    "sizes": {
+      "TINY": "Winzig",
+      "SMALL": "Klein",
+      "MEDIUM": "Mittelgroß",
+      "LARGE": "Groß",
+      "HUGE": "Riesig",
+      "GARGANTUAN": "Gigantisch"
+    },
+    "creatureTypes": {
+      "ABERRATION": "Aberration",
+      "BEAST": "Tier",
+      "CELESTIAL": "Himmlisches Wesen",
+      "CONSTRUCT": "Konstrukt",
+      "DRAGON": "Drache",
+      "ELEMENTAL": "Elementar",
+      "FEY": "Feenwesen",
+      "FIEND": "Unhold",
+      "GIANT": "Riese",
+      "HUMANOID": "Humanoid",
+      "MONSTROSITY": "Monstrosität",
+      "OOZE": "Schlick",
+      "PLANT": "Pflanze",
+      "UNDEAD": "Untoter"
+    },
+    "alignments": {
+      "LAWFUL_GOOD": "Rechtschaffen gut",
+      "NEUTRAL_GOOD": "Neutral gut",
+      "CHAOTIC_GOOD": "Chaotisch gut",
+      "LAWFUL_NEUTRAL": "Rechtschaffen neutral",
+      "NEUTRAL": "Neutral",
+      "CHAOTIC_NEUTRAL": "Chaotisch neutral",
+      "LAWFUL_EVIL": "Rechtschaffen böse",
+      "NEUTRAL_EVIL": "Neutral böse",
+      "CHAOTIC_EVIL": "Chaotisch böse",
+      "UNALIGNED": "Gesinnungslos",
+      "ANY": "Beliebige Gesinnung"
     }
   },
   "pinned": {

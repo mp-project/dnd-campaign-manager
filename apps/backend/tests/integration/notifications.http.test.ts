@@ -225,6 +225,7 @@ describe("letters over HTTP", () => {
     expect(settings.json().settings.notificationChannels).toEqual({
       campaignInvitation: { email: false, push: false },
       campaignDeleted: { email: true, push: true },
+      reputationTierChanged: { push: true },
     });
 
     expect((await invite({ userTag: PLAYER_TAG, role: "PLAYER" })).statusCode).toBe(201);

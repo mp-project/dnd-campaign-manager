@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { expectedVersionDto } from "#core/http/dto";
+import { StatBlockChangeSchema } from "#src/modules/actors/index";
 import { AssetEditableStatusSchema } from "#src/modules/assets/index";
 import { NpcBaseSchema } from "#src/modules/npcs/domain/dto/BaseNpcDto";
 import { SPECIES_ISSUE, speciesFits } from "#src/modules/npcs/domain/dto/CreateNpcDto";
@@ -9,6 +10,16 @@ import { SPECIES_ISSUE, speciesFits } from "#src/modules/npcs/domain/dto/CreateN
 const expectedAssetVersionDto = z.strictObject({
   expectedAssetVersion: z.coerce.number().int().positive(),
 });
+
+/**
+ * The person's stat block: the parts that change with its version (`statBlock.version`), a new one
+ * with `expectedVersion: null` (the person had none; parts not sent take the defaults of a new stat
+ * block), or null to remove it. A version that doesn't match what the person has (somebody added or
+ * removed it meanwhile) is a conflict (412).
+ */
+const NpcStatBlockChangeSchema = StatBlockChangeSchema.extend({
+  expectedVersion: StatBlockChangeSchema.shape.expectedVersion.nullable(),
+}).nullable();
 
 /**
  * Both versions come from the last response; only a change of the same field by somebody else is a
@@ -31,8 +42,9 @@ export const UpdateNpcSchema = NpcBaseSchema.pick({
   description: true,
   gmNotes: true,
   secret: true,
+  level: true,
 })
-  .extend({ status: AssetEditableStatusSchema, secretRevealed: z.boolean() })
+  .extend({ status: AssetEditableStatusSchema, secretRevealed: z.boolean(), statBlock: NpcStatBlockChangeSchema })
   .partial()
   .extend(expectedVersionDto.shape)
   .extend(expectedAssetVersionDto.shape)

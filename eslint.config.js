@@ -9,7 +9,7 @@ import vueI18n from "@intlify/eslint-plugin-vue-i18n";
  * Tracked tables are only written through the history, so no change can skip its entry.
  * `tests/unit/history.schema.test.ts` checks that this list matches what is registered.
  */
-const TRACKED_TABLES = ["assetLinks", "assetMedia", "assets", "backgrounds", "campaignMemberships", "campaignSettings", "campaigns", "classes", "features", "feats", "itemInstanceKnowledge", "itemInstances", "items", "locationMarkers", "locationPositions", "locations", "notes", "npcs", "rulesets", "species", "speciesVariants", "spellLists", "spells", "subclasses", "tags", "users"];
+const TRACKED_TABLES = ["actors", "assetLinks", "assetMedia", "assets", "backgrounds", "campaignMemberships", "campaignSettings", "campaigns", "classes", "factions", "features", "feats", "itemInstanceKnowledge", "itemInstances", "items", "locationMarkers", "locationPositions", "locations", "monsters", "notes", "npcs", "reputationAccounts", "reputationEntries", "rulesets", "species", "speciesVariants", "spellLists", "spells", "subclasses", "tags", "users"];
 
 function trackedWritesRule(tables) {
   return [

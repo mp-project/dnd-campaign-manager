@@ -165,6 +165,7 @@ export class AssetLinksService {
         sortOrder: input.sortOrder ?? 0,
         metadata,
         allowMultiple: relation.allowMultiple ?? false,
+        symmetric: relation.symmetric ?? false,
       }),
     );
 
@@ -318,6 +319,36 @@ export class AssetLinksService {
 
       return other ? [{ link, other }] : [];
     });
+  }
+
+  /**
+   * `linksOfRelation` for several assets at once (lists): per asset id its links of the relation,
+   * with the asset at the other end. Assets without links are missing from the map.
+   */
+  async linksOfRelationAmong(
+    input: { campaignId: string; assetIds: readonly string[]; relationType: string },
+    db: AppDatabase = this.db,
+  ): Promise<Map<string, { link: AssetLinkRow; other: AssetRow }[]>> {
+    const links = await this.repository.listOfRelationAmong(db, input);
+    const assets = await this.assets.findMany(
+      links.flatMap((link) => [link.sourceAssetId, link.targetAssetId]),
+      db,
+    );
+    const asked = new Set(input.assetIds);
+    const result = new Map<string, { link: AssetLinkRow; other: AssetRow }[]>();
+    const add = (assetId: string, link: AssetLinkRow, otherId: string) => {
+      const other = assets.get(otherId);
+
+      if (!asked.has(assetId) || !other) return;
+      result.set(assetId, [...(result.get(assetId) ?? []), { link, other }]);
+    };
+
+    for (const link of links) {
+      add(link.sourceAssetId, link, link.targetAssetId);
+      add(link.targetAssetId, link, link.sourceAssetId);
+    }
+
+    return result;
   }
 
   async getUsages(access: ContentAccess, assetId: string): Promise<ResponseAssetUsagesDto> {

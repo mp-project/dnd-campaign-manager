@@ -224,7 +224,7 @@ describe("campaign invitation use cases", () => {
       recipients: {
         [OWNER_ID]: {
           audience: { locale: "en", timeZone: "Europe/Berlin" },
-          channels: { campaignInvitation: { email: true, push: true }, campaignDeleted: { email: true, push: true } },
+          channels: { campaignInvitation: { email: true, push: true }, campaignDeleted: { email: true, push: true }, reputationTierChanged: { push: true } },
         },
       },
     });
@@ -246,7 +246,7 @@ describe("campaign invitation use cases", () => {
       recipients: {
         [PLAYER_ID]: {
           audience: { locale: "de", timeZone: "Europe/Berlin" },
-          channels: { campaignInvitation: { email: false, push: true }, campaignDeleted: { email: true, push: true } },
+          channels: { campaignInvitation: { email: false, push: true }, campaignDeleted: { email: true, push: true }, reputationTierChanged: { push: true } },
         },
       },
     });

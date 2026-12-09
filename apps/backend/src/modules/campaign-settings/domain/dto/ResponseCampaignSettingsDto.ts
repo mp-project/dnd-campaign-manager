@@ -4,6 +4,7 @@ import { renderSafeMarkdown } from "#core/text/safeMarkdown";
 import { CampaignSettingsBaseSchema } from "#src/modules/campaign-settings/domain/dto/BaseCampaignSettingsDto";
 import type { CampaignSettingsRow } from "#src/modules/campaign-settings/domain/entities/CampaignSettingsTable";
 import { playerRightsOf } from "#src/modules/campaign-settings/domain/PlayerRights";
+import { reputationSettingsOf } from "#src/modules/campaign-settings/domain/ReputationSettings";
 import { tableRulesOf, TableRulesSchema } from "#src/modules/campaign-settings/domain/TableRules";
 import { unitsOf } from "#src/modules/campaign-settings/domain/Units";
 
@@ -26,5 +27,6 @@ export function toCampaignSettingsResponse(
     tableRules: { ...tableRules, houseRulesHtml: renderSafeMarkdown("MARKDOWN", tableRules.houseRules) },
     playerRights: playerRightsOf(row?.playerRights),
     units: unitsOf(row?.units),
+    reputation: reputationSettingsOf(row?.reputation),
   };
 }

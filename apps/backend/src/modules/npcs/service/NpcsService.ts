@@ -3,9 +3,10 @@ import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import { editRoutePrefix } from "#core/content/editRoutes";
 import { campaignRoleOf } from "#core/content/viewer";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
-import { ConflictError, NotFoundError } from "#core/error/http/index";
+import { ConflictError, NotFoundError, VersionConflictError } from "#core/error/http/index";
 import { withBaseGroup } from "#core/history/baseGroup";
 import type { ActionScope } from "#core/history/types";
+import type { ActorRow, ActorsService, ResponseStatBlockDto } from "#src/modules/actors/index";
 import type { AssetLinksService } from "#src/modules/asset-links/index";
 import {
   assetContentWriter,
@@ -39,6 +40,11 @@ const ASSET_FIELDS = { name: "title", summary: "summary", status: "status" } as 
 const ASSET_FIELD_NAMES: Record<string, string> = { title: "name" };
 const ROW_FIELD_NAMES: Record<string, string> = { secretRevealedAt: "secretRevealed" };
 
+/** The proficiency bonus of a person's level (`ceil(level / 4) + 1`, level 1 without one). */
+function proficiencyBonusOf(level: number | null): number {
+  return Math.ceil((level ?? 1) / 4) + 1;
+}
+
 /** Which content a reader may see named; `null` for the full view, where everything is named. */
 type Readable = ((asset: AssetRow) => boolean) | null;
 
@@ -55,7 +61,8 @@ export type NpcContent = {
  * The persons of a campaign, each an asset of type `NPC` (`STORY` content: players learn of a
  * person through a content share). The asset holds name, summary and status, the person row its
  * role, attitude, species, whereabouts and texts. Relationships between persons are links of the
- * relation `NPC_RELATIONSHIP`.
+ * relation `NPC_RELATIONSHIP`. A person may have a stat block (an actor of its asset), only for
+ * GMs and editors.
  */
 export class NpcsService {
   public readonly trackedNpc: TrackedNpc;
@@ -69,6 +76,7 @@ export class NpcsService {
     public readonly assets: PublicService<AssetsService>,
     private readonly links: PublicService<AssetLinksService>,
     private readonly campaignAccess: CampaignAccessPort,
+    private readonly actors: PublicService<ActorsService>,
   ) {
     this.trackedNpc = createTrackedNpc({
       resolveRole: async (campaignId, actorId, tx) =>
@@ -167,6 +175,18 @@ export class NpcsService {
     return this.toNamed(rows, named, await this.readableOf(access, [...named.values()], db));
   }
 
+  /** The stat blocks of these persons, by asset id (persons without one are missing). */
+  async statBlocksOf(rows: readonly NpcWithAsset[], db: AppDatabase = this.db): Promise<Map<string, ActorRow>> {
+    return rows.length === 0 ? new Map() : this.actors.findByAssetIds(db, rows.map(({ asset }) => asset.id));
+  }
+
+  /** The person's stat block as answers carry it, with the proficiency bonus of its level; null without one. */
+  async statBlockOf(found: NpcWithAsset, db: AppDatabase = this.db): Promise<ResponseStatBlockDto | null> {
+    const actor = (await this.statBlocksOf([found], db)).get(found.asset.id);
+
+    return actor ? this.actors.toResponse(actor, { proficiencyBonus: proficiencyBonusOf(found.npc.level) }) : null;
+  }
+
   /** The person's relationships the reader may see. */
   async relationshipsOf(found: NpcWithAsset, access: ContentAccess, db: AppDatabase = this.db): Promise<NpcRelationshipDto[]> {
     const links = await this.relationshipLinks(found, db);
@@ -189,6 +209,7 @@ export class NpcsService {
       found,
       this.toNamed([found], named, null).get(found.npc.id) as NpcNamed,
       this.toRelationships(found, links, null),
+      await this.statBlockOf(found, db),
     );
   }
 
@@ -346,7 +367,12 @@ export class NpcsService {
       description: input.description,
       gmNotes: input.gmNotes ?? null,
       secret: input.secret ?? null,
+      level: input.level ?? null,
     });
+
+    if (input.statBlock) {
+      await this.actors.createBase(scope, { campaignId: params.campaignId, assetId: asset.id }, input.statBlock);
+    }
 
     return this.requireNpc(scope.tx, created.id);
   }
@@ -359,7 +385,7 @@ export class NpcsService {
     scope: ActionScope,
     params: { found: NpcWithAsset; actorId: string; command: UpdateNpcDto },
   ): Promise<{ record: NpcWithAsset; merged: string[] }> {
-    const { expectedVersion, expectedAssetVersion, secretRevealed, ...fields } = params.command;
+    const { expectedVersion, expectedAssetVersion, secretRevealed, statBlock, ...fields } = params.command;
     const { npc, asset } = params.found;
     const merged: string[] = [];
 
@@ -434,7 +460,47 @@ export class NpcsService {
       merged.push(...result.merged.map((field) => ROW_FIELD_NAMES[field] ?? field));
     }
 
+    if (statBlock !== undefined) {
+      merged.push(...(await this.changeStatBlock(scope, params.found, statBlock)));
+    }
+
     return { record: await this.requireNpc(scope.tx, npc.id), merged };
+  }
+
+  /**
+   * Adds, changes or removes the person's stat block. What the client edited must still be what the
+   * person has: adding to a person that has one now, or changing one that is gone, is a 412.
+   */
+  private async changeStatBlock(
+    scope: ActionScope,
+    found: NpcWithAsset,
+    change: NonNullable<UpdateNpcDto["statBlock"]> | null,
+  ): Promise<string[]> {
+    const actor = (await this.statBlocksOf([found], scope.tx)).get(found.asset.id);
+
+    if (change === null) {
+      if (actor) await this.actors.deleteBase(scope, actor.id);
+      return [];
+    }
+
+    const { expectedVersion, ...parts } = change;
+
+    if (expectedVersion === null) {
+      if (actor) {
+        throw new VersionConflictError("The person has a stat block already", { currentVersion: actor.version });
+      }
+
+      await this.actors.createBase(scope, { campaignId: found.npc.campaignId, assetId: found.asset.id }, parts);
+      return [];
+    }
+
+    if (!actor) {
+      throw new VersionConflictError("The person has no stat block anymore", { currentVersion: null });
+    }
+
+    const result = await this.actors.updateStatBlock(scope, actor.id, { ...parts, expectedVersion });
+
+    return result.merged.map((part) => `statBlock.${part}`);
   }
 
   /**

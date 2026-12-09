@@ -22,6 +22,10 @@ import { contentSharesModule } from "#src/modules/content-shares/index";
 import { notesModule } from "#src/modules/notes/index";
 import { locationsModule } from "#src/modules/locations/index";
 import { npcsModule } from "#src/modules/npcs/index";
+import { factionsModule } from "#src/modules/factions/index";
+import { reputationModule } from "#src/modules/reputation/index";
+import { actorsModule } from "#src/modules/actors/index";
+import { monstersModule } from "#src/modules/monsters/index";
 import { featuresModule } from "#src/modules/features/index";
 import { classesModule } from "#src/modules/classes/index";
 import { speciesModule } from "#src/modules/species/index";
@@ -65,6 +69,10 @@ export const defaultAppModules: readonly AppModule[] = [
   notesModule,
   locationsModule,
   npcsModule,
+  factionsModule,
+  reputationModule,
+  actorsModule,
+  monstersModule,
   featuresModule,
   classesModule,
   subclassesModule,

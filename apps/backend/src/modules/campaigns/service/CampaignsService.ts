@@ -221,6 +221,16 @@ export class CampaignsService {
     }
   }
 
+  /** Owner, name and slug of a campaign, for messages to its game master (links, push texts); null when gone. */
+  async messageFactsOf(
+    campaignId: string,
+    db: AppDatabase = this.db,
+  ): Promise<{ ownerUserId: string; name: string; slug: string } | null> {
+    const campaign = await this.repository.findById(db, campaignId);
+
+    return campaign ? { ownerUserId: campaign.ownerUserId, name: campaign.name, slug: campaign.slug } : null;
+  }
+
   /**
    * For writes of a campaign's content inside a transaction (history guards): the campaign must exist
    * and not be archived; it stays share-locked, so archiving waits until the write committed.

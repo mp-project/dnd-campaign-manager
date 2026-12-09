@@ -36,6 +36,7 @@ export const ASSET_TYPES = [
   "MONSTER_DEFINITION",
   "PLAYER_CHARACTER",
   "NPC",
+  "FACTION",
   "MONSTER",
   "LOCATION",
   "EVENT",

@@ -411,6 +411,12 @@ function menu(npc: NpcListItem): DropdownItem[] {
                   v-if="row.status !== 'ACTIVE'"
                   :status="row.status"
                 />
+                <Badge
+                  v-if="row.hasStatBlock"
+                  icon="ui-shield"
+                >
+                  {{ t("npcs.hasStatBlock") }}
+                </Badge>
               </template>
             </template>
             <p
@@ -471,6 +477,17 @@ function menu(npc: NpcListItem): DropdownItem[] {
             >
               {{ row.name }}
             </RouterLink>
+            <span
+              v-if="row.view === 'FULL' && row.hasStatBlock"
+              class="ml-1.5 inline-flex align-middle text-ink-2"
+              :title="t('npcs.hasStatBlock')"
+            >
+              <Icon
+                name="ui-shield"
+                :size="16"
+              />
+              <span class="sr-only">{{ t("npcs.hasStatBlock") }}</span>
+            </span>
             <p
               v-if="row.epithet"
               class="text-[0.875rem] text-ink-2 italic"
@@ -586,6 +603,17 @@ function menu(npc: NpcListItem): DropdownItem[] {
           <div class="min-w-0 flex-1">
             <p class="name-link text-[1.125rem] leading-tight">
               {{ row.name }}
+              <span
+                v-if="row.view === 'FULL' && row.hasStatBlock"
+                class="ml-1 inline-flex align-middle text-ink-2"
+                :title="t('npcs.hasStatBlock')"
+              >
+                <Icon
+                  name="ui-shield"
+                  :size="16"
+                />
+                <span class="sr-only">{{ t("npcs.hasStatBlock") }}</span>
+              </span>
             </p>
             <p
               v-if="row.epithet"

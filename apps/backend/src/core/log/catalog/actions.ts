@@ -21,6 +21,11 @@ function contentActions(subject: string, prefix = subject) {
 
 const note = contentActions("note");
 const npc = contentActions("npc");
+const faction = contentActions("faction");
+const monster = {
+  ...contentActions("monster"),
+  duplicate: defineActionEvent({ type: "monster.duplicated", action: "monster.duplicate", subject: "monster" }),
+};
 const location = {
   ...contentActions("location"),
   savePositions: defineActionEvent({ type: "locationPosition.saved", action: "location.position.save", subject: "locationPosition" }),
@@ -169,6 +174,22 @@ const campaignSettings = {
     action: "campaignSettings.updateUnits",
     subject: "campaignSettings",
   }),
+  updateReputation: defineActionEvent({
+    type: "campaignSettings.reputationChanged",
+    action: "campaignSettings.updateReputation",
+    subject: "campaignSettings",
+  }),
+};
+
+/** The group's reputation: opening an account, a change by hand and taking a change back. */
+const reputation = {
+  createAccount: defineActionEvent({
+    type: "reputationAccount.created",
+    action: "reputation.createAccount",
+    subject: "reputationAccount",
+  }),
+  adjust: defineActionEvent({ type: "reputation.adjusted", action: "reputation.adjust", subject: "reputationEntry" }),
+  reverse: defineActionEvent({ type: "reputation.reversed", action: "reputation.reverse", subject: "reputationEntry" }),
 };
 
 /** Changes of an administrator to an account (role, status): kept as long as the security events. */
@@ -192,6 +213,8 @@ export const ACTION_EVENTS = {
   campaignMembership,
   campaignSettings,
   class: characterClass,
+  faction,
+  monster,
   feat,
   feature,
   history,
@@ -199,6 +222,7 @@ export const ACTION_EVENTS = {
   location,
   note,
   npc,
+  reputation,
   ruleset,
   species,
   spell,

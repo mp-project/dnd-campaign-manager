@@ -2,8 +2,9 @@
 /**
  * Creating and changing a person in the editor drawer (child route of the list: `…/personen/neu`,
  * `…/personen/:npc/bearbeiten`), back to the list afterwards. Sections: basics, who sees it (its
- * share), attitude and whereabouts, presentation, relationships, secret and notes, portrait, links
- * and history (the last four once the person exists).
+ * share), attitude and whereabouts, presentation, the stat block (its base values, skills and
+ * senses, traits and actions: the last two only while it is on), relationships, factions, secret and
+ * notes, portrait, links and history (relationships, factions and the last three once the person exists).
  */
 import { parseRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
@@ -20,6 +21,8 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
+import StatBlockDetailsFields from "@/modules/actors/components/StatBlockDetailsFields.vue";
+import StatBlockTraitsField from "@/modules/actors/components/StatBlockTraitsField.vue";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
@@ -27,16 +30,33 @@ import ShareAudienceField from "@/modules/content-shares/components/ShareAudienc
 import { contentSharesQuery } from "@/modules/content-shares/queries";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
+import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
+import { useReputationSection } from "@/modules/reputation/subject";
+import MembershipsField from "@/modules/factions/components/MembershipsField.vue";
 import { locationsQuery } from "@/modules/locations/queries";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 
 import type { FullNpc } from "../api";
 import NpcFields from "../components/NpcFields.vue";
 import NpcRelationshipsField from "../components/NpcRelationshipsField.vue";
-import { NPC_FIELD_SECTIONS, type NpcErrorField, useNpcEditing } from "../npcEditing";
+import NpcStatBlockSection from "../components/NpcStatBlockSection.vue";
+import { NPC_FIELD_SECTIONS, type NpcErrorField, statBlockSectionOf, useNpcEditing } from "../npcEditing";
 import { editableNpcQuery } from "../queries";
 
-type Section = "basics" | "visibility" | "standing" | "presentation" | "relationships" | "secrets" | "picture" | "links" | "history";
+type Section =
+  | "basics"
+  | "visibility"
+  | "standing"
+  | "presentation"
+  | "statBlock"
+  | "statBlockDetails"
+  | "statBlockTraits"
+  | "relationships"
+  | "factions"
+  | "secrets"
+  | "picture"
+  | "links"
+  | "history";
 
 const { t } = useAppI18n();
 const toast = useToast();
@@ -61,6 +81,8 @@ const editing = useNpcEditing({ campaignId, npc, share, key: () => npcId.value ?
 
 const section = ref<Section>("basics");
 const historySection = useHistorySection();
+/** "Ruf der Gruppe" for stored content that can have a reputation (the stored kind for places). */
+const reputationSection = useReputationSection(() => (npc.value ? { assetId: npc.value.assetId, type: "NPC" as const } : null));
 const sections = computed(() => [
   { id: "basics", label: t("npcs.editor.sections.basics"), icon: "orig-info" as const, description: t("npcs.editor.sections.basicsHint") },
   { id: "visibility", label: t("npcs.editor.sections.visibility"), icon: "ui-eye" as const, description: t("npcs.editor.sections.visibilityHint") },
@@ -72,13 +94,37 @@ const sections = computed(() => [
     description: t("npcs.editor.sections.presentationHint"),
   },
   {
+    id: "statBlock",
+    label: t("npcs.editor.sections.statBlock"),
+    icon: "ui-shield" as const,
+    description: t("npcs.editor.sections.statBlockHint"),
+  },
+  ...(editing.form.hasStatBlock
+    ? [
+        {
+          id: "statBlockDetails",
+          label: t("npcs.editor.sections.statBlockDetails"),
+          icon: "ui-target" as const,
+          description: t("npcs.editor.sections.statBlockDetailsHint"),
+        },
+        {
+          id: "statBlockTraits",
+          label: t("npcs.editor.sections.statBlockTraits"),
+          icon: "orig-schwerter" as const,
+          description: t("npcs.editor.sections.statBlockTraitsHint"),
+        },
+      ]
+    : []),
+  {
     id: "relationships",
     label: t("npcs.editor.sections.relationships"),
     icon: "nav-personen" as const,
     description: t("npcs.editor.sections.relationshipsHint"),
   },
+  { id: "factions", label: t("npcs.editor.sections.factions"), icon: "nav-fraktionen" as const, description: t("npcs.editor.sections.factionsHint") },
   { id: "secrets", label: t("npcs.editor.sections.secrets"), icon: "ui-lock" as const, description: t("npcs.editor.sections.secretsHint") },
   { id: "picture", label: t("npcs.editor.sections.picture"), icon: "ui-image" as const, description: t("npcs.editor.sections.pictureHint") },
+  ...reputationSection.value,
   { id: "links", label: t("npcs.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("npcs.editor.sections.linksHint") },
   historySection.value,
 ]);
@@ -95,8 +141,9 @@ async function save(): Promise<void> {
     return;
   }
   const first = (Object.keys(NPC_FIELD_SECTIONS) as NpcErrorField[]).find((field) => editing.errors[field]);
-  if (first) {
-    section.value = NPC_FIELD_SECTIONS[first];
+  const firstStat = Object.keys(editing.statBlockErrors)[0];
+  if (first || firstStat) {
+    section.value = first ? NPC_FIELD_SECTIONS[first] : statBlockSectionOf(firstStat ?? "");
     void focusFirstInvalid();
   }
 }
@@ -177,6 +224,23 @@ const ready = computed(() => !campaign.value?.readOnly && !places.isPending.valu
             {{ t("npcs.editor.relationshipsAfterSave") }}
           </InfoNote>
         </template>
+        <template v-else-if="current === 'factions'">
+          <MembershipsField
+            v-if="npc"
+            :campaign-id="campaignId"
+            :asset-id="npc.assetId"
+            side="person"
+          />
+          <InfoNote v-else>
+            {{ t("npcs.editor.factionsAfterSave") }}
+          </InfoNote>
+        </template>
+        <SubjectReputation
+          v-else-if="current === 'reputation' && npc"
+          :campaign-id="campaignId"
+          :subject="{ assetId: npc.assetId, type: 'NPC' }"
+          headless
+        />
         <template v-else-if="current === 'links'">
           <LinkedContent
             v-if="npc"
@@ -208,6 +272,26 @@ const ready = computed(() => !campaign.value?.readOnly && !places.isPending.valu
           :players="players"
           :error="editing.errors.recipientMemberIds"
           :draft="editing.form.status === 'DRAFT'"
+        />
+        <NpcStatBlockSection
+          v-else-if="current === 'statBlock'"
+          v-model:form="editing.form"
+          :campaign-id="campaignId"
+          :stored="!!npc?.statBlock"
+          :level-error="editing.errors.level"
+          :errors="editing.statBlockErrors"
+          :derived="editing.derived.value"
+        />
+        <StatBlockDetailsFields
+          v-else-if="current === 'statBlockDetails' && editing.form.hasStatBlock"
+          v-model:form="editing.form"
+          :errors="editing.statBlockErrors"
+          :derived="editing.derived.value"
+        />
+        <StatBlockTraitsField
+          v-else-if="current === 'statBlockTraits' && editing.form.hasStatBlock"
+          v-model:form="editing.form"
+          :errors="editing.statBlockErrors"
         />
         <NpcFields
           v-else

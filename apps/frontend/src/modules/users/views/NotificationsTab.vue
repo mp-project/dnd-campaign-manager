@@ -4,7 +4,8 @@
  * (which always comes), saved to the account as soon as a switch changes (a switch that didn't go
  * through stays and brings the save button); and push on this device, which the browser has to
  * allow (asked only on the button, browsers refuse prompts without a click). Only kinds with a
- * source today; more come with their modules.
+ * source today; more come with their modules. A kind offers only its own channels (a reputation tier
+ * change is only a push message, without a letter).
  */
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { onMounted, ref } from "vue";
@@ -30,25 +31,47 @@ import { disablePush, enablePush, type PushState, pushState } from "@/services/p
 import { type NotificationChannels, updateSettings } from "../api";
 
 type Kind = keyof NotificationChannels;
-type Channel = keyof NotificationChannels[Kind];
+type Channel = "email" | "push";
 
-const KINDS: ReadonlyArray<{ kind: Kind; icon: IconName; label: MessageKey; description: MessageKey }> = [
+const CHANNELS: readonly Channel[] = ["email", "push"];
+const CHANNEL_LABELS: Record<Channel, MessageKey> = {
+  email: "users.notifications.channels.email",
+  push: "users.notifications.channels.push",
+};
+
+const KINDS: ReadonlyArray<{
+  kind: Kind;
+  icon: IconName;
+  label: MessageKey;
+  description: MessageKey;
+  channels: readonly Channel[];
+  /** Whether a letter comes to the inbox besides. */
+  letter: boolean;
+}> = [
   {
     kind: "campaignInvitation",
     icon: "nav-kampagne",
     label: "users.notifications.kinds.campaignInvitation",
     description: "users.notifications.kinds.campaignInvitationHint",
+    channels: ["email", "push"],
+    letter: true,
   },
   {
     kind: "campaignDeleted",
     icon: "aktion-loeschen",
     label: "users.notifications.kinds.campaignDeleted",
     description: "users.notifications.kinds.campaignDeletedHint",
+    channels: ["email", "push"],
+    letter: true,
   },
-];
-const CHANNELS: ReadonlyArray<{ channel: Channel; label: MessageKey }> = [
-  { channel: "email", label: "users.notifications.channels.email" },
-  { channel: "push", label: "users.notifications.channels.push" },
+  {
+    kind: "reputationTierChanged",
+    icon: "ui-scale",
+    label: "users.notifications.kinds.reputationTierChanged",
+    description: "users.notifications.kinds.reputationTierChangedHint",
+    channels: ["push"],
+    letter: false,
+  },
 ];
 
 const { t } = useAppI18n();
@@ -60,35 +83,39 @@ type Switch = `${Kind}.${Channel}`;
 type Form = Record<Switch, boolean>;
 const switchOf = (kind: Kind, channel: Channel): Switch => `${kind}.${channel}`;
 
+const channelValue = (channels: NotificationChannels, kind: Kind, channel: Channel): boolean =>
+  (channels[kind] as Partial<Record<Channel, boolean>> | undefined)?.[channel] ?? true;
+
 /** The stored choices as one switch per field. */
 function formOf(channels: NotificationChannels): Form {
   return Object.fromEntries(
-    KINDS.flatMap(({ kind }) => CHANNELS.map(({ channel }) => [switchOf(kind, channel), channels[kind][channel]])),
+    KINDS.flatMap((entry) => entry.channels.map((channel) => [switchOf(entry.kind, channel), channelValue(channels, entry.kind, channel)])),
   ) as Form;
 }
 
-/** The channels to send: what is stored, with the given switches as in the form. */
-function channelsWith(switches: readonly Switch[]): NotificationChannels | null {
+/**
+ * The kinds to send, each whole: what is stored for it, with the given switches as in the form.
+ * Kinds not named keep what is stored on the server.
+ */
+function channelsWith(switches: readonly Switch[]): Partial<NotificationChannels> | null {
   const stored = me.data.value?.settings.notificationChannels;
   if (!stored) return null;
-  const channels = Object.fromEntries(
-    Object.entries(stored).map(([kind, value]) => [kind, { ...value }]),
-  ) as NotificationChannels;
+  const channels: Partial<Record<Kind, Record<string, boolean>>> = {};
   for (const name of switches) {
     const [kind, channel] = name.split(".") as [Kind, Channel];
-    channels[kind][channel] = form[name];
+    channels[kind] = { ...stored[kind], ...channels[kind], [channel]: form[name] };
   }
-  return channels;
+  return channels as Partial<NotificationChannels>;
 }
 
 const settingsMutation = useMutation({ mutationFn: (changes: Parameters<typeof updateSettings>[0]) => updateSettings(changes) });
 
-async function store(channels: NotificationChannels | null): Promise<void> {
+async function store(channels: Partial<NotificationChannels> | null): Promise<void> {
   if (!channels) return;
   queryClient.setQueryData(meQuery.queryKey, await settingsMutation.mutateAsync({ notificationChannels: channels }));
 }
 
-const ALL_SWITCHES = KINDS.flatMap(({ kind }) => CHANNELS.map(({ channel }) => switchOf(kind, channel)));
+const ALL_SWITCHES = KINDS.flatMap((entry) => entry.channels.map((channel) => switchOf(entry.kind, channel)));
 
 /** Every switch saves at once; newer profile data only replaces untouched ones. */
 const editing = useVersionedForm<Form>({
@@ -96,7 +123,7 @@ const editing = useVersionedForm<Form>({
   blank: () => Object.fromEntries(ALL_SWITCHES.map((name) => [name, true])) as Form,
   instant: {
     keys: ALL_SWITCHES,
-    // The channels are sent whole: what is stored, with this one switch changed.
+    // Only this switch's kind is sent: what is stored for it, with this one switch changed.
     send: (key) => store(channelsWith([key])),
     // The settings have no version; there is no 412 to reload after.
     reload: async () => undefined,
@@ -181,7 +208,10 @@ async function offHere(): Promise<void> {
               <p class="text-ink-2">
                 {{ t(entry.description) }}
               </p>
-              <p class="meta mt-1 flex items-center gap-1.5">
+              <p
+                v-if="entry.letter"
+                class="meta mt-1 flex items-center gap-1.5"
+              >
                 <Icon
                   name="ui-mail"
                   :size="16"
@@ -190,18 +220,21 @@ async function offHere(): Promise<void> {
             </div>
           </div>
           <div class="grid grid-cols-2 gap-x-6 border-t border-line pt-2 md:flex md:border-0 md:pt-0">
+            <!-- Every channel keeps its column; a kind without it leaves the place empty. -->
             <div
               v-for="channel in CHANNELS"
-              :key="channel.channel"
+              :key="channel"
               class="flex flex-col md:min-w-36"
             >
-              <ToggleSwitch
-                v-model="form[switchOf(entry.kind, channel.channel)]"
-                :label="t(channel.label)"
-                :aria-label="`${t(entry.label)} – ${t(channel.label)}`"
-                switch-left
-              />
-              <FieldSaveState :name="switchOf(entry.kind, channel.channel)" />
+              <template v-if="entry.channels.includes(channel)">
+                <ToggleSwitch
+                  v-model="form[switchOf(entry.kind, channel)]"
+                  :label="t(CHANNEL_LABELS[channel])"
+                  :aria-label="`${t(entry.label)} – ${t(CHANNEL_LABELS[channel])}`"
+                  switch-left
+                />
+                <FieldSaveState :name="switchOf(entry.kind, channel)" />
+              </template>
             </div>
           </div>
         </li>

@@ -8,7 +8,8 @@
     "label": "Bereiche der Einstellungen",
     "general": "Allgemein",
     "tableRules": "Tischregeln",
-    "playerRights": "Spielerrechte"
+    "playerRights": "Spielerrechte",
+    "reputation": "Ruf"
   },
   "general": {
     "title": "Allgemein",
@@ -100,7 +101,9 @@
     "tableRulesKeywords": "Hausregeln Lines Veils X-Karte Sicherheit",
     "archive": "Kampagne archivieren",
     "playerRights": "Spielerrechte",
-    "playerRightsKeywords": "Rechte Spieler teilen Notizen Berechtigungen"
+    "playerRightsKeywords": "Rechte Spieler teilen Notizen Berechtigungen",
+    "reputation": "Ruf",
+    "reputationKeywords": "Ruf Ansehen Reputation einschalten"
   },
   "playerRights": {
     "title": "Rechte der Spieler",
@@ -124,5 +127,26 @@
     "metresShort": "m",
     "decimalSeparator": ",",
     "saved": "Die Maßeinheiten sind gespeichert."
+  },
+  "reputation": {
+    "title": "Ruf der Gruppe",
+    "subtitle": "Ob die Kampagne festhält, wie Fraktionen, Personen und Orte zur Gruppe stehen.",
+    "intro": "Der Ruf ist nur für Spielleitung und Redaktion sichtbar. Ausgeschaltet bleiben die Konten gespeichert und kommen beim Einschalten unverändert zurück.",
+    "enabled": "Ruf führen",
+    "enabledHint": "Führt unter Welt › Ruf Konten für Fraktionen, Personen und Orte (Regionen, Städte, Distrikte).",
+    "saved": "Gespeichert.",
+    "toPage": "Zur Seite Ruf",
+    "tiers": {
+      "title": "Haltungsstufen",
+      "intro": "Die Punkte von −100 bis +100 fallen in fünf Stufen. Wechselt der Ruf die Stufe, siehst du es beim Ändern; ändert ihn jemand anderes, bekommst du als Spielleitung eine Push-Nachricht.",
+      "range": "{from} bis {to}"
+    },
+    "share": {
+      "title": "Weitergabe an Orte",
+      "intro": "Ändert sich der Ruf bei einer Fraktion, geht ein Anteil an den Distrikt oder die Stadt, in der sie ihren Sitz hat; eine Änderung bei einem Distrikt gibt ihren Anteil an die Stadt weiter. Die Kette endet an der Stadt oder dem Dorf, nur Orte mit Ruf-Konto bekommen etwas.",
+      "label": "Anteil",
+      "off": "Aus",
+      "percent": "{percent} %"
+    }
   }
 }

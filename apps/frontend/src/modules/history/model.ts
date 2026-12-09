@@ -115,7 +115,8 @@ export function shownValue(field: string, value: unknown): ShownValue {
 const ACTION_KEYS = [
   "create", "update", "delete", "archive", "restore", "fork", "updateTags", "purge",
   "history_revert", "history_restore", "link_create", "link_update", "link_delete",
-  "media_attach", "media_update", "media_detach", "other",
+  "media_attach", "media_update", "media_detach",
+  "reputation_createAccount", "reputation_adjust", "reputation_reverse", "other",
 ] as const;
 export type ActionKey = (typeof ACTION_KEYS)[number];
 
@@ -123,12 +124,13 @@ export type ActionKey = (typeof ACTION_KEYS)[number];
 export function actionKey(action: string): ActionKey {
   const [subject = "", ...rest] = action.split(".");
   const verb = rest[rest.length - 1] ?? action;
-  const key = subject === "history" ? `history_${verb}` : subject === "assetLink" ? `link_${verb}` : subject === "assetMedia" ? `media_${verb}` : verb;
+  const prefix: Record<string, string> = { history: "history_", assetLink: "link_", assetMedia: "media_", reputation: "reputation_" };
+  const key = `${prefix[subject] ?? ""}${verb}`;
   return (ACTION_KEYS as readonly string[]).includes(key) ? (key as ActionKey) : "other";
 }
 
-/** Rows that hang off the content (links, pictures) or are its asset; the rest is its own row. */
-const ATTACHED_ROWS = new Set(["asset", "assetLink", "assetMedia"]);
+/** Rows that hang off the content (links, pictures, the group's reputation with it) or are its asset; the rest is its own row. */
+const ATTACHED_ROWS = new Set(["asset", "assetLink", "assetMedia", "reputationAccount", "reputationEntry"]);
 
 /** The content's own row an entry changed (a class row of a class), with its version. */
 export function contentRowOf(entry: HistoryEntry): ChangedRow | null {
@@ -148,7 +150,8 @@ export function latestVersions(entries: readonly HistoryEntry[]): Map<string, nu
 }
 
 /** The part of the content a row is: the content itself, a link or a picture. */
-export function rowPart(entityType: string): "asset" | "assetLink" | "assetMedia" | "other" {
+export function rowPart(entityType: string): "asset" | "assetLink" | "assetMedia" | "reputation" | "other" {
+  if (entityType === "reputationAccount" || entityType === "reputationEntry") return "reputation";
   return entityType === "asset" || entityType === "assetLink" || entityType === "assetMedia" ? entityType : "other";
 }
 

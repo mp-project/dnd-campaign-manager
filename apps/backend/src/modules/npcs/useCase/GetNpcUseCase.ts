@@ -9,7 +9,7 @@ import {
 } from "#src/modules/npcs/domain/dto/ResponseNpcDto";
 import type { NpcsService } from "#src/modules/npcs/service/NpcsService";
 
-/** The full view for GMs, editors and administrators; players the player view of a shared person. */
+/** The full view for GMs, editors and administrators (with the stat block); players the player view of a shared person. */
 export class GetNpcUseCase {
   constructor(
     private readonly service: NpcsService,
@@ -26,7 +26,7 @@ export class GetNpcUseCase {
     const own = named.get(found.npc.id) as NpcNamed;
 
     return access.isFullView
-      ? toNpcFullResponse(found, own, relationships)
+      ? toNpcFullResponse(found, own, relationships, await this.service.statBlockOf(found))
       : toNpcPlayerResponse(found, own, relationships);
   }
 }

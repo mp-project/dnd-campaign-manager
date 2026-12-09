@@ -77,6 +77,32 @@ export class AssetLinksRepository {
       .orderBy(asc(assetLinks.id));
   }
 
+  /** The links of one relation from or to any of the assets, inside the campaign. */
+  async listOfRelationAmong(
+    db: AppDatabase,
+    filter: { campaignId: string; assetIds: readonly string[]; relationType: string },
+  ): Promise<AssetLinkRow[]> {
+    if (filter.assetIds.length === 0) {
+      return [];
+    }
+
+    return db
+      .select()
+      .from(assetLinks)
+      .where(
+        and(
+          eq(assetLinks.campaignId, filter.campaignId),
+          eq(assetLinks.relationType, filter.relationType),
+          isNull(assetLinks.deletedAt),
+          or(
+            inArray(assetLinks.sourceAssetId, [...filter.assetIds]),
+            inArray(assetLinks.targetAssetId, [...filter.assetIds]),
+          ),
+        ),
+      )
+      .orderBy(asc(assetLinks.sortOrder), asc(assetLinks.id));
+  }
+
   /** Every link from or to the asset, across campaigns (a global asset can be linked in any of them). */
   async listAnyOfAsset(db: AppDatabase, assetId: string): Promise<AssetLinkRow[]> {
     return db

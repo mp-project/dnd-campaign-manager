@@ -100,6 +100,19 @@ export {
   npcRoleEnum,
   npcs,
 } from "../../../modules/npcs/domain/entities/NpcsTable.js";
+
+export {
+  factions,
+  factionStateEnum,
+  factionTypeEnum,
+} from "../../../modules/factions/domain/entities/FactionsTable.js";
+export {
+  actorAlignmentEnum,
+  actorCreatureTypeEnum,
+  actors,
+  actorSizeEnum,
+} from "../../../modules/actors/domain/entities/ActorsTable.js";
+export { monsterKnowledgeEnum, monsters } from "../../../modules/monsters/domain/entities/MonstersTable.js";
 export {
   locationMapViewEnum,
   locationMarkers,
@@ -183,3 +196,8 @@ export {
   subscriptions,
 } from "../../../modules/subscriptions/domain/entities/SubscriptionsTable.js";
 export { campaignSettings } from "../../../modules/campaign-settings/domain/entities/CampaignSettingsTable.js";
+export {
+  reputationAccounts,
+  reputationEntries,
+  reputationSourceEnum,
+} from "../../../modules/reputation/domain/entities/ReputationTable.js";

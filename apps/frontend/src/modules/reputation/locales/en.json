@@ -1,0 +1,130 @@
+{
+  "nav": {
+    "reputation": "Reputation"
+  },
+  "title": "Reputation",
+  "subtitle": "How factions, persons and places regard your group",
+  "caption": "The group's reputation",
+  "search": {
+    "page": "Reputation",
+    "pageKeywords": "reputation standing renown factions relations points",
+    "placeholder": "Search name …"
+  },
+  "filter": {
+    "type": "With whom",
+    "tier": "Tier"
+  },
+  "sort": {
+    "name": "Name",
+    "points": "Points",
+    "updated": "Last change"
+  },
+  "columns": {
+    "subject": "With whom",
+    "standing": "Standing",
+    "trend": "Trend",
+    "last": "Last change"
+  },
+  "count": "{count} account | {count} accounts",
+  "shown": "{count} of {total} accounts",
+  "empty": "No reputation recorded yet. Open an account for a faction, person, region or city.",
+  "emptyFilter": "No account matches the search.",
+  "noChanges": "No change yet",
+  "subjectArchived": "Archived",
+  "tiers": {
+    "HOSTILE": "Hostile",
+    "SUSPICIOUS": "Suspicious",
+    "NEUTRAL": "Neutral",
+    "RESPECTED": "Respected",
+    "ALLIED": "Allied"
+  },
+  "subjectTypes": {
+    "FACTION": "Faction",
+    "NPC": "Person",
+    "LOCATION": "Place"
+  },
+  "sources": {
+    "START": "Starting value",
+    "MANUAL": "By hand",
+    "REVERSAL": "Reversal",
+    "SHARE": "Share",
+    "shareFrom": "Share via {name}"
+  },
+  "trend": {
+    "summary": "Trend over {count} values from {from} to {to}",
+    "empty": "No trend yet",
+    "point": "Value {index}: {points}"
+  },
+  "recent": {
+    "title": "Latest changes"
+  },
+  "disabled": {
+    "title": "Reputation is switched off",
+    "text": "This campaign keeps no reputation of the group. The game master switches it on in the settings; existing accounts are kept.",
+    "toSettings": "Go to settings"
+  },
+  "create": {
+    "action": "Open account",
+    "title": "Open a reputation account",
+    "subject": "With whom",
+    "subjectHint": "A faction, a person or a place: world, region, city, village or district.",
+    "points": "Starting value",
+    "pointsHint": "From −100 (hostile) to +100 (allied); 0 is neutral.",
+    "note": "Note",
+    "submit": "Open account",
+    "errors": {
+      "subjectRequired": "Please choose with whom the group has a reputation.",
+      "points": "Please enter a whole number from {min} to {max}, e.g. -20 or +15."
+    }
+  },
+  "dialog": {
+    "title": "Reputation",
+    "trend": "Trend",
+    "openSubject": "View"
+  },
+  "adjust": {
+    "title": "Change reputation",
+    "delta": "Change",
+    "note": "Reason",
+    "noteHint": "What happened? Shown in the list of changes.",
+    "preview": "Afterwards: {points}",
+    "cut": "(cut off at the limit)",
+    "submit": "Change reputation",
+    "errors": {
+      "delta": "Please enter a whole number other than 0, e.g. +5 or -10.",
+      "deltaRange": "At most {max} points at once.",
+      "noteRequired": "Please give a reason."
+    },
+    "tierChange": "Tier change: {from} → {to}",
+    "tierChanged": "Reputation with {name} is now {tier}."
+  },
+  "entries": {
+    "title": "Changes ({count})",
+    "empty": "No change yet.",
+    "after": "→ {points}",
+    "wasReversed": "Reversed",
+    "reverse": "Reverse",
+    "confirmReverse": "Really reverse?",
+    "reversed": "Change reversed."
+  },
+  "errors": {
+    "reputationDisabled": "Reputation is switched off in this campaign.",
+    "accountExists": "This content already has an account.",
+    "subjectMissing": "This content doesn't exist in the campaign.",
+    "subjectType": "Only factions, persons and places have a reputation.",
+    "subjectArchived": "Archived content gets no new account.",
+    "subjectLevel": "Among places, only worlds, regions, cities, villages and districts have a reputation.",
+    "atLimit": "The reputation is already at the limit; the change does nothing.",
+    "alreadyReversed": "This change has already been reversed.",
+    "isReversal": "A reversal can't be reversed.",
+    "noteTooLong": "At most {max} characters."
+  },
+  "points": "{points} points | {points} point | {points} points",
+  "card": {
+    "title": "Group's reputation",
+    "sectionHint": "How this faction, person or place regards the group.",
+    "none": "No reputation recorded yet.",
+    "open": "View account",
+    "change": "Change reputation"
+  }
+}

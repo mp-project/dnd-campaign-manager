@@ -1,0 +1,130 @@
+{
+  "nav": {
+    "reputation": "Ruf"
+  },
+  "title": "Ruf",
+  "subtitle": "Wie Fraktionen, Personen und Orte eurer Gruppe gegenüberstehen",
+  "caption": "Ruf der Gruppe",
+  "search": {
+    "page": "Ruf",
+    "pageKeywords": "Ruf Ansehen Reputation Fraktionen Beziehungen Punkte",
+    "placeholder": "Name suchen …"
+  },
+  "filter": {
+    "type": "Bei wem",
+    "tier": "Stufe"
+  },
+  "sort": {
+    "name": "Name",
+    "points": "Punkte",
+    "updated": "Letzte Änderung"
+  },
+  "columns": {
+    "subject": "Bei wem",
+    "standing": "Stand",
+    "trend": "Verlauf",
+    "last": "Letzte Änderung"
+  },
+  "count": "{count} Konto | {count} Konten",
+  "shown": "{count} von {total} Konten",
+  "empty": "Noch kein Ruf festgehalten. Eröffne ein Konto für eine Fraktion, Person, Region oder Stadt.",
+  "emptyFilter": "Kein Konto passt zur Suche.",
+  "noChanges": "Noch keine Änderung",
+  "subjectArchived": "Archiviert",
+  "tiers": {
+    "HOSTILE": "Verfeindet",
+    "SUSPICIOUS": "Misstrauisch",
+    "NEUTRAL": "Neutral",
+    "RESPECTED": "Geachtet",
+    "ALLIED": "Verbündet"
+  },
+  "subjectTypes": {
+    "FACTION": "Fraktion",
+    "NPC": "Person",
+    "LOCATION": "Ort"
+  },
+  "sources": {
+    "START": "Startwert",
+    "MANUAL": "Von Hand",
+    "REVERSAL": "Rücknahme",
+    "SHARE": "Anteil",
+    "shareFrom": "Anteil über {name}"
+  },
+  "trend": {
+    "summary": "Verlauf über {count} Stände von {from} bis {to}",
+    "empty": "Noch kein Verlauf",
+    "point": "Stand {index}: {points}"
+  },
+  "recent": {
+    "title": "Neueste Änderungen"
+  },
+  "disabled": {
+    "title": "Ruf ist ausgeschaltet",
+    "text": "Diese Kampagne führt keinen Ruf der Gruppe. Die Spielleitung schaltet ihn in den Einstellungen ein; bestehende Konten bleiben dabei erhalten.",
+    "toSettings": "Zu den Einstellungen"
+  },
+  "create": {
+    "action": "Konto eröffnen",
+    "title": "Ruf-Konto eröffnen",
+    "subject": "Bei wem",
+    "subjectHint": "Eine Fraktion, eine Person oder ein Ort: Welt, Region, Stadt, Dorf oder Distrikt.",
+    "points": "Startwert",
+    "pointsHint": "Von −100 (verfeindet) bis +100 (verbündet); 0 ist neutral.",
+    "note": "Notiz",
+    "submit": "Konto eröffnen",
+    "errors": {
+      "subjectRequired": "Bitte wähle, bei wem die Gruppe einen Ruf hat.",
+      "points": "Bitte eine ganze Zahl von {min} bis {max} eingeben, z. B. -20 oder +15."
+    }
+  },
+  "dialog": {
+    "title": "Ruf",
+    "trend": "Verlauf",
+    "openSubject": "Ansehen"
+  },
+  "adjust": {
+    "title": "Ruf ändern",
+    "delta": "Änderung",
+    "note": "Grund",
+    "noteHint": "Was ist passiert? Erscheint in der Liste der Änderungen.",
+    "preview": "Danach: {points}",
+    "cut": "(an der Grenze abgeschnitten)",
+    "submit": "Ruf ändern",
+    "errors": {
+      "delta": "Bitte gib eine ganze Zahl ungleich 0 ein, z. B. +5 oder -10.",
+      "deltaRange": "Höchstens {max} Punkte auf einmal.",
+      "noteRequired": "Bitte gib einen Grund an."
+    },
+    "tierChange": "Stufenwechsel: {from} → {to}",
+    "tierChanged": "Ruf bei {name} jetzt {tier}."
+  },
+  "entries": {
+    "title": "Änderungen ({count})",
+    "empty": "Noch keine Änderung.",
+    "after": "→ {points}",
+    "wasReversed": "Zurückgenommen",
+    "reverse": "Zurücknehmen",
+    "confirmReverse": "Wirklich zurücknehmen?",
+    "reversed": "Änderung zurückgenommen."
+  },
+  "errors": {
+    "reputationDisabled": "Der Ruf ist in dieser Kampagne ausgeschaltet.",
+    "accountExists": "Für diesen Inhalt gibt es schon ein Konto.",
+    "subjectMissing": "Diesen Inhalt gibt es in der Kampagne nicht.",
+    "subjectType": "Ruf gibt es nur bei Fraktionen, Personen und Orten.",
+    "subjectArchived": "Archivierte Inhalte bekommen kein neues Konto.",
+    "subjectLevel": "Bei Orten gibt es Ruf nur für Welten, Regionen, Städte, Dörfer und Distrikte.",
+    "atLimit": "Der Ruf steht schon an der Grenze; die Änderung bewirkt nichts.",
+    "alreadyReversed": "Diese Änderung wurde schon zurückgenommen.",
+    "isReversal": "Eine Rücknahme lässt sich nicht zurücknehmen.",
+    "noteTooLong": "Höchstens {max} Zeichen."
+  },
+  "points": "{points} Punkte | {points} Punkt | {points} Punkte",
+  "card": {
+    "title": "Ruf der Gruppe",
+    "sectionHint": "Wie diese Fraktion, Person oder dieser Ort zur Gruppe steht.",
+    "none": "Noch kein Ruf festgehalten.",
+    "open": "Konto ansehen",
+    "change": "Ruf ändern"
+  }
+}

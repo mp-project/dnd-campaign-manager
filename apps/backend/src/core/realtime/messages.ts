@@ -17,6 +17,12 @@ export type RealtimeResource =
   | "feats"
   | "items"
   /** The places of a campaign (without ids: what a player reads depends on shares). */
+  /** The factions of a campaign (without ids: what a player reads depends on shares). */
+  | "factions"
+  /** The monsters of a campaign (without ids: what a player reads depends on shares). */
+  | "monsters"
+  /** The group's reputation in a campaign (game master and editors only). */
+  | "reputation"
   | "locations"
   | "notes"
   /** The persons of a campaign (without ids: what a player reads depends on shares). */

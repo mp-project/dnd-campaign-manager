@@ -114,12 +114,3 @@ export function orderRelationships<T extends { direction: "OUT" | "IN"; person: 
   const rank = (relation: T) => (relation.direction === "OUT" ? 0 : 1);
   return [...relations].sort((left, right) => rank(left) - rank(right) || left.person.name.localeCompare(right.person.name));
 }
-
-/** Stands in for the other person's name in a relationship's sentence (`t(relationshipKey(…), { name: NAME_MARK })`). */
-export const NAME_MARK = "\u0000";
-
-/** The text before and after the name, so the name can be a link wherever the language puts it. */
-export function aroundName(sentence: string): { before: string; after: string } {
-  const [before = "", after = ""] = sentence.split(NAME_MARK);
-  return { before, after };
-}

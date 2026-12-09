@@ -1,9 +1,9 @@
 import type { AppDatabase } from "#core/db/pool";
-import { assetLinks, assetMedia, assets, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { actors, assetLinks, assetMedia, assets, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, reputationAccounts, reputationEntries, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 
 /**
  * A campaign with one row of every tracked kind (and a foreign campaign beside it): members of
- * every role, rule content of each module, a note, a place, a person, file, tag and link. Used where a test must
+ * every role, rule content of each module, a note, a place, a person, a faction with a reputation account, a monster with its stat block, file, tag and link. Used where a test must
  * cover every module at once (history rights, deleting a campaign for good).
  */
 export const FULL_CAMPAIGN_IDS = {
@@ -56,6 +56,17 @@ export const FULL_CAMPAIGN_IDS = {
   locationMarker: "f0000000-0000-4000-8000-00000000001d",
   npcAsset: "d0000000-0000-4000-8000-000000000018",
   npc: "f0000000-0000-4000-8000-00000000001e",
+  factionAsset: "d0000000-0000-4000-8000-000000000019",
+  faction: "f0000000-0000-4000-8000-00000000001f",
+  monsterAsset: "d0000000-0000-4000-8000-00000000001a",
+  monster: "f0000000-0000-4000-8000-000000000020",
+  actor: "f0000000-0000-4000-8000-000000000021",
+  npcActor: "f0000000-0000-4000-8000-000000000022",
+  reputationAccount: "f0000000-0000-4000-8000-000000000023",
+  reputationEntry: "f0000000-0000-4000-8000-000000000024",
+  placeReputationAccount: "f0000000-0000-4000-8000-000000000025",
+  reputationShare: "f0000000-0000-4000-8000-000000000026",
+  reputationReversal: "f0000000-0000-4000-8000-000000000027",
 } as const;
 
 export async function seedFullCampaign(db: AppDatabase): Promise<void> {
@@ -99,7 +110,9 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
       createdBy: campaign.ownerUserId,
     })),
   );
-  await db.insert(campaignSettings).values({ id: ID.campaignSettings, campaignId: ID.campaign, createdBy: ID.gm });
+  await db
+    .insert(campaignSettings)
+    .values({ id: ID.campaignSettings, campaignId: ID.campaign, reputation: { enabled: true }, createdBy: ID.gm });
   await db.insert(campaignMemberships).values([
     { campaignId: ID.campaign, userId: ID.gm, role: "EDITOR", createdBy: ID.gm },
     {
@@ -207,6 +220,135 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
     campaignId: ID.campaign,
     assetId: ID.npcAsset,
     locationAssetId: ID.locationAsset,
+    description: "Start",
+    level: 3,
+  });
+  // The person's stat block, so deleting the campaign takes the stat blocks of persons along too.
+  await db.insert(actors).values({
+    id: ID.npcActor,
+    campaignId: ID.campaign,
+    assetId: ID.npcAsset,
+    abilities: Object.fromEntries(
+      ["str", "dex", "con", "int", "wis", "cha"].map((ability) => [
+        ability,
+        { score: 10, savingThrowProficient: false, savingThrowOverride: null },
+      ]),
+    ),
+    languages: { entries: [], telepathyFeet: null, note: null },
+    combat: {
+      armorClass: 11,
+      armorClassNote: null,
+      hitPointFormula: null,
+      hitPointMaximum: 9,
+      initiativeBonus: null,
+      proficiencyBonus: null,
+      legendaryActions: null,
+    },
+  });
+  await db.insert(assets).values({
+    id: ID.factionAsset,
+    title: "Harbour guard",
+    slug: "harbour-guard",
+    scope: "CAMPAIGN",
+    origin: "CUSTOM",
+    campaignId: ID.campaign,
+    assetType: "FACTION",
+    status: "ACTIVE",
+  });
+  await db.insert(factions).values({
+    id: ID.faction,
+    campaignId: ID.campaign,
+    assetId: ID.factionAsset,
+    type: "GUARD",
+    seatLocationAssetId: ID.locationAsset,
+    description: "Start",
+  });
+  await db.insert(reputationAccounts).values({
+    id: ID.reputationAccount,
+    campaignId: ID.campaign,
+    subjectAssetId: ID.factionAsset,
+    createdBy: ID.gm,
+  });
+  await db.insert(reputationEntries).values({
+    id: ID.reputationEntry,
+    campaignId: ID.campaign,
+    accountId: ID.reputationAccount,
+    subjectAssetId: ID.factionAsset,
+    delta: 10,
+    pointsAfter: 10,
+    source: "MANUAL",
+    note: "Helped the guard",
+    createdBy: ID.gm,
+  });
+  // A share passed on to the faction's seat and a reversal: entries naming entries.
+  await db.insert(reputationAccounts).values({
+    id: ID.placeReputationAccount,
+    campaignId: ID.campaign,
+    subjectAssetId: ID.locationAsset,
+    createdBy: ID.gm,
+  });
+  await db.insert(reputationEntries).values([
+    {
+      id: ID.reputationShare,
+      campaignId: ID.campaign,
+      accountId: ID.placeReputationAccount,
+      subjectAssetId: ID.locationAsset,
+      delta: 2,
+      pointsAfter: 2,
+      source: "SHARE",
+      causedByEntryId: ID.reputationEntry,
+      createdBy: ID.gm,
+    },
+    {
+      id: ID.reputationReversal,
+      campaignId: ID.campaign,
+      accountId: ID.reputationAccount,
+      subjectAssetId: ID.factionAsset,
+      delta: -10,
+      pointsAfter: 0,
+      source: "MANUAL",
+      reversesEntryId: ID.reputationEntry,
+      createdBy: ID.gm,
+    },
+  ]);
+  await db.insert(assets).values({
+    id: ID.monsterAsset,
+    title: "Goblin",
+    slug: "goblin",
+    scope: "CAMPAIGN",
+    origin: "CUSTOM",
+    campaignId: ID.campaign,
+    assetType: "MONSTER",
+    status: "ACTIVE",
+  });
+  await db.insert(actors).values({
+    id: ID.actor,
+    campaignId: ID.campaign,
+    assetId: ID.monsterAsset,
+    abilities: Object.fromEntries(
+      ["str", "dex", "con", "int", "wis", "cha"].map((ability) => [
+        ability,
+        { score: 10, savingThrowProficient: false, savingThrowOverride: null },
+      ]),
+    ),
+    languages: { entries: [], telepathyFeet: null, note: null },
+    combat: {
+      armorClass: 12,
+      armorClassNote: null,
+      hitPointFormula: null,
+      hitPointMaximum: 7,
+      initiativeBonus: null,
+      proficiencyBonus: null,
+      legendaryActions: null,
+    },
+  });
+  await db.insert(monsters).values({
+    id: ID.monster,
+    campaignId: ID.campaign,
+    assetId: ID.monsterAsset,
+    actorId: ID.actor,
+    challengeRating: "1/4",
+    loot: { items: [{ itemAssetId: ID.itemAsset, quantity: "1", chance: 50 }], coins: [] },
     description: "Start",
   });
   await db.insert(assets).values({

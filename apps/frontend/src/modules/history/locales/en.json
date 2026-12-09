@@ -130,7 +130,10 @@
     "caption": "Caption",
     "altText": "Alt text",
     "isPrimary": "Main picture",
-    "other": "Other detail"
+    "other": "Other detail",
+    "delta": "Change",
+    "pointsAfter": "Points afterwards",
+    "note": "Reason"
   },
   "section": "History",
   "intro": "Every change is kept. Undoing and restoring add a new entry.",
@@ -154,6 +157,9 @@
     "media_attach": "Picture added",
     "media_update": "Picture changed",
     "media_detach": "Picture removed",
+    "reputation_createAccount": "Reputation account opened",
+    "reputation_adjust": "Group's reputation changed",
+    "reputation_reverse": "Reputation change taken back",
     "other": "Changed"
   },
   "restoredFrom": "Restored state {version}",
@@ -170,6 +176,7 @@
     "asset": "Content",
     "assetLink": "Link",
     "assetMedia": "Picture",
+    "reputation": "Group's reputation",
     "other": "Content"
   },
   "undo": "Undo",

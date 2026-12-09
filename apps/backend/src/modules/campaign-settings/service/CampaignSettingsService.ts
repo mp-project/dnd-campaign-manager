@@ -1,3 +1,4 @@
+import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase } from "#core/db/pool";
 import { campaignRoleOf } from "#core/content/viewer";
 import { VersionConflictError } from "#core/error/http/index";
@@ -5,6 +6,7 @@ import type { ActionScope } from "#core/history/types";
 import type { CampaignsModuleDependencies } from "#src/modules/campaigns/index";
 import type { CampaignSettingsRow } from "#src/modules/campaign-settings/domain/entities/CampaignSettingsTable";
 import { type PlayerRights, playerRightsOf } from "#src/modules/campaign-settings/domain/PlayerRights";
+import { type ReputationSettings, reputationSettingsOf } from "#src/modules/campaign-settings/domain/ReputationSettings";
 import { CampaignSettingsRepository } from "#src/modules/campaign-settings/domain/repository/CampaignSettingsRepository";
 import { createTrackedCampaignSettings } from "#src/modules/campaign-settings/history/TrackedCampaignSettings";
 
@@ -41,7 +43,7 @@ export class CampaignSettingsService {
     input: {
       campaignId: string;
       expectedVersion: number;
-      section: (stored: CampaignSettingsRow | null) => Partial<Pick<CampaignSettingsRow, "tableRules" | "playerRights" | "units">>;
+      section: (stored: CampaignSettingsRow | null) => Partial<Pick<CampaignSettingsRow, "tableRules" | "playerRights" | "units" | "reputation">>;
     },
   ): Promise<CampaignSettingsRow> {
     // The first write creates the row, which no guard sees: check (and lock) the campaign here; the
@@ -58,7 +60,7 @@ export class CampaignSettingsService {
         .create(this.trackedSettings, { campaignId: input.campaignId, ...input.section(null) })
         .catch((error: unknown) => {
           // Another first change stored the settings meanwhile: this one was based on version 0.
-          if (typeof error === "object" && error !== null && "code" in error && error.code === "23505") {
+          if (findPgErrorCode(error) === "23505") {
             throw new VersionConflictError("Campaign settings version mismatch", undefined, { cause: error });
           }
           throw error;
@@ -76,5 +78,10 @@ export class CampaignSettingsService {
   /** The player rights of a campaign, for modules that check one (defaults while nothing is stored). */
   async playerRights(campaignId: string, db: AppDatabase = this.db): Promise<PlayerRights> {
     return playerRightsOf((await this.repository.findByCampaign(db, campaignId))?.playerRights);
+  }
+
+  /** Whether the campaign keeps the group's reputation (off while nothing is stored). */
+  async reputation(campaignId: string, db: AppDatabase = this.db): Promise<ReputationSettings> {
+    return reputationSettingsOf((await this.repository.findByCampaign(db, campaignId))?.reputation);
   }
 }

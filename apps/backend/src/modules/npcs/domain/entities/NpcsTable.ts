@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, foreignKey, index, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { check, foreignKey, index, integer, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 import { baseColumns, uniqueActiveIndex } from "../../../../core/db/schemaHelpers.js";
 import { assets } from "../../../assets/domain/entities/AssetsTable.js";
@@ -36,6 +36,8 @@ export const NPC_VOICE_MAX_LENGTH = 500;
 export const NPC_EPITHET_MAX_LENGTH = 160;
 export const NPC_ROLE_LABEL_MAX_LENGTH = 80;
 export const NPC_SPECIES_TEXT_MAX_LENGTH = 80;
+/** Highest level of a person (as of a character). */
+export const NPC_LEVEL_MAX = 20;
 
 export const npcRoleEnum = pgEnum("npc_role", NPC_ROLES);
 export const npcAttitudeEnum = pgEnum("npc_attitude", NPC_ATTITUDES);
@@ -46,7 +48,8 @@ export const npcLifeStatusEnum = pgEnum("npc_life_status", NPC_LIFE_STATUSES);
  * tags belong to the asset). Players learn of a person through a content share. The species is a
  * reference (a species asset, global or the campaign's) or free text, never both; where the person
  * is staying names a place's asset without a reference, so the place stays archivable. The
- * composite foreign key keeps person and asset in one campaign.
+ * composite foreign key keeps person and asset in one campaign. A person may have a stat block (an
+ * actor of its asset, `actors.asset_id`); its `level` gives the stat block's proficiency bonus.
  */
 export const npcs = pgTable(
   "npcs",
@@ -77,6 +80,8 @@ export const npcs = pgTable(
     /** What players learn later; part of the player view once revealed. */
     secret: text("secret"),
     secretRevealedAt: timestamp("secret_revealed_at", { withTimezone: true }),
+    /** The person's level, for the proficiency bonus of its stat block; null counts as level 1. */
+    level: integer("level"),
   },
   (table) => [
     foreignKey({
@@ -88,6 +93,7 @@ export const npcs = pgTable(
     index("npcs_campaign_idx").on(table.campaignId, table.id),
     index("npcs_location_idx").on(table.campaignId, table.locationAssetId),
     check("npcs_species_one_check", sql`${table.speciesAssetId} is null or ${table.speciesText} is null`),
+    check("npcs_level_check", sql`${table.level} is null or ${table.level} between 1 and ${sql.raw(String(NPC_LEVEL_MAX))}`),
     check("npcs_secret_revealed_check", sql`${table.secretRevealedAt} is null or ${table.secret} is not null`),
     check(
       "npcs_description_length_check",

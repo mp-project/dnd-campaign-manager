@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
@@ -52,6 +53,13 @@ import { ListLocationsUseCase } from "#src/modules/locations/useCase/ListLocatio
 import { RestoreLocationUseCase } from "#src/modules/locations/useCase/RestoreLocationUseCase";
 import { UpdateLocationUseCase } from "#src/modules/locations/useCase/UpdateLocationUseCase";
 
+export const LOCATIONS_MODULE_DEPENDENCIES = "locations.module.dependencies";
+
+/** For modules that ask what kind a place is. */
+export type LocationsModuleDependencies = {
+  service: PublicService<LocationsService>;
+};
+
 async function registerLocationsModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("locations", locationsPermissionDefinitions);
 
@@ -88,6 +96,7 @@ async function registerLocationsModule(app: FastifyInstance, container: AppConta
   });
   container.ports.eventBus.register(new PublishLocationChangesHandler(container.ports.realtime));
   campaigns.purge.register({ module: "locations", purge: purgeCampaignLocations });
+  container.dependencies.set<LocationsModuleDependencies>(LOCATIONS_MODULE_DEPENDENCIES, { service });
 
   app.register(async (locationsApp) => {
     registerLocationsRoutes(locationsApp, {

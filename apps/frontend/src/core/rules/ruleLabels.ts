@@ -1,6 +1,6 @@
 import { useAppI18n } from "@/core/i18n";
 
-import { ABILITIES, ADVANTAGE_MODES, ARMOR_TRAININGS, CONDITIONS, CURRENCIES, DAMAGE_TYPES, LANGUAGES, MOVEMENT_MODES, SENSES, SKILLS, WEAPON_TRAININGS } from "./vocabulary";
+import { ABILITIES, ADVANTAGE_MODES, ALIGNMENTS, ARMOR_TRAININGS, CONDITIONS, CREATURE_SIZES, CREATURE_TYPES, CURRENCIES, DAMAGE_TYPES, LANGUAGES, MOVEMENT_MODES, SENSES, SKILLS, WEAPON_TRAININGS } from "./vocabulary";
 
 /** Kinds of things an effect grants (`GRANT`); modules offer the ones that fit their content. */
 const GRANT_KINDS = [
@@ -36,7 +36,7 @@ export function useRuleLabels() {
   const labelOf =
     (list: readonly string[], prefix: string) =>
     (key: string): string =>
-      // i18n-dynamic: common.rules.abilities.*, common.rules.damageTypes.*, common.rules.conditions.*, common.rules.senses.*, common.rules.movementModes.*, common.rules.grantTypes.*, common.rules.advantageModes.*, common.rules.currencies.*, common.rules.skills.*, common.rules.languages.*, common.rules.armor.*, common.rules.weapons.*
+      // i18n-dynamic: common.rules.abilities.*, common.rules.damageTypes.*, common.rules.conditions.*, common.rules.senses.*, common.rules.movementModes.*, common.rules.grantTypes.*, common.rules.advantageModes.*, common.rules.currencies.*, common.rules.skills.*, common.rules.languages.*, common.rules.armor.*, common.rules.weapons.*, common.rules.sizes.*, common.rules.creatureTypes.*, common.rules.alignments.*
       list.includes(key) ? t(`${prefix}.${key}` as never) : key;
   const ability = labelOf(ABILITIES, "common.rules.abilities");
   return {
@@ -44,6 +44,9 @@ export function useRuleLabels() {
     damageType: labelOf(DAMAGE_TYPES, "common.rules.damageTypes"),
     condition: labelOf(CONDITIONS, "common.rules.conditions"),
     sense: labelOf(SENSES, "common.rules.senses"),
+    size: labelOf(CREATURE_SIZES, "common.rules.sizes"),
+    creatureType: labelOf(CREATURE_TYPES, "common.rules.creatureTypes"),
+    alignment: labelOf(ALIGNMENTS, "common.rules.alignments"),
     movementMode: labelOf(MOVEMENT_MODES, "common.rules.movementModes"),
     grantType: labelOf(GRANT_KINDS, "common.rules.grantTypes"),
     advantageMode: labelOf(ADVANTAGE_MODES, "common.rules.advantageModes"),

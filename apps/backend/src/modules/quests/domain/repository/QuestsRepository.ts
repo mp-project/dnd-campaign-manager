@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
 import { assets, type AssetRow } from "#src/modules/assets/index";
@@ -32,7 +32,7 @@ export class QuestsRepository {
   /** The quests of a campaign `where` (a condition on their asset) lets through, by name. */
   async list(
     db: AppDatabase,
-    filter: { campaignId: string; where: SQL; assetIds?: readonly string[] | undefined },
+    filter: { campaignId: string; where: SQL; assetIds?: readonly string[] | undefined; involvedAssetId?: string | undefined },
   ): Promise<QuestWithAsset[]> {
     if (filter.assetIds?.length === 0) {
       return [];
@@ -45,6 +45,13 @@ export class QuestsRepository {
           isNull(quests.deletedAt),
           filter.where,
           filter.assetIds ? inArray(quests.assetId, [...filter.assetIds]) : undefined,
+          filter.involvedAssetId
+            ? or(
+                eq(quests.giverAssetId, filter.involvedAssetId),
+                eq(quests.handInAssetId, filter.involvedAssetId),
+                eq(quests.locationAssetId, filter.involvedAssetId),
+              )
+            : undefined,
         ),
       )
       .orderBy(asc(sql`lower(${assets.title})`), asc(quests.id));

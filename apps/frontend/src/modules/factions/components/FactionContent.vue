@@ -24,6 +24,7 @@ import { useAppI18n } from "@/core/i18n";
 import { aroundName, NAME_MARK } from "@/core/i18n/nameInSentence";
 import { useFormat } from "@/core/i18n/format";
 import { assetCoversQuery } from "@/modules/media/queries";
+import InvolvedQuests from "@/modules/quests/components/InvolvedQuests.vue";
 import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
 
 import { FACTION_STATE_TONE, FACTION_TYPE_TONE, orderRelationships, relationshipKey } from "../model";
@@ -338,6 +339,11 @@ const relationships = computed(() =>
             </li>
           </ul>
         </section>
+
+        <InvolvedQuests
+          :campaign-id="campaignId"
+          :asset-id="faction.assetId"
+        />
 
         <SubjectReputation
           v-if="faction.view === 'FULL'"

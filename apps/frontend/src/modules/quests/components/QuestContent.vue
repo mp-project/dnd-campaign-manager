@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
- * One quest to look at, in the view the viewer gets. Top: kind, state, runs, giver, hand-in and
+ * One quest to look at, in the view the viewer gets. Top: its picture (once it has one), kind, state, runs, giver, hand-in and
  * place (each opening its own view), the short description; for game master and editors the state
  * with its menu. Below, each under its own heading: goals with their progress (ticked off right here
  * by those who may change the quest), prerequisites (full view), items by role, the reward (the
  * reputation only in the full view), the description and the game master's notes. Shared by the
  * list's dialog, peeks and pinned windows.
  */
-import { useMutation, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
@@ -28,11 +28,13 @@ import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
 import { useToast } from "@/core/ui/toast";
+import { assetCoversQuery } from "@/modules/media/queries";
 
 import { type FullQuest, type QuestItemRole, updateQuest } from "../api";
 import { useQuestFormat } from "../format";
 import { QUEST_ITEM_ROLES, QUEST_STATE_LOOK, QUEST_TYPE_TONE, refOf } from "../model";
 import { questQuery } from "../queries";
+import QuestImage from "./QuestImage.vue";
 import QuestStateBar from "./QuestStateBar.vue";
 
 const props = defineProps<{
@@ -52,6 +54,14 @@ const { can } = useCan();
 const { campaign } = useCurrentCampaign();
 const query = useCampaignQuery(() => props.campaignId, (id) => questQuery(id, props.questId));
 const quest = computed(() => query.data.value);
+const covers = useQuery(
+  computed(() => ({
+    ...assetCoversQuery(props.campaignId, quest.value ? [quest.value.assetId] : []),
+    enabled: !!quest.value,
+  })),
+);
+/** The picture shows only once the quest has one (no sign in its place, unlike the list). */
+const cover = computed(() => (quest.value ? (covers.data.value?.get(quest.value.assetId) ?? null) : null));
 
 /** The full view of a quest the viewer may change right here (state, goals); not in a read-only campaign. */
 const writable = computed(() => quest.value?.view === "FULL" && quest.value.status !== "ARCHIVED" && !campaign.value?.readOnly);
@@ -133,74 +143,84 @@ function toggleGoal(key: string): void {
         v-else-if="quest"
         class="grid gap-6"
       >
-        <div class="flex flex-col gap-3">
-          <p class="eyebrow flex flex-wrap items-center gap-1.5 text-gold">
-            <Icon
-              name="nav-quests"
-              :size="16"
-            />
-            {{ t("quests.dialog.title") }}
-          </p>
-          <div class="flex flex-wrap gap-2">
-            <Badge :tone="QUEST_TYPE_TONE[quest.type]">
-              {{ t(`quests.types.${quest.type}`) }}
-            </Badge>
-            <Badge
-              :tone="QUEST_STATE_LOOK[quest.state].tone"
-              :icon="QUEST_STATE_LOOK[quest.state].icon"
+        <div class="flex flex-col gap-4 @md:flex-row @md:items-start">
+          <QuestImage
+            v-if="cover"
+            :campaign-id="campaignId"
+            :cover="cover"
+            :size="112"
+            variant="display"
+            :alt="cover.altText ?? ''"
+          />
+          <div class="flex min-w-0 flex-1 flex-col gap-3">
+            <p class="eyebrow flex flex-wrap items-center gap-1.5 text-gold">
+              <Icon
+                name="nav-quests"
+                :size="16"
+              />
+              {{ t("quests.dialog.title") }}
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <Badge :tone="QUEST_TYPE_TONE[quest.type]">
+                {{ t(`quests.types.${quest.type}`) }}
+              </Badge>
+              <Badge
+                :tone="QUEST_STATE_LOOK[quest.state].tone"
+                :icon="QUEST_STATE_LOOK[quest.state].icon"
+              >
+                {{ t(`quests.states.${quest.state}`) }}
+              </Badge>
+              <Badge
+                v-if="quest.repeatable"
+                tone="outline"
+                icon="ui-refresh"
+              >
+                {{ t("quests.dialog.repeatable") }} · {{ questFormat.run(quest) }}
+              </Badge>
+              <StatusBadge
+                v-if="quest.view === 'FULL' && quest.status !== 'ACTIVE'"
+                :status="quest.status"
+              />
+            </div>
+            <dl
+              v-if="giver || handIn || location"
+              class="grid gap-x-6 gap-y-1 @md:grid-cols-[auto_1fr]"
             >
-              {{ t(`quests.states.${quest.state}`) }}
-            </Badge>
-            <Badge
-              v-if="quest.repeatable"
-              tone="outline"
-              icon="ui-refresh"
-            >
-              {{ t("quests.dialog.repeatable") }} · {{ questFormat.run(quest) }}
-            </Badge>
-            <StatusBadge
-              v-if="quest.view === 'FULL' && quest.status !== 'ACTIVE'"
-              :status="quest.status"
-            />
+              <template v-if="giver">
+                <dt class="text-[0.875rem] text-ink-2">
+                  {{ t("quests.dialog.giver") }}
+                </dt>
+                <dd class="mb-1 @md:mb-0">
+                  <ReferenceName
+                    :name="giver.name"
+                    :open="openerOf(giver.assetId)"
+                  />
+                </dd>
+              </template>
+              <template v-if="handIn">
+                <dt class="text-[0.875rem] text-ink-2">
+                  {{ t("quests.dialog.handIn") }}
+                </dt>
+                <dd class="mb-1 @md:mb-0">
+                  <ReferenceName
+                    :name="handIn.name"
+                    :open="openerOf(handIn.assetId)"
+                  />
+                </dd>
+              </template>
+              <template v-if="location">
+                <dt class="text-[0.875rem] text-ink-2">
+                  {{ t("quests.dialog.location") }}
+                </dt>
+                <dd class="mb-1 @md:mb-0">
+                  <ReferenceName
+                    :name="location.name"
+                    :open="openerOf(location.assetId)"
+                  />
+                </dd>
+              </template>
+            </dl>
           </div>
-          <dl
-            v-if="giver || handIn || location"
-            class="grid gap-x-6 gap-y-1 @md:grid-cols-[auto_1fr]"
-          >
-            <template v-if="giver">
-              <dt class="text-[0.875rem] text-ink-2">
-                {{ t("quests.dialog.giver") }}
-              </dt>
-              <dd class="mb-1 @md:mb-0">
-                <ReferenceName
-                  :name="giver.name"
-                  :open="openerOf(giver.assetId)"
-                />
-              </dd>
-            </template>
-            <template v-if="handIn">
-              <dt class="text-[0.875rem] text-ink-2">
-                {{ t("quests.dialog.handIn") }}
-              </dt>
-              <dd class="mb-1 @md:mb-0">
-                <ReferenceName
-                  :name="handIn.name"
-                  :open="openerOf(handIn.assetId)"
-                />
-              </dd>
-            </template>
-            <template v-if="location">
-              <dt class="text-[0.875rem] text-ink-2">
-                {{ t("quests.dialog.location") }}
-              </dt>
-              <dd class="mb-1 @md:mb-0">
-                <ReferenceName
-                  :name="location.name"
-                  :open="openerOf(location.assetId)"
-                />
-              </dd>
-            </template>
-          </dl>
         </div>
         <p
           v-if="quest.summary"

@@ -20,6 +20,7 @@ import { errorMessageKey } from "@/core/api/errors";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n } from "@/core/i18n";
+import InvolvedQuests from "@/modules/quests/components/InvolvedQuests.vue";
 import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
 
 import type { LocationWay } from "../api";
@@ -251,6 +252,11 @@ const noteOf = (way: LocationWay) => ("note" in way ? way.note : null);
             </li>
           </ul>
         </section>
+
+        <InvolvedQuests
+          :campaign-id="campaignId"
+          :asset-id="place.assetId"
+        />
 
         <SubjectReputation
           v-if="place.view === 'FULL'"

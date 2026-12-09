@@ -14,11 +14,13 @@ const reloadQuests: RealtimeHandler["invalidate"] = (message, queryClient) =>
 const list = () => import("./views/QuestsView.vue");
 const detail = () => import("./views/QuestDetailView.vue");
 const byAsset = () => import("./views/QuestByAssetView.vue");
+const editor = () => import("./views/QuestEditorView.vue");
 
 /**
  * Quests of the campaign. Game master and editors: `/k/<campaign>/abenteuer/quests` (first entry of
  * "Abenteuer"); players: `/k/<campaign>/spiel/quests` (the quests shared with them). A quest opens in
- * the dialog at `…/:quest`; `…/inhalt/:asset` opens a search hit.
+ * the dialog at `…/:quest`; `…/inhalt/:asset` opens a search hit. Game master and editors write quests
+ * in the editor drawer (`…/neu`, `…/:quest/bearbeiten`).
  */
 export const questsModule = defineFrontendModule({
   name: "quests",
@@ -29,7 +31,11 @@ export const questsModule = defineFrontendModule({
         name: "campaign-quests",
         component: list,
         meta: { nav: "campaign-quests" },
-        children: [{ path: ":quest", name: "campaign-quests-quest", component: detail }],
+        children: [
+          { path: "neu", name: "campaign-quests-new", component: editor },
+          { path: ":quest", name: "campaign-quests-quest", component: detail },
+          { path: ":quest/bearbeiten", name: "campaign-quests-edit", component: editor },
+        ],
       },
       { path: "abenteuer/quests/inhalt/:asset", name: "campaign-quests-asset", component: byAsset, meta: { nav: "campaign-quests" } },
     ],

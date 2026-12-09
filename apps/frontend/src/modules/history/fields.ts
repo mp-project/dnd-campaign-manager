@@ -1,5 +1,16 @@
 /** Fields of tracked content the history names in words; any other shows as stored. */
 export const HISTORY_FIELDS: ReadonlySet<string> = new Set([
+  "type",
+  "state",
+  "run",
+  "giverAssetId",
+  "handInAssetId",
+  "locationAssetId",
+  "goals",
+  "items",
+  "rewards",
+  "repeatable",
+  "maxRuns",
   "title",
   "slug",
   "summary",

@@ -7,7 +7,7 @@
  * filters narrow the list; a row opens the dialog (`…/:quest`).
  */
 import { toRefSegment } from "@dnd/contracts";
-import { useMutation, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueries, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 
@@ -37,8 +37,10 @@ import { useToast } from "@/core/ui/toast";
 import type { Visibility } from "@/core/ui/visibility";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import { contentSharesQuery } from "@/modules/content-shares/queries";
+import { assetCoversQuery } from "@/modules/media/queries";
 
 import { archiveQuest, type QuestListItem, restoreQuest } from "../api";
+import QuestImage from "../components/QuestImage.vue";
 import { useQuestFormat } from "../format";
 import { canRunAgain, compareQuests, QUEST_STATE_LOOK, QUEST_STATES, QUEST_TYPE_TONE, QUEST_TYPES, questMatches, refOf } from "../model";
 import { questsQuery } from "../queries";
@@ -66,6 +68,26 @@ const archived = computed(() => chosen("status").includes("archived"));
 const sort = ref("name");
 
 const quests = useCampaignQuery(campaignId, (id) => questsQuery(id, archived.value));
+
+/** The pictures, one request per hundred quests (the route's limit). */
+const COVER_BATCH = 100;
+const coverPages = useQueries({
+  queries: computed(() => {
+    const id = campaignId.value;
+    const ids = (quests.data.value ?? []).map((quest) => quest.assetId);
+    if (!id) return [];
+    return Array.from({ length: Math.ceil(ids.length / COVER_BATCH) }, (_, page) =>
+      assetCoversQuery(id, ids.slice(page * COVER_BATCH, (page + 1) * COVER_BATCH)),
+    );
+  }),
+});
+const coverOf = (quest: QuestListItem) => {
+  for (const page of coverPages.value) {
+    const cover = page.data?.get(quest.assetId);
+    if (cover) return cover;
+  }
+  return null;
+};
 /** Who sees a quest is its share; only game master and editors ask. */
 const shares = useCampaignQuery(campaignId, (id) => contentSharesQuery(id), () => !player.value);
 
@@ -160,6 +182,11 @@ const viewRoute = (quest: { id: string }) => ({
   params: { ...params.value, quest: toRefSegment(quest.id) },
   query: route.query,
 });
+const editRoute = (quest: { id: string }) => ({
+  name: "campaign-quests-edit",
+  params: { ...params.value, quest: toRefSegment(quest.id) },
+  query: route.query,
+});
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("quests.title") },
@@ -243,8 +270,10 @@ function menu(quest: QuestListItem): DropdownItem[] {
       : head;
   }
   const states = stateItems(quest);
+  const edit: DropdownItem[] = can("quests.update") ? [{ label: t("quests.actions.edit"), icon: "aktion-bearbeiten", to: editRoute(quest) }] : [];
   return [
     ...head,
+    ...edit,
     ...(states.length ? [{ divider: true } as const, ...states] : []),
     ...(can("quests.delete")
       ? [{ divider: true } as const, { label: t("quests.actions.archive"), icon: "orig-truhe" as const, danger: true, action: () => (archiving.value = quest) }]
@@ -259,6 +288,8 @@ function menu(quest: QuestListItem): DropdownItem[] {
     icon="nav-quests"
     :subtitle="player ? t('quests.playerSubtitle') : t('quests.subtitle')"
     :breadcrumb="breadcrumb"
+    :create-label="writable && can('quests.create') ? t('quests.create') : undefined"
+    :create-to="{ name: 'campaign-quests-new', params, query: route.query }"
   />
 
   <CampaignReadOnlyNote
@@ -307,10 +338,12 @@ function menu(quest: QuestListItem): DropdownItem[] {
     >
       <template #cell-name="{ row }">
         <div class="flex min-w-0 items-start gap-3">
-          <Icon
-            name="nav-quests"
+          <QuestImage
+            v-if="campaignId"
+            :campaign-id="campaignId"
+            :cover="coverOf(row)"
             :size="32"
-            class="mt-0.5 shrink-0 text-earth"
+            class="mt-0.5"
           />
           <div class="min-w-0">
             <RouterLink
@@ -420,10 +453,11 @@ function menu(quest: QuestListItem): DropdownItem[] {
       </template>
       <template #mobile="{ row }">
         <div class="flex gap-3">
-          <Icon
-            name="nav-quests"
-            :size="40"
-            class="mt-0.5 shrink-0 text-earth"
+          <QuestImage
+            v-if="campaignId"
+            :campaign-id="campaignId"
+            :cover="coverOf(row)"
+            class="mt-0.5"
           />
           <div class="min-w-0 flex-1">
             <p class="name-link text-[1.125rem] leading-tight">
@@ -509,7 +543,19 @@ function menu(quest: QuestListItem): DropdownItem[] {
           v-else
           icon="nav-quests"
           :text="archived ? t('quests.emptyArchived') : player ? t('quests.emptyPlayer') : t('quests.empty')"
-        />
+        >
+          <template
+            v-if="writable && !archived && can('quests.create')"
+            #action
+          >
+            <BaseButton
+              icon="aktion-hinzufuegen"
+              :to="{ name: 'campaign-quests-new', params, query: route.query }"
+            >
+              {{ t("quests.create") }}
+            </BaseButton>
+          </template>
+        </EmptyState>
       </template>
     </DataTable>
   </template>

@@ -381,4 +381,111 @@ describe("quests", () => {
     });
     expect(lowered.statusCode).toBe(400);
   });
+
+  it("changes a quest with both versions, keeps unsent parts and refuses a field somebody else changed", async () => {
+    const quest = await createOk({
+      name: "Licht im Tempel",
+      goals: [{ key: "oil", text: "Öl holen", done: false, optional: false, hidden: false }],
+      rewards: { experience: 100 },
+    });
+
+    const changed = await request(EDITOR, "PATCH", `${url}/${quest.id}`, {
+      name: "Licht im alten Tempel",
+      goals: [
+        { key: "oil", text: "Öl holen", done: true, optional: false, hidden: false },
+        { key: "lamp", text: "Die Lampe entzünden", done: false, optional: true, hidden: false },
+      ],
+      expectedVersion: quest.version,
+      expectedAssetVersion: quest.assetVersion,
+    });
+
+    expect(changed.statusCode).toBe(200);
+    expect(changed.json()).toMatchObject({
+      name: "Licht im alten Tempel",
+      progress: { done: 1, total: 2 },
+      rewards: { experience: 100 },
+      state: "PLANNED",
+    });
+
+    // A field somebody else changed since is a conflict; one nobody touched is merged.
+    const stale = await request(GM, "PATCH", `${url}/${quest.id}`, {
+      goals: [],
+      expectedVersion: quest.version,
+      expectedAssetVersion: quest.assetVersion,
+    });
+    expect(stale.statusCode).toBe(412);
+    const merged = await request(GM, "PATCH", `${url}/${quest.id}`, {
+      rewards: { experience: 200 },
+      expectedVersion: quest.version,
+      expectedAssetVersion: quest.assetVersion,
+    });
+    expect(merged.json()).toMatchObject({ name: "Licht im alten Tempel", rewards: { experience: 200 }, progress: { total: 2 } });
+
+    const players = await request(PLAYER, "PATCH", `${url}/${quest.id}`, {
+      name: "X",
+      expectedVersion: (merged.json() as QuestBody).version,
+      expectedAssetVersion: (merged.json() as QuestBody).assetVersion,
+    });
+    expect(players.statusCode).toBe(403);
+  });
+
+  it("archives and restores a quest, and lists archived quests on request", async () => {
+    const quest = await createOk({ name: "Der alte Turm" });
+    const archived = await request(GM, "DELETE", `${url}/${quest.id}?expectedAssetVersion=${quest.assetVersion}`);
+
+    expect(archived.json()).toMatchObject({ status: "ARCHIVED" });
+    expect((await request(GM, "GET", url)).json()).toEqual({ data: [] });
+    expect(((await request(GM, "GET", `${url}?archived=true`)).json() as { data: { name: string }[] }).data.map((item) => item.name)).toEqual([
+      "Der alte Turm",
+    ]);
+
+    const archivedBody = archived.json() as QuestBody;
+    const blocked = await request(GM, "PATCH", `${url}/${quest.id}`, {
+      name: "Neu",
+      expectedVersion: archivedBody.version,
+      expectedAssetVersion: archivedBody.assetVersion,
+    });
+    expect(blocked.statusCode).toBe(409);
+
+    const restored = await request(GM, "POST", `${url}/${quest.id}/restore`, { expectedAssetVersion: archivedBody.assetVersion });
+    expect(restored.json()).toMatchObject({ status: "ACTIVE" });
+  });
+
+  it("finds the quest of an asset and the quests a person, faction or place is involved in", async () => {
+    const rovan = await createIn("npcs", { name: "Rovan" });
+    const watch = await createIn("factions", { name: "Nordtorwache", type: "GUARD" });
+    const gate = await createIn("locations", { name: "Nordtor", type: "SITE" });
+    const given = await createOk({ name: "Gegeben", giverAssetId: rovan.assetId });
+    await createOk({ name: "Abgegeben", giverAssetId: watch.assetId, handInAssetId: rovan.assetId });
+    await createOk({ name: "Am Tor", locationAssetId: gate.assetId });
+
+    const names = async (query: string, as: TestActor = GM) =>
+      ((await request(as, "GET", `${url}${query}`)).json() as { data: { name: string }[] }).data.map((item) => item.name);
+
+    expect(await names(`?assetId=${given.assetId}`)).toEqual(["Gegeben"]);
+    expect(await names(`?involvedAssetId=${rovan.assetId}`)).toEqual(["Abgegeben", "Gegeben"]);
+    expect(await names(`?involvedAssetId=${watch.assetId}`)).toEqual(["Abgegeben"]);
+    expect(await names(`?involvedAssetId=${gate.assetId}`)).toEqual(["Am Tor"]);
+
+    // Players learn nothing about a person they don't read through the filter, not even of shared quests.
+    await share(given.assetId);
+    expect(await names(`?involvedAssetId=${rovan.assetId}`, PLAYER)).toEqual([]);
+    await share(rovan.assetId);
+    expect(await names(`?involvedAssetId=${rovan.assetId}`, PLAYER)).toEqual(["Gegeben"]);
+  });
+
+  it("names where a quest is used", async () => {
+    const quest = await createOk({ name: "Der alte Turm" });
+    const tower = await createIn("locations", { name: "Turm", type: "BUILDING" });
+    const linked = await request(GM, "POST", `${base}/assets/${tower.assetId}/links`, {
+      targetAssetId: quest.assetId,
+      relationType: "RELATED_TO",
+    });
+    expect(linked.statusCode).toBe(201);
+
+    const usages = await request(GM, "GET", `${url}/${quest.id}/usages`);
+    expect(usages.statusCode).toBe(200);
+    expect(JSON.stringify(usages.json())).toContain(tower.assetId);
+    expect((await request(PLAYER, "GET", `${url}/${quest.id}/usages`)).statusCode).toBe(404);
+  });
 });

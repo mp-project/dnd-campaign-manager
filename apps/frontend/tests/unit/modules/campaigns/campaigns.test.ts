@@ -31,6 +31,7 @@ import { buildRoutes } from "@/app/router";
 import type { Campaign } from "@/core/campaign/campaign";
 import { authModule } from "@/modules/auth";
 import { campaignsModule } from "@/modules/campaigns";
+import { questsModule } from "@/modules/quests";
 import CampaignOverviewView from "@/modules/campaigns/views/CampaignOverviewView.vue";
 import DashboardView from "@/modules/campaigns/views/DashboardView.vue";
 
@@ -64,11 +65,15 @@ function campaign(id: string, name: string, role: Campaign["role"]): Campaign {
   };
 }
 
+function quest(id: string, name: string, state: string, progress: { done: number; total: number }) {
+  return { view: "PLAYER", id, assetId: `a-${id}`, name, summary: null, type: "MAIN", state, giverAssetId: null, handInAssetId: null, locationAssetId: null, rewards: {}, repeatable: false, maxRuns: null, run: 1, progress, references: [], updatedAt: "2026-12-01T00:00:00Z" };
+}
+
 const ELARIA = campaign("3f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f", "Die Schatten von Elaria", "OWNER");
 const NORDMARK = campaign("4a1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f", "Nordmark", "PLAYER");
 
 async function open(component: Component, url: string, permissions: string[] = ["campaigns.create"]) {
-  const router = createRouter({ history: createMemoryHistory(), routes: buildRoutes([authModule, campaignsModule]) });
+  const router = createRouter({ history: createMemoryHistory(), routes: buildRoutes([authModule, campaignsModule, questsModule]) });
   await router.push(url);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   queryClient.setQueryData(["me", "profile"], { id: "u1", displayName: "Ada", effectiveGlobalPermissions: permissions });
@@ -202,9 +207,24 @@ describe("campaign overview", () => {
         ],
       },
     };
+    server.answers[`GET /api/v1/campaigns/${ELARIA.id}/quests`] = {
+      status: 200,
+      body: {
+        data: [
+          quest("5f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e51", "Das Siegel des Nordtors", "ACCEPTED", { done: 2, total: 4 }),
+          quest("5f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e52", "Kräuter für Mara", "OFFERED", { done: 0, total: 0 }),
+          quest("5f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e53", "Das verlorene Buch", "COMPLETED", { done: 3, total: 3 }),
+        ],
+      },
+    };
     const { wrapper } = await open(CampaignOverviewView, `/k/${segment}`);
 
     expect(wrapper.find("h1").text()).toBe("Die Schatten von Elaria");
+    // Running quests: accepted before offered, finished ones left out.
+    await vi.waitFor(() => expect(wrapper.text()).toContain("Kräuter für Mara"));
+    const running = wrapper.findAll("a.name-link").map((link) => link.text());
+    expect(running).toEqual(["Das Siegel des Nordtors", "Kräuter für Mara"]);
+    expect(wrapper.text()).toContain("2 von 4");
     expect(wrapper.text()).toContain("Kampagne · D&D 5e (2024)");
     expect(wrapper.text()).toContain("Spielleitung");
     expect(wrapper.text()).toContain("Mara Lichtwacht");

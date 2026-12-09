@@ -25838,6 +25838,7 @@ export interface operations {
             query?: {
                 archived?: boolean | ("true" | "false");
                 assetId?: string;
+                involvedAssetId?: string;
             };
             header?: never;
             path: {

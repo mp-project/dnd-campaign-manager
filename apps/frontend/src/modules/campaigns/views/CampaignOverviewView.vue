@@ -3,7 +3,7 @@
  * Start page of a campaign, for the game master and in the player view: banner with ruleset,
  * name and role, what it's about, the party (members), the campaign's state (game day, long
  * rests) and the next session (empty until sessions exist). Campaigns have no picture yet, so
- * the banner is the navy band with the compass rose. The game master changes name and game state
+ * the banner is the navy band with the compass rose. Below the next session the running quests. The game master changes name and game state
  * in the value editor and the description in place (`RichTextField`), not in the player view and
  * not while the campaign is read-only (archived, or over its owner's plan, which a note explains).
  */
@@ -31,6 +31,7 @@ import { useCan } from "@/core/permissions/useCan";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
+import ActiveQuests from "@/modules/quests/components/ActiveQuests.vue";
 
 import CampaignReadOnlyNote from "../components/CampaignReadOnlyNote.vue";
 import RoleBadge from "../components/RoleBadge.vue";
@@ -209,6 +210,8 @@ function initials(name: string): string {
             {{ t("campaigns.overview.nextSessionEmpty") }}
           </p>
         </SectionCard>
+
+        <ActiveQuests :campaign-id="campaign.id" />
       </div>
 
       <div class="flex flex-col gap-5">

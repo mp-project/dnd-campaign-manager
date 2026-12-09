@@ -141,11 +141,22 @@ export class QuestsService {
   /** The quests the viewer reads (`archived`: the archived ones instead), by name. */
   async list(
     access: ContentAccess,
-    input: { campaignId: string; archived?: boolean | undefined; assetId?: string | undefined },
+    input: { campaignId: string; archived?: boolean | undefined; assetId?: string | undefined; involvedAssetId?: string | undefined },
     db: AppDatabase = this.db,
   ): Promise<QuestWithAsset[]> {
+    // A player learns nothing about content they don't read through the filter.
+    if (input.involvedAssetId && !access.isFullView) {
+      const involved = await this.assets.findMany([input.involvedAssetId], db);
+      const readable = await access.readableIds("READ", [...involved.values()], db);
+
+      if (!readable.has(input.involvedAssetId)) {
+        return [];
+      }
+    }
+
     return this.repository.list(db, {
       campaignId: input.campaignId,
+      involvedAssetId: input.involvedAssetId,
       assetIds: input.assetId ? [input.assetId] : undefined,
       where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }, db),
     });

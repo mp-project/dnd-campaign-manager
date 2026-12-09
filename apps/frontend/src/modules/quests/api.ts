@@ -14,6 +14,7 @@ export type QuestStateAnswer = ApiData<"changeQuestState">;
 type ListQuery = NonNullable<operations["listQuests"]["parameters"]["query"]>;
 type BodyOf<Operation extends keyof operations> = NonNullable<operations[Operation]["requestBody"]>["content"]["application/json"];
 export type UpdateQuestBody = BodyOf<"updateQuest">;
+export type CreateQuestBody = BodyOf<"createQuest">;
 
 /** Every quest the viewer reads in one answer (`archived`: the archived ones instead). */
 export function listQuests(campaignId: string, query: ListQuery = {}) {
@@ -40,6 +41,16 @@ export function restoreQuest(campaignId: string, questId: string, expectedAssetV
       body: { expectedAssetVersion },
     }),
   );
+}
+
+export function createQuest(campaignId: string, body: CreateQuestBody) {
+  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/quests", { params: { path: { campaignId } }, body }));
+}
+
+/** The full view of a quest for the editor (game master and editors); null otherwise. */
+export async function getFullQuest(campaignId: string, questId: string): Promise<FullQuest | null> {
+  const quest = await getQuest(campaignId, questId);
+  return quest.view === "FULL" ? quest : null;
 }
 
 /** Sends both versions of the last answer: the quest's and its asset's. */

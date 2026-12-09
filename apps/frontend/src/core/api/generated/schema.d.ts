@@ -20220,6 +20220,7 @@ export interface operations {
                                 name: string;
                             } | null;
                             epithet: string | null;
+                            hasStatBlock: boolean;
                         } | {
                             /** @enum {string} */
                             view: "PLAYER";
@@ -20363,6 +20364,206 @@ export interface operations {
                     description?: string;
                     gmNotes?: string | null;
                     secret?: string | null;
+                    level?: number | null;
+                    statBlock?: {
+                        /**
+                         * @default MEDIUM
+                         * @enum {string}
+                         */
+                        size?: "TINY" | "SMALL" | "MEDIUM" | "LARGE" | "HUGE" | "GARGANTUAN";
+                        /**
+                         * @default HUMANOID
+                         * @enum {string}
+                         */
+                        creatureType?: "ABERRATION" | "BEAST" | "CELESTIAL" | "CONSTRUCT" | "DRAGON" | "ELEMENTAL" | "FEY" | "FIEND" | "GIANT" | "HUMANOID" | "MONSTROSITY" | "OOZE" | "PLANT" | "UNDEAD";
+                        /** @default null */
+                        creatureSubtype?: string | null;
+                        /**
+                         * @default null
+                         * @enum {string|null}
+                         */
+                        alignment?: "LAWFUL_GOOD" | "NEUTRAL_GOOD" | "CHAOTIC_GOOD" | "LAWFUL_NEUTRAL" | "NEUTRAL" | "CHAOTIC_NEUTRAL" | "LAWFUL_EVIL" | "NEUTRAL_EVIL" | "CHAOTIC_EVIL" | "UNALIGNED" | "ANY" | null;
+                        /**
+                         * @default {
+                         *       "str": {
+                         *         "score": 10
+                         *       },
+                         *       "dex": {
+                         *         "score": 10
+                         *       },
+                         *       "con": {
+                         *         "score": 10
+                         *       },
+                         *       "int": {
+                         *         "score": 10
+                         *       },
+                         *       "wis": {
+                         *         "score": 10
+                         *       },
+                         *       "cha": {
+                         *         "score": 10
+                         *       }
+                         *     }
+                         */
+                        abilities?: {
+                            str: {
+                                score: number;
+                                /** @default false */
+                                savingThrowProficient?: boolean;
+                                /** @default null */
+                                savingThrowOverride?: number | null;
+                            };
+                            dex: {
+                                score: number;
+                                /** @default false */
+                                savingThrowProficient?: boolean;
+                                /** @default null */
+                                savingThrowOverride?: number | null;
+                            };
+                            con: {
+                                score: number;
+                                /** @default false */
+                                savingThrowProficient?: boolean;
+                                /** @default null */
+                                savingThrowOverride?: number | null;
+                            };
+                            int: {
+                                score: number;
+                                /** @default false */
+                                savingThrowProficient?: boolean;
+                                /** @default null */
+                                savingThrowOverride?: number | null;
+                            };
+                            wis: {
+                                score: number;
+                                /** @default false */
+                                savingThrowProficient?: boolean;
+                                /** @default null */
+                                savingThrowOverride?: number | null;
+                            };
+                            cha: {
+                                score: number;
+                                /** @default false */
+                                savingThrowProficient?: boolean;
+                                /** @default null */
+                                savingThrowOverride?: number | null;
+                            };
+                        };
+                        /** @default [] */
+                        skills?: {
+                            /** @enum {string} */
+                            skill: "acrobatics" | "animal-handling" | "arcana" | "athletics" | "deception" | "history" | "insight" | "intimidation" | "investigation" | "medicine" | "nature" | "perception" | "performance" | "persuasion" | "religion" | "sleight-of-hand" | "stealth" | "survival";
+                            /**
+                             * @default PROFICIENT
+                             * @enum {string}
+                             */
+                            proficiency?: "NONE" | "HALF" | "PROFICIENT" | "EXPERTISE";
+                            /** @default null */
+                            bonusOverride?: number | null;
+                        }[];
+                        /**
+                         * @default [
+                         *       {
+                         *         "mode": "WALK",
+                         *         "feet": 30,
+                         *         "hover": false
+                         *       }
+                         *     ]
+                         */
+                        speeds?: {
+                            /** @enum {string} */
+                            mode: "WALK" | "FLY" | "SWIM" | "CLIMB" | "BURROW";
+                            feet: number;
+                            /** @default false */
+                            hover?: boolean;
+                        }[];
+                        /** @default [] */
+                        senses?: {
+                            /** @enum {string} */
+                            type: "DARKVISION" | "BLINDSIGHT" | "TREMORSENSE" | "TRUESIGHT";
+                            feet: number;
+                            /** @default null */
+                            note?: string | null;
+                        }[];
+                        /** @default {} */
+                        languages?: {
+                            /** @default [] */
+                            entries?: {
+                                code: string;
+                                /** @default false */
+                                understandsOnly?: boolean;
+                            }[];
+                            /** @default null */
+                            telepathyFeet?: number | null;
+                            /** @default null */
+                            note?: string | null;
+                        };
+                        /** @default [] */
+                        defenses?: {
+                            /** @enum {string} */
+                            type: "RESISTANCE" | "IMMUNITY" | "VULNERABILITY" | "CONDITION_IMMUNITY";
+                            target: string;
+                            /** @default null */
+                            note?: string | null;
+                        }[];
+                        /** @default {} */
+                        combat?: {
+                            /** @default null */
+                            armorClass?: number | null;
+                            /** @default null */
+                            armorClassNote?: string | null;
+                            /** @default null */
+                            hitPointFormula?: string | null;
+                            /** @default null */
+                            hitPointMaximum?: number | null;
+                            /** @default null */
+                            initiativeBonus?: number | null;
+                            /** @default null */
+                            proficiencyBonus?: number | null;
+                            /** @default null */
+                            legendaryActions?: number | null;
+                        };
+                        /** @default [] */
+                        traits?: {
+                            key: string;
+                            /** @enum {string} */
+                            kind: "TRAIT" | "ACTION" | "BONUS_ACTION" | "REACTION" | "LEGENDARY" | "LAIR";
+                            name: string;
+                            /** @default  */
+                            description?: string;
+                            /** @default null */
+                            attack?: {
+                                /** @enum {string} */
+                                type: "MELEE_WEAPON" | "RANGED_WEAPON" | "MELEE_SPELL" | "RANGED_SPELL";
+                                toHit: number;
+                                /** @default null */
+                                reachFeet?: number | null;
+                                /** @default null */
+                                rangeFeet?: number | null;
+                                /** @default null */
+                                longRangeFeet?: number | null;
+                                damage: {
+                                    /** @default null */
+                                    dice?: number | null;
+                                    /**
+                                     * @default null
+                                     * @enum {number|null}
+                                     */
+                                    faces?: 4 | 6 | 8 | 10 | 12 | 20 | null;
+                                    /** @default 0 */
+                                    bonus?: number;
+                                    /** @enum {string} */
+                                    damageType: "ACID" | "BLUDGEONING" | "COLD" | "FIRE" | "FORCE" | "LIGHTNING" | "NECROTIC" | "PIERCING" | "POISON" | "PSYCHIC" | "RADIANT" | "SLASHING" | "THUNDER";
+                                }[];
+                            } | null;
+                            /** @default null */
+                            recharge?: string | null;
+                            /** @default null */
+                            usesPerDay?: number | null;
+                            /** @default null */
+                            legendaryCost?: number | null;
+                        }[];
+                    };
                 };
             };
         };
@@ -20415,6 +20616,7 @@ export interface operations {
                         secret: string | null;
                         /** Format: date-time */
                         secretRevealedAt: string | null;
+                        level: number | null;
                         species: {
                             /** Format: uuid */
                             assetId: string;
@@ -20427,6 +20629,226 @@ export interface operations {
                         } | null;
                         /** @enum {string} */
                         view: "FULL";
+                        statBlock: {
+                            /**
+                             * @default MEDIUM
+                             * @enum {string}
+                             */
+                            size: "TINY" | "SMALL" | "MEDIUM" | "LARGE" | "HUGE" | "GARGANTUAN";
+                            /**
+                             * @default HUMANOID
+                             * @enum {string}
+                             */
+                            creatureType: "ABERRATION" | "BEAST" | "CELESTIAL" | "CONSTRUCT" | "DRAGON" | "ELEMENTAL" | "FEY" | "FIEND" | "GIANT" | "HUMANOID" | "MONSTROSITY" | "OOZE" | "PLANT" | "UNDEAD";
+                            /** @default null */
+                            creatureSubtype: string | null;
+                            /**
+                             * @default null
+                             * @enum {string|null}
+                             */
+                            alignment: "LAWFUL_GOOD" | "NEUTRAL_GOOD" | "CHAOTIC_GOOD" | "LAWFUL_NEUTRAL" | "NEUTRAL" | "CHAOTIC_NEUTRAL" | "LAWFUL_EVIL" | "NEUTRAL_EVIL" | "CHAOTIC_EVIL" | "UNALIGNED" | "ANY" | null;
+                            abilities: {
+                                str: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                dex: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                con: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                int: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                wis: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                cha: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                            };
+                            /** @default [] */
+                            skills: {
+                                /** @enum {string} */
+                                skill: "acrobatics" | "animal-handling" | "arcana" | "athletics" | "deception" | "history" | "insight" | "intimidation" | "investigation" | "medicine" | "nature" | "perception" | "performance" | "persuasion" | "religion" | "sleight-of-hand" | "stealth" | "survival";
+                                /**
+                                 * @default PROFICIENT
+                                 * @enum {string}
+                                 */
+                                proficiency: "NONE" | "HALF" | "PROFICIENT" | "EXPERTISE";
+                                /** @default null */
+                                bonusOverride: number | null;
+                            }[];
+                            /**
+                             * @default [
+                             *       {
+                             *         "mode": "WALK",
+                             *         "feet": 30,
+                             *         "hover": false
+                             *       }
+                             *     ]
+                             */
+                            speeds: {
+                                /** @enum {string} */
+                                mode: "WALK" | "FLY" | "SWIM" | "CLIMB" | "BURROW";
+                                feet: number;
+                                /** @default false */
+                                hover: boolean;
+                            }[];
+                            /** @default [] */
+                            senses: {
+                                /** @enum {string} */
+                                type: "DARKVISION" | "BLINDSIGHT" | "TREMORSENSE" | "TRUESIGHT";
+                                feet: number;
+                                /** @default null */
+                                note: string | null;
+                            }[];
+                            languages: {
+                                /** @default [] */
+                                entries: {
+                                    code: string;
+                                    /** @default false */
+                                    understandsOnly: boolean;
+                                }[];
+                                /** @default null */
+                                telepathyFeet: number | null;
+                                /** @default null */
+                                note: string | null;
+                            };
+                            /** @default [] */
+                            defenses: {
+                                /** @enum {string} */
+                                type: "RESISTANCE" | "IMMUNITY" | "VULNERABILITY" | "CONDITION_IMMUNITY";
+                                target: string;
+                                /** @default null */
+                                note: string | null;
+                            }[];
+                            combat: {
+                                /** @default null */
+                                armorClass: number | null;
+                                /** @default null */
+                                armorClassNote: string | null;
+                                /** @default null */
+                                hitPointFormula: string | null;
+                                /** @default null */
+                                hitPointMaximum: number | null;
+                                /** @default null */
+                                initiativeBonus: number | null;
+                                /** @default null */
+                                proficiencyBonus: number | null;
+                                /** @default null */
+                                legendaryActions: number | null;
+                            };
+                            traits: {
+                                key: string;
+                                /** @enum {string} */
+                                kind: "TRAIT" | "ACTION" | "BONUS_ACTION" | "REACTION" | "LEGENDARY" | "LAIR";
+                                name: string;
+                                /** @default  */
+                                description: string;
+                                /** @default null */
+                                attack: {
+                                    /** @enum {string} */
+                                    type: "MELEE_WEAPON" | "RANGED_WEAPON" | "MELEE_SPELL" | "RANGED_SPELL";
+                                    toHit: number;
+                                    /** @default null */
+                                    reachFeet: number | null;
+                                    /** @default null */
+                                    rangeFeet: number | null;
+                                    /** @default null */
+                                    longRangeFeet: number | null;
+                                    damage: {
+                                        /** @default null */
+                                        dice: number | null;
+                                        /**
+                                         * @default null
+                                         * @enum {number|null}
+                                         */
+                                        faces: 4 | 6 | 8 | 10 | 12 | 20 | null;
+                                        /** @default 0 */
+                                        bonus: number;
+                                        /** @enum {string} */
+                                        damageType: "ACID" | "BLUDGEONING" | "COLD" | "FIRE" | "FORCE" | "LIGHTNING" | "NECROTIC" | "PIERCING" | "POISON" | "PSYCHIC" | "RADIANT" | "SLASHING" | "THUNDER";
+                                    }[];
+                                } | null;
+                                /** @default null */
+                                recharge: string | null;
+                                /** @default null */
+                                usesPerDay: number | null;
+                                /** @default null */
+                                legendaryCost: number | null;
+                                descriptionHtml: string;
+                            }[];
+                            version: number;
+                            derived: {
+                                proficiencyBonus: number;
+                                armorClass: number;
+                                hitPoints: number | null;
+                                initiative: number;
+                                passivePerception: number;
+                                abilities: {
+                                    str: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    dex: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    con: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    int: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    wis: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    cha: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                };
+                                skills: {
+                                    /** @enum {string} */
+                                    skill: "acrobatics" | "animal-handling" | "arcana" | "athletics" | "deception" | "history" | "insight" | "intimidation" | "investigation" | "medicine" | "nature" | "perception" | "performance" | "persuasion" | "religion" | "sleight-of-hand" | "stealth" | "survival";
+                                    bonus: number;
+                                }[];
+                            };
+                        } | null;
                         assetVersion: number;
                         descriptionHtml: string;
                         secretHtml: string | null;
@@ -20604,6 +21026,7 @@ export interface operations {
                         secret: string | null;
                         /** Format: date-time */
                         secretRevealedAt: string | null;
+                        level: number | null;
                         species: {
                             /** Format: uuid */
                             assetId: string;
@@ -20616,6 +21039,226 @@ export interface operations {
                         } | null;
                         /** @enum {string} */
                         view: "FULL";
+                        statBlock: {
+                            /**
+                             * @default MEDIUM
+                             * @enum {string}
+                             */
+                            size: "TINY" | "SMALL" | "MEDIUM" | "LARGE" | "HUGE" | "GARGANTUAN";
+                            /**
+                             * @default HUMANOID
+                             * @enum {string}
+                             */
+                            creatureType: "ABERRATION" | "BEAST" | "CELESTIAL" | "CONSTRUCT" | "DRAGON" | "ELEMENTAL" | "FEY" | "FIEND" | "GIANT" | "HUMANOID" | "MONSTROSITY" | "OOZE" | "PLANT" | "UNDEAD";
+                            /** @default null */
+                            creatureSubtype: string | null;
+                            /**
+                             * @default null
+                             * @enum {string|null}
+                             */
+                            alignment: "LAWFUL_GOOD" | "NEUTRAL_GOOD" | "CHAOTIC_GOOD" | "LAWFUL_NEUTRAL" | "NEUTRAL" | "CHAOTIC_NEUTRAL" | "LAWFUL_EVIL" | "NEUTRAL_EVIL" | "CHAOTIC_EVIL" | "UNALIGNED" | "ANY" | null;
+                            abilities: {
+                                str: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                dex: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                con: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                int: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                wis: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                cha: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                            };
+                            /** @default [] */
+                            skills: {
+                                /** @enum {string} */
+                                skill: "acrobatics" | "animal-handling" | "arcana" | "athletics" | "deception" | "history" | "insight" | "intimidation" | "investigation" | "medicine" | "nature" | "perception" | "performance" | "persuasion" | "religion" | "sleight-of-hand" | "stealth" | "survival";
+                                /**
+                                 * @default PROFICIENT
+                                 * @enum {string}
+                                 */
+                                proficiency: "NONE" | "HALF" | "PROFICIENT" | "EXPERTISE";
+                                /** @default null */
+                                bonusOverride: number | null;
+                            }[];
+                            /**
+                             * @default [
+                             *       {
+                             *         "mode": "WALK",
+                             *         "feet": 30,
+                             *         "hover": false
+                             *       }
+                             *     ]
+                             */
+                            speeds: {
+                                /** @enum {string} */
+                                mode: "WALK" | "FLY" | "SWIM" | "CLIMB" | "BURROW";
+                                feet: number;
+                                /** @default false */
+                                hover: boolean;
+                            }[];
+                            /** @default [] */
+                            senses: {
+                                /** @enum {string} */
+                                type: "DARKVISION" | "BLINDSIGHT" | "TREMORSENSE" | "TRUESIGHT";
+                                feet: number;
+                                /** @default null */
+                                note: string | null;
+                            }[];
+                            languages: {
+                                /** @default [] */
+                                entries: {
+                                    code: string;
+                                    /** @default false */
+                                    understandsOnly: boolean;
+                                }[];
+                                /** @default null */
+                                telepathyFeet: number | null;
+                                /** @default null */
+                                note: string | null;
+                            };
+                            /** @default [] */
+                            defenses: {
+                                /** @enum {string} */
+                                type: "RESISTANCE" | "IMMUNITY" | "VULNERABILITY" | "CONDITION_IMMUNITY";
+                                target: string;
+                                /** @default null */
+                                note: string | null;
+                            }[];
+                            combat: {
+                                /** @default null */
+                                armorClass: number | null;
+                                /** @default null */
+                                armorClassNote: string | null;
+                                /** @default null */
+                                hitPointFormula: string | null;
+                                /** @default null */
+                                hitPointMaximum: number | null;
+                                /** @default null */
+                                initiativeBonus: number | null;
+                                /** @default null */
+                                proficiencyBonus: number | null;
+                                /** @default null */
+                                legendaryActions: number | null;
+                            };
+                            traits: {
+                                key: string;
+                                /** @enum {string} */
+                                kind: "TRAIT" | "ACTION" | "BONUS_ACTION" | "REACTION" | "LEGENDARY" | "LAIR";
+                                name: string;
+                                /** @default  */
+                                description: string;
+                                /** @default null */
+                                attack: {
+                                    /** @enum {string} */
+                                    type: "MELEE_WEAPON" | "RANGED_WEAPON" | "MELEE_SPELL" | "RANGED_SPELL";
+                                    toHit: number;
+                                    /** @default null */
+                                    reachFeet: number | null;
+                                    /** @default null */
+                                    rangeFeet: number | null;
+                                    /** @default null */
+                                    longRangeFeet: number | null;
+                                    damage: {
+                                        /** @default null */
+                                        dice: number | null;
+                                        /**
+                                         * @default null
+                                         * @enum {number|null}
+                                         */
+                                        faces: 4 | 6 | 8 | 10 | 12 | 20 | null;
+                                        /** @default 0 */
+                                        bonus: number;
+                                        /** @enum {string} */
+                                        damageType: "ACID" | "BLUDGEONING" | "COLD" | "FIRE" | "FORCE" | "LIGHTNING" | "NECROTIC" | "PIERCING" | "POISON" | "PSYCHIC" | "RADIANT" | "SLASHING" | "THUNDER";
+                                    }[];
+                                } | null;
+                                /** @default null */
+                                recharge: string | null;
+                                /** @default null */
+                                usesPerDay: number | null;
+                                /** @default null */
+                                legendaryCost: number | null;
+                                descriptionHtml: string;
+                            }[];
+                            version: number;
+                            derived: {
+                                proficiencyBonus: number;
+                                armorClass: number;
+                                hitPoints: number | null;
+                                initiative: number;
+                                passivePerception: number;
+                                abilities: {
+                                    str: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    dex: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    con: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    int: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    wis: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    cha: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                };
+                                skills: {
+                                    /** @enum {string} */
+                                    skill: "acrobatics" | "animal-handling" | "arcana" | "athletics" | "deception" | "history" | "insight" | "intimidation" | "investigation" | "medicine" | "nature" | "perception" | "performance" | "persuasion" | "religion" | "sleight-of-hand" | "stealth" | "survival";
+                                    bonus: number;
+                                }[];
+                            };
+                        } | null;
                         assetVersion: number;
                         descriptionHtml: string;
                         secretHtml: string | null;
@@ -20805,6 +21448,7 @@ export interface operations {
                         secret: string | null;
                         /** Format: date-time */
                         secretRevealedAt: string | null;
+                        level: number | null;
                         species: {
                             /** Format: uuid */
                             assetId: string;
@@ -20817,6 +21461,226 @@ export interface operations {
                         } | null;
                         /** @enum {string} */
                         view: "FULL";
+                        statBlock: {
+                            /**
+                             * @default MEDIUM
+                             * @enum {string}
+                             */
+                            size: "TINY" | "SMALL" | "MEDIUM" | "LARGE" | "HUGE" | "GARGANTUAN";
+                            /**
+                             * @default HUMANOID
+                             * @enum {string}
+                             */
+                            creatureType: "ABERRATION" | "BEAST" | "CELESTIAL" | "CONSTRUCT" | "DRAGON" | "ELEMENTAL" | "FEY" | "FIEND" | "GIANT" | "HUMANOID" | "MONSTROSITY" | "OOZE" | "PLANT" | "UNDEAD";
+                            /** @default null */
+                            creatureSubtype: string | null;
+                            /**
+                             * @default null
+                             * @enum {string|null}
+                             */
+                            alignment: "LAWFUL_GOOD" | "NEUTRAL_GOOD" | "CHAOTIC_GOOD" | "LAWFUL_NEUTRAL" | "NEUTRAL" | "CHAOTIC_NEUTRAL" | "LAWFUL_EVIL" | "NEUTRAL_EVIL" | "CHAOTIC_EVIL" | "UNALIGNED" | "ANY" | null;
+                            abilities: {
+                                str: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                dex: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                con: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                int: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                wis: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                cha: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                            };
+                            /** @default [] */
+                            skills: {
+                                /** @enum {string} */
+                                skill: "acrobatics" | "animal-handling" | "arcana" | "athletics" | "deception" | "history" | "insight" | "intimidation" | "investigation" | "medicine" | "nature" | "perception" | "performance" | "persuasion" | "religion" | "sleight-of-hand" | "stealth" | "survival";
+                                /**
+                                 * @default PROFICIENT
+                                 * @enum {string}
+                                 */
+                                proficiency: "NONE" | "HALF" | "PROFICIENT" | "EXPERTISE";
+                                /** @default null */
+                                bonusOverride: number | null;
+                            }[];
+                            /**
+                             * @default [
+                             *       {
+                             *         "mode": "WALK",
+                             *         "feet": 30,
+                             *         "hover": false
+                             *       }
+                             *     ]
+                             */
+                            speeds: {
+                                /** @enum {string} */
+                                mode: "WALK" | "FLY" | "SWIM" | "CLIMB" | "BURROW";
+                                feet: number;
+                                /** @default false */
+                                hover: boolean;
+                            }[];
+                            /** @default [] */
+                            senses: {
+                                /** @enum {string} */
+                                type: "DARKVISION" | "BLINDSIGHT" | "TREMORSENSE" | "TRUESIGHT";
+                                feet: number;
+                                /** @default null */
+                                note: string | null;
+                            }[];
+                            languages: {
+                                /** @default [] */
+                                entries: {
+                                    code: string;
+                                    /** @default false */
+                                    understandsOnly: boolean;
+                                }[];
+                                /** @default null */
+                                telepathyFeet: number | null;
+                                /** @default null */
+                                note: string | null;
+                            };
+                            /** @default [] */
+                            defenses: {
+                                /** @enum {string} */
+                                type: "RESISTANCE" | "IMMUNITY" | "VULNERABILITY" | "CONDITION_IMMUNITY";
+                                target: string;
+                                /** @default null */
+                                note: string | null;
+                            }[];
+                            combat: {
+                                /** @default null */
+                                armorClass: number | null;
+                                /** @default null */
+                                armorClassNote: string | null;
+                                /** @default null */
+                                hitPointFormula: string | null;
+                                /** @default null */
+                                hitPointMaximum: number | null;
+                                /** @default null */
+                                initiativeBonus: number | null;
+                                /** @default null */
+                                proficiencyBonus: number | null;
+                                /** @default null */
+                                legendaryActions: number | null;
+                            };
+                            traits: {
+                                key: string;
+                                /** @enum {string} */
+                                kind: "TRAIT" | "ACTION" | "BONUS_ACTION" | "REACTION" | "LEGENDARY" | "LAIR";
+                                name: string;
+                                /** @default  */
+                                description: string;
+                                /** @default null */
+                                attack: {
+                                    /** @enum {string} */
+                                    type: "MELEE_WEAPON" | "RANGED_WEAPON" | "MELEE_SPELL" | "RANGED_SPELL";
+                                    toHit: number;
+                                    /** @default null */
+                                    reachFeet: number | null;
+                                    /** @default null */
+                                    rangeFeet: number | null;
+                                    /** @default null */
+                                    longRangeFeet: number | null;
+                                    damage: {
+                                        /** @default null */
+                                        dice: number | null;
+                                        /**
+                                         * @default null
+                                         * @enum {number|null}
+                                         */
+                                        faces: 4 | 6 | 8 | 10 | 12 | 20 | null;
+                                        /** @default 0 */
+                                        bonus: number;
+                                        /** @enum {string} */
+                                        damageType: "ACID" | "BLUDGEONING" | "COLD" | "FIRE" | "FORCE" | "LIGHTNING" | "NECROTIC" | "PIERCING" | "POISON" | "PSYCHIC" | "RADIANT" | "SLASHING" | "THUNDER";
+                                    }[];
+                                } | null;
+                                /** @default null */
+                                recharge: string | null;
+                                /** @default null */
+                                usesPerDay: number | null;
+                                /** @default null */
+                                legendaryCost: number | null;
+                                descriptionHtml: string;
+                            }[];
+                            version: number;
+                            derived: {
+                                proficiencyBonus: number;
+                                armorClass: number;
+                                hitPoints: number | null;
+                                initiative: number;
+                                passivePerception: number;
+                                abilities: {
+                                    str: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    dex: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    con: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    int: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    wis: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    cha: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                };
+                                skills: {
+                                    /** @enum {string} */
+                                    skill: "acrobatics" | "animal-handling" | "arcana" | "athletics" | "deception" | "history" | "insight" | "intimidation" | "investigation" | "medicine" | "nature" | "perception" | "performance" | "persuasion" | "religion" | "sleight-of-hand" | "stealth" | "survival";
+                                    bonus: number;
+                                }[];
+                            };
+                        } | null;
                         assetVersion: number;
                         descriptionHtml: string;
                         secretHtml: string | null;
@@ -20967,9 +21831,163 @@ export interface operations {
                     description?: string;
                     gmNotes?: string | null;
                     secret?: string | null;
+                    level?: number | null;
                     /** @enum {string} */
                     status?: "DRAFT" | "ACTIVE";
                     secretRevealed?: boolean;
+                    statBlock?: {
+                        /** @enum {string} */
+                        size?: "TINY" | "SMALL" | "MEDIUM" | "LARGE" | "HUGE" | "GARGANTUAN";
+                        /** @enum {string} */
+                        creatureType?: "ABERRATION" | "BEAST" | "CELESTIAL" | "CONSTRUCT" | "DRAGON" | "ELEMENTAL" | "FEY" | "FIEND" | "GIANT" | "HUMANOID" | "MONSTROSITY" | "OOZE" | "PLANT" | "UNDEAD";
+                        creatureSubtype?: string | null;
+                        /** @enum {string|null} */
+                        alignment?: "LAWFUL_GOOD" | "NEUTRAL_GOOD" | "CHAOTIC_GOOD" | "LAWFUL_NEUTRAL" | "NEUTRAL" | "CHAOTIC_NEUTRAL" | "LAWFUL_EVIL" | "NEUTRAL_EVIL" | "CHAOTIC_EVIL" | "UNALIGNED" | "ANY" | null;
+                        abilities?: {
+                            str: {
+                                score: number;
+                                /** @default false */
+                                savingThrowProficient?: boolean;
+                                /** @default null */
+                                savingThrowOverride?: number | null;
+                            };
+                            dex: {
+                                score: number;
+                                /** @default false */
+                                savingThrowProficient?: boolean;
+                                /** @default null */
+                                savingThrowOverride?: number | null;
+                            };
+                            con: {
+                                score: number;
+                                /** @default false */
+                                savingThrowProficient?: boolean;
+                                /** @default null */
+                                savingThrowOverride?: number | null;
+                            };
+                            int: {
+                                score: number;
+                                /** @default false */
+                                savingThrowProficient?: boolean;
+                                /** @default null */
+                                savingThrowOverride?: number | null;
+                            };
+                            wis: {
+                                score: number;
+                                /** @default false */
+                                savingThrowProficient?: boolean;
+                                /** @default null */
+                                savingThrowOverride?: number | null;
+                            };
+                            cha: {
+                                score: number;
+                                /** @default false */
+                                savingThrowProficient?: boolean;
+                                /** @default null */
+                                savingThrowOverride?: number | null;
+                            };
+                        };
+                        skills?: {
+                            /** @enum {string} */
+                            skill: "acrobatics" | "animal-handling" | "arcana" | "athletics" | "deception" | "history" | "insight" | "intimidation" | "investigation" | "medicine" | "nature" | "perception" | "performance" | "persuasion" | "religion" | "sleight-of-hand" | "stealth" | "survival";
+                            /**
+                             * @default PROFICIENT
+                             * @enum {string}
+                             */
+                            proficiency?: "NONE" | "HALF" | "PROFICIENT" | "EXPERTISE";
+                            /** @default null */
+                            bonusOverride?: number | null;
+                        }[];
+                        speeds?: {
+                            /** @enum {string} */
+                            mode: "WALK" | "FLY" | "SWIM" | "CLIMB" | "BURROW";
+                            feet: number;
+                            /** @default false */
+                            hover?: boolean;
+                        }[];
+                        senses?: {
+                            /** @enum {string} */
+                            type: "DARKVISION" | "BLINDSIGHT" | "TREMORSENSE" | "TRUESIGHT";
+                            feet: number;
+                            /** @default null */
+                            note?: string | null;
+                        }[];
+                        languages?: {
+                            /** @default [] */
+                            entries?: {
+                                code: string;
+                                /** @default false */
+                                understandsOnly?: boolean;
+                            }[];
+                            /** @default null */
+                            telepathyFeet?: number | null;
+                            /** @default null */
+                            note?: string | null;
+                        };
+                        defenses?: {
+                            /** @enum {string} */
+                            type: "RESISTANCE" | "IMMUNITY" | "VULNERABILITY" | "CONDITION_IMMUNITY";
+                            target: string;
+                            /** @default null */
+                            note?: string | null;
+                        }[];
+                        combat?: {
+                            /** @default null */
+                            armorClass?: number | null;
+                            /** @default null */
+                            armorClassNote?: string | null;
+                            /** @default null */
+                            hitPointFormula?: string | null;
+                            /** @default null */
+                            hitPointMaximum?: number | null;
+                            /** @default null */
+                            initiativeBonus?: number | null;
+                            /** @default null */
+                            proficiencyBonus?: number | null;
+                            /** @default null */
+                            legendaryActions?: number | null;
+                        };
+                        traits?: {
+                            key: string;
+                            /** @enum {string} */
+                            kind: "TRAIT" | "ACTION" | "BONUS_ACTION" | "REACTION" | "LEGENDARY" | "LAIR";
+                            name: string;
+                            /** @default  */
+                            description?: string;
+                            /** @default null */
+                            attack?: {
+                                /** @enum {string} */
+                                type: "MELEE_WEAPON" | "RANGED_WEAPON" | "MELEE_SPELL" | "RANGED_SPELL";
+                                toHit: number;
+                                /** @default null */
+                                reachFeet?: number | null;
+                                /** @default null */
+                                rangeFeet?: number | null;
+                                /** @default null */
+                                longRangeFeet?: number | null;
+                                damage: {
+                                    /** @default null */
+                                    dice?: number | null;
+                                    /**
+                                     * @default null
+                                     * @enum {number|null}
+                                     */
+                                    faces?: 4 | 6 | 8 | 10 | 12 | 20 | null;
+                                    /** @default 0 */
+                                    bonus?: number;
+                                    /** @enum {string} */
+                                    damageType: "ACID" | "BLUDGEONING" | "COLD" | "FIRE" | "FORCE" | "LIGHTNING" | "NECROTIC" | "PIERCING" | "POISON" | "PSYCHIC" | "RADIANT" | "SLASHING" | "THUNDER";
+                                }[];
+                            } | null;
+                            /** @default null */
+                            recharge?: string | null;
+                            /** @default null */
+                            usesPerDay?: number | null;
+                            /** @default null */
+                            legendaryCost?: number | null;
+                        }[];
+                        expectedVersion: number | null;
+                    } | null;
                     expectedVersion: number;
                     expectedAssetVersion: number;
                 };
@@ -21024,6 +22042,7 @@ export interface operations {
                         secret: string | null;
                         /** Format: date-time */
                         secretRevealedAt: string | null;
+                        level: number | null;
                         species: {
                             /** Format: uuid */
                             assetId: string;
@@ -21036,6 +22055,226 @@ export interface operations {
                         } | null;
                         /** @enum {string} */
                         view: "FULL";
+                        statBlock: {
+                            /**
+                             * @default MEDIUM
+                             * @enum {string}
+                             */
+                            size: "TINY" | "SMALL" | "MEDIUM" | "LARGE" | "HUGE" | "GARGANTUAN";
+                            /**
+                             * @default HUMANOID
+                             * @enum {string}
+                             */
+                            creatureType: "ABERRATION" | "BEAST" | "CELESTIAL" | "CONSTRUCT" | "DRAGON" | "ELEMENTAL" | "FEY" | "FIEND" | "GIANT" | "HUMANOID" | "MONSTROSITY" | "OOZE" | "PLANT" | "UNDEAD";
+                            /** @default null */
+                            creatureSubtype: string | null;
+                            /**
+                             * @default null
+                             * @enum {string|null}
+                             */
+                            alignment: "LAWFUL_GOOD" | "NEUTRAL_GOOD" | "CHAOTIC_GOOD" | "LAWFUL_NEUTRAL" | "NEUTRAL" | "CHAOTIC_NEUTRAL" | "LAWFUL_EVIL" | "NEUTRAL_EVIL" | "CHAOTIC_EVIL" | "UNALIGNED" | "ANY" | null;
+                            abilities: {
+                                str: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                dex: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                con: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                int: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                wis: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                cha: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                            };
+                            /** @default [] */
+                            skills: {
+                                /** @enum {string} */
+                                skill: "acrobatics" | "animal-handling" | "arcana" | "athletics" | "deception" | "history" | "insight" | "intimidation" | "investigation" | "medicine" | "nature" | "perception" | "performance" | "persuasion" | "religion" | "sleight-of-hand" | "stealth" | "survival";
+                                /**
+                                 * @default PROFICIENT
+                                 * @enum {string}
+                                 */
+                                proficiency: "NONE" | "HALF" | "PROFICIENT" | "EXPERTISE";
+                                /** @default null */
+                                bonusOverride: number | null;
+                            }[];
+                            /**
+                             * @default [
+                             *       {
+                             *         "mode": "WALK",
+                             *         "feet": 30,
+                             *         "hover": false
+                             *       }
+                             *     ]
+                             */
+                            speeds: {
+                                /** @enum {string} */
+                                mode: "WALK" | "FLY" | "SWIM" | "CLIMB" | "BURROW";
+                                feet: number;
+                                /** @default false */
+                                hover: boolean;
+                            }[];
+                            /** @default [] */
+                            senses: {
+                                /** @enum {string} */
+                                type: "DARKVISION" | "BLINDSIGHT" | "TREMORSENSE" | "TRUESIGHT";
+                                feet: number;
+                                /** @default null */
+                                note: string | null;
+                            }[];
+                            languages: {
+                                /** @default [] */
+                                entries: {
+                                    code: string;
+                                    /** @default false */
+                                    understandsOnly: boolean;
+                                }[];
+                                /** @default null */
+                                telepathyFeet: number | null;
+                                /** @default null */
+                                note: string | null;
+                            };
+                            /** @default [] */
+                            defenses: {
+                                /** @enum {string} */
+                                type: "RESISTANCE" | "IMMUNITY" | "VULNERABILITY" | "CONDITION_IMMUNITY";
+                                target: string;
+                                /** @default null */
+                                note: string | null;
+                            }[];
+                            combat: {
+                                /** @default null */
+                                armorClass: number | null;
+                                /** @default null */
+                                armorClassNote: string | null;
+                                /** @default null */
+                                hitPointFormula: string | null;
+                                /** @default null */
+                                hitPointMaximum: number | null;
+                                /** @default null */
+                                initiativeBonus: number | null;
+                                /** @default null */
+                                proficiencyBonus: number | null;
+                                /** @default null */
+                                legendaryActions: number | null;
+                            };
+                            traits: {
+                                key: string;
+                                /** @enum {string} */
+                                kind: "TRAIT" | "ACTION" | "BONUS_ACTION" | "REACTION" | "LEGENDARY" | "LAIR";
+                                name: string;
+                                /** @default  */
+                                description: string;
+                                /** @default null */
+                                attack: {
+                                    /** @enum {string} */
+                                    type: "MELEE_WEAPON" | "RANGED_WEAPON" | "MELEE_SPELL" | "RANGED_SPELL";
+                                    toHit: number;
+                                    /** @default null */
+                                    reachFeet: number | null;
+                                    /** @default null */
+                                    rangeFeet: number | null;
+                                    /** @default null */
+                                    longRangeFeet: number | null;
+                                    damage: {
+                                        /** @default null */
+                                        dice: number | null;
+                                        /**
+                                         * @default null
+                                         * @enum {number|null}
+                                         */
+                                        faces: 4 | 6 | 8 | 10 | 12 | 20 | null;
+                                        /** @default 0 */
+                                        bonus: number;
+                                        /** @enum {string} */
+                                        damageType: "ACID" | "BLUDGEONING" | "COLD" | "FIRE" | "FORCE" | "LIGHTNING" | "NECROTIC" | "PIERCING" | "POISON" | "PSYCHIC" | "RADIANT" | "SLASHING" | "THUNDER";
+                                    }[];
+                                } | null;
+                                /** @default null */
+                                recharge: string | null;
+                                /** @default null */
+                                usesPerDay: number | null;
+                                /** @default null */
+                                legendaryCost: number | null;
+                                descriptionHtml: string;
+                            }[];
+                            version: number;
+                            derived: {
+                                proficiencyBonus: number;
+                                armorClass: number;
+                                hitPoints: number | null;
+                                initiative: number;
+                                passivePerception: number;
+                                abilities: {
+                                    str: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    dex: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    con: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    int: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    wis: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    cha: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                };
+                                skills: {
+                                    /** @enum {string} */
+                                    skill: "acrobatics" | "animal-handling" | "arcana" | "athletics" | "deception" | "history" | "insight" | "intimidation" | "investigation" | "medicine" | "nature" | "perception" | "performance" | "persuasion" | "religion" | "sleight-of-hand" | "stealth" | "survival";
+                                    bonus: number;
+                                }[];
+                            };
+                        } | null;
                         assetVersion: number;
                         descriptionHtml: string;
                         secretHtml: string | null;
@@ -21220,6 +22459,7 @@ export interface operations {
                         secret: string | null;
                         /** Format: date-time */
                         secretRevealedAt: string | null;
+                        level: number | null;
                         species: {
                             /** Format: uuid */
                             assetId: string;
@@ -21232,6 +22472,226 @@ export interface operations {
                         } | null;
                         /** @enum {string} */
                         view: "FULL";
+                        statBlock: {
+                            /**
+                             * @default MEDIUM
+                             * @enum {string}
+                             */
+                            size: "TINY" | "SMALL" | "MEDIUM" | "LARGE" | "HUGE" | "GARGANTUAN";
+                            /**
+                             * @default HUMANOID
+                             * @enum {string}
+                             */
+                            creatureType: "ABERRATION" | "BEAST" | "CELESTIAL" | "CONSTRUCT" | "DRAGON" | "ELEMENTAL" | "FEY" | "FIEND" | "GIANT" | "HUMANOID" | "MONSTROSITY" | "OOZE" | "PLANT" | "UNDEAD";
+                            /** @default null */
+                            creatureSubtype: string | null;
+                            /**
+                             * @default null
+                             * @enum {string|null}
+                             */
+                            alignment: "LAWFUL_GOOD" | "NEUTRAL_GOOD" | "CHAOTIC_GOOD" | "LAWFUL_NEUTRAL" | "NEUTRAL" | "CHAOTIC_NEUTRAL" | "LAWFUL_EVIL" | "NEUTRAL_EVIL" | "CHAOTIC_EVIL" | "UNALIGNED" | "ANY" | null;
+                            abilities: {
+                                str: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                dex: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                con: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                int: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                wis: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                                cha: {
+                                    score: number;
+                                    /** @default false */
+                                    savingThrowProficient: boolean;
+                                    /** @default null */
+                                    savingThrowOverride: number | null;
+                                };
+                            };
+                            /** @default [] */
+                            skills: {
+                                /** @enum {string} */
+                                skill: "acrobatics" | "animal-handling" | "arcana" | "athletics" | "deception" | "history" | "insight" | "intimidation" | "investigation" | "medicine" | "nature" | "perception" | "performance" | "persuasion" | "religion" | "sleight-of-hand" | "stealth" | "survival";
+                                /**
+                                 * @default PROFICIENT
+                                 * @enum {string}
+                                 */
+                                proficiency: "NONE" | "HALF" | "PROFICIENT" | "EXPERTISE";
+                                /** @default null */
+                                bonusOverride: number | null;
+                            }[];
+                            /**
+                             * @default [
+                             *       {
+                             *         "mode": "WALK",
+                             *         "feet": 30,
+                             *         "hover": false
+                             *       }
+                             *     ]
+                             */
+                            speeds: {
+                                /** @enum {string} */
+                                mode: "WALK" | "FLY" | "SWIM" | "CLIMB" | "BURROW";
+                                feet: number;
+                                /** @default false */
+                                hover: boolean;
+                            }[];
+                            /** @default [] */
+                            senses: {
+                                /** @enum {string} */
+                                type: "DARKVISION" | "BLINDSIGHT" | "TREMORSENSE" | "TRUESIGHT";
+                                feet: number;
+                                /** @default null */
+                                note: string | null;
+                            }[];
+                            languages: {
+                                /** @default [] */
+                                entries: {
+                                    code: string;
+                                    /** @default false */
+                                    understandsOnly: boolean;
+                                }[];
+                                /** @default null */
+                                telepathyFeet: number | null;
+                                /** @default null */
+                                note: string | null;
+                            };
+                            /** @default [] */
+                            defenses: {
+                                /** @enum {string} */
+                                type: "RESISTANCE" | "IMMUNITY" | "VULNERABILITY" | "CONDITION_IMMUNITY";
+                                target: string;
+                                /** @default null */
+                                note: string | null;
+                            }[];
+                            combat: {
+                                /** @default null */
+                                armorClass: number | null;
+                                /** @default null */
+                                armorClassNote: string | null;
+                                /** @default null */
+                                hitPointFormula: string | null;
+                                /** @default null */
+                                hitPointMaximum: number | null;
+                                /** @default null */
+                                initiativeBonus: number | null;
+                                /** @default null */
+                                proficiencyBonus: number | null;
+                                /** @default null */
+                                legendaryActions: number | null;
+                            };
+                            traits: {
+                                key: string;
+                                /** @enum {string} */
+                                kind: "TRAIT" | "ACTION" | "BONUS_ACTION" | "REACTION" | "LEGENDARY" | "LAIR";
+                                name: string;
+                                /** @default  */
+                                description: string;
+                                /** @default null */
+                                attack: {
+                                    /** @enum {string} */
+                                    type: "MELEE_WEAPON" | "RANGED_WEAPON" | "MELEE_SPELL" | "RANGED_SPELL";
+                                    toHit: number;
+                                    /** @default null */
+                                    reachFeet: number | null;
+                                    /** @default null */
+                                    rangeFeet: number | null;
+                                    /** @default null */
+                                    longRangeFeet: number | null;
+                                    damage: {
+                                        /** @default null */
+                                        dice: number | null;
+                                        /**
+                                         * @default null
+                                         * @enum {number|null}
+                                         */
+                                        faces: 4 | 6 | 8 | 10 | 12 | 20 | null;
+                                        /** @default 0 */
+                                        bonus: number;
+                                        /** @enum {string} */
+                                        damageType: "ACID" | "BLUDGEONING" | "COLD" | "FIRE" | "FORCE" | "LIGHTNING" | "NECROTIC" | "PIERCING" | "POISON" | "PSYCHIC" | "RADIANT" | "SLASHING" | "THUNDER";
+                                    }[];
+                                } | null;
+                                /** @default null */
+                                recharge: string | null;
+                                /** @default null */
+                                usesPerDay: number | null;
+                                /** @default null */
+                                legendaryCost: number | null;
+                                descriptionHtml: string;
+                            }[];
+                            version: number;
+                            derived: {
+                                proficiencyBonus: number;
+                                armorClass: number;
+                                hitPoints: number | null;
+                                initiative: number;
+                                passivePerception: number;
+                                abilities: {
+                                    str: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    dex: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    con: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    int: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    wis: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                    cha: {
+                                        score: number;
+                                        modifier: number;
+                                        savingThrow: number;
+                                    };
+                                };
+                                skills: {
+                                    /** @enum {string} */
+                                    skill: "acrobatics" | "animal-handling" | "arcana" | "athletics" | "deception" | "history" | "insight" | "intimidation" | "investigation" | "medicine" | "nature" | "perception" | "performance" | "persuasion" | "religion" | "sleight-of-hand" | "stealth" | "survival";
+                                    bonus: number;
+                                }[];
+                            };
+                        } | null;
                         assetVersion: number;
                         descriptionHtml: string;
                         secretHtml: string | null;

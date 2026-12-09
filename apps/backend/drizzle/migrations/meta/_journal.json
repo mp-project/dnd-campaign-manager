@@ -435,6 +435,13 @@
       "when": 1796770027248,
       "tag": "0061_thankful_hellfire_club",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796829195259,
+      "tag": "0062_even_zuras",
+      "breakpoints": true
     }
   ]
 }

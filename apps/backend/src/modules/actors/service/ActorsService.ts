@@ -91,6 +91,14 @@ export class ActorsService {
     return { row: result.row, merged: result.merged };
   }
 
+  /**
+   * Removes the stat block of content that keeps existing without one (a person). Deleted rows stay
+   * deleted: the history keeps the entry, but no undo brings the stat block back.
+   */
+  async deleteBase(scope: ActionScope, actorId: string): Promise<void> {
+    await scope.softDelete(this.trackedActor, actorId);
+  }
+
   /** The stored parts of a stat block, e.g. to copy it. */
   statBlockOf(row: ActorRow): StatBlock {
     return StatBlockSchema.parse(Object.fromEntries(STAT_BLOCK_PARTS.map((part) => [part, row[part]])));

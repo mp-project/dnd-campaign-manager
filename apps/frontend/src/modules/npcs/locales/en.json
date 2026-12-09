@@ -93,7 +93,10 @@
     "revealed": "Revealed",
     "notRevealed": "Still hidden",
     "relationships": "Relationships",
-    "gmNotes": "Game master's notes"
+    "gmNotes": "Game master's notes",
+    "statBlock": "Stat block",
+    "level": "Level",
+    "levelValue": "{level}, proficiency bonus +{bonus}"
   },
   "relationshipLines": {
     "OUT": {
@@ -153,7 +156,13 @@
       "links": "Links",
       "linksHint": "Places, notes and other content",
       "factions": "Factions",
-      "factionsHint": "Factions the person belongs to"
+      "factionsHint": "Factions the person belongs to",
+      "statBlock": "Stat block",
+      "statBlockHint": "Values for encounters, with level",
+      "statBlockDetails": "Skills & senses",
+      "statBlockDetailsHint": "Skills, movement, senses, languages and defenses",
+      "statBlockTraits": "Traits & actions",
+      "statBlockTraitsHint": "Traits, actions and reactions"
     },
     "name": "Name",
     "namePlaceholder": "e.g. Captain Rovan",
@@ -220,9 +229,23 @@
       "LOCATION_MISSING": "The chosen place no longer exists.",
       "LOCATION_ARCHIVED": "The chosen place is archived.",
       "rule": "This value doesn’t fit.",
-      "refused": "Not saved: please check the marked fields."
+      "refused": "Not saved: please check the marked fields.",
+      "level": "A whole number from 1 to {max}."
     },
-    "factionsAfterSave": "You can assign factions once the person is saved."
+    "factionsAfterSave": "You can assign factions once the person is saved.",
+    "statBlock": {
+      "use": "Use a stat block",
+      "useHint": "For persons who fight or are put to the test. Players never see it.",
+      "removeNote": "Saving removes the stat block. This can't be undone in the history; later only a new one can be created.",
+      "level": "Level",
+      "levelHint": "From 1 to 20, empty counts as 1. Proficiency bonus: +{bonus}.",
+      "copyLegend": "Take over values from a monster",
+      "copyLabel": "Take over values from a monster",
+      "copyHint": "Copies a monster's stat block into this form. Later changes to the monster don't apply to the person.",
+      "copySearch": "Search for a monster",
+      "copy": "Take over values",
+      "copied": "Values of “{name}” taken over. They are saved with the person."
+    }
   },
   "quickCreate": {
     "title": "New person",
@@ -231,5 +254,6 @@
     "errors": {
       "tooLong": "At most {max} characters."
     }
-  }
+  },
+  "hasStatBlock": "Has a stat block"
 }

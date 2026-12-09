@@ -42,7 +42,7 @@ function validateNpc(next: NpcRow): void {
 
 /**
  * History rules of persons: GMs and editors change them, so only they read the history. Name,
- * summary and status are fields of the asset and follow its rights.
+ * summary and status are fields of the asset and follow its rights; the stat block is its actor's.
  */
 export function createTrackedNpc(deps: TrackedNpcDeps) {
   return defineTrackedEntity({
@@ -76,6 +76,7 @@ export function createTrackedNpc(deps: TrackedNpcDeps) {
       gmNotes: field.value({ history: "low" }),
       secret: field.value({ history: "low" }),
       secretRevealedAt: field.value(),
+      level: field.value(),
       // Set once when the person is created.
       campaignId: field.ignore(),
       assetId: field.ignore(),

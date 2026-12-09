@@ -93,7 +93,10 @@
     "revealed": "Aufgedeckt",
     "notRevealed": "Noch verborgen",
     "relationships": "Beziehungen",
-    "gmNotes": "Notizen der Spielleitung"
+    "gmNotes": "Notizen der Spielleitung",
+    "statBlock": "Statblock",
+    "level": "Stufe",
+    "levelValue": "{level}, Übungsbonus +{bonus}"
   },
   "relationshipLines": {
     "OUT": {
@@ -153,7 +156,13 @@
       "links": "Verknüpfungen",
       "linksHint": "Orte, Notizen und andere Inhalte",
       "factions": "Fraktionen",
-      "factionsHint": "Fraktionen, denen die Person angehört"
+      "factionsHint": "Fraktionen, denen die Person angehört",
+      "statBlock": "Statblock",
+      "statBlockHint": "Werte für Begegnungen, mit Stufe",
+      "statBlockDetails": "Fertigkeiten & Sinne",
+      "statBlockDetailsHint": "Fertigkeiten, Bewegung, Sinne, Sprachen und Abwehr",
+      "statBlockTraits": "Eigenschaften & Aktionen",
+      "statBlockTraitsHint": "Merkmale, Aktionen und Reaktionen"
     },
     "name": "Name",
     "namePlaceholder": "z. B. Hauptmann Rovan",
@@ -220,9 +229,23 @@
       "LOCATION_MISSING": "Den gewählten Ort gibt es nicht mehr.",
       "LOCATION_ARCHIVED": "Der gewählte Ort ist archiviert.",
       "rule": "Dieser Wert passt nicht.",
-      "refused": "Nicht gespeichert: Bitte prüfe die markierten Felder."
+      "refused": "Nicht gespeichert: Bitte prüfe die markierten Felder.",
+      "level": "Eine ganze Zahl von 1 bis {max}."
     },
-    "factionsAfterSave": "Fraktionen kannst du zuordnen, sobald die Person gespeichert ist."
+    "factionsAfterSave": "Fraktionen kannst du zuordnen, sobald die Person gespeichert ist.",
+    "statBlock": {
+      "use": "Statblock verwenden",
+      "useHint": "Für Personen, die kämpfen oder auf die Probe gestellt werden. Spieler sehen ihn nie.",
+      "removeNote": "Beim Speichern wird der Statblock entfernt. Das lässt sich nicht über den Verlauf rückgängig machen; später lässt sich nur ein neuer anlegen.",
+      "level": "Stufe",
+      "levelHint": "Von 1 bis 20, leer zählt als 1. Übungsbonus: +{bonus}.",
+      "copyLegend": "Werte aus Monster übernehmen",
+      "copyLabel": "Werte aus Monster übernehmen",
+      "copyHint": "Kopiert den Statblock eines Monsters in dieses Formular. Spätere Änderungen am Monster gelten nicht für die Person.",
+      "copySearch": "Monster suchen",
+      "copy": "Werte übernehmen",
+      "copied": "Werte von „{name}“ übernommen. Sie werden mit der Person gespeichert."
+    }
   },
   "quickCreate": {
     "title": "Neue Person",
@@ -231,5 +254,6 @@
     "errors": {
       "tooLong": "Höchstens {max} Zeichen."
     }
-  }
+  },
+  "hasStatBlock": "Hat einen Statblock"
 }

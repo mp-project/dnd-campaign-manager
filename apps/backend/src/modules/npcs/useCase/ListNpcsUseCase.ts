@@ -24,8 +24,15 @@ export class ListNpcsUseCase {
     const access = await this.assets.access(context, input.campaignId);
     const rows = await this.service.list(access, { campaignId: input.campaignId, ...input.query });
     const named = await this.service.namedOf(rows, access);
-    const toItem = access.isFullView ? toNpcListItemFull : toNpcListItemPlayer;
 
-    return { data: rows.map((row) => toItem(row, named.get(row.npc.id) as NpcNamed)) };
+    if (!access.isFullView) {
+      return { data: rows.map((row) => toNpcListItemPlayer(row, named.get(row.npc.id) as NpcNamed)) };
+    }
+
+    const statBlocks = await this.service.statBlocksOf(rows);
+
+    return {
+      data: rows.map((row) => toNpcListItemFull(row, named.get(row.npc.id) as NpcNamed, statBlocks.has(row.asset.id))),
+    };
   }
 }

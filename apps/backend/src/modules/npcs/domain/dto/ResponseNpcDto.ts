@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { baseEntityResponseDto, isoDateTimeDto, uuidDto } from "#core/http/dto";
 import { renderSafeMarkdown } from "#core/text/safeMarkdown";
+import { type ResponseStatBlockDto, ResponseStatBlockSchema } from "#src/modules/actors/index";
 import { NpcBaseSchema } from "#src/modules/npcs/domain/dto/BaseNpcDto";
 import { NPC_RELATIONSHIP_KINDS } from "#src/modules/npcs/domain/entities/NpcsTable";
 import type { NpcWithAsset } from "#src/modules/npcs/domain/repository/NpcsRepository";
@@ -36,7 +37,7 @@ const NpcNamedSchema = z.strictObject({
 
 /**
  * View for GMs, editors and administrators. `version` and the audit fields belong to the person,
- * `assetVersion` to its asset; changes send both back.
+ * `assetVersion` to its asset and `statBlock.version` to its stat block; changes send them back.
  */
 export const ResponseNpcFullSchema = baseEntityResponseDto
   .extend(
@@ -60,11 +61,14 @@ export const ResponseNpcFullSchema = baseEntityResponseDto
       gmNotes: true,
       secret: true,
       secretRevealedAt: true,
+      level: true,
     }).shape,
   )
   .extend(NpcNamedSchema.shape)
   .extend({
     view: z.literal("FULL"),
+    /** The stat block with its computed values (proficiency bonus of the level); null without one. */
+    statBlock: ResponseStatBlockSchema.nullable(),
     assetVersion: z.number().int().positive(),
     descriptionHtml: htmlDto,
     secretHtml: htmlDto.nullable(),
@@ -77,7 +81,8 @@ export const ResponseUpdateNpcSchema = ResponseNpcFullSchema.extend({
 
 /**
  * View for players, also the content of a share. Strict, so nothing else can leave the server: no
- * attitude, life status, voice, GM notes, unrevealed secret, audit data, or content they don't read.
+ * attitude, life status, voice, GM notes, unrevealed secret, level or stat block, audit data, or
+ * content they don't read.
  */
 const ResponseNpcPlayerSchema = NpcBaseSchema.pick({
   id: true,
@@ -121,6 +126,9 @@ const ResponseNpcListItemFullSchema = ResponseNpcFullSchema.pick({
   species: true,
   location: true,
   epithet: true,
+}).extend({
+  /** Whether the person has a stat block. */
+  hasStatBlock: z.boolean(),
 });
 
 const ResponseNpcListItemPlayerSchema = ResponseNpcPlayerSchema.pick({
@@ -168,6 +176,7 @@ export function toNpcFullResponse(
   { npc, asset }: NpcWithAsset,
   named: NpcNamed,
   relationships: readonly NpcRelationshipDto[],
+  statBlock: ResponseStatBlockDto | null,
 ): ResponseNpcFullDto {
   return {
     view: "FULL",
@@ -200,6 +209,8 @@ export function toNpcFullResponse(
     secret: npc.secret,
     secretHtml: secretHtmlOf(npc, false),
     secretRevealedAt: npc.secretRevealedAt?.toISOString() ?? null,
+    level: npc.level,
+    statBlock,
     species: named.species,
     location: named.location,
     relationships: [...relationships],
@@ -231,7 +242,11 @@ export function toNpcPlayerResponse(
   };
 }
 
-export function toNpcListItemFull({ npc, asset }: NpcWithAsset, named: NpcNamed): ResponseNpcListDto["data"][number] {
+export function toNpcListItemFull(
+  { npc, asset }: NpcWithAsset,
+  named: NpcNamed,
+  hasStatBlock: boolean,
+): ResponseNpcListDto["data"][number] {
   return {
     view: "FULL",
     id: npc.id,
@@ -250,6 +265,7 @@ export function toNpcListItemFull({ npc, asset }: NpcWithAsset, named: NpcNamed)
     species: named.species,
     location: named.location,
     epithet: npc.epithet,
+    hasStatBlock,
   };
 }
 

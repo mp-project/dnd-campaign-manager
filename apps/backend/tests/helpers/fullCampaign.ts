@@ -61,6 +61,7 @@ export const FULL_CAMPAIGN_IDS = {
   monsterAsset: "d0000000-0000-4000-8000-00000000001a",
   monster: "f0000000-0000-4000-8000-000000000020",
   actor: "f0000000-0000-4000-8000-000000000021",
+  npcActor: "f0000000-0000-4000-8000-000000000022",
 } as const;
 
 export async function seedFullCampaign(db: AppDatabase): Promise<void> {
@@ -213,6 +214,29 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
     assetId: ID.npcAsset,
     locationAssetId: ID.locationAsset,
     description: "Start",
+    level: 3,
+  });
+  // The person's stat block, so deleting the campaign takes the stat blocks of persons along too.
+  await db.insert(actors).values({
+    id: ID.npcActor,
+    campaignId: ID.campaign,
+    assetId: ID.npcAsset,
+    abilities: Object.fromEntries(
+      ["str", "dex", "con", "int", "wis", "cha"].map((ability) => [
+        ability,
+        { score: 10, savingThrowProficient: false, savingThrowOverride: null },
+      ]),
+    ),
+    languages: { entries: [], telepathyFeet: null, note: null },
+    combat: {
+      armorClass: 11,
+      armorClassNote: null,
+      hitPointFormula: null,
+      hitPointMaximum: 9,
+      initiativeBonus: null,
+      proficiencyBonus: null,
+      legendaryActions: null,
+    },
   });
   await db.insert(assets).values({
     id: ID.factionAsset,

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { StatBlockSchema } from "#src/modules/actors/index";
 import { AssetEditableStatusSchema } from "#src/modules/assets/index";
 import { NpcBaseSchema } from "#src/modules/npcs/domain/dto/BaseNpcDto";
 
@@ -10,7 +11,7 @@ export function speciesFits(value: { speciesAssetId?: string | null | undefined;
 
 export const SPECIES_ISSUE = { message: "Either a species or a species text", path: ["speciesText"] };
 
-/** Asset and person are created in one action; relationships, links and pictures follow through their routes. */
+/** Asset, person and (if given) its stat block are created in one action; relationships, links and pictures follow through their routes. */
 export const CreateNpcSchema = NpcBaseSchema.pick({ name: true })
   .extend({
     summary: NpcBaseSchema.shape.summary.optional(),
@@ -28,6 +29,9 @@ export const CreateNpcSchema = NpcBaseSchema.pick({ name: true })
     description: NpcBaseSchema.shape.description.default(""),
     gmNotes: NpcBaseSchema.shape.gmNotes.optional(),
     secret: NpcBaseSchema.shape.secret.optional(),
+    level: NpcBaseSchema.shape.level.optional(),
+    /** The person's stat block; left out for a person without one. */
+    statBlock: StatBlockSchema.optional(),
   })
   .refine(speciesFits, SPECIES_ISSUE);
 

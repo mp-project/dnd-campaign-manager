@@ -288,6 +288,74 @@ describe("npcs", () => {
     });
   });
 
+  describe("stat block", () => {
+    type StatBlockBody = { version: number; abilities: Record<string, { score: number }>; derived: { proficiencyBonus: number; hitPoints: number | null } };
+    const abilities = (scores: Record<string, number>) =>
+      Object.fromEntries(["str", "dex", "con", "int", "wis", "cha"].map((ability) => [ability, { score: scores[ability] ?? 10 }]));
+    const full = (body: unknown) => body as NpcBody & { level: number | null; statBlock: StatBlockBody | null };
+
+    it("comes with the person when given, with the proficiency bonus of its level", async () => {
+      const plain = await createOk({ name: "Mira" });
+      const fighter = full(
+        await createOk({ name: "Hauptmann Brann", level: 5, statBlock: { abilities: abilities({ str: 16 }), combat: { hitPointFormula: "5d10 + 10" } } }),
+      );
+
+      expect(full(plain)).toMatchObject({ level: null, statBlock: null });
+      expect(fighter.level).toBe(5);
+      expect(fighter.statBlock).toMatchObject({ abilities: { str: { score: 16 } }, derived: { proficiencyBonus: 3, hitPoints: 37 } });
+      expect(full(await getOk(fighter.id, GM)).statBlock?.version).toBe(fighter.statBlock?.version);
+      expect((await list(GM)).map((item) => [item.name, (item as { hasStatBlock?: boolean }).hasStatBlock])).toEqual([
+        ["Hauptmann Brann", true],
+        ["Mira", false],
+      ]);
+    });
+
+    it("is added, changed and removed with the person, each against the version the client edited", async () => {
+      const npc = await createOk({ name: "Mira" });
+      const added = await update(npc, { level: 9, statBlock: { expectedVersion: null, size: "SMALL" } });
+
+      expect(added.statusCode).toBe(200);
+      const withBlock = full(added.json());
+      expect(withBlock.statBlock).toMatchObject({ size: "SMALL", derived: { proficiencyBonus: 4 } });
+      // Adding again (somebody else was first) is a conflict.
+      expect((await update(withBlock, { statBlock: { expectedVersion: null } })).statusCode).toBe(412);
+
+      const changed = await update(withBlock, {
+        statBlock: { expectedVersion: withBlock.statBlock?.version, abilities: { ...withBlock.statBlock?.abilities, dex: { score: 18, savingThrowProficient: true, savingThrowOverride: null } } },
+      });
+
+      expect(changed.statusCode).toBe(200);
+      const after = full(changed.json());
+      expect(after.statBlock?.abilities.dex?.score).toBe(18);
+      // A stale stat block version is a conflict.
+      expect((await update(after, { statBlock: { expectedVersion: withBlock.statBlock?.version, size: "LARGE" } })).statusCode).toBe(412);
+
+      const removed = await update(after, { statBlock: null });
+
+      expect(removed.statusCode).toBe(200);
+      expect(full(removed.json()).statBlock).toBeNull();
+      expect((await list(GM)).map((item) => (item as { hasStatBlock?: boolean }).hasStatBlock)).toEqual([false]);
+      // Changing the removed one is a conflict; adding a new one works.
+      const gone = full(removed.json());
+      expect((await update(gone, { statBlock: { expectedVersion: after.statBlock?.version, size: "LARGE" } })).statusCode).toBe(412);
+      expect((await update(gone, { statBlock: { expectedVersion: null } })).statusCode).toBe(200);
+    });
+
+    it("refuses an invalid stat block or level and stays hidden from players", async () => {
+      const npc = await createOk({ name: "Mira", level: 2, statBlock: {} });
+
+      expect((await update(npc, { level: 21 })).statusCode).toBe(400);
+      expect((await update(npc, { statBlock: { expectedVersion: null, abilities: abilities({ str: 31 }) } })).statusCode).toBe(400);
+
+      await share(npc.assetId);
+      const seen = await getOk(npc.id, PLAYER);
+
+      expect(seen).not.toHaveProperty("statBlock");
+      expect(seen).not.toHaveProperty("level");
+      expect(await list(PLAYER)).toEqual([expect.not.objectContaining({ hasStatBlock: expect.anything() })]);
+    });
+  });
+
   describe("players", () => {
     it("read a person only once it is shared, in the player view", async () => {
       const harbour = await place("Grauhafen");

@@ -133,13 +133,20 @@
     "subtitle": "Whether the campaign records how factions, persons and places regard the group.",
     "intro": "Only the game master and editors see the reputation. Switched off, the accounts are kept and come back unchanged when switched on.",
     "enabled": "Keep a reputation",
-    "enabledHint": "Keeps accounts for factions, persons, regions and cities under World › Reputation.",
+    "enabledHint": "Keeps accounts for factions, persons and places (regions, cities, districts) under World › Reputation.",
     "saved": "Saved.",
     "toPage": "Go to the reputation page",
     "tiers": {
       "title": "Reputation tiers",
       "intro": "The points from −100 to +100 fall into five tiers. When the reputation moves into another tier you see it while changing it; when someone else changes it, you get a push message as game master.",
       "range": "{from} to {to}"
+    },
+    "share": {
+      "title": "Passing on to places",
+      "intro": "When the reputation with a faction changes, a share goes to the district or city where it has its seat; a change at a district passes its share on to the city. The chain ends at the city or village; only places with a reputation account receive something.",
+      "label": "Share",
+      "off": "Off",
+      "percent": "{percent} %"
     }
   }
 }

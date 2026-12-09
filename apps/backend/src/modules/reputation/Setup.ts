@@ -26,6 +26,7 @@ import { CreateReputationAccountUseCase } from "#src/modules/reputation/useCase/
 import { GetReputationAccountUseCase } from "#src/modules/reputation/useCase/GetReputationAccountUseCase";
 import { ListRecentReputationEntriesUseCase } from "#src/modules/reputation/useCase/ListRecentReputationEntriesUseCase";
 import { ListReputationAccountsUseCase } from "#src/modules/reputation/useCase/ListReputationAccountsUseCase";
+import { FACTIONS_MODULE_DEPENDENCIES, type FactionsModuleDependencies } from "#src/modules/factions/index";
 import {
   NOTIFICATIONS_MODULE_DEPENDENCIES,
   type NotificationsModuleDependencies,
@@ -39,6 +40,7 @@ async function registerReputationModule(app: FastifyInstance, container: AppCont
   const assets = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
   const campaigns = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
   const locations = container.dependencies.require<LocationsModuleDependencies>(LOCATIONS_MODULE_DEPENDENCIES);
+  const factions = container.dependencies.require<FactionsModuleDependencies>(FACTIONS_MODULE_DEPENDENCIES);
   const settings = container.dependencies.require<CampaignSettingsModuleDependencies>(
     CAMPAIGN_SETTINGS_MODULE_DEPENDENCIES,
   );
@@ -51,6 +53,7 @@ async function registerReputationModule(app: FastifyInstance, container: AppCont
     new ReputationRepository(),
     assets.service,
     locations.service,
+    factions.service,
     settings.service,
     campaigns.access,
   );
@@ -83,6 +86,6 @@ async function registerReputationModule(app: FastifyInstance, container: AppCont
 
 export const reputationModule: AppModule = {
   name: "reputation",
-  dependencies: ["system", "auth", "history", "campaigns", "campaign-settings", "assets", "locations", "notifications"],
+  dependencies: ["system", "auth", "history", "campaigns", "campaign-settings", "assets", "locations", "factions", "notifications"],
   register: registerReputationModule,
 };

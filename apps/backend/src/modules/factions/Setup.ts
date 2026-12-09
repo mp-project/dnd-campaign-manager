@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
@@ -49,6 +50,7 @@ async function registerFactionsModule(app: FastifyInstance, container: AppContai
     campaigns.access,
   );
 
+  container.dependencies.set<FactionsModuleDependencies>(FACTIONS_MODULE_DEPENDENCIES, { service });
   history.register(service.trackedFaction);
   assetLinks.service.relations.register(MEMBER_OF);
   assetLinks.service.relations.register(FACTION_RELATIONSHIP);
@@ -88,6 +90,13 @@ async function registerFactionsModule(app: FastifyInstance, container: AppContai
     });
   });
 }
+
+export const FACTIONS_MODULE_DEPENDENCIES = "factions.module.dependencies";
+
+/** For modules that follow a faction to its seat (the group's reputation). */
+export type FactionsModuleDependencies = {
+  service: PublicService<FactionsService>;
+};
 
 export const factionsModule: AppModule = {
   name: "factions",

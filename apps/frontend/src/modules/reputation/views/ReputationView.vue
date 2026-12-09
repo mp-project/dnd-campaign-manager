@@ -69,8 +69,13 @@ const sortOptions = computed(() => [
 ]);
 
 /** What a change says about itself: its note, or that it took another one back. */
-const noteOf = (entry: { note: string | null; reversesEntryId: string | null }) =>
-  entry.note ?? (entry.reversesEntryId ? t("reputation.sources.REVERSAL") : "");
+const noteOf = (entry: { note: string | null; reversesEntryId: string | null; causedBy: { name: string } | null }) =>
+  entry.note ??
+  (entry.reversesEntryId
+    ? t("reputation.sources.REVERSAL")
+    : entry.causedBy
+      ? t("reputation.sources.shareFrom", { name: entry.causedBy.name })
+      : "");
 const lastChangeOf = (account: ReputationAccountItem) => account.lastEntry?.createdAt ?? account.createdAt;
 const filtered = computed(() => !!term.value.trim() || Object.values(active.value).some((values) => values.length > 0));
 const rows = computed(() => {

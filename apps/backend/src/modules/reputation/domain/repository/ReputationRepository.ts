@@ -124,6 +124,23 @@ export class ReputationRepository {
     return row ?? null;
   }
 
+  async findEntries(db: AppDatabase, entryIds: readonly string[]): Promise<Map<string, ReputationEntryRow>> {
+    if (entryIds.length === 0) return new Map();
+
+    const rows = await db.select().from(reputationEntries).where(inArray(reputationEntries.id, [...entryIds]));
+
+    return new Map(rows.map((row) => [row.id, row]));
+  }
+
+  /** The shares a change passed on to the places above, oldest first. */
+  async listShares(db: AppDatabase, entryId: string): Promise<ReputationEntryRow[]> {
+    return db
+      .select()
+      .from(reputationEntries)
+      .where(and(eq(reputationEntries.causedByEntryId, entryId), isNull(reputationEntries.deletedAt)))
+      .orderBy(reputationEntries.sequence);
+  }
+
   /** For each of the entries that was taken back: the entry that did it. */
   async findReversals(db: AppDatabase, entryIds: readonly string[]): Promise<Map<string, string>> {
     if (entryIds.length === 0) return new Map();

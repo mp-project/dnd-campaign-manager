@@ -18,7 +18,7 @@ const ReputationSubjectSchema = z.strictObject({
   type: ReputationSubjectTypeSchema,
   name: z.string(),
   status: z.enum(ASSET_STATUSES),
-  /** For places: their kind (`WORLD` or `REGION`). */
+  /** For places: their kind (`WORLD`, `REGION`, `CITY`, `VILLAGE`, `DISTRICT`). */
   locationType: z.string().nullable(),
 });
 
@@ -27,6 +27,8 @@ export type ReputationSubjectDto = z.infer<typeof ReputationSubjectSchema>;
 const ResponseReputationEntrySchema = ReputationEntryBaseSchema.extend({
   /** The entry that took this one back, if any. */
   reversedByEntryId: uuidDto.nullable(),
+  /** For a share: whose change it followed (the faction or district), by current name. */
+  causedBy: ReputationSubjectSchema.nullable(),
 });
 
 export type ResponseReputationEntryDto = z.infer<typeof ResponseReputationEntrySchema>;
@@ -66,10 +68,14 @@ type AccountSummary = {
   newest: ReputationEntryRow[];
 };
 
-export function toReputationEntryResponse(
-  entry: ReputationEntryRow,
-  reversedBy: ReadonlyMap<string, string>,
-): ResponseReputationEntryDto {
+/** What entries name besides themselves: who took them back, whose change a share followed. */
+export type EntryRelations = {
+  reversedBy: ReadonlyMap<string, string>;
+  /** By the causing entry's id: its account's subject. */
+  causes: ReadonlyMap<string, ReputationSubjectDto>;
+};
+
+export function toReputationEntryResponse(entry: ReputationEntryRow, relations: EntryRelations): ResponseReputationEntryDto {
   return {
     id: entry.id,
     accountId: entry.accountId,
@@ -78,7 +84,9 @@ export function toReputationEntryResponse(
     source: entry.source,
     note: entry.note,
     reversesEntryId: entry.reversesEntryId,
-    reversedByEntryId: reversedBy.get(entry.id) ?? null,
+    causedByEntryId: entry.causedByEntryId,
+    reversedByEntryId: relations.reversedBy.get(entry.id) ?? null,
+    causedBy: entry.causedByEntryId ? (relations.causes.get(entry.causedByEntryId) ?? null) : null,
     createdAt: entry.createdAt.toISOString(),
     createdBy: entry.createdBy,
   };
@@ -88,7 +96,7 @@ export function toReputationAccountResponse(
   account: ReputationAccountRow,
   subject: ReputationSubjectDto,
   summary: AccountSummary,
-  reversedBy: ReadonlyMap<string, string>,
+  relations: EntryRelations,
 ): ResponseReputationAccountDto {
   const [last] = summary.newest;
   const points = last?.pointsAfter ?? 0;
@@ -103,7 +111,7 @@ export function toReputationAccountResponse(
     points,
     tier: tierOf(points),
     entryCount: summary.entryCount,
-    lastEntry: last ? toReputationEntryResponse(last, reversedBy) : null,
+    lastEntry: last ? toReputationEntryResponse(last, relations) : null,
     trend: summary.newest.map((entry) => entry.pointsAfter).reverse(),
   };
 }

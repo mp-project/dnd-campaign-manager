@@ -26,6 +26,8 @@ const PLAYER = actor(ID.player);
 
 type Entry = {
   id: string;
+  causedBy: { name: string } | null;
+  causedByEntryId: string | null;
   delta: number;
   pointsAfter: number;
   source: string;
@@ -87,10 +89,11 @@ describe("reputation", () => {
     return response.json() as Created;
   };
 
-  const enable = async (enabled = true) => {
+  const enable = async (enabled = true, extra: Record<string, unknown> = {}) => {
     const settings = (await request(GM, "GET", `${base}/settings`)).json() as { version: number };
     const response = await request(GM, "PATCH", `${base}/settings/reputation`, {
       enabled,
+      ...extra,
       expectedVersion: settings.version,
     });
 
@@ -369,6 +372,49 @@ describe("reputation", () => {
     expect((await adjust(account, -80, "Betrayed", EDITOR)).statusCode).toBe(200);
     await runDurableHandlers();
     expect(pushed).toEqual([]);
+  });
+
+  it("passes a share of a faction's change on to its district and city, and takes it back with it", async () => {
+    await enable();
+    const city = await content("locations", { name: "Deepwater", type: "CITY" });
+    const harbour = await content("locations", { name: "Harbour district", type: "DISTRICT", parentId: city.id });
+    const hall = await content("locations", { name: "Guild hall", type: "BUILDING", parentId: harbour.id });
+    const guild = await content("factions", { name: "Thieves' guild", type: "UNDERGROUND", seatLocationAssetId: hall.assetId });
+    const watch = await content("factions", { name: "City watch", type: "GUARD", seatLocationAssetId: city.assetId });
+
+    const cityAccount = await open(city.assetId);
+    const harbourAccount = await open(harbour.assetId);
+    const guildAccount = await open(guild.assetId);
+    await open(watch.assetId);
+    const pointsOf = async (account: Account) => ((await request(GM, "GET", `${accountsUrl}/${account.id}`)).json() as Account);
+
+    // +20 at the guild: a quarter (+5) to its district, a quarter of that (+1) to the city.
+    const helped = (await adjustOk(guildAccount, 20, "Helped")).lastEntry!;
+    const harbourNow = await pointsOf(harbourAccount);
+    expect(harbourNow).toMatchObject({ points: 5 });
+    expect(harbourNow.lastEntry).toMatchObject({ delta: 5, source: "SHARE", note: null, causedBy: { name: "Thieves' guild" } });
+    const cityNow = await pointsOf(cityAccount);
+    expect(cityNow.lastEntry).toMatchObject({ delta: 1, source: "SHARE", causedBy: { name: "Harbour district" } });
+
+    // A change at the district by hand moves the city; a faction seated in the city moves it directly.
+    await adjustOk(harbourAccount, 8, "Festival");
+    expect((await pointsOf(cityAccount)).points).toBe(3);
+    const [watchAccount] = (await request(GM, "GET", `${accountsUrl}?subjectAssetId=${watch.assetId}`)).json().data as Account[];
+    await adjustOk(watchAccount!, -12, "Arrested us");
+    expect((await pointsOf(cityAccount)).points).toBe(0);
+    // Shares below one point book nothing.
+    await adjustOk(watchAccount!, 3, "Small favour");
+    expect((await pointsOf(cityAccount)).entryCount).toBe(3);
+
+    // Taking the guild's change back takes its shares back too.
+    expect((await request(GM, "POST", `${accountsUrl}/${guildAccount.id}/entries/${helped.id}/reverse`, {})).statusCode).toBe(200);
+    expect((await pointsOf(harbourAccount)).points).toBe(8);
+    expect((await pointsOf(cityAccount)).points).toBe(-1);
+
+    // Switched off, nothing passes on.
+    await enable(true, { sharePercent: 0 });
+    await adjustOk(guildAccount, 40, "Big job");
+    expect((await pointsOf(harbourAccount)).points).toBe(8);
   });
 
   it("shows the account's changes in the history of its subject, without undo", async () => {

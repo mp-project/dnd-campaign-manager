@@ -59,6 +59,7 @@ export function createTrackedReputationEntry(deps: TrackedReputationDeps) {
       source: field.value({ revertible: false }),
       note: field.value({ revertible: false }),
       reversesEntryId: field.value({ revertible: false }),
+      causedByEntryId: field.value({ revertible: false }),
       campaignId: field.ignore(),
       accountId: field.ignore(),
       subjectAssetId: field.ignore(),

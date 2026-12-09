@@ -177,7 +177,11 @@ async function reverse(entry: ReputationEntry): Promise<void> {
 /** How an entry came about. */
 // i18n-dynamic: reputation.sources.*
 const sourceOf = (entry: ReputationEntry) =>
-  entry.reversesEntryId ? t("reputation.sources.REVERSAL") : t(`reputation.sources.${entry.source}`);
+  entry.reversesEntryId
+    ? t("reputation.sources.REVERSAL")
+    : entry.causedBy
+      ? t("reputation.sources.shareFrom", { name: entry.causedBy.name })
+      : t(`reputation.sources.${entry.source}`);
 const reversible = (entry: ReputationEntry) => props.writable && !entry.reversesEntryId && !entry.reversedByEntryId && entry.delta !== 0;
 
 // i18n-dynamic: reputation.subjectTypes.*

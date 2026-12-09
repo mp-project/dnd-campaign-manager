@@ -192,6 +192,15 @@ export class FactionsService {
   }
 
   /** Seat, members and relationships of each faction (by faction id), named only where the reader reads them. */
+  /** The seat (a place's asset) of each faction asset that has one. */
+  async seatsOf(assetIds: readonly string[], db: AppDatabase = this.db): Promise<Map<string, string>> {
+    const found = await this.repository.findByAssetIds(db, assetIds);
+
+    return new Map(
+      [...found].flatMap(([assetId, { faction }]) => (faction.seatLocationAssetId ? [[assetId, faction.seatLocationAssetId] as const] : [])),
+    );
+  }
+
   async namedOf(
     rows: readonly FactionWithAsset[],
     access: ContentAccess,

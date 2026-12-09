@@ -4,15 +4,19 @@ import { warnFallback } from "#core/log/warnFallback";
 
 /**
  * Whether the campaign keeps the group's reputation (decision of 09.12.): off until the game master
- * switches it on. Off hides every reputation route (404); stored accounts stay.
+ * switches it on. Off hides every reputation route (404); stored accounts stay. `sharePercent`: the
+ * share of a change at a faction or district that moves the place above along (0 = none).
  */
+const REPUTATION_SHARE_PERCENTS = [0, 10, 25, 50] as const;
+
 export const ReputationSettingsSchema = z.strictObject({
   enabled: z.boolean(),
+  sharePercent: z.union(REPUTATION_SHARE_PERCENTS.map((value) => z.literal(value))),
 });
 
 export type ReputationSettings = z.infer<typeof ReputationSettingsSchema>;
 
-const DEFAULT_REPUTATION_SETTINGS: ReputationSettings = { enabled: false };
+const DEFAULT_REPUTATION_SETTINGS: ReputationSettings = { enabled: false, sharePercent: 25 };
 
 /** The stored reputation settings with defaults for what was never stored; a broken value falls back. */
 export function reputationSettingsOf(stored: unknown): ReputationSettings {

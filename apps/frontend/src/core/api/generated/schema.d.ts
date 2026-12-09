@@ -10716,6 +10716,7 @@ export interface operations {
                         };
                         reputation: {
                             enabled: boolean;
+                            sharePercent: 0 | 10 | 25 | 50;
                         };
                     };
                 };
@@ -10835,6 +10836,7 @@ export interface operations {
                         };
                         reputation: {
                             enabled: boolean;
+                            sharePercent: 0 | 10 | 25 | 50;
                         };
                     };
                 };
@@ -10982,6 +10984,7 @@ export interface operations {
                         };
                         reputation: {
                             enabled: boolean;
+                            sharePercent: 0 | 10 | 25 | 50;
                         };
                     };
                 };
@@ -11130,6 +11133,7 @@ export interface operations {
                         };
                         reputation: {
                             enabled: boolean;
+                            sharePercent: 0 | 10 | 25 | 50;
                         };
                     };
                 };
@@ -11245,6 +11249,7 @@ export interface operations {
             content: {
                 "application/json": {
                     enabled?: boolean;
+                    sharePercent?: 0 | 10 | 25 | 50;
                     expectedVersion: number;
                 };
             };
@@ -11277,6 +11282,7 @@ export interface operations {
                         };
                         reputation: {
                             enabled: boolean;
+                            sharePercent: 0 | 10 | 25 | 50;
                         };
                     };
                 };
@@ -18214,7 +18220,7 @@ export interface operations {
                             /** Format: uuid */
                             parentId: string | null;
                             /** @enum {string} */
-                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "DISTRICT" | "BUILDING" | "ROOM" | "SUBAREA";
                             /** @enum {string} */
                             accessibility: "OPEN" | "RESTRICTED" | "HIDDEN";
                             epithet: string | null;
@@ -18234,7 +18240,7 @@ export interface operations {
                             /** Format: uuid */
                             parentId: string | null;
                             /** @enum {string} */
-                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "DISTRICT" | "BUILDING" | "ROOM" | "SUBAREA";
                             /** @enum {string} */
                             accessibility: "OPEN" | "RESTRICTED" | "HIDDEN";
                             epithet: string | null;
@@ -18324,7 +18330,7 @@ export interface operations {
                 "application/json": {
                     name: string;
                     /** @enum {string} */
-                    type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                    type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "DISTRICT" | "BUILDING" | "ROOM" | "SUBAREA";
                     summary?: string | null;
                     /**
                      * @default ACTIVE
@@ -18399,7 +18405,7 @@ export interface operations {
                         /** Format: uuid */
                         parentId: string | null;
                         /** @enum {string} */
-                        type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                        type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "DISTRICT" | "BUILDING" | "ROOM" | "SUBAREA";
                         /** @enum {string} */
                         accessibility: "OPEN" | "RESTRICTED" | "HIDDEN";
                         accessCondition: string | null;
@@ -18437,7 +18443,7 @@ export interface operations {
                             assetId: string;
                             name: string;
                             /** @enum {string} */
-                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "DISTRICT" | "BUILDING" | "ROOM" | "SUBAREA";
                         }[];
                         ways: {
                             key: string;
@@ -18459,7 +18465,7 @@ export interface operations {
                                 assetId: string;
                                 name: string;
                                 /** @enum {string} */
-                                type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                                type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "DISTRICT" | "BUILDING" | "ROOM" | "SUBAREA";
                             };
                         }[];
                     };
@@ -18606,7 +18612,7 @@ export interface operations {
                         /** Format: uuid */
                         parentId: string | null;
                         /** @enum {string} */
-                        type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                        type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "DISTRICT" | "BUILDING" | "ROOM" | "SUBAREA";
                         /** @enum {string} */
                         accessibility: "OPEN" | "RESTRICTED" | "HIDDEN";
                         accessCondition: string | null;
@@ -18644,7 +18650,7 @@ export interface operations {
                             assetId: string;
                             name: string;
                             /** @enum {string} */
-                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "DISTRICT" | "BUILDING" | "ROOM" | "SUBAREA";
                         }[];
                         ways: {
                             key: string;
@@ -18666,7 +18672,7 @@ export interface operations {
                                 assetId: string;
                                 name: string;
                                 /** @enum {string} */
-                                type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                                type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "DISTRICT" | "BUILDING" | "ROOM" | "SUBAREA";
                             };
                         }[];
                     } | {
@@ -18677,7 +18683,7 @@ export interface operations {
                         name: string;
                         summary: string | null;
                         /** @enum {string} */
-                        type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                        type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "DISTRICT" | "BUILDING" | "ROOM" | "SUBAREA";
                         /** @enum {string} */
                         accessibility: "OPEN" | "RESTRICTED" | "HIDDEN";
                         accessCondition: string | null;
@@ -18699,7 +18705,7 @@ export interface operations {
                             assetId: string;
                             name: string;
                             /** @enum {string} */
-                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "DISTRICT" | "BUILDING" | "ROOM" | "SUBAREA";
                         }[];
                         ways: {
                             key: string;
@@ -18720,7 +18726,7 @@ export interface operations {
                                 assetId: string;
                                 name: string;
                                 /** @enum {string} */
-                                type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                                type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "DISTRICT" | "BUILDING" | "ROOM" | "SUBAREA";
                             };
                         }[];
                     };
@@ -18837,7 +18843,7 @@ export interface operations {
                         /** Format: uuid */
                         parentId: string | null;
                         /** @enum {string} */
-                        type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                        type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "DISTRICT" | "BUILDING" | "ROOM" | "SUBAREA";
                         /** @enum {string} */
                         accessibility: "OPEN" | "RESTRICTED" | "HIDDEN";
                         accessCondition: string | null;
@@ -18875,7 +18881,7 @@ export interface operations {
                             assetId: string;
                             name: string;
                             /** @enum {string} */
-                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "DISTRICT" | "BUILDING" | "ROOM" | "SUBAREA";
                         }[];
                         ways: {
                             key: string;
@@ -18897,7 +18903,7 @@ export interface operations {
                                 assetId: string;
                                 name: string;
                                 /** @enum {string} */
-                                type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                                type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "DISTRICT" | "BUILDING" | "ROOM" | "SUBAREA";
                             };
                         }[];
                     };
@@ -19019,7 +19025,7 @@ export interface operations {
                     /** Format: uuid */
                     parentId?: string | null;
                     /** @enum {string} */
-                    type?: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                    type?: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "DISTRICT" | "BUILDING" | "ROOM" | "SUBAREA";
                     /** @enum {string} */
                     accessibility?: "OPEN" | "RESTRICTED" | "HIDDEN";
                     accessCondition?: string | null;
@@ -19083,7 +19089,7 @@ export interface operations {
                         /** Format: uuid */
                         parentId: string | null;
                         /** @enum {string} */
-                        type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                        type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "DISTRICT" | "BUILDING" | "ROOM" | "SUBAREA";
                         /** @enum {string} */
                         accessibility: "OPEN" | "RESTRICTED" | "HIDDEN";
                         accessCondition: string | null;
@@ -19121,7 +19127,7 @@ export interface operations {
                             assetId: string;
                             name: string;
                             /** @enum {string} */
-                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "DISTRICT" | "BUILDING" | "ROOM" | "SUBAREA";
                         }[];
                         ways: {
                             key: string;
@@ -19143,7 +19149,7 @@ export interface operations {
                                 assetId: string;
                                 name: string;
                                 /** @enum {string} */
-                                type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                                type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "DISTRICT" | "BUILDING" | "ROOM" | "SUBAREA";
                             };
                         }[];
                         merged: string[];
@@ -19297,7 +19303,7 @@ export interface operations {
                         /** Format: uuid */
                         parentId: string | null;
                         /** @enum {string} */
-                        type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                        type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "DISTRICT" | "BUILDING" | "ROOM" | "SUBAREA";
                         /** @enum {string} */
                         accessibility: "OPEN" | "RESTRICTED" | "HIDDEN";
                         accessCondition: string | null;
@@ -19335,7 +19341,7 @@ export interface operations {
                             assetId: string;
                             name: string;
                             /** @enum {string} */
-                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                            type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "DISTRICT" | "BUILDING" | "ROOM" | "SUBAREA";
                         }[];
                         ways: {
                             key: string;
@@ -19357,7 +19363,7 @@ export interface operations {
                                 assetId: string;
                                 name: string;
                                 /** @enum {string} */
-                                type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "BUILDING" | "ROOM" | "SUBAREA";
+                                type: "WORLD" | "REGION" | "CITY" | "VILLAGE" | "CAVE" | "SITE" | "DISTRICT" | "BUILDING" | "ROOM" | "SUBAREA";
                             };
                         }[];
                     };
@@ -24650,16 +24656,28 @@ export interface operations {
                                 delta: number;
                                 pointsAfter: number;
                                 /** @enum {string} */
-                                source: "START" | "MANUAL";
+                                source: "START" | "MANUAL" | "SHARE";
                                 note: string | null;
                                 /** Format: uuid */
                                 reversesEntryId: string | null;
+                                /** Format: uuid */
+                                causedByEntryId: string | null;
                                 /** Format: date-time */
                                 createdAt: string;
                                 /** Format: uuid */
                                 createdBy: string;
                                 /** Format: uuid */
                                 reversedByEntryId: string | null;
+                                causedBy: {
+                                    /** Format: uuid */
+                                    assetId: string;
+                                    /** @enum {string} */
+                                    type: "FACTION" | "NPC" | "LOCATION";
+                                    name: string;
+                                    /** @enum {string} */
+                                    status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                                    locationType: string | null;
+                                } | null;
                             } | null;
                             trend: number[];
                         }[];
@@ -24791,16 +24809,28 @@ export interface operations {
                             delta: number;
                             pointsAfter: number;
                             /** @enum {string} */
-                            source: "START" | "MANUAL";
+                            source: "START" | "MANUAL" | "SHARE";
                             note: string | null;
                             /** Format: uuid */
                             reversesEntryId: string | null;
+                            /** Format: uuid */
+                            causedByEntryId: string | null;
                             /** Format: date-time */
                             createdAt: string;
                             /** Format: uuid */
                             createdBy: string;
                             /** Format: uuid */
                             reversedByEntryId: string | null;
+                            causedBy: {
+                                /** Format: uuid */
+                                assetId: string;
+                                /** @enum {string} */
+                                type: "FACTION" | "NPC" | "LOCATION";
+                                name: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                                locationType: string | null;
+                            } | null;
                         } | null;
                         trend: number[];
                         entries: {
@@ -24811,16 +24841,28 @@ export interface operations {
                             delta: number;
                             pointsAfter: number;
                             /** @enum {string} */
-                            source: "START" | "MANUAL";
+                            source: "START" | "MANUAL" | "SHARE";
                             note: string | null;
                             /** Format: uuid */
                             reversesEntryId: string | null;
+                            /** Format: uuid */
+                            causedByEntryId: string | null;
                             /** Format: date-time */
                             createdAt: string;
                             /** Format: uuid */
                             createdBy: string;
                             /** Format: uuid */
                             reversedByEntryId: string | null;
+                            causedBy: {
+                                /** Format: uuid */
+                                assetId: string;
+                                /** @enum {string} */
+                                type: "FACTION" | "NPC" | "LOCATION";
+                                name: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                                locationType: string | null;
+                            } | null;
                         }[];
                     };
                 };
@@ -24957,16 +24999,28 @@ export interface operations {
                             delta: number;
                             pointsAfter: number;
                             /** @enum {string} */
-                            source: "START" | "MANUAL";
+                            source: "START" | "MANUAL" | "SHARE";
                             note: string | null;
                             /** Format: uuid */
                             reversesEntryId: string | null;
+                            /** Format: uuid */
+                            causedByEntryId: string | null;
                             /** Format: date-time */
                             createdAt: string;
                             /** Format: uuid */
                             createdBy: string;
                             /** Format: uuid */
                             reversedByEntryId: string | null;
+                            causedBy: {
+                                /** Format: uuid */
+                                assetId: string;
+                                /** @enum {string} */
+                                type: "FACTION" | "NPC" | "LOCATION";
+                                name: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                                locationType: string | null;
+                            } | null;
                         } | null;
                         trend: number[];
                         entries: {
@@ -24977,16 +25031,28 @@ export interface operations {
                             delta: number;
                             pointsAfter: number;
                             /** @enum {string} */
-                            source: "START" | "MANUAL";
+                            source: "START" | "MANUAL" | "SHARE";
                             note: string | null;
                             /** Format: uuid */
                             reversesEntryId: string | null;
+                            /** Format: uuid */
+                            causedByEntryId: string | null;
                             /** Format: date-time */
                             createdAt: string;
                             /** Format: uuid */
                             createdBy: string;
                             /** Format: uuid */
                             reversedByEntryId: string | null;
+                            causedBy: {
+                                /** Format: uuid */
+                                assetId: string;
+                                /** @enum {string} */
+                                type: "FACTION" | "NPC" | "LOCATION";
+                                name: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                                locationType: string | null;
+                            } | null;
                         }[];
                     };
                 };
@@ -25114,16 +25180,28 @@ export interface operations {
                             delta: number;
                             pointsAfter: number;
                             /** @enum {string} */
-                            source: "START" | "MANUAL";
+                            source: "START" | "MANUAL" | "SHARE";
                             note: string | null;
                             /** Format: uuid */
                             reversesEntryId: string | null;
+                            /** Format: uuid */
+                            causedByEntryId: string | null;
                             /** Format: date-time */
                             createdAt: string;
                             /** Format: uuid */
                             createdBy: string;
                             /** Format: uuid */
                             reversedByEntryId: string | null;
+                            causedBy: {
+                                /** Format: uuid */
+                                assetId: string;
+                                /** @enum {string} */
+                                type: "FACTION" | "NPC" | "LOCATION";
+                                name: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                                locationType: string | null;
+                            } | null;
                         } | null;
                         trend: number[];
                         entries: {
@@ -25134,16 +25212,28 @@ export interface operations {
                             delta: number;
                             pointsAfter: number;
                             /** @enum {string} */
-                            source: "START" | "MANUAL";
+                            source: "START" | "MANUAL" | "SHARE";
                             note: string | null;
                             /** Format: uuid */
                             reversesEntryId: string | null;
+                            /** Format: uuid */
+                            causedByEntryId: string | null;
                             /** Format: date-time */
                             createdAt: string;
                             /** Format: uuid */
                             createdBy: string;
                             /** Format: uuid */
                             reversedByEntryId: string | null;
+                            causedBy: {
+                                /** Format: uuid */
+                                assetId: string;
+                                /** @enum {string} */
+                                type: "FACTION" | "NPC" | "LOCATION";
+                                name: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                                locationType: string | null;
+                            } | null;
                         }[];
                     };
                 };
@@ -25287,16 +25377,28 @@ export interface operations {
                             delta: number;
                             pointsAfter: number;
                             /** @enum {string} */
-                            source: "START" | "MANUAL";
+                            source: "START" | "MANUAL" | "SHARE";
                             note: string | null;
                             /** Format: uuid */
                             reversesEntryId: string | null;
+                            /** Format: uuid */
+                            causedByEntryId: string | null;
                             /** Format: date-time */
                             createdAt: string;
                             /** Format: uuid */
                             createdBy: string;
                             /** Format: uuid */
                             reversedByEntryId: string | null;
+                            causedBy: {
+                                /** Format: uuid */
+                                assetId: string;
+                                /** @enum {string} */
+                                type: "FACTION" | "NPC" | "LOCATION";
+                                name: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                                locationType: string | null;
+                            } | null;
                         } | null;
                         trend: number[];
                         entries: {
@@ -25307,16 +25409,28 @@ export interface operations {
                             delta: number;
                             pointsAfter: number;
                             /** @enum {string} */
-                            source: "START" | "MANUAL";
+                            source: "START" | "MANUAL" | "SHARE";
                             note: string | null;
                             /** Format: uuid */
                             reversesEntryId: string | null;
+                            /** Format: uuid */
+                            causedByEntryId: string | null;
                             /** Format: date-time */
                             createdAt: string;
                             /** Format: uuid */
                             createdBy: string;
                             /** Format: uuid */
                             reversedByEntryId: string | null;
+                            causedBy: {
+                                /** Format: uuid */
+                                assetId: string;
+                                /** @enum {string} */
+                                type: "FACTION" | "NPC" | "LOCATION";
+                                name: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                                locationType: string | null;
+                            } | null;
                         }[];
                     };
                 };
@@ -25431,16 +25545,28 @@ export interface operations {
                             delta: number;
                             pointsAfter: number;
                             /** @enum {string} */
-                            source: "START" | "MANUAL";
+                            source: "START" | "MANUAL" | "SHARE";
                             note: string | null;
                             /** Format: uuid */
                             reversesEntryId: string | null;
+                            /** Format: uuid */
+                            causedByEntryId: string | null;
                             /** Format: date-time */
                             createdAt: string;
                             /** Format: uuid */
                             createdBy: string;
                             /** Format: uuid */
                             reversedByEntryId: string | null;
+                            causedBy: {
+                                /** Format: uuid */
+                                assetId: string;
+                                /** @enum {string} */
+                                type: "FACTION" | "NPC" | "LOCATION";
+                                name: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                                locationType: string | null;
+                            } | null;
                             subject: {
                                 /** Format: uuid */
                                 assetId: string;

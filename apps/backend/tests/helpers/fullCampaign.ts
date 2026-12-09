@@ -64,6 +64,9 @@ export const FULL_CAMPAIGN_IDS = {
   npcActor: "f0000000-0000-4000-8000-000000000022",
   reputationAccount: "f0000000-0000-4000-8000-000000000023",
   reputationEntry: "f0000000-0000-4000-8000-000000000024",
+  placeReputationAccount: "f0000000-0000-4000-8000-000000000025",
+  reputationShare: "f0000000-0000-4000-8000-000000000026",
+  reputationReversal: "f0000000-0000-4000-8000-000000000027",
 } as const;
 
 export async function seedFullCampaign(db: AppDatabase): Promise<void> {
@@ -277,6 +280,37 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
     note: "Helped the guard",
     createdBy: ID.gm,
   });
+  // A share passed on to the faction's seat and a reversal: entries naming entries.
+  await db.insert(reputationAccounts).values({
+    id: ID.placeReputationAccount,
+    campaignId: ID.campaign,
+    subjectAssetId: ID.locationAsset,
+    createdBy: ID.gm,
+  });
+  await db.insert(reputationEntries).values([
+    {
+      id: ID.reputationShare,
+      campaignId: ID.campaign,
+      accountId: ID.placeReputationAccount,
+      subjectAssetId: ID.locationAsset,
+      delta: 2,
+      pointsAfter: 2,
+      source: "SHARE",
+      causedByEntryId: ID.reputationEntry,
+      createdBy: ID.gm,
+    },
+    {
+      id: ID.reputationReversal,
+      campaignId: ID.campaign,
+      accountId: ID.reputationAccount,
+      subjectAssetId: ID.factionAsset,
+      delta: -10,
+      pointsAfter: 0,
+      source: "MANUAL",
+      reversesEntryId: ID.reputationEntry,
+      createdBy: ID.gm,
+    },
+  ]);
   await db.insert(assets).values({
     id: ID.monsterAsset,
     title: "Goblin",

@@ -46,7 +46,9 @@
   "sources": {
     "START": "Startwert",
     "MANUAL": "Von Hand",
-    "REVERSAL": "Rücknahme"
+    "REVERSAL": "Rücknahme",
+    "SHARE": "Anteil",
+    "shareFrom": "Anteil über {name}"
   },
   "trend": {
     "summary": "Verlauf über {count} Stände von {from} bis {to}",
@@ -65,7 +67,7 @@
     "action": "Konto eröffnen",
     "title": "Ruf-Konto eröffnen",
     "subject": "Bei wem",
-    "subjectHint": "Eine Fraktion, eine Person oder ein Ort: Welt, Region, Stadt oder Dorf.",
+    "subjectHint": "Eine Fraktion, eine Person oder ein Ort: Welt, Region, Stadt, Dorf oder Distrikt.",
     "points": "Startwert",
     "pointsHint": "Von −100 (verfeindet) bis +100 (verbündet); 0 ist neutral.",
     "note": "Notiz",
@@ -111,7 +113,7 @@
     "subjectMissing": "Diesen Inhalt gibt es in der Kampagne nicht.",
     "subjectType": "Ruf gibt es nur bei Fraktionen, Personen und Orten.",
     "subjectArchived": "Archivierte Inhalte bekommen kein neues Konto.",
-    "subjectLevel": "Bei Orten gibt es Ruf nur für Welten, Regionen, Städte und Dörfer.",
+    "subjectLevel": "Bei Orten gibt es Ruf nur für Welten, Regionen, Städte, Dörfer und Distrikte.",
     "atLimit": "Der Ruf steht schon an der Grenze; die Änderung bewirkt nichts.",
     "alreadyReversed": "Diese Änderung wurde schon zurückgenommen.",
     "isReversal": "Eine Rücknahme lässt sich nicht zurücknehmen.",

@@ -11,6 +11,7 @@ export const LOCATION_TYPES = [
   "VILLAGE",
   "CAVE",
   "SITE",
+  "DISTRICT",
   "BUILDING",
   "ROOM",
   "SUBAREA",
@@ -24,13 +25,14 @@ export const LOCATION_TYPE_LEVELS: Record<LocationType, number> = {
   VILLAGE: 3,
   CAVE: 3,
   SITE: 3,
-  BUILDING: 4,
-  ROOM: 5,
-  SUBAREA: 5,
+  DISTRICT: 4,
+  BUILDING: 5,
+  ROOM: 6,
+  SUBAREA: 6,
 };
 
 /** The deepest level; nothing lies inside places of it. */
-export const MAX_LEVEL = 5;
+export const MAX_LEVEL = 6;
 
 /** Whether a place of kind `child` may lie in one of kind `parent`. */
 export const fitsIn = (child: LocationType, parent: LocationType) => LOCATION_TYPE_LEVELS[parent] < LOCATION_TYPE_LEVELS[child];
@@ -43,6 +45,7 @@ export const LOCATION_TYPE_LOOK: Record<LocationType, { icon: IconName; tone: Ba
   VILLAGE: { icon: "ui-house", tone: "green" },
   CAVE: { icon: "ui-mountain", tone: "neutral" },
   SITE: { icon: "ui-pin", tone: "sand" },
+  DISTRICT: { icon: "ui-grid", tone: "blue" },
   BUILDING: { icon: "ui-house", tone: "violet" },
   ROOM: { icon: "ui-door", tone: "neutral" },
   SUBAREA: { icon: "ui-stairs", tone: "neutral" },

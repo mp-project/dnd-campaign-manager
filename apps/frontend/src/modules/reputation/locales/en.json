@@ -46,7 +46,9 @@
   "sources": {
     "START": "Starting value",
     "MANUAL": "By hand",
-    "REVERSAL": "Reversal"
+    "REVERSAL": "Reversal",
+    "SHARE": "Share",
+    "shareFrom": "Share via {name}"
   },
   "trend": {
     "summary": "Trend over {count} values from {from} to {to}",
@@ -65,7 +67,7 @@
     "action": "Open account",
     "title": "Open a reputation account",
     "subject": "With whom",
-    "subjectHint": "A faction, a person or a place: world, region, city or village.",
+    "subjectHint": "A faction, a person or a place: world, region, city, village or district.",
     "points": "Starting value",
     "pointsHint": "From −100 (hostile) to +100 (allied); 0 is neutral.",
     "note": "Note",
@@ -111,7 +113,7 @@
     "subjectMissing": "This content doesn't exist in the campaign.",
     "subjectType": "Only factions, persons and places have a reputation.",
     "subjectArchived": "Archived content gets no new account.",
-    "subjectLevel": "Among places, only worlds, regions, cities and villages have a reputation.",
+    "subjectLevel": "Among places, only worlds, regions, cities, villages and districts have a reputation.",
     "atLimit": "The reputation is already at the limit; the change does nothing.",
     "alreadyReversed": "This change has already been reversed.",
     "isReversal": "A reversal can't be reversed.",

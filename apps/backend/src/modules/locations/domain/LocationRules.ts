@@ -1,8 +1,8 @@
 import type { LocationType } from "#src/modules/locations/domain/dto/BaseLocationDto";
 
 /**
- * The level of each kind of place (at most 5). A place lies only in a place of a lower level, so the hierarchy
- * is at most five deep and can't run in a circle.
+ * The level of each kind of place (at most 6). A place lies only in a place of a lower level, so the hierarchy
+ * is at most six deep and can't run in a circle. A district is a part of a city, village, cave or site.
  */
 export const LOCATION_TYPE_LEVELS: Readonly<Record<LocationType, number>> = {
   WORLD: 1,
@@ -11,9 +11,10 @@ export const LOCATION_TYPE_LEVELS: Readonly<Record<LocationType, number>> = {
   VILLAGE: 3,
   CAVE: 3,
   SITE: 3,
-  BUILDING: 4,
-  ROOM: 5,
-  SUBAREA: 5,
+  DISTRICT: 4,
+  BUILDING: 5,
+  ROOM: 6,
+  SUBAREA: 6,
 };
 
 /** Whether a place of kind `child` may lie in a place of kind `parent`. */

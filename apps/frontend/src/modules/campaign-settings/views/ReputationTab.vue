@@ -10,6 +10,7 @@ import { computed } from "vue";
 import { useRoute } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
+import SegmentedControl from "@/components/base/SegmentedControl.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import FormSkeleton from "@/components/page/FormSkeleton.vue";
 import FieldSaveState from "@/components/base/FieldSaveState.vue";
@@ -34,7 +35,10 @@ import { useReputationPoints } from "@/modules/reputation/points";
 import { type ReputationSettings, updateReputationSettings } from "../api";
 import { settingsQuery } from "../queries";
 
-type Right = keyof ReputationSettings;
+type Right = "enabled";
+/** Every setting of the section; each saves at once. */
+const KEYS: (keyof ReputationSettings)[] = ["enabled", "sharePercent"];
+const SHARE_PERCENTS = [0, 10, 25, 50] as const satisfies readonly ReputationSettings["sharePercent"][];
 
 const pointsText = useReputationPoints();
 /** Each tier from its lower bound to just below the next one's. */
@@ -58,6 +62,12 @@ const queryClient = useQueryClient();
 const { campaign, campaignId } = useCurrentCampaign();
 const readOnly = computed(() => !!campaign.value?.readOnly);
 const settings = useCampaignQuery(campaignId, settingsQuery);
+const shareOptions = computed(() =>
+  SHARE_PERCENTS.map((value) => ({
+    value,
+    label: value === 0 ? t("campaign-settings.reputation.share.off") : t("campaign-settings.reputation.share.percent", { percent: value }),
+  })),
+);
 
 const updateMutation = useMutation({
   mutationFn: (args: Parameters<typeof updateReputationSettings>) => updateReputationSettings(...args),
@@ -81,11 +91,11 @@ const reload = async () => {
 /** Newer settings (realtime) only replace an untouched switch. */
 const editing = useVersionedForm<ReputationSettings>({
   stored: () => (settings.data.value ? { ...settings.data.value.reputation } : null),
-  blank: () => ({ enabled: false }),
+  blank: () => ({ enabled: false, sharePercent: 25 }),
   key: () => campaignId.value,
   instant: {
-    keys: RIGHTS.map((right) => right.key),
-    send: (key, value) => store({ [key]: value as boolean }),
+    keys: KEYS,
+    send: (key, value) => store({ [key]: value }),
     reload,
   },
 });
@@ -99,7 +109,7 @@ async function save(): Promise<void> {
     () => {
       const stored = settings.data.value?.reputation;
       if (!stored) return Promise.resolve();
-      return store(Object.fromEntries(RIGHTS.filter(({ key }) => form[key] !== stored[key]).map(({ key }) => [key, form[key]])));
+      return store(Object.fromEntries(KEYS.filter((key) => form[key] !== stored[key]).map((key) => [key, form[key]])));
     },
     { reload },
   );
@@ -161,6 +171,24 @@ async function save(): Promise<void> {
       >
         {{ t("campaign-settings.reputation.toPage") }}
       </BaseButton>
+    </SectionCard>
+    <SectionCard
+      :title="t('campaign-settings.reputation.share.title')"
+      icon="nav-fraktionen"
+      class="mt-4"
+    >
+      <p class="mb-3 text-ink-2">
+        {{ t("campaign-settings.reputation.share.intro") }}
+      </p>
+      <div class="flex flex-col gap-2">
+        <SegmentedControl
+          v-model="form.sharePercent"
+          :options="shareOptions"
+          :label="t('campaign-settings.reputation.share.label')"
+          :disabled="readOnly"
+        />
+        <FieldSaveState name="sharePercent" />
+      </div>
     </SectionCard>
     <SectionCard
       :title="t('campaign-settings.reputation.tiers.title')"

@@ -26,7 +26,7 @@ export function clampPoints(points: number): number {
 
 
 /** Places the group can have a reputation with, as the API's. */
-export const REPUTATION_LOCATION_TYPES = ["WORLD", "REGION", "CITY", "VILLAGE"] as const;
+export const REPUTATION_LOCATION_TYPES = ["WORLD", "REGION", "CITY", "VILLAGE", "DISTRICT"] as const;
 
 export const SUBJECT_TYPES = ["FACTION", "NPC", "LOCATION"] as const satisfies readonly ReputationSubject["type"][];
 

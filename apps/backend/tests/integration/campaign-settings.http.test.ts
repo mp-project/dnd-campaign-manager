@@ -96,7 +96,7 @@ describe("campaign settings and archive over HTTP", () => {
         tableRules: { houseRules: "", houseRulesHtml: "", lines: [], veils: [], safetyTools: [], notes: "" },
         playerRights: { shareNotes: true },
         units: { distance: "FEET" },
-        reputation: { enabled: false },
+        reputation: { enabled: false, sharePercent: 25 },
       });
     }
     expect((await read(OUTSIDER)).statusCode).toBe(404);

@@ -34,6 +34,7 @@ export const ReputationEntryBaseSchema = z.strictObject({
   source: ReputationSourceSchema,
   note: z.string().max(REPUTATION_NOTE_MAX_LENGTH).nullable(),
   reversesEntryId: uuidDto.nullable(),
+  causedByEntryId: uuidDto.nullable(),
   createdAt: isoDateTimeDto,
   createdBy: uuidDto,
 });

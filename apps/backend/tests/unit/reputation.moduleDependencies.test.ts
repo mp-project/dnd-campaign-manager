@@ -25,6 +25,7 @@ describe("reputation module dependency injection", () => {
         "campaign-settings",
         "assets",
         "locations",
+        "factions",
         "notifications",
       ]);
       expect(

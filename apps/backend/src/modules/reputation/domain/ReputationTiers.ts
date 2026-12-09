@@ -30,5 +30,5 @@ export const REPUTATION_SUBJECT_TYPES = ["FACTION", "NPC", "LOCATION"] as const;
 
 export type ReputationSubjectType = (typeof REPUTATION_SUBJECT_TYPES)[number];
 
-/** Places the group can have a reputation with: worlds, regions and settlements (no caves, sites, buildings or rooms). */
-export const REPUTATION_LOCATION_TYPES = ["WORLD", "REGION", "CITY", "VILLAGE"] as const;
+/** Places the group can have a reputation with: worlds, regions, settlements and their districts (no caves, sites, buildings or rooms). */
+export const REPUTATION_LOCATION_TYPES = ["WORLD", "REGION", "CITY", "VILLAGE", "DISTRICT"] as const;

@@ -7,6 +7,7 @@ import { ConflictError, NotFoundError } from "#core/error/http/index";
 import type { ActionScope } from "#core/history/types";
 import type { AssetsService } from "#src/modules/assets/index";
 import type { CampaignSettingsModuleDependencies } from "#src/modules/campaign-settings/index";
+import type { FactionsModuleDependencies } from "#src/modules/factions/index";
 import type { LocationsModuleDependencies } from "#src/modules/locations/index";
 import type { CreateReputationAccountDto } from "#src/modules/reputation/domain/dto/CreateReputationAccountDto";
 import {
@@ -16,6 +17,7 @@ import {
   type ResponseReputationEntryDto,
   toReputationAccountResponse,
   toReputationEntryResponse,
+  type EntryRelations,
 } from "#src/modules/reputation/domain/dto/ResponseReputationDto";
 import type { ReputationSourceSchema } from "#src/modules/reputation/domain/dto/BaseReputationDto";
 import type {
@@ -41,9 +43,19 @@ type Booking = {
   source: z.infer<typeof ReputationSourceSchema>;
   note: string | null;
   reversesEntryId?: string;
-  /** Refused (409 `atLimit`) unless the whole delta applies (taking a change back). */
+  /** For a share: the change it follows. */
+  causedByEntryId?: string;
+  /** Refused (409 `atLimit`) unless the whole delta applies (taking a change back by hand). */
   exact?: boolean;
 };
+
+/** Places a share ends at: the chain runs from a faction or district up to its city or village. */
+const SETTLEMENTS: ReadonlySet<string> = new Set(["CITY", "VILLAGE"]);
+
+/** The share of a change, rounded towards zero. */
+function shareOf(delta: number, percent: number): number {
+  return Math.trunc((delta * percent) / 100);
+}
 
 function conflict(reason: string, message: string, cause?: unknown): ConflictError {
   return new ConflictError(message, { reason }, cause === undefined ? undefined : { cause });
@@ -67,6 +79,7 @@ export class ReputationService {
     public readonly repository: ReputationRepository,
     private readonly assets: PublicService<AssetsService>,
     private readonly locations: LocationsModuleDependencies["service"],
+    private readonly factions: FactionsModuleDependencies["service"],
     private readonly settings: CampaignSettingsModuleDependencies["service"],
     campaignAccess: CampaignAccessPort,
   ) {
@@ -130,12 +143,15 @@ export class ReputationService {
       this.repository.listNewestEntries(db, accounts.map((account) => account.id)),
     ]);
     // The newest entry is never taken back yet: taking it back would be newer.
-    const reversedBy = new Map<string, string>();
+    const relations: EntryRelations = {
+      reversedBy: new Map(),
+      causes: await this.causesOf([...summaries.values()].flatMap(({ newest }) => newest.slice(0, 1)), db),
+    };
 
     return accounts.flatMap((account) => {
       const subject = subjects.get(account.subjectAssetId);
       const summary = summaries.get(account.id);
-      return subject && summary ? [toReputationAccountResponse(account, subject, summary, reversedBy)] : [];
+      return subject && summary ? [toReputationAccountResponse(account, subject, summary, relations)] : [];
     });
   }
 
@@ -149,9 +165,28 @@ export class ReputationService {
   }
 
   async toEntryResponses(entries: readonly ReputationEntryRow[], db: AppDatabase = this.db): Promise<ResponseReputationEntryDto[]> {
-    const reversedBy = await this.repository.findReversals(db, entries.map((entry) => entry.id));
+    const [reversedBy, causes] = await Promise.all([
+      this.repository.findReversals(db, entries.map((entry) => entry.id)),
+      this.causesOf(entries, db),
+    ]);
 
-    return entries.map((entry) => toReputationEntryResponse(entry, reversedBy));
+    return entries.map((entry) => toReputationEntryResponse(entry, { reversedBy, causes }));
+  }
+
+  /** For the shares among the entries: the subject of the change each followed, by that change's id. */
+  private async causesOf(entries: readonly ReputationEntryRow[], db: AppDatabase): Promise<Map<string, ReputationSubjectDto>> {
+    const causeIds = [...new Set(entries.flatMap((entry) => (entry.causedByEntryId ? [entry.causedByEntryId] : [])))];
+    if (!causeIds.length) return new Map();
+
+    const causes = await this.repository.findEntries(db, causeIds);
+    const subjects = await this.subjectsOf([...causes.values()].map((entry) => entry.subjectAssetId), db);
+
+    return new Map(
+      [...causes.values()].flatMap((entry) => {
+        const subject = subjects.get(entry.subjectAssetId);
+        return subject ? [[entry.id, subject] as const] : [];
+      }),
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -190,12 +225,16 @@ export class ReputationService {
    * what actually changed is stored. A change that changes nothing (at the limit) is a 409, except
    * the start entry. Moving into another tier emits `reputation.account.tierChanged`.
    */
-  async book(scope: ActionScope, account: ReputationAccountRow, booking: Booking): Promise<ReputationEntryRow> {
+  async book(scope: ActionScope, account: ReputationAccountRow, booking: Booking & { exact: true }): Promise<ReputationEntryRow>;
+  async book(scope: ActionScope, account: ReputationAccountRow, booking: Booking): Promise<ReputationEntryRow | null>;
+  async book(scope: ActionScope, account: ReputationAccountRow, booking: Booking): Promise<ReputationEntryRow | null> {
     await this.repository.lockAccount(scope.tx, account.id);
     const before = (await this.repository.findNewestEntry(scope.tx, account.id))?.pointsAfter ?? 0;
     const after = clampPoints(before + booking.delta);
 
     if ((after === before && booking.source !== "START") || (booking.exact && after - before !== booking.delta)) {
+      // A share or an automatic reversal that changes nothing is simply left out.
+      if (booking.source === "SHARE" || (booking.reversesEntryId && !booking.exact)) return null;
       throw conflict("atLimit", "The reputation is already at its limit");
     }
     if (booking.source !== "START" && tierOf(after) !== tierOf(before)) {
@@ -216,6 +255,7 @@ export class ReputationService {
         source: booking.source,
         note: booking.note,
         reversesEntryId: booking.reversesEntryId ?? null,
+        causedByEntryId: booking.causedByEntryId ?? null,
       })
       .catch((error: unknown) => {
         if (isUniqueViolation(error)) {
@@ -224,7 +264,52 @@ export class ReputationService {
         throw error;
       });
 
+    // Taking back passes its shares back one by one (`reverse`), never as a new share.
+    if (!booking.reversesEntryId && booking.source !== "START") {
+      await this.passShareOn(scope, account, entry);
+    }
+
     return entry;
+  }
+
+  /**
+   * A change at a faction moves the place it sits in along, a change at a district its city or
+   * village: by the campaign's share, rounded towards zero, booked as `SHARE` naming the change.
+   * The next place up is the nearest district, city or village with an active account above (from
+   * the seat for a faction); a share at a district passes on to its city, a city ends the chain.
+   */
+  private async passShareOn(scope: ActionScope, account: ReputationAccountRow, entry: ReputationEntryRow): Promise<void> {
+    const subject = (await this.assets.findMany([account.subjectAssetId], scope.tx)).get(account.subjectAssetId);
+    if (!subject) return;
+
+    let start: string | null = null;
+    let fromDistrict = false;
+    if (subject.assetType === "FACTION") {
+      start = (await this.factions.seatsOf([subject.id], scope.tx)).get(subject.id) ?? null;
+    } else if (subject.assetType === "LOCATION") {
+      const [self, ...above] = await this.locations.placesAbove(account.campaignId, subject.id, scope.tx);
+      if (self?.type !== "DISTRICT") return;
+      fromDistrict = true;
+      start = above[0]?.assetId ?? null;
+    }
+    if (!start) return;
+
+    const percent = (await this.settings.reputation(account.campaignId, scope.tx)).sharePercent;
+    const delta = shareOf(entry.delta, percent);
+    if (delta === 0) return;
+
+    for (const place of await this.locations.placesAbove(account.campaignId, start, scope.tx)) {
+      const settlement = SETTLEMENTS.has(place.type);
+      if (place.type !== "DISTRICT" && !settlement) continue;
+      // From a district only its city or village takes a share.
+      if (fromDistrict && !settlement) continue;
+      const target = place.status === "ARCHIVED" ? null : await this.repository.findAccountBySubject(scope.tx, place.assetId);
+      if (target) {
+        await this.book(scope, target, { delta, source: "SHARE", note: null, causedByEntryId: entry.id });
+        return;
+      }
+      if (settlement) return;
+    }
   }
 
   /** Takes a change back with the opposite change (once; a taking back itself can't be taken back). */
@@ -248,7 +333,25 @@ export class ReputationService {
       throw conflict("alreadyReversed", "The change was already taken back");
     }
 
-    return this.book(scope, account, { delta: -entry.delta, source: "MANUAL", note, reversesEntryId: entry.id, exact: true });
+    const reversal = await this.book(scope, account, { delta: -entry.delta, source: "MANUAL", note, reversesEntryId: entry.id, exact: true });
+    await this.reverseShares(scope, entry.id);
+
+    return reversal;
+  }
+
+  /**
+   * Taking a change back takes back the shares it passed on (and theirs), as far as they are not
+   * taken back yet; cut off at the limits like any change, left out when nothing would change.
+   */
+  private async reverseShares(scope: ActionScope, entryId: string): Promise<void> {
+    for (const share of await this.repository.listShares(scope.tx, entryId)) {
+      const target = await this.repository.findAccount(scope.tx, share.accountId);
+      if (!target) continue;
+      await this.repository.lockAccount(scope.tx, target.id);
+      if ((await this.repository.findReversals(scope.tx, [share.id])).has(share.id)) continue;
+      await this.book(scope, target, { delta: -share.delta, source: "MANUAL", note: null, reversesEntryId: share.id });
+      await this.reverseShares(scope, share.id);
+    }
   }
 
   private async assertSubject(db: AppDatabase, campaignId: string, assetId: string): Promise<void> {

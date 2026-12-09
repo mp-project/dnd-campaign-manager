@@ -9,8 +9,11 @@ import { campaigns } from "../../../campaigns/domain/entities/CampaignsTable.js"
 export const REPUTATION_POINTS_MIN = -100;
 export const REPUTATION_POINTS_MAX = 100;
 
-/** Where a change came from: the value set when the account was opened, or the game master by hand. */
-export const REPUTATION_SOURCES = ["START", "MANUAL"] as const;
+/**
+ * Where a change came from: the value set when the account was opened, the game master by hand, or
+ * a share of a change at a faction or district below this place (`SHARE`, naming it in `causedByEntryId`).
+ */
+export const REPUTATION_SOURCES = ["START", "MANUAL", "SHARE"] as const;
 
 export const REPUTATION_NOTE_MAX_LENGTH = 500;
 
@@ -67,6 +70,8 @@ export const reputationEntries = pgTable(
     note: text("note"),
     /** The entry this one takes back (at most once, see the unique index). */
     reversesEntryId: uuid("reverses_entry_id"),
+    /** For a share: the change at the faction or district it followed. */
+    causedByEntryId: uuid("caused_by_entry_id"),
   },
   (table) => [
     foreignKey({
@@ -74,7 +79,13 @@ export const reputationEntries = pgTable(
       columns: [table.reversesEntryId],
       foreignColumns: [table.id],
     }).onDelete("restrict"),
+    foreignKey({
+      name: "reputation_entries_caused_by_fk",
+      columns: [table.causedByEntryId],
+      foreignColumns: [table.id],
+    }).onDelete("restrict"),
     uniqueActiveIndex("reputation_entries_reverses_unique_idx", [table.reversesEntryId], table.deletedAt),
+    index("reputation_entries_caused_by_idx").on(table.causedByEntryId),
     index("reputation_entries_account_idx").on(table.accountId, table.sequence),
     index("reputation_entries_campaign_idx").on(table.campaignId, table.sequence),
     check(
@@ -88,6 +99,11 @@ export const reputationEntries = pgTable(
     check(
       "reputation_entries_note_check",
       sql`(${table.source} <> 'MANUAL' or ${table.reversesEntryId} is not null or ${table.note} is not null) and (${table.note} is null or char_length(${table.note}) between 1 and ${sql.raw(String(REPUTATION_NOTE_MAX_LENGTH))})`,
+    ),
+    // Compared as text: a check may not use an enum value added in the same migration.
+    check(
+      "reputation_entries_share_check",
+      sql`(${table.source}::text = 'SHARE') = (${table.causedByEntryId} is not null)`,
     ),
   ],
 );

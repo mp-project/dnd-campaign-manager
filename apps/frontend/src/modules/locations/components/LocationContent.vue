@@ -20,6 +20,7 @@ import { errorMessageKey } from "@/core/api/errors";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n } from "@/core/i18n";
+import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
 
 import type { LocationWay } from "../api";
 import { useLocationFormat } from "../format";
@@ -250,6 +251,12 @@ const noteOf = (way: LocationWay) => ("note" in way ? way.note : null);
             </li>
           </ul>
         </section>
+
+        <SubjectReputation
+          v-if="place.view === 'FULL'"
+          :campaign-id="campaignId"
+          :subject="{ assetId: place.assetId, type: 'LOCATION', locationType: place.type }"
+        />
 
         <section
           v-if="place.view === 'FULL' && place.gmNotes"

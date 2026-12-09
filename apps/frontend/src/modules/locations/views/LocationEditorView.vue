@@ -26,6 +26,8 @@ import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnl
 import { contentSharesQuery } from "@/modules/content-shares/queries";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
+import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
+import { useReputationSection } from "@/modules/reputation/subject";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 
 import type { FullLocation, LocationType } from "../api";
@@ -83,6 +85,8 @@ const editing = useLocationEditing({
 /** `?abschnitt=bild` opens the picture section (the atlas asks for a map that way). */
 const section = ref<Section>(route.query.abschnitt === "bild" ? "picture" : "basics");
 const historySection = useHistorySection();
+/** "Ruf der Gruppe" for stored content that can have a reputation (the stored kind for places). */
+const reputationSection = useReputationSection(() => (place.value ? { assetId: place.value.assetId, type: "LOCATION" as const, locationType: place.value.type } : null));
 const sections = computed(() => [
   { id: "basics", label: t("locations.editor.sections.basics"), icon: "orig-info" as const, description: t("locations.editor.sections.basicsHint") },
   { id: "visibility", label: t("locations.editor.sections.visibility"), icon: "ui-eye" as const, description: t("locations.editor.sections.visibilityHint") },
@@ -90,6 +94,7 @@ const sections = computed(() => [
   { id: "texts", label: t("locations.editor.sections.texts"), icon: "orig-beschreibung" as const, description: t("locations.editor.sections.textsHint") },
   { id: "ways", label: t("locations.editor.sections.ways"), icon: "ui-compass" as const, description: t("locations.editor.sections.waysHint") },
   { id: "picture", label: t("locations.editor.sections.picture"), icon: "ui-image" as const, description: t("locations.editor.sections.pictureHint") },
+  ...reputationSection.value,
   { id: "links", label: t("locations.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("locations.editor.sections.linksHint") },
   historySection.value,
 ]);
@@ -205,6 +210,12 @@ const ready = computed(() => !campaign.value?.readOnly && !all.isPending.value &
             {{ t("locations.editor.pictureAfterSave") }}
           </InfoNote>
         </template>
+        <SubjectReputation
+          v-else-if="current === 'reputation' && place && campaignId"
+          :campaign-id="campaignId"
+          :subject="{ assetId: place.assetId, type: 'LOCATION', locationType: place.type }"
+          headless
+        />
         <template v-else-if="current === 'links'">
           <LinkedContent
             v-if="place && campaignId"

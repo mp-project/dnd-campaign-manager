@@ -25,6 +25,7 @@ import { useAppI18n, useGlossary } from "@/core/i18n";
 import { aroundName, NAME_MARK } from "@/core/i18n/nameInSentence";
 import StatBlockView from "@/modules/actors/components/StatBlockView.vue";
 import PersonFactions from "@/modules/factions/components/PersonFactions.vue";
+import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 
 import { NPC_ATTITUDE_LOOK, NPC_LIFE_STATUS_TONE, NPC_ROLE_LOOK, orderRelationships, relationshipKey, speciesNameOf } from "../model";
@@ -297,6 +298,12 @@ const relationships = computed(() =>
         <PersonFactions
           :campaign-id="campaignId"
           :person-asset-id="npc.assetId"
+        />
+
+        <SubjectReputation
+          v-if="npc.view === 'FULL'"
+          :campaign-id="campaignId"
+          :subject="{ assetId: npc.assetId, type: 'NPC' }"
         />
 
         <section

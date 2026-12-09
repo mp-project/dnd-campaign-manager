@@ -30,6 +30,8 @@ import ShareAudienceField from "@/modules/content-shares/components/ShareAudienc
 import { contentSharesQuery } from "@/modules/content-shares/queries";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
+import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
+import { useReputationSection } from "@/modules/reputation/subject";
 import MembershipsField from "@/modules/factions/components/MembershipsField.vue";
 import { locationsQuery } from "@/modules/locations/queries";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
@@ -79,6 +81,8 @@ const editing = useNpcEditing({ campaignId, npc, share, key: () => npcId.value ?
 
 const section = ref<Section>("basics");
 const historySection = useHistorySection();
+/** "Ruf der Gruppe" for stored content that can have a reputation (the stored kind for places). */
+const reputationSection = useReputationSection(() => (npc.value ? { assetId: npc.value.assetId, type: "NPC" as const } : null));
 const sections = computed(() => [
   { id: "basics", label: t("npcs.editor.sections.basics"), icon: "orig-info" as const, description: t("npcs.editor.sections.basicsHint") },
   { id: "visibility", label: t("npcs.editor.sections.visibility"), icon: "ui-eye" as const, description: t("npcs.editor.sections.visibilityHint") },
@@ -120,6 +124,7 @@ const sections = computed(() => [
   { id: "factions", label: t("npcs.editor.sections.factions"), icon: "nav-fraktionen" as const, description: t("npcs.editor.sections.factionsHint") },
   { id: "secrets", label: t("npcs.editor.sections.secrets"), icon: "ui-lock" as const, description: t("npcs.editor.sections.secretsHint") },
   { id: "picture", label: t("npcs.editor.sections.picture"), icon: "ui-image" as const, description: t("npcs.editor.sections.pictureHint") },
+  ...reputationSection.value,
   { id: "links", label: t("npcs.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("npcs.editor.sections.linksHint") },
   historySection.value,
 ]);
@@ -230,6 +235,12 @@ const ready = computed(() => !campaign.value?.readOnly && !places.isPending.valu
             {{ t("npcs.editor.factionsAfterSave") }}
           </InfoNote>
         </template>
+        <SubjectReputation
+          v-else-if="current === 'reputation' && npc"
+          :campaign-id="campaignId"
+          :subject="{ assetId: npc.assetId, type: 'NPC' }"
+          headless
+        />
         <template v-else-if="current === 'links'">
           <LinkedContent
             v-if="npc"

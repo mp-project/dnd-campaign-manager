@@ -119,5 +119,12 @@
     "isReversal": "A reversal can't be reversed.",
     "noteTooLong": "At most {max} characters."
   },
-  "points": "{points} points | {points} point | {points} points"
+  "points": "{points} points | {points} point | {points} points",
+  "card": {
+    "title": "Group's reputation",
+    "sectionHint": "How this faction, person or place regards the group.",
+    "none": "No reputation recorded yet.",
+    "open": "View account",
+    "change": "Change reputation"
+  }
 }

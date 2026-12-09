@@ -38,6 +38,11 @@ import type { Visibility } from "@/core/ui/visibility";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import { contentSharesQuery } from "@/modules/content-shares/queries";
 import { assetCoversQuery } from "@/modules/media/queries";
+import ReputationTierBadge from "@/modules/reputation/components/ReputationTierBadge.vue";
+import { REPUTATION_TIERS } from "@/modules/reputation/model";
+import { useReputationPoints } from "@/modules/reputation/points";
+import { useReputationAccounts } from "@/modules/reputation/subject";
+import { useCampaignFeatures } from "@/core/campaign/campaignFeatures";
 
 import { archiveFaction, type FactionListItem, restoreFaction } from "../api";
 import FactionEmblem from "../components/FactionEmblem.vue";
@@ -73,6 +78,13 @@ const archived = computed(() => chosen("status").includes("archived"));
 const sort = ref("name");
 
 const factions = useCampaignQuery(campaignId, (id) => factionsQuery(id, archived.value));
+
+/** The group's reputation with each faction: a column, filter and sort for game master and editors while the campaign keeps it. */
+const features = useCampaignFeatures();
+const reputationShown = computed(() => !player.value && features.isOn("reputation") && can("reputation.read"));
+const reputation = useReputationAccounts(() => reputationShown.value);
+const reputationOf = (faction: FactionListItem) => (reputationShown.value ? (reputation.bySubject.value.get(faction.assetId) ?? null) : null);
+const pointsText = useReputationPoints();
 /** Who sees a faction is its share; only game master and editors ask. */
 const shares = useCampaignQuery(campaignId, (id) => contentSharesQuery(id), () => !player.value);
 
@@ -120,7 +132,13 @@ const rows = computed(() => {
     visibility: chosen("visibility"),
     visibilityOf,
   };
-  return (factions.data.value ?? []).filter((faction) => factionMatches(faction, criteria)).sort(compareFactions(sort.value));
+  const tiers = reputationShown.value ? chosen("reputation") : [];
+  const byReputation = (left: FactionListItem, right: FactionListItem) =>
+    (reputationOf(right)?.points ?? -Infinity) - (reputationOf(left)?.points ?? -Infinity) || left.name.localeCompare(right.name);
+  return (factions.data.value ?? [])
+    .filter((faction) => factionMatches(faction, criteria))
+    .filter((faction) => !tiers.length || tiers.includes(reputationOf(faction)?.tier ?? "none"))
+    .sort(sort.value === "reputation" && reputationShown.value ? byReputation : compareFactions(sort.value));
 });
 const total = computed(() => factions.data.value?.length ?? 0);
 
@@ -156,6 +174,19 @@ const filters = computed(() => {
                 },
               ]
             : []),
+          ...(reputationShown.value
+            ? [
+                {
+                  key: "reputation",
+                  label: t("factions.filter.reputation"),
+                  // i18n-dynamic: reputation.tiers.*
+                  options: [
+                    ...[...REPUTATION_TIERS].reverse().map(({ tier }) => ({ value: tier, label: t(`reputation.tiers.${tier}`) })),
+                    { value: "none", label: t("factions.filter.noReputation") },
+                  ],
+                },
+              ]
+            : []),
           { key: "status", label: t("factions.filter.status"), options: [{ value: "archived", label: t("factions.filter.archived") }] },
         ]),
   ];
@@ -163,6 +194,7 @@ const filters = computed(() => {
 const sortOptions = computed(() => [
   { value: "name", label: t("factions.sort.name") },
   { value: "members", label: t("factions.sort.members") },
+  ...(reputationShown.value ? [{ value: "reputation", label: t("factions.sort.reputation") }] : []),
   { value: "updated", label: t("factions.sort.updated") },
 ]);
 
@@ -172,6 +204,8 @@ const columns = computed<TableColumn[]>(() => [
   // The seat gets its own column only on wide screens (else the table would scroll); below the name otherwise.
   { key: "seat", label: t("factions.columns.seat"), class: "hidden 2xl:table-cell" },
   { key: "leaders", label: t("factions.columns.leaders") },
+  // Its own column only on wide screens (else the table would scroll); with the visibility otherwise.
+  ...(reputationShown.value ? [{ key: "reputation", label: t("factions.columns.reputation"), class: "hidden xl:table-cell" }] : []),
   ...(player.value ? [] : [{ key: "visibility", label: t("factions.columns.visibility") }]),
 ]);
 
@@ -407,6 +441,19 @@ function menu(faction: FactionListItem): DropdownItem[] {
         >–</span>
         <span class="meta num block">{{ t("factions.memberCount", row.memberCount, { count: row.memberCount }) }}</span>
       </template>
+      <template #cell-reputation="{ row }">
+        <div
+          v-if="reputationOf(row)"
+          class="flex flex-col items-start gap-1"
+        >
+          <ReputationTierBadge :tier="reputationOf(row)!.tier" />
+          <span class="meta num">{{ pointsText(reputationOf(row)!.points) }}</span>
+        </div>
+        <span
+          v-else
+          class="text-ink-3"
+        >–</span>
+      </template>
       <template #cell-visibility="{ row }">
         <div
           v-if="row.view === 'FULL'"
@@ -418,6 +465,11 @@ function menu(faction: FactionListItem): DropdownItem[] {
             short
             :size="16"
             class="text-[0.8125rem] text-ink-2"
+          />
+          <ReputationTierBadge
+            v-if="reputationOf(row)"
+            :tier="reputationOf(row)!.tier"
+            class="xl:hidden"
           />
           <StatusBadge
             v-if="row.status !== 'ACTIVE'"
@@ -470,6 +522,10 @@ function menu(faction: FactionListItem): DropdownItem[] {
                 short
                 :size="16"
                 class="meta"
+              />
+              <ReputationTierBadge
+                v-if="reputationOf(row)"
+                :tier="reputationOf(row)!.tier"
               />
             </div>
             <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[0.9375rem]">

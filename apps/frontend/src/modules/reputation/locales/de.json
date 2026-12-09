@@ -119,5 +119,12 @@
     "isReversal": "Eine Rücknahme lässt sich nicht zurücknehmen.",
     "noteTooLong": "Höchstens {max} Zeichen."
   },
-  "points": "{points} Punkte | {points} Punkt | {points} Punkte"
+  "points": "{points} Punkte | {points} Punkt | {points} Punkte",
+  "card": {
+    "title": "Ruf der Gruppe",
+    "sectionHint": "Wie diese Fraktion, Person oder dieser Ort zur Gruppe steht.",
+    "none": "Noch kein Ruf festgehalten.",
+    "open": "Konto ansehen",
+    "change": "Ruf ändern"
+  }
 }

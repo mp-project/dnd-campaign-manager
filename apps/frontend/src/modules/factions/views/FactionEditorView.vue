@@ -27,6 +27,8 @@ import ShareAudienceField from "@/modules/content-shares/components/ShareAudienc
 import { contentSharesQuery } from "@/modules/content-shares/queries";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
+import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
+import { useReputationSection } from "@/modules/reputation/subject";
 import { locationsQuery } from "@/modules/locations/queries";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 
@@ -74,6 +76,8 @@ const editing = useFactionEditing({ campaignId, faction, share, key: () => facti
 
 const section = ref<Section>("basics");
 const historySection = useHistorySection();
+/** "Ruf der Gruppe" for stored content that can have a reputation (the stored kind for places). */
+const reputationSection = useReputationSection(() => (faction.value ? { assetId: faction.value.assetId, type: "FACTION" as const } : null));
 const sections = computed(() => [
   { id: "basics", label: t("factions.editor.sections.basics"), icon: "orig-info" as const, description: t("factions.editor.sections.basicsHint") },
   {
@@ -103,6 +107,7 @@ const sections = computed(() => [
   },
   { id: "secrets", label: t("factions.editor.sections.secrets"), icon: "ui-lock" as const, description: t("factions.editor.sections.secretsHint") },
   { id: "picture", label: t("factions.editor.sections.picture"), icon: "ui-image" as const, description: t("factions.editor.sections.pictureHint") },
+  ...reputationSection.value,
   { id: "links", label: t("factions.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("factions.editor.sections.linksHint") },
   historySection.value,
 ]);
@@ -212,6 +217,12 @@ const ready = computed(() => !campaign.value?.readOnly && !places.isPending.valu
             {{ t("factions.editor.relationshipsAfterSave") }}
           </InfoNote>
         </template>
+        <SubjectReputation
+          v-else-if="current === 'reputation' && faction"
+          :campaign-id="campaignId"
+          :subject="{ assetId: faction.assetId, type: 'FACTION' }"
+          headless
+        />
         <template v-else-if="current === 'links'">
           <LinkedContent
             v-if="faction"

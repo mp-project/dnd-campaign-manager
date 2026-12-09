@@ -16,19 +16,23 @@
     "state": "Standing",
     "visibility": "Visibility",
     "status": "Status",
-    "archived": "Archived"
+    "archived": "Archived",
+    "reputation": "Reputation",
+    "noReputation": "No reputation account"
   },
   "sort": {
     "name": "Name (A–Z)",
     "members": "Members",
-    "updated": "Last changed"
+    "updated": "Last changed",
+    "reputation": "Reputation"
   },
   "columns": {
     "name": "Name",
     "type": "Kind",
     "seat": "Seat",
     "leaders": "Leadership",
-    "visibility": "Visible to"
+    "visibility": "Visible to",
+    "reputation": "Reputation"
   },
   "count": "One faction | {count} factions",
   "shown": "{count} of {total} factions",

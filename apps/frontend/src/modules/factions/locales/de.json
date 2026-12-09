@@ -16,19 +16,23 @@
     "state": "Lage",
     "visibility": "Sichtbarkeit",
     "status": "Status",
-    "archived": "Archiviert"
+    "archived": "Archiviert",
+    "reputation": "Ruf",
+    "noReputation": "Kein Ruf-Konto"
   },
   "sort": {
     "name": "Name (A–Z)",
     "members": "Mitglieder",
-    "updated": "Zuletzt geändert"
+    "updated": "Zuletzt geändert",
+    "reputation": "Ruf"
   },
   "columns": {
     "name": "Name",
     "type": "Art",
     "seat": "Sitz",
     "leaders": "Anführung",
-    "visibility": "Sichtbar für"
+    "visibility": "Sichtbar für",
+    "reputation": "Ruf"
   },
   "count": "Eine Fraktion | {count} Fraktionen",
   "shown": "{count} von {total} Fraktionen",

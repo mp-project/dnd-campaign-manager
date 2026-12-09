@@ -141,6 +141,21 @@ export class ReputationRepository {
       .orderBy(reputationEntries.sequence);
   }
 
+  /** The entries content booked for one source key (`QUEST`), oldest first. */
+  async listBySource(db: AppDatabase, sourceAssetId: string, sourceKey: string): Promise<ReputationEntryRow[]> {
+    return db
+      .select()
+      .from(reputationEntries)
+      .where(
+        and(
+          eq(reputationEntries.sourceAssetId, sourceAssetId),
+          eq(reputationEntries.sourceKey, sourceKey),
+          isNull(reputationEntries.deletedAt),
+        ),
+      )
+      .orderBy(reputationEntries.sequence);
+  }
+
   /** For each of the entries that was taken back: the entry that did it. */
   async findReversals(db: AppDatabase, entryIds: readonly string[]): Promise<Map<string, string>> {
     if (entryIds.length === 0) return new Map();

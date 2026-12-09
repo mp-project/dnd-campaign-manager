@@ -106,6 +106,7 @@ export {
   factionStateEnum,
   factionTypeEnum,
 } from "../../../modules/factions/domain/entities/FactionsTable.js";
+export { quests, questStateEnum, questTypeEnum } from "../../../modules/quests/domain/entities/QuestsTable.js";
 export {
   actorAlignmentEnum,
   actorCreatureTypeEnum,

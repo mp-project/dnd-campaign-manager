@@ -22,6 +22,12 @@ function contentActions(subject: string, prefix = subject) {
 const note = contentActions("note");
 const npc = contentActions("npc");
 const faction = contentActions("faction");
+/** Quests: their content, and the game's state and runs, which book the group's reputation. */
+const quest = {
+  ...contentActions("quest"),
+  changeState: defineActionEvent({ type: "quest.stateChanged", action: "quest.changeState", subject: "quest" }),
+  rerun: defineActionEvent({ type: "quest.rerun", action: "quest.rerun", subject: "quest" }),
+};
 const monster = {
   ...contentActions("monster"),
   duplicate: defineActionEvent({ type: "monster.duplicated", action: "monster.duplicate", subject: "monster" }),
@@ -222,6 +228,7 @@ export const ACTION_EVENTS = {
   location,
   note,
   npc,
+  quest,
   reputation,
   ruleset,
   species,

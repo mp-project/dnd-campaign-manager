@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
@@ -58,6 +59,7 @@ async function registerReputationModule(app: FastifyInstance, container: AppCont
     campaigns.access,
   );
 
+  container.dependencies.set<ReputationModuleDependencies>(REPUTATION_MODULE_DEPENDENCIES, { service });
   history.register(service.trackedAccount);
   history.register(service.trackedEntry);
   container.ports.eventBus.register(new PublishReputationChangesHandler(container.ports.realtime));
@@ -83,6 +85,13 @@ async function registerReputationModule(app: FastifyInstance, container: AppCont
     });
   });
 }
+
+export const REPUTATION_MODULE_DEPENDENCIES = "reputation.module.dependencies";
+
+/** For content that books the group's reputation (quests reaching an outcome). */
+export type ReputationModuleDependencies = {
+  service: PublicService<ReputationService>;
+};
 
 export const reputationModule: AppModule = {
   name: "reputation",

@@ -45,6 +45,9 @@ type Booking = {
   reversesEntryId?: string;
   /** For a share: the change it follows. */
   causedByEntryId?: string;
+  /** For a change booked by content: its asset and what of it booked the change. */
+  sourceAssetId?: string;
+  sourceKey?: string;
   /** Refused (409 `atLimit`) unless the whole delta applies (taking a change back by hand). */
   exact?: boolean;
 };
@@ -143,9 +146,11 @@ export class ReputationService {
       this.repository.listNewestEntries(db, accounts.map((account) => account.id)),
     ]);
     // The newest entry is never taken back yet: taking it back would be newer.
+    const newest = [...summaries.values()].flatMap(({ newest }) => newest.slice(0, 1));
     const relations: EntryRelations = {
       reversedBy: new Map(),
-      causes: await this.causesOf([...summaries.values()].flatMap(({ newest }) => newest.slice(0, 1)), db),
+      causes: await this.causesOf(newest, db),
+      sources: await this.sourcesOf(newest, db),
     };
 
     return accounts.flatMap((account) => {
@@ -165,12 +170,21 @@ export class ReputationService {
   }
 
   async toEntryResponses(entries: readonly ReputationEntryRow[], db: AppDatabase = this.db): Promise<ResponseReputationEntryDto[]> {
-    const [reversedBy, causes] = await Promise.all([
+    const [reversedBy, causes, sources] = await Promise.all([
       this.repository.findReversals(db, entries.map((entry) => entry.id)),
       this.causesOf(entries, db),
+      this.sourcesOf(entries, db),
     ]);
 
-    return entries.map((entry) => toReputationEntryResponse(entry, { reversedBy, causes }));
+    return entries.map((entry) => toReputationEntryResponse(entry, { reversedBy, causes, sources }));
+  }
+
+  /** Content that booked some of the entries (quests), by asset id with its current name. */
+  private async sourcesOf(entries: readonly ReputationEntryRow[], db: AppDatabase) {
+    const ids = [...new Set(entries.flatMap((entry) => (entry.sourceAssetId ? [entry.sourceAssetId] : [])))];
+    const found = await this.assets.findMany(ids, db);
+
+    return new Map([...found.values()].map((asset) => [asset.id, { assetId: asset.id, assetType: asset.assetType, name: asset.title }]));
   }
 
   /** For the shares among the entries: the subject of the change each followed, by that change's id. */
@@ -233,8 +247,8 @@ export class ReputationService {
     const after = clampPoints(before + booking.delta);
 
     if ((after === before && booking.source !== "START") || (booking.exact && after - before !== booking.delta)) {
-      // A share or an automatic reversal that changes nothing is simply left out.
-      if (booking.source === "SHARE" || (booking.reversesEntryId && !booking.exact)) return null;
+      // A share, a booking by content or an automatic reversal that changes nothing is simply left out.
+      if (booking.source === "SHARE" || booking.source === "QUEST" || (booking.reversesEntryId && !booking.exact)) return null;
       throw conflict("atLimit", "The reputation is already at its limit");
     }
     if (booking.source !== "START" && tierOf(after) !== tierOf(before)) {
@@ -256,6 +270,8 @@ export class ReputationService {
         note: booking.note,
         reversesEntryId: booking.reversesEntryId ?? null,
         causedByEntryId: booking.causedByEntryId ?? null,
+        sourceAssetId: booking.sourceAssetId ?? null,
+        sourceKey: booking.sourceKey ?? null,
       })
       .catch((error: unknown) => {
         if (isUniqueViolation(error)) {
@@ -337,6 +353,81 @@ export class ReputationService {
     await this.reverseShares(scope, entry.id);
 
     return reversal;
+  }
+
+  /**
+   * Books what content (a quest reaching an outcome) changes in the group's reputation, once per
+   * `sourceKey`: a subject whose change under this key stands (not taken back) is left alone. Only
+   * while the campaign keeps a reputation (else `null`); subjects without an active account get
+   * nothing and are named in `missing`. Shares pass on like for any change.
+   */
+  async applySource(
+    scope: ActionScope,
+    input: {
+      campaignId: string;
+      source: "QUEST";
+      sourceAssetId: string;
+      sourceKey: string;
+      changes: readonly { subjectAssetId: string; delta: number }[];
+    },
+  ): Promise<{ booked: number; missing: string[] } | null> {
+    if (!(await this.isEnabled(input.campaignId, scope.tx))) return null;
+
+    const standing = await this.standingBySource(scope.tx, input.sourceAssetId, input.sourceKey);
+    let booked = 0;
+    const missing: string[] = [];
+
+    for (const change of input.changes) {
+      const account = await this.repository.findAccountBySubject(scope.tx, change.subjectAssetId);
+      const [subject] = account ? (await this.assets.findMany([account.subjectAssetId], scope.tx)).values() : [];
+
+      if (!account || account.campaignId !== input.campaignId || !subject || subject.status === "ARCHIVED") {
+        missing.push(change.subjectAssetId);
+        continue;
+      }
+      if (standing.has(account.id)) continue;
+
+      const entry = await this.book(scope, account, {
+        delta: change.delta,
+        source: input.source,
+        note: null,
+        sourceAssetId: input.sourceAssetId,
+        sourceKey: input.sourceKey,
+      });
+      if (entry) booked += 1;
+    }
+
+    return { booked, missing };
+  }
+
+  /**
+   * Takes back what content booked under `sourceKey` (a quest leaving the outcome), with the shares
+   * those changes passed on; cut off at the limits and left out when nothing would change. Also
+   * while the campaign keeps no reputation, so nothing stays booked for an outcome that is gone.
+   */
+  async withdrawSource(scope: ActionScope, input: { sourceAssetId: string; sourceKey: string }): Promise<number> {
+    let withdrawn = 0;
+
+    for (const entry of await this.repository.listBySource(scope.tx, input.sourceAssetId, input.sourceKey)) {
+      const account = await this.repository.findAccount(scope.tx, entry.accountId);
+      if (!account) continue;
+      await this.repository.lockAccount(scope.tx, account.id);
+      if ((await this.repository.findReversals(scope.tx, [entry.id])).has(entry.id)) continue;
+
+      const reversal = await this.book(scope, account, { delta: -entry.delta, source: "MANUAL", note: null, reversesEntryId: entry.id });
+      await this.reverseShares(scope, entry.id);
+      if (reversal) withdrawn += 1;
+    }
+
+    return withdrawn;
+  }
+
+  /** Accounts with a change under the key that stands (not taken back). */
+  private async standingBySource(db: AppDatabase, sourceAssetId: string, sourceKey: string): Promise<Set<string>> {
+    const entries = await this.repository.listBySource(db, sourceAssetId, sourceKey);
+    const reversed = await this.repository.findReversals(db, entries.map((entry) => entry.id));
+
+    return new Set(entries.filter((entry) => !reversed.has(entry.id)).map((entry) => entry.accountId));
   }
 
   /**

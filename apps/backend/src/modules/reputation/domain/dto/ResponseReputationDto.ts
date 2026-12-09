@@ -29,6 +29,8 @@ const ResponseReputationEntrySchema = ReputationEntryBaseSchema.extend({
   reversedByEntryId: uuidDto.nullable(),
   /** For a share: whose change it followed (the faction or district), by current name. */
   causedBy: ReputationSubjectSchema.nullable(),
+  /** For a change booked by content (a quest): that content, by current name. */
+  sourceAsset: z.strictObject({ assetId: uuidDto, assetType: z.string(), name: z.string() }).nullable(),
 });
 
 export type ResponseReputationEntryDto = z.infer<typeof ResponseReputationEntrySchema>;
@@ -73,6 +75,8 @@ export type EntryRelations = {
   reversedBy: ReadonlyMap<string, string>;
   /** By the causing entry's id: its account's subject. */
   causes: ReadonlyMap<string, ReputationSubjectDto>;
+  /** By asset id: content that booked entries. */
+  sources: ReadonlyMap<string, { assetId: string; assetType: string; name: string }>;
 };
 
 export function toReputationEntryResponse(entry: ReputationEntryRow, relations: EntryRelations): ResponseReputationEntryDto {
@@ -87,6 +91,9 @@ export function toReputationEntryResponse(entry: ReputationEntryRow, relations: 
     causedByEntryId: entry.causedByEntryId,
     reversedByEntryId: relations.reversedBy.get(entry.id) ?? null,
     causedBy: entry.causedByEntryId ? (relations.causes.get(entry.causedByEntryId) ?? null) : null,
+    sourceAssetId: entry.sourceAssetId,
+    sourceKey: entry.sourceKey,
+    sourceAsset: entry.sourceAssetId ? (relations.sources.get(entry.sourceAssetId) ?? null) : null,
     createdAt: entry.createdAt.toISOString(),
     createdBy: entry.createdBy,
   };

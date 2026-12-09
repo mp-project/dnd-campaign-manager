@@ -1,9 +1,9 @@
 import type { AppDatabase } from "#core/db/pool";
-import { actors, assetLinks, assetMedia, assets, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, reputationAccounts, reputationEntries, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { actors, assetLinks, assetMedia, assets, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, quests, reputationAccounts, reputationEntries, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 
 /**
  * A campaign with one row of every tracked kind (and a foreign campaign beside it): members of
- * every role, rule content of each module, a note, a place, a person, a faction with a reputation account, a monster with its stat block, file, tag and link. Used where a test must
+ * every role, rule content of each module, a note, a place, a person, a faction with a reputation account, a quest that booked reputation, a monster with its stat block, file, tag and link. Used where a test must
  * cover every module at once (history rights, deleting a campaign for good).
  */
 export const FULL_CAMPAIGN_IDS = {
@@ -67,6 +67,9 @@ export const FULL_CAMPAIGN_IDS = {
   placeReputationAccount: "f0000000-0000-4000-8000-000000000025",
   reputationShare: "f0000000-0000-4000-8000-000000000026",
   reputationReversal: "f0000000-0000-4000-8000-000000000027",
+  questAsset: "d0000000-0000-4000-8000-00000000001b",
+  quest: "f0000000-0000-4000-8000-000000000028",
+  questReputation: "f0000000-0000-4000-8000-000000000029",
 } as const;
 
 export async function seedFullCampaign(db: AppDatabase): Promise<void> {
@@ -311,6 +314,41 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
       createdBy: ID.gm,
     },
   ]);
+  // A quest given by the faction, which booked reputation when it was completed.
+  await db.insert(assets).values({
+    id: ID.questAsset,
+    title: "Missing patrol",
+    slug: "missing-patrol",
+    scope: "CAMPAIGN",
+    origin: "CUSTOM",
+    campaignId: ID.campaign,
+    assetType: "QUEST",
+    status: "ACTIVE",
+  });
+  await db.insert(quests).values({
+    id: ID.quest,
+    campaignId: ID.campaign,
+    assetId: ID.questAsset,
+    type: "SIDE",
+    state: "COMPLETED",
+    giverAssetId: ID.factionAsset,
+    locationAssetId: ID.locationAsset,
+    description: "Start",
+    goals: [{ key: "find", text: "Find the patrol", done: true, optional: false, hidden: false }],
+    rewards: { experience: 600, coins: [], items: [], other: null, reputation: [{ subjectAssetId: ID.factionAsset, success: 5, failure: null }] },
+  });
+  await db.insert(reputationEntries).values({
+    id: ID.questReputation,
+    campaignId: ID.campaign,
+    accountId: ID.reputationAccount,
+    subjectAssetId: ID.factionAsset,
+    delta: 5,
+    pointsAfter: 5,
+    source: "QUEST",
+    sourceAssetId: ID.questAsset,
+    sourceKey: "1:COMPLETED",
+    createdBy: ID.gm,
+  });
   await db.insert(assets).values({
     id: ID.monsterAsset,
     title: "Goblin",

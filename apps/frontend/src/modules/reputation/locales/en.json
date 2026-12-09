@@ -48,7 +48,10 @@
     "MANUAL": "By hand",
     "REVERSAL": "Reversal",
     "SHARE": "Share",
-    "shareFrom": "Share via {name}"
+    "shareFrom": "Share via {name}",
+    "QUEST": "Quest",
+    "questCompleted": "Quest “{name}” completed",
+    "questFailed": "Quest “{name}” failed"
   },
   "trend": {
     "summary": "Trend over {count} values from {from} to {to}",

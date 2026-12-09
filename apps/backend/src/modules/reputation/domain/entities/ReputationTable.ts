@@ -11,9 +11,11 @@ export const REPUTATION_POINTS_MAX = 100;
 
 /**
  * Where a change came from: the value set when the account was opened, the game master by hand, or
- * a share of a change at a faction or district below this place (`SHARE`, naming it in `causedByEntryId`).
+ * a share of a change at a faction or district below this place (`SHARE`, naming it in `causedByEntryId`),
+ * or content of the campaign that books it (`QUEST`: a quest reaching an outcome, naming the quest's
+ * asset in `sourceAssetId` and which outcome of which run in `sourceKey`).
  */
-export const REPUTATION_SOURCES = ["START", "MANUAL", "SHARE"] as const;
+export const REPUTATION_SOURCES = ["START", "MANUAL", "SHARE", "QUEST"] as const;
 
 export const REPUTATION_NOTE_MAX_LENGTH = 500;
 
@@ -72,6 +74,10 @@ export const reputationEntries = pgTable(
     reversesEntryId: uuid("reverses_entry_id"),
     /** For a share: the change at the faction or district it followed. */
     causedByEntryId: uuid("caused_by_entry_id"),
+    /** For a change booked by content (`QUEST`): its asset. No foreign key; the name is looked up live. */
+    sourceAssetId: uuid("source_asset_id"),
+    /** What of the content booked it (a quest: `<run>:<outcome>`), so it is booked once. */
+    sourceKey: text("source_key"),
   },
   (table) => [
     foreignKey({
@@ -86,6 +92,7 @@ export const reputationEntries = pgTable(
     }).onDelete("restrict"),
     uniqueActiveIndex("reputation_entries_reverses_unique_idx", [table.reversesEntryId], table.deletedAt),
     index("reputation_entries_caused_by_idx").on(table.causedByEntryId),
+    index("reputation_entries_source_idx").on(table.sourceAssetId, table.sourceKey),
     index("reputation_entries_account_idx").on(table.accountId, table.sequence),
     index("reputation_entries_campaign_idx").on(table.campaignId, table.sequence),
     check(
@@ -104,6 +111,10 @@ export const reputationEntries = pgTable(
     check(
       "reputation_entries_share_check",
       sql`(${table.source}::text = 'SHARE') = (${table.causedByEntryId} is not null)`,
+    ),
+    check(
+      "reputation_entries_source_check",
+      sql`(${table.source}::text = 'QUEST') = (${table.sourceAssetId} is not null and ${table.sourceKey} is not null)`,
     ),
   ],
 );

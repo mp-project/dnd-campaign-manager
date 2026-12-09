@@ -32,7 +32,7 @@ async function withContainer(
 }
 
 const quest = {
-  assetType: "QUEST" as const,
+  assetType: "STORYLINE" as const,
   kind: "STORY" as const,
   editRoutes: () => new Map<string, string>(),
   playerView: { schema: z.object({}), load: async () => ({}) },
@@ -48,7 +48,7 @@ describe("content-shares module dependency injection", () => {
       )?.service;
 
       expect(service).toBeDefined();
-      expect(service?.isShareable("QUEST")).toBe(false);
+      expect(service?.isShareable("STORYLINE")).toBe(false);
       expect(contentSharesModule.dependencies).toEqual([
         "system",
         "auth",
@@ -63,7 +63,7 @@ describe("content-shares module dependency injection", () => {
         .service.registerContentType(quest);
 
       // Story content with a player view can be shared.
-      expect(service?.isShareable("QUEST")).toBe(true);
+      expect(service?.isShareable("STORYLINE")).toBe(true);
     });
   });
 

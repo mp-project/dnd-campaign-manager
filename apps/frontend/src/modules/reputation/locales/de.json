@@ -48,7 +48,10 @@
     "MANUAL": "Von Hand",
     "REVERSAL": "Rücknahme",
     "SHARE": "Anteil",
-    "shareFrom": "Anteil über {name}"
+    "shareFrom": "Anteil über {name}",
+    "QUEST": "Quest",
+    "questCompleted": "Quest „{name}“ abgeschlossen",
+    "questFailed": "Quest „{name}“ gescheitert"
   },
   "trend": {
     "summary": "Verlauf über {count} Stände von {from} bis {to}",

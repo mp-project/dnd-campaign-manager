@@ -19,6 +19,7 @@ import { useCan } from "@/core/permissions/useCan";
 
 import { useReputationPoints } from "../points";
 import { type ReputationSubjectRef, useReputationAccounts, useReputationShown } from "../subject";
+import { useEntrySource } from "../source";
 import CreateReputationAccountDialog from "./CreateReputationAccountDialog.vue";
 import ReputationMeter from "./ReputationMeter.vue";
 
@@ -35,6 +36,7 @@ const route = useRoute();
 const { can } = useCan();
 const { campaign } = useCurrentCampaign();
 const pointsText = useReputationPoints();
+const sourceOf = useEntrySource();
 const headingId = useId();
 
 const shown = useReputationShown(toRef(props, "subject"));
@@ -57,13 +59,7 @@ const accountRoute = computed(() =>
 const lastLine = computed(() => {
   const entry = account.value?.lastEntry;
   if (!entry) return null;
-  const why =
-    entry.note ??
-    (entry.reversesEntryId
-      ? t("reputation.sources.REVERSAL")
-      : entry.causedBy
-        ? t("reputation.sources.shareFrom", { name: entry.causedBy.name })
-        : "");
+  const why = entry.note ?? sourceOf(entry);
   return { points: pointsText(entry.delta), why, at: entry.createdAt };
 });
 </script>

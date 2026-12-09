@@ -30,6 +30,7 @@ import { useReputationErrorText } from "../errors";
 import { clampPoints, parseSigned, REPUTATION_MAX, REPUTATION_MIN, signed, SUBJECT_ICONS, tierOf } from "../model";
 import { useReputationPoints } from "../points";
 import { reputationAccountQuery } from "../queries";
+import { useEntrySource } from "../source";
 import ReputationMeter from "./ReputationMeter.vue";
 import ReputationTierBadge from "./ReputationTierBadge.vue";
 import ReputationTrend from "./ReputationTrend.vue";
@@ -176,12 +177,7 @@ async function reverse(entry: ReputationEntry): Promise<void> {
 
 /** How an entry came about. */
 // i18n-dynamic: reputation.sources.*
-const sourceOf = (entry: ReputationEntry) =>
-  entry.reversesEntryId
-    ? t("reputation.sources.REVERSAL")
-    : entry.causedBy
-      ? t("reputation.sources.shareFrom", { name: entry.causedBy.name })
-      : t(`reputation.sources.${entry.source}`);
+const sourceOf = useEntrySource();
 const reversible = (entry: ReputationEntry) => props.writable && !entry.reversesEntryId && !entry.reversedByEntryId && entry.delta !== 0;
 
 // i18n-dynamic: reputation.subjectTypes.*

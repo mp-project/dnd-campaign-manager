@@ -34,9 +34,21 @@ const baseK = ref(1);
 const size = reactive({ width: 0, height: 0 });
 const root = ref<HTMLElement | null>(null);
 
+/**
+ * The surface's inner box on screen (inside its border, where the world is drawn and positioned):
+ * a border given by a class would otherwise shift and clip the world by its width.
+ */
+function boxOf(element: HTMLElement): { left: number; top: number; width: number; height: number } {
+  const rect = element.getBoundingClientRect();
+  return { left: rect.left + element.clientLeft, top: rect.top + element.clientTop, width: element.clientWidth, height: element.clientHeight };
+}
+function innerBox(): ReturnType<typeof boxOf> | undefined {
+  return root.value ? boxOf(root.value) : undefined;
+}
+
 /** Shows the whole world, centred. */
 function fit(): void {
-  const box = root.value?.getBoundingClientRect();
+  const box = innerBox();
   if (!box?.width || !box.height) return;
   Object.assign(size, { width: box.width, height: box.height });
   const k = Math.min(box.width / props.worldWidth, box.height / props.worldHeight);
@@ -46,7 +58,7 @@ function fit(): void {
 
 /** Zooms by `factor` around a point of the surface (its centre by default). */
 function zoom(factor: number, cx?: number, cy?: number): void {
-  const box = root.value?.getBoundingClientRect();
+  const box = innerBox();
   if (!box) return;
   const x = cx ?? box.width / 2;
   const y = cy ?? box.height / 2;
@@ -60,7 +72,7 @@ function zoom(factor: number, cx?: number, cy?: number): void {
 
 /** A point of the screen as a share of the world (0..1 each way). */
 function toWorld(clientX: number, clientY: number): { x: number; y: number } {
-  const box = (root.value as HTMLElement).getBoundingClientRect();
+  const box = boxOf(root.value as HTMLElement);
   return {
     x: (clientX - box.left - view.x) / view.k / props.worldWidth,
     y: (clientY - box.top - view.y) / view.k / props.worldHeight,
@@ -69,7 +81,7 @@ function toWorld(clientX: number, clientY: number): { x: number; y: number } {
 
 /** Brings a point (shares of the world) to the centre, zooming in by `factor`. */
 function centerOn(point: { x: number; y: number }, factor = 1): void {
-  const box = root.value?.getBoundingClientRect();
+  const box = innerBox();
   if (!box) return;
   view.k = Math.min(Math.max(props.maxZoom, baseK.value * 3), Math.max(view.k * factor, baseK.value));
   view.x = box.width / 2 - point.x * props.worldWidth * view.k;
@@ -80,7 +92,7 @@ const hint = ref(false);
 let hintTimer: ReturnType<typeof setTimeout> | undefined;
 
 function onWheel(event: WheelEvent): void {
-  const box = (root.value as HTMLElement).getBoundingClientRect();
+  const box = boxOf(root.value as HTMLElement);
   if (event.ctrlKey || event.metaKey) {
     event.preventDefault();
     zoom(event.deltaY < 0 ? 1.1 : 0.9, event.clientX - box.left, event.clientY - box.top);
@@ -126,7 +138,7 @@ function onMove(event: PointerEvent): void {
   if (fingers.has(event.pointerId)) fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   if (pinch && fingers.size === 2) {
     const now = middle();
-    const box = (root.value as HTMLElement).getBoundingClientRect();
+    const box = boxOf(root.value as HTMLElement);
     view.x += now.x - pinch.x;
     view.y += now.y - pinch.y;
     if (pinch.distance && now.distance) zoom(now.distance / pinch.distance, now.x - box.left, now.y - box.top);

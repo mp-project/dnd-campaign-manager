@@ -136,6 +136,26 @@ describe("encounter editing", () => {
     expect(issues.get("rewards.reputation.rep_1.victory")?.key).toBe("pointsRequired");
   });
 
+  it("sends the grid with offsets as fractions, and null once it is removed", () => {
+    const withGrid = { ...stored, battlemap: { cellsAcross: 24, offsetX: 0.25, offsetY: 0, showGrid: true, color: "LIGHT", opacity: 40 } } as FullEncounter;
+    const base = encounterFormOf(withGrid, null);
+    const form = encounterFormOf(withGrid, null);
+    expect(form.grid).toMatchObject({ offsetX: 25, offsetY: 0 });
+    expect(changesOf(form, base)).toEqual({});
+    form.grid.offsetY = 50;
+    expect(changesOf(form, base)).toEqual({ battlemap: { cellsAcross: 24, offsetX: 0.25, offsetY: 0.5, showGrid: true, color: "LIGHT", opacity: 40 } });
+    form.hasGrid = false;
+    expect(changesOf(form, base)).toEqual({ battlemap: null });
+  });
+
+  it("creates with a grid only once one is laid", () => {
+    const form = blankEncounterForm();
+    form.name = "Brücke";
+    expect(createBodyOf(form)).not.toHaveProperty("battlemap");
+    form.hasGrid = true;
+    expect(createBodyOf(form).battlemap).toMatchObject({ cellsAcross: 24, offsetX: 0 });
+  });
+
   it("finds the field and section of an API path", () => {
     const form = encounterFormOf(stored, null);
     expect(formPathOf(["monsters", "0", "monsterAssetId"], form)).toBe("monsters.m_1.monster");
@@ -147,6 +167,7 @@ describe("encounter editing", () => {
     expect(sectionOf("npcs.n_1.npc")).toBe("persons");
     expect(sectionOf("challenges.check_1.dc")).toBe("course");
     expect(sectionOf("triggerText")).toBe("setting");
+    expect(sectionOf("battlemap")).toBe("battlemap");
     expect(sectionOf("rewards.reputation.rep_1.subject")).toBe("rewards");
   });
 });

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * The cover picture (or, with `role="MAP"`, the map of a place) of one asset in an editor: shows
+ * The cover picture (or, with `role="MAP"`, the map of a place, with `role="BATTLEMAP"` the battle
+ * map of an encounter) of one asset in an editor: shows
  * it, uploads a new one (replacing the old),
  * removes it, and keeps its text for screen readers and whether players see it with the content.
  * Every change is saved at once (like the links of an asset), not with the editor's form. Before
@@ -31,13 +32,13 @@ const props = defineProps<{
   defaultAlt: string;
   /** `contain` for cut-out pictures (items), `cover` fills the frame. */
   fit?: "cover" | "contain";
-  /** Which picture: the cover (default) or a place's map. */
+  /** Which picture: the cover (default), a place's map or an encounter's battle map. */
   role?: PictureRole;
 }>();
 const role = computed<PictureRole>(() => props.role ?? "COVER");
 /** Texts that differ between cover and map. */
-// i18n-dynamic: media.cover.*, media.map.*
-const text = computed(() => (role.value === "MAP" ? "media.map" : "media.cover") as "media.cover");
+// i18n-dynamic: media.cover.*, media.map.*, media.battlemap.*
+const text = computed(() => (role.value === "MAP" ? "media.map" : role.value === "BATTLEMAP" ? "media.battlemap" : "media.cover") as "media.cover");
 
 /** Picture types the variants are made of; anything else would never reach players. */
 const ACCEPTED = "image/png,image/jpeg,image/webp,image/gif";

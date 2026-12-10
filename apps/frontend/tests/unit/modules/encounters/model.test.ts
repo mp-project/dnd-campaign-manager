@@ -6,6 +6,7 @@ import {
   difficultyScale,
   type EncounterCriteria,
   encounterMatches,
+  gridCells,
   opponentCount,
   stateLookOf,
   stateTargetsOf,
@@ -102,5 +103,13 @@ describe("encounters model", () => {
       { rating: "HARD", from: 400, to: 600 },
       { rating: "DEADLY", from: 600, to: 945 },
     ]);
+  });
+});
+
+describe("battle map grid", () => {
+  it("counts whole cells after the offsets, an edge cut off by at most 3 % included", () => {
+    expect(gridCells({ cellsAcross: 24, offsetX: 0, offsetY: 0 }, 3 / 2)).toEqual({ columns: 24, rows: 16 });
+    expect(gridCells({ cellsAcross: 24, offsetX: 0.5, offsetY: 0.5 }, 3 / 2)).toEqual({ columns: 23, rows: 15 });
+    expect(gridCells({ cellsAcross: 12, offsetX: 0, offsetY: 0 }, 1066 / 889)).toEqual({ columns: 12, rows: 10 });
   });
 });

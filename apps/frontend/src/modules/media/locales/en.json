@@ -19,5 +19,13 @@
     "replace": "Replace map",
     "remove": "Remove map",
     "types": "PNG, JPEG, WebP or GIF. A picture of the whole area without border; places are positioned on it as shares of its size."
+  },
+  "battlemap": {
+    "present": "The battle map appears in the encounter's view, with the grid over it.",
+    "none": "No battle map yet. A plain picture without a drawn grid is enough.",
+    "upload": "Upload battle map",
+    "replace": "Replace battle map",
+    "remove": "Remove battle map",
+    "types": "PNG, JPEG, WebP or GIF. The grid is laid over it in shares of the picture's width."
   }
 }

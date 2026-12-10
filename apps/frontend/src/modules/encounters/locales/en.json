@@ -194,6 +194,8 @@
       "personsHint": "Who takes part and on which side",
       "course": "Course & checks",
       "courseHint": "Phases and hurdles for the group",
+      "battlemap": "Battle map",
+      "battlemapHint": "Picture and grid for the fight",
       "rewards": "Reward",
       "rewardsHint": "Experience, coins, items and reputation",
       "texts": "Texts",
@@ -315,5 +317,36 @@
       "rule": "This value doesn't fit.",
       "refused": "Not saved: please check the marked fields."
     }
+  },
+  "planner": {
+    "intro": "One cell is always {cell}. Lay the grid over the picture so that a door is about one or two cells wide; then movement and ranges fit.",
+    "defaultAlt": "Battle map of {name}",
+    "pictureAfterSave": "You can add the battle map's picture once the encounter is saved. The grid can be set up already.",
+    "noPicture": "No picture yet: the grid is saved and appears once a battle map is uploaded.",
+    "preview": "Preview of the battle map with grid",
+    "cells": "{columns} × {rows} cells",
+    "area": "Area {width} × {height}",
+    "hiddenNote": "The grid is hidden and only shows here.",
+    "cellsAcross": "Grid size",
+    "cellsAcrossHint": "Fine lays {fine}, medium {medium} and coarse {coarse} cells across the picture's width: fine shows a large area with small cells, coarse a small one with large cells. The slider sets any number.",
+    "presets": {
+      "fine": "Fine",
+      "medium": "Medium",
+      "coarse": "Coarse",
+      "free": "Free"
+    },
+    "cellsSlider": "Cells across",
+    "cellsUnit": "cells",
+    "offsetX": "Horizontal offset",
+    "offsetY": "Vertical offset",
+    "color": "Grid colour",
+    "light": "Light",
+    "dark": "Dark",
+    "showGrid": "Show grid",
+    "showGridHint": "In the encounter's view, also for players who see the picture.",
+    "opacity": "Opacity",
+    "removeGrid": "Remove grid",
+    "noGrid": "No grid over the battle map yet.",
+    "addGrid": "Lay a grid over the picture"
   }
 }

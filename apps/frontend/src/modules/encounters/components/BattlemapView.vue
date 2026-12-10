@@ -14,13 +14,13 @@ import MediaImage from "@/modules/media/components/MediaImage.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 
 import type { Battlemap } from "../api";
+import BattlemapGrid from "./BattlemapGrid.vue";
 
 const props = defineProps<{ campaignId: string; assetId: string; battlemap: Battlemap | null }>();
 
 const { t } = useAppI18n();
 const distance = useDistance();
 const headingId = useId();
-const patternId = useId();
 
 const pictures = useQuery(computed(() => assetCoversQuery(props.campaignId, [props.assetId], "BATTLEMAP")));
 const picture = computed(() => pictures.data.value?.get(props.assetId) ?? null);
@@ -29,12 +29,8 @@ const picture = computed(() => pictures.data.value?.get(props.assetId) ?? null);
 const size = ref<{ width: number; height: number } | null>(null);
 const ratio = computed(() => (size.value ? size.value.width / size.value.height : 16 / 9));
 
-/** The grid in cells: as many across as set, as many down as the picture's shape gives. */
-const grid = computed(() => {
-  const map = props.battlemap;
-  if (!map || !map.showGrid) return null;
-  return { width: map.cellsAcross, height: map.cellsAcross / ratio.value, map };
-});
+/** The grid, when it is shown. */
+const grid = computed(() => (props.battlemap?.showGrid ? props.battlemap : null));
 </script>
 
 <template>
@@ -62,44 +58,17 @@ const grid = computed(() => {
           class="absolute inset-0 size-full"
           @loaded="size = $event"
         />
-        <svg
+        <BattlemapGrid
           v-if="grid"
-          class="pointer-events-none absolute inset-0 size-full"
-          :viewBox="`0 0 ${grid.width} ${grid.height}`"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <defs>
-            <pattern
-              :id="patternId"
-              :x="grid.map.offsetX"
-              :y="grid.map.offsetY"
-              width="1"
-              height="1"
-              patternUnits="userSpaceOnUse"
-            >
-              <path
-                d="M 1 0 L 0 0 0 1"
-                fill="none"
-                :class="grid.map.color === 'DARK' ? 'grid-dark' : 'grid-light'"
-                stroke-width="1"
-                vector-effect="non-scaling-stroke"
-              />
-            </pattern>
-          </defs>
-          <rect
-            width="100%"
-            height="100%"
-            :fill="`url(#${patternId})`"
-            :opacity="grid.map.opacity / 100"
-          />
-        </svg>
+          :battlemap="grid"
+          :ratio="ratio"
+        />
       </div>
       <figcaption
-        v-if="battlemap"
+        v-if="grid"
         class="meta"
       >
-        {{ t("encounters.dialog.battlemapScale", { count: battlemap.cellsAcross, size: distance.format(5) }) }}
+        {{ t("encounters.dialog.battlemapScale", { count: grid.cellsAcross, size: distance.format(5) }) }}
       </figcaption>
     </figure>
   </section>
@@ -114,6 +83,4 @@ const grid = computed(() => {
   font-weight: 700;
   color: var(--color-brand);
 }
-.grid-light { stroke: var(--color-parchment); }
-.grid-dark { stroke: var(--color-ink); }
 </style>

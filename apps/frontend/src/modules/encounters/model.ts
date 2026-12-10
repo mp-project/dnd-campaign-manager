@@ -191,3 +191,25 @@ export function difficultyScale(difficulty: EncounterDifficulty): { zones: Diffi
         ];
   return { zones, max, value };
 }
+
+/** Grid presets of the planner: cells across the picture's width (fine = small cells over a large area). */
+export const GRID_PRESETS = [
+  { id: "fine", cells: 32 },
+  { id: "medium", cells: 24 },
+  { id: "coarse", cells: 18 },
+] as const;
+
+/** One cell of the grid is always 5 feet. */
+export const CELL_FEET = 5;
+
+/**
+ * The whole cells of a grid over a picture of the given shape (width / height): across and down
+ * after the offsets (fractions of a cell); a cell cut off by at most 3 % at the edge still counts.
+ */
+export function gridCells(map: { cellsAcross: number; offsetX: number; offsetY: number }, ratio: number): { columns: number; rows: number } {
+  const down = map.cellsAcross / ratio;
+  return {
+    columns: Math.max(0, Math.floor(map.cellsAcross - map.offsetX + 0.03)),
+    rows: Math.max(0, Math.floor(down - map.offsetY + 0.03)),
+  };
+}

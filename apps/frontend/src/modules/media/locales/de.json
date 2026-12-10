@@ -19,5 +19,13 @@
     "replace": "Karte ersetzen",
     "remove": "Karte entfernen",
     "types": "PNG, JPEG, WebP oder GIF. Ein Bild der ganzen Fläche ohne Rand; die Orte werden darauf in Anteilen der Bildgröße platziert."
+  },
+  "battlemap": {
+    "present": "Die Battlemap erscheint in der Ansicht des Encounters, mit dem Raster darüber.",
+    "none": "Noch keine Battlemap. Ein einfaches Bild ohne eingezeichnetes Raster genügt.",
+    "upload": "Battlemap hochladen",
+    "replace": "Battlemap ersetzen",
+    "remove": "Battlemap entfernen",
+    "types": "PNG, JPEG, WebP oder GIF. Das Raster wird in Anteilen der Bildbreite darübergelegt."
   }
 }

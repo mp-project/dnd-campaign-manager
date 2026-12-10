@@ -3,8 +3,8 @@
  * Creating and changing an encounter in the editor drawer (child route of the list:
  * `…/encounter/neu`, `…/encounter/:encounter/bearbeiten`), back to the list afterwards. Sections:
  * basics, who sees it (its share), place and trigger, opponents with the group and difficulty,
- * persons, course (phases and checks), reward, texts, picture, links and history (the last three once
- * it exists). State and outcome change in the encounter's view.
+ * persons, course (phases and checks), the battle map (picture and grid), reward, texts, picture,
+ * links and history (pictures, links and history once it exists). State and outcome change in the encounter's view.
  */
 import { parseRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
@@ -31,6 +31,7 @@ import { useHistorySection } from "@/modules/history/section";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 
 import type { FullEncounter } from "../api";
+import BattlemapPlanner from "../components/BattlemapPlanner.vue";
 import EncounterCourseField from "../components/EncounterCourseField.vue";
 import EncounterFields from "../components/EncounterFields.vue";
 import EncounterOpponentsField from "../components/EncounterOpponentsField.vue";
@@ -39,7 +40,19 @@ import EncounterRewardsField from "../components/EncounterRewardsField.vue";
 import { sectionOf, useEncounterEditing } from "../encounterEditing";
 import { editableEncounterQuery } from "../queries";
 
-type Section = "basics" | "visibility" | "setting" | "opponents" | "persons" | "course" | "rewards" | "texts" | "picture" | "links" | "history";
+type Section =
+  | "basics"
+  | "visibility"
+  | "setting"
+  | "opponents"
+  | "persons"
+  | "course"
+  | "battlemap"
+  | "rewards"
+  | "texts"
+  | "picture"
+  | "links"
+  | "history";
 
 const { t } = useAppI18n();
 const toast = useToast();
@@ -80,6 +93,12 @@ const sections = computed(() => [
   },
   { id: "persons", label: t("encounters.editor.sections.persons"), icon: "ui-user" as const, description: t("encounters.editor.sections.personsHint") },
   { id: "course", label: t("encounters.editor.sections.course"), icon: "ui-list" as const, description: t("encounters.editor.sections.courseHint") },
+  {
+    id: "battlemap",
+    label: t("encounters.editor.sections.battlemap"),
+    icon: "ui-grid" as const,
+    description: t("encounters.editor.sections.battlemapHint"),
+  },
   { id: "rewards", label: t("encounters.editor.sections.rewards"), icon: "orig-truhe" as const, description: t("encounters.editor.sections.rewardsHint") },
   { id: "texts", label: t("encounters.editor.sections.texts"), icon: "orig-beschreibung" as const, description: t("encounters.editor.sections.textsHint") },
   { id: "picture", label: t("encounters.editor.sections.picture"), icon: "ui-image" as const, description: t("encounters.editor.sections.pictureHint") },
@@ -213,6 +232,13 @@ const ready = computed(() => !campaign.value?.readOnly && (!encounterId.value ||
           v-model:form="editing.form"
           :campaign-id="campaignId"
           :errors="editing.errors"
+        />
+        <BattlemapPlanner
+          v-else-if="current === 'battlemap'"
+          v-model:form="editing.form"
+          :campaign-id="campaignId"
+          :asset-id="encounter?.assetId ?? null"
+          :name="editing.form.name || encounter?.name || ''"
         />
         <EncounterCourseField
           v-else-if="current === 'course'"

@@ -194,6 +194,8 @@
       "personsHint": "Wer beteiligt ist und auf welcher Seite",
       "course": "Ablauf & Proben",
       "courseHint": "Phasen und Hürden für die Gruppe",
+      "battlemap": "Battlemap",
+      "battlemapHint": "Bild und Raster für den Kampf",
       "rewards": "Belohnung",
       "rewardsHint": "Erfahrung, Münzen, Gegenstände und Ruf",
       "texts": "Texte",
@@ -315,5 +317,36 @@
       "rule": "Dieser Wert passt nicht.",
       "refused": "Nicht gespeichert: Bitte prüfe die markierten Felder."
     }
+  },
+  "planner": {
+    "intro": "Ein Feld entspricht immer {cell}. Lege das Raster so über das Bild, dass eine Tür etwa ein bis zwei Felder breit ist; dann stimmen Bewegung und Reichweiten.",
+    "defaultAlt": "Battlemap von {name}",
+    "pictureAfterSave": "Das Bild der Battlemap kannst du hinzufügen, sobald der Encounter gespeichert ist. Das Raster lässt sich schon einrichten.",
+    "noPicture": "Noch kein Bild: Das Raster wird gespeichert und erscheint, sobald eine Battlemap hochgeladen ist.",
+    "preview": "Vorschau der Battlemap mit Raster",
+    "cells": "{columns} × {rows} Felder",
+    "area": "Fläche {width} × {height}",
+    "hiddenNote": "Das Raster ist ausgeblendet und erscheint nur hier.",
+    "cellsAcross": "Rasterweite",
+    "cellsAcrossHint": "Fein legt {fine}, Mittel {medium} und Grob {coarse} Felder über die Bildbreite: fein zeigt eine große Fläche mit kleinen Feldern, grob eine kleine mit großen. Mit dem Regler wählst du die Zahl frei.",
+    "presets": {
+      "fine": "Fein",
+      "medium": "Mittel",
+      "coarse": "Grob",
+      "free": "Frei"
+    },
+    "cellsSlider": "Felder in der Breite",
+    "cellsUnit": "Felder",
+    "offsetX": "Versatz waagerecht",
+    "offsetY": "Versatz senkrecht",
+    "color": "Rasterfarbe",
+    "light": "Hell",
+    "dark": "Dunkel",
+    "showGrid": "Raster zeigen",
+    "showGridHint": "In der Ansicht des Encounters, auch für Spieler, die das Bild sehen.",
+    "opacity": "Deckkraft",
+    "removeGrid": "Raster entfernen",
+    "noGrid": "Noch kein Raster über der Battlemap.",
+    "addGrid": "Raster über das Bild legen"
   }
 }

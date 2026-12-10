@@ -55,6 +55,15 @@ type PhaseRow = { key: string; name: string; text: string };
 export type ChallengeRow = { key: string; name: string; ability: Ability | ""; skill: Skill | ""; dc: string; note: string };
 type RewardItemRow = { key: string; itemAssetId: string | null; quantity: string };
 type ReputationRow = { key: string; subjectAssetId: string | null; victory: string; defeat: string };
+/** The battle map's grid as the planner edits it: offsets in percent of a cell (the API takes fractions). */
+export type GridForm = {
+  cellsAcross: number;
+  offsetX: number;
+  offsetY: number;
+  showGrid: boolean;
+  color: "LIGHT" | "DARK";
+  opacity: number;
+};
 
 export type EncounterForm = {
   name: string;
@@ -89,7 +98,15 @@ export type EncounterForm = {
   reputation: ReputationRow[];
   description: string;
   gmNotes: string;
+  /** Whether a grid lies over the battle map's picture (`grid` its values; kept while switched off). */
+  hasGrid: boolean;
+  grid: GridForm;
 };
+
+/** The grid a battle map starts with: medium cells, light lines, shown. */
+export function blankGrid(): GridForm {
+  return { cellsAcross: 24, offsetX: 0, offsetY: 0, showGrid: true, color: "LIGHT", opacity: 40 };
+}
 
 const noCoins = (): Record<Currency, string> => Object.fromEntries(CURRENCIES.map((currency) => [currency, ""])) as Record<Currency, string>;
 const text = (value: number | null | undefined) => (value === null || value === undefined ? "" : String(value));
@@ -144,6 +161,17 @@ export function encounterFormOf(encounter: FullEncounter, share: ContentShare | 
     })),
     description: encounter.description,
     gmNotes: encounter.gmNotes ?? "",
+    hasGrid: encounter.battlemap !== null,
+    grid: encounter.battlemap
+      ? {
+          cellsAcross: encounter.battlemap.cellsAcross,
+          offsetX: Math.round(encounter.battlemap.offsetX * 100),
+          offsetY: Math.round(encounter.battlemap.offsetY * 100),
+          showGrid: encounter.battlemap.showGrid,
+          color: encounter.battlemap.color,
+          opacity: encounter.battlemap.opacity,
+        }
+      : blankGrid(),
   };
 }
 
@@ -176,6 +204,8 @@ export function blankEncounterForm(): EncounterForm {
     reputation: [],
     description: "",
     gmNotes: "",
+    hasGrid: false,
+    grid: blankGrid(),
   };
 }
 
@@ -187,7 +217,12 @@ function wholeOf(value: string): number | null {
   return /^-?\d+$/.test(typed) ? Number(typed) : Number.NaN;
 }
 
-/** The encounter's values as the API takes them (without the share, which has its own route, and the battle map). */
+/** The grid as the API takes it (offsets as fractions of a cell). */
+export function battlemapOf(grid: GridForm) {
+  return { ...grid, offsetX: grid.offsetX / 100, offsetY: grid.offsetY / 100 };
+}
+
+/** The encounter's values as the API takes them (without the share, which has its own route). */
 function valuesOf(form: EncounterForm) {
   return {
     name: form.name.trim(),
@@ -229,6 +264,7 @@ function valuesOf(form: EncounterForm) {
     },
     description: form.description,
     gmNotes: trimmed(form.gmNotes),
+    battlemap: form.hasGrid ? battlemapOf(form.grid) : null,
   };
 }
 type Values = ReturnType<typeof valuesOf>;
@@ -252,7 +288,7 @@ export function changesOf(form: EncounterForm, base: EncounterForm): Partial<Val
   return changes;
 }
 
-export type EncounterSection = "basics" | "visibility" | "setting" | "opponents" | "persons" | "course" | "rewards" | "texts";
+export type EncounterSection = "basics" | "visibility" | "setting" | "opponents" | "persons" | "course" | "battlemap" | "rewards" | "texts";
 /** The section of a field path (`monsters.<key>.count`, `rewards.reputation.<key>.subject` …). */
 export function sectionOf(path: string): EncounterSection {
   const [first] = path.split(".");
@@ -261,6 +297,7 @@ export function sectionOf(path: string): EncounterSection {
   if (first === "monsters" || first === "partySize" || first === "partyLevel" || first === "difficultyOverride") return "opponents";
   if (first === "npcs") return "persons";
   if (first === "phases" || first === "challenges") return "course";
+  if (first === "battlemap") return "battlemap";
   if (first === "rewards") return "rewards";
   if (first === "description" || first === "gmNotes") return "texts";
   return "basics";
@@ -358,6 +395,7 @@ function valueAt(form: EncounterForm, path: string): unknown {
     return [form.experienceFromMonsters, form.experience];
   }
   if (first === "partySize" || first === "partyLevel") return [form.ownParty, form.partySize, form.partyLevel];
+  if (first === "battlemap") return [form.hasGrid, form.grid];
   return (form as Record<string, unknown>)[first ?? ""];
 }
 
@@ -374,6 +412,7 @@ export function formPathOf(path: readonly string[], form: EncounterForm): string
     case "partyLevel":
     case "description":
     case "gmNotes":
+    case "battlemap":
       return first;
     case "monsters": {
       const key = rowKey(form.monsters, second);
@@ -417,7 +456,7 @@ export function formPathOf(path: readonly string[], form: EncounterForm): string
  * The editing of one encounter in the drawer: the form (the encounter and who sees it, which is its
  * share), the checks before sending and saving (create, or only the changed fields with both
  * versions; then the share is created, changed or ended). State and outcome change in the
- * encounter's view, the battle map in its planner, never here.
+ * encounter's view, never here; the battle map's picture is saved at once by its picker.
  */
 export function useEncounterEditing(options: {
   campaignId: Ref<string | null>;

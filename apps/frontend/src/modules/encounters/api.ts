@@ -13,8 +13,14 @@ export type EncounterRating = NonNullable<EncounterDifficulty["rating"]>;
 export type EncounterSide = FullEncounter["npcs"][number]["side"];
 export type Battlemap = NonNullable<Encounter["battlemap"]>;
 export type EncounterStateAnswer = ApiData<"changeEncounterState">;
+export type EncounterTrigger = NonNullable<FullEncounter["triggerTiming"]>;
+export type EncounterAlignment = NonNullable<FullEncounter["opposingAlignment"]>;
+export type EncounterDifficultyLevel = NonNullable<FullEncounter["difficultyOverride"]>;
 
 type ListQuery = NonNullable<operations["listEncounters"]["parameters"]["query"]>;
+type BodyOf<Operation extends keyof operations> = NonNullable<operations[Operation]["requestBody"]>["content"]["application/json"];
+export type CreateEncounterBody = BodyOf<"createEncounter">;
+export type UpdateEncounterBody = BodyOf<"updateEncounter">;
 
 /** Every encounter the viewer reads in one answer (`archived`: the archived ones instead). */
 export function listEncounters(campaignId: string, query: ListQuery = {}) {
@@ -24,6 +30,24 @@ export function listEncounters(campaignId: string, query: ListQuery = {}) {
 export function getEncounter(campaignId: string, encounterId: string) {
   return unwrap(
     api.GET("/api/v1/campaigns/{campaignId}/encounters/{encounterId}", { params: { path: { campaignId, encounterId } } }),
+  );
+}
+
+/** One encounter in the full view (its editor); null when the viewer gets only the player view. */
+export async function getFullEncounter(campaignId: string, encounterId: string): Promise<FullEncounter | null> {
+  const encounter = await getEncounter(campaignId, encounterId);
+  return encounter.view === "FULL" ? encounter : null;
+}
+
+/** Creates a planned encounter; the state changes through its own route. */
+export function createEncounter(campaignId: string, body: CreateEncounterBody) {
+  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/encounters", { params: { path: { campaignId } }, body }));
+}
+
+/** Sends both versions of the last answer: the encounter's and its asset's. */
+export function updateEncounter(campaignId: string, encounterId: string, body: UpdateEncounterBody) {
+  return unwrap(
+    api.PATCH("/api/v1/campaigns/{campaignId}/encounters/{encounterId}", { params: { path: { campaignId, encounterId } }, body }),
   );
 }
 

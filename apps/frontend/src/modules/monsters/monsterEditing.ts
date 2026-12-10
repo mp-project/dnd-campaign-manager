@@ -4,6 +4,7 @@ import { computed, reactive, type Ref, ref, watch } from "vue";
 import { errorMessageKey, isApiError } from "@/core/api/errors";
 import { campaignKey } from "@/core/api/queryClient";
 import { useAppI18n } from "@/core/i18n";
+import { isQuantity, quantityOf } from "@/core/rules/quantity";
 import { CHALLENGE_RATINGS, type ChallengeRatingCode, CURRENCIES } from "@/core/rules/vocabulary";
 import { useVersionedForm } from "@/core/ui/versionedForm";
 import { STAT_BLOCK_PARTS } from "@/modules/actors/model";
@@ -38,8 +39,6 @@ const DESCRIPTION_MAX = 20_000;
 const GM_NOTES_MAX = 20_000;
 const EXPERIENCE_MAX = 1_000_000;
 const LOOT_MAX = 30;
-/** A number or dice, optionally multiplied and with a bonus: `3`, `2d6`, `4d6 x 10`, `1d4 + 1` (as the API takes it). */
-const QUANTITY = /^(?:\d{1,5}|\d{1,2}d(?:4|6|8|10|12|20|100)(?:\s*[x*]\s*\d{1,5})?(?:\s*[+-]\s*\d{1,5})?)$/;
 
 type Currency = (typeof CURRENCIES)[number];
 type LootRow = { key: string; itemAssetId: string | null; quantity: string; chance: string };
@@ -130,8 +129,6 @@ export function blankMonsterForm(): MonsterForm {
 }
 
 const trimmed = (value: string) => value.trim() || null;
-/** Dice as the API takes them: `W` (German) becomes `d`, `×` becomes `x`. */
-const quantityOf = (value: string) => value.trim().replace(/[wW]/g, "d").replace("×", "x");
 
 /** A whole number, null when empty, NaN for anything else. */
 function wholeOf(value: string): number | null {
@@ -232,13 +229,13 @@ export function checkMonster(form: MonsterForm): Map<string, Issue & { namespace
     if (!row.itemAssetId) set(`loot.${row.key}.item`, { key: "itemRequired" });
     else if (seen.has(row.itemAssetId)) set(`loot.${row.key}.item`, { key: "itemTwice" });
     else seen.add(row.itemAssetId);
-    if (row.quantity.trim() && !QUANTITY.test(quantityOf(row.quantity))) set(`loot.${row.key}.quantity`, { key: "quantity" });
+    if (row.quantity.trim() && !isQuantity(row.quantity)) set(`loot.${row.key}.quantity`, { key: "quantity" });
     const chance = wholeOf(row.chance);
     if (chance !== null && (Number.isNaN(chance) || chance < 1 || chance > 100)) set(`loot.${row.key}.chance`, { key: "chance" });
   }
   for (const currency of CURRENCIES) {
     const amount = form.loot.coins[currency];
-    if (amount.trim() && !QUANTITY.test(quantityOf(amount))) set(`loot.coins.${currency}`, { key: "quantity" });
+    if (amount.trim() && !isQuantity(amount)) set(`loot.coins.${currency}`, { key: "quantity" });
   }
 
   for (const [path, issue] of checkStatBlock(form)) {

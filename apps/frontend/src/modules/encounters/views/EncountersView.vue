@@ -33,6 +33,7 @@ import { usePinAction } from "@/core/content/pinAction";
 import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
 import { foldText } from "@/core/search/settledTerm";
+import { focusFieldState } from "@/core/ui/editorFocus";
 import { useToast } from "@/core/ui/toast";
 import type { Visibility } from "@/core/ui/visibility";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
@@ -212,6 +213,11 @@ const viewRoute = (encounter: { id: string }) => ({
   params: { ...params.value, encounter: toRefSegment(encounter.id) },
   query: route.query,
 });
+const editRoute = (encounter: { id: string }) => ({
+  name: "campaign-encounters-edit",
+  params: { ...params.value, encounter: toRefSegment(encounter.id) },
+  query: route.query,
+});
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("encounters.title") },
@@ -244,12 +250,12 @@ function restore(encounter: { id: string; name: string }, assetVersion: number, 
   });
 }
 
-/** Copies an encounter as a planned one with its pictures; the copy's dialog opens. */
+/** Copies an encounter as a planned one with its pictures; the copy's editor opens with its name selected. */
 function duplicate(encounter: { id: string }, id: string): Promise<void> {
   return run(async () => {
     const copy = await duplicateMutation.mutateAsync([id, encounter.id]);
     toast.show(t("encounters.toast.duplicated", { name: copy.name }));
-    await router.push(viewRoute(copy));
+    await router.push({ ...editRoute(copy), state: focusFieldState() });
   });
 }
 
@@ -303,11 +309,13 @@ function menu(encounter: EncounterListItem): DropdownItem[] {
       : head;
   }
   const states = stateItems(encounter);
+  const edit: DropdownItem[] = can("encounters.update") ? [{ label: t("encounters.actions.edit"), icon: "aktion-bearbeiten", to: editRoute(encounter) }] : [];
   const copy: DropdownItem[] = can("encounters.create")
     ? [{ label: t("encounters.actions.duplicate"), icon: "orig-buecher", action: () => void duplicate(encounter, id) }]
     : [];
   return [
     ...head,
+    ...edit,
     ...copy,
     ...(states.length ? [{ divider: true } as const, ...states] : []),
     ...(can("encounters.delete")
@@ -323,6 +331,8 @@ function menu(encounter: EncounterListItem): DropdownItem[] {
     icon="nav-encounter"
     :subtitle="player ? t('encounters.playerSubtitle') : t('encounters.subtitle')"
     :breadcrumb="breadcrumb"
+    :create-label="writable && can('encounters.create') ? t('encounters.create') : undefined"
+    :create-to="{ name: 'campaign-encounters-new', params, query: route.query }"
   />
 
   <CampaignReadOnlyNote
@@ -598,7 +608,19 @@ function menu(encounter: EncounterListItem): DropdownItem[] {
           v-else
           icon="nav-encounter"
           :text="archived ? t('encounters.emptyArchived') : player ? t('encounters.emptyPlayer') : t('encounters.empty')"
-        />
+        >
+          <template
+            v-if="writable && !archived && can('encounters.create')"
+            #action
+          >
+            <BaseButton
+              icon="aktion-hinzufuegen"
+              :to="{ name: 'campaign-encounters-new', params, query: route.query }"
+            >
+              {{ t("encounters.create") }}
+            </BaseButton>
+          </template>
+        </EmptyState>
       </template>
     </DataTable>
   </template>

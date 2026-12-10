@@ -3,7 +3,19 @@ import type { IconName } from "@/components/base/iconNames";
 import { foldText } from "@/core/search/settledTerm";
 import type { Visibility } from "@/core/ui/visibility";
 
-import type { EncounterDifficulty, EncounterListItem, EncounterOutcome, EncounterRating, EncounterRef, EncounterSide, EncounterState, EncounterType } from "./api";
+import type {
+  EncounterAlignment,
+  EncounterDifficulty,
+  EncounterDifficultyLevel,
+  EncounterListItem,
+  EncounterOutcome,
+  EncounterRating,
+  EncounterRef,
+  EncounterSide,
+  EncounterState,
+  EncounterTrigger,
+  EncounterType,
+} from "./api";
 
 /** Kinds of encounters (also the sort order "Art"). */
 export const ENCOUNTER_TYPES = ["COMBAT", "SOCIAL", "PUZZLE", "EXPLORATION", "EVENT", "MIXED"] as const satisfies readonly EncounterType[];
@@ -69,6 +81,14 @@ export const ENCOUNTER_RATING_TONE: Record<EncounterRating, BadgeTone> = {
 };
 
 export const ENCOUNTER_SIDES = ["ENEMY", "ALLY", "NEUTRAL"] as const satisfies readonly EncounterSide[];
+
+/** What the game master can set as the difficulty instead of the computed one. */
+export const ENCOUNTER_DIFFICULTY_LEVELS = ["EASY", "MEDIUM", "HARD", "DEADLY"] as const satisfies readonly EncounterDifficultyLevel[];
+
+/** When the encounter happens (structured conditions come with storylines). */
+export const ENCOUNTER_TRIGGERS = ["ON_ENTER_LOCATION", "TIME_OF_DAY", "MANUAL", "QUEST_CONDITION"] as const satisfies readonly EncounterTrigger[];
+
+export const ENCOUNTER_ALIGNMENTS = ["GOOD", "NEUTRAL", "EVIL"] as const satisfies readonly EncounterAlignment[];
 
 /** A named asset of the answer by id (the answer names only what the reader reads). */
 export function refOf(references: readonly EncounterRef[], assetId: string | null | undefined): EncounterRef | null {

@@ -14,11 +14,13 @@ const reloadEncounters: RealtimeHandler["invalidate"] = (message, queryClient) =
 const list = () => import("./views/EncountersView.vue");
 const detail = () => import("./views/EncounterDetailView.vue");
 const byAsset = () => import("./views/EncounterByAssetView.vue");
+const editor = () => import("./views/EncounterEditorView.vue");
 
 /**
  * Encounters of the campaign. Game master and editors: `/k/<campaign>/abenteuer/encounter` (after
  * "Quests"); players: `/k/<campaign>/spiel/encounter` (the encounters shared with them, their frame
  * only). An encounter opens in the dialog at `…/:encounter`; `…/inhalt/:asset` opens a search hit.
+ * Game master and editors write encounters in the editor drawer (`…/neu`, `…/:encounter/bearbeiten`).
  */
 export const encountersModule = defineFrontendModule({
   name: "encounters",
@@ -29,7 +31,11 @@ export const encountersModule = defineFrontendModule({
         name: "campaign-encounters",
         component: list,
         meta: { nav: "campaign-encounters" },
-        children: [{ path: ":encounter", name: "campaign-encounters-encounter", component: detail }],
+        children: [
+          { path: "neu", name: "campaign-encounters-new", component: editor },
+          { path: ":encounter", name: "campaign-encounters-encounter", component: detail },
+          { path: ":encounter/bearbeiten", name: "campaign-encounters-edit", component: editor },
+        ],
       },
       { path: "abenteuer/encounter/inhalt/:asset", name: "campaign-encounters-asset", component: byAsset, meta: { nav: "campaign-encounters" } },
     ],

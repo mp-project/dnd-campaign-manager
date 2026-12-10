@@ -28,6 +28,7 @@ import { useRuleLabels } from "@/core/rules/ruleLabels";
 import StatBlockTraits from "@/modules/actors/components/StatBlockTraits.vue";
 import StatBlockView from "@/modules/actors/components/StatBlockView.vue";
 import { useStatBlockFormat } from "@/modules/actors/format";
+import InvolvedEncounters from "@/modules/encounters/components/InvolvedEncounters.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 
 import { useMonsterFormat } from "../format";
@@ -356,6 +357,13 @@ const hiddenSections = computed(() => {
             </li>
           </ul>
         </section>
+
+        <!-- Players never get encounters by monster. -->
+        <InvolvedEncounters
+          v-if="monster.view === 'FULL'"
+          :campaign-id="campaignId"
+          :asset-id="monster.assetId"
+        />
 
         <section
           v-if="monster.view === 'FULL' && monster.gmNotes"

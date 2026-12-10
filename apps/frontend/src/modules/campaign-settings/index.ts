@@ -7,7 +7,7 @@ import { settingsQuery } from "./queries";
 /**
  * Campaign settings (`/k/<campaign>/einstellungen`, game master): general (name, description, game
  * state, archiving) and the table rules. Players read the table rules in the player view
- * (`/k/<campaign>/spiel/tischregeln`). Player rights (sharing notes) and the reputation (on/off) are tabs of their own. Further sections come with the modules that use them.
+ * (`/k/<campaign>/spiel/tischregeln`). Player rights (sharing notes), the reputation (on/off) and the group encounters are planned for are tabs of their own. Further sections come with the modules that use them.
  */
 export const campaignSettingsModule = defineFrontendModule({
   name: "campaign-settings",
@@ -34,6 +34,11 @@ export const campaignSettingsModule = defineFrontendModule({
             path: "ruf",
             name: "campaign-settings-reputation",
             component: () => import("./views/ReputationTab.vue"),
+          },
+          {
+            path: "gruppe",
+            name: "campaign-settings-party",
+            component: () => import("./views/PartyTab.vue"),
           },
         ],
       },
@@ -75,6 +80,16 @@ export const campaignSettingsModule = defineFrontendModule({
       keywords: "campaign-settings.search.reputationKeywords",
       icon: "ui-scale",
       route: "campaign-settings-reputation",
+      area: "campaign",
+      permission: "campaignSettings.update",
+    },
+    {
+      id: "campaign-party-setting",
+      kind: "page",
+      label: "campaign-settings.search.party",
+      keywords: "campaign-settings.search.partyKeywords",
+      icon: "ui-users",
+      route: "campaign-settings-party",
       area: "campaign",
       permission: "campaignSettings.update",
     },

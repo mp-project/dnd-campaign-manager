@@ -39,3 +39,10 @@ export function updateReputationSettings(campaignId: string, body: Partial<Reput
     api.PATCH("/api/v1/campaigns/{campaignId}/settings/reputation", { params: { path: { campaignId } }, body }),
   );
 }
+
+export type PartySettings = CampaignSettings["party"];
+
+/** Changes the group encounters are planned for (game master); `expectedVersion` as for the table rules. */
+export function updatePartySettings(campaignId: string, body: Partial<PartySettings> & { expectedVersion: number }) {
+  return unwrap(api.PATCH("/api/v1/campaigns/{campaignId}/settings/party", { params: { path: { campaignId } }, body }));
+}

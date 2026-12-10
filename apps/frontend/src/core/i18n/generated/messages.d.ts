@@ -12,6 +12,7 @@ export type MessageSchema = {
   "common": typeof import("../../../locales/de/common.json");
   "contact": typeof import("../../../modules/contact/locales/de.json");
   "content-shares": typeof import("../../../modules/content-shares/locales/de.json");
+  "encounters": typeof import("../../../modules/encounters/locales/de.json");
   "errors": typeof import("../../../locales/de/errors.json");
   "factions": typeof import("../../../modules/factions/locales/de.json");
   "feats": typeof import("../../../modules/feats/locales/de.json");

@@ -15,11 +15,14 @@ export function mediaLinkQuery(campaignId: string, mediaId: string, variant?: Me
   });
 }
 
+/** One cache entry per role, so a cover never stands in for a map. */
+const PICTURE_KEYS: Record<PictureRole, string> = { COVER: "covers", MAP: "maps", BATTLEMAP: "battlemaps" };
+
 /** The cover pictures of a list page's assets (one request for the whole page). */
 export function assetCoversQuery(campaignId: string, assetIds: readonly string[], role: PictureRole = "COVER") {
   const ids = [...new Set(assetIds)].sort();
   return queryOptions({
-    queryKey: campaignKey(campaignId, "media", role === "MAP" ? "maps" : "covers", ...ids),
+    queryKey: campaignKey(campaignId, "media", PICTURE_KEYS[role], ...ids),
     queryFn: async () =>
       ids.length === 0
         ? new Map<string, AssetCover>()

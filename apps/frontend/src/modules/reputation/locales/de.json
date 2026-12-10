@@ -51,7 +51,10 @@
     "shareFrom": "Anteil über {name}",
     "QUEST": "Quest",
     "questCompleted": "Quest „{name}“ abgeschlossen",
-    "questFailed": "Quest „{name}“ gescheitert"
+    "questFailed": "Quest „{name}“ gescheitert",
+    "ENCOUNTER": "Encounter",
+    "encounterVictory": "Encounter „{name}“: Sieg",
+    "encounterDefeat": "Encounter „{name}“: Niederlage"
   },
   "trend": {
     "summary": "Verlauf über {count} Stände von {from} bis {to}",

@@ -31,10 +31,10 @@ export type AssetCover = ApiData<"listAssetCovers">["data"][number];
 export type AssetMedia = ApiData<"listAssetMedia">["data"][number];
 export type MediaFile = ApiData<"completeMediaUpload">;
 
-/** Which picture of an asset: its cover, or (places) its map. */
-export type PictureRole = "COVER" | "MAP";
+/** Which picture of an asset: its cover, (places) its map or (encounters) its battle map. */
+export type PictureRole = "COVER" | "MAP" | "BATTLEMAP";
 
-/** The cover pictures (or maps) of many assets; assets without one the viewer may see are left out. */
+/** The cover pictures (or maps, battle maps) of many assets; assets without one the viewer may see are left out. */
 export function listAssetCovers(campaignId: string, assetIds: string[], role: PictureRole = "COVER") {
   return unwrap(
     api.POST("/api/v1/campaigns/{campaignId}/assets/covers", { params: { path: { campaignId } }, body: { assetIds, role } }),

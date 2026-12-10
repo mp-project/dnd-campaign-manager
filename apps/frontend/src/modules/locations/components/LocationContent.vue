@@ -20,6 +20,7 @@ import { errorMessageKey } from "@/core/api/errors";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n } from "@/core/i18n";
+import InvolvedEncounters from "@/modules/encounters/components/InvolvedEncounters.vue";
 import InvolvedQuests from "@/modules/quests/components/InvolvedQuests.vue";
 import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
 
@@ -254,6 +255,10 @@ const noteOf = (way: LocationWay) => ("note" in way ? way.note : null);
         </section>
 
         <InvolvedQuests
+          :campaign-id="campaignId"
+          :asset-id="place.assetId"
+        />
+        <InvolvedEncounters
           :campaign-id="campaignId"
           :asset-id="place.assetId"
         />

@@ -9,7 +9,8 @@
     "general": "General",
     "tableRules": "Table rules",
     "playerRights": "Player rights",
-    "reputation": "Reputation"
+    "reputation": "Reputation",
+    "party": "Group"
   },
   "general": {
     "title": "General",
@@ -103,7 +104,9 @@
     "playerRights": "Player rights",
     "playerRightsKeywords": "rights players share notes permissions",
     "reputation": "Reputation",
-    "reputationKeywords": "reputation standing renown switch on"
+    "reputationKeywords": "reputation standing renown switch on",
+    "party": "Group for encounters",
+    "partyKeywords": "group party characters level size difficulty encounter"
   },
   "playerRights": {
     "title": "What players may do",
@@ -148,5 +151,15 @@
       "off": "Off",
       "percent": "{percent} %"
     }
+  },
+  "party": {
+    "title": "Group for encounters",
+    "subtitle": "Which group the difficulty of encounters is computed for.",
+    "intro": "Until there are characters, the campaign computes the difficulty of its encounters for this group. An encounter can set a group of its own.",
+    "size": "Number of characters",
+    "level": "Level",
+    "sizeOption": "{count} character | {count} characters",
+    "levelOption": "Level {level}",
+    "saved": "Saved."
   }
 }

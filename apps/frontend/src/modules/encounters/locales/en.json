@@ -1,0 +1,177 @@
+{
+  "nav": {
+    "encounters": "Encounters"
+  },
+  "title": "Encounters",
+  "subtitle": "Prepare fights, puzzles and special events",
+  "playerSubtitle": "The encounters your group knows about",
+  "search": {
+    "placeholder": "Search encounters …",
+    "page": "Encounters",
+    "pageKeywords": "encounter fight combat opponents monsters difficulty battle map"
+  },
+  "filter": {
+    "type": "Kind",
+    "state": "State",
+    "difficulty": "Difficulty",
+    "location": "Place",
+    "visibility": "Visibility",
+    "status": "Status",
+    "archived": "Archived"
+  },
+  "sort": {
+    "name": "Name",
+    "difficulty": "Difficulty",
+    "state": "State",
+    "updated": "Last changed"
+  },
+  "columns": {
+    "name": "Encounter",
+    "state": "State",
+    "difficulty": "Difficulty",
+    "overridden": "Set by the game master",
+    "location": "Place",
+    "opponents": "Opponents",
+    "reward": "Reward",
+    "visibility": "Visible to"
+  },
+  "count": "{count} encounter | {count} encounters",
+  "shown": "{count} of {total} encounters",
+  "caption": "Encounters of the campaign",
+  "opponents": "{count} opponent | {count} opponents",
+  "empty": "No encounters in this campaign yet.",
+  "emptyPlayer": "The game master hasn't shown you an encounter yet.",
+  "emptyArchived": "No archived encounters.",
+  "emptyFilter": "No encounter matches the search and filters.",
+  "types": {
+    "COMBAT": "Combat",
+    "SOCIAL": "Social",
+    "PUZZLE": "Puzzle",
+    "EXPLORATION": "Exploration",
+    "EVENT": "Event",
+    "MIXED": "Mixed"
+  },
+  "states": {
+    "PLANNED": "Planned",
+    "ACTIVE": "Running",
+    "COMPLETED": "Completed",
+    "DISCARDED": "Discarded"
+  },
+  "targets": {
+    "PLANNED": "Back to planned",
+    "ACTIVE": "Start",
+    "DISCARDED": "Discard"
+  },
+  "outcomes": {
+    "VICTORY": "Victory",
+    "DEFEAT": "Defeat",
+    "ESCAPE": "Escape",
+    "OTHER": "Other outcome"
+  },
+  "difficulty": {
+    "DMG_2014": {
+      "TRIVIAL": "Trivial",
+      "EASY": "Easy",
+      "MEDIUM": "Medium",
+      "HARD": "Hard",
+      "DEADLY": "Deadly"
+    },
+    "DMG_2024": {
+      "TRIVIAL": "Trivial",
+      "EASY": "Low",
+      "MEDIUM": "Moderate",
+      "HARD": "High",
+      "DEADLY": "Beyond high"
+    }
+  },
+  "triggers": {
+    "ON_ENTER_LOCATION": "On entering the place",
+    "TIME_OF_DAY": "At a time of day",
+    "MANUAL": "By hand",
+    "QUEST_CONDITION": "With a quest"
+  },
+  "alignments": {
+    "GOOD": "Good",
+    "NEUTRAL": "Neutral",
+    "EVIL": "Evil"
+  },
+  "sides": {
+    "ENEMY": "Against the group",
+    "ALLY": "With the group",
+    "NEUTRAL": "Not involved"
+  },
+  "format": {
+    "experience": "{amount} XP",
+    "items": "{count} item | {count} items",
+    "other": "More",
+    "party": "{count} character of level {level} | {count} characters of level {level}"
+  },
+  "actions": {
+    "menu": "Actions for {name}",
+    "view": "View",
+    "duplicate": "Duplicate",
+    "archive": "Archive",
+    "restore": "Restore",
+    "changeState": "Change state",
+    "complete": "Complete: {outcome}",
+    "edit": "Edit"
+  },
+  "archive": {
+    "title": "Archive encounter?",
+    "text": "“{name}” disappears from the list. If the encounter is shared with players, the share ends: even after restoring, only the game master sees it until you share it again.",
+    "confirm": "Archive"
+  },
+  "toast": {
+    "archived": "“{name}” archived",
+    "archivedShareEnded": "“{name}” archived, the share with players has ended",
+    "restored": "“{name}” restored",
+    "duplicated": "“{name}” created as a planned copy",
+    "stateChanged": "“{name}”: {state}.",
+    "booked": "Reputation booked on {count} account. | Reputation booked on {count} accounts.",
+    "withdrawn": "Reputation taken back on {count} account. | Reputation taken back on {count} accounts.",
+    "missing": "No reputation account, nothing booked: {names}."
+  },
+  "dialog": {
+    "title": "Encounter",
+    "location": "Place",
+    "trigger": "Trigger",
+    "opposingAlignment": "Opponents' alignment",
+    "stateBar": "State in the game",
+    "difficulty": "Difficulty",
+    "noOpponents": "No opponents yet, so no difficulty.",
+    "overridden": "Set by the game master, computed: {rating}",
+    "overriddenNoRating": "Set by the game master",
+    "partyCampaign": "For the campaign's group: {party}.",
+    "partyOwn": "For a group of its own: {party}.",
+    "partyChange": "Change group",
+    "experience": "Opponents' XP: {experience} ({count} opponent) | Opponents' XP: {experience} ({count} opponents)",
+    "experienceAdjusted": "Opponents' XP: {experience} ({count} opponent), × {multiplier} = {adjusted} adjusted | Opponents' XP: {experience} ({count} opponents), × {multiplier} = {adjusted} adjusted",
+    "from": "from {amount} XP",
+    "upTo": "up to {amount} XP",
+    "opponents": "Opponents",
+    "challenge": "CR",
+    "persons": "Persons",
+    "phases": "Course",
+    "challenges": "Checks and obstacles",
+    "dc": "DC {dc}",
+    "reward": "Reward",
+    "fromMonsters": "from the opponents",
+    "reputation": "Group's reputation",
+    "onVictory": "On victory {points}",
+    "onDefeat": "On defeat {points}",
+    "description": "Description",
+    "noDescription": "No description yet.",
+    "battlemap": "Battle map",
+    "battlemapScale": "{count} squares across, one square = {size}",
+    "gmNotes": "Game master's notes"
+  },
+  "involved": {
+    "title": "Encounters",
+    "parts": {
+      "location": "Takes place here",
+      "monster": "{count} × as opponent",
+      "npc": "Involved: {side}",
+      "present": "Involved"
+    }
+  }
+}

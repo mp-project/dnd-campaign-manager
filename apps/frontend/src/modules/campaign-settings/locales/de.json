@@ -9,7 +9,8 @@
     "general": "Allgemein",
     "tableRules": "Tischregeln",
     "playerRights": "Spielerrechte",
-    "reputation": "Ruf"
+    "reputation": "Ruf",
+    "party": "Gruppe"
   },
   "general": {
     "title": "Allgemein",
@@ -103,7 +104,9 @@
     "playerRights": "Spielerrechte",
     "playerRightsKeywords": "Rechte Spieler teilen Notizen Berechtigungen",
     "reputation": "Ruf",
-    "reputationKeywords": "Ruf Ansehen Reputation einschalten"
+    "reputationKeywords": "Ruf Ansehen Reputation einschalten",
+    "party": "Gruppe für Encounter",
+    "partyKeywords": "Gruppe Charaktere Stufe Anzahl Schwierigkeit Encounter"
   },
   "playerRights": {
     "title": "Rechte der Spieler",
@@ -148,5 +151,15 @@
       "off": "Aus",
       "percent": "{percent} %"
     }
+  },
+  "party": {
+    "title": "Gruppe für Encounter",
+    "subtitle": "Für welche Gruppe die Schwierigkeit von Encountern berechnet wird.",
+    "intro": "Bis es Charaktere gibt, berechnet die Kampagne die Schwierigkeit ihrer Encounter für diese Gruppe. Ein Encounter kann eine eigene Gruppe festlegen.",
+    "size": "Anzahl Charaktere",
+    "level": "Stufe",
+    "sizeOption": "{count} Charakter | {count} Charaktere",
+    "levelOption": "Stufe {level}",
+    "saved": "Gespeichert."
   }
 }

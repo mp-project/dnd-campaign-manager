@@ -1,0 +1,177 @@
+{
+  "nav": {
+    "encounters": "Encounter"
+  },
+  "title": "Encounter",
+  "subtitle": "Kämpfe, Rätsel und besondere Ereignisse vorbereiten",
+  "playerSubtitle": "Die Begegnungen, die eure Gruppe kennt",
+  "search": {
+    "placeholder": "Encounter durchsuchen …",
+    "page": "Encounter",
+    "pageKeywords": "Begegnung Kampf Gegner Monster Schwierigkeit Battlemap"
+  },
+  "filter": {
+    "type": "Art",
+    "state": "Stand",
+    "difficulty": "Schwierigkeit",
+    "location": "Ort",
+    "visibility": "Sichtbarkeit",
+    "status": "Status",
+    "archived": "Archiviert"
+  },
+  "sort": {
+    "name": "Name",
+    "difficulty": "Schwierigkeit",
+    "state": "Stand",
+    "updated": "Zuletzt geändert"
+  },
+  "columns": {
+    "name": "Encounter",
+    "state": "Stand",
+    "difficulty": "Schwierigkeit",
+    "overridden": "Von der Spielleitung festgelegt",
+    "location": "Ort",
+    "opponents": "Gegner",
+    "reward": "Belohnung",
+    "visibility": "Sichtbar für"
+  },
+  "count": "{count} Encounter | {count} Encounter",
+  "shown": "{count} von {total} Encountern",
+  "caption": "Encounter der Kampagne",
+  "opponents": "{count} Gegner | {count} Gegner",
+  "empty": "Noch keine Encounter in dieser Kampagne.",
+  "emptyPlayer": "Die Spielleitung hat euch noch keinen Encounter gezeigt.",
+  "emptyArchived": "Keine archivierten Encounter.",
+  "emptyFilter": "Kein Encounter passt zu Suche und Filtern.",
+  "types": {
+    "COMBAT": "Kampf",
+    "SOCIAL": "Sozial",
+    "PUZZLE": "Rätsel",
+    "EXPLORATION": "Erkundung",
+    "EVENT": "Ereignis",
+    "MIXED": "Gemischt"
+  },
+  "states": {
+    "PLANNED": "Geplant",
+    "ACTIVE": "Läuft",
+    "COMPLETED": "Abgeschlossen",
+    "DISCARDED": "Verworfen"
+  },
+  "targets": {
+    "PLANNED": "Zurück auf Geplant",
+    "ACTIVE": "Starten",
+    "DISCARDED": "Verwerfen"
+  },
+  "outcomes": {
+    "VICTORY": "Sieg",
+    "DEFEAT": "Niederlage",
+    "ESCAPE": "Flucht",
+    "OTHER": "Anderer Ausgang"
+  },
+  "difficulty": {
+    "DMG_2014": {
+      "TRIVIAL": "Trivial",
+      "EASY": "Leicht",
+      "MEDIUM": "Mittel",
+      "HARD": "Schwer",
+      "DEADLY": "Tödlich"
+    },
+    "DMG_2024": {
+      "TRIVIAL": "Trivial",
+      "EASY": "Niedrig",
+      "MEDIUM": "Moderat",
+      "HARD": "Hoch",
+      "DEADLY": "Über hoch"
+    }
+  },
+  "triggers": {
+    "ON_ENTER_LOCATION": "Beim Betreten des Ortes",
+    "TIME_OF_DAY": "Zu einer Tageszeit",
+    "MANUAL": "Von Hand",
+    "QUEST_CONDITION": "Mit einer Quest"
+  },
+  "alignments": {
+    "GOOD": "Gut",
+    "NEUTRAL": "Neutral",
+    "EVIL": "Böse"
+  },
+  "sides": {
+    "ENEMY": "Gegen die Gruppe",
+    "ALLY": "Mit der Gruppe",
+    "NEUTRAL": "Unbeteiligt"
+  },
+  "format": {
+    "experience": "{amount} EP",
+    "items": "{count} Gegenstand | {count} Gegenstände",
+    "other": "Weiteres",
+    "party": "{count} Charakter der Stufe {level} | {count} Charaktere der Stufe {level}"
+  },
+  "actions": {
+    "menu": "Aktionen für {name}",
+    "view": "Ansehen",
+    "duplicate": "Duplizieren",
+    "archive": "Archivieren",
+    "restore": "Wiederherstellen",
+    "changeState": "Stand ändern",
+    "complete": "Abschließen: {outcome}",
+    "edit": "Bearbeiten"
+  },
+  "archive": {
+    "title": "Encounter archivieren?",
+    "text": "„{name}“ verschwindet aus der Liste. Ist der Encounter mit Spielern geteilt, endet die Freigabe: Auch nach dem Wiederherstellen sieht ihn nur die Spielleitung, bis du ihn wieder freigibst.",
+    "confirm": "Archivieren"
+  },
+  "toast": {
+    "archived": "„{name}“ archiviert",
+    "archivedShareEnded": "„{name}“ archiviert, die Freigabe an Spieler ist beendet",
+    "restored": "„{name}“ wiederhergestellt",
+    "duplicated": "„{name}“ als geplante Kopie angelegt",
+    "stateChanged": "„{name}“: {state}.",
+    "booked": "Ruf bei {count} Konto gebucht. | Ruf bei {count} Konten gebucht.",
+    "withdrawn": "Ruf bei {count} Konto zurückgenommen. | Ruf bei {count} Konten zurückgenommen.",
+    "missing": "Ohne Ruf-Konto, nichts gebucht: {names}."
+  },
+  "dialog": {
+    "title": "Encounter",
+    "location": "Ort",
+    "trigger": "Auslöser",
+    "opposingAlignment": "Gesinnung der Gegner",
+    "stateBar": "Stand im Spiel",
+    "difficulty": "Schwierigkeit",
+    "noOpponents": "Noch keine Gegner, daher keine Schwierigkeit.",
+    "overridden": "Festgelegt von der Spielleitung, berechnet: {rating}",
+    "overriddenNoRating": "Festgelegt von der Spielleitung",
+    "partyCampaign": "Für die Gruppe der Kampagne: {party}.",
+    "partyOwn": "Für eine eigene Gruppe: {party}.",
+    "partyChange": "Gruppe ändern",
+    "experience": "EP der Gegner: {experience} ({count} Gegner) | EP der Gegner: {experience} ({count} Gegner)",
+    "experienceAdjusted": "EP der Gegner: {experience} ({count} Gegner), × {multiplier} = {adjusted} angepasst | EP der Gegner: {experience} ({count} Gegner), × {multiplier} = {adjusted} angepasst",
+    "from": "ab {amount} EP",
+    "upTo": "bis {amount} EP",
+    "opponents": "Gegner",
+    "challenge": "HG",
+    "persons": "Personen",
+    "phases": "Ablauf",
+    "challenges": "Proben und Hürden",
+    "dc": "SG {dc}",
+    "reward": "Belohnung",
+    "fromMonsters": "aus den Gegnern",
+    "reputation": "Ruf der Gruppe",
+    "onVictory": "Bei Sieg {points}",
+    "onDefeat": "Bei Niederlage {points}",
+    "description": "Beschreibung",
+    "noDescription": "Noch keine Beschreibung.",
+    "battlemap": "Battlemap",
+    "battlemapScale": "{count} Felder in der Breite, ein Feld = {size}",
+    "gmNotes": "Notizen der Spielleitung"
+  },
+  "involved": {
+    "title": "Encounter",
+    "parts": {
+      "location": "Spielt hier",
+      "monster": "{count}-mal als Gegner",
+      "npc": "Beteiligt: {side}",
+      "present": "Beteiligt"
+    }
+  }
+}

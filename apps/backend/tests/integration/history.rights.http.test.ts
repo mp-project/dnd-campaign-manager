@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { actors, assetLinks, assetMedia, assets, backgrounds, campaignMemberships, campaignSettings, campaigns, classes, features, feats, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, notes, npcs, factions, monsters, quests, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { actors, assetLinks, assetMedia, assets, backgrounds, campaignMemberships, campaignSettings, campaigns, classes, features, feats, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, notes, npcs, factions, monsters, quests, encounters, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { FULL_CAMPAIGN_IDS, seedFullCampaign } from "#test/helpers/fullCampaign";
 import { loadRegisteredEntities } from "#test/helpers/registeredEntities";
@@ -39,6 +39,7 @@ const locationUrl = `/api/v1/campaigns/${ID.campaign}/locations/${ID.location}`;
 const npcUrl = `/api/v1/campaigns/${ID.campaign}/npcs/${ID.npc}`;
 const factionUrl = `/api/v1/campaigns/${ID.campaign}/factions/${ID.faction}`;
 const questUrl = `/api/v1/campaigns/${ID.campaign}/quests/${ID.quest}`;
+const encounterUrl = `/api/v1/campaigns/${ID.campaign}/encounters/${ID.encounter}`;
 const monsterUrl = `/api/v1/campaigns/${ID.campaign}/monsters/${ID.monster}`;
 const reputationAccountsUrl = `/api/v1/campaigns/${ID.campaign}/reputation/accounts`;
 const positionsUrl = `/api/v1/campaigns/${ID.campaign}/locations/positions`;
@@ -86,7 +87,7 @@ describe("history rights of every tracked entity", () => {
       headers: { ...request.headers, ...HEADERS[role] },
     });
 
-  const rowVersion = async (table: typeof assetLinks | typeof assetMedia | typeof assets | typeof backgrounds | typeof classes | typeof features | typeof feats | typeof spells | typeof spellLists | typeof items | typeof itemInstances | typeof itemInstanceKnowledge | typeof species | typeof speciesVariants | typeof subclasses | typeof notes | typeof locations | typeof locationPositions | typeof locationMarkers | typeof npcs | typeof factions | typeof quests | typeof monsters | typeof actors | typeof tags | typeof campaigns | typeof campaignMemberships | typeof campaignSettings | typeof rulesets | typeof users, id: string) => {
+  const rowVersion = async (table: typeof assetLinks | typeof assetMedia | typeof assets | typeof backgrounds | typeof classes | typeof features | typeof feats | typeof spells | typeof spellLists | typeof items | typeof itemInstances | typeof itemInstanceKnowledge | typeof species | typeof speciesVariants | typeof subclasses | typeof notes | typeof locations | typeof locationPositions | typeof locationMarkers | typeof npcs | typeof factions | typeof quests | typeof encounters | typeof monsters | typeof actors | typeof tags | typeof campaigns | typeof campaignMemberships | typeof campaignSettings | typeof rulesets | typeof users, id: string) => {
     const [row] = await db
       .select({ version: table.version })
       .from(table as typeof campaigns)
@@ -357,6 +358,28 @@ describe("history rights of every tracked entity", () => {
           description: "Taken over",
           expectedVersion: await rowVersion(factions, ID.faction),
           expectedAssetVersion: await rowVersion(assets, ID.factionAsset),
+        }),
+    },
+    encounter: {
+      id: ID.encounter,
+      readers: ["editor", "gm", "admin"],
+      revert: { editor: 200, gm: 200, admin: 200 },
+      restore: { editor: 403, gm: 200, admin: 200 },
+      changers: ["editor", "gm", "admin"],
+      change: async () => {
+        expectOk(
+          await patchAs("gm", encounterUrl, {
+            description: unique(),
+            expectedVersion: await rowVersion(encounters, ID.encounter),
+            expectedAssetVersion: await rowVersion(assets, ID.encounterAsset),
+          }),
+        );
+      },
+      attempt: async (role) =>
+        patchAs(role, encounterUrl, {
+          description: "Taken over",
+          expectedVersion: await rowVersion(encounters, ID.encounter),
+          expectedAssetVersion: await rowVersion(assets, ID.encounterAsset),
         }),
     },
     quest: {

@@ -23,7 +23,7 @@ import { users } from "../../../users/domain/entities/UsersTable.js";
 
 export const MEDIA_SCOPES = ["SYSTEM", "CAMPAIGN"] as const;
 export const MEDIA_STATUSES = ["PENDING", "READY", "FAILED", "QUARANTINED"] as const;
-export const ASSET_MEDIA_ROLES = ["COVER", "GALLERY", "DOCUMENT", "MAP", "OTHER"] as const;
+export const ASSET_MEDIA_ROLES = ["COVER", "GALLERY", "DOCUMENT", "MAP", "BATTLEMAP", "OTHER"] as const;
 export const ASSET_MEDIA_VISIBILITIES = ["GM_ONLY", "WITH_ASSET"] as const;
 export const MEDIA_UPLOAD_STATUSES = ["ACTIVE", "COMPLETING"] as const;
 export const MEDIA_VARIANT_KINDS = ["THUMBNAIL", "DISPLAY"] as const;

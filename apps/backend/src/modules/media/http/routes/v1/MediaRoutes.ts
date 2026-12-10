@@ -352,7 +352,7 @@ export function registerMediaRoutes(
         tags,
         operationId: "listAssetCovers",
         description:
-          "The cover picture (`COVER`, the primary one first; `role: MAP` a place's map instead) of many assets at once, as a file to ask `listMediaLinks` for. Assets without a cover the viewer may see are left out.",
+          "The cover picture (`COVER`, the primary one first; `role: MAP` a place's map, `BATTLEMAP` an encounter's battle map instead) of many assets at once, as a file to ask `listMediaLinks` for. Assets without a cover the viewer may see are left out.",
         security,
         params: RequestMediaParamsSchema,
         body: ListAssetCoversSchema,

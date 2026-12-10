@@ -3,6 +3,7 @@ import { jsonb, pgTable, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { baseColumns } from "../../../../core/db/schemaHelpers.js";
 import { campaigns } from "../../../campaigns/domain/entities/CampaignsTable.js";
+import type { Party } from "../Party.js";
 import type { PlayerRights } from "../PlayerRights.js";
 import type { ReputationSettings } from "../ReputationSettings.js";
 import type { TableRules } from "../TableRules.js";
@@ -11,7 +12,7 @@ import type { Units } from "../Units.js";
 /**
  * Settings of one campaign, one jsonb column per section, checked by the section's schema. A
  * campaign without a row (or a section not stored yet) has the defaults. Sections come with the
- * modules that use them: table rules, player rights, units, reputation.
+ * modules that use them: table rules, player rights, units, reputation, the group encounters are planned for.
  */
 export const campaignSettings = pgTable(
   "campaign_settings",
@@ -24,6 +25,7 @@ export const campaignSettings = pgTable(
     playerRights: jsonb("player_rights").$type<Partial<PlayerRights>>().notNull().default(sql`'{}'::jsonb`),
     units: jsonb("units").$type<Partial<Units>>().notNull().default(sql`'{}'::jsonb`),
     reputation: jsonb("reputation").$type<Partial<ReputationSettings>>().notNull().default(sql`'{}'::jsonb`),
+    party: jsonb("party").$type<Partial<Party>>().notNull().default(sql`'{}'::jsonb`),
   },
   (table) => [uniqueIndex("campaign_settings_campaign_id_unique_idx").on(table.campaignId)],
 );

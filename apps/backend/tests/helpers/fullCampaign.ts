@@ -1,9 +1,9 @@
 import type { AppDatabase } from "#core/db/pool";
-import { actors, assetLinks, assetMedia, assets, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, quests, reputationAccounts, reputationEntries, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { actors, assetLinks, assetMedia, assets, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, quests, encounters, reputationAccounts, reputationEntries, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 
 /**
  * A campaign with one row of every tracked kind (and a foreign campaign beside it): members of
- * every role, rule content of each module, a note, a place, a person, a faction with a reputation account, a quest that booked reputation, a monster with its stat block, file, tag and link. Used where a test must
+ * every role, rule content of each module, a note, a place, a person, a faction with a reputation account, a quest that booked reputation, a monster with its stat block, an encounter with it that booked reputation, file, tag and link. Used where a test must
  * cover every module at once (history rights, deleting a campaign for good).
  */
 export const FULL_CAMPAIGN_IDS = {
@@ -70,6 +70,9 @@ export const FULL_CAMPAIGN_IDS = {
   questAsset: "d0000000-0000-4000-8000-00000000001b",
   quest: "f0000000-0000-4000-8000-000000000028",
   questReputation: "f0000000-0000-4000-8000-000000000029",
+  encounterAsset: "d0000000-0000-4000-8000-00000000001c",
+  encounter: "f0000000-0000-4000-8000-00000000002a",
+  encounterReputation: "f0000000-0000-4000-8000-00000000002b",
 } as const;
 
 export async function seedFullCampaign(db: AppDatabase): Promise<void> {
@@ -388,6 +391,48 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
     challengeRating: "1/4",
     loot: { items: [{ itemAssetId: ID.itemAsset, quantity: "1", chance: 50 }], coins: [] },
     description: "Start",
+  });
+  // An encounter with the goblin at the place, won, which booked reputation with the faction.
+  await db.insert(assets).values({
+    id: ID.encounterAsset,
+    title: "Ambush",
+    slug: "ambush",
+    scope: "CAMPAIGN",
+    origin: "CUSTOM",
+    campaignId: ID.campaign,
+    assetType: "ENCOUNTER",
+    status: "ACTIVE",
+  });
+  await db.insert(encounters).values({
+    id: ID.encounter,
+    campaignId: ID.campaign,
+    assetId: ID.encounterAsset,
+    state: "COMPLETED",
+    outcome: "VICTORY",
+    locationAssetId: ID.locationAsset,
+    description: "Start",
+    monsters: [{ monsterAssetId: ID.monsterAsset, count: 3 }],
+    npcs: [{ npcAssetId: ID.npcAsset, side: "ALLY" }],
+    rewards: {
+      experienceFromMonsters: true,
+      experience: null,
+      coins: [],
+      items: [],
+      other: null,
+      reputation: [{ subjectAssetId: ID.factionAsset, victory: 3, defeat: null }],
+    },
+  });
+  await db.insert(reputationEntries).values({
+    id: ID.encounterReputation,
+    campaignId: ID.campaign,
+    accountId: ID.reputationAccount,
+    subjectAssetId: ID.factionAsset,
+    delta: 3,
+    pointsAfter: 8,
+    source: "ENCOUNTER",
+    sourceAssetId: ID.encounterAsset,
+    sourceKey: "VICTORY",
+    createdBy: ID.gm,
   });
   await db.insert(assets).values({
     id: ID.featureAsset,

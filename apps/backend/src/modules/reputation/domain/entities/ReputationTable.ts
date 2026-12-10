@@ -13,9 +13,13 @@ export const REPUTATION_POINTS_MAX = 100;
  * Where a change came from: the value set when the account was opened, the game master by hand, or
  * a share of a change at a faction or district below this place (`SHARE`, naming it in `causedByEntryId`),
  * or content of the campaign that books it (`QUEST`: a quest reaching an outcome, naming the quest's
- * asset in `sourceAssetId` and which outcome of which run in `sourceKey`).
+ * asset in `sourceAssetId` and which outcome of which run in `sourceKey`; `ENCOUNTER`: an encounter
+ * resolved with a victory or defeat, `sourceKey` the outcome).
  */
-export const REPUTATION_SOURCES = ["START", "MANUAL", "SHARE", "QUEST"] as const;
+export const REPUTATION_SOURCES = ["START", "MANUAL", "SHARE", "QUEST", "ENCOUNTER"] as const;
+
+/** Sources that are content of the campaign booking through `applySource`. */
+export const REPUTATION_CONTENT_SOURCES = ["QUEST", "ENCOUNTER"] as const;
 
 export const REPUTATION_NOTE_MAX_LENGTH = 500;
 
@@ -74,7 +78,7 @@ export const reputationEntries = pgTable(
     reversesEntryId: uuid("reverses_entry_id"),
     /** For a share: the change at the faction or district it followed. */
     causedByEntryId: uuid("caused_by_entry_id"),
-    /** For a change booked by content (`QUEST`): its asset. No foreign key; the name is looked up live. */
+    /** For a change booked by content (`QUEST`, `ENCOUNTER`): its asset. No foreign key; the name is looked up live. */
     sourceAssetId: uuid("source_asset_id"),
     /** What of the content booked it (a quest: `<run>:<outcome>`), so it is booked once. */
     sourceKey: text("source_key"),
@@ -114,7 +118,7 @@ export const reputationEntries = pgTable(
     ),
     check(
       "reputation_entries_source_check",
-      sql`(${table.source}::text = 'QUEST') = (${table.sourceAssetId} is not null and ${table.sourceKey} is not null)`,
+      sql`(${table.source}::text in ('QUEST', 'ENCOUNTER')) = (${table.sourceAssetId} is not null and ${table.sourceKey} is not null)`,
     ),
   ],
 );

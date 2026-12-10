@@ -108,6 +108,15 @@ export {
 } from "../../../modules/factions/domain/entities/FactionsTable.js";
 export { quests, questStateEnum, questTypeEnum } from "../../../modules/quests/domain/entities/QuestsTable.js";
 export {
+  encounterAlignmentEnum,
+  encounterDifficultyEnum,
+  encounterOutcomeEnum,
+  encounters,
+  encounterStateEnum,
+  encounterTriggerEnum,
+  encounterTypeEnum,
+} from "../../../modules/encounters/domain/entities/EncountersTable.js";
+export {
   actorAlignmentEnum,
   actorCreatureTypeEnum,
   actors,

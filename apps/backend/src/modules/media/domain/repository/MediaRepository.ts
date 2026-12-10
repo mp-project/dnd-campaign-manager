@@ -259,7 +259,7 @@ export class MediaRepository {
   async listCoversOfAssets(
     db: AppDatabase,
     assetIds: readonly string[],
-    role: "COVER" | "MAP" = "COVER",
+    role: "COVER" | "MAP" | "BATTLEMAP" = "COVER",
   ): Promise<AssetMediaWithFile[]> {
     if (assetIds.length === 0) return [];
 

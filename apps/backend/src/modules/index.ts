@@ -25,6 +25,7 @@ import { npcsModule } from "#src/modules/npcs/index";
 import { factionsModule } from "#src/modules/factions/index";
 import { reputationModule } from "#src/modules/reputation/index";
 import { questsModule } from "#src/modules/quests/index";
+import { encountersModule } from "#src/modules/encounters/index";
 import { actorsModule } from "#src/modules/actors/index";
 import { monstersModule } from "#src/modules/monsters/index";
 import { featuresModule } from "#src/modules/features/index";
@@ -73,6 +74,7 @@ export const defaultAppModules: readonly AppModule[] = [
   factionsModule,
   reputationModule,
   questsModule,
+  encountersModule,
   actorsModule,
   monstersModule,
   featuresModule,

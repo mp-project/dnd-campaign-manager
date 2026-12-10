@@ -22,6 +22,13 @@ function contentActions(subject: string, prefix = subject) {
 const note = contentActions("note");
 const npc = contentActions("npc");
 const faction = contentActions("faction");
+/** Encounters: their content, copies, and the game's state with its outcome, which books the group's reputation. */
+const encounter = {
+  ...contentActions("encounter"),
+  changeState: defineActionEvent({ type: "encounter.stateChanged", action: "encounter.changeState", subject: "encounter" }),
+  duplicate: defineActionEvent({ type: "encounter.duplicated", action: "encounter.duplicate", subject: "encounter" }),
+};
+
 /** Quests: their content, and the game's state and runs, which book the group's reputation. */
 const quest = {
   ...contentActions("quest"),
@@ -185,6 +192,11 @@ const campaignSettings = {
     action: "campaignSettings.updateReputation",
     subject: "campaignSettings",
   }),
+  updateParty: defineActionEvent({
+    type: "campaignSettings.partyChanged",
+    action: "campaignSettings.updateParty",
+    subject: "campaignSettings",
+  }),
 };
 
 /** The group's reputation: opening an account, a change by hand and taking a change back. */
@@ -229,6 +241,7 @@ export const ACTION_EVENTS = {
   note,
   npc,
   quest,
+  encounter,
   reputation,
   ruleset,
   species,

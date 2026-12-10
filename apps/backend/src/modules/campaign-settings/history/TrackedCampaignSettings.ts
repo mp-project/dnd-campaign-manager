@@ -38,6 +38,7 @@ export function createTrackedCampaignSettings(deps: {
       playerRights: field.value({ revertible: false }),
       units: field.value(),
       reputation: field.value(),
+      party: field.value(),
       // Set once when the settings are first stored.
       campaignId: field.ignore(),
     },

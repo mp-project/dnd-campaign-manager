@@ -97,6 +97,7 @@ describe("campaign settings and archive over HTTP", () => {
         playerRights: { shareNotes: true },
         units: { distance: "FEET" },
         reputation: { enabled: false, sharePercent: 25 },
+        party: { size: 4, level: 1 },
       });
     }
     expect((await read(OUTSIDER)).statusCode).toBe(404);
@@ -170,6 +171,23 @@ describe("campaign settings and archive over HTTP", () => {
     expect((await writeUnits(GM, { expectedVersion: 1 })).statusCode).toBe(400);
     // Another section keeps them.
     expect((await writeRules(GM, { notes: "Be kind", expectedVersion: 1 })).json().units).toEqual({ distance: "METRES" });
+  });
+
+  it("lets only the game master name the group encounters are planned for, part by part", async () => {
+    const writeParty = (actor: TestActor, payload: object) =>
+      injectAs(actor, { method: "PATCH", url: `${settingsUrl}/party`, payload });
+
+    const first = await writeParty(GM, { level: 5, expectedVersion: 0 });
+    expect(first.statusCode).toBe(200);
+    expect(first.json().party).toEqual({ size: 4, level: 5 });
+    expect((await writeParty(GM, { size: 3, expectedVersion: 1 })).json().party).toEqual({ size: 3, level: 5 });
+
+    for (const actor of [EDITOR, PLAYER]) {
+      expect((await writeParty(actor, { size: 5, expectedVersion: 2 })).statusCode).toBe(403);
+    }
+    for (const payload of [{ size: 0 }, { size: 11 }, { level: 21 }, { level: 2.5 }, {}]) {
+      expect((await writeParty(GM, { ...payload, expectedVersion: 2 })).statusCode).toBe(400);
+    }
   });
 
   it("refuses unknown or repeated safety tools and empty changes", async () => {

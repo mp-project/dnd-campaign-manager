@@ -103,7 +103,7 @@ const testModule: AppModule = {
     service.relations.register({
       type: "CONTAINS",
       sourceTypes: ["LOCATION"],
-      targetTypes: ["ENCOUNTER"],
+      targetTypes: ["INTERACTION"],
       metadataSchema: z.strictObject({ quantity: z.number().int().positive() }),
       playerVisible: true,
       blocksTargetArchive: true,
@@ -124,7 +124,7 @@ const testModule: AppModule = {
       allowMultiple: true,
       playerVisible: true,
     });
-    for (const [assetType, segment] of [["ENCOUNTER", "encounters"], ["MONSTER_DEFINITION", "monster-definitions"]] as const) {
+    for (const [assetType, segment] of [["INTERACTION", "interactions"], ["MONSTER_DEFINITION", "monster-definitions"]] as const) {
       assetsService.registerContentType({
         assetType,
         kind: "RULE",
@@ -292,7 +292,7 @@ describe("asset links", () => {
 
     await db.insert(assets).values([
       { ...own, id: ID.location, assetType: "LOCATION", title: "Tavern", slug: "tavern", status: "ACTIVE" },
-      { ...own, id: ID.item, assetType: "ENCOUNTER", title: "Sword", slug: "sword", status: "ACTIVE" },
+      { ...own, id: ID.item, assetType: "INTERACTION", title: "Sword", slug: "sword", status: "ACTIVE" },
       { ...own, id: ID.hiddenNote, assetType: "NOTE", title: "Hidden", slug: "hidden", status: "ACTIVE" },
       { ...own, id: ID.sharedNote, assetType: "NOTE", title: "Shared", slug: "shared", status: "ACTIVE" },
       { ...own, id: ID.archivedNote, assetType: "NOTE", title: "Old", slug: "old", status: "ARCHIVED" },
@@ -703,8 +703,8 @@ describe("asset links", () => {
           type: "CONTAINS",
           label: "Loot",
           assetId: ID.item,
-          assetType: "ENCOUNTER",
-          editRoute: `/campaigns/${ID.campaign}/encounters/${ID.item}`,
+          assetType: "INTERACTION",
+          editRoute: `/campaigns/${ID.campaign}/interactions/${ID.item}`,
         }),
       ]);
       expect(body.incoming).toEqual([

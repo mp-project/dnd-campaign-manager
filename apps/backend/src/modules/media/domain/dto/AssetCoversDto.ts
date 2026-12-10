@@ -5,10 +5,10 @@ import { uuidDto } from "#core/http/dto";
 /** One list page of content at most. */
 const ASSET_COVERS_MAX_IDS = 100;
 
-/** `role` picks the picture: the cover (default) or a place's map. */
+/** `role` picks the picture: the cover (default), a place's map or an encounter's battle map. */
 export const ListAssetCoversSchema = z.strictObject({
   assetIds: z.array(uuidDto).min(1).max(ASSET_COVERS_MAX_IDS),
-  role: z.enum(["COVER", "MAP"]).default("COVER"),
+  role: z.enum(["COVER", "MAP", "BATTLEMAP"]).default("COVER"),
 });
 
 /** The cover of one asset: the file to ask a link for, and the text that stands for the picture. */

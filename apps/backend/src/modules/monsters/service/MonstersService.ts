@@ -19,6 +19,7 @@ import {
 import { MonsterLootSchema } from "#src/modules/monsters/domain/dto/BaseMonsterDto";
 import type { CreateMonsterDto } from "#src/modules/monsters/domain/dto/CreateMonsterDto";
 import {
+  experienceOf,
   type MonsterView,
   type ResponseMonsterFullDto,
   type ResponseMonsterPlayerDto,
@@ -255,6 +256,16 @@ export class MonstersService {
    * A copy of a monster in the same campaign, with its own asset and stat block. It starts without
    * a share, tags or links; the import's `sourceRef` stays with the original.
    */
+  /**
+   * The experience each monster is worth (the given points or those of its challenge rating), by
+   * asset id; assets without a monster are missing. For encounters weighing their opponents.
+   */
+  async experienceOf(assetIds: readonly string[], db: AppDatabase = this.db): Promise<Map<string, number>> {
+    const found = await this.repository.findByAssetIds(db, assetIds);
+
+    return new Map([...found].map(([assetId, { monster }]) => [assetId, experienceOf(monster)]));
+  }
+
   async duplicateMonster(
     scope: ActionScope,
     params: { actorId: string; source: MonsterWithAsset; name: string | undefined },

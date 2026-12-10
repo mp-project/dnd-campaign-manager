@@ -7,11 +7,13 @@ import { ResponseCampaignSettingsSchema } from "#src/modules/campaign-settings/d
 import { UpdatePlayerRightsSchema } from "#src/modules/campaign-settings/domain/dto/UpdatePlayerRightsDto";
 import { UpdateTableRulesSchema } from "#src/modules/campaign-settings/domain/dto/UpdateTableRulesDto";
 import { UpdateReputationSettingsSchema } from "#src/modules/campaign-settings/domain/dto/UpdateReputationSettingsDto";
+import { UpdatePartySchema } from "#src/modules/campaign-settings/domain/dto/UpdatePartyDto";
 import { UpdateUnitsSchema } from "#src/modules/campaign-settings/domain/dto/UpdateUnitsDto";
 import type { GetCampaignSettingsController } from "#src/modules/campaign-settings/http/controller/GetCampaignSettingsController";
 import type { UpdatePlayerRightsController } from "#src/modules/campaign-settings/http/controller/UpdatePlayerRightsController";
 import type { UpdateTableRulesController } from "#src/modules/campaign-settings/http/controller/UpdateTableRulesController";
 import type { UpdateReputationSettingsController } from "#src/modules/campaign-settings/http/controller/UpdateReputationSettingsController";
+import type { UpdatePartyController } from "#src/modules/campaign-settings/http/controller/UpdatePartyController";
 import type { UpdateUnitsController } from "#src/modules/campaign-settings/http/controller/UpdateUnitsController";
 import { CAMPAIGN_SETTINGS_PERMISSIONS } from "#src/modules/campaign-settings/permissions/CampaignSettingsPermissions";
 
@@ -20,6 +22,7 @@ type CampaignSettingsRouteControllers = {
   updateTableRulesController: UpdateTableRulesController;
   updatePlayerRightsController: UpdatePlayerRightsController;
   updateUnitsController: UpdateUnitsController;
+  updatePartyController: UpdatePartyController;
   updateReputationSettingsController: UpdateReputationSettingsController;
 };
 
@@ -155,5 +158,31 @@ export function registerCampaignSettingsRoutes(app: FastifyInstance, controllers
     },
     async (request, reply) =>
       sendHttpResponse(reply, await controllers.updateReputationSettingsController.handle(request)),
+  );
+
+  app.patch(
+    "/campaigns/:campaignId/settings/party",
+    {
+      config: { permission: { key: CAMPAIGN_SETTINGS_PERMISSIONS.update } },
+      schema: {
+        tags,
+        operationId: "updateCampaignParty",
+        description:
+          "Changes the group encounters are planned for (game master): how many characters of which level. `expectedVersion` is the settings' version, 0 while nothing was stored.",
+        security,
+        params: RequestCampaignSettingsParamsSchema,
+        body: UpdatePartySchema,
+        response: {
+          200: ResponseCampaignSettingsSchema,
+          400: errorResponseDto,
+          401: errorResponseDto,
+          403: errorResponseDto,
+          404: errorResponseDto,
+          409: errorResponseDto,
+          412: errorResponseDto,
+        },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.updatePartyController.handle(request)),
   );
 }

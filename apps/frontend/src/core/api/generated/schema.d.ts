@@ -1412,6 +1412,23 @@ export interface paths {
         patch: operations["updateCampaignReputationSettings"];
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/settings/party": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Changes the group encounters are planned for (game master): how many characters of which level. `expectedVersion` is the settings' version, 0 while nothing was stored. */
+        patch: operations["updateCampaignParty"];
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaignId}/assets": {
         parameters: {
             query?: never;
@@ -1832,7 +1849,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description The cover picture (`COVER`, the primary one first; `role: MAP` a place's map instead) of many assets at once, as a file to ask `listMediaLinks` for. Assets without a cover the viewer may see are left out. */
+        /** @description The cover picture (`COVER`, the primary one first; `role: MAP` a place's map, `BATTLEMAP` an encounter's battle map instead) of many assets at once, as a file to ask `listMediaLinks` for. Assets without a cover the viewer may see are left out. */
         post: operations["listAssetCovers"];
         delete?: never;
         options?: never;
@@ -2466,6 +2483,102 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getMonsterUsages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/encounters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listEncounters"];
+        put?: never;
+        post: operations["createEncounter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/encounters/{encounterId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getEncounter"];
+        put?: never;
+        post?: never;
+        delete: operations["deleteEncounter"];
+        options?: never;
+        head?: never;
+        patch: operations["updateEncounter"];
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/encounters/{encounterId}/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["changeEncounterState"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/encounters/{encounterId}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["duplicateEncounter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/encounters/{encounterId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restoreEncounter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/encounters/{encounterId}/usages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getEncounterUsages"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10814,6 +10927,10 @@ export interface operations {
                             enabled: boolean;
                             sharePercent: 0 | 10 | 25 | 50;
                         };
+                        party: {
+                            size: number;
+                            level: number;
+                        };
                     };
                 };
             };
@@ -10933,6 +11050,10 @@ export interface operations {
                         reputation: {
                             enabled: boolean;
                             sharePercent: 0 | 10 | 25 | 50;
+                        };
+                        party: {
+                            size: number;
+                            level: number;
                         };
                     };
                 };
@@ -11081,6 +11202,10 @@ export interface operations {
                         reputation: {
                             enabled: boolean;
                             sharePercent: 0 | 10 | 25 | 50;
+                        };
+                        party: {
+                            size: number;
+                            level: number;
                         };
                     };
                 };
@@ -11231,6 +11356,10 @@ export interface operations {
                             enabled: boolean;
                             sharePercent: 0 | 10 | 25 | 50;
                         };
+                        party: {
+                            size: number;
+                            level: number;
+                        };
                     };
                 };
             };
@@ -11379,6 +11508,163 @@ export interface operations {
                         reputation: {
                             enabled: boolean;
                             sharePercent: 0 | 10 | 25 | 50;
+                        };
+                        party: {
+                            size: number;
+                            level: number;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    updateCampaignParty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    size?: number;
+                    level?: number;
+                    expectedVersion: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        campaignId: string;
+                        version: number;
+                        tableRules: {
+                            houseRules: string;
+                            lines: string[];
+                            veils: string[];
+                            safetyTools: ("X_CARD" | "OPEN_DOOR" | "SCRIPT_CHANGE" | "CHECK_IN" | "STARS_AND_WISHES" | "SESSION_ZERO")[];
+                            notes: string;
+                            houseRulesHtml: string;
+                        };
+                        playerRights: {
+                            shareNotes: boolean;
+                        };
+                        units: {
+                            /** @enum {string} */
+                            distance: "FEET" | "METRES";
+                        };
+                        reputation: {
+                            enabled: boolean;
+                            sharePercent: 0 | 10 | 25 | 50;
+                        };
+                        party: {
+                            size: number;
+                            level: number;
                         };
                     };
                 };
@@ -15689,7 +15975,7 @@ export interface operations {
                             /** Format: uuid */
                             mediaId: string;
                             /** @enum {string} */
-                            role: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "OTHER";
+                            role: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "BATTLEMAP" | "OTHER";
                             title: string | null;
                             caption: string | null;
                             altText: string | null;
@@ -15717,7 +16003,7 @@ export interface operations {
                             /** Format: uuid */
                             mediaId: string;
                             /** @enum {string} */
-                            role: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "OTHER";
+                            role: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "BATTLEMAP" | "OTHER";
                             title: string | null;
                             caption: string | null;
                             altText: string | null;
@@ -15801,7 +16087,7 @@ export interface operations {
                     /** Format: uuid */
                     mediaId: string;
                     /** @enum {string} */
-                    role: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "OTHER";
+                    role: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "BATTLEMAP" | "OTHER";
                     title?: string | null;
                     caption?: string | null;
                     altText?: string | null;
@@ -15845,7 +16131,7 @@ export interface operations {
                         /** Format: uuid */
                         mediaId: string;
                         /** @enum {string} */
-                        role: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "OTHER";
+                        role: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "BATTLEMAP" | "OTHER";
                         title: string | null;
                         caption: string | null;
                         altText: string | null;
@@ -15983,7 +16269,7 @@ export interface operations {
                      * @default COVER
                      * @enum {string}
                      */
-                    role?: "COVER" | "MAP";
+                    role?: "COVER" | "MAP" | "BATTLEMAP";
                 };
             };
         };
@@ -16158,7 +16444,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    role?: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "OTHER";
+                    role?: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "BATTLEMAP" | "OTHER";
                     title?: string | null;
                     caption?: string | null;
                     altText?: string | null;
@@ -16198,7 +16484,7 @@ export interface operations {
                         /** Format: uuid */
                         mediaId: string;
                         /** @enum {string} */
-                        role: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "OTHER";
+                        role: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "BATTLEMAP" | "OTHER";
                         title: string | null;
                         caption: string | null;
                         altText: string | null;
@@ -24752,7 +25038,7 @@ export interface operations {
                                 delta: number;
                                 pointsAfter: number;
                                 /** @enum {string} */
-                                source: "START" | "MANUAL" | "SHARE" | "QUEST";
+                                source: "START" | "MANUAL" | "SHARE" | "QUEST" | "ENCOUNTER";
                                 note: string | null;
                                 /** Format: uuid */
                                 reversesEntryId: string | null;
@@ -24914,7 +25200,7 @@ export interface operations {
                             delta: number;
                             pointsAfter: number;
                             /** @enum {string} */
-                            source: "START" | "MANUAL" | "SHARE" | "QUEST";
+                            source: "START" | "MANUAL" | "SHARE" | "QUEST" | "ENCOUNTER";
                             note: string | null;
                             /** Format: uuid */
                             reversesEntryId: string | null;
@@ -24955,7 +25241,7 @@ export interface operations {
                             delta: number;
                             pointsAfter: number;
                             /** @enum {string} */
-                            source: "START" | "MANUAL" | "SHARE" | "QUEST";
+                            source: "START" | "MANUAL" | "SHARE" | "QUEST" | "ENCOUNTER";
                             note: string | null;
                             /** Format: uuid */
                             reversesEntryId: string | null;
@@ -25122,7 +25408,7 @@ export interface operations {
                             delta: number;
                             pointsAfter: number;
                             /** @enum {string} */
-                            source: "START" | "MANUAL" | "SHARE" | "QUEST";
+                            source: "START" | "MANUAL" | "SHARE" | "QUEST" | "ENCOUNTER";
                             note: string | null;
                             /** Format: uuid */
                             reversesEntryId: string | null;
@@ -25163,7 +25449,7 @@ export interface operations {
                             delta: number;
                             pointsAfter: number;
                             /** @enum {string} */
-                            source: "START" | "MANUAL" | "SHARE" | "QUEST";
+                            source: "START" | "MANUAL" | "SHARE" | "QUEST" | "ENCOUNTER";
                             note: string | null;
                             /** Format: uuid */
                             reversesEntryId: string | null;
@@ -25321,7 +25607,7 @@ export interface operations {
                             delta: number;
                             pointsAfter: number;
                             /** @enum {string} */
-                            source: "START" | "MANUAL" | "SHARE" | "QUEST";
+                            source: "START" | "MANUAL" | "SHARE" | "QUEST" | "ENCOUNTER";
                             note: string | null;
                             /** Format: uuid */
                             reversesEntryId: string | null;
@@ -25362,7 +25648,7 @@ export interface operations {
                             delta: number;
                             pointsAfter: number;
                             /** @enum {string} */
-                            source: "START" | "MANUAL" | "SHARE" | "QUEST";
+                            source: "START" | "MANUAL" | "SHARE" | "QUEST" | "ENCOUNTER";
                             note: string | null;
                             /** Format: uuid */
                             reversesEntryId: string | null;
@@ -25536,7 +25822,7 @@ export interface operations {
                             delta: number;
                             pointsAfter: number;
                             /** @enum {string} */
-                            source: "START" | "MANUAL" | "SHARE" | "QUEST";
+                            source: "START" | "MANUAL" | "SHARE" | "QUEST" | "ENCOUNTER";
                             note: string | null;
                             /** Format: uuid */
                             reversesEntryId: string | null;
@@ -25577,7 +25863,7 @@ export interface operations {
                             delta: number;
                             pointsAfter: number;
                             /** @enum {string} */
-                            source: "START" | "MANUAL" | "SHARE" | "QUEST";
+                            source: "START" | "MANUAL" | "SHARE" | "QUEST" | "ENCOUNTER";
                             note: string | null;
                             /** Format: uuid */
                             reversesEntryId: string | null;
@@ -25722,7 +26008,7 @@ export interface operations {
                             delta: number;
                             pointsAfter: number;
                             /** @enum {string} */
-                            source: "START" | "MANUAL" | "SHARE" | "QUEST";
+                            source: "START" | "MANUAL" | "SHARE" | "QUEST" | "ENCOUNTER";
                             note: string | null;
                             /** Format: uuid */
                             reversesEntryId: string | null;
@@ -31293,6 +31579,2403 @@ export interface operations {
             path: {
                 campaignId: string;
                 monsterId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        assetId: string;
+                        /** @enum {string} */
+                        view: "FULL" | "PLAYER";
+                        incoming: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "SESSION" | null;
+                            editRoute: string | null;
+                        }[];
+                        outgoing: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "SESSION" | null;
+                            editRoute: string | null;
+                        }[];
+                        outlinePlacements: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "SESSION" | null;
+                            editRoute: string | null;
+                        }[];
+                        shares: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "SESSION" | null;
+                            editRoute: string | null;
+                        }[];
+                        typedUsages: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "SESSION" | null;
+                            editRoute: string | null;
+                        }[];
+                        unavailableProviders: string[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    listEncounters: {
+        parameters: {
+            query?: {
+                archived?: boolean | ("true" | "false");
+                assetId?: string;
+                involvedAssetId?: string;
+            };
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: ({
+                            /** @enum {string} */
+                            view: "FULL";
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            assetVersion: number;
+                            name: string;
+                            summary: string | null;
+                            /** @enum {string} */
+                            status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                            /** @enum {string} */
+                            type: "COMBAT" | "PUZZLE" | "SOCIAL" | "EXPLORATION" | "EVENT" | "MIXED";
+                            /** @enum {string} */
+                            state: "PLANNED" | "ACTIVE" | "COMPLETED" | "DISCARDED";
+                            /** @enum {string|null} */
+                            outcome: "VICTORY" | "DEFEAT" | "ESCAPE" | "OTHER" | null;
+                            /** Format: uuid */
+                            locationAssetId: string | null;
+                            /** @enum {string|null} */
+                            difficultyOverride: "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                            monsters: {
+                                /** Format: uuid */
+                                monsterAssetId: string;
+                                count: number;
+                            }[];
+                            npcs: {
+                                /** Format: uuid */
+                                npcAssetId: string;
+                                /** @enum {string} */
+                                side: "ALLY" | "ENEMY" | "NEUTRAL";
+                            }[];
+                            rewards: {
+                                /** @default true */
+                                experienceFromMonsters: boolean;
+                                /** @default null */
+                                experience: number | null;
+                                /** @default [] */
+                                coins: {
+                                    /** @enum {string} */
+                                    currency: "CP" | "SP" | "EP" | "GP" | "PP";
+                                    amount: string;
+                                }[];
+                                /** @default [] */
+                                items: {
+                                    /** Format: uuid */
+                                    itemAssetId: string;
+                                    /** @default 1 */
+                                    quantity: string;
+                                }[];
+                                /** @default null */
+                                other: string | null;
+                                /** @default [] */
+                                reputation: {
+                                    /** Format: uuid */
+                                    subjectAssetId: string;
+                                    victory: number | null;
+                                    defeat: number | null;
+                                }[];
+                            };
+                            difficulty: {
+                                /** @enum {string} */
+                                method: "DMG_2014" | "DMG_2024";
+                                party: {
+                                    size: number;
+                                    level: number;
+                                    /** @enum {string} */
+                                    source: "ENCOUNTER" | "CAMPAIGN";
+                                };
+                                monsterCount: number;
+                                experience: number;
+                                adjustedExperience: number;
+                                multiplier: number | null;
+                                thresholds: {
+                                    EASY: number;
+                                    MEDIUM: number;
+                                    HARD: number;
+                                    DEADLY: number | null;
+                                };
+                                /** @enum {string|null} */
+                                rating: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                                /** @enum {string|null} */
+                                difficulty: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                            };
+                            rewardExperience: number | null;
+                            references: {
+                                /** Format: uuid */
+                                assetId: string;
+                                assetType: string;
+                                name: string;
+                            }[];
+                        } | {
+                            /** @enum {string} */
+                            view: "PLAYER";
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                            summary: string | null;
+                            /** @enum {string} */
+                            type: "COMBAT" | "PUZZLE" | "SOCIAL" | "EXPLORATION" | "EVENT" | "MIXED";
+                            /** @enum {string} */
+                            state: "PLANNED" | "ACTIVE" | "COMPLETED" | "DISCARDED";
+                            /** @enum {string|null} */
+                            outcome: "VICTORY" | "DEFEAT" | "ESCAPE" | "OTHER" | null;
+                            /** Format: uuid */
+                            locationAssetId: string | null;
+                            npcAssetIds: string[];
+                            references: {
+                                /** Format: uuid */
+                                assetId: string;
+                                assetType: string;
+                                name: string;
+                            }[];
+                        })[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    createEncounter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    summary?: string | null;
+                    /**
+                     * @default ACTIVE
+                     * @enum {string}
+                     */
+                    status?: "DRAFT" | "ACTIVE";
+                    /**
+                     * @default COMBAT
+                     * @enum {string}
+                     */
+                    type?: "COMBAT" | "PUZZLE" | "SOCIAL" | "EXPLORATION" | "EVENT" | "MIXED";
+                    /** Format: uuid */
+                    locationAssetId?: string | null;
+                    /** @enum {string|null} */
+                    opposingAlignment?: "GOOD" | "NEUTRAL" | "EVIL" | null;
+                    /** @enum {string|null} */
+                    triggerTiming?: "ON_ENTER_LOCATION" | "TIME_OF_DAY" | "MANUAL" | "QUEST_CONDITION" | null;
+                    triggerText?: string | null;
+                    /** @default  */
+                    description?: string;
+                    gmNotes?: string | null;
+                    /** @enum {string|null} */
+                    difficultyOverride?: "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                    partySize?: number | null;
+                    partyLevel?: number | null;
+                    /** @default [] */
+                    phases?: {
+                        key: string;
+                        name: string;
+                        text: string;
+                    }[];
+                    /** @default [] */
+                    challenges?: {
+                        key: string;
+                        name: string;
+                        /** @enum {string|null} */
+                        ability: "str" | "dex" | "con" | "int" | "wis" | "cha" | null;
+                        /** @enum {string|null} */
+                        skill: "acrobatics" | "animal-handling" | "arcana" | "athletics" | "deception" | "history" | "insight" | "intimidation" | "investigation" | "medicine" | "nature" | "perception" | "performance" | "persuasion" | "religion" | "sleight-of-hand" | "stealth" | "survival" | null;
+                        dc: number | null;
+                        note: string | null;
+                    }[];
+                    /** @default [] */
+                    monsters?: {
+                        /** Format: uuid */
+                        monsterAssetId: string;
+                        count: number;
+                    }[];
+                    /** @default [] */
+                    npcs?: {
+                        /** Format: uuid */
+                        npcAssetId: string;
+                        /** @enum {string} */
+                        side: "ALLY" | "ENEMY" | "NEUTRAL";
+                    }[];
+                    /**
+                     * @default {
+                     *       "experienceFromMonsters": true,
+                     *       "experience": null,
+                     *       "coins": [],
+                     *       "items": [],
+                     *       "other": null,
+                     *       "reputation": []
+                     *     }
+                     */
+                    rewards?: {
+                        /** @default true */
+                        experienceFromMonsters?: boolean;
+                        /** @default null */
+                        experience?: number | null;
+                        /** @default [] */
+                        coins?: {
+                            /** @enum {string} */
+                            currency: "CP" | "SP" | "EP" | "GP" | "PP";
+                            amount: string;
+                        }[];
+                        /** @default [] */
+                        items?: {
+                            /** Format: uuid */
+                            itemAssetId: string;
+                            /** @default 1 */
+                            quantity?: string;
+                        }[];
+                        /** @default null */
+                        other?: string | null;
+                        /** @default [] */
+                        reputation?: {
+                            /** Format: uuid */
+                            subjectAssetId: string;
+                            victory: number | null;
+                            defeat: number | null;
+                        }[];
+                    };
+                    battlemap?: {
+                        cellsAcross: number;
+                        offsetX: number;
+                        offsetY: number;
+                        showGrid: boolean;
+                        /** @enum {string} */
+                        color: "LIGHT" | "DARK";
+                        opacity: number;
+                    } | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** @enum {string} */
+                        type: "COMBAT" | "PUZZLE" | "SOCIAL" | "EXPLORATION" | "EVENT" | "MIXED";
+                        /** @enum {string} */
+                        state: "PLANNED" | "ACTIVE" | "COMPLETED" | "DISCARDED";
+                        /** @enum {string|null} */
+                        outcome: "VICTORY" | "DEFEAT" | "ESCAPE" | "OTHER" | null;
+                        /** Format: uuid */
+                        locationAssetId: string | null;
+                        /** @enum {string|null} */
+                        opposingAlignment: "GOOD" | "NEUTRAL" | "EVIL" | null;
+                        /** @enum {string|null} */
+                        triggerTiming: "ON_ENTER_LOCATION" | "TIME_OF_DAY" | "MANUAL" | "QUEST_CONDITION" | null;
+                        triggerText: string | null;
+                        description: string;
+                        gmNotes: string | null;
+                        /** @enum {string|null} */
+                        difficultyOverride: "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                        partySize: number | null;
+                        partyLevel: number | null;
+                        references: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                        }[];
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        descriptionHtml: string;
+                        phases: {
+                            key: string;
+                            name: string;
+                            text: string;
+                        }[];
+                        challenges: {
+                            key: string;
+                            name: string;
+                            /** @enum {string|null} */
+                            ability: "str" | "dex" | "con" | "int" | "wis" | "cha" | null;
+                            /** @enum {string|null} */
+                            skill: "acrobatics" | "animal-handling" | "arcana" | "athletics" | "deception" | "history" | "insight" | "intimidation" | "investigation" | "medicine" | "nature" | "perception" | "performance" | "persuasion" | "religion" | "sleight-of-hand" | "stealth" | "survival" | null;
+                            dc: number | null;
+                            note: string | null;
+                        }[];
+                        monsters: {
+                            /** Format: uuid */
+                            monsterAssetId: string;
+                            count: number;
+                        }[];
+                        npcs: {
+                            /** Format: uuid */
+                            npcAssetId: string;
+                            /** @enum {string} */
+                            side: "ALLY" | "ENEMY" | "NEUTRAL";
+                        }[];
+                        rewards: {
+                            /** @default true */
+                            experienceFromMonsters: boolean;
+                            /** @default null */
+                            experience: number | null;
+                            /** @default [] */
+                            coins: {
+                                /** @enum {string} */
+                                currency: "CP" | "SP" | "EP" | "GP" | "PP";
+                                amount: string;
+                            }[];
+                            /** @default [] */
+                            items: {
+                                /** Format: uuid */
+                                itemAssetId: string;
+                                /** @default 1 */
+                                quantity: string;
+                            }[];
+                            /** @default null */
+                            other: string | null;
+                            /** @default [] */
+                            reputation: {
+                                /** Format: uuid */
+                                subjectAssetId: string;
+                                victory: number | null;
+                                defeat: number | null;
+                            }[];
+                        };
+                        battlemap: {
+                            cellsAcross: number;
+                            offsetX: number;
+                            offsetY: number;
+                            showGrid: boolean;
+                            /** @enum {string} */
+                            color: "LIGHT" | "DARK";
+                            opacity: number;
+                        } | null;
+                        difficulty: {
+                            /** @enum {string} */
+                            method: "DMG_2014" | "DMG_2024";
+                            party: {
+                                size: number;
+                                level: number;
+                                /** @enum {string} */
+                                source: "ENCOUNTER" | "CAMPAIGN";
+                            };
+                            monsterCount: number;
+                            experience: number;
+                            adjustedExperience: number;
+                            multiplier: number | null;
+                            thresholds: {
+                                EASY: number;
+                                MEDIUM: number;
+                                HARD: number;
+                                DEADLY: number | null;
+                            };
+                            /** @enum {string|null} */
+                            rating: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                            /** @enum {string|null} */
+                            difficulty: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                        };
+                        rewardExperience: number | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getEncounter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                encounterId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** @enum {string} */
+                        type: "COMBAT" | "PUZZLE" | "SOCIAL" | "EXPLORATION" | "EVENT" | "MIXED";
+                        /** @enum {string} */
+                        state: "PLANNED" | "ACTIVE" | "COMPLETED" | "DISCARDED";
+                        /** @enum {string|null} */
+                        outcome: "VICTORY" | "DEFEAT" | "ESCAPE" | "OTHER" | null;
+                        /** Format: uuid */
+                        locationAssetId: string | null;
+                        /** @enum {string|null} */
+                        opposingAlignment: "GOOD" | "NEUTRAL" | "EVIL" | null;
+                        /** @enum {string|null} */
+                        triggerTiming: "ON_ENTER_LOCATION" | "TIME_OF_DAY" | "MANUAL" | "QUEST_CONDITION" | null;
+                        triggerText: string | null;
+                        description: string;
+                        gmNotes: string | null;
+                        /** @enum {string|null} */
+                        difficultyOverride: "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                        partySize: number | null;
+                        partyLevel: number | null;
+                        references: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                        }[];
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        descriptionHtml: string;
+                        phases: {
+                            key: string;
+                            name: string;
+                            text: string;
+                        }[];
+                        challenges: {
+                            key: string;
+                            name: string;
+                            /** @enum {string|null} */
+                            ability: "str" | "dex" | "con" | "int" | "wis" | "cha" | null;
+                            /** @enum {string|null} */
+                            skill: "acrobatics" | "animal-handling" | "arcana" | "athletics" | "deception" | "history" | "insight" | "intimidation" | "investigation" | "medicine" | "nature" | "perception" | "performance" | "persuasion" | "religion" | "sleight-of-hand" | "stealth" | "survival" | null;
+                            dc: number | null;
+                            note: string | null;
+                        }[];
+                        monsters: {
+                            /** Format: uuid */
+                            monsterAssetId: string;
+                            count: number;
+                        }[];
+                        npcs: {
+                            /** Format: uuid */
+                            npcAssetId: string;
+                            /** @enum {string} */
+                            side: "ALLY" | "ENEMY" | "NEUTRAL";
+                        }[];
+                        rewards: {
+                            /** @default true */
+                            experienceFromMonsters: boolean;
+                            /** @default null */
+                            experience: number | null;
+                            /** @default [] */
+                            coins: {
+                                /** @enum {string} */
+                                currency: "CP" | "SP" | "EP" | "GP" | "PP";
+                                amount: string;
+                            }[];
+                            /** @default [] */
+                            items: {
+                                /** Format: uuid */
+                                itemAssetId: string;
+                                /** @default 1 */
+                                quantity: string;
+                            }[];
+                            /** @default null */
+                            other: string | null;
+                            /** @default [] */
+                            reputation: {
+                                /** Format: uuid */
+                                subjectAssetId: string;
+                                victory: number | null;
+                                defeat: number | null;
+                            }[];
+                        };
+                        battlemap: {
+                            cellsAcross: number;
+                            offsetX: number;
+                            offsetY: number;
+                            showGrid: boolean;
+                            /** @enum {string} */
+                            color: "LIGHT" | "DARK";
+                            opacity: number;
+                        } | null;
+                        difficulty: {
+                            /** @enum {string} */
+                            method: "DMG_2014" | "DMG_2024";
+                            party: {
+                                size: number;
+                                level: number;
+                                /** @enum {string} */
+                                source: "ENCOUNTER" | "CAMPAIGN";
+                            };
+                            monsterCount: number;
+                            experience: number;
+                            adjustedExperience: number;
+                            multiplier: number | null;
+                            thresholds: {
+                                EASY: number;
+                                MEDIUM: number;
+                                HARD: number;
+                                DEADLY: number | null;
+                            };
+                            /** @enum {string|null} */
+                            rating: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                            /** @enum {string|null} */
+                            difficulty: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                        };
+                        rewardExperience: number | null;
+                    } | {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        assetId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        type: "COMBAT" | "PUZZLE" | "SOCIAL" | "EXPLORATION" | "EVENT" | "MIXED";
+                        /** @enum {string} */
+                        state: "PLANNED" | "ACTIVE" | "COMPLETED" | "DISCARDED";
+                        /** @enum {string|null} */
+                        outcome: "VICTORY" | "DEFEAT" | "ESCAPE" | "OTHER" | null;
+                        /** Format: uuid */
+                        locationAssetId: string | null;
+                        references: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                        }[];
+                        /** @enum {string} */
+                        view: "PLAYER";
+                        /** Format: date-time */
+                        updatedAt: string;
+                        descriptionHtml: string;
+                        npcAssetIds: string[];
+                        battlemap: {
+                            cellsAcross: number;
+                            offsetX: number;
+                            offsetY: number;
+                            showGrid: boolean;
+                            /** @enum {string} */
+                            color: "LIGHT" | "DARK";
+                            opacity: number;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    deleteEncounter: {
+        parameters: {
+            query: {
+                expectedAssetVersion: number;
+            };
+            header?: never;
+            path: {
+                campaignId: string;
+                encounterId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** @enum {string} */
+                        type: "COMBAT" | "PUZZLE" | "SOCIAL" | "EXPLORATION" | "EVENT" | "MIXED";
+                        /** @enum {string} */
+                        state: "PLANNED" | "ACTIVE" | "COMPLETED" | "DISCARDED";
+                        /** @enum {string|null} */
+                        outcome: "VICTORY" | "DEFEAT" | "ESCAPE" | "OTHER" | null;
+                        /** Format: uuid */
+                        locationAssetId: string | null;
+                        /** @enum {string|null} */
+                        opposingAlignment: "GOOD" | "NEUTRAL" | "EVIL" | null;
+                        /** @enum {string|null} */
+                        triggerTiming: "ON_ENTER_LOCATION" | "TIME_OF_DAY" | "MANUAL" | "QUEST_CONDITION" | null;
+                        triggerText: string | null;
+                        description: string;
+                        gmNotes: string | null;
+                        /** @enum {string|null} */
+                        difficultyOverride: "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                        partySize: number | null;
+                        partyLevel: number | null;
+                        references: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                        }[];
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        descriptionHtml: string;
+                        phases: {
+                            key: string;
+                            name: string;
+                            text: string;
+                        }[];
+                        challenges: {
+                            key: string;
+                            name: string;
+                            /** @enum {string|null} */
+                            ability: "str" | "dex" | "con" | "int" | "wis" | "cha" | null;
+                            /** @enum {string|null} */
+                            skill: "acrobatics" | "animal-handling" | "arcana" | "athletics" | "deception" | "history" | "insight" | "intimidation" | "investigation" | "medicine" | "nature" | "perception" | "performance" | "persuasion" | "religion" | "sleight-of-hand" | "stealth" | "survival" | null;
+                            dc: number | null;
+                            note: string | null;
+                        }[];
+                        monsters: {
+                            /** Format: uuid */
+                            monsterAssetId: string;
+                            count: number;
+                        }[];
+                        npcs: {
+                            /** Format: uuid */
+                            npcAssetId: string;
+                            /** @enum {string} */
+                            side: "ALLY" | "ENEMY" | "NEUTRAL";
+                        }[];
+                        rewards: {
+                            /** @default true */
+                            experienceFromMonsters: boolean;
+                            /** @default null */
+                            experience: number | null;
+                            /** @default [] */
+                            coins: {
+                                /** @enum {string} */
+                                currency: "CP" | "SP" | "EP" | "GP" | "PP";
+                                amount: string;
+                            }[];
+                            /** @default [] */
+                            items: {
+                                /** Format: uuid */
+                                itemAssetId: string;
+                                /** @default 1 */
+                                quantity: string;
+                            }[];
+                            /** @default null */
+                            other: string | null;
+                            /** @default [] */
+                            reputation: {
+                                /** Format: uuid */
+                                subjectAssetId: string;
+                                victory: number | null;
+                                defeat: number | null;
+                            }[];
+                        };
+                        battlemap: {
+                            cellsAcross: number;
+                            offsetX: number;
+                            offsetY: number;
+                            showGrid: boolean;
+                            /** @enum {string} */
+                            color: "LIGHT" | "DARK";
+                            opacity: number;
+                        } | null;
+                        difficulty: {
+                            /** @enum {string} */
+                            method: "DMG_2014" | "DMG_2024";
+                            party: {
+                                size: number;
+                                level: number;
+                                /** @enum {string} */
+                                source: "ENCOUNTER" | "CAMPAIGN";
+                            };
+                            monsterCount: number;
+                            experience: number;
+                            adjustedExperience: number;
+                            multiplier: number | null;
+                            thresholds: {
+                                EASY: number;
+                                MEDIUM: number;
+                                HARD: number;
+                                DEADLY: number | null;
+                            };
+                            /** @enum {string|null} */
+                            rating: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                            /** @enum {string|null} */
+                            difficulty: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                        };
+                        rewardExperience: number | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    updateEncounter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                encounterId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    summary?: string | null;
+                    /** @enum {string} */
+                    type?: "COMBAT" | "PUZZLE" | "SOCIAL" | "EXPLORATION" | "EVENT" | "MIXED";
+                    /** Format: uuid */
+                    locationAssetId?: string | null;
+                    /** @enum {string|null} */
+                    opposingAlignment?: "GOOD" | "NEUTRAL" | "EVIL" | null;
+                    /** @enum {string|null} */
+                    triggerTiming?: "ON_ENTER_LOCATION" | "TIME_OF_DAY" | "MANUAL" | "QUEST_CONDITION" | null;
+                    triggerText?: string | null;
+                    description?: string;
+                    gmNotes?: string | null;
+                    /** @enum {string|null} */
+                    difficultyOverride?: "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                    partySize?: number | null;
+                    partyLevel?: number | null;
+                    phases?: {
+                        key: string;
+                        name: string;
+                        text: string;
+                    }[];
+                    challenges?: {
+                        key: string;
+                        name: string;
+                        /** @enum {string|null} */
+                        ability: "str" | "dex" | "con" | "int" | "wis" | "cha" | null;
+                        /** @enum {string|null} */
+                        skill: "acrobatics" | "animal-handling" | "arcana" | "athletics" | "deception" | "history" | "insight" | "intimidation" | "investigation" | "medicine" | "nature" | "perception" | "performance" | "persuasion" | "religion" | "sleight-of-hand" | "stealth" | "survival" | null;
+                        dc: number | null;
+                        note: string | null;
+                    }[];
+                    monsters?: {
+                        /** Format: uuid */
+                        monsterAssetId: string;
+                        count: number;
+                    }[];
+                    npcs?: {
+                        /** Format: uuid */
+                        npcAssetId: string;
+                        /** @enum {string} */
+                        side: "ALLY" | "ENEMY" | "NEUTRAL";
+                    }[];
+                    rewards?: {
+                        /** @default true */
+                        experienceFromMonsters?: boolean;
+                        /** @default null */
+                        experience?: number | null;
+                        /** @default [] */
+                        coins?: {
+                            /** @enum {string} */
+                            currency: "CP" | "SP" | "EP" | "GP" | "PP";
+                            amount: string;
+                        }[];
+                        /** @default [] */
+                        items?: {
+                            /** Format: uuid */
+                            itemAssetId: string;
+                            /** @default 1 */
+                            quantity?: string;
+                        }[];
+                        /** @default null */
+                        other?: string | null;
+                        /** @default [] */
+                        reputation?: {
+                            /** Format: uuid */
+                            subjectAssetId: string;
+                            victory: number | null;
+                            defeat: number | null;
+                        }[];
+                    };
+                    battlemap?: {
+                        cellsAcross: number;
+                        offsetX: number;
+                        offsetY: number;
+                        showGrid: boolean;
+                        /** @enum {string} */
+                        color: "LIGHT" | "DARK";
+                        opacity: number;
+                    } | null;
+                    /** @enum {string} */
+                    status?: "DRAFT" | "ACTIVE";
+                    expectedVersion: number;
+                    expectedAssetVersion: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** @enum {string} */
+                        type: "COMBAT" | "PUZZLE" | "SOCIAL" | "EXPLORATION" | "EVENT" | "MIXED";
+                        /** @enum {string} */
+                        state: "PLANNED" | "ACTIVE" | "COMPLETED" | "DISCARDED";
+                        /** @enum {string|null} */
+                        outcome: "VICTORY" | "DEFEAT" | "ESCAPE" | "OTHER" | null;
+                        /** Format: uuid */
+                        locationAssetId: string | null;
+                        /** @enum {string|null} */
+                        opposingAlignment: "GOOD" | "NEUTRAL" | "EVIL" | null;
+                        /** @enum {string|null} */
+                        triggerTiming: "ON_ENTER_LOCATION" | "TIME_OF_DAY" | "MANUAL" | "QUEST_CONDITION" | null;
+                        triggerText: string | null;
+                        description: string;
+                        gmNotes: string | null;
+                        /** @enum {string|null} */
+                        difficultyOverride: "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                        partySize: number | null;
+                        partyLevel: number | null;
+                        references: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                        }[];
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        descriptionHtml: string;
+                        phases: {
+                            key: string;
+                            name: string;
+                            text: string;
+                        }[];
+                        challenges: {
+                            key: string;
+                            name: string;
+                            /** @enum {string|null} */
+                            ability: "str" | "dex" | "con" | "int" | "wis" | "cha" | null;
+                            /** @enum {string|null} */
+                            skill: "acrobatics" | "animal-handling" | "arcana" | "athletics" | "deception" | "history" | "insight" | "intimidation" | "investigation" | "medicine" | "nature" | "perception" | "performance" | "persuasion" | "religion" | "sleight-of-hand" | "stealth" | "survival" | null;
+                            dc: number | null;
+                            note: string | null;
+                        }[];
+                        monsters: {
+                            /** Format: uuid */
+                            monsterAssetId: string;
+                            count: number;
+                        }[];
+                        npcs: {
+                            /** Format: uuid */
+                            npcAssetId: string;
+                            /** @enum {string} */
+                            side: "ALLY" | "ENEMY" | "NEUTRAL";
+                        }[];
+                        rewards: {
+                            /** @default true */
+                            experienceFromMonsters: boolean;
+                            /** @default null */
+                            experience: number | null;
+                            /** @default [] */
+                            coins: {
+                                /** @enum {string} */
+                                currency: "CP" | "SP" | "EP" | "GP" | "PP";
+                                amount: string;
+                            }[];
+                            /** @default [] */
+                            items: {
+                                /** Format: uuid */
+                                itemAssetId: string;
+                                /** @default 1 */
+                                quantity: string;
+                            }[];
+                            /** @default null */
+                            other: string | null;
+                            /** @default [] */
+                            reputation: {
+                                /** Format: uuid */
+                                subjectAssetId: string;
+                                victory: number | null;
+                                defeat: number | null;
+                            }[];
+                        };
+                        battlemap: {
+                            cellsAcross: number;
+                            offsetX: number;
+                            offsetY: number;
+                            showGrid: boolean;
+                            /** @enum {string} */
+                            color: "LIGHT" | "DARK";
+                            opacity: number;
+                        } | null;
+                        difficulty: {
+                            /** @enum {string} */
+                            method: "DMG_2014" | "DMG_2024";
+                            party: {
+                                size: number;
+                                level: number;
+                                /** @enum {string} */
+                                source: "ENCOUNTER" | "CAMPAIGN";
+                            };
+                            monsterCount: number;
+                            experience: number;
+                            adjustedExperience: number;
+                            multiplier: number | null;
+                            thresholds: {
+                                EASY: number;
+                                MEDIUM: number;
+                                HARD: number;
+                                DEADLY: number | null;
+                            };
+                            /** @enum {string|null} */
+                            rating: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                            /** @enum {string|null} */
+                            difficulty: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                        };
+                        rewardExperience: number | null;
+                        merged: string[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    changeEncounterState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                encounterId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedVersion: number;
+                    /** @enum {string} */
+                    state: "PLANNED" | "ACTIVE" | "COMPLETED" | "DISCARDED";
+                    /** @enum {string|null} */
+                    outcome?: "VICTORY" | "DEFEAT" | "ESCAPE" | "OTHER" | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** @enum {string} */
+                        type: "COMBAT" | "PUZZLE" | "SOCIAL" | "EXPLORATION" | "EVENT" | "MIXED";
+                        /** @enum {string} */
+                        state: "PLANNED" | "ACTIVE" | "COMPLETED" | "DISCARDED";
+                        /** @enum {string|null} */
+                        outcome: "VICTORY" | "DEFEAT" | "ESCAPE" | "OTHER" | null;
+                        /** Format: uuid */
+                        locationAssetId: string | null;
+                        /** @enum {string|null} */
+                        opposingAlignment: "GOOD" | "NEUTRAL" | "EVIL" | null;
+                        /** @enum {string|null} */
+                        triggerTiming: "ON_ENTER_LOCATION" | "TIME_OF_DAY" | "MANUAL" | "QUEST_CONDITION" | null;
+                        triggerText: string | null;
+                        description: string;
+                        gmNotes: string | null;
+                        /** @enum {string|null} */
+                        difficultyOverride: "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                        partySize: number | null;
+                        partyLevel: number | null;
+                        references: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                        }[];
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        descriptionHtml: string;
+                        phases: {
+                            key: string;
+                            name: string;
+                            text: string;
+                        }[];
+                        challenges: {
+                            key: string;
+                            name: string;
+                            /** @enum {string|null} */
+                            ability: "str" | "dex" | "con" | "int" | "wis" | "cha" | null;
+                            /** @enum {string|null} */
+                            skill: "acrobatics" | "animal-handling" | "arcana" | "athletics" | "deception" | "history" | "insight" | "intimidation" | "investigation" | "medicine" | "nature" | "perception" | "performance" | "persuasion" | "religion" | "sleight-of-hand" | "stealth" | "survival" | null;
+                            dc: number | null;
+                            note: string | null;
+                        }[];
+                        monsters: {
+                            /** Format: uuid */
+                            monsterAssetId: string;
+                            count: number;
+                        }[];
+                        npcs: {
+                            /** Format: uuid */
+                            npcAssetId: string;
+                            /** @enum {string} */
+                            side: "ALLY" | "ENEMY" | "NEUTRAL";
+                        }[];
+                        rewards: {
+                            /** @default true */
+                            experienceFromMonsters: boolean;
+                            /** @default null */
+                            experience: number | null;
+                            /** @default [] */
+                            coins: {
+                                /** @enum {string} */
+                                currency: "CP" | "SP" | "EP" | "GP" | "PP";
+                                amount: string;
+                            }[];
+                            /** @default [] */
+                            items: {
+                                /** Format: uuid */
+                                itemAssetId: string;
+                                /** @default 1 */
+                                quantity: string;
+                            }[];
+                            /** @default null */
+                            other: string | null;
+                            /** @default [] */
+                            reputation: {
+                                /** Format: uuid */
+                                subjectAssetId: string;
+                                victory: number | null;
+                                defeat: number | null;
+                            }[];
+                        };
+                        battlemap: {
+                            cellsAcross: number;
+                            offsetX: number;
+                            offsetY: number;
+                            showGrid: boolean;
+                            /** @enum {string} */
+                            color: "LIGHT" | "DARK";
+                            opacity: number;
+                        } | null;
+                        difficulty: {
+                            /** @enum {string} */
+                            method: "DMG_2014" | "DMG_2024";
+                            party: {
+                                size: number;
+                                level: number;
+                                /** @enum {string} */
+                                source: "ENCOUNTER" | "CAMPAIGN";
+                            };
+                            monsterCount: number;
+                            experience: number;
+                            adjustedExperience: number;
+                            multiplier: number | null;
+                            thresholds: {
+                                EASY: number;
+                                MEDIUM: number;
+                                HARD: number;
+                                DEADLY: number | null;
+                            };
+                            /** @enum {string|null} */
+                            rating: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                            /** @enum {string|null} */
+                            difficulty: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                        };
+                        rewardExperience: number | null;
+                        reputation: {
+                            booked: number;
+                            withdrawn: number;
+                            missing: {
+                                /** Format: uuid */
+                                assetId: string;
+                                assetType: string;
+                                name: string;
+                            }[];
+                        } | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    duplicateEncounter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                encounterId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** @enum {string} */
+                        type: "COMBAT" | "PUZZLE" | "SOCIAL" | "EXPLORATION" | "EVENT" | "MIXED";
+                        /** @enum {string} */
+                        state: "PLANNED" | "ACTIVE" | "COMPLETED" | "DISCARDED";
+                        /** @enum {string|null} */
+                        outcome: "VICTORY" | "DEFEAT" | "ESCAPE" | "OTHER" | null;
+                        /** Format: uuid */
+                        locationAssetId: string | null;
+                        /** @enum {string|null} */
+                        opposingAlignment: "GOOD" | "NEUTRAL" | "EVIL" | null;
+                        /** @enum {string|null} */
+                        triggerTiming: "ON_ENTER_LOCATION" | "TIME_OF_DAY" | "MANUAL" | "QUEST_CONDITION" | null;
+                        triggerText: string | null;
+                        description: string;
+                        gmNotes: string | null;
+                        /** @enum {string|null} */
+                        difficultyOverride: "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                        partySize: number | null;
+                        partyLevel: number | null;
+                        references: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                        }[];
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        descriptionHtml: string;
+                        phases: {
+                            key: string;
+                            name: string;
+                            text: string;
+                        }[];
+                        challenges: {
+                            key: string;
+                            name: string;
+                            /** @enum {string|null} */
+                            ability: "str" | "dex" | "con" | "int" | "wis" | "cha" | null;
+                            /** @enum {string|null} */
+                            skill: "acrobatics" | "animal-handling" | "arcana" | "athletics" | "deception" | "history" | "insight" | "intimidation" | "investigation" | "medicine" | "nature" | "perception" | "performance" | "persuasion" | "religion" | "sleight-of-hand" | "stealth" | "survival" | null;
+                            dc: number | null;
+                            note: string | null;
+                        }[];
+                        monsters: {
+                            /** Format: uuid */
+                            monsterAssetId: string;
+                            count: number;
+                        }[];
+                        npcs: {
+                            /** Format: uuid */
+                            npcAssetId: string;
+                            /** @enum {string} */
+                            side: "ALLY" | "ENEMY" | "NEUTRAL";
+                        }[];
+                        rewards: {
+                            /** @default true */
+                            experienceFromMonsters: boolean;
+                            /** @default null */
+                            experience: number | null;
+                            /** @default [] */
+                            coins: {
+                                /** @enum {string} */
+                                currency: "CP" | "SP" | "EP" | "GP" | "PP";
+                                amount: string;
+                            }[];
+                            /** @default [] */
+                            items: {
+                                /** Format: uuid */
+                                itemAssetId: string;
+                                /** @default 1 */
+                                quantity: string;
+                            }[];
+                            /** @default null */
+                            other: string | null;
+                            /** @default [] */
+                            reputation: {
+                                /** Format: uuid */
+                                subjectAssetId: string;
+                                victory: number | null;
+                                defeat: number | null;
+                            }[];
+                        };
+                        battlemap: {
+                            cellsAcross: number;
+                            offsetX: number;
+                            offsetY: number;
+                            showGrid: boolean;
+                            /** @enum {string} */
+                            color: "LIGHT" | "DARK";
+                            opacity: number;
+                        } | null;
+                        difficulty: {
+                            /** @enum {string} */
+                            method: "DMG_2014" | "DMG_2024";
+                            party: {
+                                size: number;
+                                level: number;
+                                /** @enum {string} */
+                                source: "ENCOUNTER" | "CAMPAIGN";
+                            };
+                            monsterCount: number;
+                            experience: number;
+                            adjustedExperience: number;
+                            multiplier: number | null;
+                            thresholds: {
+                                EASY: number;
+                                MEDIUM: number;
+                                HARD: number;
+                                DEADLY: number | null;
+                            };
+                            /** @enum {string|null} */
+                            rating: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                            /** @enum {string|null} */
+                            difficulty: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                        };
+                        rewardExperience: number | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    restoreEncounter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                encounterId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedAssetVersion: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** @enum {string} */
+                        type: "COMBAT" | "PUZZLE" | "SOCIAL" | "EXPLORATION" | "EVENT" | "MIXED";
+                        /** @enum {string} */
+                        state: "PLANNED" | "ACTIVE" | "COMPLETED" | "DISCARDED";
+                        /** @enum {string|null} */
+                        outcome: "VICTORY" | "DEFEAT" | "ESCAPE" | "OTHER" | null;
+                        /** Format: uuid */
+                        locationAssetId: string | null;
+                        /** @enum {string|null} */
+                        opposingAlignment: "GOOD" | "NEUTRAL" | "EVIL" | null;
+                        /** @enum {string|null} */
+                        triggerTiming: "ON_ENTER_LOCATION" | "TIME_OF_DAY" | "MANUAL" | "QUEST_CONDITION" | null;
+                        triggerText: string | null;
+                        description: string;
+                        gmNotes: string | null;
+                        /** @enum {string|null} */
+                        difficultyOverride: "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                        partySize: number | null;
+                        partyLevel: number | null;
+                        references: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                        }[];
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        descriptionHtml: string;
+                        phases: {
+                            key: string;
+                            name: string;
+                            text: string;
+                        }[];
+                        challenges: {
+                            key: string;
+                            name: string;
+                            /** @enum {string|null} */
+                            ability: "str" | "dex" | "con" | "int" | "wis" | "cha" | null;
+                            /** @enum {string|null} */
+                            skill: "acrobatics" | "animal-handling" | "arcana" | "athletics" | "deception" | "history" | "insight" | "intimidation" | "investigation" | "medicine" | "nature" | "perception" | "performance" | "persuasion" | "religion" | "sleight-of-hand" | "stealth" | "survival" | null;
+                            dc: number | null;
+                            note: string | null;
+                        }[];
+                        monsters: {
+                            /** Format: uuid */
+                            monsterAssetId: string;
+                            count: number;
+                        }[];
+                        npcs: {
+                            /** Format: uuid */
+                            npcAssetId: string;
+                            /** @enum {string} */
+                            side: "ALLY" | "ENEMY" | "NEUTRAL";
+                        }[];
+                        rewards: {
+                            /** @default true */
+                            experienceFromMonsters: boolean;
+                            /** @default null */
+                            experience: number | null;
+                            /** @default [] */
+                            coins: {
+                                /** @enum {string} */
+                                currency: "CP" | "SP" | "EP" | "GP" | "PP";
+                                amount: string;
+                            }[];
+                            /** @default [] */
+                            items: {
+                                /** Format: uuid */
+                                itemAssetId: string;
+                                /** @default 1 */
+                                quantity: string;
+                            }[];
+                            /** @default null */
+                            other: string | null;
+                            /** @default [] */
+                            reputation: {
+                                /** Format: uuid */
+                                subjectAssetId: string;
+                                victory: number | null;
+                                defeat: number | null;
+                            }[];
+                        };
+                        battlemap: {
+                            cellsAcross: number;
+                            offsetX: number;
+                            offsetY: number;
+                            showGrid: boolean;
+                            /** @enum {string} */
+                            color: "LIGHT" | "DARK";
+                            opacity: number;
+                        } | null;
+                        difficulty: {
+                            /** @enum {string} */
+                            method: "DMG_2014" | "DMG_2024";
+                            party: {
+                                size: number;
+                                level: number;
+                                /** @enum {string} */
+                                source: "ENCOUNTER" | "CAMPAIGN";
+                            };
+                            monsterCount: number;
+                            experience: number;
+                            adjustedExperience: number;
+                            multiplier: number | null;
+                            thresholds: {
+                                EASY: number;
+                                MEDIUM: number;
+                                HARD: number;
+                                DEADLY: number | null;
+                            };
+                            /** @enum {string|null} */
+                            rating: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                            /** @enum {string|null} */
+                            difficulty: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                        };
+                        rewardExperience: number | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getEncounterUsages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                encounterId: string;
             };
             cookie?: never;
         };

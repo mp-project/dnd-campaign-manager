@@ -470,6 +470,13 @@
       "when": 1796844592527,
       "tag": "0066_aberrant_the_watchers",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796912554804,
+      "tag": "0067_narrow_blink",
+      "breakpoints": true
     }
   ]
 }

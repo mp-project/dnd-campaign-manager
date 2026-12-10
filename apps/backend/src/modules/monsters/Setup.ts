@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
@@ -34,6 +35,13 @@ import { GetMonsterUseCase } from "#src/modules/monsters/useCase/GetMonsterUseCa
 import { ListMonstersUseCase } from "#src/modules/monsters/useCase/ListMonstersUseCase";
 import { RestoreMonsterUseCase } from "#src/modules/monsters/useCase/RestoreMonsterUseCase";
 import { UpdateMonsterUseCase } from "#src/modules/monsters/useCase/UpdateMonsterUseCase";
+
+export const MONSTERS_MODULE_DEPENDENCIES = "monsters.module.dependencies";
+
+/** For modules that use monsters (encounters count their experience). */
+export type MonstersModuleDependencies = {
+  service: PublicService<MonstersService>;
+};
 
 async function registerMonstersModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("monsters", monstersPermissionDefinitions);
@@ -71,6 +79,7 @@ async function registerMonstersModule(app: FastifyInstance, container: AppContai
     usesContent: true,
   });
   container.ports.eventBus.register(new PublishMonsterChangesHandler(container.ports.realtime));
+  container.dependencies.set<MonstersModuleDependencies>(MONSTERS_MODULE_DEPENDENCIES, { service });
   campaigns.purge.register({ module: "monsters", purge: purgeCampaignMonsters });
 
   app.register(async (monstersApp) => {

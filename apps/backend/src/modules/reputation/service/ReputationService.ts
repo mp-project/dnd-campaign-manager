@@ -32,6 +32,7 @@ import {
   type ReputationSubjectType,
   tierOf,
 } from "#src/modules/reputation/domain/ReputationTiers";
+import { REPUTATION_CONTENT_SOURCES } from "#src/modules/reputation/domain/entities/ReputationTable";
 import {
   createTrackedReputationAccount,
   createTrackedReputationEntry,
@@ -248,7 +249,7 @@ export class ReputationService {
 
     if ((after === before && booking.source !== "START") || (booking.exact && after - before !== booking.delta)) {
       // A share, a booking by content or an automatic reversal that changes nothing is simply left out.
-      if (booking.source === "SHARE" || booking.source === "QUEST" || (booking.reversesEntryId && !booking.exact)) return null;
+      if (booking.source === "SHARE" || isContentSource(booking.source) || (booking.reversesEntryId && !booking.exact)) return null;
       throw conflict("atLimit", "The reputation is already at its limit");
     }
     if (booking.source !== "START" && tierOf(after) !== tierOf(before)) {
@@ -356,7 +357,7 @@ export class ReputationService {
   }
 
   /**
-   * Books what content (a quest reaching an outcome) changes in the group's reputation, once per
+   * Books what content (a quest reaching an outcome, an encounter resolved) changes in the group's reputation, once per
    * `sourceKey`: a subject whose change under this key stands (not taken back) is left alone. Only
    * while the campaign keeps a reputation (else `null`); subjects without an active account get
    * nothing and are named in `missing`. Shares pass on like for any change.
@@ -365,7 +366,7 @@ export class ReputationService {
     scope: ActionScope,
     input: {
       campaignId: string;
-      source: "QUEST";
+      source: (typeof REPUTATION_CONTENT_SOURCES)[number];
       sourceAssetId: string;
       sourceKey: string;
       changes: readonly { subjectAssetId: string; delta: number }[];
@@ -464,4 +465,8 @@ export class ReputationService {
       }
     }
   }
+}
+
+function isContentSource(source: string): boolean {
+  return (REPUTATION_CONTENT_SOURCES as readonly string[]).includes(source);
 }

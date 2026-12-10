@@ -7,6 +7,7 @@ import { CampaignSettingsRepository } from "#src/modules/campaign-settings/domai
 import { PublishSettingsChangesHandler } from "#src/modules/campaign-settings/events/PublishSettingsChangesHandler";
 import { GetCampaignSettingsController } from "#src/modules/campaign-settings/http/controller/GetCampaignSettingsController";
 import { UpdatePlayerRightsController } from "#src/modules/campaign-settings/http/controller/UpdatePlayerRightsController";
+import { UpdatePartyController } from "#src/modules/campaign-settings/http/controller/UpdatePartyController";
 import { UpdateReputationSettingsController } from "#src/modules/campaign-settings/http/controller/UpdateReputationSettingsController";
 import { UpdateUnitsController } from "#src/modules/campaign-settings/http/controller/UpdateUnitsController";
 import { UpdateTableRulesController } from "#src/modules/campaign-settings/http/controller/UpdateTableRulesController";
@@ -15,6 +16,7 @@ import { campaignSettingsPermissionDefinitions } from "#src/modules/campaign-set
 import { CampaignSettingsService } from "#src/modules/campaign-settings/service/CampaignSettingsService";
 import { GetCampaignSettingsUseCase } from "#src/modules/campaign-settings/useCase/GetCampaignSettingsUseCase";
 import { UpdatePlayerRightsUseCase } from "#src/modules/campaign-settings/useCase/UpdatePlayerRightsUseCase";
+import { UpdatePartyUseCase } from "#src/modules/campaign-settings/useCase/UpdatePartyUseCase";
 import { UpdateReputationSettingsUseCase } from "#src/modules/campaign-settings/useCase/UpdateReputationSettingsUseCase";
 import { UpdateUnitsUseCase } from "#src/modules/campaign-settings/useCase/UpdateUnitsUseCase";
 import { UpdateTableRulesUseCase } from "#src/modules/campaign-settings/useCase/UpdateTableRulesUseCase";
@@ -54,6 +56,7 @@ async function registerCampaignSettingsModule(app: FastifyInstance, container: A
       updateReputationSettingsController: new UpdateReputationSettingsController(
         new UpdateReputationSettingsUseCase(history, service),
       ),
+      updatePartyController: new UpdatePartyController(new UpdatePartyUseCase(history, service)),
     });
   });
 }

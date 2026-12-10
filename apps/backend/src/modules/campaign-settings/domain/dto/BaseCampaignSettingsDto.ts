@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { uuidDto } from "#core/http/dto";
+import { PartySchema } from "#src/modules/campaign-settings/domain/Party";
 import { PlayerRightsSchema } from "#src/modules/campaign-settings/domain/PlayerRights";
 import { ReputationSettingsSchema } from "#src/modules/campaign-settings/domain/ReputationSettings";
 import { TableRulesSchema } from "#src/modules/campaign-settings/domain/TableRules";
@@ -17,4 +18,5 @@ export const CampaignSettingsBaseSchema = z.strictObject({
   playerRights: PlayerRightsSchema,
   units: UnitsSchema,
   reputation: ReputationSettingsSchema,
+  party: PartySchema,
 });

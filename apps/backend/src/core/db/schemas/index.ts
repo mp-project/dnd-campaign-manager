@@ -117,6 +117,14 @@ export {
   encounterTypeEnum,
 } from "../../../modules/encounters/domain/entities/EncountersTable.js";
 export {
+  storylineEndKindEnum,
+  storylines,
+  storylineSectionKindEnum,
+  storylineSections,
+  storylineStateEnum,
+  storylineStructureEnum,
+} from "../../../modules/storylines/domain/entities/StorylinesTable.js";
+export {
   actorAlignmentEnum,
   actorCreatureTypeEnum,
   actors,

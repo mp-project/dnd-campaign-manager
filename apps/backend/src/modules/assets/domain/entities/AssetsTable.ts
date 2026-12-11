@@ -44,6 +44,7 @@ export const ASSET_TYPES = [
   "ENCOUNTER",
   "QUEST",
   "STORYLINE",
+  "STORYLINE_SECTION",
   "SESSION",
 ] as const;
 

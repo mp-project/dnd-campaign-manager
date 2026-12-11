@@ -44,6 +44,7 @@ import { LOCATIONS_PERMISSION_KEYS } from "#src/modules/locations/permissions/Lo
 import { NPCS_PERMISSION_KEYS } from "#src/modules/npcs/permissions/NpcsPermissions";
 import { FACTIONS_PERMISSION_KEYS } from "#src/modules/factions/permissions/FactionsPermissions";
 import { ENCOUNTERS_PERMISSION_KEYS } from "#src/modules/encounters/permissions/EncountersPermissions";
+import { STORYLINES_PERMISSION_KEYS } from "#src/modules/storylines/permissions/StorylinesPermissions";
 import { QUESTS_PERMISSION_KEYS } from "#src/modules/quests/permissions/QuestsPermissions";
 import { REPUTATION_PERMISSION_KEYS } from "#src/modules/reputation/permissions/ReputationPermissions";
 import { MONSTERS_PERMISSION_KEYS } from "#src/modules/monsters/permissions/MonstersPermissions";
@@ -111,6 +112,7 @@ export const APPLICATION_USER_PERMISSIONS: readonly Permission[] = [
   ...FACTIONS_PERMISSION_KEYS,
   ...QUESTS_PERMISSION_KEYS,
   ...ENCOUNTERS_PERMISSION_KEYS,
+  ...STORYLINES_PERMISSION_KEYS,
   ...REPUTATION_PERMISSION_KEYS,
   ...MONSTERS_PERMISSION_KEYS,
   ...FEATURES_USER_PERMISSION_KEYS,
@@ -144,6 +146,7 @@ export const ALL_PERMISSIONS = [
   ...FACTIONS_PERMISSION_KEYS,
   ...QUESTS_PERMISSION_KEYS,
   ...ENCOUNTERS_PERMISSION_KEYS,
+  ...STORYLINES_PERMISSION_KEYS,
   ...REPUTATION_PERMISSION_KEYS,
   ...MONSTERS_PERMISSION_KEYS,
   ...FEATURES_PERMISSION_KEYS,

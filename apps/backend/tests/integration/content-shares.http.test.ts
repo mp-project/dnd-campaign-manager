@@ -77,7 +77,7 @@ const shareableModule: AppModule = {
 
     // Loads more than players may see; the schema decides what leaves the server.
     service.registerContentType({
-      assetType: "STORYLINE",
+      assetType: "SESSION",
       kind: "STORY",
       editRoutes: () => new Map(),
       playerView: {
@@ -251,9 +251,9 @@ describe("content shares", () => {
     const own = { scope: "CAMPAIGN", origin: "CUSTOM", campaignId: ID.campaign, status: "ACTIVE" } as const;
 
     await db.insert(assets).values([
-      { ...own, id: ID.note, assetType: "STORYLINE", title: "Letter", slug: "letter" },
-      { ...own, id: ID.secondNote, assetType: "STORYLINE", title: "Map", slug: "map" },
-      { ...own, id: ID.draftNote, assetType: "STORYLINE", title: "Draft", slug: "draft", status: "DRAFT" },
+      { ...own, id: ID.note, assetType: "SESSION", title: "Letter", slug: "letter" },
+      { ...own, id: ID.secondNote, assetType: "SESSION", title: "Map", slug: "map" },
+      { ...own, id: ID.draftNote, assetType: "SESSION", title: "Draft", slug: "draft", status: "DRAFT" },
       { ...own, id: ID.location, assetType: "EVENT", title: "Inn", slug: "inn" },
       { ...own, id: ID.lockedLocation, assetType: "EVENT", title: "Locked", slug: "locked" },
       { ...own, id: ID.npc, assetType: "INTERACTION", title: "Spy", slug: "spy" },
@@ -263,7 +263,7 @@ describe("content shares", () => {
         campaignId: null,
         status: "ACTIVE",
         id: ID.globalNote,
-        assetType: "STORYLINE",
+        assetType: "SESSION",
         title: "Rules",
         slug: "rules",
       },
@@ -271,7 +271,7 @@ describe("content shares", () => {
         ...own,
         campaignId: ID.foreignCampaign,
         id: ID.foreignNote,
-        assetType: "STORYLINE",
+        assetType: "SESSION",
         title: "Foreign",
         slug: "foreign",
       },
@@ -643,7 +643,7 @@ describe("content shares", () => {
         assetId: expect.any(String),
         expiresAt: null,
         revealedAt: expect.any(String),
-        asset: { id: expect.any(String), assetType: "STORYLINE", title: expect.any(String) },
+        asset: { id: expect.any(String), assetType: "SESSION", title: expect.any(String) },
       });
       expect(JSON.stringify(own)).not.toContain(ID.otherPlayerMember);
 
@@ -773,7 +773,7 @@ describe("content shares", () => {
       expect(response.json()).toEqual({
         shareId: created.id,
         assetId: ID.note,
-        assetType: "STORYLINE",
+        assetType: "SESSION",
         title: "Letter",
         content: { title: "Note", content: `Content of ${ID.note}` },
       });
@@ -784,7 +784,7 @@ describe("content shares", () => {
       const created = await shareToAll(ID.globalNote);
 
       expect((await content(created.id, PLAYER)).json()).toMatchObject({
-        assetType: "STORYLINE",
+        assetType: "SESSION",
         content: { title: "Rules" },
       });
     });

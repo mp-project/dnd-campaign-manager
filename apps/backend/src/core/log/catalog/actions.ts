@@ -35,6 +35,15 @@ const quest = {
   changeState: defineActionEvent({ type: "quest.stateChanged", action: "quest.changeState", subject: "quest" }),
   rerun: defineActionEvent({ type: "quest.rerun", action: "quest.rerun", subject: "quest" }),
 };
+/** Storylines and their scenes (own assets): content, archiving the storyline takes its scenes along. */
+const storyline = {
+  ...contentActions("storyline"),
+  createSection: defineActionEvent({ type: "storylineSection.created", action: "storyline.section.create", subject: "storylineSection" }),
+  updateSection: defineActionEvent({ type: "storylineSection.updated", action: "storyline.section.update", subject: "storylineSection" }),
+  deleteSection: defineActionEvent({ type: "storylineSection.archived", action: "storyline.section.delete", subject: "storylineSection" }),
+  restoreSection: defineActionEvent({ type: "storylineSection.restored", action: "storyline.section.restore", subject: "storylineSection" }),
+  purgeSection: defineActionEvent({ type: "storylineSection.deleted", action: "storyline.section.purge", subject: "storylineSection" }),
+};
 const monster = {
   ...contentActions("monster"),
   duplicate: defineActionEvent({ type: "monster.duplicated", action: "monster.duplicate", subject: "monster" }),
@@ -242,6 +251,7 @@ export const ACTION_EVENTS = {
   npc,
   quest,
   encounter,
+  storyline,
   reputation,
   ruleset,
   species,

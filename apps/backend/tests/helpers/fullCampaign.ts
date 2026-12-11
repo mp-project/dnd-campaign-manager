@@ -1,9 +1,9 @@
 import type { AppDatabase } from "#core/db/pool";
-import { actors, assetLinks, assetMedia, assets, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, quests, encounters, reputationAccounts, reputationEntries, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { actors, assetLinks, assetMedia, assets, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSections, reputationAccounts, reputationEntries, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 
 /**
  * A campaign with one row of every tracked kind (and a foreign campaign beside it): members of
- * every role, rule content of each module, a note, a place, a person, a faction with a reputation account, a quest that booked reputation, a monster with its stat block, an encounter with it that booked reputation, file, tag and link. Used where a test must
+ * every role, rule content of each module, a note, a place, a person, a faction with a reputation account, a quest that booked reputation, a monster with its stat block, an encounter with it that booked reputation, a storyline with two connected scenes, file, tag and link. Used where a test must
  * cover every module at once (history rights, deleting a campaign for good).
  */
 export const FULL_CAMPAIGN_IDS = {
@@ -73,6 +73,12 @@ export const FULL_CAMPAIGN_IDS = {
   encounterAsset: "d0000000-0000-4000-8000-00000000001c",
   encounter: "f0000000-0000-4000-8000-00000000002a",
   encounterReputation: "f0000000-0000-4000-8000-00000000002b",
+  storylineAsset: "d0000000-0000-4000-8000-00000000001d",
+  storyline: "f0000000-0000-4000-8000-00000000002c",
+  startSectionAsset: "d0000000-0000-4000-8000-00000000001e",
+  startSection: "f0000000-0000-4000-8000-00000000002d",
+  endSectionAsset: "d0000000-0000-4000-8000-00000000001f",
+  endSection: "f0000000-0000-4000-8000-00000000002e",
 } as const;
 
 export async function seedFullCampaign(db: AppDatabase): Promise<void> {
@@ -434,6 +440,46 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
     sourceKey: "VICTORY",
     createdBy: ID.gm,
   });
+  // A storyline whose start at the place leads to an end, with the encounter as a step.
+  await db.insert(assets).values([
+    { id: ID.storylineAsset, title: "Fog pact", slug: "fog-pact", scope: "CAMPAIGN", origin: "CUSTOM", campaignId: ID.campaign, assetType: "STORYLINE", status: "ACTIVE" },
+    { id: ID.startSectionAsset, title: "Into the fog", slug: "into-the-fog", scope: "CAMPAIGN", origin: "CUSTOM", campaignId: ID.campaign, assetType: "STORYLINE_SECTION", status: "ACTIVE" },
+    { id: ID.endSectionAsset, title: "Light again", slug: "light-again", scope: "CAMPAIGN", origin: "CUSTOM", campaignId: ID.campaign, assetType: "STORYLINE_SECTION", status: "ACTIVE" },
+  ]);
+  await db.insert(storylines).values({
+    id: ID.storyline,
+    campaignId: ID.campaign,
+    assetId: ID.storylineAsset,
+    description: "Start",
+    acts: [{ key: "act-1", title: "Act I", summary: null }],
+    connections: [{ key: "on", fromSectionId: ID.startSection, toSectionId: ID.endSection, outcomeKeys: ["go"], note: null }],
+  });
+  await db.insert(storylineSections).values([
+    {
+      id: ID.startSection,
+      campaignId: ID.campaign,
+      assetId: ID.startSectionAsset,
+      storylineId: ID.storyline,
+      actKey: "act-1",
+      kind: "START",
+      locationAssetId: ID.locationAsset,
+      description: "Start",
+      outcomes: [{ key: "go", label: "Go on" }],
+      steps: [
+        { key: "fight", title: "Fight", type: "COMBAT", durationMinutes: 30, description: "", locationAssetId: null, npcAssetId: ID.npcAsset, encounterAssetId: ID.encounterAsset },
+      ],
+    },
+    {
+      id: ID.endSection,
+      campaignId: ID.campaign,
+      assetId: ID.endSectionAsset,
+      storylineId: ID.storyline,
+      actKey: "act-1",
+      kind: "END",
+      endKind: "GOOD",
+      epilogue: "Dawn",
+    },
+  ]);
   await db.insert(assets).values({
     id: ID.featureAsset,
     title: "Rage",

@@ -477,6 +477,13 @@
       "when": 1796912554804,
       "tag": "0067_narrow_blink",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1796986944405,
+      "tag": "0068_optimal_caretaker",
+      "breakpoints": true
     }
   ]
 }

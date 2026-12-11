@@ -26,6 +26,7 @@ import { aroundName, NAME_MARK } from "@/core/i18n/nameInSentence";
 import StatBlockView from "@/modules/actors/components/StatBlockView.vue";
 import PersonFactions from "@/modules/factions/components/PersonFactions.vue";
 import InvolvedEncounters from "@/modules/encounters/components/InvolvedEncounters.vue";
+import InvolvedScenes from "@/modules/storylines/components/InvolvedScenes.vue";
 import InvolvedQuests from "@/modules/quests/components/InvolvedQuests.vue";
 import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
@@ -307,6 +308,11 @@ const relationships = computed(() =>
           :asset-id="npc.assetId"
         />
         <InvolvedEncounters
+          :campaign-id="campaignId"
+          :asset-id="npc.assetId"
+        />
+        <InvolvedScenes
+          v-if="npc.view === 'FULL'"
           :campaign-id="campaignId"
           :asset-id="npc.assetId"
         />

@@ -1,0 +1,99 @@
+import { defineAsyncComponent } from "vue";
+
+import { campaignKey } from "@/core/api/queryClient";
+import { defineContentView } from "@/core/content/contentPeek";
+import { defineFrontendModule } from "@/core/modules";
+import type { RealtimeHandler } from "@/core/realtime/handlers";
+
+import { listStorylines, listStorylineSections } from "./api";
+
+/** Loads the campaign's storylines again after a realtime message about them or what their scenes name. */
+const reloadStorylines: RealtimeHandler["invalidate"] = (message, queryClient) =>
+  message.campaignId ? queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "storylines") }) : undefined;
+
+const list = () => import("./views/StorylinesView.vue");
+const storyline = () => import("./views/StorylineDetailView.vue");
+const section = () => import("./views/StorylineSectionDetailView.vue");
+const byAsset = () => import("./views/StorylineByAssetView.vue");
+
+/**
+ * Storylines of the campaign, game master and editors only (`/k/<campaign>/abenteuer/storylines`,
+ * first entry of "Abenteuer"; players have none): a tree of storylines, acts and scenes. A storyline
+ * opens in the dialog at `…/:storyline`, a scene at `…/:storyline/szenen/:section`;
+ * `…/inhalt/:asset` opens a search hit of either.
+ */
+export const storylinesModule = defineFrontendModule({
+  name: "storylines",
+  routes: {
+    campaign: [
+      {
+        path: "abenteuer/storylines",
+        name: "campaign-storylines",
+        component: list,
+        meta: { nav: "campaign-storylines" },
+        children: [
+          { path: ":storyline", name: "campaign-storylines-storyline", component: storyline },
+          { path: ":storyline/szenen/:section", name: "campaign-storylines-section", component: section },
+        ],
+      },
+      { path: "abenteuer/storylines/inhalt/:asset", name: "campaign-storylines-asset", component: byAsset, meta: { nav: "campaign-storylines" } },
+    ],
+  },
+  nav: [
+    {
+      id: "campaign-storylines",
+      area: "campaign",
+      section: "adventure",
+      label: "storylines.nav.storylines",
+      icon: "nav-storylines",
+      route: "campaign-storylines",
+      order: 5,
+      permission: "storylines.read",
+    },
+  ],
+  search: [
+    {
+      id: "campaign-storylines",
+      kind: "page",
+      label: "storylines.search.page",
+      keywords: "storylines.search.pageKeywords",
+      icon: "nav-storylines",
+      route: "campaign-storylines",
+      area: "campaign",
+      permission: "storylines.read",
+    },
+  ],
+  content: [
+    {
+      id: "storylines",
+      assetType: "STORYLINE",
+      label: "storylines.kinds.STORYLINE",
+      icon: "nav-storylines",
+      routes: { campaign: "campaign-storylines-asset" },
+      view: defineContentView({
+        resource: "storylines",
+        find: async (campaignId, assetId) => (await listStorylines(campaignId, { assetId })).data[0],
+        body: defineAsyncComponent(() => import("./components/StorylineContent.vue")),
+        idProp: "storylineId",
+        width: "760px",
+      }),
+    },
+    {
+      id: "storyline-sections",
+      assetType: "STORYLINE_SECTION",
+      label: "storylines.kinds.SCENE",
+      icon: "nav-storylines",
+      routes: { campaign: "campaign-storylines-asset" },
+      view: defineContentView({
+        resource: "storylines",
+        find: async (campaignId, assetId) => ((await listStorylineSections(campaignId, { assetId })).data[0] ? { id: assetId } : null),
+        body: defineAsyncComponent(() => import("./components/StorylineSectionContent.vue")),
+        idProp: "sectionAssetId",
+      }),
+    },
+  ],
+  realtime: [
+    // A storyline or scene changed, or a place, person or encounter a scene names; the message names none.
+    { resource: "storylines", invalidate: reloadStorylines },
+  ],
+});

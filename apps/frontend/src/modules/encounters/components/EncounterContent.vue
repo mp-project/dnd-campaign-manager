@@ -29,6 +29,7 @@ import { useCan } from "@/core/permissions/useCan";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
 import { assetCoversQuery } from "@/modules/media/queries";
 import { monstersQuery } from "@/modules/monsters/queries";
+import InvolvedScenes from "@/modules/storylines/components/InvolvedScenes.vue";
 
 import type { EncounterSide } from "../api";
 import { useEncounterFormat } from "../format";
@@ -498,6 +499,12 @@ const hasReward = computed(() => {
           :campaign-id="campaignId"
           :asset-id="encounter.assetId"
           :battlemap="encounter.battlemap"
+        />
+
+        <InvolvedScenes
+          v-if="full"
+          :campaign-id="campaignId"
+          :asset-id="encounter.assetId"
         />
 
         <section

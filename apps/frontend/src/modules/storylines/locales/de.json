@@ -1,0 +1,124 @@
+{
+  "nav": {
+    "storylines": "Storylines"
+  },
+  "title": "Storylines",
+  "subtitle": "Handlungsstränge mit Akten, Szenen und Wegen planen",
+  "search": {
+    "placeholder": "Storylines und Szenen durchsuchen …",
+    "page": "Storylines",
+    "pageKeywords": "Handlung Plot Akt Szene Ende Entscheidung Verlauf"
+  },
+  "filter": {
+    "structure": "Struktur",
+    "state": "Spielstand",
+    "status": "Status",
+    "archived": "Archiviert"
+  },
+  "columns": {
+    "name": "Storyline, Akt oder Szene",
+    "kind": "Art",
+    "state": "Stand",
+    "contents": "Inhalt"
+  },
+  "count": "{count} Storyline | {count} Storylines",
+  "shown": "{count} von {total} Storylines",
+  "caption": "Storylines der Kampagne mit Akten und Szenen",
+  "empty": "Noch keine Storylines in dieser Kampagne.",
+  "emptyArchived": "Keine archivierten Storylines.",
+  "emptyFilter": "Keine Storyline passt zu Suche und Filtern.",
+  "structures": {
+    "LINEAR": "Linear",
+    "BRANCHING": "Verzweigt"
+  },
+  "states": {
+    "PLANNED": "Geplant",
+    "RUNNING": "Läuft",
+    "COMPLETED": "Abgeschlossen",
+    "ABANDONED": "Aufgegeben"
+  },
+  "kinds": {
+    "STORYLINE": "Storyline",
+    "ACT": "Akt",
+    "START": "Start",
+    "SCENE": "Szene",
+    "END": "Ende"
+  },
+  "endKinds": {
+    "GOOD": "Gutes Ende",
+    "BITTER": "Bittersüßes Ende",
+    "BAD": "Schlechtes Ende",
+    "OPEN": "Offenes Ende"
+  },
+  "stepTypes": {
+    "EXPLORATION": "Erkundung",
+    "CONVERSATION": "Gespräch",
+    "COMBAT": "Kampf",
+    "PUZZLE": "Rätsel",
+    "CUTSCENE": "Zwischenszene"
+  },
+  "tree": {
+    "noAct": "Ohne Akt",
+    "expand": "{name} aufklappen",
+    "collapse": "{name} einklappen"
+  },
+  "contents": {
+    "scenes": "{count} Szene | {count} Szenen",
+    "ends": "{count} Ende | {count} Enden",
+    "ways": "{count} Weg weiter | {count} Wege weiter",
+    "noWay": "Kein Weg weiter"
+  },
+  "actions": {
+    "view": "Ansehen",
+    "menu": "Aktionen für {name}",
+    "archive": "Archivieren",
+    "restore": "Wiederherstellen",
+    "openStoryline": "Storyline ansehen"
+  },
+  "archive": {
+    "title": "Storyline archivieren?",
+    "text": "„{name}“ wird mit ihren Szenen archiviert. Du kannst sie später wiederherstellen; die Szenen kommen mit ihr zurück.",
+    "confirm": "Archivieren"
+  },
+  "toast": {
+    "archived": "„{name}“ wurde mit ihren Szenen archiviert.",
+    "restored": "„{name}“ wurde wiederhergestellt."
+  },
+  "dialog": {
+    "title": "Storyline",
+    "sceneTitle": "Szene",
+    "course": "Ablauf",
+    "noScenes": "Diese Storyline hat noch keine Szenen.",
+    "emptyAct": "Noch keine Szene in diesem Akt.",
+    "ends": "Enden",
+    "description": "Beschreibung",
+    "noDescription": "Noch keine Beschreibung.",
+    "gmNotes": "Notizen der Spielleitung",
+    "storyline": "Storyline",
+    "act": "Akt",
+    "location": "Ort",
+    "readAloud": "Vorlesetext",
+    "steps": "Schritte",
+    "ways": "Wege weiter",
+    "atOutcome": "Ausgang „{label}“",
+    "anyOutcome": "Bei jedem Ausgang",
+    "noWayAtOutcome": "Noch kein Weg",
+    "noWays": "Von hier führt noch kein Weg weiter.",
+    "incoming": "Kommt von",
+    "epilogue": "Epilog",
+    "archivedScene": "archiviert"
+  },
+  "duration": {
+    "minutes": "{count} Min.",
+    "hours": "{count} Std.",
+    "hoursMinutes": "{hours} Std. {minutes} Min."
+  },
+  "involved": {
+    "title": "Kommt vor in Storylines",
+    "inStoryline": "in {name}",
+    "parts": {
+      "location": "Ort der Szene",
+      "step": "Schritt „{title}“"
+    }
+  }
+}

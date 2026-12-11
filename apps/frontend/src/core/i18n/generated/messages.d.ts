@@ -33,6 +33,7 @@ export type MessageSchema = {
   "search": typeof import("../../../modules/search/locales/de.json");
   "species": typeof import("../../../modules/species/locales/de.json");
   "spells": typeof import("../../../modules/spells/locales/de.json");
+  "storylines": typeof import("../../../modules/storylines/locales/de.json");
   "subscriptions": typeof import("../../../modules/subscriptions/locales/de.json");
   "users": typeof import("../../../modules/users/locales/de.json");
 };

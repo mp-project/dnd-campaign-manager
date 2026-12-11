@@ -1,0 +1,124 @@
+{
+  "nav": {
+    "storylines": "Storylines"
+  },
+  "title": "Storylines",
+  "subtitle": "Plan plots with acts, scenes and the ways between them",
+  "search": {
+    "placeholder": "Search storylines and scenes …",
+    "page": "Storylines",
+    "pageKeywords": "plot story act scene ending decision course"
+  },
+  "filter": {
+    "structure": "Structure",
+    "state": "Game state",
+    "status": "Status",
+    "archived": "Archived"
+  },
+  "columns": {
+    "name": "Storyline, act or scene",
+    "kind": "Kind",
+    "state": "State",
+    "contents": "Contents"
+  },
+  "count": "{count} storyline | {count} storylines",
+  "shown": "{count} of {total} storylines",
+  "caption": "Storylines of the campaign with acts and scenes",
+  "empty": "No storylines in this campaign yet.",
+  "emptyArchived": "No archived storylines.",
+  "emptyFilter": "No storyline matches the search and filters.",
+  "structures": {
+    "LINEAR": "Linear",
+    "BRANCHING": "Branching"
+  },
+  "states": {
+    "PLANNED": "Planned",
+    "RUNNING": "Running",
+    "COMPLETED": "Completed",
+    "ABANDONED": "Abandoned"
+  },
+  "kinds": {
+    "STORYLINE": "Storyline",
+    "ACT": "Act",
+    "START": "Start",
+    "SCENE": "Scene",
+    "END": "Ending"
+  },
+  "endKinds": {
+    "GOOD": "Good ending",
+    "BITTER": "Bittersweet ending",
+    "BAD": "Bad ending",
+    "OPEN": "Open ending"
+  },
+  "stepTypes": {
+    "EXPLORATION": "Exploration",
+    "CONVERSATION": "Conversation",
+    "COMBAT": "Combat",
+    "PUZZLE": "Puzzle",
+    "CUTSCENE": "Cutscene"
+  },
+  "tree": {
+    "noAct": "No act",
+    "expand": "Expand {name}",
+    "collapse": "Collapse {name}"
+  },
+  "contents": {
+    "scenes": "{count} scene | {count} scenes",
+    "ends": "{count} ending | {count} endings",
+    "ways": "{count} way on | {count} ways on",
+    "noWay": "No way on"
+  },
+  "actions": {
+    "view": "View",
+    "menu": "Actions for {name}",
+    "archive": "Archive",
+    "restore": "Restore",
+    "openStoryline": "View storyline"
+  },
+  "archive": {
+    "title": "Archive storyline?",
+    "text": "“{name}” is archived together with its scenes. You can restore it later; the scenes come back with it.",
+    "confirm": "Archive"
+  },
+  "toast": {
+    "archived": "“{name}” was archived with its scenes.",
+    "restored": "“{name}” was restored."
+  },
+  "dialog": {
+    "title": "Storyline",
+    "sceneTitle": "Scene",
+    "course": "Course",
+    "noScenes": "This storyline has no scenes yet.",
+    "emptyAct": "No scene in this act yet.",
+    "ends": "Endings",
+    "description": "Description",
+    "noDescription": "No description yet.",
+    "gmNotes": "Game master's notes",
+    "storyline": "Storyline",
+    "act": "Act",
+    "location": "Place",
+    "readAloud": "Read-aloud text",
+    "steps": "Steps",
+    "ways": "Ways on",
+    "atOutcome": "Outcome “{label}”",
+    "anyOutcome": "At any outcome",
+    "noWayAtOutcome": "No way yet",
+    "noWays": "No way leads on from here yet.",
+    "incoming": "Comes from",
+    "epilogue": "Epilogue",
+    "archivedScene": "archived"
+  },
+  "duration": {
+    "minutes": "{count} min",
+    "hours": "{count} h",
+    "hoursMinutes": "{hours} h {minutes} min"
+  },
+  "involved": {
+    "title": "Appears in storylines",
+    "inStoryline": "in {name}",
+    "parts": {
+      "location": "Place of the scene",
+      "step": "Step “{title}”"
+    }
+  }
+}

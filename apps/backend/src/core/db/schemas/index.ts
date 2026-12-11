@@ -118,8 +118,10 @@ export {
 } from "../../../modules/encounters/domain/entities/EncountersTable.js";
 export {
   storylineEndKindEnum,
+  storylinePositionViewEnum,
   storylines,
   storylineSectionKindEnum,
+  storylineSectionPositions,
   storylineSections,
   storylineStateEnum,
   storylineStructureEnum,
@@ -214,6 +216,7 @@ export {
   subscriptions,
 } from "../../../modules/subscriptions/domain/entities/SubscriptionsTable.js";
 export { campaignSettings } from "../../../modules/campaign-settings/domain/entities/CampaignSettingsTable.js";
+export { campaignFlags } from "../../../modules/campaign-state/domain/entities/CampaignFlagsTable.js";
 export {
   reputationAccounts,
   reputationEntries,

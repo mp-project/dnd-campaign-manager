@@ -11,6 +11,8 @@ export type RealtimeResource =
   | "campaign"
   | "campaign-memberships"
   | "campaign-settings"
+  /** The state of a campaign's game: its story flags (game master and editors only). */
+  | "campaign-state"
   | "backgrounds"
   | "classes"
   | "content-shares"

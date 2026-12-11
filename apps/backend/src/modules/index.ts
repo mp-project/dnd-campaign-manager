@@ -13,6 +13,7 @@ import { campaignsModule } from "#src/modules/campaigns/index";
 import { campaignMembershipsModule } from "#src/modules/campaign-memberships/index";
 import { campaignInvitationsModule } from "#src/modules/campaign-invitations/index";
 import { campaignSettingsModule } from "#src/modules/campaign-settings/index";
+import { campaignStateModule } from "#src/modules/campaign-state/index";
 import { searchModule } from "#src/modules/search/index";
 import { assetsModule } from "#src/modules/assets/index";
 import { assetLinksModule } from "#src/modules/asset-links/index";
@@ -63,6 +64,7 @@ export const defaultAppModules: readonly AppModule[] = [
   notificationsModule,
   campaignInvitationsModule,
   campaignSettingsModule,
+  campaignStateModule,
   searchModule,
   assetsModule,
   assetLinksModule,

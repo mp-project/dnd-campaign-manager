@@ -2,6 +2,7 @@ import type { z } from "zod";
 
 import { AssetEditableStatusSchema } from "#src/modules/assets/index";
 import {
+  effectOutcomeIssues,
   sectionKindIssues,
   StorylineSectionBaseSchema,
 } from "#src/modules/storylines/domain/dto/BaseStorylineSectionDto";
@@ -21,10 +22,14 @@ export const CreateStorylineSectionSchema = StorylineSectionBaseSchema.pick({ na
     epilogue: StorylineSectionBaseSchema.shape.epilogue.default(null),
     outcomes: StorylineSectionBaseSchema.shape.outcomes.default([]),
     steps: StorylineSectionBaseSchema.shape.steps.default([]),
+    effects: StorylineSectionBaseSchema.shape.effects.default([]),
   })
   .superRefine((value, context) => {
     for (const issue of sectionKindIssues(value)) {
       context.addIssue({ code: "custom", ...issue });
+    }
+    for (const { path, message } of effectOutcomeIssues(value)) {
+      context.addIssue({ code: "custom", path, message });
     }
   });
 

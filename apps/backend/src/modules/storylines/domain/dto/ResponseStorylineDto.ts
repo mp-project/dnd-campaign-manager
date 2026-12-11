@@ -6,7 +6,9 @@ import {
   StorylineActsSchema,
   StorylineBaseSchema,
   StorylineConnectionsSchema,
+  StorylineRoutesSchema,
 } from "#src/modules/storylines/domain/dto/BaseStorylineDto";
+import { StorylinePositionSchema } from "#src/modules/storylines/domain/dto/SaveStorylinePositionsDto";
 import {
   StorylineRefSchema,
   type StorylineRefDto,
@@ -15,11 +17,18 @@ import {
 } from "#src/modules/storylines/domain/dto/ResponseStorylineSectionDto";
 import type { StorylineWithAsset } from "#src/modules/storylines/domain/repository/StorylinesRepository";
 
+/** Where the scenes lie on each canvas (`BOARD`, `FOCUS`); scenes never placed are missing. */
+export const ResponseStorylinePositionsSchema = z.strictObject({
+  BOARD: z.array(StorylinePositionSchema),
+  FOCUS: z.array(StorylinePositionSchema),
+});
+
 /**
  * A storyline for GMs, editors and administrators (nobody else reads storylines). `version` and the
  * audit fields belong to the storyline, `assetVersion` to its asset; changes send both back.
  * `sections` are all its scenes, archived ones included (with their status); `references` name the
- * places of the scenes by current name.
+ * places of the scenes and the quests, factions, persons and places the conditions name, by current
+ * name; `positions` the layout of the scenes on the canvases.
  */
 export const ResponseStorylineSchema = baseEntityResponseDto
   .extend(
@@ -40,16 +49,18 @@ export const ResponseStorylineSchema = baseEntityResponseDto
     descriptionHtml: z.string(),
     // Stored rows are checked when written; responses don't refuse them again.
     acts: z.array(StorylineActsSchema.element),
+    routes: z.array(StorylineRoutesSchema.element),
     connections: z.array(StorylineConnectionsSchema.element),
     sections: z.array(StorylineSectionSummarySchema),
     references: z.array(StorylineRefSchema),
+    positions: ResponseStorylinePositionsSchema,
   });
 
 export const ResponseUpdateStorylineSchema = ResponseStorylineSchema.extend({
   merged: z.array(z.string()),
 });
 
-/** List entry: the storyline with acts, connections and scenes for the tree, without its texts. */
+/** List entry: the storyline with acts, routes, connections and scenes for the tree, without its texts. */
 const ResponseStorylineListItemSchema = ResponseStorylineSchema.pick({
   id: true,
   version: true,
@@ -62,6 +73,7 @@ const ResponseStorylineListItemSchema = ResponseStorylineSchema.pick({
   structure: true,
   state: true,
   acts: true,
+  routes: true,
   connections: true,
   sections: true,
 });
@@ -72,12 +84,14 @@ export const ResponseStorylineListSchema = z.strictObject({
 });
 
 export type ResponseStorylineDto = z.infer<typeof ResponseStorylineSchema>;
+export type ResponseStorylinePositionsDto = z.infer<typeof ResponseStorylinePositionsSchema>;
 export type ResponseStorylineListDto = z.infer<typeof ResponseStorylineListSchema>;
 
 /** The stored parts of a storyline, parsed (rows are checked when written). */
 export function storylineParts(storyline: StorylineWithAsset["storyline"]) {
   return {
     acts: StorylineActsSchema.parse(storyline.acts),
+    routes: StorylineRoutesSchema.parse(storyline.routes),
     connections: StorylineConnectionsSchema.parse(storyline.connections),
   };
 }
@@ -86,6 +100,7 @@ export function toStorylineResponse(
   { storyline, asset }: StorylineWithAsset,
   sections: StorylineSectionSummaryDto[],
   references: StorylineRefDto[],
+  positions: ResponseStorylinePositionsDto,
 ): ResponseStorylineDto {
   return {
     id: storyline.id,
@@ -109,6 +124,7 @@ export function toStorylineResponse(
     ...storylineParts(storyline),
     sections,
     references,
+    positions,
   };
 }
 
@@ -116,7 +132,7 @@ export function toStorylineListItem(
   row: StorylineWithAsset,
   sections: StorylineSectionSummaryDto[],
 ): ResponseStorylineListDto["data"][number] {
-  const full = toStorylineResponse(row, sections, []);
+  const full = toStorylineResponse(row, sections, [], { BOARD: [], FOCUS: [] });
 
   return {
     id: full.id,
@@ -130,6 +146,7 @@ export function toStorylineListItem(
     structure: full.structure,
     state: full.state,
     acts: full.acts,
+    routes: full.routes,
     connections: full.connections,
     sections: full.sections,
   };

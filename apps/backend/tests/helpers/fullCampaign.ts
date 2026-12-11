@@ -1,9 +1,9 @@
 import type { AppDatabase } from "#core/db/pool";
-import { actors, assetLinks, assetMedia, assets, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSections, reputationAccounts, reputationEntries, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { actors, assetLinks, assetMedia, assets, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSectionPositions, storylineSections, reputationAccounts, reputationEntries, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 
 /**
  * A campaign with one row of every tracked kind (and a foreign campaign beside it): members of
- * every role, rule content of each module, a note, a place, a person, a faction with a reputation account, a quest that booked reputation, a monster with its stat block, an encounter with it that booked reputation, a storyline with two connected scenes, file, tag and link. Used where a test must
+ * every role, rule content of each module, a note, a place, a person, a faction with a reputation account, a quest that booked reputation, a monster with its stat block, an encounter with it that booked reputation, a storyline with two connected scenes (a route, a condition and an effect naming a story flag, a place on the board), file, tag and link. Used where a test must
  * cover every module at once (history rights, deleting a campaign for good).
  */
 export const FULL_CAMPAIGN_IDS = {
@@ -79,6 +79,7 @@ export const FULL_CAMPAIGN_IDS = {
   startSection: "f0000000-0000-4000-8000-00000000002d",
   endSectionAsset: "d0000000-0000-4000-8000-00000000001f",
   endSection: "f0000000-0000-4000-8000-00000000002e",
+  campaignFlag: "f0000000-0000-4000-8000-00000000002f",
 } as const;
 
 export async function seedFullCampaign(db: AppDatabase): Promise<void> {
@@ -440,6 +441,8 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
     sourceKey: "VICTORY",
     createdBy: ID.gm,
   });
+  // A story flag the storyline's connection waits for and its start sets.
+  await db.insert(campaignFlags).values({ id: ID.campaignFlag, campaignId: ID.campaign, name: "Pact broken", createdBy: ID.gm });
   // A storyline whose start at the place leads to an end, with the encounter as a step.
   await db.insert(assets).values([
     { id: ID.storylineAsset, title: "Fog pact", slug: "fog-pact", scope: "CAMPAIGN", origin: "CUSTOM", campaignId: ID.campaign, assetType: "STORYLINE", status: "ACTIVE" },
@@ -452,7 +455,18 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
     assetId: ID.storylineAsset,
     description: "Start",
     acts: [{ key: "act-1", title: "Act I", summary: null }],
-    connections: [{ key: "on", fromSectionId: ID.startSection, toSectionId: ID.endSection, outcomeKeys: ["go"], note: null }],
+    routes: [{ key: "honest", name: "Honest way", color: "GREEN", description: null }],
+    connections: [
+      {
+        key: "on",
+        fromSectionId: ID.startSection,
+        toSectionId: ID.endSection,
+        outcomeKeys: ["go"],
+        note: null,
+        condition: { type: "FLAG", flagId: ID.campaignFlag },
+        routeKey: "honest",
+      },
+    ],
   });
   await db.insert(storylineSections).values([
     {
@@ -468,6 +482,7 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
       steps: [
         { key: "fight", title: "Fight", type: "COMBAT", durationMinutes: 30, description: "", locationAssetId: null, npcAssetId: ID.npcAsset, encounterAssetId: ID.encounterAsset },
       ],
+      effects: [{ key: "break", outcomeKey: "go", note: null, type: "FLAG", flagId: ID.campaignFlag, set: true }],
     },
     {
       id: ID.endSection,
@@ -480,6 +495,7 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
       epilogue: "Dawn",
     },
   ]);
+  await db.insert(storylineSectionPositions).values({ sectionId: ID.startSection, campaignId: ID.campaign, view: "BOARD", x: 120, y: -40 });
   await db.insert(assets).values({
     id: ID.featureAsset,
     title: "Rage",

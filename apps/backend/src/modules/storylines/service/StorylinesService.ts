@@ -10,13 +10,16 @@ import {
   type AssetRow,
   type AssetsService,
   type ContentAccess,
+  type ContentReference,
   type ContentWriter,
   slugify,
 } from "#src/modules/assets/index";
+import type { CampaignStateModuleDependencies } from "#src/modules/campaign-state/index";
 import type { CreateStorylineDto } from "#src/modules/storylines/domain/dto/CreateStorylineDto";
 import type { CreateStorylineSectionDto } from "#src/modules/storylines/domain/dto/CreateStorylineSectionDto";
 import {
   type ResponseStorylineDto,
+  type ResponseStorylinePositionsDto,
   storylineParts,
   toStorylineResponse,
 } from "#src/modules/storylines/domain/dto/ResponseStorylineDto";
@@ -28,6 +31,8 @@ import {
   toStorylineSectionResponse,
   toStorylineSectionSummary,
 } from "#src/modules/storylines/domain/dto/ResponseStorylineSectionDto";
+import { effectOutcomeIssues, type StorylineEffectDto } from "#src/modules/storylines/domain/dto/BaseStorylineSectionDto";
+import type { SaveStorylinePositionsDto } from "#src/modules/storylines/domain/dto/SaveStorylinePositionsDto";
 import type { UpdateStorylineDto } from "#src/modules/storylines/domain/dto/UpdateStorylineDto";
 import type { UpdateStorylineSectionDto } from "#src/modules/storylines/domain/dto/UpdateStorylineSectionDto";
 import type {
@@ -40,6 +45,7 @@ import {
   createTrackedStorylineSection,
   type TrackedStorylineSection,
 } from "#src/modules/storylines/history/TrackedStorylineSection";
+import { conditionLeaves, type StorylineCondition } from "#src/modules/storylines/domain/StorylineCondition";
 
 const STORYLINE_NOT_FOUND = "Storyline not found";
 const SECTION_NOT_FOUND = "Scene not found";
@@ -82,8 +88,20 @@ type GraphIssue = {
   outcomeKey?: string;
 };
 
-/** Content a scene names that must exist when it is written. */
+/** Content a scene or condition names that must exist when it is written. */
 type NamedCheck = { assetId: string; path: (string | number)[]; types: readonly string[] };
+
+/** A story flag a condition or effect names, which must exist when it is written. */
+type FlagCheck = { flagId: string; path: (string | number)[] };
+
+/** What a write names: content of the campaign and story flags. */
+type NamedRefs = { content: NamedCheck[]; flags: FlagCheck[] };
+
+/** Content the group has a reputation with. */
+const REPUTATION_SUBJECTS = ["FACTION", "NPC", "LOCATION"] as const;
+
+/** A connection as the checks read it (stored or sent). */
+type ConnectionLike = { condition: StorylineCondition | null };
 
 /**
  * The storylines of a campaign, each an asset of type `STORYLINE`, and their scenes, each an asset of
@@ -107,7 +125,8 @@ export class StorylinesService {
     public readonly transactionManager: TransactionManager,
     public readonly repository: StorylinesRepository,
     public readonly assets: PublicService<AssetsService>,
-    campaignAccess: CampaignAccessPort,
+    private readonly campaignAccess: CampaignAccessPort,
+    private readonly campaignState: CampaignStateModuleDependencies["service"],
   ) {
     const resolveRole = async (campaignId: string, actorId: string, tx: AppDatabase) =>
       campaignRoleOf(await campaignAccess.findCampaignRole(campaignId, actorId, tx));
@@ -301,12 +320,55 @@ export class StorylinesService {
     return this.namesOf(rows.flatMap(({ section }) => namedIdsOf(section)), db);
   }
 
-  /** The full answer about a storyline: with every scene and the places they play at. */
+  /**
+   * The full answer about a storyline: with every scene, the places they play at, the content its
+   * conditions name and where the scenes lie on the canvases.
+   */
   async toStorylineResponse(found: StorylineWithAsset, db: AppDatabase = this.db): Promise<ResponseStorylineDto> {
     const rows = await this.repository.listSectionsOf(db, [found.storyline.id]);
     const places = rows.flatMap(({ section }) => (section.locationAssetId ? [section.locationAssetId] : []));
+    const named = conditionRefs(storylineParts(found.storyline).connections).content.map((check) => check.assetId);
 
-    return toStorylineResponse(found, rows.map(toStorylineSectionSummary), await this.namesOf(places, db));
+    return toStorylineResponse(
+      found,
+      rows.map(toStorylineSectionSummary),
+      await this.namesOf([...places, ...named], db),
+      await this.positionsOf(db, found.storyline.id),
+    );
+  }
+
+  /** Where the storyline's scenes lie on each canvas. */
+  async positionsOf(db: AppDatabase, storylineId: string): Promise<ResponseStorylinePositionsDto> {
+    const result: ResponseStorylinePositionsDto = { BOARD: [], FOCUS: [] };
+
+    for (const row of await this.repository.listPositionsOf(db, storylineId)) {
+      result[row.view].push({ sectionId: row.sectionId, x: row.x, y: row.y });
+    }
+
+    return result;
+  }
+
+  /**
+   * The storylines (not archived) whose connections' conditions or whose scenes' effects (scenes not
+   * archived) name the flag: they keep it from being deleted.
+   */
+  async storylinesNamingFlag(
+    db: AppDatabase,
+    campaignId: string,
+    flagId: string,
+  ): Promise<{ id: string; name: string; assetId: string }[]> {
+    const active = await this.repository.listActiveStorylinesOfCampaign(db, campaignId);
+    const viaScenes = new Set(
+      await this.repository.findStorylineIdsWithSectionEffect(db, campaignId, { type: "FLAG", flagId }),
+    );
+
+    return active
+      .filter(
+        (row) =>
+          viaScenes.has(row.storyline.id) ||
+          conditionRefs(storylineParts(row.storyline).connections).flags.some((flag) => flag.flagId === flagId),
+      )
+      .map((row) => ({ id: row.storyline.id, name: row.asset.title, assetId: row.asset.id }));
   }
 
   private async namesOf(ids: readonly string[], db: AppDatabase): Promise<StorylineRefDto[]> {
@@ -337,6 +399,8 @@ export class StorylinesService {
               status: other.asset.status,
               outcomeKeys: connection.outcomeKeys,
               note: connection.note,
+              condition: connection.condition,
+              routeKey: connection.routeKey,
             },
           ]
         : [];
@@ -420,6 +484,7 @@ export class StorylinesService {
       description: input.description,
       gmNotes: input.gmNotes ?? null,
       acts: input.acts,
+      routes: input.routes,
       connections: [],
     });
 
@@ -441,6 +506,13 @@ export class StorylinesService {
 
     if (asset.status === "ARCHIVED") {
       throw new ConflictError("Archived storylines cannot be modified", { assetId: asset.id });
+    }
+
+    if (fields.connections) {
+      // Only what the conditions name anew must exist: content archived since stays named.
+      const named = newRefs(conditionRefs(fields.connections), conditionRefs(storylineParts(storyline).connections));
+
+      await this.assertNamed(scope.tx, storyline.campaignId, named, "The storyline's conditions name content they can't name");
     }
 
     const merged = await this.updateAssetFields(scope, {
@@ -519,7 +591,12 @@ export class StorylinesService {
     });
 
     await this.repository.lockStoryline(scope.tx, storyline.storyline.id, "share");
-    await this.assertNamed(scope.tx, params.campaignId, namedChecks(input));
+    await this.assertNamed(
+      scope.tx,
+      params.campaignId,
+      { content: [...namedChecks(input), ...effectRefs(input.effects).content], flags: effectRefs(input.effects).flags },
+      "The scene names content it can't name",
+    );
 
     const { asset } = await this.assets.createBase(
       scope,
@@ -549,6 +626,7 @@ export class StorylinesService {
       epilogue: input.epilogue,
       outcomes: input.outcomes,
       steps: input.steps,
+      effects: input.effects,
       archivedWithStoryline: false,
     });
 
@@ -569,7 +647,17 @@ export class StorylinesService {
       throw new ConflictError("Archived scenes cannot be modified", { assetId: asset.id });
     }
 
-    await this.assertNamed(scope.tx, section.campaignId, namedChecks(fields));
+    // Effects: only what they name anew must exist (content archived since stays named).
+    const effects = fields.effects
+      ? newRefs(effectRefs(fields.effects), effectRefs(sectionParts(section).effects))
+      : { content: [], flags: [] };
+
+    await this.assertNamed(
+      scope.tx,
+      section.campaignId,
+      { content: [...namedChecks(fields), ...effects.content], flags: effects.flags },
+      "The scene names content it can't name",
+    );
 
     const merged = await this.updateAssetFields(scope, {
       assetId: asset.id,
@@ -599,6 +687,47 @@ export class StorylinesService {
     await this.repository.lockStoryline(scope.tx, params.found.section.storylineId, "share");
     await this.assets.deleteBase(scope, { assetId: params.found.asset.id, expectedVersion: params.expectedAssetVersion });
     await scope.softDelete(this.trackedSection, params.found.section.id);
+    await this.repository.deletePositionsOfSection(scope.tx, params.found.section.id);
+  }
+
+  /**
+   * Stores where scenes of the storyline lie on one canvas (layout only: no history, no versions,
+   * the last write wins). The storyline is share-locked, so archiving it waits; an archived storyline
+   * is refused (409), scenes of other storylines are 404.
+   */
+  async savePositions(
+    db: AppDatabase,
+    input: StorylinePath & { command: SaveStorylinePositionsDto },
+  ): Promise<ResponseStorylinePositionsDto> {
+    await this.repository.lockStoryline(db, input.storylineId, "share");
+
+    const found = await this.requireCampaignStoryline(db, input);
+
+    if (found.asset.status === "ARCHIVED") {
+      throw new ConflictError("Archived storylines cannot be modified", { assetId: found.asset.id });
+    }
+
+    const known = new Set((await this.repository.listSectionsOf(db, [found.storyline.id])).map((row) => row.section.id));
+    const missing = input.command.positions.map((item) => item.sectionId).filter((id) => !known.has(id));
+
+    if (missing.length > 0) {
+      throw new NotFoundError(SECTION_NOT_FOUND, { sectionIds: missing });
+    }
+
+    // In one order, so two saves of the same scenes wait for each other instead of deadlocking.
+    const rows = [...input.command.positions]
+      .sort((a, b) => a.sectionId.localeCompare(b.sectionId))
+      .map((item) => ({
+        sectionId: item.sectionId,
+        campaignId: found.storyline.campaignId,
+        view: input.command.view,
+        x: item.x,
+        y: item.y,
+      }));
+
+    await this.repository.upsertPositions(db, rows);
+
+    return this.positionsOf(db, found.storyline.id);
   }
 
   private async updateAssetFields(
@@ -625,28 +754,46 @@ export class StorylinesService {
     return result.merged.map((field) => ASSET_FIELD_NAMES[field] ?? field);
   }
 
-  /** Place, persons and encounters a scene names must be active content of the right kind in this campaign. */
-  private async assertNamed(db: AppDatabase, campaignId: string, checks: NamedCheck[]): Promise<void> {
-    if (checks.length === 0) return;
+  /**
+   * Content a scene or condition names (places, persons, encounters, quests, factions) must be active
+   * content of the right kind in this campaign; story flags must be flags of the campaign (share-locked
+   * until the action ends, so they can't be deleted meanwhile).
+   */
+  private async assertNamed(db: AppDatabase, campaignId: string, refs: NamedRefs, message: string): Promise<void> {
+    const { content, flags } = refs;
+    const issues: { path: (string | number)[]; code: string; message: string }[] = [];
 
-    const found = await this.assets.findMany(
-      checks.map((check) => check.assetId),
-      db,
-    );
-    const issues = checks.flatMap((check) => {
-      const asset = found.get(check.assetId);
+    if (content.length > 0) {
+      const found = await this.assets.findMany(
+        content.map((check) => check.assetId),
+        db,
+      );
 
-      if (!asset || asset.campaignId !== campaignId || !check.types.includes(asset.assetType)) {
-        return [{ path: check.path, code: "REFERENCE_MISSING", message: "The content doesn't exist" }];
+      for (const check of content) {
+        const asset = found.get(check.assetId);
+
+        if (!asset || asset.campaignId !== campaignId || !check.types.includes(asset.assetType)) {
+          issues.push({ path: check.path, code: "REFERENCE_MISSING", message: "The content doesn't exist" });
+        } else if (asset.status === "ARCHIVED") {
+          issues.push({ path: check.path, code: "REFERENCE_ARCHIVED", message: "The content is archived" });
+        }
       }
-      if (asset.status === "ARCHIVED") {
-        return [{ path: check.path, code: "REFERENCE_ARCHIVED", message: "The content is archived" }];
+    }
+
+    if (flags.length > 0) {
+      const existing = await this.campaignState.flagsAmong(
+        campaignId,
+        flags.map((check) => check.flagId),
+        db,
+      );
+
+      for (const check of flags.filter((item) => !existing.has(item.flagId))) {
+        issues.push({ path: check.path, code: "FLAG_MISSING", message: "The story flag doesn't exist" });
       }
-      return [];
-    });
+    }
 
     if (issues.length > 0) {
-      throw new ConflictError("The scene names content it can't name", { issues });
+      throw new ConflictError(message, { issues });
     }
   }
 
@@ -682,24 +829,69 @@ export class StorylinesService {
     }
 
     await this.verifyGraph(db, storyline.storyline.id);
+    await this.verifySuggestedItems(asset, found, db);
   }
 
   /**
-   * Whether the storyline's acts and connections fit its scenes: connections join two scenes of the
-   * storyline that aren't archived, never start from an end, and name only outcomes their first scene
-   * has; every active scene lies in an act of the storyline (or none); at most one active start; a
-   * linear storyline has at most one outcome and one way on per scene. Cycles and many ways are fine.
+   * What a scene refers to: the items its effects suggest handing out (`SUGGESTED_ITEM`), so they
+   * stay in use and can't be archived meanwhile.
+   */
+  async listSectionReferences(asset: AssetRow, db: AppDatabase): Promise<ContentReference[]> {
+    const found = (await this.repository.findSectionsByAssetIds(db, [asset.id])).get(asset.id);
+
+    return found
+      ? suggestedItems(sectionParts(found.section).effects).map(({ assetId, path }) => ({
+          assetId,
+          path: path.map(String),
+          kind: "SUGGESTED_ITEM",
+        }))
+      : [];
+  }
+
+  /** The items a scene's effects suggest must be items the campaign may use (its own, or global ones of its ruleset). */
+  private async verifySuggestedItems(asset: AssetRow, found: StorylineSectionWithAsset, db: AppDatabase): Promise<void> {
+    const items = suggestedItems(sectionParts(found.section).effects);
+
+    if (items.length === 0) return;
+
+    const { missing, issues } = await this.assets.collectReferenceIssues(
+      db,
+      {
+        assetId: asset.id,
+        campaignId: asset.campaignId,
+        campaignRulesetId: asset.campaignId ? await this.campaignAccess.findRulesetId(asset.campaignId, db) : null,
+      },
+      items.map((item) => ({ ...item, assetTypes: ["ITEM"] })),
+    );
+    const problems = [
+      ...missing.map((issue) => ({ ...issue, code: "REFERENCE_MISSING" })),
+      ...issues.map((issue) => ({ ...issue, code: "REFERENCE_UNAVAILABLE" })),
+    ];
+
+    if (problems.length > 0) {
+      throw new ConflictError("The scene suggests items the campaign can't use", { issues: problems });
+    }
+  }
+
+  /**
+   * Whether the storyline's acts, routes and connections fit its scenes: connections join two scenes
+   * of the storyline that aren't archived, never start from an end, name only outcomes their first
+   * scene has and only a route of the storyline; their conditions name scenes of the storyline that
+   * aren't archived and outcomes those have; every active scene lies in an act of the storyline (or
+   * none) and its effects name only its own outcomes; at most one active start; a linear storyline has
+   * at most one outcome and one way on per scene. Cycles and many ways are fine.
    */
   async verifyGraph(db: AppDatabase, storylineId: string): Promise<void> {
     const storyline = await this.requireStoryline(db, storylineId);
 
     if (storyline.asset.status === "ARCHIVED") return;
 
-    const { acts, connections } = storylineParts(storyline.storyline);
+    const { acts, routes, connections } = storylineParts(storyline.storyline);
     const sections = new Map(
       (await this.repository.listSectionsOf(db, [storylineId])).map((row) => [row.section.id, row]),
     );
     const actKeys = new Set(acts.map((act) => act.key));
+    const routeKeys = new Set(routes.map((route) => route.key));
     const issues: GraphIssue[] = [];
     const outgoing = new Map<string, number>();
 
@@ -707,6 +899,15 @@ export class StorylinesService {
       const from = sections.get(connection.fromSectionId);
       const to = sections.get(connection.toSectionId);
       const at = { connectionKey: connection.key };
+
+      if (connection.routeKey !== null && !routeKeys.has(connection.routeKey)) {
+        issues.push({ path: ["connections", index, "routeKey"], code: "ROUTE_MISSING", message: "The storyline has no such route", ...at });
+      }
+      if (connection.condition !== null) {
+        issues.push(
+          ...conditionIssues(connection.condition, ["connections", index, "condition"], sections).map((issue) => ({ ...issue, ...at })),
+        );
+      }
 
       for (const [end, side] of [
         [from, "fromSectionId"],
@@ -759,6 +960,9 @@ export class StorylinesService {
       if (section.actKey !== null && !actKeys.has(section.actKey)) {
         issues.push({ path: ["acts"], code: "ACT_MISSING", message: "The scene's act doesn't exist", sectionId: section.id });
       }
+      for (const issue of effectOutcomeIssues(sectionParts(section))) {
+        issues.push({ ...issue, code: "EFFECT_OUTCOME_MISSING", sectionId: section.id });
+      }
     }
 
     const starts = active.filter(({ section }) => section.kind === "START");
@@ -796,8 +1000,8 @@ export class StorylinesService {
   }
 
   /**
-   * A scene leaves (archived or deleted) only while no connection of its storyline touches it;
-   * archiving the storyline takes its scenes along, which is fine. Refuses with
+   * A scene leaves (archived or deleted) only while no connection of its storyline touches it or names
+   * it in its condition; archiving the storyline takes its scenes along, which is fine. Refuses with
    * `details.reason` `sectionConnected` and the keys of the connections.
    */
   async assertSectionUnconnected(asset: AssetRow, db: AppDatabase, options: { whileStorylineActive: boolean }): Promise<void> {
@@ -813,7 +1017,10 @@ export class StorylinesService {
 
     const keys = storylineParts(storyline.storyline)
       .connections.filter(
-        (connection) => connection.fromSectionId === found.section.id || connection.toSectionId === found.section.id,
+        (connection) =>
+          connection.fromSectionId === found.section.id ||
+          connection.toSectionId === found.section.id ||
+          conditionNamesSection(connection.condition, found.section.id),
       )
       .map((connection) => connection.key);
 
@@ -831,12 +1038,128 @@ function ownFields(fields: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(fields).filter(([key, value]) => value !== undefined && !(key in ASSET_FIELDS)));
 }
 
-/** Ids of everything a scene names: its place and the places, persons and encounters of its steps. */
+/**
+ * Ids of everything a scene names: its place, the places, persons and encounters of its steps, the
+ * quests, factions, persons, places and items of its effects.
+ */
 function namedIdsOf(section: StorylineSectionWithAsset["section"]): string[] {
+  const { steps, effects } = sectionParts(section);
+
   return [
     section.locationAssetId,
-    ...sectionParts(section).steps.flatMap((step) => [step.locationAssetId, step.npcAssetId, step.encounterAssetId]),
+    ...steps.flatMap((step) => [step.locationAssetId, step.npcAssetId, step.encounterAssetId]),
+    ...effectRefs(effects).content.map((check) => check.assetId),
+    ...suggestedItems(effects).map((item) => item.assetId),
   ].flatMap((id) => (id ? [id] : []));
+}
+
+/** What the conditions of connections name: quests, factions, persons, places and story flags. */
+function conditionRefs(connections: readonly ConnectionLike[]): NamedRefs {
+  const refs: NamedRefs = { content: [], flags: [] };
+
+  connections.forEach((connection, index) => {
+    if (connection.condition === null) return;
+
+    for (const { condition, path } of conditionLeaves(connection.condition, ["connections", index, "condition"])) {
+      if (condition.type === "FLAG") {
+        refs.flags.push({ flagId: condition.flagId, path: [...path, "flagId"] });
+      } else if (condition.type === "QUEST_STATE") {
+        refs.content.push({ assetId: condition.questAssetId, path: [...path, "questAssetId"], types: ["QUEST"] });
+      } else if (condition.type === "REPUTATION_TIER") {
+        refs.content.push({ assetId: condition.subjectAssetId, path: [...path, "subjectAssetId"], types: REPUTATION_SUBJECTS });
+      }
+    }
+  });
+
+  return refs;
+}
+
+/** What a scene's effects name besides items (those are references, checked at the end of the action). */
+function effectRefs(effects: readonly StorylineEffectDto[]): NamedRefs {
+  const refs: NamedRefs = { content: [], flags: [] };
+
+  effects.forEach((effect, index) => {
+    if (effect.type === "FLAG") {
+      refs.flags.push({ flagId: effect.flagId, path: ["effects", index, "flagId"] });
+    } else if (effect.type === "QUEST_STATE") {
+      refs.content.push({ assetId: effect.questAssetId, path: ["effects", index, "questAssetId"], types: ["QUEST"] });
+    } else if (effect.type === "REPUTATION") {
+      refs.content.push({ assetId: effect.subjectAssetId, path: ["effects", index, "subjectAssetId"], types: REPUTATION_SUBJECTS });
+    }
+  });
+
+  return refs;
+}
+
+/** The items a scene's effects suggest handing out. */
+function suggestedItems(effects: readonly StorylineEffectDto[]): { assetId: string; path: (string | number)[] }[] {
+  return effects.flatMap((effect, index) =>
+    effect.type === "ITEM" ? [{ assetId: effect.itemAssetId, path: ["effects", index, "itemAssetId"] }] : [],
+  );
+}
+
+/** What `sent` names that `stored` didn't (by kind and id), so content archived since stays named. */
+function newRefs(sent: NamedRefs, stored: NamedRefs): NamedRefs {
+  const content = new Set(stored.content.map((check) => `${check.types.join("|")}:${check.assetId}`));
+  const flags = new Set(stored.flags.map((check) => check.flagId));
+
+  return {
+    content: sent.content.filter((check) => !content.has(`${check.types.join("|")}:${check.assetId}`)),
+    flags: sent.flags.filter((check) => !flags.has(check.flagId)),
+  };
+}
+
+/** Whether a condition names the scene (played, or ended with an outcome). */
+function conditionNamesSection(condition: StorylineCondition | null, sectionId: string): boolean {
+  return (
+    condition !== null &&
+    conditionLeaves(condition).some(
+      ({ condition: leaf }) => (leaf.type === "OUTCOME" || leaf.type === "SECTION_PLAYED") && leaf.sectionId === sectionId,
+    )
+  );
+}
+
+/**
+ * Scenes a condition names must be scenes of the storyline that aren't archived, and an outcome
+ * condition may only name outcomes that scene has.
+ */
+function conditionIssues(
+  condition: StorylineCondition,
+  at: (string | number)[],
+  sections: ReadonlyMap<string, StorylineSectionWithAsset>,
+): GraphIssue[] {
+  return conditionLeaves(condition, at).flatMap(({ condition: leaf, path }): GraphIssue[] => {
+    if (leaf.type !== "OUTCOME" && leaf.type !== "SECTION_PLAYED") return [];
+
+    const scene = sections.get(leaf.sectionId);
+
+    if (!scene) {
+      return [{ path: [...path, "sectionId"], code: "CONDITION_SECTION_MISSING", message: "The scene doesn't exist" }];
+    }
+    if (scene.asset.status === "ARCHIVED") {
+      return [
+        {
+          path: [...path, "sectionId"],
+          code: "CONDITION_SECTION_ARCHIVED",
+          message: "The scene is archived",
+          sectionId: scene.section.id,
+        },
+      ];
+    }
+    if (leaf.type !== "OUTCOME") return [];
+
+    const outcomes = new Set(sectionParts(scene.section).outcomes.map((outcome) => outcome.key));
+
+    return leaf.outcomeKeys
+      .filter((key) => !outcomes.has(key))
+      .map((outcomeKey) => ({
+        path: [...path, "outcomeKeys"],
+        code: "OUTCOME_MISSING",
+        message: "The scene has no such outcome",
+        sectionId: scene.section.id,
+        outcomeKey,
+      }));
+  });
 }
 
 /** The named content of a create or update command that must exist (only fields it sends). */

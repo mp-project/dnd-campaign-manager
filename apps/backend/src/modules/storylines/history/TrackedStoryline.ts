@@ -35,8 +35,9 @@ type TrackedStorylineDeps = {
 
 /**
  * History rules of storylines: GMs and editors change them, so only they read the history. Name,
- * summary and status are fields of the asset and follow its rights. Acts and connections are checked
- * against the scenes at the end of every action (`StorylinesService.verifyGraph`).
+ * summary and status are fields of the asset and follow its rights. Acts, routes and connections (with
+ * their conditions) are checked against the scenes at the end of every action
+ * (`StorylinesService.verifyGraph`).
  */
 export function createTrackedStoryline(deps: TrackedStorylineDeps) {
   return defineTrackedEntity({
@@ -56,6 +57,7 @@ export function createTrackedStoryline(deps: TrackedStorylineDeps) {
       description: field.value({ history: "low" }),
       gmNotes: field.value({ history: "low" }),
       acts: field.value({ history: "low" }),
+      routes: field.value({ history: "low" }),
       connections: field.value({ history: "low" }),
       // Set once when the storyline is created.
       campaignId: field.ignore(),

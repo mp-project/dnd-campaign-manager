@@ -103,7 +103,7 @@ type Values = ReturnType<typeof valuesOf>;
 
 /** A create request: no connections yet (there are no scenes), empty optional values left out. */
 function createBodyOf(form: StorylineForm): CreateStorylineBody {
-  return Object.fromEntries(Object.entries(valuesOf(form)).filter(([key, value]) => key !== "connections" && value !== null)) as CreateStorylineBody;
+  return Object.fromEntries(Object.entries(valuesOf(form)).filter(([key, value]) => key !== "connections" && value !== null)) as unknown as CreateStorylineBody;
 }
 
 /** The fields an update sends: those whose value differs from what the form started from. */

@@ -208,6 +208,13 @@ const campaignSettings = {
   }),
 };
 
+/** Story flags of a campaign (`campaign-state`): created, changed (also set or unset) and deleted. */
+const campaignFlag = {
+  create: defineActionEvent({ type: "campaignFlag.created", action: "campaignFlag.create", subject: "campaignFlag" }),
+  update: defineActionEvent({ type: "campaignFlag.changed", action: "campaignFlag.update", subject: "campaignFlag" }),
+  delete: defineActionEvent({ type: "campaignFlag.deleted", action: "campaignFlag.delete", subject: "campaignFlag" }),
+};
+
 /** The group's reputation: opening an account, a change by hand and taking a change back. */
 const reputation = {
   createAccount: defineActionEvent({
@@ -237,6 +244,7 @@ export const ACTION_EVENTS = {
   assetMedia,
   background,
   campaign,
+  campaignFlag,
   campaignMembership,
   campaignSettings,
   class: characterClass,

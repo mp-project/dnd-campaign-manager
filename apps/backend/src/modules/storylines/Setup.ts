@@ -9,6 +9,10 @@ import {
   type AssetLinksModuleDependencies,
 } from "#src/modules/asset-links/index";
 import { ASSETS_MODULE_DEPENDENCIES, type AssetsModuleDependencies } from "#src/modules/assets/index";
+import {
+  CAMPAIGN_STATE_MODULE_DEPENDENCIES,
+  type CampaignStateModuleDependencies,
+} from "#src/modules/campaign-state/index";
 import { CAMPAIGNS_MODULE_DEPENDENCIES, type CampaignsModuleDependencies } from "#src/modules/campaigns/index";
 import { StorylinesRepository } from "#src/modules/storylines/domain/repository/StorylinesRepository";
 import { PublishStorylineChangesHandler } from "#src/modules/storylines/events/PublishStorylineChangesHandler";
@@ -29,6 +33,7 @@ import { ListStorylinesController } from "#src/modules/storylines/http/controlle
 import { PurgeStorylineSectionController } from "#src/modules/storylines/http/controller/PurgeStorylineSectionController";
 import { RestoreStorylineController } from "#src/modules/storylines/http/controller/RestoreStorylineController";
 import { RestoreStorylineSectionController } from "#src/modules/storylines/http/controller/RestoreStorylineSectionController";
+import { SaveStorylinePositionsController } from "#src/modules/storylines/http/controller/SaveStorylinePositionsController";
 import { UpdateStorylineController } from "#src/modules/storylines/http/controller/UpdateStorylineController";
 import { UpdateStorylineSectionController } from "#src/modules/storylines/http/controller/UpdateStorylineSectionController";
 import { registerStorylineSectionsRoutes } from "#src/modules/storylines/http/routes/v1/StorylineSectionsRoutes";
@@ -49,6 +54,7 @@ import { ListStorylinesUseCase } from "#src/modules/storylines/useCase/ListStory
 import { PurgeStorylineSectionUseCase } from "#src/modules/storylines/useCase/PurgeStorylineSectionUseCase";
 import { RestoreStorylineSectionUseCase } from "#src/modules/storylines/useCase/RestoreStorylineSectionUseCase";
 import { RestoreStorylineUseCase } from "#src/modules/storylines/useCase/RestoreStorylineUseCase";
+import { SaveStorylinePositionsUseCase } from "#src/modules/storylines/useCase/SaveStorylinePositionsUseCase";
 import { UpdateStorylineSectionUseCase } from "#src/modules/storylines/useCase/UpdateStorylineSectionUseCase";
 import { UpdateStorylineUseCase } from "#src/modules/storylines/useCase/UpdateStorylineUseCase";
 
@@ -69,6 +75,7 @@ async function registerStorylinesModule(app: FastifyInstance, container: AppCont
   const assets = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
   const campaigns = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
   const assetLinks = container.dependencies.require<AssetLinksModuleDependencies>(ASSET_LINKS_MODULE_DEPENDENCIES);
+  const campaignState = container.dependencies.require<CampaignStateModuleDependencies>(CAMPAIGN_STATE_MODULE_DEPENDENCIES);
   const history = container.requirePort("history");
   const assetsService = assets.service;
   const service = new StorylinesService(
@@ -77,6 +84,7 @@ async function registerStorylinesModule(app: FastifyInstance, container: AppCont
     new StorylinesRepository(),
     assetsService,
     campaigns.access,
+    campaignState.service,
   );
 
   history.register(service.trackedStoryline);
@@ -95,7 +103,10 @@ async function registerStorylinesModule(app: FastifyInstance, container: AppCont
     ...notShared,
     editRoutes: (input, db) => service.findSectionEditRoutes(input, db),
     revertibleActions: STORYLINE_SECTION_ASSET_ACTIONS,
+    references: (asset, db) => service.listSectionReferences(asset, db),
     verify: (asset, db) => service.verifySectionContent(asset, db),
+    // The items its effects suggest stay in use.
+    usesContent: true,
   });
   // A scene leaves only while no connection of its storyline touches it.
   assetsService.registerArchiveGuard({
@@ -106,6 +117,8 @@ async function registerStorylinesModule(app: FastifyInstance, container: AppCont
     name: "storylines.sectionConnections",
     assertCanDelete: (asset, db) => service.assertSectionUnconnected(asset, db, { whileStorylineActive: false }),
   });
+  // A flag a storyline's conditions or a scene's effects name can't be deleted.
+  campaignState.service.registerFlagUsage((tx, campaignId, flagId) => service.storylinesNamingFlag(tx, campaignId, flagId));
   container.ports.eventBus.register(new PublishStorylineChangesHandler(container.ports.realtime));
   campaigns.purge.register({ module: "storylines", purge: purgeCampaignStorylines });
 
@@ -142,12 +155,15 @@ async function registerStorylinesModule(app: FastifyInstance, container: AppCont
       getStorylineUsagesController: new GetStorylineUsagesController(
         new GetStorylineUsagesUseCase(service, assetsService, assetLinks.service),
       ),
+      saveStorylinePositionsController: new SaveStorylinePositionsController(
+        new SaveStorylinePositionsUseCase(service, container.ports.realtime),
+      ),
     });
   });
 }
 
 export const storylinesModule: AppModule = {
   name: "storylines",
-  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links"],
+  dependencies: ["system", "auth", "history", "campaigns", "campaign-state", "assets", "asset-links"],
   register: registerStorylinesModule,
 };

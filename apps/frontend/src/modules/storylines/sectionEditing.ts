@@ -142,7 +142,7 @@ function valuesOf(form: SectionForm) {
 type Values = ReturnType<typeof valuesOf>;
 
 function createBodyOf(form: SectionForm): CreateStorylineSectionBody {
-  return Object.fromEntries(Object.entries(valuesOf(form)).filter(([, value]) => value !== null)) as CreateStorylineSectionBody;
+  return Object.fromEntries(Object.entries(valuesOf(form)).filter(([, value]) => value !== null)) as unknown as CreateStorylineSectionBody;
 }
 
 /** The changed fields; kind, end kind, epilogue and outcomes go together, since they must fit together. */

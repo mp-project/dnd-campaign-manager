@@ -30,12 +30,21 @@ type StorylineBody = {
   status: string;
   structure: string;
   acts: { key: string; title: string }[];
-  connections: { key: string; fromSectionId: string; toSectionId: string; outcomeKeys: string[] }[];
+  routes: { key: string; name: string; color: string; description: string | null }[];
+  connections: {
+    key: string;
+    fromSectionId: string;
+    toSectionId: string;
+    outcomeKeys: string[];
+    condition: Record<string, unknown> | null;
+    routeKey: string | null;
+  }[];
   sections: Summary[];
   references: { assetId: string; name: string }[];
+  positions: Record<"BOARD" | "FOCUS", { sectionId: string; x: number; y: number }[]>;
 };
 
-type Link = { key: string; sectionId: string; name: string; outcomeKeys: string[] };
+type Link = { key: string; sectionId: string; name: string; outcomeKeys: string[]; condition: unknown; routeKey: string | null };
 
 type SectionBody = {
   id: string;
@@ -50,11 +59,12 @@ type SectionBody = {
   readAloudHtml: string;
   epilogueHtml: string | null;
   outcomes: { key: string; label: string }[];
+  effects: { key: string; outcomeKey: string | null; type: string }[];
   connections: { outgoing: Link[]; incoming: Link[] };
   references: { assetId: string; name: string }[];
 };
 
-type Issue = { code: string; sectionId?: string; outcomeKey?: string };
+type Issue = { code: string; path?: (string | number)[]; sectionId?: string; outcomeKey?: string };
 
 describe("storylines", () => {
   const pool = createPgPool(TEST_DB_URL);
@@ -64,14 +74,16 @@ describe("storylines", () => {
   const base = `/api/v1/campaigns/${ID.campaign}`;
   const url = `${base}/storylines`;
 
-  const request = (as: TestActor, method: "GET" | "POST" | "PATCH" | "DELETE", path: string, payload?: Record<string, unknown>) =>
+  const request = (as: TestActor, method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", path: string, payload?: Record<string, unknown>) =>
     session.injectAs(as, { method, url: path, ...(payload ? { payload } : {}) });
 
   const expectStatus = (response: { statusCode: number; json: () => unknown }, status: number) =>
     expect({ status: response.statusCode, body: response.statusCode === status ? null : response.json() }).toEqual({ status, body: null });
 
-  const issuesOf = (response: { json: () => unknown }) =>
-    ((response.json() as { error: { details: { issues: Issue[] } } }).error.details.issues ?? []).map((issue) => issue.code);
+  const detailsIssues = (response: { json: () => unknown }) =>
+    (response.json() as { error: { details: { issues: Issue[] } } }).error.details.issues ?? [];
+
+  const issuesOf = (response: { json: () => unknown }) => detailsIssues(response).map((issue) => issue.code);
 
   const createIn = async (path: string, payload: Record<string, unknown>) => {
     const response = await request(GM, "POST", `${base}/${path}`, payload);
@@ -467,5 +479,285 @@ describe("storylines", () => {
     });
     expectStatus(across, 409);
     expect(issuesOf(across)).toEqual(["CONNECTION_SECTION_MISSING"]);
+  });
+
+  it("marks connections with the storyline's routes", async () => {
+    const { storyline, start, gate, end } = await buildStory();
+    const routes = [
+      { key: "honest", name: "Der ehrliche Weg", color: "GREEN", description: null },
+      { key: "betrayal", name: "Verrat", color: "BURGUNDY", description: "Wenn die Gruppe Rovan verrät." },
+    ];
+
+    expectStatus(await patchStoryline(storyline.id, { routes }), 200);
+
+    const marked = await patchStoryline(storyline.id, {
+      connections: [
+        { ...connect(start, gate, ["gate"], "to-gate"), routeKey: "honest" },
+        { ...connect(gate, end, [], "to-end"), routeKey: "betrayal" },
+      ],
+    });
+    expectStatus(marked, 200);
+    expect((marked.json() as StorylineBody).routes.map((route) => route.key)).toEqual(["honest", "betrayal"]);
+    expect((marked.json() as StorylineBody).connections.map((item) => [item.key, item.routeKey, item.condition])).toEqual([
+      ["to-gate", "honest", null],
+      ["to-end", "betrayal", null],
+    ]);
+    expect((await getSection(storyline.id, start.id)).connections.outgoing).toEqual([
+      expect.objectContaining({ key: "to-gate", routeKey: "honest", condition: null }),
+    ]);
+
+    const unknown = await patchStoryline(storyline.id, {
+      connections: [{ ...connect(start, gate, ["gate"], "to-gate"), routeKey: "shortcut" }],
+    });
+    expectStatus(unknown, 409);
+    expect(issuesOf(unknown)).toEqual(["ROUTE_MISSING"]);
+
+    // A route a connection is marked with stays.
+    const dropUsed = await patchStoryline(storyline.id, { routes: [routes[0]] });
+    expectStatus(dropUsed, 409);
+    expect(detailsIssues(dropUsed)).toEqual([
+      expect.objectContaining({ code: "ROUTE_MISSING", path: ["connections", 1, "routeKey"] }),
+    ]);
+
+    expectStatus(await patchStoryline(storyline.id, { routes: [{ ...routes[0], color: "PINK" }] }), 400);
+    expectStatus(await patchStoryline(storyline.id, { routes: [routes[0], routes[0]] }), 400);
+    expectStatus(
+      await patchStoryline(storyline.id, {
+        routes: Array.from({ length: 13 }, (_, index) => ({ key: `r${index}`, name: `Weg ${index}`, color: "BLUE", description: null })),
+      }),
+      400,
+    );
+  });
+
+  it("checks the conditions of connections against scenes, flags and content", async () => {
+    const { storyline, start, gate, end } = await buildStory();
+    const other = await createStoryline({ name: "Erben des Nordens", acts: [] });
+    const elsewhere = await createSection(other.id, { name: "Feuer über Morgenhain" });
+    const loose = await createSection(storyline.id, { name: "Markttag", actKey: "act-1" });
+    const flagResponse = await request(GM, "POST", `${base}/flags`, { name: "Pakt gebrochen" });
+    expectStatus(flagResponse, 201);
+    const flag = flagResponse.json() as { id: string };
+    const quest = await createIn("quests", { name: "Das verlorene Siegel" });
+    const watch = await createIn("factions", { name: "Nordtorwache", type: "GUARD" });
+    const rovan = await createIn("npcs", { name: "Rovan" });
+
+    const withCondition = (condition: unknown) =>
+      patchStoryline(storyline.id, {
+        connections: [connect(start, gate, ["gate"], "to-gate"), { ...connect(gate, end, [], "to-end"), condition }],
+      });
+    const nest = (depth: number): Record<string, unknown> =>
+      depth === 1 ? { type: "FLAG", flagId: flag.id } : { type: "NOT", condition: nest(depth - 1) };
+
+    const full = {
+      type: "ALL",
+      conditions: [
+        { type: "OUTCOME", sectionId: start.id, outcomeKeys: ["gate", "canal"] },
+        {
+          type: "ANY",
+          conditions: [
+            { type: "SECTION_PLAYED", sectionId: gate.id },
+            { type: "NOT", condition: { type: "FLAG", flagId: flag.id } },
+          ],
+        },
+        { type: "QUEST_STATE", questAssetId: quest.assetId, states: ["ACCEPTED", "COMPLETED"] },
+        { type: "REPUTATION_TIER", subjectAssetId: watch.assetId, minTier: "RESPECTED" },
+      ],
+    };
+    const saved = await withCondition(full);
+    expectStatus(saved, 200);
+    expect((saved.json() as StorylineBody).connections[1]!.condition).toEqual(full);
+    expect((saved.json() as StorylineBody).references.map((reference) => reference.name).sort()).toEqual([
+      "Das verlorene Siegel",
+      "Nordtorwache",
+    ]);
+
+    // At most four deep; groups, outcomes and states as the schema says.
+    expectStatus(await withCondition(nest(4)), 200);
+    expectStatus(await withCondition(nest(5)), 400);
+    expectStatus(await withCondition({ type: "ALL", conditions: [] }), 400);
+    expectStatus(await withCondition({ type: "OUTCOME", sectionId: start.id, outcomeKeys: ["gate", "gate"] }), 400);
+    expectStatus(await withCondition({ type: "QUEST_STATE", questAssetId: quest.assetId, states: ["DONE"] }), 400);
+    expectStatus(await withCondition({ type: "REPUTATION_TIER", subjectAssetId: watch.assetId, minTier: "ADORED" }), 400);
+
+    // Scenes of this storyline, with the outcomes they have.
+    const foreignScene = await withCondition({ type: "SECTION_PLAYED", sectionId: elsewhere.id });
+    expectStatus(foreignScene, 409);
+    expect(issuesOf(foreignScene)).toEqual(["CONDITION_SECTION_MISSING"]);
+    const noOutcome = await withCondition({ type: "ANY", conditions: [{ type: "OUTCOME", sectionId: start.id, outcomeKeys: ["fly"] }] });
+    expectStatus(noOutcome, 409);
+    expect(detailsIssues(noOutcome)).toEqual([
+      expect.objectContaining({
+        code: "OUTCOME_MISSING",
+        path: ["connections", 1, "condition", "conditions", 0, "outcomeKeys"],
+        sectionId: start.id,
+        outcomeKey: "fly",
+      }),
+    ]);
+
+    // Flags of the campaign, quests and the group's counterparts that aren't archived.
+    const noFlag = await withCondition({ type: "FLAG", flagId: "f0000000-0000-4000-8000-0000000000ff" });
+    expectStatus(noFlag, 409);
+    expect(issuesOf(noFlag)).toEqual(["FLAG_MISSING"]);
+    const wrongKind = await withCondition({ type: "QUEST_STATE", questAssetId: rovan.assetId, states: ["OFFERED"] });
+    expectStatus(wrongKind, 409);
+    expect(issuesOf(wrongKind)).toEqual(["REFERENCE_MISSING"]);
+    expectStatus(await request(GM, "DELETE", `${base}/npcs/${rovan.id}?expectedAssetVersion=${rovan.assetVersion}`), 200);
+    const archivedSubject = await withCondition({ type: "REPUTATION_TIER", subjectAssetId: rovan.assetId, minTier: "NEUTRAL" });
+    expectStatus(archivedSubject, 409);
+    expect(issuesOf(archivedSubject)).toEqual(["REFERENCE_ARCHIVED"]);
+
+    // Content named before stays named once archived (no references: it stays archivable).
+    expectStatus(await withCondition(full), 200);
+    expectStatus(await request(GM, "DELETE", `${base}/quests/${quest.id}?expectedAssetVersion=${quest.assetVersion}`), 200);
+    expectStatus(await withCondition(full), 200);
+
+    // An outcome a condition names can't go.
+    const dropOutcome = await patchSection(storyline.id, start.id, { outcomes: [{ key: "gate", label: "Zum Tor" }] });
+    expectStatus(dropOutcome, 409);
+    expect(detailsIssues(dropOutcome)).toEqual([
+      expect.objectContaining({ code: "OUTCOME_MISSING", sectionId: start.id, outcomeKey: "canal" }),
+    ]);
+
+    // A scene a condition names stays as long as it does.
+    expectStatus(await withCondition({ type: "SECTION_PLAYED", sectionId: loose.id }), 200);
+    const named = await request(GM, "DELETE", `${url}/${storyline.id}/sections/${loose.id}?expectedAssetVersion=${loose.assetVersion}`);
+    expectStatus(named, 409);
+    expect((named.json() as { error: { details: { reason: string; connectionKeys: string[] } } }).error.details).toEqual({
+      reason: "sectionConnected",
+      connectionKeys: ["to-end"],
+    });
+  });
+
+  it("suggests effects at a scene's outcomes and keeps suggested items in use", async () => {
+    const { storyline, gate, end } = await buildStory();
+    const flagResponse = await request(GM, "POST", `${base}/flags`, { name: "Wächter bestochen" });
+    expectStatus(flagResponse, 201);
+    const flag = flagResponse.json() as { id: string };
+    const quest = await createIn("quests", { name: "Das verlorene Siegel" });
+    const watch = await createIn("factions", { name: "Nordtorwache", type: "GUARD" });
+    const seal = await createIn("items", { name: "Siegel", category: "ADVENTURING_GEAR" });
+
+    const effects = [
+      { key: "bribed", outcomeKey: "bribe", note: "Der Wächter redet.", type: "FLAG", flagId: flag.id, set: true },
+      { key: "offer", outcomeKey: null, note: null, type: "QUEST_STATE", questAssetId: quest.assetId, state: "OFFERED" },
+      { key: "respect", outcomeKey: "bribe", note: null, type: "REPUTATION", subjectAssetId: watch.assetId, delta: -5 },
+      { key: "seal", outcomeKey: null, note: null, type: "ITEM", itemAssetId: seal.assetId, quantity: 1 },
+    ];
+    const saved = await patchSection(storyline.id, gate.id, { effects });
+    expectStatus(saved, 200);
+    expect((saved.json() as SectionBody).effects).toEqual(effects);
+    expect((saved.json() as SectionBody).references.map((reference) => reference.name).sort()).toEqual([
+      "Das verlorene Siegel",
+      "Nordtorwache",
+      "Siegel",
+    ]);
+
+    // The suggested item is in use; quest and faction stay archivable and named.
+    expectStatus(await request(GM, "DELETE", `${base}/items/${seal.id}?expectedAssetVersion=${seal.assetVersion}`), 409);
+    expectStatus(await request(GM, "DELETE", `${base}/quests/${quest.id}?expectedAssetVersion=${quest.assetVersion}`), 200);
+    expectStatus(await patchSection(storyline.id, gate.id, { effects: [...effects].reverse() }), 200);
+
+    // Effects name the scene's own outcomes; an outcome an effect names stays.
+    const unknownOutcome = await patchSection(storyline.id, gate.id, { effects: [{ ...effects[0], outcomeKey: "fight" }] });
+    expectStatus(unknownOutcome, 409);
+    expect(detailsIssues(unknownOutcome)).toEqual([
+      expect.objectContaining({ code: "EFFECT_OUTCOME_MISSING", path: ["effects", 0, "outcomeKey"], sectionId: gate.id, outcomeKey: "fight" }),
+    ]);
+    const dropOutcome = await patchSection(storyline.id, gate.id, { outcomes: [{ key: "sneak", label: "Schleichen" }] });
+    expectStatus(dropOutcome, 409);
+    expect(issuesOf(dropOutcome)).toEqual(["EFFECT_OUTCOME_MISSING", "EFFECT_OUTCOME_MISSING"]);
+
+    // An end has no outcomes: its effects follow it as a whole.
+    expectStatus(await patchSection(storyline.id, end.id, { effects: [{ ...effects[0], outcomeKey: null }] }), 200);
+    expectStatus(await patchSection(storyline.id, end.id, { effects: [{ ...effects[0], outcomeKey: "bribe" }] }), 409);
+
+    // New scenes: outcomes checked by the schema, named content at the end.
+    const create = (effect: Record<string, unknown>) =>
+      request(GM, "POST", `${url}/${storyline.id}/sections`, {
+        name: "Am Hafen",
+        outcomes: [{ key: "done", label: "Erledigt" }],
+        effects: [effect],
+      });
+    expectStatus(await create({ ...effects[0], outcomeKey: "nope" }), 400);
+    expectStatus(await create({ ...effects[2], outcomeKey: "done", delta: 0 }), 400);
+    expectStatus(await create({ ...effects[3], quantity: 0 }), 400);
+
+    const noFlag = await create({ ...effects[0], outcomeKey: "done", flagId: "f0000000-0000-4000-8000-0000000000ff" });
+    expectStatus(noFlag, 409);
+    expect(issuesOf(noFlag)).toEqual(["FLAG_MISSING"]);
+    const wrongKind = await create({ ...effects[1], questAssetId: watch.assetId });
+    expectStatus(wrongKind, 409);
+    expect(issuesOf(wrongKind)).toEqual(["REFERENCE_MISSING"]);
+    const noItem = await create({ ...effects[3], itemAssetId: "f0000000-0000-4000-8000-0000000000ee" });
+    expectStatus(noItem, 409);
+    expect(issuesOf(noItem)).toEqual(["REFERENCE_MISSING"]);
+    expectStatus(await create({ ...effects[2], outcomeKey: "done" }), 201);
+  });
+
+  it("stores where scenes lie on the canvases", async () => {
+    const { storyline, start, gate, end } = await buildStory();
+    const positionsUrl = `${url}/${storyline.id}/positions`;
+    type Place = { sectionId: string; x: number; y: number };
+    const byScene = (items: Place[]) => [...items].sort((a, b) => a.sectionId.localeCompare(b.sectionId));
+
+    const saved = await request(GM, "PUT", positionsUrl, {
+      view: "BOARD",
+      positions: [
+        { sectionId: start.id, x: 0, y: 0 },
+        { sectionId: gate.id, x: 240.5, y: -80 },
+      ],
+    });
+    expectStatus(saved, 200);
+    expect(byScene((saved.json() as StorylineBody["positions"]).BOARD)).toEqual(
+      byScene([
+        { sectionId: start.id, x: 0, y: 0 },
+        { sectionId: gate.id, x: 240.5, y: -80 },
+      ]),
+    );
+
+    // Moved again by an editor; scenes left out keep their place; the focus view is its own.
+    expectStatus(await request(EDITOR, "PUT", positionsUrl, { view: "BOARD", positions: [{ sectionId: gate.id, x: 300, y: 10 }] }), 200);
+    expectStatus(await request(EDITOR, "PUT", positionsUrl, { view: "FOCUS", positions: [{ sectionId: end.id, x: 1, y: 2 }] }), 200);
+    const shown = await getStoryline(storyline.id);
+    expect(byScene(shown.positions.BOARD)).toEqual(
+      byScene([
+        { sectionId: start.id, x: 0, y: 0 },
+        { sectionId: gate.id, x: 300, y: 10 },
+      ]),
+    );
+    expect(shown.positions.FOCUS).toEqual([{ sectionId: end.id, x: 1, y: 2 }]);
+
+    // Only scenes of this storyline, only game masters and editors, only valid layouts.
+    const other = await createStoryline({ name: "Erben des Nordens", acts: [] });
+    const elsewhere = await createSection(other.id, { name: "Feuer über Morgenhain" });
+    const place = (sectionId: string) => ({ view: "BOARD", positions: [{ sectionId, x: 5, y: 5 }] });
+    expectStatus(await request(GM, "PUT", positionsUrl, place(elsewhere.id)), 404);
+    expectStatus(await request(PLAYER, "PUT", positionsUrl, place(start.id)), 404);
+    expectStatus(await request(GM, "PUT", positionsUrl, { ...place(start.id), view: "SIDE" }), 400);
+    expectStatus(await request(GM, "PUT", positionsUrl, { view: "BOARD", positions: [] }), 400);
+    expectStatus(
+      await request(GM, "PUT", positionsUrl, {
+        view: "BOARD",
+        positions: [
+          { sectionId: start.id, x: 1, y: 1 },
+          { sectionId: start.id, x: 2, y: 2 },
+        ],
+      }),
+      400,
+    );
+
+    // A scene deleted for good leaves no place behind.
+    const loose = await createSection(storyline.id, { name: "Rast an der Brücke" });
+    expectStatus(await request(GM, "PUT", positionsUrl, place(loose.id)), 200);
+    expectStatus(
+      await request(GM, "POST", `${url}/${storyline.id}/sections/${loose.id}/purge`, { expectedAssetVersion: loose.assetVersion }),
+      204,
+    );
+    expect((await getStoryline(storyline.id)).positions.BOARD.map((item) => item.sectionId)).not.toContain(loose.id);
+
+    // An archived storyline keeps its layout.
+    const current = await getStoryline(storyline.id);
+    expectStatus(await request(GM, "DELETE", `${url}/${storyline.id}?expectedAssetVersion=${current.assetVersion}`), 200);
+    expectStatus(await request(GM, "PUT", positionsUrl, place(start.id)), 409);
   });
 });

@@ -1,11 +1,16 @@
-import { and, asc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
 import { assets, type AssetRow } from "#src/modules/assets/index";
-import { storylines, storylineSections } from "#src/modules/storylines/domain/entities/StorylinesTable";
+import {
+  storylines,
+  storylineSectionPositions,
+  storylineSections,
+} from "#src/modules/storylines/domain/entities/StorylinesTable";
 
 export type StorylineRow = typeof storylines.$inferSelect;
 export type StorylineSectionRow = typeof storylineSections.$inferSelect;
+type StorylineSectionPositionRow = typeof storylineSectionPositions.$inferSelect;
 
 /** A storyline with its asset, which holds name, summary and status. */
 export type StorylineWithAsset = { storyline: StorylineRow; asset: AssetRow };
@@ -160,6 +165,67 @@ export class StorylinesRepository {
       .where(and(inArray(storylineSections.assetId, [...assetIds]), isNull(storylineSections.deletedAt)));
 
     return new Map(rows.map((row) => [row.assetId, { id: row.id, storylineId: row.storylineId }]));
+  }
+
+  /** The campaign's storylines that aren't archived, for looking through their connections. */
+  async listActiveStorylinesOfCampaign(db: AppDatabase, campaignId: string): Promise<StorylineWithAsset[]> {
+    return this.selectStorylines(db)
+      .where(and(eq(storylines.campaignId, campaignId), isNull(storylines.deletedAt), ne(assets.status, "ARCHIVED")))
+      .orderBy(asc(sql`lower(${assets.title})`), asc(storylines.id));
+  }
+
+  /** Storyline ids of the campaign's scenes that aren't archived and whose effects contain `effect` (jsonb containment). */
+  async findStorylineIdsWithSectionEffect(
+    db: AppDatabase,
+    campaignId: string,
+    effect: Record<string, unknown>,
+  ): Promise<string[]> {
+    const rows = await db
+      .selectDistinct({ storylineId: storylineSections.storylineId })
+      .from(storylineSections)
+      .innerJoin(assets, and(eq(assets.id, storylineSections.assetId), isNull(assets.deletedAt)))
+      .where(
+        and(
+          eq(storylineSections.campaignId, campaignId),
+          isNull(storylineSections.deletedAt),
+          ne(assets.status, "ARCHIVED"),
+          sql`${storylineSections.effects} @> ${JSON.stringify([effect])}::jsonb`,
+        ),
+      );
+
+    return rows.map((row) => row.storylineId);
+  }
+
+  /** Where the storyline's scenes (not deleted) lie on its canvases, by scene id. */
+  async listPositionsOf(db: AppDatabase, storylineId: string): Promise<StorylineSectionPositionRow[]> {
+    return db
+      .select({ position: storylineSectionPositions })
+      .from(storylineSectionPositions)
+      .innerJoin(storylineSections, eq(storylineSections.id, storylineSectionPositions.sectionId))
+      .where(and(eq(storylineSections.storylineId, storylineId), isNull(storylineSections.deletedAt)))
+      .orderBy(asc(storylineSectionPositions.view), asc(storylineSectionPositions.sectionId))
+      .then((rows) => rows.map((row) => row.position));
+  }
+
+  /** Stores the places of scenes on one canvas: new ones are added, known ones moved (no versions). */
+  async upsertPositions(
+    db: AppDatabase,
+    rows: readonly Omit<StorylineSectionPositionRow, "updatedAt">[],
+  ): Promise<void> {
+    if (rows.length === 0) return;
+
+    await db
+      .insert(storylineSectionPositions)
+      .values([...rows])
+      .onConflictDoUpdate({
+        target: [storylineSectionPositions.sectionId, storylineSectionPositions.view],
+        set: { x: sql`excluded.x`, y: sql`excluded.y`, updatedAt: sql`now()` },
+      });
+  }
+
+  /** A scene deleted for good leaves no layout behind (its row stays soft-deleted). */
+  async deletePositionsOfSection(db: AppDatabase, sectionId: string): Promise<void> {
+    await db.delete(storylineSectionPositions).where(eq(storylineSectionPositions.sectionId, sectionId));
   }
 
   private selectStorylines(db: AppDatabase) {

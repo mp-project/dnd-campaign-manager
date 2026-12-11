@@ -32,7 +32,7 @@ function contentChangeOf(item: TouchedEntity): string[] {
  * Version of the rules behind `asset_references`. Raise it when a content type changes what it
  * reports as references; the deploy job (and locally the app at start) then rebuilds the index once.
  */
-const CONTENT_REFERENCE_INDEX_VERSION = 2;
+const CONTENT_REFERENCE_INDEX_VERSION = 3;
 
 /** Assets per transaction when the reference index is rebuilt. */
 const REFERENCE_REBUILD_BATCH = 200;

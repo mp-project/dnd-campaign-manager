@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { actors, assetLinks, assetMedia, assets, backgrounds, campaignMemberships, campaignSettings, campaigns, classes, features, feats, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSections, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { actors, assetLinks, assetMedia, assets, backgrounds, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSections, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { FULL_CAMPAIGN_IDS, seedFullCampaign } from "#test/helpers/fullCampaign";
 import { loadRegisteredEntities } from "#test/helpers/registeredEntities";
@@ -44,6 +44,7 @@ const storylineUrl = `/api/v1/campaigns/${ID.campaign}/storylines/${ID.storyline
 const sectionUrl = `${storylineUrl}/sections/${ID.startSection}`;
 const monsterUrl = `/api/v1/campaigns/${ID.campaign}/monsters/${ID.monster}`;
 const reputationAccountsUrl = `/api/v1/campaigns/${ID.campaign}/reputation/accounts`;
+const flagUrl = `/api/v1/campaigns/${ID.campaign}/flags/${ID.campaignFlag}`;
 const positionsUrl = `/api/v1/campaigns/${ID.campaign}/locations/positions`;
 const markerUrl = `${locationUrl}/markers/${ID.locationMarker}`;
 const featureUrl = `/api/v1/campaigns/${ID.campaign}/features/${ID.feature}`;
@@ -89,7 +90,7 @@ describe("history rights of every tracked entity", () => {
       headers: { ...request.headers, ...HEADERS[role] },
     });
 
-  const rowVersion = async (table: typeof assetLinks | typeof assetMedia | typeof assets | typeof backgrounds | typeof classes | typeof features | typeof feats | typeof spells | typeof spellLists | typeof items | typeof itemInstances | typeof itemInstanceKnowledge | typeof species | typeof speciesVariants | typeof subclasses | typeof notes | typeof locations | typeof locationPositions | typeof locationMarkers | typeof npcs | typeof factions | typeof quests | typeof encounters | typeof storylines | typeof storylineSections | typeof monsters | typeof actors | typeof tags | typeof campaigns | typeof campaignMemberships | typeof campaignSettings | typeof rulesets | typeof users, id: string) => {
+  const rowVersion = async (table: typeof assetLinks | typeof assetMedia | typeof assets | typeof backgrounds | typeof classes | typeof features | typeof feats | typeof spells | typeof spellLists | typeof items | typeof itemInstances | typeof itemInstanceKnowledge | typeof species | typeof speciesVariants | typeof subclasses | typeof notes | typeof locations | typeof locationPositions | typeof locationMarkers | typeof npcs | typeof factions | typeof quests | typeof encounters | typeof storylines | typeof storylineSections | typeof monsters | typeof actors | typeof tags | typeof campaigns | typeof campaignMemberships | typeof campaignSettings | typeof campaignFlags | typeof rulesets | typeof users, id: string) => {
     const [row] = await db
       .select({ version: table.version })
       .from(table as typeof campaigns)
@@ -173,6 +174,27 @@ describe("history rights of every tracked entity", () => {
         patchAs(role, `/api/v1/campaigns/${ID.campaign}/settings/table-rules`, {
           notes: "Taken over",
           expectedVersion: await rowVersion(campaignSettings, ID.campaignSettings),
+        }),
+    },
+    campaignFlag: {
+      id: ID.campaignFlag,
+      // Story flags are the game master's and the editors'; players don't learn of them.
+      readers: ["editor", "gm", "admin"],
+      revert: { editor: 200, gm: 200, admin: 200 },
+      restore: { editor: 403, gm: 200, admin: 200 },
+      changers: ["editor", "gm", "admin"],
+      change: async () => {
+        expectOk(
+          await patchAs("gm", flagUrl, {
+            name: unique(),
+            expectedVersion: await rowVersion(campaignFlags, ID.campaignFlag),
+          }),
+        );
+      },
+      attempt: async (role) =>
+        patchAs(role, flagUrl, {
+          name: "Taken over",
+          expectedVersion: await rowVersion(campaignFlags, ID.campaignFlag),
         }),
     },
     campaignMembership: {

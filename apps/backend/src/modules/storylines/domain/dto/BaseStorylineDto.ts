@@ -2,6 +2,12 @@ import { z } from "zod";
 
 import { uuidDto } from "#core/http/dto";
 import { AssetBaseSchema } from "#src/modules/assets/index";
+import { optionalText, rowKeyDto, uniqueBy } from "#src/modules/storylines/domain/dto/StorylineRowDto";
+import {
+  conditionDepth,
+  STORYLINE_CONDITION_MAX_DEPTH,
+  StorylineConditionSchema,
+} from "#src/modules/storylines/domain/StorylineCondition";
 import {
   STORYLINE_ACT_SUMMARY_MAX_LENGTH,
   STORYLINE_ACT_TITLE_MAX_LENGTH,
@@ -10,17 +16,13 @@ import {
   STORYLINE_CONNECTIONS_MAX,
   STORYLINE_DESCRIPTION_MAX_LENGTH,
   STORYLINE_GM_NOTES_MAX_LENGTH,
+  STORYLINE_ROUTE_COLORS,
+  STORYLINE_ROUTE_DESCRIPTION_MAX_LENGTH,
+  STORYLINE_ROUTE_NAME_MAX_LENGTH,
+  STORYLINE_ROUTES_MAX,
   STORYLINE_STATES,
   STORYLINE_STRUCTURES,
 } from "#src/modules/storylines/domain/entities/StorylinesTable";
-
-export const optionalText = (max: number) => z.string().trim().min(1).max(max).nullable();
-
-/** A key a row keeps while it is edited (acts, outcomes, connections, steps), unique within its list. */
-export const rowKeyDto = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,39}$/);
-
-export const uniqueBy = <T>(key: (item: T) => string, message: string) =>
-  [(items: T[]) => new Set(items.map(key)).size === items.length, { message }] as const;
 
 /** An act groups scenes; the order of the list is the order of the acts. */
 const StorylineActSchema = z.strictObject({
@@ -29,9 +31,19 @@ const StorylineActSchema = z.strictObject({
   summary: optionalText(STORYLINE_ACT_SUMMARY_MAX_LENGTH),
 });
 
+/** A story path through the storyline (the honest way, the betrayal); connections are marked with one. */
+const StorylineRouteSchema = z.strictObject({
+  key: rowKeyDto,
+  name: z.string().trim().min(1).max(STORYLINE_ROUTE_NAME_MAX_LENGTH),
+  color: z.enum(STORYLINE_ROUTE_COLORS),
+  description: optionalText(STORYLINE_ROUTE_DESCRIPTION_MAX_LENGTH),
+});
+
 /**
  * A way from one scene to another, taken at the named outcomes of the scene it starts from (none:
  * at every outcome). Several connections at one outcome: the game master picks at the table.
+ * `condition` (stored only, evaluated later at the game table) says when it may be taken,
+ * `routeKey` names the route of the storyline it belongs to; both null when left out.
  */
 const StorylineConnectionSchema = z
   .strictObject({
@@ -43,15 +55,26 @@ const StorylineConnectionSchema = z
       .max(20)
       .refine((keys) => new Set(keys).size === keys.length, { message: "Each outcome once" }),
     note: optionalText(STORYLINE_CONNECTION_NOTE_MAX_LENGTH),
+    condition: StorylineConditionSchema.nullable().default(null),
+    routeKey: rowKeyDto.nullable().default(null),
   })
   .refine((value) => value.fromSectionId !== value.toSectionId, {
     message: "A scene doesn't lead to itself",
     path: ["toSectionId"],
+  })
+  .refine((value) => value.condition === null || conditionDepth(value.condition) <= STORYLINE_CONDITION_MAX_DEPTH, {
+    message: `Conditions nest at most ${STORYLINE_CONDITION_MAX_DEPTH} deep`,
+    path: ["condition"],
   });
 
 export const StorylineActsSchema = z
   .array(StorylineActSchema)
   .max(STORYLINE_ACTS_MAX)
+  .refine(...uniqueBy((entry: { key: string }) => entry.key, "Each key once"));
+
+export const StorylineRoutesSchema = z
+  .array(StorylineRouteSchema)
+  .max(STORYLINE_ROUTES_MAX)
   .refine(...uniqueBy((entry: { key: string }) => entry.key, "Each key once"));
 
 export const StorylineConnectionsSchema = z
@@ -85,5 +108,6 @@ export const StorylineBaseSchema = z.strictObject({
   /** Raw text, never rendered as HTML. */
   gmNotes: optionalText(STORYLINE_GM_NOTES_MAX_LENGTH),
   acts: StorylineActsSchema,
+  routes: StorylineRoutesSchema,
   connections: StorylineConnectionsSchema,
 });

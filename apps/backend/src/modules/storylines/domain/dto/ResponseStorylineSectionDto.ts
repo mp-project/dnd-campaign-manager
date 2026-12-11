@@ -4,6 +4,7 @@ import { baseEntityResponseDto, isoDateTimeDto, uuidDto } from "#core/http/dto";
 import { renderSafeMarkdown } from "#core/text/safeMarkdown";
 import { StorylineBaseSchema } from "#src/modules/storylines/domain/dto/BaseStorylineDto";
 import {
+  StorylineEffectsSchema,
   StorylineOutcomesSchema,
   StorylineSectionBaseSchema,
   StorylineStepsSchema,
@@ -12,8 +13,12 @@ import type {
   StorylineSectionWithAsset,
   StorylineWithAsset,
 } from "#src/modules/storylines/domain/repository/StorylinesRepository";
+import { StorylineConditionSchema } from "#src/modules/storylines/domain/StorylineCondition";
 
-/** Content a scene names (its place, the places, persons and encounters of its steps), by current name. */
+/**
+ * Content a scene names (its place, the places, persons and encounters of its steps, the quests,
+ * factions, persons, places and items of its effects), by current name.
+ */
 export const StorylineRefSchema = z.strictObject({
   assetId: uuidDto,
   assetType: z.string(),
@@ -53,12 +58,14 @@ const StorylineSectionConnectionSchema = z.strictObject({
   /** Outcomes of the scene it starts from; none: at every outcome. */
   outcomeKeys: z.array(z.string()),
   note: z.string().nullable(),
+  condition: StorylineConditionSchema.nullable(),
+  routeKey: z.string().nullable(),
 });
 
 /**
  * A scene for GMs, editors and administrators (nobody else reads storylines). `version` and the
  * audit fields belong to the scene, `assetVersion` to its asset; changes send both back. `connections`
- * are the storyline's connections from and to this scene.
+ * are the storyline's connections from and to this scene; `effects` what should follow its outcomes.
  */
 export const ResponseStorylineSectionSchema = baseEntityResponseDto
   .extend(
@@ -93,6 +100,7 @@ export const ResponseStorylineSectionSchema = baseEntityResponseDto
     epilogueHtml: htmlDto.nullable(),
     outcomes: z.array(StorylineOutcomesSchema.element),
     steps: z.array(StorylineStepsSchema.element),
+    effects: z.array(StorylineEffectsSchema.element),
     connections: z.strictObject({
       outgoing: z.array(StorylineSectionConnectionSchema),
       incoming: z.array(StorylineSectionConnectionSchema),
@@ -127,6 +135,7 @@ export function sectionParts(section: StorylineSectionWithAsset["section"]) {
   return {
     outcomes: StorylineOutcomesSchema.parse(section.outcomes),
     steps: StorylineStepsSchema.parse(section.steps),
+    effects: StorylineEffectsSchema.parse(section.effects),
   };
 }
 

@@ -1,5 +1,18 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, foreignKey, index, jsonb, pgEnum, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  doublePrecision,
+  foreignKey,
+  index,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 import { baseColumns, uniqueActiveIndex } from "../../../../core/db/schemaHelpers.js";
 import { assets } from "../../../assets/domain/entities/AssetsTable.js";
@@ -23,6 +36,12 @@ export const STORYLINE_END_KINDS = ["GOOD", "BITTER", "BAD", "OPEN"] as const;
 /** What happens in a step of a scene. */
 export const STORYLINE_STEP_TYPES = ["EXPLORATION", "CONVERSATION", "COMBAT", "PUZZLE", "CUTSCENE"] as const;
 
+/** Colours of a storyline's routes (story paths the game master marks connections with). */
+export const STORYLINE_ROUTE_COLORS = ["BURGUNDY", "BLUE", "GREEN", "GOLD", "VIOLET", "SAND", "ROSE", "TEAL"] as const;
+
+/** Canvases a storyline's scenes are laid out on: the whole board and the focus view. */
+export const STORYLINE_POSITION_VIEWS = ["BOARD", "FOCUS"] as const;
+
 /** Upper bounds; the DTOs use the same values. */
 export const STORYLINE_DESCRIPTION_MAX_LENGTH = 50_000;
 export const STORYLINE_GM_NOTES_MAX_LENGTH = 20_000;
@@ -38,18 +57,25 @@ export const STORYLINE_SECTION_STEPS_MAX = 30;
 export const STORYLINE_STEP_TITLE_MAX_LENGTH = 120;
 export const STORYLINE_STEP_DESCRIPTION_MAX_LENGTH = 2_000;
 export const STORYLINE_STEP_DURATION_MAX = 1_440;
+export const STORYLINE_ROUTES_MAX = 12;
+export const STORYLINE_ROUTE_NAME_MAX_LENGTH = 60;
+export const STORYLINE_ROUTE_DESCRIPTION_MAX_LENGTH = 200;
+export const STORYLINE_SECTION_EFFECTS_MAX = 20;
+export const STORYLINE_EFFECT_NOTE_MAX_LENGTH = 200;
+export const STORYLINE_POSITIONS_MAX = 300;
 
 export const storylineStructureEnum = pgEnum("storyline_structure", STORYLINE_STRUCTURES);
 export const storylineStateEnum = pgEnum("storyline_state", STORYLINE_STATES);
 export const storylineSectionKindEnum = pgEnum("storyline_section_kind", STORYLINE_SECTION_KINDS);
 export const storylineEndKindEnum = pgEnum("storyline_end_kind", STORYLINE_END_KINDS);
+export const storylinePositionViewEnum = pgEnum("storyline_position_view", STORYLINE_POSITION_VIEWS);
 
 /**
  * A storyline of a campaign, the content of an asset of type `STORYLINE` (name, summary, status and
  * tags belong to the asset). Only game masters and editors read it. Its scenes are their own assets
- * (`storyline_sections`); the storyline holds the acts they are grouped in and the connections
- * between them (from the outcomes of one scene to another scene), so the whole graph is one field
- * with one version.
+ * (`storyline_sections`); the storyline holds the acts they are grouped in, the routes (named story
+ * paths) and the connections between them (from the outcomes of one scene to another scene, with a
+ * condition and a route), so the whole graph is one field with one version.
  */
 export const storylines = pgTable(
   "storylines",
@@ -67,8 +93,10 @@ export const storylines = pgTable(
     gmNotes: text("gm_notes"),
     /** The acts in order: `[{ key, title, summary }]`. */
     acts: jsonb("acts").notNull().default([]),
-    /** `[{ key, fromSectionId, toSectionId, outcomeKeys, note }]`; no outcome keys: at every outcome. */
+    /** `[{ key, fromSectionId, toSectionId, outcomeKeys, note, condition, routeKey }]`; no outcome keys: at every outcome. */
     connections: jsonb("connections").notNull().default([]),
+    /** The story paths connections are marked with: `[{ key, name, color, description }]`. */
+    routes: jsonb("routes").notNull().default([]),
   },
   (table) => [
     foreignKey({
@@ -126,6 +154,8 @@ export const storylineSections = pgTable(
     outcomes: jsonb("outcomes").notNull().default([]),
     /** How it unfolds, in order. */
     steps: jsonb("steps").notNull().default([]),
+    /** What should follow at an outcome (or every one), only suggested: `[{ key, outcomeKey, note, type, … }]`. */
+    effects: jsonb("effects").notNull().default([]),
     archivedWithStoryline: boolean("archived_with_storyline").notNull().default(false),
   },
   (table) => [
@@ -147,5 +177,29 @@ export const storylineSections = pgTable(
       "storyline_sections_gm_notes_length_check",
       sql`${table.gmNotes} is null or char_length(${table.gmNotes}) between 1 and ${sql.raw(String(STORYLINE_GM_NOTES_MAX_LENGTH))}`,
     ),
+  ],
+);
+
+/**
+ * Where a scene lies on a canvas of its storyline (world coordinates, any finite number). Layout
+ * only: untracked, the last write wins; rows go with their scene.
+ */
+export const storylineSectionPositions = pgTable(
+  "storyline_section_positions",
+  {
+    sectionId: uuid("section_id")
+      .notNull()
+      .references(() => storylineSections.id, { onDelete: "cascade" }),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "restrict" }),
+    view: storylinePositionViewEnum("view").notNull(),
+    x: doublePrecision("x").notNull(),
+    y: doublePrecision("y").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ name: "storyline_section_positions_pk", columns: [table.sectionId, table.view] }),
+    index("storyline_section_positions_campaign_idx").on(table.campaignId),
   ],
 );

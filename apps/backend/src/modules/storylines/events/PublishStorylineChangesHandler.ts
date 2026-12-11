@@ -6,8 +6,8 @@ import { ASSET_ENTITY_TYPE } from "#src/modules/assets/index";
 import { STORYLINE_ENTITY_TYPE } from "#src/modules/storylines/history/TrackedStoryline";
 import { STORYLINE_SECTION_ENTITY_TYPE } from "#src/modules/storylines/history/TrackedStorylineSection";
 
-/** Asset types whose name or status storylines show: their own, their scenes', and what scenes name. */
-const NAMED_TYPES = new Set(["STORYLINE", "STORYLINE_SECTION", "LOCATION", "NPC", "ENCOUNTER"]);
+/** Asset types whose name or status storylines show: their own, their scenes', and what scenes and conditions name. */
+const NAMED_TYPES = new Set(["STORYLINE", "STORYLINE_SECTION", "LOCATION", "NPC", "ENCOUNTER", "QUEST", "FACTION", "ITEM"]);
 
 /**
  * A storyline or scene changed, or content a scene names did: game masters and editors reload the

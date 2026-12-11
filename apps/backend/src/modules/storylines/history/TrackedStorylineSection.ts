@@ -22,8 +22,8 @@ type TrackedStorylineSectionDeps = {
 /**
  * History rules of scenes, under the scene's own asset: GMs and editors change them, so only they
  * read the history. The storyline is set once. Kind, end kind, epilogue and outcomes must fit
- * together; whether the act exists and no connection starts from a removed outcome is checked at the
- * end of every action (`StorylinesService.verifyGraph`).
+ * together; whether the act exists and no connection, condition or effect names a removed outcome is
+ * checked at the end of every action (`StorylinesService.verifyGraph`).
  */
 export function createTrackedStorylineSection(deps: TrackedStorylineSectionDeps) {
   return defineTrackedEntity({
@@ -48,6 +48,7 @@ export function createTrackedStorylineSection(deps: TrackedStorylineSectionDeps)
       epilogue: field.value({ history: "low" }),
       outcomes: field.value({ history: "low" }),
       steps: field.value({ history: "low" }),
+      effects: field.value({ history: "low" }),
       // Changes with the storyline's archiving and restoring, in the same action.
       archivedWithStoryline: field.value(),
       // Set once when the scene is created.

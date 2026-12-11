@@ -58,6 +58,16 @@ const contentShare = {
   expired: defineLogEvent({ type: "contentShare.expired", category: "change", subject: "contentShare", schema: z.object({ ids }) }),
 };
 
+/** Where the scenes of a storyline lie on its canvases: layout without history, the last write wins. */
+const storyline = {
+  positionsSaved: defineLogEvent({
+    type: "storyline.positionsSaved",
+    category: "change",
+    subject: "storyline",
+    schema: z.object({ id, view: z.enum(["BOARD", "FOCUS"]), count: z.number().int() }),
+  }),
+};
+
 const LETTER = z.object({ id, kind: z.string().optional() });
 
 /** Letters (in-app messages) belong to their recipient; these lines are their whole record. */
@@ -366,6 +376,7 @@ export const LOG_EVENTS = {
   realtime,
   request,
   security,
+  storyline,
   subscription,
   system,
 };

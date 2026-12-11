@@ -20,7 +20,8 @@ export const changesSomething = [
 
 /**
  * Both versions come from the last response; only a change of the same field by somebody else is a
- * conflict (412). Acts and connections are sent whole; a connection names scenes of this storyline.
+ * conflict (412). Acts, routes and connections are sent whole; a connection names scenes and a route of
+ * this storyline.
  */
 export const UpdateStorylineSchema = StorylineBaseSchema.pick({
   name: true,
@@ -30,6 +31,7 @@ export const UpdateStorylineSchema = StorylineBaseSchema.pick({
   description: true,
   gmNotes: true,
   acts: true,
+  routes: true,
   connections: true,
 })
   .extend({ status: AssetEditableStatusSchema })

@@ -47,6 +47,7 @@ import { ENCOUNTERS_PERMISSION_KEYS } from "#src/modules/encounters/permissions/
 import { STORYLINES_PERMISSION_KEYS } from "#src/modules/storylines/permissions/StorylinesPermissions";
 import { QUESTS_PERMISSION_KEYS } from "#src/modules/quests/permissions/QuestsPermissions";
 import { REPUTATION_PERMISSION_KEYS } from "#src/modules/reputation/permissions/ReputationPermissions";
+import { CAMPAIGN_STATE_PERMISSION_KEYS } from "#src/modules/campaign-state/permissions/CampaignStatePermissions";
 import { MONSTERS_PERMISSION_KEYS } from "#src/modules/monsters/permissions/MonstersPermissions";
 import {
   FEATURES_PERMISSION_KEYS,
@@ -114,6 +115,7 @@ export const APPLICATION_USER_PERMISSIONS: readonly Permission[] = [
   ...ENCOUNTERS_PERMISSION_KEYS,
   ...STORYLINES_PERMISSION_KEYS,
   ...REPUTATION_PERMISSION_KEYS,
+  ...CAMPAIGN_STATE_PERMISSION_KEYS,
   ...MONSTERS_PERMISSION_KEYS,
   ...FEATURES_USER_PERMISSION_KEYS,
   ...CLASSES_USER_PERMISSION_KEYS,
@@ -148,6 +150,7 @@ export const ALL_PERMISSIONS = [
   ...ENCOUNTERS_PERMISSION_KEYS,
   ...STORYLINES_PERMISSION_KEYS,
   ...REPUTATION_PERMISSION_KEYS,
+  ...CAMPAIGN_STATE_PERMISSION_KEYS,
   ...MONSTERS_PERMISSION_KEYS,
   ...FEATURES_PERMISSION_KEYS,
   ...CLASSES_PERMISSION_KEYS,

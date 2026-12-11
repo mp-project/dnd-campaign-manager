@@ -1429,6 +1429,41 @@ export interface paths {
         patch: operations["updateCampaignParty"];
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listCampaignFlags"];
+        put?: never;
+        /** @description Creates a story flag; a name another flag of the campaign has (any case) is 409 `nameTaken`. */
+        post: operations["createCampaignFlag"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/flags/{flagId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Deletes a story flag at `expectedVersion` (412 otherwise). While a storyline names it in a condition or a scene's effect: 409 `flagInUse` with `usages`. */
+        delete: operations["deleteCampaignFlag"];
+        options?: never;
+        head?: never;
+        /** @description Renames, describes, sets or unsets a story flag. `expectedVersion` must be its current version (412 otherwise); a taken name is 409 `nameTaken`. */
+        patch: operations["updateCampaignFlag"];
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaignId}/assets": {
         parameters: {
             query?: never;
@@ -2725,6 +2760,23 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["restoreStoryline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/storylines/{storylineId}/positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Stores where scenes of the storyline lie on one canvas (`BOARD` or `FOCUS`). Layout only: no versions, the last write wins, scenes left out keep their place. Scenes of other storylines are 404, an archived storyline is 409. Answers the positions on every canvas. */
+        put: operations["saveStorylinePositions"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5554,6 +5606,44 @@ export interface components {
         JsonValueInput: (string | number | boolean | components["schemas"]["JsonValueInput"][] | {
             [key: string]: components["schemas"]["JsonValueInput"];
         }) | null;
+        StorylineConditionInput: {
+            /** @enum {string} */
+            type: "ALL" | "ANY";
+            conditions: components["schemas"]["StorylineConditionInput"][];
+        } | {
+            /** @enum {string} */
+            type: "NOT";
+            condition: components["schemas"]["StorylineConditionInput"];
+        } | {
+            /** @enum {string} */
+            type: "OUTCOME";
+            /** Format: uuid */
+            sectionId: string;
+            outcomeKeys: string[];
+        } | {
+            /** @enum {string} */
+            type: "SECTION_PLAYED";
+            /** Format: uuid */
+            sectionId: string;
+        } | {
+            /** @enum {string} */
+            type: "FLAG";
+            /** Format: uuid */
+            flagId: string;
+        } | {
+            /** @enum {string} */
+            type: "QUEST_STATE";
+            /** Format: uuid */
+            questAssetId: string;
+            states: ("PLANNED" | "OFFERED" | "ACCEPTED" | "COMPLETED" | "FAILED")[];
+        } | {
+            /** @enum {string} */
+            type: "REPUTATION_TIER";
+            /** Format: uuid */
+            subjectAssetId: string;
+            /** @enum {string} */
+            minTier: "HOSTILE" | "SUSPICIOUS" | "NEUTRAL" | "RESPECTED" | "ALLIED";
+        };
         ValueExpressionInput: {
             /** @enum {string} */
             type: "CONST";
@@ -5715,6 +5805,44 @@ export interface components {
         JsonValue: (string | number | boolean | components["schemas"]["JsonValue"][] | {
             [key: string]: components["schemas"]["JsonValue"];
         }) | null;
+        StorylineCondition: {
+            /** @enum {string} */
+            type: "ALL" | "ANY";
+            conditions: components["schemas"]["StorylineCondition"][];
+        } | {
+            /** @enum {string} */
+            type: "NOT";
+            condition: components["schemas"]["StorylineCondition"];
+        } | {
+            /** @enum {string} */
+            type: "OUTCOME";
+            /** Format: uuid */
+            sectionId: string;
+            outcomeKeys: string[];
+        } | {
+            /** @enum {string} */
+            type: "SECTION_PLAYED";
+            /** Format: uuid */
+            sectionId: string;
+        } | {
+            /** @enum {string} */
+            type: "FLAG";
+            /** Format: uuid */
+            flagId: string;
+        } | {
+            /** @enum {string} */
+            type: "QUEST_STATE";
+            /** Format: uuid */
+            questAssetId: string;
+            states: ("PLANNED" | "OFFERED" | "ACCEPTED" | "COMPLETED" | "FAILED")[];
+        } | {
+            /** @enum {string} */
+            type: "REPUTATION_TIER";
+            /** Format: uuid */
+            subjectAssetId: string;
+            /** @enum {string} */
+            minTier: "HOSTILE" | "SUSPICIOUS" | "NEUTRAL" | "RESPECTED" | "ALLIED";
+        };
         ValueExpression: {
             /** @enum {string} */
             type: "CONST";
@@ -11826,6 +11954,503 @@ export interface operations {
                             size: number;
                             level: number;
                         };
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    listCampaignFlags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            description: string | null;
+                            isSet: boolean;
+                            /** Format: date-time */
+                            setAt: string | null;
+                            version: number;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    createCampaignFlag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    description?: string | null;
+                    /** @default false */
+                    isSet?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        description: string | null;
+                        isSet: boolean;
+                        /** Format: date-time */
+                        setAt: string | null;
+                        version: number;
+                        /** Format: date-time */
+                        updatedAt: string;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    deleteCampaignFlag: {
+        parameters: {
+            query: {
+                expectedVersion: number;
+            };
+            header?: never;
+            path: {
+                campaignId: string;
+                flagId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": null;
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    updateCampaignFlag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                flagId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    description?: string | null;
+                    isSet?: boolean;
+                    expectedVersion: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        description: string | null;
+                        isSet: boolean;
+                        /** Format: date-time */
+                        setAt: string | null;
+                        version: number;
+                        /** Format: date-time */
+                        updatedAt: string;
                     };
                 };
             };
@@ -34473,6 +35098,45 @@ export interface operations {
                         /** Format: uuid */
                         encounterAssetId: string | null;
                     }[];
+                    /** @default [] */
+                    effects?: ({
+                        key: string;
+                        outcomeKey: string | null;
+                        note: string | null;
+                        /** @enum {string} */
+                        type: "FLAG";
+                        /** Format: uuid */
+                        flagId: string;
+                        set: boolean;
+                    } | {
+                        key: string;
+                        outcomeKey: string | null;
+                        note: string | null;
+                        /** @enum {string} */
+                        type: "QUEST_STATE";
+                        /** Format: uuid */
+                        questAssetId: string;
+                        /** @enum {string} */
+                        state: "PLANNED" | "OFFERED" | "ACCEPTED" | "COMPLETED" | "FAILED";
+                    } | {
+                        key: string;
+                        outcomeKey: string | null;
+                        note: string | null;
+                        /** @enum {string} */
+                        type: "REPUTATION";
+                        /** Format: uuid */
+                        subjectAssetId: string;
+                        delta: number;
+                    } | {
+                        key: string;
+                        outcomeKey: string | null;
+                        note: string | null;
+                        /** @enum {string} */
+                        type: "ITEM";
+                        /** Format: uuid */
+                        itemAssetId: string;
+                        quantity: number;
+                    })[];
                 };
             };
         };
@@ -34551,6 +35215,44 @@ export interface operations {
                             /** Format: uuid */
                             encounterAssetId: string | null;
                         }[];
+                        effects: ({
+                            key: string;
+                            outcomeKey: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            type: "FLAG";
+                            /** Format: uuid */
+                            flagId: string;
+                            set: boolean;
+                        } | {
+                            key: string;
+                            outcomeKey: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            type: "QUEST_STATE";
+                            /** Format: uuid */
+                            questAssetId: string;
+                            /** @enum {string} */
+                            state: "PLANNED" | "OFFERED" | "ACCEPTED" | "COMPLETED" | "FAILED";
+                        } | {
+                            key: string;
+                            outcomeKey: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            type: "REPUTATION";
+                            /** Format: uuid */
+                            subjectAssetId: string;
+                            delta: number;
+                        } | {
+                            key: string;
+                            outcomeKey: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            type: "ITEM";
+                            /** Format: uuid */
+                            itemAssetId: string;
+                            quantity: number;
+                        })[];
                         connections: {
                             outgoing: {
                                 key: string;
@@ -34565,6 +35267,8 @@ export interface operations {
                                 status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                                 outcomeKeys: string[];
                                 note: string | null;
+                                condition: components["schemas"]["StorylineCondition"] | null;
+                                routeKey: string | null;
                             }[];
                             incoming: {
                                 key: string;
@@ -34579,6 +35283,8 @@ export interface operations {
                                 status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                                 outcomeKeys: string[];
                                 note: string | null;
+                                condition: components["schemas"]["StorylineCondition"] | null;
+                                routeKey: string | null;
                             }[];
                         };
                         references: {
@@ -34775,6 +35481,44 @@ export interface operations {
                             /** Format: uuid */
                             encounterAssetId: string | null;
                         }[];
+                        effects: ({
+                            key: string;
+                            outcomeKey: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            type: "FLAG";
+                            /** Format: uuid */
+                            flagId: string;
+                            set: boolean;
+                        } | {
+                            key: string;
+                            outcomeKey: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            type: "QUEST_STATE";
+                            /** Format: uuid */
+                            questAssetId: string;
+                            /** @enum {string} */
+                            state: "PLANNED" | "OFFERED" | "ACCEPTED" | "COMPLETED" | "FAILED";
+                        } | {
+                            key: string;
+                            outcomeKey: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            type: "REPUTATION";
+                            /** Format: uuid */
+                            subjectAssetId: string;
+                            delta: number;
+                        } | {
+                            key: string;
+                            outcomeKey: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            type: "ITEM";
+                            /** Format: uuid */
+                            itemAssetId: string;
+                            quantity: number;
+                        })[];
                         connections: {
                             outgoing: {
                                 key: string;
@@ -34789,6 +35533,8 @@ export interface operations {
                                 status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                                 outcomeKeys: string[];
                                 note: string | null;
+                                condition: components["schemas"]["StorylineCondition"] | null;
+                                routeKey: string | null;
                             }[];
                             incoming: {
                                 key: string;
@@ -34803,6 +35549,8 @@ export interface operations {
                                 status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                                 outcomeKeys: string[];
                                 note: string | null;
+                                condition: components["schemas"]["StorylineCondition"] | null;
+                                routeKey: string | null;
                             }[];
                         };
                         references: {
@@ -34969,6 +35717,44 @@ export interface operations {
                             /** Format: uuid */
                             encounterAssetId: string | null;
                         }[];
+                        effects: ({
+                            key: string;
+                            outcomeKey: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            type: "FLAG";
+                            /** Format: uuid */
+                            flagId: string;
+                            set: boolean;
+                        } | {
+                            key: string;
+                            outcomeKey: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            type: "QUEST_STATE";
+                            /** Format: uuid */
+                            questAssetId: string;
+                            /** @enum {string} */
+                            state: "PLANNED" | "OFFERED" | "ACCEPTED" | "COMPLETED" | "FAILED";
+                        } | {
+                            key: string;
+                            outcomeKey: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            type: "REPUTATION";
+                            /** Format: uuid */
+                            subjectAssetId: string;
+                            delta: number;
+                        } | {
+                            key: string;
+                            outcomeKey: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            type: "ITEM";
+                            /** Format: uuid */
+                            itemAssetId: string;
+                            quantity: number;
+                        })[];
                         connections: {
                             outgoing: {
                                 key: string;
@@ -34983,6 +35769,8 @@ export interface operations {
                                 status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                                 outcomeKeys: string[];
                                 note: string | null;
+                                condition: components["schemas"]["StorylineCondition"] | null;
+                                routeKey: string | null;
                             }[];
                             incoming: {
                                 key: string;
@@ -34997,6 +35785,8 @@ export interface operations {
                                 status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                                 outcomeKeys: string[];
                                 note: string | null;
+                                condition: components["schemas"]["StorylineCondition"] | null;
+                                routeKey: string | null;
                             }[];
                         };
                         references: {
@@ -35151,6 +35941,44 @@ export interface operations {
                         /** Format: uuid */
                         encounterAssetId: string | null;
                     }[];
+                    effects?: ({
+                        key: string;
+                        outcomeKey: string | null;
+                        note: string | null;
+                        /** @enum {string} */
+                        type: "FLAG";
+                        /** Format: uuid */
+                        flagId: string;
+                        set: boolean;
+                    } | {
+                        key: string;
+                        outcomeKey: string | null;
+                        note: string | null;
+                        /** @enum {string} */
+                        type: "QUEST_STATE";
+                        /** Format: uuid */
+                        questAssetId: string;
+                        /** @enum {string} */
+                        state: "PLANNED" | "OFFERED" | "ACCEPTED" | "COMPLETED" | "FAILED";
+                    } | {
+                        key: string;
+                        outcomeKey: string | null;
+                        note: string | null;
+                        /** @enum {string} */
+                        type: "REPUTATION";
+                        /** Format: uuid */
+                        subjectAssetId: string;
+                        delta: number;
+                    } | {
+                        key: string;
+                        outcomeKey: string | null;
+                        note: string | null;
+                        /** @enum {string} */
+                        type: "ITEM";
+                        /** Format: uuid */
+                        itemAssetId: string;
+                        quantity: number;
+                    })[];
                     /** @enum {string} */
                     status?: "DRAFT" | "ACTIVE";
                     expectedVersion: number;
@@ -35233,6 +36061,44 @@ export interface operations {
                             /** Format: uuid */
                             encounterAssetId: string | null;
                         }[];
+                        effects: ({
+                            key: string;
+                            outcomeKey: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            type: "FLAG";
+                            /** Format: uuid */
+                            flagId: string;
+                            set: boolean;
+                        } | {
+                            key: string;
+                            outcomeKey: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            type: "QUEST_STATE";
+                            /** Format: uuid */
+                            questAssetId: string;
+                            /** @enum {string} */
+                            state: "PLANNED" | "OFFERED" | "ACCEPTED" | "COMPLETED" | "FAILED";
+                        } | {
+                            key: string;
+                            outcomeKey: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            type: "REPUTATION";
+                            /** Format: uuid */
+                            subjectAssetId: string;
+                            delta: number;
+                        } | {
+                            key: string;
+                            outcomeKey: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            type: "ITEM";
+                            /** Format: uuid */
+                            itemAssetId: string;
+                            quantity: number;
+                        })[];
                         connections: {
                             outgoing: {
                                 key: string;
@@ -35247,6 +36113,8 @@ export interface operations {
                                 status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                                 outcomeKeys: string[];
                                 note: string | null;
+                                condition: components["schemas"]["StorylineCondition"] | null;
+                                routeKey: string | null;
                             }[];
                             incoming: {
                                 key: string;
@@ -35261,6 +36129,8 @@ export interface operations {
                                 status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                                 outcomeKeys: string[];
                                 note: string | null;
+                                condition: components["schemas"]["StorylineCondition"] | null;
+                                routeKey: string | null;
                             }[];
                         };
                         references: {
@@ -35464,6 +36334,44 @@ export interface operations {
                             /** Format: uuid */
                             encounterAssetId: string | null;
                         }[];
+                        effects: ({
+                            key: string;
+                            outcomeKey: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            type: "FLAG";
+                            /** Format: uuid */
+                            flagId: string;
+                            set: boolean;
+                        } | {
+                            key: string;
+                            outcomeKey: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            type: "QUEST_STATE";
+                            /** Format: uuid */
+                            questAssetId: string;
+                            /** @enum {string} */
+                            state: "PLANNED" | "OFFERED" | "ACCEPTED" | "COMPLETED" | "FAILED";
+                        } | {
+                            key: string;
+                            outcomeKey: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            type: "REPUTATION";
+                            /** Format: uuid */
+                            subjectAssetId: string;
+                            delta: number;
+                        } | {
+                            key: string;
+                            outcomeKey: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            type: "ITEM";
+                            /** Format: uuid */
+                            itemAssetId: string;
+                            quantity: number;
+                        })[];
                         connections: {
                             outgoing: {
                                 key: string;
@@ -35478,6 +36386,8 @@ export interface operations {
                                 status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                                 outcomeKeys: string[];
                                 note: string | null;
+                                condition: components["schemas"]["StorylineCondition"] | null;
+                                routeKey: string | null;
                             }[];
                             incoming: {
                                 key: string;
@@ -35492,6 +36402,8 @@ export interface operations {
                                 status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                                 outcomeKeys: string[];
                                 note: string | null;
+                                condition: components["schemas"]["StorylineCondition"] | null;
+                                routeKey: string | null;
                             }[];
                         };
                         references: {
@@ -35914,6 +36826,13 @@ export interface operations {
                                 title: string;
                                 summary: string | null;
                             }[];
+                            routes: {
+                                key: string;
+                                name: string;
+                                /** @enum {string} */
+                                color: "BURGUNDY" | "BLUE" | "GREEN" | "GOLD" | "VIOLET" | "SAND" | "ROSE" | "TEAL";
+                                description: string | null;
+                            }[];
                             connections: {
                                 key: string;
                                 /** Format: uuid */
@@ -35922,6 +36841,10 @@ export interface operations {
                                 toSectionId: string;
                                 outcomeKeys: string[];
                                 note: string | null;
+                                /** @default null */
+                                condition: components["schemas"]["StorylineCondition"] | null;
+                                /** @default null */
+                                routeKey: string | null;
                             }[];
                             sections: {
                                 /** Format: uuid */
@@ -36057,6 +36980,14 @@ export interface operations {
                         title: string;
                         summary: string | null;
                     }[];
+                    /** @default [] */
+                    routes?: {
+                        key: string;
+                        name: string;
+                        /** @enum {string} */
+                        color: "BURGUNDY" | "BLUE" | "GREEN" | "GOLD" | "VIOLET" | "SAND" | "ROSE" | "TEAL";
+                        description: string | null;
+                    }[];
                 };
             };
         };
@@ -36102,6 +37033,13 @@ export interface operations {
                             title: string;
                             summary: string | null;
                         }[];
+                        routes: {
+                            key: string;
+                            name: string;
+                            /** @enum {string} */
+                            color: "BURGUNDY" | "BLUE" | "GREEN" | "GOLD" | "VIOLET" | "SAND" | "ROSE" | "TEAL";
+                            description: string | null;
+                        }[];
                         connections: {
                             key: string;
                             /** Format: uuid */
@@ -36110,6 +37048,10 @@ export interface operations {
                             toSectionId: string;
                             outcomeKeys: string[];
                             note: string | null;
+                            /** @default null */
+                            condition: components["schemas"]["StorylineCondition"] | null;
+                            /** @default null */
+                            routeKey: string | null;
                         }[];
                         sections: {
                             /** Format: uuid */
@@ -36143,6 +37085,20 @@ export interface operations {
                             assetType: string;
                             name: string;
                         }[];
+                        positions: {
+                            BOARD: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                x: number;
+                                y: number;
+                            }[];
+                            FOCUS: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                x: number;
+                                y: number;
+                            }[];
+                        };
                     };
                 };
             };
@@ -36297,6 +37253,13 @@ export interface operations {
                             title: string;
                             summary: string | null;
                         }[];
+                        routes: {
+                            key: string;
+                            name: string;
+                            /** @enum {string} */
+                            color: "BURGUNDY" | "BLUE" | "GREEN" | "GOLD" | "VIOLET" | "SAND" | "ROSE" | "TEAL";
+                            description: string | null;
+                        }[];
                         connections: {
                             key: string;
                             /** Format: uuid */
@@ -36305,6 +37268,10 @@ export interface operations {
                             toSectionId: string;
                             outcomeKeys: string[];
                             note: string | null;
+                            /** @default null */
+                            condition: components["schemas"]["StorylineCondition"] | null;
+                            /** @default null */
+                            routeKey: string | null;
                         }[];
                         sections: {
                             /** Format: uuid */
@@ -36338,6 +37305,20 @@ export interface operations {
                             assetType: string;
                             name: string;
                         }[];
+                        positions: {
+                            BOARD: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                x: number;
+                                y: number;
+                            }[];
+                            FOCUS: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                x: number;
+                                y: number;
+                            }[];
+                        };
                     };
                 };
             };
@@ -36462,6 +37443,13 @@ export interface operations {
                             title: string;
                             summary: string | null;
                         }[];
+                        routes: {
+                            key: string;
+                            name: string;
+                            /** @enum {string} */
+                            color: "BURGUNDY" | "BLUE" | "GREEN" | "GOLD" | "VIOLET" | "SAND" | "ROSE" | "TEAL";
+                            description: string | null;
+                        }[];
                         connections: {
                             key: string;
                             /** Format: uuid */
@@ -36470,6 +37458,10 @@ export interface operations {
                             toSectionId: string;
                             outcomeKeys: string[];
                             note: string | null;
+                            /** @default null */
+                            condition: components["schemas"]["StorylineCondition"] | null;
+                            /** @default null */
+                            routeKey: string | null;
                         }[];
                         sections: {
                             /** Format: uuid */
@@ -36503,6 +37495,20 @@ export interface operations {
                             assetType: string;
                             name: string;
                         }[];
+                        positions: {
+                            BOARD: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                x: number;
+                                y: number;
+                            }[];
+                            FOCUS: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                x: number;
+                                y: number;
+                            }[];
+                        };
                     };
                 };
             };
@@ -36630,6 +37636,13 @@ export interface operations {
                         title: string;
                         summary: string | null;
                     }[];
+                    routes?: {
+                        key: string;
+                        name: string;
+                        /** @enum {string} */
+                        color: "BURGUNDY" | "BLUE" | "GREEN" | "GOLD" | "VIOLET" | "SAND" | "ROSE" | "TEAL";
+                        description: string | null;
+                    }[];
                     connections?: {
                         key: string;
                         /** Format: uuid */
@@ -36638,6 +37651,10 @@ export interface operations {
                         toSectionId: string;
                         outcomeKeys: string[];
                         note: string | null;
+                        /** @default null */
+                        condition?: components["schemas"]["StorylineConditionInput"] | null;
+                        /** @default null */
+                        routeKey?: string | null;
                     }[];
                     /** @enum {string} */
                     status?: "DRAFT" | "ACTIVE";
@@ -36688,6 +37705,13 @@ export interface operations {
                             title: string;
                             summary: string | null;
                         }[];
+                        routes: {
+                            key: string;
+                            name: string;
+                            /** @enum {string} */
+                            color: "BURGUNDY" | "BLUE" | "GREEN" | "GOLD" | "VIOLET" | "SAND" | "ROSE" | "TEAL";
+                            description: string | null;
+                        }[];
                         connections: {
                             key: string;
                             /** Format: uuid */
@@ -36696,6 +37720,10 @@ export interface operations {
                             toSectionId: string;
                             outcomeKeys: string[];
                             note: string | null;
+                            /** @default null */
+                            condition: components["schemas"]["StorylineCondition"] | null;
+                            /** @default null */
+                            routeKey: string | null;
                         }[];
                         sections: {
                             /** Format: uuid */
@@ -36729,6 +37757,20 @@ export interface operations {
                             assetType: string;
                             name: string;
                         }[];
+                        positions: {
+                            BOARD: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                x: number;
+                                y: number;
+                            }[];
+                            FOCUS: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                x: number;
+                                y: number;
+                            }[];
+                        };
                         merged: string[];
                     };
                 };
@@ -36890,6 +37932,13 @@ export interface operations {
                             title: string;
                             summary: string | null;
                         }[];
+                        routes: {
+                            key: string;
+                            name: string;
+                            /** @enum {string} */
+                            color: "BURGUNDY" | "BLUE" | "GREEN" | "GOLD" | "VIOLET" | "SAND" | "ROSE" | "TEAL";
+                            description: string | null;
+                        }[];
                         connections: {
                             key: string;
                             /** Format: uuid */
@@ -36898,6 +37947,10 @@ export interface operations {
                             toSectionId: string;
                             outcomeKeys: string[];
                             note: string | null;
+                            /** @default null */
+                            condition: components["schemas"]["StorylineCondition"] | null;
+                            /** @default null */
+                            routeKey: string | null;
                         }[];
                         sections: {
                             /** Format: uuid */
@@ -36931,6 +37984,20 @@ export interface operations {
                             assetType: string;
                             name: string;
                         }[];
+                        positions: {
+                            BOARD: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                x: number;
+                                y: number;
+                            }[];
+                            FOCUS: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                x: number;
+                                y: number;
+                            }[];
+                        };
                     };
                 };
             };
@@ -37016,6 +38083,135 @@ export interface operations {
             };
             /** @description Default Response */
             412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    saveStorylinePositions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                storylineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    view: "BOARD" | "FOCUS";
+                    positions: {
+                        /** Format: uuid */
+                        sectionId: string;
+                        x: number;
+                        y: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        BOARD: {
+                            /** Format: uuid */
+                            sectionId: string;
+                            x: number;
+                            y: number;
+                        }[];
+                        FOCUS: {
+                            /** Format: uuid */
+                            sectionId: string;
+                            x: number;
+                            y: number;
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

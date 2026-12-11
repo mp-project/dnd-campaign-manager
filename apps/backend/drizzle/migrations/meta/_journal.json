@@ -484,6 +484,13 @@
       "when": 1796986944405,
       "tag": "0068_optimal_caretaker",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1796998991477,
+      "tag": "0069_omniscient_magma",
+      "breakpoints": true
     }
   ]
 }

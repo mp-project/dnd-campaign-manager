@@ -2,12 +2,15 @@ import { z } from "zod";
 
 import { uuidDto } from "#core/http/dto";
 import { AssetBaseSchema } from "#src/modules/assets/index";
-import { optionalText, rowKeyDto, uniqueBy } from "#src/modules/storylines/domain/dto/BaseStorylineDto";
+import { optionalText, rowKeyDto, uniqueBy } from "#src/modules/storylines/domain/dto/StorylineRowDto";
+import { STORYLINE_QUEST_STATES } from "#src/modules/storylines/domain/StorylineCondition";
 import {
   STORYLINE_DESCRIPTION_MAX_LENGTH,
+  STORYLINE_EFFECT_NOTE_MAX_LENGTH,
   STORYLINE_END_KINDS,
   STORYLINE_GM_NOTES_MAX_LENGTH,
   STORYLINE_OUTCOME_LABEL_MAX_LENGTH,
+  STORYLINE_SECTION_EFFECTS_MAX,
   STORYLINE_SECTION_KINDS,
   STORYLINE_SECTION_OUTCOMES_MAX,
   STORYLINE_SECTION_STEPS_MAX,
@@ -37,6 +40,45 @@ const StorylineStepSchema = z.strictObject({
   encounterAssetId: uuidDto.nullable(),
 });
 
+/** What every effect has: at which outcome of the scene it should follow (null: at every one) and a note. */
+const effectBase = {
+  key: rowKeyDto,
+  outcomeKey: rowKeyDto.nullable(),
+  note: optionalText(STORYLINE_EFFECT_NOTE_MAX_LENGTH),
+};
+
+/**
+ * What should follow when the scene ends (with an outcome): a story flag set or unset, a quest moved
+ * to a state, the group's reputation with a faction, person or place changed, an item handed out.
+ * Only suggestions for now; nobody applies them until the game table does.
+ */
+const StorylineEffectSchema = z.discriminatedUnion("type", [
+  z.strictObject({ ...effectBase, type: z.literal("FLAG"), flagId: uuidDto, set: z.boolean() }),
+  z.strictObject({
+    ...effectBase,
+    type: z.literal("QUEST_STATE"),
+    questAssetId: uuidDto,
+    state: z.enum(STORYLINE_QUEST_STATES),
+  }),
+  z.strictObject({
+    ...effectBase,
+    type: z.literal("REPUTATION"),
+    subjectAssetId: uuidDto,
+    delta: z
+      .number()
+      .int()
+      .min(-100)
+      .max(100)
+      .refine((value) => value !== 0, { message: "A change changes something" }),
+  }),
+  z.strictObject({
+    ...effectBase,
+    type: z.literal("ITEM"),
+    itemAssetId: uuidDto,
+    quantity: z.number().int().min(1).max(999),
+  }),
+]);
+
 export const StorylineOutcomesSchema = z
   .array(StorylineOutcomeSchema)
   .max(STORYLINE_SECTION_OUTCOMES_MAX)
@@ -46,6 +88,13 @@ export const StorylineStepsSchema = z
   .array(StorylineStepSchema)
   .max(STORYLINE_SECTION_STEPS_MAX)
   .refine(...uniqueBy((entry: { key: string }) => entry.key, "Each key once"));
+
+export const StorylineEffectsSchema = z
+  .array(StorylineEffectSchema)
+  .max(STORYLINE_SECTION_EFFECTS_MAX)
+  .refine(...uniqueBy((entry: { key: string }) => entry.key, "Each key once"));
+
+export type StorylineEffectDto = z.infer<typeof StorylineEffectSchema>;
 
 /**
  * All scene fields with their validation rules, including the asset fields a scene shows as its own
@@ -76,7 +125,26 @@ export const StorylineSectionBaseSchema = z.strictObject({
   epilogue: z.string().trim().min(1).max(STORYLINE_SECTION_TEXT_MAX_LENGTH).nullable(),
   outcomes: StorylineOutcomesSchema,
   steps: StorylineStepsSchema,
+  effects: StorylineEffectsSchema,
 });
+
+/**
+ * Effects naming an outcome the scene doesn't have (an end has none, so its effects follow it as a
+ * whole: outcome null). On create a 400; on later writes the storyline's check refuses the state
+ * (`EFFECT_OUTCOME_MISSING`), also when an outcome an effect names is removed.
+ */
+export function effectOutcomeIssues(value: {
+  outcomes: readonly { key: string }[];
+  effects: readonly { outcomeKey: string | null }[];
+}): { path: (string | number)[]; message: string; outcomeKey: string }[] {
+  const outcomes = new Set(value.outcomes.map((outcome) => outcome.key));
+
+  return value.effects.flatMap((effect, index) =>
+    effect.outcomeKey !== null && !outcomes.has(effect.outcomeKey)
+      ? [{ path: ["effects", index, "outcomeKey"], message: "The scene has no such outcome", outcomeKey: effect.outcomeKey }]
+      : [],
+  );
+}
 
 /** The rules between the kind and the fields only ends have (or don't). */
 export function sectionKindIssues(value: {

@@ -12,9 +12,11 @@ import {
 } from "#src/modules/storylines/domain/dto/RequestStorylineDto";
 import {
   ResponseStorylineListSchema,
+  ResponseStorylinePositionsSchema,
   ResponseStorylineSchema,
   ResponseUpdateStorylineSchema,
 } from "#src/modules/storylines/domain/dto/ResponseStorylineDto";
+import { SaveStorylinePositionsSchema } from "#src/modules/storylines/domain/dto/SaveStorylinePositionsDto";
 import { StorylineLifecycleCommandSchema, UpdateStorylineSchema } from "#src/modules/storylines/domain/dto/UpdateStorylineDto";
 import type { ListStorylinesController } from "#src/modules/storylines/http/controller/ListStorylinesController";
 import type { CreateStorylineController } from "#src/modules/storylines/http/controller/CreateStorylineController";
@@ -23,6 +25,7 @@ import type { UpdateStorylineController } from "#src/modules/storylines/http/con
 import type { DeleteStorylineController } from "#src/modules/storylines/http/controller/DeleteStorylineController";
 import type { RestoreStorylineController } from "#src/modules/storylines/http/controller/RestoreStorylineController";
 import type { GetStorylineUsagesController } from "#src/modules/storylines/http/controller/GetStorylineUsagesController";
+import type { SaveStorylinePositionsController } from "#src/modules/storylines/http/controller/SaveStorylinePositionsController";
 import { STORYLINES_PERMISSIONS } from "#src/modules/storylines/permissions/StorylinesPermissions";
 
 type StorylinesRouteControllers = {
@@ -33,6 +36,7 @@ type StorylinesRouteControllers = {
   deleteStorylineController: DeleteStorylineController;
   restoreStorylineController: RestoreStorylineController;
   getStorylineUsagesController: GetStorylineUsagesController;
+  saveStorylinePositionsController: SaveStorylinePositionsController;
 };
 
 const security = [{ bearerAuth: [] }] as const;
@@ -169,6 +173,29 @@ export function registerStorylinesRoutes(app: FastifyInstance, controllers: Stor
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.restoreStorylineController.handle(request)),
+  );
+
+  app.put(
+    "/campaigns/:campaignId/storylines/:storylineId/positions",
+    {
+      config: {
+        permission: { key: STORYLINES_PERMISSIONS.update },
+      },
+      schema: {
+        tags,
+        operationId: "saveStorylinePositions",
+        description:
+          "Stores where scenes of the storyline lie on one canvas (`BOARD` or `FOCUS`). Layout only: no versions, the last write wins, scenes left out keep their place. Scenes of other storylines are 404, an archived storyline is 409. Answers the positions on every canvas.",
+        security,
+        params: RequestStorylineItemParamsSchema,
+        body: SaveStorylinePositionsSchema,
+        response: {
+          200: ResponseStorylinePositionsSchema,
+          ...errorResponses(400, 401, 403, 404, 409),
+        },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.saveStorylinePositionsController.handle(request)),
   );
 
   app.get(

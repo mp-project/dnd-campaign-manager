@@ -20,6 +20,8 @@ export type RealtimeResource =
   | "campaign-memberships"
   /** The settings of a campaign every member reads (table rules). */
   | "campaign-settings"
+  /** The state of a campaign's game: its story flags (game master and editors only). */
+  | "campaign-state"
   /** The content shares of a campaign. */
   | "content-shares"
   /** The campaign's classes and their subclasses (without ids: what a player sees depends on releases). */

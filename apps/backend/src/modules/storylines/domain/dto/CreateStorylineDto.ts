@@ -12,6 +12,7 @@ export const CreateStorylineSchema = StorylineBaseSchema.pick({ name: true }).ex
   description: StorylineBaseSchema.shape.description.default(""),
   gmNotes: StorylineBaseSchema.shape.gmNotes.optional(),
   acts: StorylineBaseSchema.shape.acts.default([]),
+  routes: StorylineBaseSchema.shape.routes.default([]),
 });
 
 export type CreateStorylineDto = z.infer<typeof CreateStorylineSchema>;

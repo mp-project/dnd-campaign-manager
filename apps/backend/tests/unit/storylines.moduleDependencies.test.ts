@@ -8,7 +8,7 @@ import { storylinesModule } from "#src/modules/storylines/index";
 import { createTestEnv } from "#test/helpers/testEnv";
 
 describe("storylines module dependency injection", () => {
-  it("registers storylines and scenes as unshared story content tracked under their own assets", async () => {
+  it("registers storylines and scenes as unshared story content tracked under their own assets, naming story flags", async () => {
     const env = createTestEnv();
     const pool = createPgPool(env.DATABASE_URL);
     const container = createAppContainer({ config: env, pool });
@@ -17,11 +17,21 @@ describe("storylines module dependency injection", () => {
     try {
       await registerAppModules(app, container);
 
-      expect(storylinesModule.dependencies).toEqual(["system", "auth", "history", "campaigns", "assets", "asset-links"]);
+      expect(storylinesModule.dependencies).toEqual([
+        "system",
+        "auth",
+        "history",
+        "campaigns",
+        "campaign-state",
+        "assets",
+        "asset-links",
+      ]);
 
       const assets = container.dependencies.get<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES)?.service;
       expect(assets?.getContentType("STORYLINE")?.kind).toBe("STORY");
       expect(assets?.getContentType("STORYLINE_SECTION")?.kind).toBe("STORY");
+      // Items its effects suggest stay in use.
+      expect(assets?.getContentType("STORYLINE_SECTION")?.usesContent).toBe(true);
 
       const entities = container.ports.history?.listEntities() ?? [];
       const storyline = entities.find((entity) => entity.type === "storyline");

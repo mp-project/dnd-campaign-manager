@@ -1,0 +1,221 @@
+<script setup lang="ts">
+/**
+ * Creating and changing a scene in the editor drawer (child route of the list:
+ * `…/:storyline/szenen/neu?akt=<act>`, `…/:storyline/szenen/:section/bearbeiten`). Sections:
+ * basics (kind, act, place), outcomes, steps, texts, links and history. A new storyline's first
+ * scene starts as its start. Saving opens the scene's dialog, closing goes back where it was opened
+ * from; the ways between scenes are edited at the storyline.
+ */
+import { parseRefSegment } from "@dnd/contracts";
+import { computed, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
+
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import EditorDrawer from "@/components/editor/EditorDrawer.vue";
+import FormSkeleton from "@/components/page/FormSkeleton.vue";
+import InfoNote from "@/components/page/InfoNote.vue";
+import VersionConflictNote from "@/components/page/VersionConflictNote.vue";
+import { errorMessageKey } from "@/core/api/errors";
+import { useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCampaignQuery } from "@/core/campaign/campaignQuery";
+import { useAppI18n } from "@/core/i18n";
+import { focusFirstInvalid } from "@/core/ui/focusInvalid";
+import { useToast } from "@/core/ui/toast";
+import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
+import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
+import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
+import { useHistorySection } from "@/modules/history/section";
+
+import type { Storyline, StorylineSection } from "../api";
+import SectionFields from "../components/SectionFields.vue";
+import SectionOutcomesField from "../components/SectionOutcomesField.vue";
+import SectionStepsField from "../components/SectionStepsField.vue";
+import { storylineQuery, storylineSectionQuery } from "../queries";
+import { backsToList, storylinesRoutes } from "../routes";
+import { blankSectionForm, sectionSectionOf, useSectionEditing, waysFrom } from "../sectionEditing";
+
+type Section = "basics" | "outcomes" | "steps" | "texts" | "links" | "history";
+
+const { t } = useAppI18n();
+const toast = useToast();
+const route = useRoute();
+const router = useRouter();
+const { campaign, campaignId, segment } = useCurrentCampaign();
+
+const idOf = (value: unknown) => (typeof value === "string" ? (parseRefSegment(value)?.id ?? null) : null);
+const storylineId = computed(() => idOf(route.params.storyline));
+const sectionId = computed(() => idOf(route.params.section));
+
+const storylineLoaded = useCampaignQuery(campaignId, (id) => storylineQuery(id, storylineId.value ?? ""), () => !!storylineId.value);
+const storyline = computed<Storyline | null>(() => storylineLoaded.data.value ?? null);
+const sectionLoaded = useCampaignQuery(
+  campaignId,
+  (id) => storylineSectionQuery(id, storylineId.value ?? "", sectionId.value ?? ""),
+  () => !!storylineId.value && !!sectionId.value,
+);
+const section = computed<StorylineSection | null>(() => (sectionId.value ? (sectionLoaded.data.value ?? null) : null));
+
+/** A new scene: the start while the storyline has none, in the act the link names. */
+function blank() {
+  const hasStart = storyline.value?.sections.some((entry) => entry.kind === "START" && entry.status !== "ARCHIVED") ?? true;
+  const act = typeof route.query.akt === "string" && storyline.value?.acts.some((entry) => entry.key === route.query.akt) ? route.query.akt : "";
+  return blankSectionForm(hasStart ? "SCENE" : "START", act);
+}
+
+const editing = useSectionEditing({
+  campaignId,
+  storylineId,
+  storyline,
+  section,
+  blank,
+  // A new scene's form fills once its storyline is there (start or scene, act).
+  key: () => sectionId.value ?? (storyline.value ? "new" : "loading"),
+});
+
+const usedOutcomes = computed(() => waysFrom(storyline.value, sectionId.value).outcomeKeys);
+
+const current = ref<Section>("basics");
+const historySection = useHistorySection();
+const sections = computed(() => [
+  { id: "basics", label: t("storylines.editor.sections.basics"), icon: "orig-info" as const, description: t("storylines.editor.sections.sceneBasicsHint") },
+  {
+    id: "outcomes",
+    label: t("storylines.editor.sections.outcomes"),
+    icon: "orig-verknuepfung" as const,
+    description: t("storylines.editor.sections.outcomesHint"),
+  },
+  { id: "steps", label: t("storylines.editor.sections.steps"), icon: "ui-list" as const, description: t("storylines.editor.sections.stepsHint") },
+  { id: "texts", label: t("storylines.editor.sections.texts"), icon: "orig-beschreibung" as const, description: t("storylines.editor.sections.sceneTextsHint") },
+  { id: "links", label: t("storylines.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("storylines.editor.sections.linksHint") },
+  historySection.value,
+]);
+
+const routes = computed(() => storylinesRoutes(segment.value ?? "", route.query));
+const back = computed(() => {
+  if (backsToList(route.query) || !storylineId.value) return routes.value.list();
+  return sectionId.value ? routes.value.section(storylineId.value, sectionId.value) : routes.value.storyline(storylineId.value);
+});
+
+async function save(): Promise<void> {
+  const stored = await editing.save();
+  if (stored) {
+    toast.show(t("storylines.toast.sceneSaved", { name: stored.name }));
+    await router.push(sectionId.value || !storylineId.value ? back.value : routes.value.section(storylineId.value, stored.id));
+    return;
+  }
+  const first = Object.keys(editing.errors)[0];
+  if (first) {
+    current.value = sectionSectionOf(first);
+    void focusFirstInvalid();
+  }
+}
+
+const pending = computed(() => storylineLoaded.isPending.value || (!!sectionId.value && sectionLoaded.isPending.value));
+const failed = computed(() => storylineLoaded.isError.value || (!!sectionId.value && (sectionLoaded.isError.value || !section.value)));
+const archived = computed(() => storyline.value?.status === "ARCHIVED" || section.value?.status === "ARCHIVED");
+const ready = computed(() => !campaign.value?.readOnly && !archived.value && !!storyline.value && (!sectionId.value || !!section.value));
+</script>
+
+<template>
+  <EditorDrawer
+    v-model="current"
+    :title="sectionId ? t('storylines.editor.sceneTitleEdit') : t('storylines.editor.sceneTitleNew')"
+    :sections="sections"
+    :status="section?.status"
+    icon="nav-storylines"
+    :save-label="t('storylines.editor.sceneSave')"
+    :close-to="back"
+    :busy="editing.busy.value"
+    :unsaved="editing.unsaved.value"
+    :ready="ready"
+    @save="save"
+  >
+    <template #default="{ section: open }">
+      <SkeletonSwitch
+        v-if="pending"
+        loading
+      >
+        <template #skeleton>
+          <FormSkeleton
+            bare
+            no-footer
+            :fields="5"
+          />
+        </template>
+      </SkeletonSwitch>
+      <InfoNote
+        v-else-if="failed"
+        tone="danger"
+      >
+        {{ t(errorMessageKey(sectionLoaded.error.value ?? storylineLoaded.error.value)) }}
+      </InfoNote>
+      <CampaignReadOnlyNote v-else-if="campaign?.readOnly" />
+      <InfoNote v-else-if="archived">
+        {{ t("storylines.editor.sceneArchived") }}
+      </InfoNote>
+      <template v-else-if="campaignId && storyline">
+        <p class="meta mb-4">
+          {{ t("storylines.editor.inStoryline", { name: storyline.name }) }}
+        </p>
+        <VersionConflictNote
+          v-if="editing.conflict.value"
+          class="mb-4"
+          :busy="editing.busy.value"
+          :asked="editing.asked.value"
+          @reload="editing.reset()"
+          @keep="editing.keep(save)"
+        />
+        <InfoNote
+          v-else-if="editing.failure.value"
+          tone="danger"
+          class="mb-4"
+          announce
+        >
+          {{ editing.failure.value }}
+        </InfoNote>
+        <template v-if="open === 'links'">
+          <LinkedContent
+            v-if="section"
+            :campaign-id="campaignId"
+            :asset-id="section.assetId"
+            editable
+          />
+          <InfoNote v-else>
+            {{ t("storylines.editor.linksAfterSave") }}
+          </InfoNote>
+        </template>
+        <template v-else-if="open === 'history'">
+          <HistoryPanel
+            v-if="section"
+            :campaign-id="campaignId"
+            :asset-id="section.assetId"
+          />
+          <InfoNote v-else>
+            {{ t("history.afterSave") }}
+          </InfoNote>
+        </template>
+        <SectionOutcomesField
+          v-else-if="open === 'outcomes'"
+          v-model:form="editing.form"
+          :errors="editing.errors"
+          :used-keys="usedOutcomes"
+          :linear="storyline.structure === 'LINEAR'"
+        />
+        <SectionStepsField
+          v-else-if="open === 'steps'"
+          v-model:form="editing.form"
+          :campaign-id="campaignId"
+          :errors="editing.errors"
+        />
+        <SectionFields
+          v-else
+          v-model:form="editing.form"
+          :campaign-id="campaignId"
+          :errors="editing.errors"
+          :acts="storyline.acts"
+          :part="open === 'texts' ? 'texts' : 'basics'"
+        />
+      </template>
+    </template>
+  </EditorDrawer>
+</template>

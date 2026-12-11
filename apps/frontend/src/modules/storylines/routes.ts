@@ -1,0 +1,52 @@
+import { toRefSegment } from "@dnd/contracts";
+import type { LocationQuery, RouteLocationRaw } from "vue-router";
+
+/**
+ * Where the storylines' dialogs and editors lead. An editor opened from the list's menu carries
+ * `zurueck=liste` and closes back to the list; opened from a dialog it closes back to that dialog.
+ * The list's own filters travel along in the query.
+ */
+const BACK_TO_LIST = "liste";
+
+/** The list's query without the editor's way back and act. */
+function listQueryOf(query: LocationQuery): LocationQuery {
+  return Object.fromEntries(Object.entries(query).filter(([key]) => key !== "zurueck" && key !== "akt"));
+}
+
+export const backsToList = (query: LocationQuery) => query.zurueck === BACK_TO_LIST;
+
+export function storylinesRoutes(campaign: string, query: LocationQuery) {
+  const params = { campaign };
+  const listQuery = listQueryOf(query);
+  const editorQuery = (fromList: boolean) => (fromList ? { ...listQuery, zurueck: BACK_TO_LIST } : listQuery);
+  return {
+    list: (): RouteLocationRaw => ({ name: "campaign-storylines", params, query: listQuery }),
+    storyline: (storylineId: string): RouteLocationRaw => ({
+      name: "campaign-storylines-storyline",
+      params: { ...params, storyline: toRefSegment(storylineId) },
+      query: listQuery,
+    }),
+    section: (storylineId: string, sectionId: string): RouteLocationRaw => ({
+      name: "campaign-storylines-section",
+      params: { ...params, storyline: toRefSegment(storylineId), section: toRefSegment(sectionId) },
+      query: listQuery,
+    }),
+    newStoryline: (): RouteLocationRaw => ({ name: "campaign-storylines-new", params, query: editorQuery(true) }),
+    editStoryline: (storylineId: string, fromList = false): RouteLocationRaw => ({
+      name: "campaign-storylines-edit",
+      params: { ...params, storyline: toRefSegment(storylineId) },
+      query: editorQuery(fromList),
+    }),
+    /** A new scene; `act` puts it into that act. */
+    newSection: (storylineId: string, options: { act?: string; fromList?: boolean } = {}): RouteLocationRaw => ({
+      name: "campaign-storylines-section-new",
+      params: { ...params, storyline: toRefSegment(storylineId) },
+      query: { ...editorQuery(!!options.fromList), ...(options.act ? { akt: options.act } : {}) },
+    }),
+    editSection: (storylineId: string, sectionId: string, fromList = false): RouteLocationRaw => ({
+      name: "campaign-storylines-section-edit",
+      params: { ...params, storyline: toRefSegment(storylineId), section: toRefSegment(sectionId) },
+      query: editorQuery(fromList),
+    }),
+  };
+}

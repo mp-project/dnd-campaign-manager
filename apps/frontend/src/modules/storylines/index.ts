@@ -15,12 +15,16 @@ const list = () => import("./views/StorylinesView.vue");
 const storyline = () => import("./views/StorylineDetailView.vue");
 const section = () => import("./views/StorylineSectionDetailView.vue");
 const byAsset = () => import("./views/StorylineByAssetView.vue");
+const editor = () => import("./views/StorylineEditorView.vue");
+const sectionEditor = () => import("./views/StorylineSectionEditorView.vue");
 
 /**
  * Storylines of the campaign, game master and editors only (`/k/<campaign>/abenteuer/storylines`,
  * first entry of "Abenteuer"; players have none): a tree of storylines, acts and scenes. A storyline
  * opens in the dialog at `…/:storyline`, a scene at `…/:storyline/szenen/:section`;
- * `…/inhalt/:asset` opens a search hit of either.
+ * `…/inhalt/:asset` opens a search hit of either. Both are written in editor drawers: storylines at
+ * `…/neu` and `…/:storyline/bearbeiten`, scenes at `…/:storyline/szenen/neu` and
+ * `…/:storyline/szenen/:section/bearbeiten`.
  */
 export const storylinesModule = defineFrontendModule({
   name: "storylines",
@@ -32,8 +36,12 @@ export const storylinesModule = defineFrontendModule({
         component: list,
         meta: { nav: "campaign-storylines" },
         children: [
+          { path: "neu", name: "campaign-storylines-new", component: editor },
           { path: ":storyline", name: "campaign-storylines-storyline", component: storyline },
+          { path: ":storyline/bearbeiten", name: "campaign-storylines-edit", component: editor },
+          { path: ":storyline/szenen/neu", name: "campaign-storylines-section-new", component: sectionEditor },
           { path: ":storyline/szenen/:section", name: "campaign-storylines-section", component: section },
+          { path: ":storyline/szenen/:section/bearbeiten", name: "campaign-storylines-section-edit", component: sectionEditor },
         ],
       },
       { path: "abenteuer/storylines/inhalt/:asset", name: "campaign-storylines-asset", component: byAsset, meta: { nav: "campaign-storylines" } },

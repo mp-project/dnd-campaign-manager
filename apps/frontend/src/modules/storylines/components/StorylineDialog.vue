@@ -1,9 +1,11 @@
 <script setup lang="ts">
 /**
  * The list's dialog of one storyline: its body (`StorylineContent`, also shown in peeks and pinned
- * windows) and pinning it as a window (the dialog closes).
+ * windows) with "Bearbeiten" and "Szene hinzufügen" for those who may change it, and pinning it as a
+ * window (the dialog closes).
  */
 import { computed } from "vue";
+import type { RouteLocationRaw } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
@@ -16,7 +18,14 @@ import { storylineQuery } from "../queries";
 import StorylineContent from "./StorylineContent.vue";
 
 const open = defineModel<boolean>({ required: true });
-const props = defineProps<{ campaignId: string; storylineId: string }>();
+const props = defineProps<{
+  campaignId: string;
+  storylineId: string;
+  /** Where the editor is, for those who may change it; without it no edit button. */
+  editTo?: RouteLocationRaw;
+  /** Where a new scene is written, for those who may create one. */
+  addSceneTo?: RouteLocationRaw;
+}>();
 
 const { t } = useAppI18n();
 const query = useCampaignQuery(() => props.campaignId, (id) => storylineQuery(id, props.storylineId));
@@ -46,7 +55,26 @@ provideContentChain(() => storyline.value?.assetId);
       :storyline-id="storylineId"
     />
     <template #footer>
-      <span />
+      <div
+        v-if="storyline && storyline.status !== 'ARCHIVED' && (editTo || addSceneTo)"
+        class="flex flex-wrap gap-2"
+      >
+        <BaseButton
+          v-if="editTo"
+          icon="aktion-bearbeiten"
+          :to="editTo"
+        >
+          {{ t("storylines.actions.edit") }}
+        </BaseButton>
+        <BaseButton
+          v-if="addSceneTo"
+          icon="aktion-hinzufuegen"
+          :to="addSceneTo"
+        >
+          {{ t("storylines.actions.addScene") }}
+        </BaseButton>
+      </div>
+      <span v-else />
       <BaseButton @click="open = false">
         {{ t("common.actions.close") }}
       </BaseButton>

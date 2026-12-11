@@ -8,13 +8,21 @@ import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCan } from "@/core/permissions/useCan";
 
 import StorylineDialog from "../components/StorylineDialog.vue";
+import { storylinesRoutes } from "../routes";
 
 const route = useRoute();
 const router = useRouter();
-const { campaignId } = useCurrentCampaign();
+const { campaign, campaignId } = useCurrentCampaign();
+const { can } = useCan();
 const storylineId = computed(() => (typeof route.params.storyline === "string" ? parseRefSegment(route.params.storyline)?.id : undefined));
+const routes = computed(() => storylinesRoutes(String(route.params.campaign), route.query));
+const writable = computed(() => !!storylineId.value && !campaign.value?.readOnly);
+/** Game master and editors open the editors from here, unless the campaign is read-only. */
+const editTo = computed(() => (writable.value && can("storylines.update") ? routes.value.editStoryline(storylineId.value ?? "") : undefined));
+const addSceneTo = computed(() => (writable.value && can("storylines.create") ? routes.value.newSection(storylineId.value ?? "") : undefined));
 
 const open = computed({
   get: () => true,
@@ -30,5 +38,7 @@ const open = computed({
     v-model="open"
     :campaign-id="campaignId"
     :storyline-id="storylineId"
+    :edit-to="editTo"
+    :add-scene-to="addSceneTo"
   />
 </template>

@@ -5,6 +5,8 @@
  * in no act below the acts). Storylines and acts open and close; a search keeps what it hits and
  * opens it. A storyline row opens its dialog (`…/:storyline`), a scene row the scene's
  * (`…/:storyline/szenen/:section`); storylines archive with their scenes and come back with them.
+ * Game master and editors create storylines here and add, edit, archive, restore and delete scenes
+ * from the menus (a scene a way still leads to or from stays until the way is gone).
  */
 import { toRefSegment } from "@dnd/contracts";
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
@@ -23,7 +25,7 @@ import InfoNote from "@/components/page/InfoNote.vue";
 import ListPageHeader from "@/components/page/ListPageHeader.vue";
 import ListToolbar from "@/components/page/ListToolbar.vue";
 import ResultBar from "@/components/page/ResultBar.vue";
-import { errorMessageKey } from "@/core/api/errors";
+import { errorMessageKey, isApiError } from "@/core/api/errors";
 import { useErrorText } from "@/core/api/errorText";
 import { campaignKey } from "@/core/api/queryClient";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
@@ -35,7 +37,15 @@ import { foldText } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
-import { archiveStoryline, restoreStoryline, type StorylineListItem, type StorylineSectionSummary } from "../api";
+import {
+  archiveStoryline,
+  archiveStorylineSection,
+  purgeStorylineSection,
+  restoreStoryline,
+  restoreStorylineSection,
+  type StorylineListItem,
+  type StorylineSectionSummary,
+} from "../api";
 import {
   sectionLookOf,
   STATE_LOOK,
@@ -47,6 +57,7 @@ import {
   waysOutOf,
 } from "../model";
 import { storylinesQuery } from "../queries";
+import { storylinesRoutes } from "../routes";
 
 // i18n-dynamic: storylines.structures.*, storylines.states.*, storylines.kinds.*, storylines.endKinds.*
 const { t } = useAppI18n();
@@ -109,6 +120,7 @@ const columns = computed<TableColumn[]>(() => [
 ]);
 
 const params = computed(() => ({ campaign: segment.value ?? "" }));
+const routes = computed(() => storylinesRoutes(segment.value ?? "", route.query));
 const storylineRoute = (storyline: { id: string }) => ({
   name: "campaign-storylines-storyline",
   params: { ...params.value, storyline: toRefSegment(storyline.id) },
@@ -141,13 +153,18 @@ const indent = (row: TreeRow) => ({ paddingLeft: `${row.depth * 1.5}rem` });
 const failure = ref("");
 const busy = ref(false);
 const refresh = () => queryClient.invalidateQueries({ queryKey: campaignKey(campaignId.value ?? "", "storylines") });
+/** A scene a way still leads to or from says so; everything else as the API's error. */
+const failureOf = (error: unknown) =>
+  isApiError(error) && (error.details as { reason?: unknown } | null)?.reason === "sectionConnected"
+    ? t("storylines.errors.sectionConnected")
+    : errorText(error);
 async function run(work: () => Promise<unknown>): Promise<void> {
   failure.value = "";
   busy.value = true;
   try {
     await work();
   } catch (error) {
-    failure.value = errorText(error);
+    failure.value = failureOf(error);
   } finally {
     busy.value = false;
     await refresh();
@@ -185,14 +202,87 @@ async function confirmArchive(): Promise<void> {
   archiving.value = null;
 }
 
-function menu(row: TreeRow): DropdownItem[] {
-  if (row.kind === "section") {
+const sectionArchiveMutation = useMutation({
+  mutationFn: (args: Parameters<typeof archiveStorylineSection>) => archiveStorylineSection(...args),
+});
+const sectionRestoreMutation = useMutation({
+  mutationFn: (args: Parameters<typeof restoreStorylineSection>) => restoreStorylineSection(...args),
+});
+const sectionPurgeMutation = useMutation({ mutationFn: (args: Parameters<typeof purgeStorylineSection>) => purgeStorylineSection(...args) });
+
+type SceneRef = { storyline: StorylineListItem; section: StorylineSectionSummary };
+
+function restoreSection({ storyline, section }: SceneRef, assetVersion: number, id: string): Promise<void> {
+  return run(async () => {
+    await sectionRestoreMutation.mutateAsync([id, storyline.id, section.id, assetVersion]);
+    toast.show(t("storylines.toast.restored", { name: section.name }));
+  });
+}
+
+/** Archives a scene at once, with "Rückgängig" in the toast. */
+function archiveSection(scene: SceneRef, id: string): Promise<void> {
+  return run(async () => {
+    const done = await sectionArchiveMutation.mutateAsync([id, scene.storyline.id, scene.section.id, scene.section.assetVersion]);
+    toast.show(t("storylines.toast.sceneArchived", { name: scene.section.name }), {
+      action: { label: t("common.actions.undo"), run: () => restoreSection(scene, done.assetVersion, id) },
+    });
+  });
+}
+
+const purging = ref<SceneRef | null>(null);
+const purgeOpen = computed({
+  get: () => purging.value !== null,
+  set: (open) => {
+    if (!open && !busy.value) purging.value = null;
+  },
+});
+async function confirmPurge(): Promise<void> {
+  const scene = purging.value;
+  const id = campaignId.value;
+  if (!scene || !id) return;
+  await run(async () => {
+    await sectionPurgeMutation.mutateAsync([id, scene.storyline.id, scene.section.id, scene.section.assetVersion]);
+    toast.show(t("storylines.toast.sceneDeleted", { name: scene.section.name }));
+  });
+  purging.value = null;
+}
+
+function sectionMenu(row: Extract<TreeRow, { kind: "section" }>): DropdownItem[] {
+  const { storyline, section } = row;
+  const head: DropdownItem[] = [
+    { label: t("storylines.actions.view"), icon: "aktion-ansehen", to: sectionRoute(storyline, section) },
+    ...sectionPin.menuItems(section),
+    { label: t("storylines.actions.openStoryline"), icon: "nav-storylines", to: storylineRoute(storyline) },
+  ];
+  const id = campaignId.value;
+  if (!writable.value || !id || storyline.status === "ARCHIVED") return head;
+  if (section.status === "ARCHIVED") {
     return [
-      { label: t("storylines.actions.view"), icon: "aktion-ansehen", to: sectionRoute(row.storyline, row.section) },
-      ...sectionPin.menuItems(row.section),
-      { label: t("storylines.actions.openStoryline"), icon: "nav-storylines", to: storylineRoute(row.storyline) },
+      ...head,
+      ...(can("storylines.restore")
+        ? [{ label: t("storylines.actions.restore"), icon: "ui-refresh" as const, action: () => void restoreSection(row, section.assetVersion, id) }]
+        : []),
+      ...(can("storylines.purgeSection")
+        ? [{ divider: true as const }, { label: t("storylines.actions.deleteScene"), icon: "aktion-loeschen" as const, danger: true, action: () => (purging.value = row) }]
+        : []),
     ];
   }
+  return [
+    ...(can("storylines.update")
+      ? [{ label: t("storylines.actions.edit"), icon: "aktion-bearbeiten" as const, to: routes.value.editSection(storyline.id, section.id, true) }]
+      : []),
+    ...head,
+    ...(can("storylines.delete")
+      ? [{ divider: true as const }, { label: t("storylines.actions.archive"), icon: "orig-truhe" as const, danger: true, action: () => void archiveSection(row, id) }]
+      : []),
+    ...(can("storylines.purgeSection")
+      ? [{ label: t("storylines.actions.deleteScene"), icon: "aktion-loeschen" as const, danger: true, action: () => (purging.value = row) }]
+      : []),
+  ];
+}
+
+function menu(row: TreeRow): DropdownItem[] {
+  if (row.kind === "section") return sectionMenu(row);
   const storyline = row.storyline;
   const head: DropdownItem[] = [
     { label: t("storylines.actions.view"), icon: "aktion-ansehen", to: storylineRoute(storyline) },
@@ -205,13 +295,22 @@ function menu(row: TreeRow): DropdownItem[] {
       ? [...head, { label: t("storylines.actions.restore"), icon: "ui-refresh", action: () => void restore(storyline, storyline.assetVersion, id) }]
       : head;
   }
+  const edits: DropdownItem[] = [
+    ...(can("storylines.update")
+      ? [{ label: t("storylines.actions.edit"), icon: "aktion-bearbeiten" as const, to: routes.value.editStoryline(storyline.id, true) }]
+      : []),
+    ...(can("storylines.create")
+      ? [{ label: t("storylines.actions.addScene"), icon: "aktion-hinzufuegen" as const, to: routes.value.newSection(storyline.id, { fromList: true }) }]
+      : []),
+  ];
   return can("storylines.delete")
     ? [
+        ...edits,
         ...head,
         { divider: true },
         { label: t("storylines.actions.archive"), icon: "orig-truhe", danger: true, action: () => (archiving.value = storyline) },
       ]
-    : head;
+    : [...edits, ...head];
 }
 </script>
 
@@ -221,6 +320,8 @@ function menu(row: TreeRow): DropdownItem[] {
     icon="nav-storylines"
     :subtitle="t('storylines.subtitle')"
     :breadcrumb="breadcrumb"
+    :create-label="writable && can('storylines.create') ? t('storylines.create') : undefined"
+    :create-to="routes.newStoryline()"
   />
 
   <CampaignReadOnlyNote class="mb-4" />
@@ -460,7 +561,19 @@ function menu(row: TreeRow): DropdownItem[] {
           v-else
           icon="nav-storylines"
           :text="archived ? t('storylines.emptyArchived') : t('storylines.empty')"
-        />
+        >
+          <template
+            v-if="writable && !archived && can('storylines.create')"
+            #action
+          >
+            <BaseButton
+              icon="aktion-hinzufuegen"
+              :to="routes.newStoryline()"
+            >
+              {{ t("storylines.create") }}
+            </BaseButton>
+          </template>
+        </EmptyState>
       </template>
     </DataTable>
   </template>
@@ -485,6 +598,30 @@ function menu(row: TreeRow): DropdownItem[] {
         @click="confirmArchive"
       >
         {{ t("storylines.archive.confirm") }}
+      </BaseButton>
+    </template>
+  </ModalDialog>
+
+  <ModalDialog
+    v-model="purgeOpen"
+    :title="t('storylines.purge.title')"
+    :busy="busy"
+  >
+    <p>{{ t("storylines.purge.text", { name: purging?.section.name ?? "" }) }}</p>
+    <template #footer>
+      <BaseButton
+        :disabled="busy"
+        @click="purging = null"
+      >
+        {{ t("common.actions.cancel") }}
+      </BaseButton>
+      <BaseButton
+        variant="danger"
+        icon="aktion-loeschen"
+        :loading="busy"
+        @click="confirmPurge"
+      >
+        {{ t("storylines.purge.confirm") }}
       </BaseButton>
     </template>
   </ModalDialog>

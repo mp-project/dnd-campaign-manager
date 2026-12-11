@@ -1,0 +1,458 @@
+{
+  "$schema": "./campaign.schema.json",
+  "format": "questaria-campaign-model",
+  "version": 1,
+
+  "campaign": {
+    "name": "Die Schatten von Elaria",
+    "slug": "die-schatten-von-elaria",
+    "description": "Eine Hafenstadt, eine verschwundene Erbin und eine Gilde, die mehr weiß, als sie sagt.",
+    "ruleset": "DND_5E_2024",
+    "status": "ACTIVE",
+    "currentGameDay": 12,
+    "cover": { "prompt": "Hafenstadt bei Abenddämmerung, Nebel über dem Wasser", "altText": "Silberhafen im Abendnebel" }
+  },
+
+  "settings": {
+    "tableRules": {
+      "houseRules": "Kritische Treffer: maximaler Würfelwert plus ein Wurf.",
+      "lines": ["Gewalt gegen Kinder"],
+      "veils": ["Folter"],
+      "safetyTools": ["X_CARD", "SESSION_ZERO"],
+      "notes": ""
+    },
+    "playerRights": { "shareNotes": true },
+    "units": { "distance": "METRES" },
+    "reputation": { "enabled": true, "sharePercent": 25 },
+    "party": { "size": 4, "level": 3 }
+  },
+
+  "members": [
+    { "id": "SPI-sl", "displayName": "Spielleitung", "role": "OWNER" },
+    { "id": "SPI-anna", "displayName": "Anna", "role": "PLAYER", "character": "Lyra Dornwind" },
+    { "id": "SPI-ben", "displayName": "Ben", "role": "PLAYER", "character": "Tharok" }
+  ],
+
+  "tags": [
+    { "id": "TAG-hafen", "name": "Hafen", "color": "#2F5D7C", "description": null },
+    { "id": "TAG-akt-1", "name": "Akt 1", "color": null, "description": "Inhalte des ersten Akts" }
+  ],
+
+  "compendium": {
+    "items": [
+      {
+        "id": "GEG-siegelring-der-valen",
+        "name": "Siegelring der Valen",
+        "code": "siegelring-der-valen",
+        "summary": "Der Ring der verschwundenen Erbin.",
+        "category": "TREASURE",
+        "description": "Ein schwerer Silberring mit dem Wappen der Familie Valen.",
+        "costAmount": 50,
+        "costCurrency": "GP",
+        "weight": 0.1,
+        "releasedToPlayers": true,
+        "tags": ["TAG-akt-1"]
+      },
+      {
+        "id": "GEG-nebeltrank",
+        "name": "Nebeltrank",
+        "code": "nebeltrank",
+        "category": "MAGIC_ITEM",
+        "magicItemType": "POTION",
+        "rarity": "UNCOMMON",
+        "attunementMode": "NONE",
+        "isStackable": true,
+        "consumedOnUse": true,
+        "description": "Wer ihn trinkt, wird für eine Minute zu Nebel.",
+        "releasedToPlayers": false
+      }
+    ],
+    "spells": [],
+    "spellLists": [],
+    "feats": [],
+    "backgrounds": [],
+    "species": [],
+    "classes": [],
+    "subclasses": [],
+    "features": []
+  },
+
+  "world": {
+    "locations": [
+      {
+        "id": "ORT-elaria",
+        "name": "Elaria",
+        "type": "REGION",
+        "parent": null,
+        "summary": "Küstenland zwischen Nebelmeer und Graufels.",
+        "description": "",
+        "sharedWith": "ALL",
+        "map": { "prompt": "Handgezeichnete Karte einer Küstenregion", "altText": "Karte von Elaria" }
+      },
+      {
+        "id": "ORT-silberhafen",
+        "name": "Silberhafen",
+        "type": "CITY",
+        "parent": "ORT-elaria",
+        "epithet": "Die Stadt der tausend Masten",
+        "summary": "Größter Hafen Elarias.",
+        "description": "Silberhafen lebt vom Handel – und vom Schmuggel.",
+        "gmNotes": "Die Hafenwache ist bestochen.",
+        "secret": "Unter dem Alten Leuchtturm liegt ein Schmugglertunnel.",
+        "secretRevealed": false,
+        "sharedWith": "ALL",
+        "tags": ["TAG-hafen"],
+        "atlas": { "x": 0.42, "y": 0.61 },
+        "connections": [
+          { "target": "ORT-graufels", "kind": "TRADE_ROAD", "travelMinutes": 1440, "travelMode": "CART", "danger": "MEDIUM", "bidirectional": true, "note": null }
+        ],
+        "markers": [
+          { "label": "Alter Leuchtturm", "x": 0.8, "y": 0.2, "target": "ORT-alter-leuchtturm", "showLabel": true, "visibility": "WITH_LOCATION" }
+        ]
+      },
+      {
+        "id": "ORT-alter-leuchtturm",
+        "name": "Alter Leuchtturm",
+        "type": "BUILDING",
+        "parent": "ORT-silberhafen",
+        "accessibility": "RESTRICTED",
+        "accessCondition": "Die Tür ist verriegelt; der Schlüssel liegt bei der Hafenmeisterin.",
+        "condition": "DAMAGED",
+        "description": "",
+        "sharedWith": null
+      },
+      {
+        "id": "ORT-graufels",
+        "name": "Graufels",
+        "type": "VILLAGE",
+        "parent": "ORT-elaria",
+        "description": "",
+        "atlas": { "x": 0.7, "y": 0.3 },
+        "sharedWith": null
+      }
+    ],
+
+    "npcs": [
+      {
+        "id": "PER-mara-krell",
+        "name": "Mara Krell",
+        "role": "AUTHORITY",
+        "roleLabel": "Hafenmeisterin",
+        "attitude": "SUSPICIOUS",
+        "lifeStatus": "ALIVE",
+        "species": "global:species:human",
+        "location": "ORT-silberhafen",
+        "appearance": "Wettergegerbtes Gesicht, Messingknöpfe am Mantel.",
+        "voice": "Knapp, spricht Fremde nie mit Namen an.",
+        "description": "Führt den Hafen mit harter Hand.",
+        "secret": "Sie hat die Erbin als Letzte gesehen.",
+        "sharedWith": "ALL",
+        "cover": { "prompt": "Porträt einer Hafenmeisterin, Mitte fünfzig", "altText": "Mara Krell" },
+        "relationships": [
+          { "target": "PER-ilias-valen", "kind": "DISTRUSTS" }
+        ]
+      },
+      {
+        "id": "PER-ilias-valen",
+        "name": "Ilias Valen",
+        "role": "ALLY",
+        "attitude": "FRIENDLY",
+        "speciesText": "Halbelf",
+        "location": "ORT-silberhafen",
+        "summary": "Bruder der verschwundenen Erbin.",
+        "description": "",
+        "level": 3,
+        "sharedWith": "ALL",
+        "statBlock": {
+          "size": "MEDIUM",
+          "creatureType": "HUMANOID",
+          "alignment": "NEUTRAL_GOOD",
+          "abilities": {
+            "str": { "score": 10 },
+            "dex": { "score": 14 },
+            "con": { "score": 12 },
+            "int": { "score": 13 },
+            "wis": { "score": 11 },
+            "cha": { "score": 15, "savingThrowProficient": true }
+          },
+          "skills": [{ "skill": "persuasion" }],
+          "combat": { "armorClass": 12, "hitPointFormula": "4d8 + 4" },
+          "traits": [
+            {
+              "key": "rapier",
+              "kind": "ACTION",
+              "name": "Rapier",
+              "attack": { "type": "MELEE_WEAPON", "toHit": 4, "reachFeet": 5, "damage": [{ "dice": 1, "faces": 8, "bonus": 2, "damageType": "PIERCING" }] }
+            }
+          ]
+        }
+      }
+    ],
+
+    "factions": [
+      {
+        "id": "FRA-graue-hand",
+        "name": "Die Graue Hand",
+        "type": "UNDERGROUND",
+        "state": "ACTIVE",
+        "seat": "ORT-silberhafen",
+        "approxMembers": 40,
+        "emblem": "Eine graue Hand auf schwarzem Grund",
+        "motto": "Wir sehen alles.",
+        "goals": "- Kontrolle über den Schmuggel\n- Die Erbin finden, bevor es andere tun",
+        "description": "",
+        "sharedWith": null,
+        "members": [{ "person": "PER-mara-krell", "role": "MEMBER" }],
+        "relationships": [{ "target": "FRA-hafenwache", "kind": "RIVAL" }]
+      },
+      {
+        "id": "FRA-hafenwache",
+        "name": "Hafenwache",
+        "type": "GUARD",
+        "seat": "ORT-silberhafen",
+        "description": "",
+        "sharedWith": "ALL"
+      }
+    ],
+
+    "monsters": [
+      {
+        "id": "MON-nebelkrabbe",
+        "name": "Nebelkrabbe",
+        "epithet": "Lauert unter den Stegen",
+        "challengeRating": "1/2",
+        "habitats": ["COASTAL", "URBAN"],
+        "description": "Eine mannsgroße Krabbe mit milchigem Panzer.",
+        "knowledge": "KNOWN",
+        "revealedSections": [],
+        "sharedWith": "ALL",
+        "loot": {
+          "items": [{ "item": "GEG-nebeltrank", "quantity": "1", "chance": 25 }],
+          "coins": [{ "currency": "SP", "amount": "2d6" }]
+        },
+        "statBlock": {
+          "size": "MEDIUM",
+          "creatureType": "BEAST",
+          "alignment": "UNALIGNED",
+          "abilities": {
+            "str": { "score": 14 },
+            "dex": { "score": 11 },
+            "con": { "score": 13 },
+            "int": { "score": 1 },
+            "wis": { "score": 9 },
+            "cha": { "score": 3 }
+          },
+          "speeds": [{ "mode": "WALK", "feet": 30 }, { "mode": "SWIM", "feet": 30 }],
+          "senses": [{ "type": "BLINDSIGHT", "feet": 30, "note": null }],
+          "combat": { "armorClass": 15, "armorClassNote": "natürliche Rüstung", "hitPointFormula": "4d8 + 4" },
+          "traits": [
+            { "key": "amphibisch", "kind": "TRAIT", "name": "Amphibisch", "description": "Kann Luft und Wasser atmen." },
+            {
+              "key": "schere",
+              "kind": "ACTION",
+              "name": "Schere",
+              "attack": { "type": "MELEE_WEAPON", "toHit": 4, "reachFeet": 5, "damage": [{ "dice": 1, "faces": 6, "bonus": 2, "damageType": "BLUDGEONING" }] }
+            }
+          ]
+        }
+      }
+    ]
+  },
+
+  "adventure": {
+    "quests": [
+      {
+        "id": "QUE-die-verschwundene-erbin",
+        "name": "Die verschwundene Erbin",
+        "type": "MAIN",
+        "state": "ACCEPTED",
+        "giver": "PER-ilias-valen",
+        "handIn": null,
+        "location": "ORT-silberhafen",
+        "summary": "Findet Selene Valen.",
+        "description": "Selene Valen verschwand vor drei Nächten am Hafen.",
+        "gmNotes": "Selene versteckt sich freiwillig im Leuchtturm.",
+        "sharedWith": "ALL",
+        "tags": ["TAG-akt-1"],
+        "goals": [
+          { "key": "hafenmeisterin", "text": "Mit der Hafenmeisterin sprechen", "done": true },
+          { "key": "leuchtturm", "text": "Den Alten Leuchtturm untersuchen" },
+          { "key": "wahrheit", "text": "Herausfinden, warum Selene floh", "hidden": true }
+        ],
+        "prerequisites": [{ "key": "start", "kind": "OTHER", "text": "Die Gruppe ist in Silberhafen angekommen." }],
+        "items": [{ "item": "GEG-siegelring-der-valen", "role": "FOUND" }],
+        "rewards": {
+          "experience": 600,
+          "coins": [{ "currency": "GP", "amount": 100 }],
+          "items": [{ "item": "GEG-nebeltrank", "quantity": 2 }],
+          "other": "Das Vertrauen der Familie Valen",
+          "reputation": [
+            { "subject": "FRA-hafenwache", "success": 10, "failure": null },
+            { "subject": "FRA-graue-hand", "success": -15, "failure": 5 }
+          ]
+        },
+        "related": ["PER-mara-krell"]
+      }
+    ],
+    "encounters": [
+      {
+        "id": "ENC-krabben-im-nebel",
+        "name": "Krabben im Nebel",
+        "type": "COMBAT",
+        "location": "ORT-alter-leuchtturm",
+        "triggerTiming": "ON_ENTER_LOCATION",
+        "triggerText": "Sobald die Gruppe den Fuß des Leuchtturms erreicht.",
+        "summary": "Nebelkrabben bewachen den Aufgang zum Leuchtturm.",
+        "description": "Aus dem Nebel klicken Scheren auf nassem Stein.",
+        "gmNotes": "Mara Krell beobachtet den Kampf aus der Ferne.",
+        "sharedWith": null,
+        "phases": [
+          { "key": "anschleichen", "name": "Anschleichen", "text": "Die Krabben bemerken die Gruppe erst auf zehn Schritte." },
+          { "key": "kampf", "name": "Kampf auf den Klippen", "text": "Rutschiger Fels: Wer rennt, macht einen Geschicklichkeitswurf." }
+        ],
+        "challenges": [
+          { "key": "fels", "name": "Rutschiger Fels", "ability": "dex", "skill": "acrobatics", "dc": 12, "note": null }
+        ],
+        "monsters": [{ "monster": "MON-nebelkrabbe", "count": 3 }],
+        "npcs": [{ "npc": "PER-mara-krell", "side": "NEUTRAL" }],
+        "rewards": {
+          "experienceFromMonsters": true,
+          "coins": [{ "currency": "SP", "amount": "2d6 x 10" }],
+          "items": [{ "item": "GEG-nebeltrank", "quantity": "1" }],
+          "reputation": [{ "subject": "FRA-hafenwache", "victory": 5, "defeat": null }]
+        },
+        "battlemap": { "cellsAcross": 24, "offsetX": 0, "offsetY": 0, "showGrid": true, "color": "DARK", "opacity": 60 },
+        "battlemapImage": { "prompt": "Felsige Klippen am Fuß eines alten Leuchtturms im Nebel, Draufsicht", "visibleToPlayers": false }
+      }
+    ],
+    "storylines": [
+      {
+        "id": "STL-die-erbin-von-silberhafen",
+        "name": "Die Erbin von Silberhafen",
+        "structure": "BRANCHING",
+        "state": "RUNNING",
+        "summary": "Vom Verschwinden Selenes bis zur Entscheidung über das Erbe der Valen.",
+        "description": "Die Gruppe folgt Selenes Spur zum Leuchtturm.",
+        "acts": [
+          { "key": "akt-1", "title": "Spuren im Hafen", "summary": null },
+          { "key": "akt-2", "title": "Der Leuchtturm", "summary": null }
+        ],
+        "routes": [
+          { "key": "ehrlich", "name": "Der ehrliche Weg", "color": "GREEN", "description": null },
+          { "key": "verrat", "name": "Verrat", "color": "BURGUNDY", "description": "Die Gruppe verkauft Selene an die Graue Hand." }
+        ],
+        "sections": [
+          {
+            "id": "SZE-im-hafen",
+            "name": "Im Hafen",
+            "kind": "START",
+            "act": "akt-1",
+            "location": "ORT-silberhafen",
+            "readAloud": "Möwen kreischen über dem Kai, als ihr das Kontor der Valen erreicht.",
+            "outcomes": [
+              { "key": "spur", "label": "Spur zum Leuchtturm gefunden" },
+              { "key": "angebot", "label": "Angebot der Grauen Hand angenommen" }
+            ],
+            "steps": [
+              { "key": "ilias", "title": "Gespräch mit Ilias Valen", "type": "CONVERSATION", "durationMinutes": 20, "npc": "PER-ilias-valen" }
+            ],
+            "effects": [
+              { "key": "spur-merker", "outcomeKey": "spur", "type": "FLAG", "flag": "MKR-spur-zum-leuchtturm", "set": true },
+              { "key": "quest-angenommen", "outcomeKey": null, "type": "QUEST_STATE", "quest": "QUE-die-verschwundene-erbin", "state": "ACCEPTED" }
+            ]
+          },
+          {
+            "id": "SZE-am-leuchtturm",
+            "name": "Am Leuchtturm",
+            "act": "akt-2",
+            "location": "ORT-alter-leuchtturm",
+            "outcomes": [{ "key": "selene", "label": "Selene überzeugt" }],
+            "steps": [
+              { "key": "krabben", "title": "Krabben im Nebel", "type": "COMBAT", "durationMinutes": 45, "encounter": "ENC-krabben-im-nebel" }
+            ],
+            "effects": [
+              { "key": "dank", "outcomeKey": "selene", "type": "REPUTATION", "subject": "FRA-hafenwache", "delta": 10, "note": "Die Wache dankt für Selenes Rückkehr." }
+            ]
+          },
+          {
+            "id": "SZE-heimkehr",
+            "name": "Heimkehr",
+            "kind": "END",
+            "endKind": "GOOD",
+            "act": "akt-2",
+            "epilogue": "Selene kehrt zurück, und das Haus Valen steht in eurer Schuld.",
+            "effects": [{ "key": "ring", "type": "ITEM", "item": "GEG-siegelring-der-valen", "quantity": 1 }]
+          },
+          {
+            "id": "SZE-verkauft",
+            "name": "Verkauft",
+            "kind": "END",
+            "endKind": "BAD",
+            "act": "akt-2",
+            "epilogue": "Die Graue Hand bekommt ihre Geisel, und Silberhafen vergisst euch nicht."
+          }
+        ],
+        "connections": [
+          {
+            "key": "zum-leuchtturm",
+            "from": "SZE-im-hafen",
+            "to": "SZE-am-leuchtturm",
+            "outcomeKeys": ["spur"],
+            "routeKey": "ehrlich",
+            "condition": { "type": "FLAG", "flag": "MKR-spur-zum-leuchtturm" }
+          },
+          { "key": "heimkehr", "from": "SZE-am-leuchtturm", "to": "SZE-heimkehr", "outcomeKeys": ["selene"], "routeKey": "ehrlich" },
+          {
+            "key": "verrat",
+            "from": "SZE-im-hafen",
+            "to": "SZE-verkauft",
+            "outcomeKeys": ["angebot"],
+            "routeKey": "verrat",
+            "note": "Nur wenn die Gruppe der Grauen Hand nicht feindlich gilt.",
+            "condition": {
+              "type": "ALL",
+              "conditions": [
+                { "type": "REPUTATION_TIER", "subject": "FRA-graue-hand", "minTier": "NEUTRAL" },
+                { "type": "NOT", "condition": { "type": "QUEST_STATE", "quest": "QUE-die-verschwundene-erbin", "states": ["COMPLETED"] } }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+
+  "campaignState": {
+    "flags": [
+      { "id": "MKR-spur-zum-leuchtturm", "name": "Spur zum Leuchtturm", "description": "Die Gruppe weiß, dass Selene zum Leuchtturm ging.", "isSet": false }
+    ]
+  },
+
+  "notes": [
+    {
+      "id": "NOT-brief-an-ilias",
+      "name": "Brief an Ilias",
+      "category": "HANDOUT",
+      "visibility": "ALL",
+      "pinned": true,
+      "content": "Lieber Bruder, such nicht nach mir. Der Ring weiß, wohin ich ging. – S.",
+      "related": ["QUE-die-verschwundene-erbin"]
+    },
+    {
+      "id": "NOT-annas-verdacht",
+      "name": "Verdacht gegen Mara",
+      "category": "JOURNAL",
+      "author": "SPI-anna",
+      "visibility": "PRIVATE",
+      "content": "Mara Krell lügt, da bin ich sicher."
+    }
+  ],
+
+  "reputation": {
+    "accounts": [
+      { "subject": "FRA-hafenwache", "points": 10, "note": "Die Gruppe kam mit Empfehlung." },
+      { "subject": "FRA-graue-hand", "points": 0, "changes": [{ "delta": -20, "note": "Einen Kurier der Hand gestellt." }] },
+      { "subject": "ORT-silberhafen", "points": 5 }
+    ]
+  }
+}

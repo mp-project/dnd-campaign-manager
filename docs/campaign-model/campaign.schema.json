@@ -1,0 +1,1368 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://questaria.de/schemas/campaign-model.v1.json",
+  "title": "Questaria – Kampagnenmodell (Version 1)",
+  "description": "Alle Inhalte einer Kampagne als ausfüllbare Struktur. Jeder Inhalt trägt ein eigenes Kürzel (`id`), Verweise nennen Kürzel statt UUIDs. Feldnamen und Werte folgen den Create-DTOs der API; Verweisfelder heißen ohne `AssetId`/`Id` (z. B. `parent` statt `parentId`). Siehe README.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "campaign"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "const": "questaria-campaign-model" },
+    "version": { "const": 1 },
+    "campaign": { "$ref": "#/$defs/campaign" },
+    "settings": { "$ref": "#/$defs/settings" },
+    "members": {
+      "description": "Spielleitung, Editoren und Spieler (Kürzel SPI-…). Wer genau dahinter steckt, entscheidet erst das Anlegen.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/member" }
+    },
+    "tags": { "type": "array", "items": { "$ref": "#/$defs/tag" } },
+    "compendium": { "$ref": "#/$defs/compendium" },
+    "world": { "$ref": "#/$defs/world" },
+    "adventure": { "$ref": "#/$defs/adventure" },
+    "notes": { "type": "array", "items": { "$ref": "#/$defs/note" } },
+    "reputation": { "$ref": "#/$defs/reputation" },
+    "campaignState": { "$ref": "#/$defs/campaignState" }
+  },
+  "$defs": {
+    "slugPart": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+
+    "idMember": { "type": "string", "pattern": "^SPI-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "idTag": { "type": "string", "pattern": "^TAG-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "idLocation": { "type": "string", "pattern": "^ORT-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "idNpc": { "type": "string", "pattern": "^PER-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "idFaction": { "type": "string", "pattern": "^FRA-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "idMonster": { "type": "string", "pattern": "^MON-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "idQuest": { "type": "string", "pattern": "^QUE-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "idNote": { "type": "string", "pattern": "^NOT-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "idEncounter": { "type": "string", "pattern": "^ENC-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "idStoryline": { "type": "string", "pattern": "^STL-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "idSection": { "type": "string", "pattern": "^SZE-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "idFlag": { "type": "string", "pattern": "^MKR-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "idItem": { "type": "string", "pattern": "^GEG-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "idSpell": { "type": "string", "pattern": "^ZAU-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "idSpellList": { "type": "string", "pattern": "^ZLI-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "idFeat": { "type": "string", "pattern": "^TAL-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "idBackground": { "type": "string", "pattern": "^HIN-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "idSpecies": { "type": "string", "pattern": "^SPZ-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "idSpeciesVariant": { "type": "string", "pattern": "^VAR-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "idClass": { "type": "string", "pattern": "^KLA-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "idSubclass": { "type": "string", "pattern": "^UKL-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "idFeature": { "type": "string", "pattern": "^MRK-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+
+    "refItem": {
+      "description": "Eigener Gegenstand (GEG-…) oder globaler aus dem Regelwerk (global:item:<code>).",
+      "type": "string",
+      "pattern": "^(?:GEG-[a-z0-9]+(?:-[a-z0-9]+)*|global:item:[a-z0-9]+(?:-[a-z0-9]+)*)$"
+    },
+    "refSpecies": {
+      "description": "Eigene Spezies (SPZ-…) oder globale (global:species:<code>).",
+      "type": "string",
+      "pattern": "^(?:SPZ-[a-z0-9]+(?:-[a-z0-9]+)*|global:species:[a-z0-9]+(?:-[a-z0-9]+)*)$"
+    },
+    "refPersonOrFaction": {
+      "type": "string",
+      "pattern": "^(?:PER|FRA)-[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "refReputationSubject": {
+      "description": "Fraktion, Person oder Ort der Art WORLD, REGION, CITY, VILLAGE oder DISTRICT.",
+      "type": "string",
+      "pattern": "^(?:FRA|PER|ORT)-[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "refAny": {
+      "description": "Ein beliebiger Inhalt: eigenes Kürzel oder global:<typ>:<code>.",
+      "type": "string",
+      "pattern": "^(?:(?:ORT|PER|FRA|MON|QUE|ENC|STL|SZE|NOT|GEG|ZAU|ZLI|TAL|HIN|SPZ|VAR|KLA|UKL|MRK)-[a-z0-9]+(?:-[a-z0-9]+)*|global:(?:item|spell|spell_list|feat|background|species|class|subclass|feature):[a-z0-9]+(?:-[a-z0-9]+)*)$"
+    },
+
+    "summary": { "type": ["string", "null"], "minLength": 1, "maxLength": 500 },
+    "markdown": { "description": "Markdown; Erwähnungen als @[Name](KÜRZEL).", "type": "string" },
+    "optionalText": { "type": ["string", "null"], "minLength": 1 },
+    "editableStatus": {
+      "description": "DRAFT = Entwurf (nie geteilt), ACTIVE = aktiv.",
+      "enum": ["DRAFT", "ACTIVE"],
+      "default": "ACTIVE"
+    },
+    "currency": { "enum": ["CP", "SP", "EP", "GP", "PP"] },
+    "fraction": { "type": "number", "minimum": 0, "maximum": 1 },
+    "point": {
+      "description": "Lage als Anteil von Breite/Höhe des Bildes (0 = links/oben, 1 = rechts/unten).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": { "x": { "$ref": "#/$defs/fraction" }, "y": { "$ref": "#/$defs/fraction" } }
+    },
+
+    "image": {
+      "description": "Ein Bild des Inhalts (Cover, Porträt, Wappen, Karte). `file` ist eine vorhandene Datei, `prompt` eine Beschreibung, aus der ein Bild erzeugt werden kann.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": { "description": "Pfad relativ zu dieser Datei.", "type": "string" },
+        "prompt": { "type": "string" },
+        "altText": { "description": "Pflicht, wenn Spieler das Bild sehen.", "type": "string", "minLength": 1 },
+        "visibleToPlayers": { "type": "boolean", "default": true }
+      },
+      "if": { "properties": { "visibleToPlayers": { "const": true } } },
+      "then": { "required": ["altText"] }
+    },
+
+    "sharedWith": {
+      "description": "Freigabe an Spieler: null = nur Spielleitung, \"ALL\" = alle Spieler, Liste = ausgewählte Spieler. Nur für aktive Inhalte.",
+      "oneOf": [
+        { "type": "null" },
+        { "const": "ALL" },
+        { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/idMember" } }
+      ],
+      "default": null
+    },
+
+    "contentCommon": {
+      "description": "Felder, die jeder Inhalt hat.",
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "summary": { "$ref": "#/$defs/summary" },
+        "status": { "$ref": "#/$defs/editableStatus" },
+        "tags": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/idTag" } },
+        "related": {
+          "description": "Einfache Verknüpfungen (RELATED_TO) zu anderen Inhalten.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "oneOf": [
+              { "$ref": "#/$defs/refAny" },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["target"],
+                "properties": {
+                  "target": { "$ref": "#/$defs/refAny" },
+                  "label": { "type": "string", "minLength": 1, "maxLength": 160 }
+                }
+              }
+            ]
+          }
+        },
+        "cover": { "$ref": "#/$defs/image" }
+      }
+    },
+    "storyCommon": {
+      "allOf": [{ "$ref": "#/$defs/contentCommon" }],
+      "properties": {
+        "sharedWith": { "$ref": "#/$defs/sharedWith" },
+        "epithet": { "type": ["string", "null"], "minLength": 1, "maxLength": 160 },
+        "description": { "$ref": "#/$defs/markdown" },
+        "gmNotes": { "description": "Nur Spielleitung, reiner Text.", "$ref": "#/$defs/optionalText" }
+      }
+    },
+    "secretFields": {
+      "properties": {
+        "secret": { "description": "Markdown, Spieler lesen es erst nach dem Aufdecken.", "$ref": "#/$defs/optionalText" },
+        "secretRevealed": { "type": "boolean", "default": false }
+      }
+    },
+    "ruleCommon": {
+      "description": "Eigene Regelinhalte (Kompendium): werden pro Inhalt für Spieler freigegeben.",
+      "allOf": [{ "$ref": "#/$defs/contentCommon" }],
+      "properties": {
+        "code": { "description": "Eindeutig in der Kampagne; ohne Angabe aus dem Namen.", "$ref": "#/$defs/slugPart" },
+        "releasedToPlayers": { "type": "boolean", "default": false }
+      }
+    },
+
+    "campaign": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "ruleset"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "slug": { "$ref": "#/$defs/slugPart" },
+        "description": { "type": ["string", "null"], "minLength": 1, "maxLength": 4000 },
+        "ruleset": { "description": "Code des Regelwerks.", "enum": ["DND_5E_2014", "DND_5E_2024"] },
+        "status": { "enum": ["PREPARING", "ACTIVE", "PAUSED", "COMPLETED"], "default": "PREPARING" },
+        "currentGameDay": { "type": "integer", "minimum": 0, "default": 0 },
+        "cover": { "$ref": "#/$defs/image" }
+      }
+    },
+
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tableRules": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "houseRules": { "$ref": "#/$defs/markdown", "maxLength": 20000 },
+            "lines": { "description": "Kommt nie im Spiel vor.", "type": "array", "maxItems": 50, "items": { "type": "string", "minLength": 1, "maxLength": 200 } },
+            "veils": { "description": "Nur abseits der Bühne.", "type": "array", "maxItems": 50, "items": { "type": "string", "minLength": 1, "maxLength": 200 } },
+            "safetyTools": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "enum": ["X_CARD", "OPEN_DOOR", "SCRIPT_CHANGE", "CHECK_IN", "STARS_AND_WISHES", "SESSION_ZERO"] }
+            },
+            "notes": { "type": "string", "maxLength": 4000 }
+          }
+        },
+        "playerRights": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "shareNotes": { "type": "boolean", "default": true } }
+        },
+        "units": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "distance": { "enum": ["FEET", "METRES"], "default": "FEET" } }
+        },
+        "reputation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "sharePercent": { "enum": [0, 10, 25, 50], "default": 25 }
+          }
+        },
+        "party": {
+          "description": "Die Gruppe, für die Encounter geplant werden, solange es keine Charaktere gibt.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "size": { "type": "integer", "minimum": 1, "maximum": 10, "default": 4 },
+            "level": { "type": "integer", "minimum": 1, "maximum": 20, "default": 1 }
+          }
+        }
+      }
+    },
+
+    "member": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "displayName", "role"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idMember" },
+        "displayName": { "type": "string", "minLength": 1 },
+        "role": { "description": "OWNER = Spielleitung (genau eine).", "enum": ["OWNER", "EDITOR", "PLAYER"] },
+        "character": { "description": "Name der Spielfigur (bis Charaktere ein Modul haben, nur Notiz).", "type": "string" }
+      }
+    },
+
+    "tag": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idTag" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "color": { "type": ["string", "null"], "pattern": "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$" },
+        "description": { "type": ["string", "null"], "minLength": 1, "maxLength": 500 }
+      }
+    },
+
+    "world": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "locations": { "type": "array", "items": { "$ref": "#/$defs/location" } },
+        "npcs": { "type": "array", "items": { "$ref": "#/$defs/npc" } },
+        "factions": { "type": "array", "items": { "$ref": "#/$defs/faction" } },
+        "monsters": { "type": "array", "items": { "$ref": "#/$defs/monster" } }
+      }
+    },
+
+    "location": {
+      "description": "Ort (LOCATION). Ebenen: WORLD 1, REGION 2, CITY/VILLAGE/CAVE/SITE 3, DISTRICT 4, BUILDING 5, ROOM/SUBAREA 6; `parent` muss eine kleinere Ebene haben.",
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/storyCommon" }, { "$ref": "#/$defs/secretFields" }],
+      "unevaluatedProperties": false,
+      "required": ["id", "name", "type"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idLocation" },
+        "type": { "enum": ["WORLD", "REGION", "CITY", "VILLAGE", "CAVE", "SITE", "DISTRICT", "BUILDING", "ROOM", "SUBAREA"] },
+        "parent": { "oneOf": [{ "$ref": "#/$defs/idLocation" }, { "type": "null" }] },
+        "accessibility": { "enum": ["OPEN", "RESTRICTED", "HIDDEN"], "default": "OPEN" },
+        "accessCondition": { "description": "Nur bei RESTRICTED/HIDDEN.", "type": ["string", "null"], "minLength": 1, "maxLength": 2000 },
+        "condition": { "enum": ["INTACT", "DAMAGED", "DESTROYED"], "default": "INTACT" },
+        "connections": {
+          "description": "Wege zu anderen Orten (einer pro Zielort).",
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["target", "kind"],
+            "properties": {
+              "target": { "$ref": "#/$defs/idLocation" },
+              "kind": { "enum": ["TRADE_ROAD", "FOREST_PATH", "COAST_ROAD", "PATH", "SEA_ROUTE", "SECRET_PASSAGE"] },
+              "travelMinutes": { "type": ["integer", "null"], "minimum": 1, "maximum": 525600 },
+              "travelMode": { "enum": ["FOOT", "MOUNT", "CART", "SHIP", null] },
+              "danger": { "enum": ["LOW", "MEDIUM", "HIGH", null] },
+              "bidirectional": { "type": "boolean", "default": true },
+              "note": { "type": ["string", "null"], "minLength": 1, "maxLength": 500 }
+            }
+          }
+        },
+        "map": { "description": "Kartenbild (Rolle MAP); die Orte darin liegen per `atlas` darauf.", "$ref": "#/$defs/image" },
+        "atlas": { "description": "Lage auf der Karte des übergeordneten Ortes.", "$ref": "#/$defs/point" },
+        "board": { "description": "Lage auf dem Board neben den Geschwistern.", "$ref": "#/$defs/point" },
+        "markers": {
+          "description": "Nummerierte Markierungen auf der Karte dieses Ortes (Nummer nach Reihenfolge).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "x", "y"],
+            "properties": {
+              "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "x": { "$ref": "#/$defs/fraction" },
+              "y": { "$ref": "#/$defs/fraction" },
+              "target": { "oneOf": [{ "$ref": "#/$defs/refAny" }, { "type": "null" }] },
+              "gmNote": { "type": ["string", "null"], "minLength": 1, "maxLength": 2000 },
+              "showLabel": { "type": "boolean", "default": false },
+              "visibility": { "enum": ["GM_ONLY", "WITH_LOCATION"], "default": "GM_ONLY" }
+            }
+          }
+        }
+      }
+    },
+
+    "npc": {
+      "description": "Person (NPC).",
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/storyCommon" }, { "$ref": "#/$defs/secretFields" }],
+      "unevaluatedProperties": false,
+      "required": ["id", "name"],
+      "not": { "required": ["species", "speciesText"] },
+      "properties": {
+        "id": { "$ref": "#/$defs/idNpc" },
+        "role": { "enum": ["ALLY", "AUTHORITY", "SCHOLAR", "MERCHANT", "MENTOR", "CRIMINAL", "NEUTRAL"], "default": "NEUTRAL" },
+        "roleLabel": { "description": "Rolle in eigenen Worten, z. B. \"Hafenmeisterin\".", "type": ["string", "null"], "minLength": 1, "maxLength": 80 },
+        "attitude": { "description": "Haltung gegenüber der Gruppe.", "enum": ["HOSTILE", "SUSPICIOUS", "NEUTRAL", "FRIENDLY", "ALLIED"], "default": "NEUTRAL" },
+        "lifeStatus": { "enum": ["ALIVE", "DEAD", "MISSING", "UNKNOWN"], "default": "ALIVE" },
+        "species": { "description": "Spezies aus dem Kompendium; sonst `speciesText`.", "$ref": "#/$defs/refSpecies" },
+        "speciesText": { "type": ["string", "null"], "minLength": 1, "maxLength": 80 },
+        "location": { "description": "Wo die Person sich aufhält.", "oneOf": [{ "$ref": "#/$defs/idLocation" }, { "type": "null" }] },
+        "appearance": { "type": ["string", "null"], "minLength": 1, "maxLength": 2000 },
+        "voice": { "description": "Stimme/Sprechweise (nur Spielleitung).", "type": ["string", "null"], "minLength": 1, "maxLength": 500 },
+        "level": { "type": ["integer", "null"], "minimum": 1, "maximum": 20 },
+        "statBlock": { "$ref": "#/$defs/statBlock" },
+        "relationships": {
+          "description": "Beziehungen zu anderen Personen, gelesen von dieser Person aus (SUBORDINATE: diese Person steht unter dem Ziel; DISTRUSTS: misstraut dem Ziel). Nur auf einer Seite eintragen.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["target", "kind"],
+            "properties": {
+              "target": { "$ref": "#/$defs/idNpc" },
+              "kind": { "enum": ["ALLY", "CONFIDANT", "FRIEND", "FAMILY", "RIVAL", "ENEMY", "BUSINESS_PARTNER", "SUBORDINATE", "DISTRUSTS"] },
+              "label": { "type": "string", "minLength": 1, "maxLength": 160 }
+            }
+          }
+        }
+      }
+    },
+
+    "faction": {
+      "description": "Fraktion (FACTION). Das Wappenbild ist das `cover`.",
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/storyCommon" }, { "$ref": "#/$defs/secretFields" }],
+      "unevaluatedProperties": false,
+      "required": ["id", "name", "type"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idFaction" },
+        "type": { "enum": ["GUARD", "ORDER", "GUILD", "UNDERGROUND", "REALM", "LEAGUE"] },
+        "state": { "description": "Lage in der Spielwelt.", "enum": ["ACTIVE", "WEAKENED", "DISSOLVED"], "default": "ACTIVE" },
+        "seat": { "oneOf": [{ "$ref": "#/$defs/idLocation" }, { "type": "null" }] },
+        "approxMembers": { "type": ["integer", "null"], "minimum": 0, "maximum": 100000000 },
+        "emblem": { "description": "Wappen/Zeichen als Text.", "type": ["string", "null"], "minLength": 1, "maxLength": 500 },
+        "motto": { "type": ["string", "null"], "minLength": 1, "maxLength": 200 },
+        "goals": { "$ref": "#/$defs/markdown", "maxLength": 5000 },
+        "members": {
+          "description": "Bekannte Mitglieder (Links MEMBER_OF, Person → Fraktion).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["person"],
+            "properties": {
+              "person": { "$ref": "#/$defs/idNpc" },
+              "role": { "enum": ["MEMBER", "LEADER"], "default": "MEMBER" }
+            }
+          }
+        },
+        "relationships": {
+          "description": "Beziehungen zu anderen Fraktionen; symmetrisch, also nur bei einer der beiden eintragen.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["target", "kind"],
+            "properties": {
+              "target": { "$ref": "#/$defs/idFaction" },
+              "kind": { "enum": ["ALLIED", "TRADE_PARTNER", "NEUTRAL", "RIVAL", "HOSTILE"] }
+            }
+          }
+        }
+      }
+    },
+
+    "quantityExpression": {
+      "description": "Zahl oder Würfel: 3, 2d6, 4d6 x 10, 1d4 + 1.",
+      "type": "string",
+      "pattern": "^(?:\\d{1,5}|\\d{1,2}d(?:4|6|8|10|12|20|100)(?:\\s*[x*]\\s*\\d{1,5})?(?:\\s*[+-]\\s*\\d{1,5})?)$"
+    },
+
+    "monster": {
+      "description": "Monster (MONSTER) mit Statblock.",
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/storyCommon" }],
+      "unevaluatedProperties": false,
+      "required": ["id", "name", "challengeRating", "statBlock"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idMonster" },
+        "challengeRating": {
+          "enum": ["0", "1/8", "1/4", "1/2", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30"]
+        },
+        "experiencePoints": { "description": "Ersetzt die EP des Herausforderungsgrads.", "type": ["integer", "null"], "minimum": 0 },
+        "habitats": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["ARCTIC", "COASTAL", "DESERT", "FOREST", "GRASSLAND", "HILL", "MOUNTAIN", "SWAMP", "UNDERDARK", "UNDERWATER", "URBAN", "PLANAR"] }
+        },
+        "loot": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["item"],
+                "properties": {
+                  "item": { "$ref": "#/$defs/refItem" },
+                  "quantity": { "$ref": "#/$defs/quantityExpression", "default": "1" },
+                  "chance": { "description": "Prozent.", "type": "integer", "minimum": 1, "maximum": 100, "default": 100 }
+                }
+              }
+            },
+            "coins": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["currency", "amount"],
+                "properties": { "currency": { "$ref": "#/$defs/currency" }, "amount": { "$ref": "#/$defs/quantityExpression" } }
+              }
+            }
+          }
+        },
+        "knowledge": { "description": "Was Spieler über das Monster wissen.", "enum": ["APPEARANCE", "KNOWN", "FULL"], "default": "APPEARANCE" },
+        "revealedSections": {
+          "description": "Bei FULL aufgedeckte Bereiche.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["ARMOR_CLASS", "DEFENSES", "SPEEDS_SENSES", "TRAITS", "ACTIONS"] }
+        },
+        "statBlock": { "$ref": "#/$defs/statBlock" }
+      }
+    },
+
+    "abilityEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["score"],
+      "properties": {
+        "score": { "type": "integer", "minimum": 1, "maximum": 30 },
+        "savingThrowProficient": { "type": "boolean", "default": false },
+        "savingThrowOverride": { "type": ["integer", "null"], "minimum": -20, "maximum": 50 }
+      }
+    },
+    "statBlock": {
+      "description": "Statblock wie die API (`StatBlockSchema`); Entfernungen in Fuß, abgeleitete Werte werden berechnet.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "size": { "enum": ["TINY", "SMALL", "MEDIUM", "LARGE", "HUGE", "GARGANTUAN"], "default": "MEDIUM" },
+        "creatureType": {
+          "enum": ["ABERRATION", "BEAST", "CELESTIAL", "CONSTRUCT", "DRAGON", "ELEMENTAL", "FEY", "FIEND", "GIANT", "HUMANOID", "MONSTROSITY", "OOZE", "PLANT", "UNDEAD"],
+          "default": "HUMANOID"
+        },
+        "creatureSubtype": { "type": ["string", "null"], "minLength": 1, "maxLength": 80 },
+        "alignment": {
+          "enum": ["LAWFUL_GOOD", "NEUTRAL_GOOD", "CHAOTIC_GOOD", "LAWFUL_NEUTRAL", "NEUTRAL", "CHAOTIC_NEUTRAL", "LAWFUL_EVIL", "NEUTRAL_EVIL", "CHAOTIC_EVIL", "UNALIGNED", "ANY", null]
+        },
+        "abilities": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["str", "dex", "con", "int", "wis", "cha"],
+          "properties": {
+            "str": { "$ref": "#/$defs/abilityEntry" },
+            "dex": { "$ref": "#/$defs/abilityEntry" },
+            "con": { "$ref": "#/$defs/abilityEntry" },
+            "int": { "$ref": "#/$defs/abilityEntry" },
+            "wis": { "$ref": "#/$defs/abilityEntry" },
+            "cha": { "$ref": "#/$defs/abilityEntry" }
+          }
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["skill"],
+            "properties": {
+              "skill": {
+                "enum": ["acrobatics", "animal-handling", "arcana", "athletics", "deception", "history", "insight", "intimidation", "investigation", "medicine", "nature", "perception", "performance", "persuasion", "religion", "sleight-of-hand", "stealth", "survival"]
+              },
+              "proficiency": { "enum": ["NONE", "HALF", "PROFICIENT", "EXPERTISE"], "default": "PROFICIENT" },
+              "bonusOverride": { "type": ["integer", "null"], "minimum": -20, "maximum": 50 }
+            }
+          }
+        },
+        "speeds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["mode", "feet"],
+            "properties": {
+              "mode": { "enum": ["WALK", "FLY", "SWIM", "CLIMB", "BURROW"] },
+              "feet": { "type": "integer", "minimum": 0, "maximum": 1000 },
+              "hover": { "type": "boolean", "default": false }
+            }
+          }
+        },
+        "senses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "feet"],
+            "properties": {
+              "type": { "enum": ["DARKVISION", "BLINDSIGHT", "TREMORSENSE", "TRUESIGHT"] },
+              "feet": { "type": "integer", "minimum": 0, "maximum": 10000 },
+              "note": { "type": ["string", "null"], "minLength": 1, "maxLength": 300 }
+            }
+          }
+        },
+        "languages": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["code"],
+                "properties": {
+                  "code": { "description": "z. B. common, elvish, deep-speech oder eine Sprache der Welt.", "$ref": "#/$defs/slugPart" },
+                  "understandsOnly": { "type": "boolean", "default": false }
+                }
+              }
+            },
+            "telepathyFeet": { "type": ["integer", "null"], "minimum": 0, "maximum": 10000 },
+            "note": { "type": ["string", "null"], "minLength": 1, "maxLength": 300 }
+          }
+        },
+        "defenses": {
+          "description": "target: Schadensart (ACID … THUNDER) bzw. bei CONDITION_IMMUNITY ein Zustand (BLINDED … UNCONSCIOUS).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "target"],
+            "properties": {
+              "type": { "enum": ["RESISTANCE", "IMMUNITY", "VULNERABILITY", "CONDITION_IMMUNITY"] },
+              "target": {
+                "enum": [
+                  "ACID", "BLUDGEONING", "COLD", "FIRE", "FORCE", "LIGHTNING", "NECROTIC", "PIERCING", "POISON", "PSYCHIC", "RADIANT", "SLASHING", "THUNDER",
+                  "BLINDED", "CHARMED", "DEAFENED", "EXHAUSTION", "FRIGHTENED", "GRAPPLED", "INCAPACITATED", "INVISIBLE", "PARALYZED", "PETRIFIED", "POISONED", "PRONE", "RESTRAINED", "STUNNED", "UNCONSCIOUS"
+                ]
+              },
+              "note": { "type": ["string", "null"], "minLength": 1, "maxLength": 300 }
+            }
+          }
+        },
+        "combat": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "armorClass": { "type": ["integer", "null"], "minimum": 0, "maximum": 50 },
+            "armorClassNote": { "type": ["string", "null"], "minLength": 1, "maxLength": 160 },
+            "hitPointFormula": { "type": ["string", "null"], "pattern": "^(\\d{1,3})d(4|6|8|10|12|20)(?:\\s*([+-])\\s*(\\d{1,4}))?$" },
+            "hitPointMaximum": { "type": ["integer", "null"], "minimum": 1, "maximum": 10000 },
+            "initiativeBonus": { "type": ["integer", "null"], "minimum": -20, "maximum": 50 },
+            "proficiencyBonus": { "type": ["integer", "null"], "minimum": 0, "maximum": 20 },
+            "legendaryActions": { "type": ["integer", "null"], "minimum": 1, "maximum": 10 }
+          }
+        },
+        "traits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "kind", "name"],
+            "properties": {
+              "key": { "type": "string", "pattern": "^[a-z0-9]+(?:[-_][a-z0-9]+)*$", "maxLength": 64 },
+              "kind": { "enum": ["TRAIT", "ACTION", "BONUS_ACTION", "REACTION", "LEGENDARY", "LAIR"] },
+              "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+              "description": { "$ref": "#/$defs/markdown", "maxLength": 5000 },
+              "attack": {
+                "oneOf": [
+                  { "type": "null" },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["type", "toHit", "damage"],
+                    "properties": {
+                      "type": { "enum": ["MELEE_WEAPON", "RANGED_WEAPON", "MELEE_SPELL", "RANGED_SPELL"] },
+                      "toHit": { "type": "integer", "minimum": -20, "maximum": 50 },
+                      "reachFeet": { "type": ["integer", "null"], "minimum": 0 },
+                      "rangeFeet": { "type": ["integer", "null"], "minimum": 0 },
+                      "longRangeFeet": { "type": ["integer", "null"], "minimum": 0 },
+                      "damage": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 4,
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": ["damageType"],
+                          "properties": {
+                            "dice": { "type": ["integer", "null"], "minimum": 1, "maximum": 100 },
+                            "faces": { "enum": [4, 6, 8, 10, 12, 20, null] },
+                            "bonus": { "type": "integer", "default": 0 },
+                            "damageType": { "enum": ["ACID", "BLUDGEONING", "COLD", "FIRE", "FORCE", "LIGHTNING", "NECROTIC", "PIERCING", "POISON", "PSYCHIC", "RADIANT", "SLASHING", "THUNDER"] }
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "recharge": { "type": ["string", "null"], "pattern": "^[1-6](?:-6)?$" },
+              "usesPerDay": { "type": ["integer", "null"], "minimum": 1, "maximum": 20 },
+              "legendaryCost": { "type": ["integer", "null"], "minimum": 1, "maximum": 5 }
+            }
+          }
+        }
+      }
+    },
+
+    "adventure": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "quests": { "type": "array", "items": { "$ref": "#/$defs/quest" } },
+        "encounters": { "type": "array", "items": { "$ref": "#/$defs/encounter" } },
+        "storylines": { "type": "array", "items": { "$ref": "#/$defs/storyline" } }
+      }
+    },
+
+    "campaignState": {
+      "description": "Stand des Spiels, der kein Inhalt ist (campaign-state).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "flags": {
+          "description": "Story-Merker; Bedingungen und Folgen der Storylines nennen sie.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name"],
+            "properties": {
+              "id": { "$ref": "#/$defs/idFlag" },
+              "name": { "description": "Eindeutig je Kampagne, ohne Groß-/Kleinschreibung.", "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": { "type": ["string", "null"], "minLength": 1, "maxLength": 500 },
+              "isSet": { "type": "boolean", "default": false }
+            }
+          }
+        }
+      }
+    },
+
+    "rowKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$" },
+    "quest": {
+      "description": "Quest (QUEST).",
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/storyCommon" }],
+      "unevaluatedProperties": false,
+      "required": ["id", "name", "type"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idQuest" },
+        "type": { "enum": ["MAIN", "SIDE", "WORLD"] },
+        "state": { "description": "Stand im Spiel; beim Anlegen über die Statusroute gesetzt.", "enum": ["PLANNED", "OFFERED", "ACCEPTED", "COMPLETED", "FAILED"], "default": "PLANNED" },
+        "giver": { "oneOf": [{ "$ref": "#/$defs/refPersonOrFaction" }, { "type": "null" }] },
+        "handIn": { "description": "null = beim Questgeber.", "oneOf": [{ "$ref": "#/$defs/refPersonOrFaction" }, { "type": "null" }] },
+        "location": { "oneOf": [{ "$ref": "#/$defs/idLocation" }, { "type": "null" }] },
+        "goals": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "text"],
+            "properties": {
+              "key": { "$ref": "#/$defs/rowKey" },
+              "text": { "type": "string", "minLength": 1, "maxLength": 300 },
+              "done": { "type": "boolean", "default": false },
+              "optional": { "type": "boolean", "default": false },
+              "hidden": { "type": "boolean", "default": false }
+            }
+          }
+        },
+        "prerequisites": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "oneOf": [
+              {
+                "type": "object", "additionalProperties": false, "required": ["key", "kind", "level"],
+                "properties": { "key": { "$ref": "#/$defs/rowKey" }, "kind": { "const": "LEVEL" }, "level": { "type": "integer", "minimum": 1, "maximum": 20 } }
+              },
+              {
+                "type": "object", "additionalProperties": false, "required": ["key", "kind", "quest", "state"],
+                "properties": {
+                  "key": { "$ref": "#/$defs/rowKey" }, "kind": { "const": "QUEST" }, "quest": { "$ref": "#/$defs/idQuest" },
+                  "state": { "enum": ["PLANNED", "OFFERED", "ACCEPTED", "COMPLETED", "FAILED"] }
+                }
+              },
+              {
+                "type": "object", "additionalProperties": false, "required": ["key", "kind", "item"],
+                "properties": { "key": { "$ref": "#/$defs/rowKey" }, "kind": { "const": "ITEM" }, "item": { "$ref": "#/$defs/refItem" } }
+              },
+              {
+                "type": "object", "additionalProperties": false, "required": ["key", "kind", "subject", "minPoints"],
+                "properties": {
+                  "key": { "$ref": "#/$defs/rowKey" }, "kind": { "const": "REPUTATION" }, "subject": { "$ref": "#/$defs/refReputationSubject" },
+                  "minPoints": { "type": "integer", "minimum": -100, "maximum": 100 }
+                }
+              },
+              {
+                "type": "object", "additionalProperties": false, "required": ["key", "kind", "text"],
+                "properties": { "key": { "$ref": "#/$defs/rowKey" }, "kind": { "const": "OTHER" }, "text": { "type": "string", "minLength": 1, "maxLength": 300 } }
+              }
+            ]
+          }
+        },
+        "items": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["item", "role"],
+            "properties": { "item": { "$ref": "#/$defs/refItem" }, "role": { "enum": ["NEEDED", "FOUND", "HANDED_IN"] } }
+          }
+        },
+        "rewards": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "experience": { "type": ["integer", "null"], "minimum": 1 },
+            "coins": {
+              "type": "array",
+              "items": {
+                "type": "object", "additionalProperties": false, "required": ["currency", "amount"],
+                "properties": { "currency": { "$ref": "#/$defs/currency" }, "amount": { "type": "integer", "minimum": 1 } }
+              }
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object", "additionalProperties": false, "required": ["item"],
+                "properties": { "item": { "$ref": "#/$defs/refItem" }, "quantity": { "type": "integer", "minimum": 1, "maximum": 10000, "default": 1 } }
+              }
+            },
+            "other": { "type": ["string", "null"], "minLength": 1, "maxLength": 500 },
+            "reputation": {
+              "description": "Ruf-Änderung bei Erfolg/Misserfolg (braucht ein Ruf-Konto des Subjekts).",
+              "type": "array",
+              "items": {
+                "type": "object", "additionalProperties": false, "required": ["subject"],
+                "properties": {
+                  "subject": { "$ref": "#/$defs/refReputationSubject" },
+                  "success": { "type": ["integer", "null"], "minimum": -100, "maximum": 100, "not": { "const": 0 } },
+                  "failure": { "type": ["integer", "null"], "minimum": -100, "maximum": 100, "not": { "const": 0 } }
+                }
+              }
+            }
+          }
+        },
+        "repeatable": { "type": "boolean", "default": false },
+        "maxRuns": { "type": ["integer", "null"], "minimum": 1, "maximum": 100 }
+      }
+    },
+
+    "encounter": {
+      "description": "Encounter (ENCOUNTER).",
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/storyCommon" }],
+      "unevaluatedProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idEncounter" },
+        "type": { "enum": ["COMBAT", "PUZZLE", "SOCIAL", "EXPLORATION", "EVENT", "MIXED"], "default": "COMBAT" },
+        "state": { "description": "Stand im Spiel; beim Anlegen über die Statusroute gesetzt.", "enum": ["PLANNED", "ACTIVE", "COMPLETED", "DISCARDED"], "default": "PLANNED" },
+        "outcome": { "description": "Genau bei COMPLETED.", "enum": ["VICTORY", "DEFEAT", "ESCAPE", "OTHER", null], "default": null },
+        "location": { "oneOf": [{ "$ref": "#/$defs/idLocation" }, { "type": "null" }] },
+        "opposingAlignment": { "enum": ["GOOD", "NEUTRAL", "EVIL", null] },
+        "triggerTiming": { "enum": ["ON_ENTER_LOCATION", "TIME_OF_DAY", "MANUAL", "QUEST_CONDITION", null] },
+        "triggerText": { "type": ["string", "null"], "minLength": 1, "maxLength": 500 },
+        "difficultyOverride": { "enum": ["EASY", "MEDIUM", "HARD", "DEADLY", null] },
+        "partySize": { "description": "Mit partyLevel zusammen oder gar nicht; sonst die Gruppe aus settings.party.", "type": ["integer", "null"], "minimum": 1, "maximum": 10 },
+        "partyLevel": { "type": ["integer", "null"], "minimum": 1, "maximum": 20 },
+        "phases": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["key", "name"],
+            "properties": {
+              "key": { "$ref": "#/$defs/rowKey" },
+              "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "text": { "type": "string", "maxLength": 5000, "default": "" }
+            }
+          }
+        },
+        "challenges": {
+          "description": "Proben: Fertigkeit und/oder Attribut gegen einen SG, oder nur eine Notiz.",
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["key", "name"],
+            "properties": {
+              "key": { "$ref": "#/$defs/rowKey" },
+              "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "ability": { "enum": ["str", "dex", "con", "int", "wis", "cha", null] },
+              "skill": { "description": "Code wie `athletics`, `animal-handling`.", "type": ["string", "null"] },
+              "dc": { "type": ["integer", "null"], "minimum": 1, "maximum": 40 },
+              "note": { "type": ["string", "null"], "minLength": 1, "maxLength": 1000 }
+            }
+          }
+        },
+        "monsters": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["monster"],
+            "properties": {
+              "monster": { "$ref": "#/$defs/idMonster" },
+              "count": { "type": "integer", "minimum": 1, "maximum": 100, "default": 1 }
+            }
+          }
+        },
+        "npcs": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["npc", "side"],
+            "properties": {
+              "npc": { "$ref": "#/$defs/idNpc" },
+              "side": { "enum": ["ALLY", "ENEMY", "NEUTRAL"] }
+            }
+          }
+        },
+        "rewards": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "experienceFromMonsters": { "type": "boolean", "default": true },
+            "experience": { "description": "Nur ohne experienceFromMonsters.", "type": ["integer", "null"], "minimum": 1, "maximum": 10000000 },
+            "coins": {
+              "type": "array",
+              "items": {
+                "type": "object", "additionalProperties": false, "required": ["currency", "amount"],
+                "properties": { "currency": { "$ref": "#/$defs/currency" }, "amount": { "$ref": "#/$defs/quantityExpression" } }
+              }
+            },
+            "items": {
+              "type": "array",
+              "maxItems": 30,
+              "items": {
+                "type": "object", "additionalProperties": false, "required": ["item"],
+                "properties": { "item": { "$ref": "#/$defs/refItem" }, "quantity": { "$ref": "#/$defs/quantityExpression", "default": "1" } }
+              }
+            },
+            "other": { "type": ["string", "null"], "minLength": 1, "maxLength": 500 },
+            "reputation": {
+              "description": "Ruf-Änderung bei Sieg/Niederlage (braucht ein Ruf-Konto des Subjekts).",
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "object", "additionalProperties": false, "required": ["subject"],
+                "properties": {
+                  "subject": { "$ref": "#/$defs/refReputationSubject" },
+                  "victory": { "type": ["integer", "null"], "minimum": -100, "maximum": 100, "not": { "const": 0 } },
+                  "defeat": { "type": ["integer", "null"], "minimum": -100, "maximum": 100, "not": { "const": 0 } }
+                }
+              }
+            }
+          }
+        },
+        "battlemap": {
+          "description": "Raster über dem Bild `battlemapImage`: ein Feld = 5 Fuß, `cellsAcross` Felder über die Bildbreite, Versatz als Anteil eines Felds.",
+          "oneOf": [
+            {
+              "type": "object", "additionalProperties": false,
+              "required": ["cellsAcross", "offsetX", "offsetY", "showGrid", "color", "opacity"],
+              "properties": {
+                "cellsAcross": { "type": "integer", "minimum": 4, "maximum": 200 },
+                "offsetX": { "type": "number", "minimum": 0, "maximum": 1 },
+                "offsetY": { "type": "number", "minimum": 0, "maximum": 1 },
+                "showGrid": { "type": "boolean" },
+                "color": { "enum": ["LIGHT", "DARK"] },
+                "opacity": { "description": "Prozent.", "type": "integer", "minimum": 10, "maximum": 100 }
+              }
+            },
+            { "type": "null" }
+          ]
+        },
+        "battlemapImage": { "description": "Bild der Battlemap (Rolle BATTLEMAP).", "$ref": "#/$defs/image" }
+      }
+    },
+
+    "storylineCondition": {
+      "description": "Wann ein Weg genommen werden darf, als Baum (höchstens 4 tief). Nur gespeichert; ausgewertet wird erst am Spieltisch.",
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false, "required": ["type", "conditions"],
+          "properties": {
+            "type": { "enum": ["ALL", "ANY"] },
+            "conditions": { "type": "array", "minItems": 1, "maxItems": 20, "items": { "$ref": "#/$defs/storylineCondition" } }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["type", "condition"],
+          "properties": { "type": { "const": "NOT" }, "condition": { "$ref": "#/$defs/storylineCondition" } }
+        },
+        {
+          "description": "Eine Szene dieser Storyline endete mit einem der Ausgänge.",
+          "type": "object", "additionalProperties": false, "required": ["type", "section", "outcomeKeys"],
+          "properties": {
+            "type": { "const": "OUTCOME" },
+            "section": { "$ref": "#/$defs/idSection" },
+            "outcomeKeys": { "type": "array", "minItems": 1, "maxItems": 10, "uniqueItems": true, "items": { "$ref": "#/$defs/rowKey" } }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["type", "section"],
+          "properties": { "type": { "const": "SECTION_PLAYED" }, "section": { "$ref": "#/$defs/idSection" } }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["type", "flag"],
+          "properties": { "type": { "const": "FLAG" }, "flag": { "$ref": "#/$defs/idFlag" } }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["type", "quest", "states"],
+          "properties": {
+            "type": { "const": "QUEST_STATE" },
+            "quest": { "$ref": "#/$defs/idQuest" },
+            "states": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["PLANNED", "OFFERED", "ACCEPTED", "COMPLETED", "FAILED"] } }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["type", "subject", "minTier"],
+          "properties": {
+            "type": { "const": "REPUTATION_TIER" },
+            "subject": { "$ref": "#/$defs/refReputationSubject" },
+            "minTier": { "enum": ["HOSTILE", "SUSPICIOUS", "NEUTRAL", "RESPECTED", "ALLIED"] }
+          }
+        }
+      ]
+    },
+
+    "storyline": {
+      "description": "Storyline (STORYLINE), nur Spielleitung und Editoren; wird nie geteilt.",
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/contentCommon" }],
+      "unevaluatedProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idStoryline" },
+        "structure": { "description": "LINEAR: jede Szene außer Enden hat höchstens einen Ausgang und einen Weg.", "enum": ["LINEAR", "BRANCHING"], "default": "BRANCHING" },
+        "state": { "enum": ["PLANNED", "RUNNING", "COMPLETED", "ABANDONED"], "default": "PLANNED" },
+        "description": { "$ref": "#/$defs/markdown" },
+        "gmNotes": { "$ref": "#/$defs/optionalText" },
+        "acts": {
+          "description": "Reihenfolge der Liste = Reihenfolge der Akte.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["key", "title"],
+            "properties": {
+              "key": { "$ref": "#/$defs/rowKey" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "summary": { "type": ["string", "null"], "minLength": 1, "maxLength": 500 }
+            }
+          }
+        },
+        "routes": {
+          "description": "Story-Pfade, mit denen Wege markiert werden.",
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["key", "name", "color"],
+            "properties": {
+              "key": { "$ref": "#/$defs/rowKey" },
+              "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+              "color": { "enum": ["BURGUNDY", "BLUE", "GREEN", "GOLD", "VIOLET", "SAND", "ROSE", "TEAL"] },
+              "description": { "type": ["string", "null"], "minLength": 1, "maxLength": 200 }
+            }
+          }
+        },
+        "sections": {
+          "description": "Szenen (STORYLINE_SECTION); höchstens eine aktive START-Szene.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/section" }
+        },
+        "connections": {
+          "description": "Wege zwischen Szenen dieser Storyline; einer je Paar, nie von einem Ende aus.",
+          "type": "array",
+          "maxItems": 300,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["key", "from", "to"],
+            "properties": {
+              "key": { "$ref": "#/$defs/rowKey" },
+              "from": { "$ref": "#/$defs/idSection" },
+              "to": { "$ref": "#/$defs/idSection" },
+              "outcomeKeys": {
+                "description": "Ausgänge der Szene `from`, bei denen der Weg genommen wird; leer = bei jedem.",
+                "type": "array", "maxItems": 20, "uniqueItems": true, "items": { "$ref": "#/$defs/rowKey" }, "default": []
+              },
+              "note": { "type": ["string", "null"], "minLength": 1, "maxLength": 200 },
+              "condition": { "oneOf": [{ "$ref": "#/$defs/storylineCondition" }, { "type": "null" }], "default": null },
+              "routeKey": { "description": "Eine Route dieser Storyline.", "oneOf": [{ "$ref": "#/$defs/rowKey" }, { "type": "null" }], "default": null }
+            }
+          }
+        }
+      }
+    },
+
+    "section": {
+      "description": "Szene einer Storyline (STORYLINE_SECTION).",
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/contentCommon" }],
+      "unevaluatedProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idSection" },
+        "kind": { "enum": ["START", "SCENE", "END"], "default": "SCENE" },
+        "endKind": { "description": "Genau bei END.", "enum": ["GOOD", "BITTER", "BAD", "OPEN", null], "default": null },
+        "act": { "description": "Schlüssel eines Akts der Storyline.", "oneOf": [{ "$ref": "#/$defs/rowKey" }, { "type": "null" }] },
+        "location": { "oneOf": [{ "$ref": "#/$defs/idLocation" }, { "type": "null" }] },
+        "description": { "$ref": "#/$defs/markdown" },
+        "readAloud": { "description": "Markdown, am Tisch vorgelesen.", "type": "string", "maxLength": 20000 },
+        "gmNotes": { "$ref": "#/$defs/optionalText" },
+        "epilogue": { "description": "Markdown, nur bei Enden.", "type": ["string", "null"], "minLength": 1, "maxLength": 20000 },
+        "outcomes": {
+          "description": "Was die Gruppe tun kann; Wege beginnen an Ausgängen. Enden haben keine.",
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["key", "label"],
+            "properties": { "key": { "$ref": "#/$defs/rowKey" }, "label": { "type": "string", "minLength": 1, "maxLength": 80 } }
+          }
+        },
+        "steps": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["key", "title", "type"],
+            "properties": {
+              "key": { "$ref": "#/$defs/rowKey" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "type": { "enum": ["EXPLORATION", "CONVERSATION", "COMBAT", "PUZZLE", "CUTSCENE"] },
+              "durationMinutes": { "type": ["integer", "null"], "minimum": 1, "maximum": 1440 },
+              "description": { "type": "string", "maxLength": 2000, "default": "" },
+              "location": { "oneOf": [{ "$ref": "#/$defs/idLocation" }, { "type": "null" }] },
+              "npc": { "oneOf": [{ "$ref": "#/$defs/idNpc" }, { "type": "null" }] },
+              "encounter": { "oneOf": [{ "$ref": "#/$defs/idEncounter" }, { "type": "null" }] }
+            }
+          }
+        },
+        "effects": {
+          "description": "Folgen als Vorschläge (nichts wird angewendet): bei einem Ausgang (`outcomeKey`) oder bei jedem (null; Enden nur null).",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "required": ["key", "type"],
+            "properties": {
+              "key": { "$ref": "#/$defs/rowKey" },
+              "outcomeKey": { "oneOf": [{ "$ref": "#/$defs/rowKey" }, { "type": "null" }], "default": null },
+              "note": { "type": ["string", "null"], "minLength": 1, "maxLength": 200 }
+            },
+            "oneOf": [
+              {
+                "required": ["flag", "set"],
+                "properties": { "type": { "const": "FLAG" }, "flag": { "$ref": "#/$defs/idFlag" }, "set": { "type": "boolean" } }
+              },
+              {
+                "required": ["quest", "state"],
+                "properties": { "type": { "const": "QUEST_STATE" }, "quest": { "$ref": "#/$defs/idQuest" }, "state": { "enum": ["PLANNED", "OFFERED", "ACCEPTED", "COMPLETED", "FAILED"] } }
+              },
+              {
+                "required": ["subject", "delta"],
+                "properties": { "type": { "const": "REPUTATION" }, "subject": { "$ref": "#/$defs/refReputationSubject" }, "delta": { "type": "integer", "minimum": -100, "maximum": 100, "not": { "const": 0 } } }
+              },
+              {
+                "required": ["item", "quantity"],
+                "properties": { "type": { "const": "ITEM" }, "item": { "$ref": "#/$defs/refItem" }, "quantity": { "type": "integer", "minimum": 1, "maximum": 999 } }
+              }
+            ],
+            "unevaluatedProperties": false
+          }
+        }
+      }
+    },
+
+    "note": {
+      "description": "Notiz (NOTE); keine Freigabe, sondern `visibility`.",
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/contentCommon" }],
+      "unevaluatedProperties": false,
+      "required": ["id", "name", "category"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idNote" },
+        "category": { "enum": ["NOTE", "HANDOUT", "LORE", "CLUE", "JOURNAL"] },
+        "author": { "description": "Wer sie schreibt; ohne Angabe die Spielleitung.", "$ref": "#/$defs/idMember" },
+        "visibility": { "enum": ["PRIVATE", "GM_ONLY", "SELECTED", "ALL"], "default": "GM_ONLY" },
+        "visibleTo": { "description": "Nur bei SELECTED.", "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/idMember" } },
+        "pinned": { "type": "boolean", "default": false },
+        "content": { "$ref": "#/$defs/markdown", "maxLength": 100000 },
+        "gmNotes": { "$ref": "#/$defs/optionalText" }
+      }
+    },
+
+    "reputation": {
+      "description": "Ruf der Gruppe (nur wirksam mit settings.reputation.enabled).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "accounts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["subject"],
+            "properties": {
+              "subject": { "$ref": "#/$defs/refReputationSubject" },
+              "points": { "description": "Startwert.", "type": "integer", "minimum": -100, "maximum": 100, "default": 0 },
+              "note": { "type": "string", "minLength": 1, "maxLength": 500 },
+              "changes": {
+                "description": "Spätere Änderungen von Hand, in dieser Reihenfolge gebucht.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["delta", "note"],
+                  "properties": {
+                    "delta": { "type": "integer", "minimum": -200, "maximum": 200, "not": { "const": 0 } },
+                    "note": { "type": "string", "minLength": 1, "maxLength": 500 }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "compendium": {
+      "description": "Eigene Regelinhalte der Kampagne. Globale Inhalte des Regelwerks werden nicht angelegt, sondern mit global:<typ>:<code> genannt.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/$defs/item" } },
+        "spells": { "type": "array", "items": { "$ref": "#/$defs/spell" } },
+        "spellLists": { "type": "array", "items": { "$ref": "#/$defs/spellList" } },
+        "feats": { "type": "array", "items": { "$ref": "#/$defs/feat" } },
+        "backgrounds": { "type": "array", "items": { "$ref": "#/$defs/background" } },
+        "species": { "type": "array", "items": { "$ref": "#/$defs/species" } },
+        "classes": { "type": "array", "items": { "$ref": "#/$defs/class" } },
+        "subclasses": { "type": "array", "items": { "$ref": "#/$defs/subclass" } },
+        "features": { "type": "array", "items": { "$ref": "#/$defs/feature" } }
+      }
+    },
+
+    "definition": {
+      "description": "Die Regelteile wie im Body der Create-Route des Moduls (ohne Asset-Felder wie name/summary/status). Verweise darin als Kürzel; sie werden beim Anlegen in Asset-IDs übersetzt.",
+      "type": "object"
+    },
+
+    "item": {
+      "description": "Gegenstand (ITEM). Welche Felder gelten, bestimmt `category` (wie CreateItemSchema); die API prüft die Kombination.",
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/ruleCommon" }],
+      "unevaluatedProperties": false,
+      "required": ["id", "name", "category"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idItem" },
+        "category": { "enum": ["WEAPON", "ARMOR", "SHIELD", "TOOL", "ADVENTURING_GEAR", "CONTAINER", "CONSUMABLE", "MOUNT", "VEHICLE", "TREASURE", "MAGIC_ITEM", "CUSTOM"] },
+        "description": { "$ref": "#/$defs/optionalText" },
+        "gmNotes": { "$ref": "#/$defs/optionalText" },
+        "costAmount": { "type": ["integer", "null"], "minimum": 0 },
+        "costCurrency": { "enum": ["CP", "SP", "EP", "GP", "PP", null] },
+        "weight": { "description": "Pfund.", "type": ["number", "null"], "minimum": 0 },
+        "isStackable": { "type": "boolean" },
+        "consumedOnUse": { "type": "boolean" },
+        "isMagical": { "type": "boolean" },
+        "magicItemType": { "enum": ["ARMOR", "POTION", "RING", "ROD", "SCROLL", "STAFF", "WAND", "WEAPON", "WONDROUS_ITEM", null] },
+        "rarity": { "enum": ["COMMON", "UNCOMMON", "RARE", "VERY_RARE", "LEGENDARY", "ARTIFACT", "VARIES", null] },
+        "attunementMode": { "enum": ["NONE", "REQUIRED"] },
+        "attunementPrerequisite": { "type": ["string", "null"], "minLength": 1, "maxLength": 500 },
+        "chargesMaximum": { "type": ["integer", "null"], "minimum": 1 },
+        "magicBonus": { "type": "integer", "minimum": -5, "maximum": 10 },
+        "weaponCategory": { "enum": ["SIMPLE", "MARTIAL"] },
+        "weaponCombatType": { "enum": ["MELEE", "RANGED"] },
+        "damageDiceCount": { "type": ["integer", "null"], "minimum": 1, "maximum": 20 },
+        "damageDiceFaces": { "enum": [4, 6, 8, 10, 12, 20, null] },
+        "damageFixed": { "type": ["integer", "null"], "minimum": 1, "maximum": 100 },
+        "damageType": { "enum": ["ACID", "BLUDGEONING", "COLD", "FIRE", "FORCE", "LIGHTNING", "NECROTIC", "PIERCING", "POISON", "PSYCHIC", "RADIANT", "SLASHING", "THUNDER", null] },
+        "versatileDiceFaces": { "enum": [4, 6, 8, 10, 12, 20, null] },
+        "weaponProperties": {
+          "type": "array", "uniqueItems": true,
+          "items": { "enum": ["AMMUNITION", "FINESSE", "HEAVY", "LIGHT", "LOADING", "REACH", "SPECIAL", "THROWN", "TWO_HANDED", "VERSATILE"] }
+        },
+        "rangeNormal": { "type": ["integer", "null"], "minimum": 1 },
+        "rangeLong": { "type": ["integer", "null"], "minimum": 1 },
+        "masteryProperty": { "enum": ["CLEAVE", "GRAZE", "NICK", "PUSH", "SAP", "SLOW", "TOPPLE", "VEX", null] },
+        "armorCategory": { "enum": ["LIGHT", "MEDIUM", "HEAVY", "SHIELD"] },
+        "baseArmorClass": { "type": "integer", "minimum": 0, "maximum": 30 },
+        "dexterityMode": { "enum": ["FULL", "CAPPED", "NONE"] },
+        "dexterityCap": { "type": ["integer", "null"], "minimum": 0, "maximum": 10 },
+        "strengthRequirement": { "type": ["integer", "null"], "minimum": 1, "maximum": 30 },
+        "stealthDisadvantage": { "type": "boolean" },
+        "toolCategory": { "enum": ["ARTISANS_TOOLS", "GAMING_SET", "MUSICAL_INSTRUMENT", "OTHER"] },
+        "toolAbility": { "enum": ["str", "dex", "con", "int", "wis", "cha", null] },
+        "toolUses": { "$ref": "#/$defs/optionalText" },
+        "capacityValue": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "capacityUnit": { "enum": ["CUBIC_FEET", "GALLONS", "PINTS", "PIECES", null] },
+        "capacityWeight": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "recharge": { "description": "Wie ItemDefinitionDto (`recharge`).", "type": ["object", "null"] },
+        "sentience": { "description": "Wie ItemDefinitionDto (`sentience`).", "type": ["object", "null"] },
+        "effects": { "description": "Wie ItemDefinitionDto (`effects`).", "type": "array", "items": { "type": "object" } },
+        "featureGrants": { "description": "Wie ItemDefinitionDto (`featureGrants`), Merkmale als Kürzel.", "type": "array", "items": { "type": "object" } },
+        "spells": { "description": "Wie ItemDefinitionDto (`spells`), Zauber als Kürzel.", "type": "array", "items": { "type": "object" } }
+      }
+    },
+
+    "spell": {
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/ruleCommon" }],
+      "unevaluatedProperties": false,
+      "required": ["id", "name", "level", "school"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idSpell" },
+        "level": { "type": "integer", "minimum": 0, "maximum": 9 },
+        "school": { "enum": ["ABJURATION", "CONJURATION", "DIVINATION", "ENCHANTMENT", "EVOCATION", "ILLUSION", "NECROMANCY", "TRANSMUTATION"] },
+        "description": { "$ref": "#/$defs/markdown" },
+        "lists": { "description": "Zauberlisten, die den Zauber führen (spellListIds).", "type": "array", "items": { "type": "string", "pattern": "^(?:ZLI-[a-z0-9-]+|global:spell_list:[a-z0-9-]+)$" } },
+        "definition": { "$ref": "#/$defs/definition" }
+      }
+    },
+    "spellList": {
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/ruleCommon" }],
+      "unevaluatedProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idSpellList" },
+        "description": { "$ref": "#/$defs/markdown" },
+        "spells": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^(?:ZAU-[a-z0-9-]+|global:spell:[a-z0-9-]+)$" } }
+      }
+    },
+    "feat": {
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/ruleCommon" }],
+      "unevaluatedProperties": false,
+      "required": ["id", "name", "category"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idFeat" },
+        "category": { "description": "Außer GENERAL erst ab 2024.", "enum": ["ORIGIN", "GENERAL", "FIGHTING_STYLE", "EPIC_BOON"] },
+        "description": { "$ref": "#/$defs/markdown" },
+        "definition": { "$ref": "#/$defs/definition" }
+      }
+    },
+    "background": {
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/ruleCommon" }],
+      "unevaluatedProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idBackground" },
+        "description": { "$ref": "#/$defs/markdown" },
+        "definition": { "$ref": "#/$defs/definition" }
+      }
+    },
+    "species": {
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/ruleCommon" }],
+      "unevaluatedProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idSpecies" },
+        "description": { "$ref": "#/$defs/markdown" },
+        "definition": { "$ref": "#/$defs/definition" },
+        "variants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "group"],
+            "properties": {
+              "id": { "$ref": "#/$defs/idSpeciesVariant" },
+              "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "group": { "description": "Schlüssel einer Variantengruppe der Spezies.", "type": "string" },
+              "summary": { "$ref": "#/$defs/summary" },
+              "releasedToPlayers": { "type": "boolean", "default": true },
+              "description": { "$ref": "#/$defs/markdown" },
+              "definition": { "$ref": "#/$defs/definition" }
+            }
+          }
+        }
+      }
+    },
+    "class": {
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/ruleCommon" }],
+      "unevaluatedProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idClass" },
+        "description": { "$ref": "#/$defs/markdown" },
+        "definition": { "$ref": "#/$defs/definition" }
+      }
+    },
+    "subclass": {
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/ruleCommon" }],
+      "unevaluatedProperties": false,
+      "required": ["id", "name", "class"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idSubclass" },
+        "class": { "type": "string", "pattern": "^(?:KLA-[a-z0-9-]+|global:class:[a-z0-9-]+)$" },
+        "description": { "$ref": "#/$defs/markdown" },
+        "definition": { "$ref": "#/$defs/definition" }
+      }
+    },
+    "feature": {
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/ruleCommon" }],
+      "unevaluatedProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idFeature" },
+        "description": { "$ref": "#/$defs/markdown" },
+        "definition": { "$ref": "#/$defs/definition" }
+      }
+    }
+  }
+}

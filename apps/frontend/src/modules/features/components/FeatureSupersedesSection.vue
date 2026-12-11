@@ -50,6 +50,7 @@ const modeOptions = computed(() => SUPERSEDE_MODES.map((value) => ({ value, labe
           <ContentReferenceInput
             :id="f.id"
             v-model="row.targetAssetId"
+            hide-remove
             :campaign-id="campaignId"
             :types="['FEATURE']"
             icon="nav-regelwerk"

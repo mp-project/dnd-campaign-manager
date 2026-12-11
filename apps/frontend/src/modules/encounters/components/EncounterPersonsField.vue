@@ -66,6 +66,7 @@ function add(): void {
         <ContentReferenceInput
           :id="`encounter-npc-${row.key}`"
           v-model="row.npcAssetId"
+          hide-remove
           :campaign-id="campaignId"
           :types="['NPC']"
           icon="ui-user"

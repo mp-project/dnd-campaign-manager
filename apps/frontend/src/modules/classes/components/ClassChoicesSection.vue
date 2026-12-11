@@ -262,6 +262,7 @@ function removeChoice(index: number): void {
               <ContentReferenceInput
                 :id="f.id"
                 v-model="option.linkedAssetId"
+                hide-remove
                 :campaign-id="campaignId"
                 :types="[...allowed(choice)]"
                 icon="orig-verknuepfung"

@@ -56,7 +56,7 @@ const total = computed(() =>
 
 const campaignParty = computed(() => settings.data.value?.party ?? null);
 
-// i18n-dynamic: encounters.difficulty.DMG_2014.*, encounters.difficulty.DMG_2024.*
+// i18n-dynamic: encounters.difficulty.DMG_2014.*, encounters.difficulty.DMG_2024.*, encounters.editor.monstersTotal.*
 const overrideOptions = computed(() => [
   { value: "" as const, label: t("encounters.editor.computedDifficulty") },
   ...ENCOUNTER_DIFFICULTY_LEVELS.map((value) => ({ value, label: encounterFormat.difficulty(method.value, value) })),
@@ -113,6 +113,7 @@ function switchParty(own: boolean): void {
           <ContentReferenceInput
             :id="`encounter-monster-${row.key}`"
             v-model="row.monsterAssetId"
+            hide-remove
             :campaign-id="campaignId"
             :types="['MONSTER']"
             icon="nav-monster"
@@ -166,7 +167,7 @@ function switchParty(own: boolean): void {
           v-if="total > 0"
           class="meta"
         >
-          {{ t("encounters.editor.monstersTotal", { experience: encounterFormat.experience(total) }) }}
+          {{ t(`encounters.editor.monstersTotal.${method}`, { experience: encounterFormat.experience(total) }) }}
         </p>
       </div>
     </fieldset>

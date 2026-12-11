@@ -62,6 +62,7 @@ function add(): void {
         <ContentReferenceInput
           :id="`item-${row.key}`"
           v-model="row.itemAssetId"
+          hide-remove
           :campaign-id="campaignId"
           :types="['ITEM']"
           icon="nav-gegenstaende"

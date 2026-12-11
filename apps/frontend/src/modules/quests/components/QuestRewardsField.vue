@@ -115,6 +115,7 @@ function addReputation(): void {
           <ContentReferenceInput
             :id="`reward-item-${row.key}`"
             v-model="row.itemAssetId"
+            hide-remove
             :campaign-id="campaignId"
             :types="['ITEM']"
             icon="nav-gegenstaende"
@@ -207,6 +208,7 @@ function addReputation(): void {
             <ContentReferenceInput
               :id="`reputation-${row.key}`"
               v-model="row.subjectAssetId"
+              hide-remove
               :campaign-id="campaignId"
               :types="['FACTION', 'NPC', 'LOCATION']"
               icon="ui-scale"

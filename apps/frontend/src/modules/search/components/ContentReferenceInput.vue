@@ -26,6 +26,8 @@ const props = defineProps<{
   exclude?: readonly string[];
   /** Label of a button below the hits that offers to create new content instead (`create`, with the typed term). */
   createLabel?: string;
+  /** Leaves out the field's own remove button, for rows that remove themselves beside it. */
+  hideRemove?: boolean;
 }>();
 const emit = defineEmits<{ create: [term: string] }>();
 const { t } = useAppI18n();
@@ -64,6 +66,7 @@ const hits = computed(() =>
     :searching="search.searching.value"
     :hint="hint"
     :invalid="invalid"
+    :hide-remove="hideRemove"
     @pick="model = $event.id"
     @clear="model = null"
   >

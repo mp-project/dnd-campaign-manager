@@ -253,6 +253,7 @@ function remove(index: number): void {
             <ContentReferenceInput
               :id="`choice-${row.key}-${option.code}-link`"
               v-model="option.linkedAssetId"
+              hide-remove
               :campaign-id="campaignId"
               :types="CHOICE_ASSET_TYPES[row.choiceType]"
               :icon="ICONS[row.choiceType] ?? 'orig-verknuepfung'"

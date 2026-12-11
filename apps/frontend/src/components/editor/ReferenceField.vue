@@ -31,6 +31,8 @@ const props = defineProps<{
   hint?: string;
   invalid?: boolean;
   disabled?: boolean;
+  /** Leaves out the field's own remove button, for rows that remove themselves beside it. */
+  hideRemove?: boolean;
 }>();
 const emit = defineEmits<{ pick: [candidate: LinkCandidate]; clear: [] }>();
 const { t } = useAppI18n();
@@ -80,6 +82,7 @@ function pick(candidate: LinkCandidate): void {
         @click="open = !open"
       />
       <IconButton
+        v-if="!hideRemove"
         icon="aktion-loeschen"
         size="sm"
         :label="t('common.reference.remove')"

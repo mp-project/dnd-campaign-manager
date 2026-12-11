@@ -85,7 +85,7 @@ function addReputation(): void {
       <p class="meta">
         {{ t("encounters.editor.diceHint") }}
       </p>
-      <div class="grid grid-cols-2 gap-4 md:grid-cols-5">
+      <div class="grid grid-cols-2 gap-4 md:grid-cols-3">
         <FormField
           v-for="currency in CURRENCIES"
           :key="currency"
@@ -130,6 +130,7 @@ function addReputation(): void {
           <ContentReferenceInput
             :id="`encounter-reward-item-${row.key}`"
             v-model="row.itemAssetId"
+            hide-remove
             :campaign-id="campaignId"
             :types="['ITEM']"
             icon="nav-gegenstaende"
@@ -220,6 +221,7 @@ function addReputation(): void {
             <ContentReferenceInput
               :id="`encounter-reputation-${row.key}`"
               v-model="row.subjectAssetId"
+              hide-remove
               :campaign-id="campaignId"
               :types="['FACTION', 'NPC', 'LOCATION']"
               icon="ui-scale"

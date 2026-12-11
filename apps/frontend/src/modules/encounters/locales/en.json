@@ -233,7 +233,10 @@
     "count": "Number",
     "removeMonster": "Remove opponent {n}",
     "addMonster": "Add opponent",
-    "monstersTotal": "Together {experience}, before adjusting to the group.",
+    "monstersTotal": {
+      "DMG_2014": "Together {experience}; for the difficulty the view applies the multiplier for the number of opponents.",
+      "DMG_2024": "Together {experience}; the view compares this with the group's budget."
+    },
     "party": "Group",
     "partyHint": "Without a group of its own the campaign's counts: {party}.",
     "partyHintPlain": "Without a group of its own the campaign's counts.",

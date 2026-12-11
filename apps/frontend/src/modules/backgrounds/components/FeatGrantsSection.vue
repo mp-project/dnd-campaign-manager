@@ -154,6 +154,7 @@ const otherFeats = (index: number) =>
             >
               <ContentReferenceInput
                 :id="f.id"
+                hide-remove
                 :model-value="row.featAssetIds[featIndex] ?? null"
                 :campaign-id="campaignId"
                 :types="['FEAT']"

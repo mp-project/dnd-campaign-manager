@@ -146,6 +146,7 @@ function chooseFeature(id: string | null): void {
       >
         <ContentReferenceInput
           :id="fieldId('feature')"
+          hide-remove
           :model-value="row.featureAssetId"
           :campaign-id="campaignId"
           :types="['FEATURE']"

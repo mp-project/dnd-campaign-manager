@@ -233,7 +233,10 @@
     "count": "Anzahl",
     "removeMonster": "Gegner {n} entfernen",
     "addMonster": "Gegner hinzufügen",
-    "monstersTotal": "Zusammen {experience}, vor der Anpassung an die Gruppe.",
+    "monstersTotal": {
+      "DMG_2014": "Zusammen {experience}; für die Schwierigkeit rechnet die Ansicht den Faktor für die Zahl der Gegner ein.",
+      "DMG_2024": "Zusammen {experience}; die Ansicht vergleicht das mit dem Budget der Gruppe."
+    },
     "party": "Gruppe",
     "partyHint": "Ohne eigene Gruppe gilt die der Kampagne: {party}.",
     "partyHintPlain": "Ohne eigene Gruppe gilt die der Kampagne.",

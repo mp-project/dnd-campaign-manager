@@ -31,7 +31,8 @@ const abilityOptions = computed(() => [
 ]);
 const skillOptions = computed(() => [
   { value: "" as const, label: t("encounters.editor.noSkill") },
-  ...SKILLS.map((value) => ({ value, label: rules.skill(value) })),
+  // By name in the reader's language, so a skill is found where one looks for it.
+  ...SKILLS.map((value) => ({ value, label: rules.skill(value) })).sort((a, b) => a.label.localeCompare(b.label)),
 ]);
 
 /** Choosing a skill without an ability takes the skill's own. */

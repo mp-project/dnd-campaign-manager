@@ -162,6 +162,7 @@ function addOption(row: ProficiencyRow): void {
               v-if="row.type === 'TOOL' && !option.code"
               :id="f.id"
               v-model="option.assetId"
+              hide-remove
               :campaign-id="campaignId"
               :types="['ITEM']"
               icon="nav-gegenstaende"

@@ -30,6 +30,7 @@ describe("encounters module dependency injection", () => {
         "media",
         "monsters",
         "reputation",
+        "audio",
       ]);
 
       const monsters = container.dependencies.get<MonstersModuleDependencies>(MONSTERS_MODULE_DEPENDENCIES)?.service;

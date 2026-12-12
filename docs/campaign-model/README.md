@@ -25,6 +25,7 @@ Alle Inhalte einer Kampagne in einer Datei, die man von Hand (oder mit Claude) b
 | `notes` | Notizen, Handouts, Lore, Hinweise, Tagebuch | notes (`NOTE`) |
 | `reputation.accounts` | Ruf-Konten mit Startwert und Änderungen | reputation |
 | `campaignState.flags` | Story-Merker (gesetzt ja/nein) | campaign-state |
+| `music.playlists`, `music.sounds` | Playlists mit Stimmung und Titeln, Sounds (Ambience/Effekt) mit Datei | audio (`PLAYLIST`, `SOUND`) |
 
 Charaktere und Sitzungen fehlen noch, weil es die Module noch nicht gibt; sie kommen als eigene Abschnitte dazu.
 
@@ -44,13 +45,13 @@ Jeder Inhalt hat ein `id` aus Präfix und Slug: `ORT-silberhafen`, `PER-mara-kre
 | `NOT` | Notiz | `KLA` / `UKL` | Klasse / Unterklasse |
 | `ENC` | Encounter | `MRK` | Merkmal |
 | `STL` | Storyline | `MKR` | Story-Merker |
-| `SZE` | Szene einer Storyline | | |
+| `SZE` | Szene einer Storyline | `PLY` / `SND` | Playlist / Sound |
 
 Inhalte aus dem Regelwerk (global, nicht in der Datei angelegt) heißen `global:<typ>:<code>`, z. B. `global:item:longsword`, `global:species:human`. Typen: `item`, `spell`, `spell_list`, `feat`, `background`, `species`, `class`, `subclass`, `feature`. Der Code muss in der Zieldatenbank existieren (es gibt keine Inhalts-Seeds).
 
 ## Verweise
 
-Verweisfelder tragen Kürzel statt UUIDs und heißen ohne `Id`/`AssetId`. Beim Anlegen werden sie in der Reihenfolge der Abhängigkeiten (Kompendium → Orte → Personen → Fraktionen → Monster → Merker → Quests → Ruf → Encounter → Storylines mit Szenen, dann ihre Wege → Notizen) in IDs übersetzt.
+Verweisfelder tragen Kürzel statt UUIDs und heißen ohne `Id`/`AssetId`. Beim Anlegen werden sie in der Reihenfolge der Abhängigkeiten (Kompendium → Musik → Orte → Personen → Fraktionen → Monster → Merker → Quests → Ruf → Encounter → Storylines mit Szenen, dann ihre Wege → Notizen) in IDs übersetzt.
 
 | Modell | API |
 |---|---|
@@ -77,6 +78,9 @@ Verweisfelder tragen Kürzel statt UUIDs und heißen ohne `Id`/`AssetId`. Beim A
 | `storyline.connections[].from` / `to` | `fromSectionId` / `toSectionId` (Szenen-IDs) |
 | `section.nextStoryline` | `nextStorylineAssetId` (Asset-ID der Storyline; Ende erst anlegen, wenn beide Storylines da sind) |
 | Bedingung `section` / `flag` / `quest` / `subject` | `sectionId` / `flagId` / `questAssetId` / `subjectAssetId` |
+| `playlist.tracks[]`, `sound.file` | hochgeladene Audiodatei, zugeordnet mit Rolle `TRACK` (`title`, `artist` als Bildunterschrift `caption`) |
+| `location.ambience[]`, `section.ambience[]` | `ambienceAssetIds` (Sounds der Art `AMBIENCE`) |
+| `section.playlist`, `storyline.playlist`, `encounter.playlist` / `encounter.sounds[]` | `playlistAssetId` / `soundAssetIds` |
 | `note.author` / `visibleTo` | Verfasser / Nutzer-IDs der Spieler |
 | `related[]` (jeder Inhalt) | Link `RELATED_TO` |
 | `tags[]` | `tagIds` des Assets |
@@ -86,6 +90,7 @@ Verweisfelder tragen Kürzel statt UUIDs und heißen ohne `Id`/`AssetId`. Beim A
 
 - Jeder Inhalt: `id`, `name`, `summary`, `status` (`DRAFT`/`ACTIVE`), `tags`, `related`, `cover`.
 - Story-Inhalte (Orte, Personen, Fraktionen, Monster, Quests, Encounter): `sharedWith` (`null` = nur Spielleitung, `"ALL"`, oder Liste von `SPI-…`; Entwürfe werden nie geteilt), `epithet`, `description` (Markdown), `gmNotes`; Orte, Personen und Fraktionen zusätzlich `secret` + `secretRevealed`.
+- Playlists und Sounds werden nie geteilt (nur Spielleitung und Editoren); Spieler hören sie nur am Gerät der Spielleitung.
 - Storylines und Szenen werden nie geteilt (nur Spielleitung und Editoren); sie haben `description` und `gmNotes`, aber kein `sharedWith`.
 - Regelinhalte: `code`, `releasedToPlayers`. Gegenstände sind voll beschrieben; bei Zaubern, Talenten, Hintergründen, Spezies, Klassen, Unterklassen und Merkmalen stehen die Regelteile in `definition`, genau wie im Body der jeweiligen Create-Route (Verweise darin ebenfalls als Kürzel).
 - Bilder (`cover`, `map`): `file` (vorhandene Datei) oder `prompt` (Beschreibung zum Erzeugen), `altText` (Pflicht, wenn Spieler es sehen), `visibleToPlayers`.

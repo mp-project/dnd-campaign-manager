@@ -93,6 +93,8 @@ export const locations = pgTable(
     /** What players learn later; part of the player view once revealed. */
     secret: text("secret"),
     secretRevealedAt: timestamp("secret_revealed_at", { withTimezone: true }),
+    /** Ambience sounds (their assets) suggested at the table while the group is here; no references. */
+    ambienceAssetIds: uuid("ambience_asset_ids").array().notNull().default(sql`'{}'::uuid[]`),
     /** Ways to other places of the campaign (`StoredLocationConnection`), checked by the DTOs. */
     connections: jsonb("connections").$type<StoredLocationConnection[]>().notNull().default(sql`'[]'::jsonb`),
   },

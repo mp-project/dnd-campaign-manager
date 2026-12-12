@@ -24,6 +24,7 @@ import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
+import MusicFields from "@/modules/audio/components/MusicFields.vue";
 
 import type { Storyline } from "../api";
 import StorylineActsField from "../components/StorylineActsField.vue";
@@ -34,7 +35,7 @@ import { storylineQuery } from "../queries";
 import { backsToList, storylinesRoutes } from "../routes";
 import { storylineSectionOf, useStorylineEditing } from "../storylineEditing";
 
-type Section = "basics" | "acts" | "routes" | "connections" | "texts" | "links" | "history";
+type Section = "basics" | "acts" | "routes" | "connections" | "texts" | "music" | "links" | "history";
 
 const { t } = useAppI18n();
 const toast = useToast();
@@ -61,6 +62,7 @@ const sections = computed(() => [
     description: t("storylines.editor.sections.connectionsHint"),
   },
   { id: "texts", label: t("storylines.editor.sections.texts"), icon: "orig-beschreibung" as const, description: t("storylines.editor.sections.textsHint") },
+  { id: "music", label: t("audio.music.section"), icon: "ui-music" as const, description: t("audio.music.storylineHint") },
   { id: "links", label: t("storylines.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("storylines.editor.sections.linksHint") },
   historySection.value,
 ]);
@@ -169,6 +171,16 @@ const ready = computed(() => !campaign.value?.readOnly && !archived.value && (!s
           v-model:form="editing.form"
           :errors="editing.errors"
           :sections="storyline?.sections ?? []"
+        />
+        <MusicFields
+          v-else-if="current === 'music' && campaignId"
+          v-model:playlist="editing.form.playlistAssetId"
+          :campaign-id="campaignId"
+          has-playlist
+          :sounds-max="0"
+          playlist-name="playlistAssetId"
+          :playlist-hint="t('audio.music.storylinePlaylistHint')"
+          :errors="{ playlist: editing.errors.playlistAssetId }"
         />
         <StorylineRoutesField
           v-else-if="current === 'routes'"

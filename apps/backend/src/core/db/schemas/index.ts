@@ -134,6 +134,12 @@ export {
 } from "../../../modules/actors/domain/entities/ActorsTable.js";
 export { monsterKnowledgeEnum, monsters } from "../../../modules/monsters/domain/entities/MonstersTable.js";
 export {
+  playlistMoodEnum,
+  playlists,
+  soundKindEnum,
+  sounds,
+} from "../../../modules/audio/domain/entities/AudioTables.js";
+export {
   locationMapViewEnum,
   locationMarkers,
   locationMarkerVisibilityEnum,

@@ -14,6 +14,7 @@ import {
   type ContentWriter,
   slugify,
 } from "#src/modules/assets/index";
+import type { AudioModuleDependencies } from "#src/modules/audio/index";
 import type { CampaignStateModuleDependencies } from "#src/modules/campaign-state/index";
 import type { CreateStorylineDto } from "#src/modules/storylines/domain/dto/CreateStorylineDto";
 import type { CreateStorylineSectionDto } from "#src/modules/storylines/domain/dto/CreateStorylineSectionDto";
@@ -132,6 +133,7 @@ export class StorylinesService {
     public readonly assets: PublicService<AssetsService>,
     private readonly campaignAccess: CampaignAccessPort,
     private readonly campaignState: CampaignStateModuleDependencies["service"],
+    private readonly audio: AudioModuleDependencies["service"],
   ) {
     const resolveRole = async (campaignId: string, actorId: string, tx: AppDatabase) =>
       campaignRoleOf(await campaignAccess.findCampaignRole(campaignId, actorId, tx));
@@ -512,6 +514,10 @@ export class StorylinesService {
     params: { actorId: string; campaignId: string },
     input: CreateStorylineDto,
   ): Promise<StorylineWithAsset> {
+    await this.audio.assertMusicFields(scope.tx, params.campaignId, {
+      playlist: { next: input.playlistAssetId, path: "playlistAssetId" },
+    });
+
     const { asset } = await this.assets.createBase(
       scope,
       { actorId: params.actorId, campaignId: params.campaignId },
@@ -536,6 +542,7 @@ export class StorylinesService {
       acts: input.acts,
       routes: input.routes,
       connections: [],
+      playlistAssetId: input.playlistAssetId,
     });
 
     return this.requireStoryline(scope.tx, created.id);
@@ -564,6 +571,10 @@ export class StorylinesService {
 
       await this.assertNamed(scope.tx, storyline.campaignId, named, "The storyline's conditions name content they can't name");
     }
+
+    await this.audio.assertMusicFields(scope.tx, storyline.campaignId, {
+      playlist: { next: fields.playlistAssetId, stored: storyline.playlistAssetId, path: "playlistAssetId" },
+    });
 
     const merged = await this.updateAssetFields(scope, {
       assetId: asset.id,
@@ -651,6 +662,10 @@ export class StorylinesService {
       { content: [...namedChecks(input), ...conditions.content], flags: conditions.flags },
       "The scene names content it can't name",
     );
+    await this.audio.assertMusicFields(scope.tx, params.campaignId, {
+      playlist: { next: input.playlistAssetId, path: "playlistAssetId" },
+      sounds: { next: input.ambienceAssetIds, path: "ambienceAssetIds", kind: "AMBIENCE" },
+    });
 
     const { asset } = await this.assets.createBase(
       scope,
@@ -685,6 +700,8 @@ export class StorylinesService {
       entryCondition: input.entryCondition,
       repeatable: input.repeatable,
       nextStorylineAssetId: input.nextStorylineAssetId,
+      playlistAssetId: input.playlistAssetId,
+      ambienceAssetIds: input.ambienceAssetIds,
       archivedWithStoryline: false,
     });
 
@@ -725,6 +742,10 @@ export class StorylinesService {
       { content: [...namedChecks({ ...fields, nextStorylineAssetId: undefined }), ...named.content], flags: named.flags },
       "The scene names content it can't name",
     );
+    await this.audio.assertMusicFields(scope.tx, section.campaignId, {
+      playlist: { next: fields.playlistAssetId, stored: section.playlistAssetId, path: "playlistAssetId" },
+      sounds: { next: fields.ambienceAssetIds, stored: section.ambienceAssetIds, path: "ambienceAssetIds", kind: "AMBIENCE" },
+    });
 
     const merged = await this.updateAssetFields(scope, {
       assetId: asset.id,

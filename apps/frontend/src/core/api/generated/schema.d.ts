@@ -2021,6 +2021,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/playlists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listPlaylists"];
+        put?: never;
+        post: operations["createPlaylist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/playlists/{playlistId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPlaylist"];
+        put?: never;
+        post?: never;
+        delete: operations["deletePlaylist"];
+        options?: never;
+        head?: never;
+        patch: operations["updatePlaylist"];
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/playlists/{playlistId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restorePlaylist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/playlists/{playlistId}/usages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPlaylistUsages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/sounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listSounds"];
+        put?: never;
+        post: operations["createSound"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/sounds/{soundId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSound"];
+        put?: never;
+        post?: never;
+        delete: operations["deleteSound"];
+        options?: never;
+        head?: never;
+        patch: operations["updateSound"];
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/sounds/{soundId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restoreSound"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/sounds/{soundId}/usages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSoundUsages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaignId}/locations": {
         parameters: {
             query?: never;
@@ -12555,7 +12683,7 @@ export interface operations {
     listCampaignAssets: {
         parameters: {
             query?: {
-                assetType?: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                assetType?: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
                 search?: string;
                 limit?: number;
@@ -12591,7 +12719,7 @@ export interface operations {
                             /** Format: uuid */
                             updatedBy: string | null;
                             /** @enum {string} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                             title: string;
                             slug: string;
                             summary: string | null;
@@ -12618,7 +12746,7 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                             title: string;
                             summary: string | null;
                             /** @enum {string} */
@@ -12728,7 +12856,7 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                             name: string;
                             summary: string | null;
                             /** @enum {string} */
@@ -12821,7 +12949,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                 campaignId: string;
             };
             cookie?: never;
@@ -12850,7 +12978,7 @@ export interface operations {
                             /** Format: uuid */
                             updatedBy: string | null;
                             /** @enum {string} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                             title: string;
                             slug: string;
                             summary: string | null;
@@ -12877,7 +13005,7 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                             title: string;
                             summary: string | null;
                             /** @enum {string} */
@@ -12991,7 +13119,7 @@ export interface operations {
                         /** Format: uuid */
                         updatedBy: string | null;
                         /** @enum {string} */
-                        assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                        assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                         title: string;
                         slug: string;
                         summary: string | null;
@@ -13018,7 +13146,7 @@ export interface operations {
                         /** Format: uuid */
                         id: string;
                         /** @enum {string} */
-                        assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                        assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                         title: string;
                         summary: string | null;
                         /** @enum {string} */
@@ -13112,7 +13240,7 @@ export interface operations {
                         /** Format: uuid */
                         updatedBy: string | null;
                         /** @enum {string} */
-                        assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                        assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                         title: string;
                         slug: string;
                         summary: string | null;
@@ -13288,7 +13416,7 @@ export interface operations {
                         /** Format: uuid */
                         updatedBy: string | null;
                         /** @enum {string} */
-                        assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                        assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                         title: string;
                         slug: string;
                         summary: string | null;
@@ -13423,7 +13551,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
             };
             cookie?: never;
         };
@@ -13451,7 +13579,7 @@ export interface operations {
                             /** Format: uuid */
                             updatedBy: string | null;
                             /** @enum {string} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                             title: string;
                             slug: string;
                             summary: string | null;
@@ -13478,7 +13606,7 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                             title: string;
                             summary: string | null;
                             /** @enum {string} */
@@ -13582,7 +13710,7 @@ export interface operations {
                         /** Format: uuid */
                         updatedBy: string | null;
                         /** @enum {string} */
-                        assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                        assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                         title: string;
                         slug: string;
                         summary: string | null;
@@ -14645,7 +14773,7 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
-                types?: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                types?: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                 facet?: string;
                 limit?: number;
             };
@@ -14668,7 +14796,7 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                             name: string;
                             summary: string | null;
                             /** @enum {string} */
@@ -14806,7 +14934,7 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                                assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                                 title: string;
                                 /** @enum {string} */
                                 status: "DRAFT" | "ACTIVE" | "ARCHIVED";
@@ -14830,7 +14958,7 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                                assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                                 title: string;
                                 /** @enum {string} */
                                 scope: "SYSTEM" | "CAMPAIGN";
@@ -14976,7 +15104,7 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                             title: string;
                             /** @enum {string} */
                             status: "DRAFT" | "ACTIVE" | "ARCHIVED";
@@ -15220,7 +15348,7 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                             title: string;
                             /** @enum {string} */
                             status: "DRAFT" | "ACTIVE" | "ARCHIVED";
@@ -15359,7 +15487,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -15369,7 +15497,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -15379,7 +15507,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -15389,7 +15517,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -15399,7 +15527,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -15461,6 +15589,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 cursor?: string;
+                kind?: "image" | "audio";
             };
             header?: never;
             path: {
@@ -15501,6 +15630,7 @@ export interface operations {
                             sha256: string;
                             width: number | null;
                             height: number | null;
+                            durationSeconds: number | null;
                             /** @enum {string} */
                             status: "PENDING" | "READY" | "FAILED" | "QUARANTINED";
                             /** Format: uuid */
@@ -15620,6 +15750,7 @@ export interface operations {
                     sizeBytes: number;
                     title?: string;
                     altText?: string;
+                    durationSeconds?: number;
                 };
             };
         };
@@ -16097,6 +16228,7 @@ export interface operations {
                         sha256: string;
                         width: number | null;
                         height: number | null;
+                        durationSeconds: number | null;
                         /** @enum {string} */
                         status: "PENDING" | "READY" | "FAILED" | "QUARANTINED";
                         /** Format: uuid */
@@ -16274,6 +16406,7 @@ export interface operations {
                         sha256: string;
                         width: number | null;
                         height: number | null;
+                        durationSeconds: number | null;
                         /** @enum {string} */
                         status: "PENDING" | "READY" | "FAILED" | "QUARANTINED";
                         /** Format: uuid */
@@ -16760,7 +16893,7 @@ export interface operations {
                             /** Format: uuid */
                             mediaId: string;
                             /** @enum {string} */
-                            role: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "BATTLEMAP" | "OTHER";
+                            role: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "BATTLEMAP" | "TRACK" | "OTHER";
                             title: string | null;
                             caption: string | null;
                             altText: string | null;
@@ -16778,6 +16911,7 @@ export interface operations {
                                 sizeBytes: number;
                                 width: number | null;
                                 height: number | null;
+                                durationSeconds: number | null;
                                 contentUrl: string;
                             };
                         } | {
@@ -16788,7 +16922,7 @@ export interface operations {
                             /** Format: uuid */
                             mediaId: string;
                             /** @enum {string} */
-                            role: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "BATTLEMAP" | "OTHER";
+                            role: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "BATTLEMAP" | "TRACK" | "OTHER";
                             title: string | null;
                             caption: string | null;
                             altText: string | null;
@@ -16872,7 +17006,7 @@ export interface operations {
                     /** Format: uuid */
                     mediaId: string;
                     /** @enum {string} */
-                    role: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "BATTLEMAP" | "OTHER";
+                    role: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "BATTLEMAP" | "TRACK" | "OTHER";
                     title?: string | null;
                     caption?: string | null;
                     altText?: string | null;
@@ -16916,7 +17050,7 @@ export interface operations {
                         /** Format: uuid */
                         mediaId: string;
                         /** @enum {string} */
-                        role: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "BATTLEMAP" | "OTHER";
+                        role: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "BATTLEMAP" | "TRACK" | "OTHER";
                         title: string | null;
                         caption: string | null;
                         altText: string | null;
@@ -16934,6 +17068,7 @@ export interface operations {
                             sizeBytes: number;
                             width: number | null;
                             height: number | null;
+                            durationSeconds: number | null;
                             contentUrl: string;
                         };
                     };
@@ -17229,7 +17364,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    role?: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "BATTLEMAP" | "OTHER";
+                    role?: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "BATTLEMAP" | "TRACK" | "OTHER";
                     title?: string | null;
                     caption?: string | null;
                     altText?: string | null;
@@ -17269,7 +17404,7 @@ export interface operations {
                         /** Format: uuid */
                         mediaId: string;
                         /** @enum {string} */
-                        role: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "BATTLEMAP" | "OTHER";
+                        role: "COVER" | "GALLERY" | "DOCUMENT" | "MAP" | "BATTLEMAP" | "TRACK" | "OTHER";
                         title: string | null;
                         caption: string | null;
                         altText: string | null;
@@ -17287,6 +17422,7 @@ export interface operations {
                             sizeBytes: number;
                             width: number | null;
                             height: number | null;
+                            durationSeconds: number | null;
                             contentUrl: string;
                         };
                         merged: string[];
@@ -17443,7 +17579,7 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                                assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                                 title: string;
                                 /** @enum {string} */
                                 status: "DRAFT" | "ACTIVE" | "ARCHIVED";
@@ -17463,7 +17599,7 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                                assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                                 title: string;
                             };
                         })[];
@@ -17599,7 +17735,7 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                             title: string;
                             /** @enum {string} */
                             status: "DRAFT" | "ACTIVE" | "ARCHIVED";
@@ -17752,7 +17888,7 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                             title: string;
                             /** @enum {string} */
                             status: "DRAFT" | "ACTIVE" | "ARCHIVED";
@@ -17772,7 +17908,7 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                             title: string;
                         };
                     };
@@ -17989,7 +18125,7 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                             title: string;
                             /** @enum {string} */
                             status: "DRAFT" | "ACTIVE" | "ARCHIVED";
@@ -18119,7 +18255,7 @@ export interface operations {
                         /** Format: uuid */
                         assetId: string;
                         /** @enum {string} */
-                        assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION";
+                        assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                         title: string;
                         content: unknown;
                     };
@@ -19235,7 +19371,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -19245,7 +19381,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -19255,7 +19391,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -19265,7 +19401,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -19275,7 +19411,2170 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
+                            editRoute: string | null;
+                        }[];
+                        unavailableProviders: string[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    listPlaylists: {
+        parameters: {
+            query?: {
+                archived?: boolean | ("true" | "false");
+                assetId?: string;
+            };
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {string} */
+                            view: "FULL";
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            assetVersion: number;
+                            name: string;
+                            summary: string | null;
+                            /** @enum {string} */
+                            status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                            /** @enum {string} */
+                            mood: "CALM" | "TENSION" | "MENACING" | "COMBAT" | "TRAVEL" | "FESTIVE" | "MYSTERY" | "SAD";
+                            tracks: {
+                                /** Format: uuid */
+                                assignmentId: string;
+                                version: number;
+                                /** Format: uuid */
+                                mediaId: string;
+                                title: string | null;
+                                artist: string | null;
+                                fileName: string;
+                                mimeType: string;
+                                durationSeconds: number | null;
+                                displayOrder: number;
+                                isPrimary: boolean;
+                            }[];
+                            totalSeconds: number;
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    createPlaylist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    summary?: string | null;
+                    /**
+                     * @default ACTIVE
+                     * @enum {string}
+                     */
+                    status?: "DRAFT" | "ACTIVE";
+                    /**
+                     * @default CALM
+                     * @enum {string}
+                     */
+                    mood?: "CALM" | "TENSION" | "MENACING" | "COMBAT" | "TRAVEL" | "FESTIVE" | "MYSTERY" | "SAD";
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** @enum {string} */
+                        mood: "CALM" | "TENSION" | "MENACING" | "COMBAT" | "TRAVEL" | "FESTIVE" | "MYSTERY" | "SAD";
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        tracks: {
+                            /** Format: uuid */
+                            assignmentId: string;
+                            version: number;
+                            /** Format: uuid */
+                            mediaId: string;
+                            title: string | null;
+                            artist: string | null;
+                            fileName: string;
+                            mimeType: string;
+                            durationSeconds: number | null;
+                            displayOrder: number;
+                            isPrimary: boolean;
+                        }[];
+                        totalSeconds: number;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getPlaylist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                playlistId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** @enum {string} */
+                        mood: "CALM" | "TENSION" | "MENACING" | "COMBAT" | "TRAVEL" | "FESTIVE" | "MYSTERY" | "SAD";
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        tracks: {
+                            /** Format: uuid */
+                            assignmentId: string;
+                            version: number;
+                            /** Format: uuid */
+                            mediaId: string;
+                            title: string | null;
+                            artist: string | null;
+                            fileName: string;
+                            mimeType: string;
+                            durationSeconds: number | null;
+                            displayOrder: number;
+                            isPrimary: boolean;
+                        }[];
+                        totalSeconds: number;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    deletePlaylist: {
+        parameters: {
+            query: {
+                expectedAssetVersion: number;
+            };
+            header?: never;
+            path: {
+                campaignId: string;
+                playlistId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** @enum {string} */
+                        mood: "CALM" | "TENSION" | "MENACING" | "COMBAT" | "TRAVEL" | "FESTIVE" | "MYSTERY" | "SAD";
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        tracks: {
+                            /** Format: uuid */
+                            assignmentId: string;
+                            version: number;
+                            /** Format: uuid */
+                            mediaId: string;
+                            title: string | null;
+                            artist: string | null;
+                            fileName: string;
+                            mimeType: string;
+                            durationSeconds: number | null;
+                            displayOrder: number;
+                            isPrimary: boolean;
+                        }[];
+                        totalSeconds: number;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    updatePlaylist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                playlistId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    summary?: string | null;
+                    /** @enum {string} */
+                    mood?: "CALM" | "TENSION" | "MENACING" | "COMBAT" | "TRAVEL" | "FESTIVE" | "MYSTERY" | "SAD";
+                    /** @enum {string} */
+                    status?: "DRAFT" | "ACTIVE";
+                    expectedVersion: number;
+                    expectedAssetVersion: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** @enum {string} */
+                        mood: "CALM" | "TENSION" | "MENACING" | "COMBAT" | "TRAVEL" | "FESTIVE" | "MYSTERY" | "SAD";
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        tracks: {
+                            /** Format: uuid */
+                            assignmentId: string;
+                            version: number;
+                            /** Format: uuid */
+                            mediaId: string;
+                            title: string | null;
+                            artist: string | null;
+                            fileName: string;
+                            mimeType: string;
+                            durationSeconds: number | null;
+                            displayOrder: number;
+                            isPrimary: boolean;
+                        }[];
+                        totalSeconds: number;
+                        merged: string[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    restorePlaylist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                playlistId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedAssetVersion: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** @enum {string} */
+                        mood: "CALM" | "TENSION" | "MENACING" | "COMBAT" | "TRAVEL" | "FESTIVE" | "MYSTERY" | "SAD";
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        tracks: {
+                            /** Format: uuid */
+                            assignmentId: string;
+                            version: number;
+                            /** Format: uuid */
+                            mediaId: string;
+                            title: string | null;
+                            artist: string | null;
+                            fileName: string;
+                            mimeType: string;
+                            durationSeconds: number | null;
+                            displayOrder: number;
+                            isPrimary: boolean;
+                        }[];
+                        totalSeconds: number;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getPlaylistUsages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                playlistId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        assetId: string;
+                        /** @enum {string} */
+                        view: "FULL" | "PLAYER";
+                        incoming: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
+                            editRoute: string | null;
+                        }[];
+                        outgoing: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
+                            editRoute: string | null;
+                        }[];
+                        outlinePlacements: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
+                            editRoute: string | null;
+                        }[];
+                        shares: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
+                            editRoute: string | null;
+                        }[];
+                        typedUsages: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
+                            editRoute: string | null;
+                        }[];
+                        unavailableProviders: string[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    listSounds: {
+        parameters: {
+            query?: {
+                archived?: boolean | ("true" | "false");
+                assetId?: string;
+                kind?: ("AMBIENCE" | "EFFECT")[];
+            };
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {string} */
+                            view: "FULL";
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            assetVersion: number;
+                            name: string;
+                            summary: string | null;
+                            /** @enum {string} */
+                            status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                            /** @enum {string} */
+                            kind: "AMBIENCE" | "EFFECT";
+                            volume: number;
+                            loop: boolean;
+                            file: {
+                                /** Format: uuid */
+                                assignmentId: string;
+                                version: number;
+                                /** Format: uuid */
+                                mediaId: string;
+                                title: string | null;
+                                artist: string | null;
+                                fileName: string;
+                                mimeType: string;
+                                durationSeconds: number | null;
+                                displayOrder: number;
+                                isPrimary: boolean;
+                            } | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    createSound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** @enum {string} */
+                    kind: "AMBIENCE" | "EFFECT";
+                    summary?: string | null;
+                    /**
+                     * @default ACTIVE
+                     * @enum {string}
+                     */
+                    status?: "DRAFT" | "ACTIVE";
+                    /** @default 80 */
+                    volume?: number;
+                    loop?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** @enum {string} */
+                        kind: "AMBIENCE" | "EFFECT";
+                        volume: number;
+                        loop: boolean;
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        file: {
+                            /** Format: uuid */
+                            assignmentId: string;
+                            version: number;
+                            /** Format: uuid */
+                            mediaId: string;
+                            title: string | null;
+                            artist: string | null;
+                            fileName: string;
+                            mimeType: string;
+                            durationSeconds: number | null;
+                            displayOrder: number;
+                            isPrimary: boolean;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getSound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                soundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** @enum {string} */
+                        kind: "AMBIENCE" | "EFFECT";
+                        volume: number;
+                        loop: boolean;
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        file: {
+                            /** Format: uuid */
+                            assignmentId: string;
+                            version: number;
+                            /** Format: uuid */
+                            mediaId: string;
+                            title: string | null;
+                            artist: string | null;
+                            fileName: string;
+                            mimeType: string;
+                            durationSeconds: number | null;
+                            displayOrder: number;
+                            isPrimary: boolean;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    deleteSound: {
+        parameters: {
+            query: {
+                expectedAssetVersion: number;
+            };
+            header?: never;
+            path: {
+                campaignId: string;
+                soundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** @enum {string} */
+                        kind: "AMBIENCE" | "EFFECT";
+                        volume: number;
+                        loop: boolean;
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        file: {
+                            /** Format: uuid */
+                            assignmentId: string;
+                            version: number;
+                            /** Format: uuid */
+                            mediaId: string;
+                            title: string | null;
+                            artist: string | null;
+                            fileName: string;
+                            mimeType: string;
+                            durationSeconds: number | null;
+                            displayOrder: number;
+                            isPrimary: boolean;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    updateSound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                soundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    summary?: string | null;
+                    /** @enum {string} */
+                    kind?: "AMBIENCE" | "EFFECT";
+                    volume?: number;
+                    loop?: boolean;
+                    /** @enum {string} */
+                    status?: "DRAFT" | "ACTIVE";
+                    expectedVersion: number;
+                    expectedAssetVersion: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** @enum {string} */
+                        kind: "AMBIENCE" | "EFFECT";
+                        volume: number;
+                        loop: boolean;
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        file: {
+                            /** Format: uuid */
+                            assignmentId: string;
+                            version: number;
+                            /** Format: uuid */
+                            mediaId: string;
+                            title: string | null;
+                            artist: string | null;
+                            fileName: string;
+                            mimeType: string;
+                            durationSeconds: number | null;
+                            displayOrder: number;
+                            isPrimary: boolean;
+                        } | null;
+                        merged: string[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    restoreSound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                soundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedAssetVersion: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** @enum {string} */
+                        kind: "AMBIENCE" | "EFFECT";
+                        volume: number;
+                        loop: boolean;
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        file: {
+                            /** Format: uuid */
+                            assignmentId: string;
+                            version: number;
+                            /** Format: uuid */
+                            mediaId: string;
+                            title: string | null;
+                            artist: string | null;
+                            fileName: string;
+                            mimeType: string;
+                            durationSeconds: number | null;
+                            displayOrder: number;
+                            isPrimary: boolean;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getSoundUsages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                soundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        assetId: string;
+                        /** @enum {string} */
+                        view: "FULL" | "PLAYER";
+                        incoming: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
+                            editRoute: string | null;
+                        }[];
+                        outgoing: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
+                            editRoute: string | null;
+                        }[];
+                        outlinePlacements: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
+                            editRoute: string | null;
+                        }[];
+                        shares: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
+                            editRoute: string | null;
+                        }[];
+                        typedUsages: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -19537,6 +21836,8 @@ export interface operations {
                         bidirectional: boolean;
                         note: string | null;
                     }[];
+                    /** @default [] */
+                    ambienceAssetIds?: string[];
                 };
             };
         };
@@ -19598,6 +21899,7 @@ export interface operations {
                             bidirectional: boolean;
                             note: string | null;
                         }[];
+                        ambienceAssetIds: string[];
                         /** @enum {string} */
                         view: "FULL";
                         assetVersion: number;
@@ -19805,6 +22107,7 @@ export interface operations {
                             bidirectional: boolean;
                             note: string | null;
                         }[];
+                        ambienceAssetIds: string[];
                         /** @enum {string} */
                         view: "FULL";
                         assetVersion: number;
@@ -20036,6 +22339,7 @@ export interface operations {
                             bidirectional: boolean;
                             note: string | null;
                         }[];
+                        ambienceAssetIds: string[];
                         /** @enum {string} */
                         view: "FULL";
                         assetVersion: number;
@@ -20216,6 +22520,7 @@ export interface operations {
                         bidirectional: boolean;
                         note: string | null;
                     }[];
+                    ambienceAssetIds?: string[];
                     /** @enum {string} */
                     status?: "DRAFT" | "ACTIVE";
                     secretRevealed?: boolean;
@@ -20282,6 +22587,7 @@ export interface operations {
                             bidirectional: boolean;
                             note: string | null;
                         }[];
+                        ambienceAssetIds: string[];
                         /** @enum {string} */
                         view: "FULL";
                         assetVersion: number;
@@ -20496,6 +22802,7 @@ export interface operations {
                             bidirectional: boolean;
                             note: string | null;
                         }[];
+                        ambienceAssetIds: string[];
                         /** @enum {string} */
                         view: "FULL";
                         assetVersion: number;
@@ -20664,7 +22971,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -20674,7 +22981,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -20684,7 +22991,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -20694,7 +23001,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -20704,7 +23011,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -24286,7 +26593,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -24296,7 +26603,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -24306,7 +26613,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -24316,7 +26623,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -24326,7 +26633,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -25657,7 +27964,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -25667,7 +27974,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -25677,7 +27984,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -25687,7 +27994,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -25697,7 +28004,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -29122,7 +31429,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -29132,7 +31439,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -29142,7 +31449,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -29152,7 +31459,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -29162,7 +31469,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -32387,7 +34694,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -32397,7 +34704,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -32407,7 +34714,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -32417,7 +34724,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -32427,7 +34734,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -32744,6 +35051,13 @@ export interface operations {
                     /** @enum {string|null} */
                     triggerTiming?: "ON_ENTER_LOCATION" | "TIME_OF_DAY" | "MANUAL" | "QUEST_CONDITION" | null;
                     triggerText?: string | null;
+                    /**
+                     * Format: uuid
+                     * @default null
+                     */
+                    playlistAssetId?: string | null;
+                    /** @default [] */
+                    soundAssetIds?: string[];
                     /** @default  */
                     description?: string;
                     gmNotes?: string | null;
@@ -32873,6 +35187,9 @@ export interface operations {
                         /** @enum {string|null} */
                         triggerTiming: "ON_ENTER_LOCATION" | "TIME_OF_DAY" | "MANUAL" | "QUEST_CONDITION" | null;
                         triggerText: string | null;
+                        /** Format: uuid */
+                        playlistAssetId: string | null;
+                        soundAssetIds: string[];
                         description: string;
                         gmNotes: string | null;
                         /** @enum {string|null} */
@@ -33131,6 +35448,9 @@ export interface operations {
                         /** @enum {string|null} */
                         triggerTiming: "ON_ENTER_LOCATION" | "TIME_OF_DAY" | "MANUAL" | "QUEST_CONDITION" | null;
                         triggerText: string | null;
+                        /** Format: uuid */
+                        playlistAssetId: string | null;
+                        soundAssetIds: string[];
                         description: string;
                         gmNotes: string | null;
                         /** @enum {string|null} */
@@ -33395,6 +35715,9 @@ export interface operations {
                         /** @enum {string|null} */
                         triggerTiming: "ON_ENTER_LOCATION" | "TIME_OF_DAY" | "MANUAL" | "QUEST_CONDITION" | null;
                         triggerText: string | null;
+                        /** Format: uuid */
+                        playlistAssetId: string | null;
+                        soundAssetIds: string[];
                         description: string;
                         gmNotes: string | null;
                         /** @enum {string|null} */
@@ -33624,6 +35947,9 @@ export interface operations {
                     /** @enum {string|null} */
                     triggerTiming?: "ON_ENTER_LOCATION" | "TIME_OF_DAY" | "MANUAL" | "QUEST_CONDITION" | null;
                     triggerText?: string | null;
+                    /** Format: uuid */
+                    playlistAssetId?: string | null;
+                    soundAssetIds?: string[];
                     description?: string;
                     gmNotes?: string | null;
                     /** @enum {string|null} */
@@ -33742,6 +36068,9 @@ export interface operations {
                         /** @enum {string|null} */
                         triggerTiming: "ON_ENTER_LOCATION" | "TIME_OF_DAY" | "MANUAL" | "QUEST_CONDITION" | null;
                         triggerText: string | null;
+                        /** Format: uuid */
+                        playlistAssetId: string | null;
+                        soundAssetIds: string[];
                         description: string;
                         gmNotes: string | null;
                         /** @enum {string|null} */
@@ -34011,6 +36340,9 @@ export interface operations {
                         /** @enum {string|null} */
                         triggerTiming: "ON_ENTER_LOCATION" | "TIME_OF_DAY" | "MANUAL" | "QUEST_CONDITION" | null;
                         triggerText: string | null;
+                        /** Format: uuid */
+                        playlistAssetId: string | null;
+                        soundAssetIds: string[];
                         description: string;
                         gmNotes: string | null;
                         /** @enum {string|null} */
@@ -34285,6 +36617,9 @@ export interface operations {
                         /** @enum {string|null} */
                         triggerTiming: "ON_ENTER_LOCATION" | "TIME_OF_DAY" | "MANUAL" | "QUEST_CONDITION" | null;
                         triggerText: string | null;
+                        /** Format: uuid */
+                        playlistAssetId: string | null;
+                        soundAssetIds: string[];
                         description: string;
                         gmNotes: string | null;
                         /** @enum {string|null} */
@@ -34549,6 +36884,9 @@ export interface operations {
                         /** @enum {string|null} */
                         triggerTiming: "ON_ENTER_LOCATION" | "TIME_OF_DAY" | "MANUAL" | "QUEST_CONDITION" | null;
                         triggerText: string | null;
+                        /** Format: uuid */
+                        playlistAssetId: string | null;
+                        soundAssetIds: string[];
                         description: string;
                         gmNotes: string | null;
                         /** @enum {string|null} */
@@ -34784,7 +37122,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -34794,7 +37132,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -34804,7 +37142,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -34814,7 +37152,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -34824,7 +37162,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -34949,6 +37287,9 @@ export interface operations {
                             repeatable: boolean;
                             /** Format: uuid */
                             nextStorylineAssetId: string | null;
+                            /** Format: uuid */
+                            playlistAssetId: string | null;
+                            ambienceAssetIds: string[];
                             /** Format: uuid */
                             storylineId: string;
                             storylineName: string;
@@ -35174,6 +37515,13 @@ export interface operations {
                      * @default null
                      */
                     nextStorylineAssetId?: string | null;
+                    /**
+                     * Format: uuid
+                     * @default null
+                     */
+                    playlistAssetId?: string | null;
+                    /** @default [] */
+                    ambienceAssetIds?: string[];
                 };
             };
         };
@@ -35221,6 +37569,8 @@ export interface operations {
                         repeatable: boolean;
                         /** Format: uuid */
                         nextStorylineAssetId: string | null;
+                        /** Format: uuid */
+                        playlistAssetId: string | null;
                         assetVersion: number;
                         actKey: string | null;
                         storyline: {
@@ -35318,6 +37668,7 @@ export interface operations {
                             descriptionHtml: string | null;
                         }[];
                         entryCondition: components["schemas"]["StorylineCondition"] | null;
+                        ambienceAssetIds: string[];
                         connections: {
                             outgoing: {
                                 key: string;
@@ -35515,6 +37866,8 @@ export interface operations {
                         repeatable: boolean;
                         /** Format: uuid */
                         nextStorylineAssetId: string | null;
+                        /** Format: uuid */
+                        playlistAssetId: string | null;
                         assetVersion: number;
                         actKey: string | null;
                         storyline: {
@@ -35612,6 +37965,7 @@ export interface operations {
                             descriptionHtml: string | null;
                         }[];
                         entryCondition: components["schemas"]["StorylineCondition"] | null;
+                        ambienceAssetIds: string[];
                         connections: {
                             outgoing: {
                                 key: string;
@@ -35779,6 +38133,8 @@ export interface operations {
                         repeatable: boolean;
                         /** Format: uuid */
                         nextStorylineAssetId: string | null;
+                        /** Format: uuid */
+                        playlistAssetId: string | null;
                         assetVersion: number;
                         actKey: string | null;
                         storyline: {
@@ -35876,6 +38232,7 @@ export interface operations {
                             descriptionHtml: string | null;
                         }[];
                         entryCondition: components["schemas"]["StorylineCondition"] | null;
+                        ambienceAssetIds: string[];
                         connections: {
                             outgoing: {
                                 key: string;
@@ -36126,6 +38483,9 @@ export interface operations {
                     repeatable?: boolean;
                     /** Format: uuid */
                     nextStorylineAssetId?: string | null;
+                    /** Format: uuid */
+                    playlistAssetId?: string | null;
+                    ambienceAssetIds?: string[];
                     /** @enum {string} */
                     status?: "DRAFT" | "ACTIVE";
                     expectedVersion: number;
@@ -36177,6 +38537,8 @@ export interface operations {
                         repeatable: boolean;
                         /** Format: uuid */
                         nextStorylineAssetId: string | null;
+                        /** Format: uuid */
+                        playlistAssetId: string | null;
                         assetVersion: number;
                         actKey: string | null;
                         storyline: {
@@ -36274,6 +38636,7 @@ export interface operations {
                             descriptionHtml: string | null;
                         }[];
                         entryCondition: components["schemas"]["StorylineCondition"] | null;
+                        ambienceAssetIds: string[];
                         connections: {
                             outgoing: {
                                 key: string;
@@ -36478,6 +38841,8 @@ export interface operations {
                         repeatable: boolean;
                         /** Format: uuid */
                         nextStorylineAssetId: string | null;
+                        /** Format: uuid */
+                        playlistAssetId: string | null;
                         assetVersion: number;
                         actKey: string | null;
                         storyline: {
@@ -36575,6 +38940,7 @@ export interface operations {
                             descriptionHtml: string | null;
                         }[];
                         entryCondition: components["schemas"]["StorylineCondition"] | null;
+                        ambienceAssetIds: string[];
                         connections: {
                             outgoing: {
                                 key: string;
@@ -36873,7 +39239,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -36883,7 +39249,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -36893,7 +39259,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -36903,7 +39269,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -36913,7 +39279,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -37079,7 +39445,12 @@ export interface operations {
                                 repeatable: boolean;
                                 /** Format: uuid */
                                 nextStorylineAssetId: string | null;
+                                /** Format: uuid */
+                                playlistAssetId: string | null;
+                                ambienceAssetIds: string[];
                             }[];
+                            /** Format: uuid */
+                            playlistAssetId: string | null;
                         }[];
                     };
                 };
@@ -37196,6 +39567,11 @@ export interface operations {
                         color: "BURGUNDY" | "BLUE" | "GREEN" | "GOLD" | "VIOLET" | "SAND" | "ROSE" | "TEAL";
                         description: string | null;
                     }[];
+                    /**
+                     * Format: uuid
+                     * @default null
+                     */
+                    playlistAssetId?: string | null;
                 };
             };
         };
@@ -37234,6 +39610,8 @@ export interface operations {
                         state: "PLANNED" | "RUNNING" | "COMPLETED" | "ABANDONED";
                         description: string;
                         gmNotes: string | null;
+                        /** Format: uuid */
+                        playlistAssetId: string | null;
                         assetVersion: number;
                         descriptionHtml: string;
                         acts: {
@@ -37291,6 +39669,9 @@ export interface operations {
                             repeatable: boolean;
                             /** Format: uuid */
                             nextStorylineAssetId: string | null;
+                            /** Format: uuid */
+                            playlistAssetId: string | null;
+                            ambienceAssetIds: string[];
                         }[];
                         references: {
                             /** Format: uuid */
@@ -37473,6 +39854,8 @@ export interface operations {
                         state: "PLANNED" | "RUNNING" | "COMPLETED" | "ABANDONED";
                         description: string;
                         gmNotes: string | null;
+                        /** Format: uuid */
+                        playlistAssetId: string | null;
                         assetVersion: number;
                         descriptionHtml: string;
                         acts: {
@@ -37530,6 +39913,9 @@ export interface operations {
                             repeatable: boolean;
                             /** Format: uuid */
                             nextStorylineAssetId: string | null;
+                            /** Format: uuid */
+                            playlistAssetId: string | null;
+                            ambienceAssetIds: string[];
                         }[];
                         references: {
                             /** Format: uuid */
@@ -37682,6 +40068,8 @@ export interface operations {
                         state: "PLANNED" | "RUNNING" | "COMPLETED" | "ABANDONED";
                         description: string;
                         gmNotes: string | null;
+                        /** Format: uuid */
+                        playlistAssetId: string | null;
                         assetVersion: number;
                         descriptionHtml: string;
                         acts: {
@@ -37739,6 +40127,9 @@ export interface operations {
                             repeatable: boolean;
                             /** Format: uuid */
                             nextStorylineAssetId: string | null;
+                            /** Format: uuid */
+                            playlistAssetId: string | null;
+                            ambienceAssetIds: string[];
                         }[];
                         references: {
                             /** Format: uuid */
@@ -37921,6 +40312,8 @@ export interface operations {
                         /** @default null */
                         routeKey?: string | null;
                     }[];
+                    /** Format: uuid */
+                    playlistAssetId?: string | null;
                     /** @enum {string} */
                     status?: "DRAFT" | "ACTIVE";
                     expectedVersion: number;
@@ -37963,6 +40356,8 @@ export interface operations {
                         state: "PLANNED" | "RUNNING" | "COMPLETED" | "ABANDONED";
                         description: string;
                         gmNotes: string | null;
+                        /** Format: uuid */
+                        playlistAssetId: string | null;
                         assetVersion: number;
                         descriptionHtml: string;
                         acts: {
@@ -38020,6 +40415,9 @@ export interface operations {
                             repeatable: boolean;
                             /** Format: uuid */
                             nextStorylineAssetId: string | null;
+                            /** Format: uuid */
+                            playlistAssetId: string | null;
+                            ambienceAssetIds: string[];
                         }[];
                         references: {
                             /** Format: uuid */
@@ -38209,6 +40607,8 @@ export interface operations {
                         state: "PLANNED" | "RUNNING" | "COMPLETED" | "ABANDONED";
                         description: string;
                         gmNotes: string | null;
+                        /** Format: uuid */
+                        playlistAssetId: string | null;
                         assetVersion: number;
                         descriptionHtml: string;
                         acts: {
@@ -38266,6 +40666,9 @@ export interface operations {
                             repeatable: boolean;
                             /** Format: uuid */
                             nextStorylineAssetId: string | null;
+                            /** Format: uuid */
+                            playlistAssetId: string | null;
+                            ambienceAssetIds: string[];
                         }[];
                         references: {
                             /** Format: uuid */
@@ -38561,7 +40964,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -38571,7 +40974,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -38581,7 +40984,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -38591,7 +40994,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -38601,7 +41004,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -38895,7 +41298,7 @@ export interface operations {
                         maximumSelections: number;
                         /** @default null */
                         optionFilter?: {
-                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                         } | null;
                         displayOrder: number;
                         /** @default [] */
@@ -39097,7 +41500,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -39414,7 +41817,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -39588,7 +41991,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -39874,7 +42277,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -40170,7 +42573,7 @@ export interface operations {
                         maximumSelections: number;
                         /** @default null */
                         optionFilter?: {
-                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                         } | null;
                         displayOrder: number;
                         /** @default [] */
@@ -40371,7 +42774,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -40695,7 +43098,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -41063,7 +43466,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -41073,7 +43476,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -41083,7 +43486,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -41093,7 +43496,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -41103,7 +43506,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -41405,7 +43808,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -41579,7 +43982,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -42240,7 +44643,7 @@ export interface operations {
                         maximumSelections: number;
                         /** @default null */
                         optionFilter?: {
-                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                         } | null;
                         displayOrder: number;
                         /** @default [] */
@@ -42442,7 +44845,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -42758,7 +45161,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -42932,7 +45335,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -43217,7 +45620,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -43512,7 +45915,7 @@ export interface operations {
                         maximumSelections: number;
                         /** @default null */
                         optionFilter?: {
-                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                         } | null;
                         displayOrder: number;
                         /** @default [] */
@@ -43713,7 +46116,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -44036,7 +46439,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -44721,7 +47124,7 @@ export interface operations {
                         replacementPolicy?: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                         /** @default null */
                         optionFilter?: {
-                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                         } | null;
                         displayOrder: number;
                         /** @default [] */
@@ -44984,7 +47387,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -45354,7 +47757,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -45580,7 +47983,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -45919,7 +48322,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -46262,7 +48665,7 @@ export interface operations {
                         replacementPolicy?: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                         /** @default null */
                         optionFilter?: {
-                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                         } | null;
                         displayOrder: number;
                         /** @default [] */
@@ -46522,7 +48925,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -46899,7 +49302,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -47205,7 +49608,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -47215,7 +49618,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -47225,7 +49628,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -47235,7 +49638,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -47245,7 +49648,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -47680,7 +50083,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -47906,7 +50309,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -48336,7 +50739,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -48983,7 +51386,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -48993,7 +51396,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -49003,7 +51406,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -49013,7 +51416,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -49023,7 +51426,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -49297,7 +51700,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -49823,7 +52226,7 @@ export interface operations {
                         replacementPolicy?: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                         /** @default null */
                         optionFilter?: {
-                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                         } | null;
                         displayOrder: number;
                         /** @default [] */
@@ -50086,7 +52489,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -50455,7 +52858,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -50681,7 +53084,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -51019,7 +53422,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -51361,7 +53764,7 @@ export interface operations {
                         replacementPolicy?: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                         /** @default null */
                         optionFilter?: {
-                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                         } | null;
                         displayOrder: number;
                         /** @default [] */
@@ -51621,7 +54024,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -51997,7 +54400,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -52535,7 +54938,7 @@ export interface operations {
                         replacementPolicy?: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                         /** @default null */
                         optionFilter?: {
-                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                         } | null;
                         displayOrder: number;
                         /** @default [] */
@@ -52724,7 +55127,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -53025,7 +55428,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -53183,7 +55586,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -53453,7 +55856,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -53722,7 +56125,7 @@ export interface operations {
                         replacementPolicy?: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                         /** @default null */
                         optionFilter?: {
-                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                         } | null;
                         displayOrder: number;
                         /** @default [] */
@@ -53913,7 +56316,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -54346,7 +56749,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -54647,7 +57050,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -54657,7 +57060,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -54667,7 +57070,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -54677,7 +57080,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -54687,7 +57090,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -55198,7 +57601,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -55356,7 +57759,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -55789,7 +58192,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -56054,7 +58457,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -56064,7 +58467,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -56074,7 +58477,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -56084,7 +58487,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -56094,7 +58497,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -56539,7 +58942,7 @@ export interface operations {
                         replacementPolicy?: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                         /** @default null */
                         optionFilter?: {
-                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                         } | null;
                         displayOrder: number;
                         /** @default [] */
@@ -56728,7 +59131,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -57028,7 +59431,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -57186,7 +59589,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -57455,7 +59858,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -57723,7 +60126,7 @@ export interface operations {
                         replacementPolicy?: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                         /** @default null */
                         optionFilter?: {
-                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                         } | null;
                         displayOrder: number;
                         /** @default [] */
@@ -57914,7 +60317,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -58221,7 +60624,7 @@ export interface operations {
                             replacementPolicy: "NONE" | "ON_LEVEL_UP" | "ON_LONG_REST" | "ANY_TIME";
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -60305,7 +62708,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -60315,7 +62718,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -60325,7 +62728,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -60335,7 +62738,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -60345,7 +62748,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -66815,7 +69218,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -66825,7 +69228,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -66835,7 +69238,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -66845,7 +69248,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -66855,7 +69258,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -67424,7 +69827,7 @@ export interface operations {
                         dependsOnChoiceKey?: string | null;
                         /** @default null */
                         optionFilter?: {
-                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             /** @default {} */
                             criteria?: {
                                 [key: string]: string | number | boolean | string[];
@@ -67544,7 +69947,7 @@ export interface operations {
                             dependsOnChoiceKey: string | null;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                                 /** @default {} */
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
@@ -67777,7 +70180,7 @@ export interface operations {
                             dependsOnChoiceKey: string | null;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                                 /** @default {} */
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
@@ -67867,7 +70270,7 @@ export interface operations {
                             dependsOnChoiceKey: string | null;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                                 /** @default {} */
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
@@ -68084,7 +70487,7 @@ export interface operations {
                             dependsOnChoiceKey: string | null;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                                 /** @default {} */
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
@@ -68290,7 +70693,7 @@ export interface operations {
                         dependsOnChoiceKey?: string | null;
                         /** @default null */
                         optionFilter?: {
-                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             /** @default {} */
                             criteria?: {
                                 [key: string]: string | number | boolean | string[];
@@ -68413,7 +70816,7 @@ export interface operations {
                             dependsOnChoiceKey: string | null;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                                 /** @default {} */
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
@@ -68653,7 +71056,7 @@ export interface operations {
                             dependsOnChoiceKey: string | null;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                                 /** @default {} */
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
@@ -68932,7 +71335,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -68942,7 +71345,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -68952,7 +71355,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -68962,7 +71365,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -68972,7 +71375,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -69380,7 +71783,7 @@ export interface operations {
                             dependsOnChoiceKey: string | null;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                                 /** @default {} */
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
@@ -69470,7 +71873,7 @@ export interface operations {
                             dependsOnChoiceKey: string | null;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                                 /** @default {} */
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
@@ -69764,7 +72167,7 @@ export interface operations {
                             dependsOnChoiceKey: string | null;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                                 /** @default {} */
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
@@ -70036,7 +72439,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -70046,7 +72449,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -70056,7 +72459,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -70066,7 +72469,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -70076,7 +72479,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -70235,7 +72638,7 @@ export interface operations {
                             dependsOnChoiceKey: string | null;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                                 /** @default {} */
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
@@ -70717,7 +73120,7 @@ export interface operations {
                             dependsOnChoiceKey: string | null;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                                 /** @default {} */
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
@@ -71106,7 +73509,7 @@ export interface operations {
                         dependsOnChoiceKey?: string | null;
                         /** @default null */
                         optionFilter?: {
-                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             /** @default {} */
                             criteria?: {
                                 [key: string]: string | number | boolean | string[];
@@ -71226,7 +73629,7 @@ export interface operations {
                             dependsOnChoiceKey: string | null;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                                 /** @default {} */
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
@@ -71458,7 +73861,7 @@ export interface operations {
                             dependsOnChoiceKey: string | null;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                                 /** @default {} */
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
@@ -71548,7 +73951,7 @@ export interface operations {
                             dependsOnChoiceKey: string | null;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                                 /** @default {} */
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
@@ -71764,7 +74167,7 @@ export interface operations {
                             dependsOnChoiceKey: string | null;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                                 /** @default {} */
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
@@ -71969,7 +74372,7 @@ export interface operations {
                         dependsOnChoiceKey?: string | null;
                         /** @default null */
                         optionFilter?: {
-                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             /** @default {} */
                             criteria?: {
                                 [key: string]: string | number | boolean | string[];
@@ -72092,7 +74495,7 @@ export interface operations {
                             dependsOnChoiceKey: string | null;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                                 /** @default {} */
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
@@ -72331,7 +74734,7 @@ export interface operations {
                             dependsOnChoiceKey: string | null;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                                 /** @default {} */
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
@@ -72926,7 +75329,7 @@ export interface operations {
                         maximumSelections: number;
                         /** @default null */
                         optionFilter?: {
-                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                         } | null;
                         displayOrder: number;
                         /** @default [] */
@@ -73167,7 +75570,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -73519,7 +75922,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -73727,7 +76130,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -74065,7 +76468,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -74389,7 +76792,7 @@ export interface operations {
                         maximumSelections: number;
                         /** @default null */
                         optionFilter?: {
-                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                         } | null;
                         displayOrder: number;
                         /** @default [] */
@@ -74630,7 +77033,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -74989,7 +77392,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -75330,7 +77733,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -75340,7 +77743,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -75350,7 +77753,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -75360,7 +77763,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -75370,7 +77773,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -75792,7 +78195,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -76000,7 +78403,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -76565,7 +78968,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -76575,7 +78978,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -76585,7 +78988,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -76595,7 +78998,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -76605,7 +79008,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -77061,7 +79464,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -77812,7 +80215,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -77822,7 +80225,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -77832,7 +80235,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -77842,7 +80245,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -77852,7 +80255,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -78269,7 +80672,7 @@ export interface operations {
                         maximumSelections: number;
                         /** @default null */
                         optionFilter?: {
-                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                         } | null;
                         displayOrder: number;
                         /** @default [] */
@@ -78510,7 +80913,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -78861,7 +81264,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -79069,7 +81472,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -79406,7 +81809,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -79729,7 +82132,7 @@ export interface operations {
                         maximumSelections: number;
                         /** @default null */
                         optionFilter?: {
-                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                            assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                         } | null;
                         displayOrder: number;
                         /** @default [] */
@@ -79970,7 +82373,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -80328,7 +82731,7 @@ export interface operations {
                             maximumSelections: number;
                             /** @default null */
                             optionFilter: {
-                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION")[];
+                                assetTypes: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                             } | null;
                             displayOrder: number;
                             /** @default [] */
@@ -81771,7 +84174,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -81781,7 +84184,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -81791,7 +84194,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -81801,7 +84204,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -81811,7 +84214,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -88497,7 +90900,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -88507,7 +90910,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -88517,7 +90920,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -88527,7 +90930,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -88537,7 +90940,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -89681,7 +92084,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -89691,7 +92094,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -89701,7 +92104,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -89711,7 +92114,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -89721,7 +92124,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -102942,7 +105345,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -102952,7 +105355,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -102962,7 +105365,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -102972,7 +105375,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -102982,7 +105385,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
@@ -104516,7 +106919,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outgoing: {
@@ -104526,7 +106929,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         outlinePlacements: {
@@ -104536,7 +106939,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         shares: {
@@ -104546,7 +106949,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         typedUsages: {
@@ -104556,7 +106959,7 @@ export interface operations {
                             /** Format: uuid */
                             assetId: string | null;
                             /** @enum {string|null} */
-                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | null;
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { actors, assetLinks, assetMedia, assets, backgrounds, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSections, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { actors, assetLinks, assetMedia, assets, playlists, sounds, backgrounds, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSections, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { FULL_CAMPAIGN_IDS, seedFullCampaign } from "#test/helpers/fullCampaign";
 import { loadRegisteredEntities } from "#test/helpers/registeredEntities";
@@ -38,6 +38,8 @@ const noteUrl = `/api/v1/campaigns/${ID.campaign}/notes/${ID.note}`;
 const locationUrl = `/api/v1/campaigns/${ID.campaign}/locations/${ID.location}`;
 const npcUrl = `/api/v1/campaigns/${ID.campaign}/npcs/${ID.npc}`;
 const factionUrl = `/api/v1/campaigns/${ID.campaign}/factions/${ID.faction}`;
+const playlistUrl = `/api/v1/campaigns/${ID.campaign}/playlists/${ID.playlist}`;
+const soundUrl = `/api/v1/campaigns/${ID.campaign}/sounds/${ID.sound}`;
 const questUrl = `/api/v1/campaigns/${ID.campaign}/quests/${ID.quest}`;
 const encounterUrl = `/api/v1/campaigns/${ID.campaign}/encounters/${ID.encounter}`;
 const storylineUrl = `/api/v1/campaigns/${ID.campaign}/storylines/${ID.storyline}`;
@@ -90,7 +92,7 @@ describe("history rights of every tracked entity", () => {
       headers: { ...request.headers, ...HEADERS[role] },
     });
 
-  const rowVersion = async (table: typeof assetLinks | typeof assetMedia | typeof assets | typeof backgrounds | typeof classes | typeof features | typeof feats | typeof spells | typeof spellLists | typeof items | typeof itemInstances | typeof itemInstanceKnowledge | typeof species | typeof speciesVariants | typeof subclasses | typeof notes | typeof locations | typeof locationPositions | typeof locationMarkers | typeof npcs | typeof factions | typeof quests | typeof encounters | typeof storylines | typeof storylineSections | typeof monsters | typeof actors | typeof tags | typeof campaigns | typeof campaignMemberships | typeof campaignSettings | typeof campaignFlags | typeof rulesets | typeof users, id: string) => {
+  const rowVersion = async (table: typeof assetLinks | typeof assetMedia | typeof assets | typeof playlists | typeof sounds | typeof backgrounds | typeof classes | typeof features | typeof feats | typeof spells | typeof spellLists | typeof items | typeof itemInstances | typeof itemInstanceKnowledge | typeof species | typeof speciesVariants | typeof subclasses | typeof notes | typeof locations | typeof locationPositions | typeof locationMarkers | typeof npcs | typeof factions | typeof quests | typeof encounters | typeof storylines | typeof storylineSections | typeof monsters | typeof actors | typeof tags | typeof campaigns | typeof campaignMemberships | typeof campaignSettings | typeof campaignFlags | typeof rulesets | typeof users, id: string) => {
     const [row] = await db
       .select({ version: table.version })
       .from(table as typeof campaigns)
@@ -360,6 +362,52 @@ describe("history rights of every tracked entity", () => {
           description: "Taken over",
           expectedVersion: await rowVersion(npcs, ID.npc),
           expectedAssetVersion: await rowVersion(assets, ID.npcAsset),
+        }),
+    },
+    playlist: {
+      id: ID.playlist,
+      readers: ["editor", "gm", "admin"],
+      revert: { editor: 200, gm: 200, admin: 200 },
+      restore: { editor: 403, gm: 200, admin: 200 },
+      changers: ["editor", "gm", "admin"],
+      change: async () => {
+        const [row] = await db.select().from(playlists).where(eq(playlists.id, ID.playlist));
+        expectOk(
+          await patchAs("gm", playlistUrl, {
+            mood: row?.mood === "CALM" ? "TENSION" : "CALM",
+            expectedVersion: await rowVersion(playlists, ID.playlist),
+            expectedAssetVersion: await rowVersion(assets, ID.playlistAsset),
+          }),
+        );
+      },
+      attempt: async (role) =>
+        patchAs(role, playlistUrl, {
+          mood: "SAD",
+          expectedVersion: await rowVersion(playlists, ID.playlist),
+          expectedAssetVersion: await rowVersion(assets, ID.playlistAsset),
+        }),
+    },
+    sound: {
+      id: ID.sound,
+      readers: ["editor", "gm", "admin"],
+      revert: { editor: 200, gm: 200, admin: 200 },
+      restore: { editor: 403, gm: 200, admin: 200 },
+      changers: ["editor", "gm", "admin"],
+      change: async () => {
+        const [row] = await db.select().from(sounds).where(eq(sounds.id, ID.sound));
+        expectOk(
+          await patchAs("gm", soundUrl, {
+            volume: ((row?.volume ?? 0) + 7) % 100,
+            expectedVersion: await rowVersion(sounds, ID.sound),
+            expectedAssetVersion: await rowVersion(assets, ID.soundAsset),
+          }),
+        );
+      },
+      attempt: async (role) =>
+        patchAs(role, soundUrl, {
+          volume: 1,
+          expectedVersion: await rowVersion(sounds, ID.sound),
+          expectedAssetVersion: await rowVersion(assets, ID.soundAsset),
         }),
     },
     faction: {

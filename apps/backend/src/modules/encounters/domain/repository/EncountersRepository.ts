@@ -11,6 +11,25 @@ export type EncounterWithAsset = { encounter: EncounterRow; asset: AssetRow };
 
 /** Encounter rows only change through the history; reads join the asset they belong to. */
 export class EncountersRepository {
+  /** Encounters of the campaign naming a playlist or sound (the music's "Kommt vor in"). */
+  async listNamingMusic(db: AppDatabase, input: { campaignId: string; assetId: string }): Promise<{ assetId: string; type: string }[]> {
+    const rows = await db
+      .select({
+        assetId: encounters.assetId,
+        playlist: sql<boolean>`${encounters.playlistAssetId} = ${input.assetId}`,
+      })
+      .from(encounters)
+      .where(
+        and(
+          eq(encounters.campaignId, input.campaignId),
+          isNull(encounters.deletedAt),
+          or(eq(encounters.playlistAssetId, input.assetId), sql`${input.assetId} = any(${encounters.soundAssetIds})`),
+        ),
+      );
+
+    return rows.map((row) => ({ assetId: row.assetId, type: row.playlist ? "ENCOUNTER_PLAYLIST" : "ENCOUNTER_SOUND" }));
+  }
+
   async findById(db: AppDatabase, encounterId: string): Promise<EncounterWithAsset | null> {
     const [row] = await this.selectWithAsset(db).where(and(eq(encounters.id, encounterId), isNull(encounters.deletedAt)));
 

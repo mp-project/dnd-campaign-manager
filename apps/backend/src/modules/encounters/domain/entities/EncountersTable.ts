@@ -85,6 +85,9 @@ export const encounters = pgTable(
     triggerTiming: encounterTriggerEnum("trigger_timing"),
     /** The condition as written. */
     triggerText: text("trigger_text"),
+    /** Music at the table: a playlist and sounds (ambience, effects), their assets; no references. */
+    playlistAssetId: uuid("playlist_asset_id"),
+    soundAssetIds: uuid("sound_asset_ids").array().notNull().default(sql`'{}'::uuid[]`),
     /** Markdown; part of the player view. */
     description: text("description").notNull().default(""),
     /** Only for GMs and editors; never part of the player view. */

@@ -39,6 +39,8 @@ export type RealtimeResource =
   | "factions"
   /** The monsters of a campaign (without ids: what a player reads depends on shares). */
   | "monsters"
+  /** The playlists and sounds of a campaign, their tracks included (game masters and editors only, no ids). */
+  | "audio"
   /** The quests of a campaign (without ids: what a player reads depends on shares). */
   | "quests"
   /** The encounters of a campaign (without ids: what a player reads depends on shares). */

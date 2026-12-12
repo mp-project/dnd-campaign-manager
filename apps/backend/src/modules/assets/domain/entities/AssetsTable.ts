@@ -46,6 +46,8 @@ export const ASSET_TYPES = [
   "STORYLINE",
   "STORYLINE_SECTION",
   "SESSION",
+  "PLAYLIST",
+  "SOUND",
 ] as const;
 
 export const ASSET_STATUSES = ["DRAFT", "ACTIVE", "ARCHIVED"] as const;

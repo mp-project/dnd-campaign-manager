@@ -54,6 +54,7 @@ export const ResponseStorylineSchema = baseEntityResponseDto
       state: true,
       description: true,
       gmNotes: true,
+      playlistAssetId: true,
     }).shape,
   )
   .extend({
@@ -89,6 +90,7 @@ const ResponseStorylineListItemSchema = ResponseStorylineSchema.pick({
   routes: true,
   connections: true,
   sections: true,
+  playlistAssetId: true,
 });
 
 /** Every storyline of the campaign in one answer, by name. */
@@ -136,6 +138,7 @@ export function toStorylineResponse(
     description: storyline.description,
     descriptionHtml: renderSafeMarkdown("MARKDOWN", storyline.description),
     gmNotes: storyline.gmNotes,
+    playlistAssetId: storyline.playlistAssetId,
     ...storylineParts(storyline),
     sections,
     references,
@@ -165,5 +168,6 @@ export function toStorylineListItem(
     routes: full.routes,
     connections: full.connections,
     sections: full.sections,
+    playlistAssetId: full.playlistAssetId,
   };
 }

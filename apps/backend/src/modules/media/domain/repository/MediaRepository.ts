@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, gt, gte, inArray, isNotNull, isNull, lt, lte, ne, not, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, exists, gt, gte, inArray, isNotNull, isNull, like, lt, lte, ne, not, notInArray, or, sql, type SQL } from "drizzle-orm";
 
 import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
@@ -103,6 +103,8 @@ export class MediaRepository {
       onAssetIds?: readonly string[] | undefined;
       /** Leaves out files attached only to these assets (content private to somebody else). */
       hiddenAssetIds?: readonly string[] | undefined;
+      /** Only files of this kind (by the start of their type). */
+      kind?: "image" | "audio" | undefined;
     },
   ): Promise<MediaFilePage> {
     if (filter.onAssetIds?.length === 0) {
@@ -119,6 +121,7 @@ export class MediaRepository {
             ? and(eq(mediaFiles.status, "READY"), this.playerSeesOn(filter.onAssetIds))
             : eq(mediaFiles.campaignId, filter.campaignId),
           filter.hiddenAssetIds?.length ? not(this.onlyOn(filter.hiddenAssetIds)) : undefined,
+          filter.kind ? like(mediaFiles.mimeType, `${filter.kind}/%`) : undefined,
           ascendingAfter(filter.cursor, decodeStringCursor, mediaFiles.originalName, mediaFiles.id),
         ),
       )
@@ -250,6 +253,29 @@ export class MediaRepository {
         ),
       )
       .orderBy(asc(assetMedia.role), asc(assetMedia.displayOrder), asc(assetMedia.id));
+  }
+
+  /** The active assignments of one role on many assets, by asset and order (tracks of playlists). */
+  async listAssignmentsOfAssets(
+    db: AppDatabase,
+    assetIds: readonly string[],
+    role: AssetMediaRow["role"],
+  ): Promise<AssetMediaWithFile[]> {
+    if (assetIds.length === 0) return [];
+
+    return db
+      .select({ assignment: assetMedia, file: mediaFiles })
+      .from(assetMedia)
+      .innerJoin(mediaFiles, eq(mediaFiles.id, assetMedia.mediaId))
+      .where(
+        and(
+          inArray(assetMedia.assetId, [...assetIds]),
+          eq(assetMedia.role, role),
+          isNull(assetMedia.deletedAt),
+          isNull(mediaFiles.deletedAt),
+        ),
+      )
+      .orderBy(asc(assetMedia.assetId), asc(assetMedia.displayOrder), asc(assetMedia.id));
   }
 
   /**

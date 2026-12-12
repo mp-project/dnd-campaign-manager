@@ -33,6 +33,7 @@ export const UpdateStorylineSchema = StorylineBaseSchema.pick({
   acts: true,
   routes: true,
   connections: true,
+  playlistAssetId: true,
 })
   .extend({ status: AssetEditableStatusSchema })
   .partial()

@@ -28,6 +28,8 @@ import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnl
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import { useHistorySection } from "@/modules/history/section";
+import MusicFields from "@/modules/audio/components/MusicFields.vue";
+import { AMBIENCE_MAX } from "@/modules/audio/musicFields";
 
 import type { Storyline, StorylineSection } from "../api";
 import SectionFields from "../components/SectionFields.vue";
@@ -39,7 +41,7 @@ import { storylineQuery, storylineSectionQuery } from "../queries";
 import { backsToList, canvasPageOf, storylinesRoutes } from "../routes";
 import { blankSectionForm, sectionSectionOf, useSectionEditing, waysFrom } from "../sectionEditing";
 
-type Section = "basics" | "outcomes" | "effects" | "steps" | "texts" | "variants" | "links" | "history";
+type Section = "basics" | "outcomes" | "effects" | "steps" | "texts" | "variants" | "music" | "links" | "history";
 
 const { t } = useAppI18n();
 const toast = useToast();
@@ -94,6 +96,7 @@ const sections = computed(() => [
   { id: "steps", label: t("storylines.editor.sections.steps"), icon: "ui-list" as const, description: t("storylines.editor.sections.stepsHint") },
   { id: "texts", label: t("storylines.editor.sections.texts"), icon: "orig-beschreibung" as const, description: t("storylines.editor.sections.sceneTextsHint") },
   { id: "variants", label: t("storylines.editor.sections.variants"), icon: "orig-ebenen" as const, description: t("storylines.editor.sections.variantsHint") },
+  { id: "music", label: t("audio.music.section"), icon: "ui-music" as const, description: t("audio.music.sceneHint") },
   { id: "picture", label: t("storylines.editor.sections.picture"), icon: "ui-image" as const, description: t("storylines.editor.sections.scenePictureHint") },
   { id: "links", label: t("storylines.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("storylines.editor.sections.linksHint") },
   historySection.value,
@@ -246,6 +249,22 @@ const ready = computed(() => !campaign.value?.readOnly && !archived.value && !!s
           :campaign-id="campaignId"
           :errors="editing.errors"
           :storyline="storyline"
+        />
+        <MusicFields
+          v-else-if="open === 'music'"
+          v-model:playlist="editing.form.playlistAssetId"
+          v-model:sounds="editing.form.ambienceAssetIds"
+          :campaign-id="campaignId"
+          has-playlist
+          has-sounds
+          sound-kind="AMBIENCE"
+          :sounds-max="AMBIENCE_MAX"
+          playlist-name="playlistAssetId"
+          sounds-name="ambienceAssetIds"
+          :playlist-hint="storyline.playlistAssetId ? t('audio.music.scenePlaylistInherits') : t('audio.music.scenePlaylistHint')"
+          :sounds-label="t('audio.music.ambience')"
+          :sounds-hint="t('audio.music.sceneAmbienceHint', { max: AMBIENCE_MAX })"
+          :errors="{ playlist: editing.errors.playlistAssetId, sounds: editing.errors.ambienceAssetIds }"
         />
         <SectionStepsField
           v-else-if="open === 'steps'"

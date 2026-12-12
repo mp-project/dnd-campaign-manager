@@ -52,6 +52,8 @@ export function createTrackedEncounter(deps: TrackedEncounterDeps) {
       opposingAlignment: field.value(),
       triggerTiming: field.value(),
       triggerText: field.value(),
+      playlistAssetId: field.value(),
+      soundAssetIds: field.value(),
       difficultyOverride: field.value(),
       partySize: field.value(),
       partyLevel: field.value(),

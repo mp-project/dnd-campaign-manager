@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { uuidDto } from "#core/http/dto";
 import { AssetBaseSchema } from "#src/modules/assets/index";
+import { playlistFieldDto } from "#src/modules/audio/index";
 import { optionalText, rowKeyDto, uniqueBy } from "#src/modules/storylines/domain/dto/StorylineRowDto";
 import {
   conditionDepth,
@@ -110,4 +111,6 @@ export const StorylineBaseSchema = z.strictObject({
   acts: StorylineActsSchema,
   routes: StorylineRoutesSchema,
   connections: StorylineConnectionsSchema,
+  /** The playlist (its asset) that plays in scenes without their own; null: none. */
+  playlistAssetId: playlistFieldDto,
 });

@@ -4,6 +4,7 @@ import { isoDateTimeDto, uuidDto } from "#core/http/dto";
 import {
   ASSET_MEDIA_ROLES,
   ASSET_MEDIA_VISIBILITIES,
+  MEDIA_DURATION_SECONDS_MAX,
   MEDIA_SCOPES,
   MEDIA_STATUSES,
   MEDIA_UPLOAD_STATUSES,
@@ -23,6 +24,8 @@ export const MediaFileBaseSchema = z.strictObject({
   sha256: z.string().length(64),
   width: z.number().int().positive().nullable(),
   height: z.number().int().positive().nullable(),
+  /** Playing time of audio and video as the uploading browser read it; null for other files. */
+  durationSeconds: z.number().int().min(0).max(MEDIA_DURATION_SECONDS_MAX).nullable(),
   status: z.enum(MEDIA_STATUSES),
   uploadedBy: uuidDto,
   title: z.string().trim().min(1).max(160).nullable(),

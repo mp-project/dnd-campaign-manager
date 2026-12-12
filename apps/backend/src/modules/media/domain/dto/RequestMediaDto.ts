@@ -31,7 +31,10 @@ export const RequestMediaUploadPartParamsSchema = RequestMediaUploadParamsSchema
   partNumber: z.coerce.number().int().positive().max(10_000),
 });
 
-export const RequestMediaQuerySchema = paginationDto;
+/** `kind` narrows the list to one kind of file (`audio` for the audio library). */
+export const RequestMediaQuerySchema = paginationDto.extend({
+  kind: z.enum(["image", "audio"]).optional(),
+});
 
 export const mediaVariantDto = z.enum(["thumbnail", "display"]);
 
@@ -47,7 +50,15 @@ export const CreateMediaUploadSchema = MediaUploadBaseSchema.pick({
 }).extend({
   title: MediaFileBaseSchema.shape.title.unwrap().optional(),
   altText: MediaFileBaseSchema.shape.altText.unwrap().optional(),
-});
+  /** Playing time the browser read from an audio or video file; refused for other files. */
+  durationSeconds: MediaFileBaseSchema.shape.durationSeconds.unwrap().optional(),
+}).refine(
+  (value) =>
+    value.durationSeconds === undefined ||
+    value.mimeType.startsWith("audio/") ||
+    value.mimeType.startsWith("video/"),
+  { path: ["durationSeconds"], message: "Only audio and video files have a playing time" },
+);
 
 export const AttachMediaSchema = AssetMediaBaseSchema.pick({
   mediaId: true,

@@ -53,6 +53,8 @@ export function createTrackedStorylineSection(deps: TrackedStorylineSectionDeps)
       entryCondition: field.value({ history: "low" }),
       repeatable: field.value(),
       nextStorylineAssetId: field.value(),
+      playlistAssetId: field.value(),
+      ambienceAssetIds: field.value(),
       // Changes with the storyline's archiving and restoring, in the same action.
       archivedWithStoryline: field.value(),
       // Set once when the scene is created.

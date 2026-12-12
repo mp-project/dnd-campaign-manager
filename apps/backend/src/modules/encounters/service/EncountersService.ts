@@ -16,6 +16,7 @@ import {
   type ContentWriter,
   slugify,
 } from "#src/modules/assets/index";
+import type { AudioModuleDependencies } from "#src/modules/audio/index";
 import type { CampaignSettingsModuleDependencies } from "#src/modules/campaign-settings/index";
 import type { EncounterRewardsDto } from "#src/modules/encounters/domain/dto/BaseEncounterDto";
 import type { CreateEncounterDto } from "#src/modules/encounters/domain/dto/CreateEncounterDto";
@@ -94,6 +95,7 @@ export class EncountersService {
     private readonly settings: CampaignSettingsModuleDependencies["service"],
     private readonly rulesetEditions: RulesetEditionPort,
     private readonly campaignAccess: CampaignAccessPort,
+    private readonly audio: AudioModuleDependencies["service"],
   ) {
     this.trackedEncounter = createTrackedEncounter({
       resolveRole: async (campaignId, actorId, tx) =>
@@ -331,6 +333,10 @@ export class EncountersService {
     input: CreateEncounterDto,
   ): Promise<EncounterWithAsset> {
     await this.assertNamed(scope.tx, params.campaignId, namedChecks(input));
+    await this.audio.assertMusicFields(scope.tx, params.campaignId, {
+      playlist: { next: input.playlistAssetId, path: "playlistAssetId" },
+      sounds: { next: input.soundAssetIds, path: "soundAssetIds" },
+    });
 
     const { asset } = await this.assets.createBase(
       scope,
@@ -356,6 +362,8 @@ export class EncountersService {
       opposingAlignment: input.opposingAlignment ?? null,
       triggerTiming: input.triggerTiming ?? null,
       triggerText: input.triggerText ?? null,
+      playlistAssetId: input.playlistAssetId,
+      soundAssetIds: input.soundAssetIds,
       description: input.description,
       gmNotes: input.gmNotes ?? null,
       difficultyOverride: input.difficultyOverride ?? null,
@@ -391,6 +399,8 @@ export class EncountersService {
         opposingAlignment: encounter.opposingAlignment,
         triggerTiming: encounter.triggerTiming,
         triggerText: encounter.triggerText,
+        playlistAssetId: encounter.playlistAssetId,
+        soundAssetIds: encounter.soundAssetIds,
         description: encounter.description,
         gmNotes: encounter.gmNotes,
         difficultyOverride: encounter.difficultyOverride,
@@ -418,6 +428,10 @@ export class EncountersService {
     }
 
     await this.assertNamed(scope.tx, encounter.campaignId, namedChecks(fields));
+    await this.audio.assertMusicFields(scope.tx, encounter.campaignId, {
+      playlist: { next: fields.playlistAssetId, stored: encounter.playlistAssetId, path: "playlistAssetId" },
+      sounds: { next: fields.soundAssetIds, stored: encounter.soundAssetIds, path: "soundAssetIds" },
+    });
 
     const assetPatch = Object.fromEntries(
       Object.entries(ASSET_FIELDS)

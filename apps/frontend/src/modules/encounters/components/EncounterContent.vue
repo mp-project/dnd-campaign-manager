@@ -30,6 +30,7 @@ import { useRuleLabels } from "@/core/rules/ruleLabels";
 import { assetCoversQuery } from "@/modules/media/queries";
 import { monstersQuery } from "@/modules/monsters/queries";
 import InvolvedScenes from "@/modules/storylines/components/InvolvedScenes.vue";
+import ContentMusic from "@/modules/audio/components/ContentMusic.vue";
 
 import type { EncounterSide } from "../api";
 import { useEncounterFormat } from "../format";
@@ -250,6 +251,13 @@ const hasReward = computed(() => {
           v-if="full"
           :difficulty="full.difficulty"
           :overridden="full.difficultyOverride !== null"
+        />
+
+        <ContentMusic
+          v-if="full"
+          :campaign-id="campaignId"
+          :playlist-asset-id="full.playlistAssetId"
+          :sound-asset-ids="full.soundAssetIds"
         />
 
         <section

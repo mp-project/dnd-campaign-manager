@@ -25,13 +25,14 @@ export class ListMediaUseCase {
     const access = await this.assetsService.access(context, input.campaignId);
     const { viewer } = access;
     const { db, repository } = this.mediaService;
-    const { limit, cursor } = input.query;
+    const { limit, cursor, kind } = input.query;
 
     if (viewer.view === "PLAYER") {
       const page = await repository.listFilesPage(db, {
         campaignId: viewer.campaignId,
         limit,
         cursor,
+        kind,
         onAssetIds: await access.listReadableOwnIds(),
       });
 
@@ -48,6 +49,7 @@ export class ListMediaUseCase {
       campaignId: viewer.campaignId,
       limit,
       cursor,
+      kind,
       hiddenAssetIds,
     });
     const usage = await repository.countAssignments(

@@ -30,6 +30,8 @@ export const CreateEncounterSchema = EncounterBaseSchema.pick({ name: true })
     opposingAlignment: EncounterBaseSchema.shape.opposingAlignment.optional(),
     triggerTiming: EncounterBaseSchema.shape.triggerTiming.optional(),
     triggerText: EncounterBaseSchema.shape.triggerText.optional(),
+    playlistAssetId: EncounterBaseSchema.shape.playlistAssetId.default(null),
+    soundAssetIds: EncounterBaseSchema.shape.soundAssetIds.default([]),
     description: EncounterBaseSchema.shape.description.default(""),
     gmNotes: EncounterBaseSchema.shape.gmNotes.optional(),
     difficultyOverride: EncounterBaseSchema.shape.difficultyOverride.optional(),

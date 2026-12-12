@@ -48,8 +48,10 @@ export function listAssetMedia(campaignId: string, assetId: string) {
   );
 }
 
+export type CreateMediaUploadBody = NonNullable<operations["createMediaUpload"]["requestBody"]>["content"]["application/json"];
+
 /** Announces an upload: size and type are checked before any byte is sent. */
-export function createMediaUpload(campaignId: string, body: { originalName: string; mimeType: string; sizeBytes: number }) {
+export function createMediaUpload(campaignId: string, body: CreateMediaUploadBody) {
   return unwrap(api.POST("/api/v1/campaigns/{campaignId}/media/uploads", { params: { path: { campaignId } }, body }));
 }
 

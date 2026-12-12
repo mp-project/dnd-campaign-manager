@@ -18,6 +18,8 @@ import {
   type UpdateStorylineBody,
 } from "./api";
 import type { StorylineCondition } from "./conditions";
+import { isMusicField, musicIssueKey } from "@/modules/audio/musicFields";
+
 import { apiIssuesOf, type Issue, LIMITS, RULE_CODES, same, tooLong, tooMany, trimmed, useFieldErrors } from "./editorShared";
 import { storylineQuery } from "./queries";
 
@@ -53,6 +55,8 @@ export type StorylineForm = {
   connections: ConnectionRow[];
   description: string;
   gmNotes: string;
+  /** The playlist its scenes play unless they name their own. */
+  playlistAssetId: string | null;
 };
 
 function storylineFormOf(storyline: Storyline): StorylineForm {
@@ -75,6 +79,7 @@ function storylineFormOf(storyline: Storyline): StorylineForm {
     })),
     description: storyline.description,
     gmNotes: storyline.gmNotes ?? "",
+    playlistAssetId: storyline.playlistAssetId,
   };
 }
 
@@ -91,6 +96,7 @@ function blankStorylineForm(): StorylineForm {
     connections: [],
     description: "",
     gmNotes: "",
+    playlistAssetId: null,
   };
 }
 
@@ -132,6 +138,7 @@ function valuesOf(form: StorylineForm) {
     })),
     description: form.description,
     gmNotes: trimmed(form.gmNotes),
+    playlistAssetId: form.playlistAssetId,
   };
 }
 type Values = ReturnType<typeof valuesOf>;
@@ -148,13 +155,14 @@ function changesOf(form: StorylineForm, base: StorylineForm): Partial<Values> {
   return Object.fromEntries(Object.entries(next).filter(([key, value]) => !same(value, before[key as keyof Values])));
 }
 
-export type StorylineEditorSection = "basics" | "acts" | "routes" | "connections" | "texts";
+export type StorylineEditorSection = "basics" | "acts" | "routes" | "connections" | "texts" | "music";
 export function storylineSectionOf(path: string): StorylineEditorSection {
   const [first] = path.split(".");
   if (first === "acts") return "acts";
   if (first === "routes") return "routes";
   if (first === "connections") return "connections";
   if (first === "description" || first === "gmNotes") return "texts";
+  if (first === "playlistAssetId") return "music";
   return "basics";
 }
 
@@ -245,7 +253,7 @@ function formPathOf(path: readonly string[], form: StorylineForm, connectionKey?
     const key = second === undefined ? undefined : form.acts[Number(second)]?.key;
     return key ? `acts.${key}.${third === "summary" ? "summary" : "title"}` : "acts";
   }
-  if (first === "name" || first === "summary" || first === "structure" || first === "description" || first === "gmNotes") return first;
+  if (first === "name" || first === "summary" || first === "structure" || first === "description" || first === "gmNotes" || first === "playlistAssetId") return first;
   // A rule about a scene (a second start, outcomes) is about the structure as a whole here.
   if (first === "kind") return "structure";
   return null;
@@ -293,7 +301,10 @@ export function useStorylineEditing(options: { campaignId: Ref<string | null>; s
       if (!field) continue;
       const known = (RULE_CODES as readonly string[]).includes(issue.code);
       // i18n-dynamic: storylines.editor.errors.*
-      fieldErrors.mark(field, known ? t(`storylines.editor.errors.${issue.code}` as never) : t("storylines.editor.errors.rule"));
+      fieldErrors.mark(
+        field,
+        isMusicField(field) ? t(musicIssueKey(issue.code)) : known ? t(`storylines.editor.errors.${issue.code}` as never) : t("storylines.editor.errors.rule"),
+      );
       named = true;
     }
     return named ? t("storylines.editor.errors.refused") : t(errorMessageKey(error));

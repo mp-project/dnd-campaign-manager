@@ -128,6 +128,7 @@ export class MediaUploadService {
           mimeType,
           sizeBytes: input.sizeBytes,
           partSizeBytes: PART_SIZE_BYTES,
+          durationSeconds: input.durationSeconds ?? null,
           title: input.title ?? null,
           altText: input.altText ?? null,
           expiresAt: new Date(now.getTime() + UPLOAD_LIFETIME_MS),
@@ -244,6 +245,8 @@ export class MediaUploadService {
           sha256: inspection.sha256,
           status: this.config.scanUploads ? "PENDING" : "READY",
           uploadedBy: claimed.createdBy,
+          // Only for what still is audio or video after the type check of the content.
+          durationSeconds: isTimedMedia(inspection.contentType) ? claimed.durationSeconds : null,
           title: claimed.title,
           altText: claimed.altText,
           createdBy: claimed.createdBy,
@@ -338,4 +341,8 @@ export class MediaUploadService {
       throw new ConflictError("The upload is already being completed");
     }
   }
+}
+
+function isTimedMedia(mimeType: string): boolean {
+  return mimeType.startsWith("audio/") || mimeType.startsWith("video/");
 }

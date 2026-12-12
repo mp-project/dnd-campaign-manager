@@ -23,7 +23,11 @@ import { users } from "../../../users/domain/entities/UsersTable.js";
 
 export const MEDIA_SCOPES = ["SYSTEM", "CAMPAIGN"] as const;
 export const MEDIA_STATUSES = ["PENDING", "READY", "FAILED", "QUARANTINED"] as const;
-export const ASSET_MEDIA_ROLES = ["COVER", "GALLERY", "DOCUMENT", "MAP", "BATTLEMAP", "OTHER"] as const;
+/** `TRACK`: an audio file of a playlist or sound (`audio` module); only audio files take it. */
+export const ASSET_MEDIA_ROLES = ["COVER", "GALLERY", "DOCUMENT", "MAP", "BATTLEMAP", "TRACK", "OTHER"] as const;
+
+/** Upper bound of the playing time an upload may announce (a day). */
+export const MEDIA_DURATION_SECONDS_MAX = 86_400;
 export const ASSET_MEDIA_VISIBILITIES = ["GM_ONLY", "WITH_ASSET"] as const;
 export const MEDIA_UPLOAD_STATUSES = ["ACTIVE", "COMPLETING"] as const;
 export const MEDIA_VARIANT_KINDS = ["THUMBNAIL", "DISPLAY"] as const;
@@ -56,6 +60,11 @@ export const mediaFiles = pgTable(
     sha256: char("sha256", { length: 64 }).notNull(),
     width: integer("width"),
     height: integer("height"),
+    /**
+     * Playing time of an audio or video file as the uploading browser read it (shown only, the
+     * server doesn't decode media).
+     */
+    durationSeconds: integer("duration_seconds"),
     status: mediaStatusEnum("status").notNull().default("PENDING"),
     uploadedBy: uuid("uploaded_by")
       .notNull()
@@ -89,6 +98,10 @@ export const mediaFiles = pgTable(
       "media_files_dimensions_check",
       sql`(${table.width} is null or ${table.width} > 0) and (${table.height} is null or ${table.height} > 0)`,
     ),
+    check(
+      "media_files_duration_check",
+      sql`${table.durationSeconds} is null or ${table.durationSeconds} between 0 and ${sql.raw(String(MEDIA_DURATION_SECONDS_MAX))}`,
+    ),
   ],
 );
 
@@ -110,6 +123,8 @@ export const mediaUploads = pgTable(
     mimeType: varchar("mime_type", { length: 120 }).notNull(),
     sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
     partSizeBytes: integer("part_size_bytes").notNull(),
+    /** What the file's row gets as `durationSeconds`. */
+    durationSeconds: integer("duration_seconds"),
     status: mediaUploadStatusEnum("status").notNull().default("ACTIVE"),
     title: varchar("title", { length: 160 }),
     altText: varchar("alt_text", { length: 500 }),

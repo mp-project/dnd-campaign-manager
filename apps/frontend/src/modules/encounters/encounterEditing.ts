@@ -9,6 +9,7 @@ import { ABILITIES, CURRENCIES, SKILLS } from "@/core/rules/vocabulary";
 import { freeKey } from "@/core/ui/formRows";
 import { useVersionedForm } from "@/core/ui/versionedForm";
 import { type ContentAudience, type ContentShare, shareAudienceOf, syncSavedContentShare } from "@/modules/content-shares/api";
+import { isMusicField, musicIssueKey } from "@/modules/audio/musicFields";
 
 import {
   createEncounter,
@@ -77,6 +78,9 @@ export type EncounterForm = {
   /** "" for none. */
   triggerTiming: EncounterTrigger | "";
   triggerText: string;
+  /** Music at the table: the playlist and the sounds at hand (their assets). */
+  playlistAssetId: string | null;
+  soundAssetIds: string[];
   opposingAlignment: EncounterAlignment | "";
   monsters: MonsterRow[];
   npcs: NpcRow[];
@@ -132,6 +136,8 @@ export function encounterFormOf(encounter: FullEncounter, share: ContentShare | 
     locationAssetId: encounter.locationAssetId,
     triggerTiming: encounter.triggerTiming ?? "",
     triggerText: encounter.triggerText ?? "",
+    playlistAssetId: encounter.playlistAssetId,
+    soundAssetIds: [...encounter.soundAssetIds],
     opposingAlignment: encounter.opposingAlignment ?? "",
     monsters: encounter.monsters.map((entry, index) => ({ key: `m_${index + 1}`, monsterAssetId: entry.monsterAssetId, count: String(entry.count) })),
     npcs: encounter.npcs.map((entry, index) => ({ key: `n_${index + 1}`, npcAssetId: entry.npcAssetId, side: entry.side })),
@@ -187,6 +193,8 @@ export function blankEncounterForm(): EncounterForm {
     locationAssetId: null,
     triggerTiming: "",
     triggerText: "",
+    playlistAssetId: null,
+    soundAssetIds: [],
     opposingAlignment: "",
     monsters: [],
     npcs: [],
@@ -233,6 +241,8 @@ function valuesOf(form: EncounterForm) {
     triggerTiming: form.triggerTiming || null,
     // Without a timing the text still says when; it stays.
     triggerText: trimmed(form.triggerText),
+    playlistAssetId: form.playlistAssetId,
+    soundAssetIds: [...form.soundAssetIds],
     opposingAlignment: form.opposingAlignment || null,
     monsters: form.monsters.map((row) => ({ monsterAssetId: row.monsterAssetId ?? "", count: wholeOf(row.count) ?? Number.NaN })),
     npcs: form.npcs.map((row) => ({ npcAssetId: row.npcAssetId ?? "", side: row.side })),
@@ -288,7 +298,7 @@ export function changesOf(form: EncounterForm, base: EncounterForm): Partial<Val
   return changes;
 }
 
-export type EncounterSection = "basics" | "visibility" | "setting" | "opponents" | "persons" | "course" | "battlemap" | "rewards" | "texts";
+export type EncounterSection = "basics" | "visibility" | "setting" | "opponents" | "persons" | "course" | "battlemap" | "rewards" | "music" | "texts";
 /** The section of a field path (`monsters.<key>.count`, `rewards.reputation.<key>.subject` …). */
 export function sectionOf(path: string): EncounterSection {
   const [first] = path.split(".");
@@ -299,6 +309,7 @@ export function sectionOf(path: string): EncounterSection {
   if (first === "phases" || first === "challenges") return "course";
   if (first === "battlemap") return "battlemap";
   if (first === "rewards") return "rewards";
+  if (first === "playlistAssetId" || first === "soundAssetIds") return "music";
   if (first === "description" || first === "gmNotes") return "texts";
   return "basics";
 }
@@ -413,6 +424,8 @@ export function formPathOf(path: readonly string[], form: EncounterForm): string
     case "description":
     case "gmNotes":
     case "battlemap":
+    case "playlistAssetId":
+    case "soundAssetIds":
       return first;
     case "monsters": {
       const key = rowKey(form.monsters, second);
@@ -532,7 +545,14 @@ export function useEncounterEditing(options: {
       if (!field || errors[field]) continue;
       const code = typeof issue.code === "string" ? issue.code : "";
       // i18n-dynamic: encounters.editor.errors.*
-      mark(field, (REFERENCE_CODES as readonly string[]).includes(code) ? t(`encounters.editor.errors.${code}` as never) : t("encounters.editor.errors.rule"));
+      mark(
+        field,
+        isMusicField(field)
+          ? t(musicIssueKey(code))
+          : (REFERENCE_CODES as readonly string[]).includes(code)
+            ? t(`encounters.editor.errors.${code}` as never)
+            : t("encounters.editor.errors.rule"),
+      );
       named = true;
     }
     if (named) return t("encounters.editor.errors.refused");

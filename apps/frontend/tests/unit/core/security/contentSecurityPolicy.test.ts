@@ -23,6 +23,7 @@ describe("content security policy", () => {
 
   it("takes pictures from any https host, since the backend hands out where media lives", () => {
     expect(cspDirectives({})["img-src"]).toEqual(["'self'", "data:", "blob:", "https:"]);
+    expect(cspDirectives({})["media-src"]).toEqual(["'self'", "blob:", "https:"]);
   });
 
   it("allows the API and its realtime gateway on another host", () => {

@@ -22,6 +22,8 @@ export const UpdateEncounterSchema = EncounterBaseSchema.pick({
   opposingAlignment: true,
   triggerTiming: true,
   triggerText: true,
+  playlistAssetId: true,
+  soundAssetIds: true,
   description: true,
   gmNotes: true,
   difficultyOverride: true,

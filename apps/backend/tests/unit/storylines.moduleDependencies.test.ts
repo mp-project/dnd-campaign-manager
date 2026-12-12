@@ -25,6 +25,7 @@ describe("storylines module dependency injection", () => {
         "campaign-state",
         "assets",
         "asset-links",
+        "audio",
       ]);
 
       const assets = container.dependencies.get<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES)?.service;

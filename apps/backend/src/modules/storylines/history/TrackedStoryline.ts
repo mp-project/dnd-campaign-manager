@@ -59,6 +59,7 @@ export function createTrackedStoryline(deps: TrackedStorylineDeps) {
       acts: field.value({ history: "low" }),
       routes: field.value({ history: "low" }),
       connections: field.value({ history: "low" }),
+      playlistAssetId: field.value(),
       // Set once when the storyline is created.
       campaignId: field.ignore(),
       assetId: field.ignore(),

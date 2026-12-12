@@ -30,6 +30,8 @@ export const UpdateStorylineSectionSchema = StorylineSectionBaseSchema.pick({
   entryCondition: true,
   repeatable: true,
   nextStorylineAssetId: true,
+  playlistAssetId: true,
+  ambienceAssetIds: true,
 })
   .extend({ status: AssetEditableStatusSchema })
   .partial()

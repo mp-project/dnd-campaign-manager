@@ -1,9 +1,11 @@
+import { eq } from "drizzle-orm";
+
 import type { AppDatabase } from "#core/db/pool";
-import { actors, assetLinks, assetMedia, assets, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSectionPositions, storylineSections, reputationAccounts, reputationEntries, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { actors, assetLinks, assetMedia, assets, playlists, sounds, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSectionPositions, storylineSections, reputationAccounts, reputationEntries, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 
 /**
  * A campaign with one row of every tracked kind (and a foreign campaign beside it): members of
- * every role, rule content of each module, a note, a place, a person, a faction with a reputation account, a quest that booked reputation, a monster with its stat block, an encounter with it that booked reputation, a storyline with two connected scenes (a route, a condition and an effect naming a story flag, a place on the board), file, tag and link. Used where a test must
+ * every role, rule content of each module, a note, a place, a person, a faction with a reputation account, a quest that booked reputation, a playlist and a sound the place suggests, a monster with its stat block, an encounter with it that booked reputation, a storyline with two connected scenes (a route, a condition and an effect naming a story flag, a place on the board), file, tag and link. Used where a test must
  * cover every module at once (history rights, deleting a campaign for good).
  */
 export const FULL_CAMPAIGN_IDS = {
@@ -80,6 +82,10 @@ export const FULL_CAMPAIGN_IDS = {
   endSectionAsset: "d0000000-0000-4000-8000-00000000001f",
   endSection: "f0000000-0000-4000-8000-00000000002e",
   campaignFlag: "f0000000-0000-4000-8000-00000000002f",
+  playlistAsset: "d0000000-0000-4000-8000-000000000020",
+  playlist: "f0000000-0000-4000-8000-000000000030",
+  soundAsset: "d0000000-0000-4000-8000-000000000021",
+  sound: "f0000000-0000-4000-8000-000000000031",
 } as const;
 
 export async function seedFullCampaign(db: AppDatabase): Promise<void> {
@@ -731,6 +737,14 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
     mediaId: ID.media,
     role: "DOCUMENT",
   });
+  // Music: a playlist and an ambience sound the place suggests.
+  await db.insert(assets).values([
+    { id: ID.playlistAsset, title: "Tavern", slug: "tavern", assetType: "PLAYLIST" as const },
+    { id: ID.soundAsset, title: "Rain", slug: "rain", assetType: "SOUND" as const },
+  ].map((asset) => ({ ...asset, scope: "CAMPAIGN" as const, origin: "CUSTOM" as const, campaignId: ID.campaign, status: "ACTIVE" as const })));
+  await db.insert(playlists).values({ id: ID.playlist, campaignId: ID.campaign, assetId: ID.playlistAsset, mood: "FESTIVE" });
+  await db.insert(sounds).values({ id: ID.sound, campaignId: ID.campaign, assetId: ID.soundAsset, kind: "AMBIENCE", loop: true });
+  await db.update(locations).set({ ambienceAssetIds: [ID.soundAsset] }).where(eq(locations.id, ID.location));
   await db.insert(tags).values({
     id: ID.tag,
     campaignId: ID.campaign,

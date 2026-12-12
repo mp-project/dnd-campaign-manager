@@ -7,6 +7,7 @@ import {
   type AssetLinksModuleDependencies,
 } from "#src/modules/asset-links/index";
 import { ASSETS_MODULE_DEPENDENCIES, type AssetsModuleDependencies } from "#src/modules/assets/index";
+import { AUDIO_MODULE_DEPENDENCIES, type AudioModuleDependencies } from "#src/modules/audio/index";
 import {
   CAMPAIGN_SETTINGS_MODULE_DEPENDENCIES,
   type CampaignSettingsModuleDependencies,
@@ -56,6 +57,7 @@ async function registerEncountersModule(app: FastifyInstance, container: AppCont
   const media = container.dependencies.require<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES);
   const history = container.requirePort("history");
   const assetsService = assets.service;
+  const audio = container.dependencies.require<AudioModuleDependencies>(AUDIO_MODULE_DEPENDENCIES);
   const service = new EncountersService(
     container.db,
     container.transactionManager,
@@ -66,7 +68,10 @@ async function registerEncountersModule(app: FastifyInstance, container: AppCont
     settings.service,
     rulesets.service,
     campaigns.access,
+    audio.service,
   );
+
+  audio.service.registerMusicUsage((db, input) => service.repository.listNamingMusic(db, input));
 
   history.register(service.trackedEncounter);
   // Players learn of an encounter through a content share, which shows its player view (the frame).
@@ -120,6 +125,7 @@ export const encountersModule: AppModule = {
     "media",
     "monsters",
     "reputation",
+    "audio",
   ],
   register: registerEncountersModule,
 };

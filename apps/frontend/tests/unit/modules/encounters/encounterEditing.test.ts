@@ -31,6 +31,8 @@ const stored = {
   opposingAlignment: "EVIL",
   triggerTiming: null,
   triggerText: null,
+  playlistAssetId: null,
+  soundAssetIds: [],
   description: "",
   gmNotes: null,
   difficultyOverride: null,

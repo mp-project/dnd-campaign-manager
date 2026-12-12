@@ -11,6 +11,7 @@ import {
   ASSETS_MODULE_DEPENDENCIES,
   type AssetsModuleDependencies,
 } from "#src/modules/assets/index";
+import { AUDIO_MODULE_DEPENDENCIES, type AudioModuleDependencies } from "#src/modules/audio/index";
 import {
   CAMPAIGNS_MODULE_DEPENDENCIES,
   type CampaignsModuleDependencies,
@@ -68,13 +69,17 @@ async function registerLocationsModule(app: FastifyInstance, container: AppConta
   const assetLinks = container.dependencies.require<AssetLinksModuleDependencies>(ASSET_LINKS_MODULE_DEPENDENCIES);
   const history = container.requirePort("history");
   const assetsService = assets.service;
+  const audio = container.dependencies.require<AudioModuleDependencies>(AUDIO_MODULE_DEPENDENCIES);
   const service = new LocationsService(
     container.db,
     container.transactionManager,
     new LocationsRepository(),
     assetsService,
     campaigns.access,
+    audio.service,
   );
+
+  audio.service.registerMusicUsage((db, input) => service.repository.listNamingMusic(db, input));
 
   const map = new LocationMapService(new LocationMapRepository(), service, assetsService, campaigns.access);
 
@@ -143,6 +148,6 @@ async function registerLocationsModule(app: FastifyInstance, container: AppConta
 
 export const locationsModule: AppModule = {
   name: "locations",
-  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links"],
+  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links", "audio"],
   register: registerLocationsModule,
 };

@@ -21,6 +21,22 @@ export type LocationNode = {
 
 /** Location rows only change through the history; reads join the asset they belong to. */
 export class LocationsRepository {
+  /** Places of the campaign suggesting a sound as ambience (the music's "Kommt vor in"). */
+  async listNamingMusic(db: AppDatabase, input: { campaignId: string; assetId: string }): Promise<{ assetId: string; type: string }[]> {
+    const rows = await db
+      .select({ assetId: locations.assetId })
+      .from(locations)
+      .where(
+        and(
+          eq(locations.campaignId, input.campaignId),
+          isNull(locations.deletedAt),
+          sql`${input.assetId} = any(${locations.ambienceAssetIds})`,
+        ),
+      );
+
+    return rows.map((row) => ({ assetId: row.assetId, type: "LOCATION_AMBIENCE" }));
+  }
+
   async findById(db: AppDatabase, locationId: string): Promise<LocationWithAsset | null> {
     const [row] = await this.selectWithAsset(db).where(
       and(eq(locations.id, locationId), isNull(locations.deletedAt)),

@@ -20,6 +20,7 @@ import { errorMessageKey } from "@/core/api/errors";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n } from "@/core/i18n";
+import ContentMusic from "@/modules/audio/components/ContentMusic.vue";
 
 import type { StorylineSectionSummary } from "../api";
 import { actGroupsOf, sectionLookOf, sideNoteKeys, STATE_LOOK, STRUCTURE_LOOK, waysOutOf } from "../model";
@@ -115,6 +116,11 @@ const openerOf = (assetId: string, assetType: string) => {
         >
           {{ storyline.summary }}
         </p>
+
+        <ContentMusic
+          :campaign-id="campaignId"
+          :playlist-asset-id="storyline.playlistAssetId"
+        />
 
         <section
           v-if="storyline.followsFrom.length"

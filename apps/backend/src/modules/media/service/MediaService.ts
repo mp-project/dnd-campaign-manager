@@ -363,6 +363,8 @@ export class MediaService {
       throw new ConflictError("The file is not ready", { status: file.status });
     }
 
+    assertRoleFitsFile(input.role, file);
+
     const values = {
       isImage: file.mimeType.startsWith("image/"),
       visibility: input.visibility,
@@ -444,6 +446,12 @@ export class MediaService {
       scope.change(this.trackedAssignment, params.assignmentId, async (current) => {
         this.assertAssignmentOfPath(current, params);
 
+        if (patch.role !== undefined && patch.role !== current.role) {
+          const [file] = await this.repository.listFilesByIds(scope.tx, [current.mediaId]);
+
+          if (file) assertRoleFitsFile(patch.role, file);
+        }
+
         if (patch.isPrimary ?? current.isPrimary) {
           await this.clearPrimary(scope, current.assetId, patch.role ?? current.role, current.id);
         }
@@ -456,6 +464,23 @@ export class MediaService {
         };
       }),
     );
+  }
+
+  /**
+   * The tracks (`TRACK` assignments, by order) of many assets, each with its file, for the audio
+   * module's answers. Rights are the caller's: it only reads assets it may show.
+   */
+  async listTracksOf(
+    assetIds: readonly string[],
+    db: AppDatabase = this.db,
+  ): Promise<Map<string, { assignment: AssetMediaRow; file: MediaFileRow }[]>> {
+    const result = new Map<string, { assignment: AssetMediaRow; file: MediaFileRow }[]>();
+
+    for (const row of await this.repository.listAssignmentsOfAssets(db, assetIds, "TRACK")) {
+      result.set(row.assignment.assetId, [...(result.get(row.assignment.assetId) ?? []), row]);
+    }
+
+    return result;
   }
 
   /**
@@ -559,4 +584,11 @@ export function streamedContentHeaders(target: MediaContentTarget): Record<strin
     etag: `"${target.etag}"`,
     "x-content-type-options": "nosniff",
   };
+}
+
+/** Only audio files are tracks: a playlist or sound plays what it holds. */
+function assertRoleFitsFile(role: AssetMediaRow["role"], file: MediaFileRow): void {
+  if (role === "TRACK" && !file.mimeType.startsWith("audio/")) {
+    throw new ConflictError("Only audio files can be tracks", { reason: "notAudio" });
+  }
 }

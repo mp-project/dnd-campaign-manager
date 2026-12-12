@@ -14,6 +14,7 @@ const form = (patch: Partial<StorylineForm> = {}): StorylineForm => ({
   connections: [],
   description: "",
   gmNotes: "",
+  playlistAssetId: null,
   ...patch,
 });
 const scene = (id: string): StorylineSectionSummary => ({ id, kind: "SCENE", status: "ACTIVE", actKey: null, outcomes: [] }) as unknown as StorylineSectionSummary;

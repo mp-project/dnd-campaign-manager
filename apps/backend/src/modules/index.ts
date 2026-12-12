@@ -30,6 +30,7 @@ import { encountersModule } from "#src/modules/encounters/index";
 import { storylinesModule } from "#src/modules/storylines/index";
 import { actorsModule } from "#src/modules/actors/index";
 import { monstersModule } from "#src/modules/monsters/index";
+import { audioModule } from "#src/modules/audio/index";
 import { featuresModule } from "#src/modules/features/index";
 import { classesModule } from "#src/modules/classes/index";
 import { speciesModule } from "#src/modules/species/index";
@@ -75,6 +76,7 @@ export const defaultAppModules: readonly AppModule[] = [
   locationsModule,
   npcsModule,
   factionsModule,
+  audioModule,
   reputationModule,
   questsModule,
   encountersModule,

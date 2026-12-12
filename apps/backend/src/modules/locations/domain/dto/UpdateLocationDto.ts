@@ -27,6 +27,7 @@ export const UpdateLocationSchema = LocationBaseSchema.pick({
   gmNotes: true,
   secret: true,
   connections: true,
+  ambienceAssetIds: true,
 })
   .extend({ status: AssetEditableStatusSchema, secretRevealed: z.boolean() })
   .partial()

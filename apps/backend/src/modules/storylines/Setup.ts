@@ -8,6 +8,7 @@ import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
   type AssetLinksModuleDependencies,
 } from "#src/modules/asset-links/index";
+import { AUDIO_MODULE_DEPENDENCIES, type AudioModuleDependencies } from "#src/modules/audio/index";
 import { ASSETS_MODULE_DEPENDENCIES, type AssetsModuleDependencies } from "#src/modules/assets/index";
 import {
   CAMPAIGN_STATE_MODULE_DEPENDENCIES,
@@ -76,6 +77,7 @@ async function registerStorylinesModule(app: FastifyInstance, container: AppCont
   const campaigns = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
   const assetLinks = container.dependencies.require<AssetLinksModuleDependencies>(ASSET_LINKS_MODULE_DEPENDENCIES);
   const campaignState = container.dependencies.require<CampaignStateModuleDependencies>(CAMPAIGN_STATE_MODULE_DEPENDENCIES);
+  const audio = container.dependencies.require<AudioModuleDependencies>(AUDIO_MODULE_DEPENDENCIES);
   const history = container.requirePort("history");
   const assetsService = assets.service;
   const service = new StorylinesService(
@@ -85,6 +87,7 @@ async function registerStorylinesModule(app: FastifyInstance, container: AppCont
     assetsService,
     campaigns.access,
     campaignState.service,
+    audio.service,
   );
 
   history.register(service.trackedStoryline);
@@ -121,6 +124,7 @@ async function registerStorylinesModule(app: FastifyInstance, container: AppCont
   campaignState.service.registerFlagUsage((tx, campaignId, flagId) => service.storylinesNamingFlag(tx, campaignId, flagId));
   container.ports.eventBus.register(new PublishStorylineChangesHandler(container.ports.realtime));
   campaigns.purge.register({ module: "storylines", purge: purgeCampaignStorylines });
+  audio.service.registerMusicUsage((db, input) => service.repository.listNamingMusic(db, input));
 
   const { storylineWriter, sectionWriter } = service;
 
@@ -164,6 +168,6 @@ async function registerStorylinesModule(app: FastifyInstance, container: AppCont
 
 export const storylinesModule: AppModule = {
   name: "storylines",
-  dependencies: ["system", "auth", "history", "campaigns", "campaign-state", "assets", "asset-links"],
+  dependencies: ["system", "auth", "history", "campaigns", "campaign-state", "assets", "asset-links", "audio"],
   register: registerStorylinesModule,
 };

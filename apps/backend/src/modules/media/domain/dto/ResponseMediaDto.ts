@@ -88,6 +88,7 @@ export const ResponseAssetMediaFullSchema = baseEntityResponseDto
       sizeBytes: true,
       width: true,
       height: true,
+      durationSeconds: true,
     }).extend({ contentUrl: contentUrlDto }),
   });
 
@@ -179,6 +180,7 @@ export function toMediaFullResponse(
     sha256: file.sha256,
     width: file.width,
     height: file.height,
+    durationSeconds: file.durationSeconds,
     status: file.status,
     uploadedBy: file.uploadedBy,
     title: file.title,
@@ -253,6 +255,7 @@ export function toAssetMediaFullResponse(
       sizeBytes: file.sizeBytes,
       width: file.width,
       height: file.height,
+      durationSeconds: file.durationSeconds,
       contentUrl: toContentUrl(assignment.campaignId, file.id),
     },
   };

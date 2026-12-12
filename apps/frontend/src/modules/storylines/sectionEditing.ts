@@ -18,6 +18,8 @@ import {
   updateStorylineSection,
   type UpdateStorylineSectionBody,
 } from "./api";
+import { isMusicField, musicIssueKey } from "@/modules/audio/musicFields";
+
 import { apiIssuesOf, type Issue, LIMITS, RULE_CODES, same, tooLong, tooMany, trimmed, useFieldErrors, wholeOf } from "./editorShared";
 import type { StorylineCondition } from "./conditions";
 import { storylineSectionQuery } from "./queries";
@@ -97,6 +99,9 @@ export type SectionForm = {
   repeatable: boolean;
   /** Only ends lead into another storyline. */
   nextStorylineAssetId: string | null;
+  /** Null: the storyline's playlist plays. */
+  playlistAssetId: string | null;
+  ambienceAssetIds: string[];
 };
 
 type StoredStep = StorylineSection["steps"][number];
@@ -148,6 +153,8 @@ function sectionFormOf(section: StorylineSection): SectionForm {
     })),
     entryCondition: section.entryCondition,
     repeatable: section.repeatable,
+    playlistAssetId: section.playlistAssetId,
+    ambienceAssetIds: [...section.ambienceAssetIds],
     nextStorylineAssetId: section.nextStorylineAssetId,
   };
 }
@@ -224,6 +231,8 @@ export function blankSectionForm(kind: StorylineSectionKind = "SCENE", actKey = 
     entryCondition: null,
     repeatable: false,
     nextStorylineAssetId: null,
+    playlistAssetId: null,
+    ambienceAssetIds: [],
   };
 }
 
@@ -283,6 +292,8 @@ function valuesOf(form: SectionForm) {
     entryCondition: side ? form.entryCondition : null,
     repeatable: side && form.repeatable,
     nextStorylineAssetId: end ? form.nextStorylineAssetId : null,
+    playlistAssetId: form.playlistAssetId,
+    ambienceAssetIds: form.ambienceAssetIds,
   };
 }
 type Values = ReturnType<typeof valuesOf>;
@@ -313,7 +324,7 @@ export function changesOf(form: SectionForm, base: SectionForm): Partial<Values>
   return changes;
 }
 
-export type SectionEditorSection = "basics" | "outcomes" | "effects" | "steps" | "texts" | "variants";
+export type SectionEditorSection = "basics" | "outcomes" | "effects" | "steps" | "texts" | "variants" | "music";
 export function sectionSectionOf(path: string): SectionEditorSection {
   const [first] = path.split(".");
   if (first === "variants") return "variants";
@@ -321,6 +332,7 @@ export function sectionSectionOf(path: string): SectionEditorSection {
   if (first === "steps") return "steps";
   if (first === "effects") return "effects";
   if (first === "readAloud" || first === "description" || first === "gmNotes" || first === "epilogue") return "texts";
+  if (first === "playlistAssetId" || first === "ambienceAssetIds") return "music";
   // Entry condition, repeatable and the next storyline sit with the kind.
   return "basics";
 }
@@ -511,6 +523,8 @@ export function formPathOf(path: readonly string[], code: string, form: SectionF
     "epilogue",
     "repeatable",
     "nextStorylineAssetId",
+    "playlistAssetId",
+    "ambienceAssetIds",
   ];
   return first && direct.includes(first) ? first : null;
 }
@@ -565,7 +579,10 @@ export function useSectionEditing(options: {
       if (!field) continue;
       const known = (RULE_CODES as readonly string[]).includes(issue.code);
       // i18n-dynamic: storylines.editor.errors.*
-      fieldErrors.mark(field, known ? t(`storylines.editor.errors.${issue.code}` as never) : t("storylines.editor.errors.rule"));
+      fieldErrors.mark(
+        field,
+        isMusicField(field) ? t(musicIssueKey(issue.code)) : known ? t(`storylines.editor.errors.${issue.code}` as never) : t("storylines.editor.errors.rule"),
+      );
       named = true;
     }
     return named ? t("storylines.editor.errors.refused") : t(errorMessageKey(error));

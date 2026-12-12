@@ -26,6 +26,8 @@ import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnl
 import { contentSharesQuery } from "@/modules/content-shares/queries";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
+import MusicFields from "@/modules/audio/components/MusicFields.vue";
+import { AMBIENCE_MAX } from "@/modules/audio/musicFields";
 import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
 import { useReputationSection } from "@/modules/reputation/subject";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
@@ -37,7 +39,7 @@ import { LOCATION_FIELD_SECTIONS, type LocationErrorField, type LocationForm, us
 import { fitsIn, LOCATION_TYPE_LEVELS, LOCATION_TYPES } from "../model";
 import { editableLocationQuery, locationsQuery } from "../queries";
 
-type Section = "basics" | "visibility" | "access" | "texts" | "ways" | "picture" | "links" | "history";
+type Section = "basics" | "visibility" | "access" | "texts" | "ways" | "music" | "picture" | "links" | "history";
 
 const { t } = useAppI18n();
 const toast = useToast();
@@ -93,6 +95,7 @@ const sections = computed(() => [
   { id: "access", label: t("locations.editor.sections.access"), icon: "ui-lock" as const, description: t("locations.editor.sections.accessHint") },
   { id: "texts", label: t("locations.editor.sections.texts"), icon: "orig-beschreibung" as const, description: t("locations.editor.sections.textsHint") },
   { id: "ways", label: t("locations.editor.sections.ways"), icon: "ui-compass" as const, description: t("locations.editor.sections.waysHint") },
+  { id: "music", label: t("audio.music.section"), icon: "ui-music" as const, description: t("audio.music.locationHint") },
   { id: "picture", label: t("locations.editor.sections.picture"), icon: "ui-image" as const, description: t("locations.editor.sections.pictureHint") },
   ...reputationSection.value,
   { id: "links", label: t("locations.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("locations.editor.sections.linksHint") },
@@ -237,6 +240,18 @@ const ready = computed(() => !campaign.value?.readOnly && !all.isPending.value &
             {{ t("history.afterSave") }}
           </InfoNote>
         </template>
+        <MusicFields
+          v-else-if="current === 'music' && campaignId"
+          v-model:sounds="editing.form.ambienceAssetIds"
+          :campaign-id="campaignId"
+          has-sounds
+          sound-kind="AMBIENCE"
+          :sounds-max="AMBIENCE_MAX"
+          sounds-name="ambienceAssetIds"
+          :sounds-label="t('audio.music.ambience')"
+          :sounds-hint="t('audio.music.locationAmbienceHint', { max: AMBIENCE_MAX })"
+          :errors="{ sounds: editing.errors.ambienceAssetIds }"
+        />
         <LocationWaysField
           v-else-if="current === 'ways'"
           v-model:form="editing.form"

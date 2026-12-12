@@ -102,6 +102,8 @@ export const storylines = pgTable(
     connections: jsonb("connections").notNull().default([]),
     /** The story paths connections are marked with: `[{ key, name, color, description }]`. */
     routes: jsonb("routes").notNull().default([]),
+    /** The playlist (its asset) that plays where a scene has none of its own; no reference. */
+    playlistAssetId: uuid("playlist_asset_id"),
   },
   (table) => [
     foreignKey({
@@ -173,6 +175,9 @@ export const storylineSections = pgTable(
     repeatable: boolean("repeatable").notNull().default(false),
     /** Only ends: the storyline of the campaign the story goes on in (its asset; no reference). */
     nextStorylineAssetId: uuid("next_storyline_asset_id"),
+    /** The scene's music: a playlist (its asset; else the storyline's) and ambience sounds; no references. */
+    playlistAssetId: uuid("playlist_asset_id"),
+    ambienceAssetIds: uuid("ambience_asset_ids").array().notNull().default(sql`'{}'::uuid[]`),
     archivedWithStoryline: boolean("archived_with_storyline").notNull().default(false),
   },
   (table) => [

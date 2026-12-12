@@ -24,6 +24,7 @@ import InvolvedEncounters from "@/modules/encounters/components/InvolvedEncounte
 import InvolvedScenes from "@/modules/storylines/components/InvolvedScenes.vue";
 import InvolvedQuests from "@/modules/quests/components/InvolvedQuests.vue";
 import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
+import ContentMusic from "@/modules/audio/components/ContentMusic.vue";
 
 import type { LocationWay } from "../api";
 import { useLocationFormat } from "../format";
@@ -142,6 +143,12 @@ const noteOf = (way: LocationWay) => ("note" in way ? way.note : null);
             {{ place.summary }}
           </p>
         </div>
+
+        <ContentMusic
+          v-if="place.view === 'FULL'"
+          :campaign-id="campaignId"
+          :sound-asset-ids="place.ambienceAssetIds"
+        />
 
         <section
           v-if="place.accessibility !== 'OPEN' && place.accessCondition"

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { uuidDto } from "#core/http/dto";
 import { AssetBaseSchema } from "#src/modules/assets/index";
+import { AMBIENCE_FIELD_MAX, playlistFieldDto, soundsFieldDto } from "#src/modules/audio/index";
 import { optionalText, rowKeyDto, uniqueBy } from "#src/modules/storylines/domain/dto/StorylineRowDto";
 import {
   BoundedStorylineConditionSchema,
@@ -162,6 +163,10 @@ export const StorylineSectionBaseSchema = z.strictObject({
   repeatable: z.boolean(),
   /** Only ends: the storyline (its asset) the story goes on in. */
   nextStorylineAssetId: uuidDto.nullable(),
+  /** The playlist (its asset) that plays in the scene; null: the storyline's. */
+  playlistAssetId: playlistFieldDto,
+  /** Ambience sounds (their assets) that play in the scene. */
+  ambienceAssetIds: soundsFieldDto(AMBIENCE_FIELD_MAX),
 });
 
 /**

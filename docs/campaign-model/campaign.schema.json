@@ -23,7 +23,8 @@
     "adventure": { "$ref": "#/$defs/adventure" },
     "notes": { "type": "array", "items": { "$ref": "#/$defs/note" } },
     "reputation": { "$ref": "#/$defs/reputation" },
-    "campaignState": { "$ref": "#/$defs/campaignState" }
+    "campaignState": { "$ref": "#/$defs/campaignState" },
+    "music": { "$ref": "#/$defs/music" }
   },
   "$defs": {
     "slugPart": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
@@ -50,6 +51,10 @@
     "idClass": { "type": "string", "pattern": "^KLA-[a-z0-9]+(?:-[a-z0-9]+)*$" },
     "idSubclass": { "type": "string", "pattern": "^UKL-[a-z0-9]+(?:-[a-z0-9]+)*$" },
     "idFeature": { "type": "string", "pattern": "^MRK-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "idPlaylist": { "type": "string", "pattern": "^PLY-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "idSound": { "type": "string", "pattern": "^SND-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "playlistRef": { "description": "Playlist, die dort läuft; null = keine.", "oneOf": [{ "$ref": "#/$defs/idPlaylist" }, { "type": "null" }], "default": null },
+    "ambienceRefs": { "description": "Ambience-Sounds (Art AMBIENCE), die dort laufen.", "type": "array", "maxItems": 5, "uniqueItems": true, "items": { "$ref": "#/$defs/idSound" } },
 
     "refItem": {
       "description": "Eigener Gegenstand (GEG-…) oder globaler aus dem Regelwerk (global:item:<code>).",
@@ -73,7 +78,7 @@
     "refAny": {
       "description": "Ein beliebiger Inhalt: eigenes Kürzel oder global:<typ>:<code>.",
       "type": "string",
-      "pattern": "^(?:(?:ORT|PER|FRA|MON|QUE|ENC|STL|SZE|NOT|GEG|ZAU|ZLI|TAL|HIN|SPZ|VAR|KLA|UKL|MRK)-[a-z0-9]+(?:-[a-z0-9]+)*|global:(?:item|spell|spell_list|feat|background|species|class|subclass|feature):[a-z0-9]+(?:-[a-z0-9]+)*)$"
+      "pattern": "^(?:(?:ORT|PER|FRA|MON|QUE|ENC|STL|SZE|NOT|GEG|ZAU|ZLI|TAL|HIN|SPZ|VAR|KLA|UKL|MRK|PLY|SND)-[a-z0-9]+(?:-[a-z0-9]+)*|global:(?:item|spell|spell_list|feat|background|species|class|subclass|feature):[a-z0-9]+(?:-[a-z0-9]+)*)$"
     },
 
     "summary": { "type": ["string", "null"], "minLength": 1, "maxLength": 500 },
@@ -286,6 +291,7 @@
         "accessibility": { "enum": ["OPEN", "RESTRICTED", "HIDDEN"], "default": "OPEN" },
         "accessCondition": { "description": "Nur bei RESTRICTED/HIDDEN.", "type": ["string", "null"], "minLength": 1, "maxLength": 2000 },
         "condition": { "enum": ["INTACT", "DAMAGED", "DESTROYED"], "default": "INTACT" },
+        "ambience": { "$ref": "#/$defs/ambienceRefs" },
         "connections": {
           "description": "Wege zu anderen Orten (einer pro Zielort).",
           "type": "array",
@@ -665,6 +671,53 @@
       }
     },
 
+    "music": {
+      "description": "Musik und Geräusche (audio), nur Spielleitung und Editoren; wird nie geteilt.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "playlists": { "type": "array", "items": { "$ref": "#/$defs/playlist" } },
+        "sounds": { "type": "array", "items": { "$ref": "#/$defs/sound" } }
+      }
+    },
+    "audioFile": {
+      "description": "Eine Audiodatei (MP3, WAV, OGG); `file` relativ zu dieser Datei. `title`/`artist` sind die Texte der Zuordnung.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file"],
+      "properties": {
+        "file": { "type": "string" },
+        "title": { "type": ["string", "null"], "minLength": 1, "maxLength": 200 },
+        "artist": { "type": ["string", "null"], "minLength": 1, "maxLength": 500 }
+      }
+    },
+    "playlist": {
+      "description": "Playlist (PLAYLIST) mit Stimmung; Titel in der Reihenfolge der Liste.",
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/contentCommon" }],
+      "unevaluatedProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idPlaylist" },
+        "mood": { "enum": ["CALM", "TENSION", "MENACING", "COMBAT", "TRAVEL", "FESTIVE", "MYSTERY", "SAD"], "default": "CALM" },
+        "tracks": { "type": "array", "items": { "$ref": "#/$defs/audioFile" } }
+      }
+    },
+    "sound": {
+      "description": "Sound (SOUND): Ambience (läuft im Hintergrund) oder Effekt (einmal ausgelöst).",
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/contentCommon" }],
+      "unevaluatedProperties": false,
+      "required": ["id", "name", "kind"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idSound" },
+        "kind": { "enum": ["AMBIENCE", "EFFECT"] },
+        "volume": { "type": "integer", "minimum": 0, "maximum": 100, "default": 80 },
+        "loop": { "type": "boolean", "default": false },
+        "file": { "$ref": "#/$defs/audioFile" }
+      }
+    },
+
     "campaignState": {
       "description": "Stand des Spiels, der kein Inhalt ist (campaign-state).",
       "type": "object",
@@ -816,6 +869,8 @@
         "opposingAlignment": { "enum": ["GOOD", "NEUTRAL", "EVIL", null] },
         "triggerTiming": { "enum": ["ON_ENTER_LOCATION", "TIME_OF_DAY", "MANUAL", "QUEST_CONDITION", null] },
         "triggerText": { "type": ["string", "null"], "minLength": 1, "maxLength": 500 },
+        "playlist": { "$ref": "#/$defs/playlistRef" },
+        "sounds": { "description": "Ambience und Effekte, die während des Encounters bereitliegen.", "type": "array", "maxItems": 12, "uniqueItems": true, "items": { "$ref": "#/$defs/idSound" } },
         "difficultyOverride": { "enum": ["EASY", "MEDIUM", "HARD", "DEADLY", null] },
         "partySize": { "description": "Mit partyLevel zusammen oder gar nicht; sonst die Gruppe aus settings.party.", "type": ["integer", "null"], "minimum": 1, "maximum": 10 },
         "partyLevel": { "type": ["integer", "null"], "minimum": 1, "maximum": 20 },
@@ -988,6 +1043,7 @@
         "id": { "$ref": "#/$defs/idStoryline" },
         "structure": { "description": "LINEAR: jede Szene außer Enden hat höchstens einen Ausgang und einen Weg.", "enum": ["LINEAR", "BRANCHING"], "default": "BRANCHING" },
         "state": { "enum": ["PLANNED", "RUNNING", "COMPLETED", "ABANDONED"], "default": "PLANNED" },
+        "playlist": { "description": "Standard-Playlist der Storyline (Szenen mit eigener Playlist gehen vor).", "$ref": "#/$defs/playlistRef" },
         "description": { "$ref": "#/$defs/markdown" },
         "gmNotes": { "$ref": "#/$defs/optionalText" },
         "acts": {
@@ -1057,6 +1113,8 @@
         "endKind": { "description": "Genau bei END.", "enum": ["GOOD", "BITTER", "BAD", "OPEN", null], "default": null },
         "act": { "description": "Schlüssel eines Akts der Storyline.", "oneOf": [{ "$ref": "#/$defs/rowKey" }, { "type": "null" }] },
         "location": { "oneOf": [{ "$ref": "#/$defs/idLocation" }, { "type": "null" }] },
+        "playlist": { "$ref": "#/$defs/playlistRef" },
+        "ambience": { "$ref": "#/$defs/ambienceRefs" },
         "description": { "$ref": "#/$defs/markdown" },
         "readAloud": { "description": "Markdown, am Tisch vorgelesen.", "type": "string", "maxLength": 20000 },
         "gmNotes": { "$ref": "#/$defs/optionalText" },

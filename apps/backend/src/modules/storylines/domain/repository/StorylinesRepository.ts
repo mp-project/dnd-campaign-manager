@@ -20,6 +20,50 @@ export type StorylineSectionWithAsset = { section: StorylineSectionRow; asset: A
 
 /** Rows only change through the history; reads join the asset they belong to. */
 export class StorylinesRepository {
+  /**
+   * Scenes and storylines of the campaign naming a playlist or sound in their music fields
+   * (deleted ones left out), as `{ assetId, type }` for the music's "Kommt vor in".
+   */
+  async listNamingMusic(db: AppDatabase, input: { campaignId: string; assetId: string }): Promise<{ assetId: string; type: string }[]> {
+    const [sections, lines] = await Promise.all([
+      db
+        .select({
+          assetId: storylineSections.assetId,
+          playlist: sql<boolean>`${storylineSections.playlistAssetId} = ${input.assetId}`,
+          ambience: sql<boolean>`${input.assetId} = any(${storylineSections.ambienceAssetIds})`,
+        })
+        .from(storylineSections)
+        .where(
+          and(
+            eq(storylineSections.campaignId, input.campaignId),
+            isNull(storylineSections.deletedAt),
+            or(
+              eq(storylineSections.playlistAssetId, input.assetId),
+              sql`${input.assetId} = any(${storylineSections.ambienceAssetIds})`,
+            ),
+          ),
+        ),
+      db
+        .select({ assetId: storylines.assetId })
+        .from(storylines)
+        .where(
+          and(
+            eq(storylines.campaignId, input.campaignId),
+            isNull(storylines.deletedAt),
+            eq(storylines.playlistAssetId, input.assetId),
+          ),
+        ),
+    ]);
+
+    return [
+      ...lines.map((row) => ({ assetId: row.assetId, type: "STORYLINE_PLAYLIST" })),
+      ...sections.map((row) => ({
+        assetId: row.assetId,
+        type: row.playlist ? "STORYLINE_SECTION_PLAYLIST" : "STORYLINE_SECTION_AMBIENCE",
+      })),
+    ];
+  }
+
   async findStorylineById(db: AppDatabase, storylineId: string): Promise<StorylineWithAsset | null> {
     const [row] = await this.selectStorylines(db).where(and(eq(storylines.id, storylineId), isNull(storylines.deletedAt)));
 

@@ -52,6 +52,7 @@ export const ResponseLocationFullSchema = baseEntityResponseDto
       secret: true,
       secretRevealedAt: true,
       connections: true,
+      ambienceAssetIds: true,
     }).shape,
   )
   .extend({
@@ -206,6 +207,7 @@ export function toLocationFullResponse(
     secretHtml: secretHtmlOf(location, false),
     secretRevealedAt: location.secretRevealedAt?.toISOString() ?? null,
     connections: location.connections.map((connection) => ({ ...connection })),
+    ambienceAssetIds: [...location.ambienceAssetIds],
     path: surroundings.path.map(toRef),
     ways: [...surroundings.ways],
   };

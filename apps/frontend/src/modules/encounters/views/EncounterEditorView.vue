@@ -29,6 +29,8 @@ import { contentSharesQuery } from "@/modules/content-shares/queries";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
+import MusicFields from "@/modules/audio/components/MusicFields.vue";
+import { ENCOUNTER_SOUNDS_MAX } from "@/modules/audio/musicFields";
 
 import type { FullEncounter } from "../api";
 import BattlemapPlanner from "../components/BattlemapPlanner.vue";
@@ -48,6 +50,7 @@ type Section =
   | "persons"
   | "course"
   | "battlemap"
+  | "music"
   | "rewards"
   | "texts"
   | "picture"
@@ -100,6 +103,7 @@ const sections = computed(() => [
     description: t("encounters.editor.sections.battlemapHint"),
   },
   { id: "rewards", label: t("encounters.editor.sections.rewards"), icon: "orig-truhe" as const, description: t("encounters.editor.sections.rewardsHint") },
+  { id: "music", label: t("audio.music.section"), icon: "ui-music" as const, description: t("audio.music.encounterHint") },
   { id: "texts", label: t("encounters.editor.sections.texts"), icon: "orig-beschreibung" as const, description: t("encounters.editor.sections.textsHint") },
   { id: "picture", label: t("encounters.editor.sections.picture"), icon: "ui-image" as const, description: t("encounters.editor.sections.pictureHint") },
   { id: "links", label: t("encounters.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("encounters.editor.sections.linksHint") },
@@ -226,6 +230,20 @@ const ready = computed(() => !campaign.value?.readOnly && (!encounterId.value ||
           v-model:form="editing.form"
           :campaign-id="campaignId"
           :errors="editing.errors"
+        />
+        <MusicFields
+          v-else-if="current === 'music'"
+          v-model:playlist="editing.form.playlistAssetId"
+          v-model:sounds="editing.form.soundAssetIds"
+          :campaign-id="campaignId"
+          has-playlist
+          has-sounds
+          :sounds-max="ENCOUNTER_SOUNDS_MAX"
+          playlist-name="playlistAssetId"
+          sounds-name="soundAssetIds"
+          :playlist-hint="t('audio.music.encounterPlaylistHint')"
+          :sounds-hint="t('audio.music.encounterSoundsHint', { max: ENCOUNTER_SOUNDS_MAX })"
+          :errors="{ playlist: editing.errors.playlistAssetId, sounds: editing.errors.soundAssetIds }"
         />
         <EncounterPersonsField
           v-else-if="current === 'persons'"

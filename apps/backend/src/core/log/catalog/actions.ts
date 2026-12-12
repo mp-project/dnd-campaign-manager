@@ -22,6 +22,9 @@ function contentActions(subject: string, prefix = subject) {
 const note = contentActions("note");
 const npc = contentActions("npc");
 const faction = contentActions("faction");
+/** Music of a campaign: playlists and sounds (ambience, effects). */
+const playlist = contentActions("playlist");
+const sound = contentActions("sound");
 /** Encounters: their content, copies, and the game's state with its outcome, which books the group's reputation. */
 const encounter = {
   ...contentActions("encounter"),
@@ -257,11 +260,13 @@ export const ACTION_EVENTS = {
   location,
   note,
   npc,
+  playlist,
   quest,
   encounter,
   storyline,
   reputation,
   ruleset,
+  sound,
   species,
   spell,
   subclass,

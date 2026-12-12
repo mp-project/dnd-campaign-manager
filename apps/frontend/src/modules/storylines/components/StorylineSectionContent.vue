@@ -26,6 +26,7 @@ import { useContentOpener } from "@/core/content/contentOpener";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { campaignFlagsQuery } from "@/modules/campaign-state/queries";
+import ContentMusic from "@/modules/audio/components/ContentMusic.vue";
 
 import type { StorylineSection } from "../api";
 import type { ConditionNames } from "../conditions";
@@ -253,6 +254,12 @@ const stepRefs = (step: StorylineSection["steps"][number]) =>
             </template>
           </dl>
         </div>
+        <ContentMusic
+          :campaign-id="campaignId"
+          :playlist-asset-id="section.playlistAssetId"
+          :fallback-playlist-asset-id="storyline.data.value?.playlistAssetId"
+          :sound-asset-ids="section.ambienceAssetIds"
+        />
         <div
           v-if="section.variants.length"
           class="grid gap-3"

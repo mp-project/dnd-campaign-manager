@@ -95,3 +95,13 @@ describe("outcomes the scene's own conditions name", () => {
     expect(keysOf(checkSection({ ...side, entryCondition: named(["a"]) }, storyline, "scene"))).toEqual({});
   });
 });
+
+describe("the music of a scene", () => {
+  it("sends playlist and ambience only when changed and names refused ones at their field", () => {
+    const base = { ...blankSectionForm("SCENE"), name: "Am Tor" };
+    expect(changesOf({ ...base, playlistAssetId: "p1", ambienceAssetIds: ["a1"] }, base)).toEqual({ playlistAssetId: "p1", ambienceAssetIds: ["a1"] });
+    expect(changesOf(base, base)).toEqual({});
+    expect(formPathOf(["ambienceAssetIds", "0"], "SOUND_KIND", base, true)).toBe("ambienceAssetIds");
+    expect(formPathOf(["playlistAssetId"], "REFERENCE_ARCHIVED", base, true)).toBe("playlistAssetId");
+  });
+});

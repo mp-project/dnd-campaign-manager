@@ -1,0 +1,250 @@
+{
+  "nav": {
+    "audio": "Musik & Sounds"
+  },
+  "search": {
+    "page": "Musik & Sounds",
+    "pageKeywords": "Musik Sounds Playlist Ambience Geräusche Effekte Audio Player Lautstärke"
+  },
+  "title": "Musik & Sounds",
+  "subtitle": "Playlists, Klangkulissen und Effekte für eure Sitzungen; sie spielen auf diesem Gerät.",
+  "mobileSubtitle": "Playlists, Ambience und Effekte",
+  "tabs": {
+    "label": "Bereiche von Musik & Sounds",
+    "playlists": "Playlists",
+    "ambience": "Ambience",
+    "effects": "Effekte"
+  },
+  "moods": {
+    "CALM": "Ruhig",
+    "TENSION": "Spannung",
+    "MENACING": "Bedrohlich",
+    "COMBAT": "Kampf",
+    "TRAVEL": "Reise",
+    "FESTIVE": "Festlich",
+    "MYSTERY": "Geheimnisvoll",
+    "SAD": "Traurig"
+  },
+  "playlists": {
+    "empty": "Diese Kampagne hat noch keine Playlists.",
+    "summary": "{tracks} Titel · {minutes} Min.",
+    "tracksOf": "Titel in „{name}“",
+    "playAll": "Alle abspielen",
+    "noTracks": "Diese Playlist hat noch keine Titel."
+  },
+  "sounds": {
+    "noFile": "Noch keine Datei"
+  },
+  "ambience": {
+    "empty": "Diese Kampagne hat noch keine Ambience-Sounds.",
+    "intro": "Mehrere Klangkulissen lassen sich gleichzeitig mischen; sie laufen weiter, während Musik spielt.",
+    "volume": "Lautstärke von „{name}“",
+    "stop": "„{name}“ beenden"
+  },
+  "effects": {
+    "empty": "Diese Kampagne hat noch keine Effekte.",
+    "intro": "Kurze Effekte spielen einmal, so oft du tippst.",
+    "play": "„{name}“ abspielen"
+  },
+  "player": {
+    "title": "Wiedergabe",
+    "open": "Wiedergabe und Mischpult öffnen",
+    "toPage": "Zu Musik & Sounds",
+    "idle": "Keine Musik",
+    "nothing": "Nichts ausgewählt",
+    "loading": "Lädt",
+    "playing": "Läuft gerade",
+    "paused": "Pausiert",
+    "play": "Abspielen",
+    "pause": "Pause",
+    "previous": "Vorheriger Titel",
+    "next": "Nächster Titel",
+    "playTrack": "„{title}“ abspielen",
+    "pauseTrack": "„{title}“ pausieren",
+    "position": "Stelle im Titel",
+    "positionText": "{at} von {of}",
+    "errors": {
+      "track": "Der Titel ließ sich nicht abspielen. Vielleicht wurde die Datei entfernt oder die Verbindung ist weg.",
+      "sound": "Der Sound ließ sich nicht abspielen. Vielleicht wurde die Datei entfernt oder die Verbindung ist weg."
+    }
+  },
+  "mixer": {
+    "open": "Mischpult",
+    "title": "Mischpult",
+    "master": "Gesamt",
+    "music": "Musik",
+    "ambience": "Ambience",
+    "effects": "Effekte",
+    "crossfade": "Überblenden",
+    "seconds": "s",
+    "hint": "Gilt für diesen Browser und wird hier gespeichert.",
+    "layers": "Laufende Ambience",
+    "noLayers": "Gerade läuft keine Ambience."
+  },
+  "kinds": {
+    "AMBIENCE": "Ambience",
+    "EFFECT": "Effekt"
+  },
+  "create": {
+    "playlist": "Playlist erstellen",
+    "ambience": "Ambience erstellen",
+    "effect": "Effekt erstellen"
+  },
+  "actions": {
+    "menu": "Aktionen für „{name}“",
+    "edit": "Bearbeiten",
+    "archive": "Archivieren",
+    "restore": "Wiederherstellen"
+  },
+  "archived": {
+    "show": "Archivierte anzeigen",
+    "hide": "Archivierte ausblenden",
+    "empty": "Hier ist nichts archiviert."
+  },
+  "toast": {
+    "playlistSaved": "„{name}“ gespeichert.",
+    "soundSaved": "„{name}“ gespeichert.",
+    "archived": "„{name}“ archiviert.",
+    "restored": "„{name}“ wiederhergestellt."
+  },
+  "editor": {
+    "playlistNew": "Neue Playlist",
+    "playlistEdit": "Playlist bearbeiten",
+    "playlistSave": "Playlist speichern",
+    "ambienceNew": "Neue Ambience",
+    "effectNew": "Neuer Effekt",
+    "soundEdit": "Sound bearbeiten",
+    "soundSave": "Sound speichern",
+    "sections": {
+      "basics": "Grunddaten",
+      "tracks": "Titel",
+      "file": "Datei & Wiedergabe",
+      "links": "Verknüpfungen",
+      "playlistBasicsHint": "Name, Stimmung und Status",
+      "soundBasicsHint": "Name, Art und Status",
+      "tracksHint": "Dateien hochladen, ordnen und benennen",
+      "fileHint": "Die Datei, Lautstärke und Wiederholung",
+      "linksHint": "Verwandte Inhalte der Kampagne",
+      "usages": "Kommt vor in",
+      "usagesHint": "Szenen, Orte, Encounter und Storylines"
+    },
+    "name": "Name",
+    "mood": "Stimmung",
+    "moodHint": "Hilft beim Finden der passenden Musik.",
+    "summary": "Kurzbeschreibung",
+    "playlistSummaryHint": "Wofür die Playlist gedacht ist, z. B. „Abends im Hafenviertel“.",
+    "soundSummaryHint": "Ein kurzer Hinweis, wann der Sound passt.",
+    "status": "Status",
+    "statusHint": "Entwürfe sind nur für euch vorbereitet; abgespielt werden können beide.",
+    "kind": "Art",
+    "kindHintAmbience": "Ambience läuft im Hintergrund, auch mehrere gleichzeitig.",
+    "kindHintEffect": "Ein Effekt spielt einmal pro Klick.",
+    "playlistNamePlaceholder": "z. B. Hafenstadt bei Nacht",
+    "ambienceNamePlaceholder": "z. B. Regen auf Stein",
+    "effectNamePlaceholder": "z. B. Tür knarrt",
+    "playback": "Wiedergabe",
+    "volume": "Lautstärke",
+    "volumeHint": "Grundlautstärke des Sounds; das Mischpult regelt zusätzlich auf deinem Gerät.",
+    "loop": "Wiederholen",
+    "loopHint": "Spielt die Datei in Schleife, bis du den Sound ausschaltest.",
+    "tracksAfterSave": "Titel kannst du hinzufügen, sobald die Playlist gespeichert ist.",
+    "fileAfterSave": "Die Datei kannst du hinzufügen, sobald der Sound gespeichert ist.",
+    "linksAfterSave": "Verknüpfungen kannst du setzen, sobald der Inhalt gespeichert ist.",
+    "errors": {
+      "nameRequired": "Gib einen Namen ein.",
+      "tooLong": "Höchstens {max} Zeichen.",
+      "volume": "Eine ganze Zahl von 0 bis {max}.",
+      "rule": "Dieser Wert wird nicht angenommen.",
+      "refused": "Einige Angaben wurden nicht angenommen; sie sind markiert."
+    },
+    "usagesAfterSave": "Sobald gespeichert, steht hier, wo es eingetragen ist."
+  },
+  "tracks": {
+    "intro": "Titel werden sofort gespeichert. Die Reihenfolge hier ist die Abspielreihenfolge.",
+    "upload": "Dateien hochladen",
+    "uploading": "Lädt {index} von {count} … {percent} %",
+    "fromLibrary": "Aus der Bibliothek",
+    "added": "Ein Titel hinzugefügt. | {count} Titel hinzugefügt.",
+    "failed": "Eine Datei wurde nicht hinzugefügt: | {count} Dateien wurden nicht hinzugefügt:",
+    "notAudio": "Das ist keine Audiodatei.",
+    "empty": "Noch keine Titel.",
+    "total": "Ein Titel · {time} | {count} Titel · {time}",
+    "moveUp": "„{title}“ nach oben",
+    "moveDown": "„{title}“ nach unten",
+    "edit": "„{title}“ umbenennen",
+    "remove": "„{title}“ entfernen",
+    "editTitle": "Titel bearbeiten",
+    "title": "Titel",
+    "artist": "Interpret",
+    "removed": "„{title}“ entfernt; die Datei bleibt in der Bibliothek."
+  },
+  "soundFile": {
+    "title": "Datei",
+    "none": "Noch keine Datei; ohne Datei kann der Sound nicht spielen.",
+    "upload": "Datei hochladen",
+    "replace": "Datei ersetzen",
+    "uploading": "Lädt … {percent} %",
+    "remove": "Datei entfernen",
+    "saved": "Datei gespeichert.",
+    "removed": "Datei entfernt; sie bleibt in der Bibliothek."
+  },
+  "library": {
+    "title": "Aus der Bibliothek",
+    "intro": "Audiodateien, die in dieser Kampagne schon hochgeladen sind. Wähle eine oder mehrere.",
+    "introSingle": "Audiodateien, die in dieser Kampagne schon hochgeladen sind. Wähle eine.",
+    "search": "Dateien durchsuchen",
+    "empty": "Noch keine weiteren Audiodateien in dieser Kampagne.",
+    "noMatch": "Keine Datei passt zur Suche.",
+    "used": "einmal verwendet | {count}-mal verwendet",
+    "unused": "nicht verwendet",
+    "choose": "Hinzufügen | Einen Titel hinzufügen | {count} Titel hinzufügen",
+    "chooseOne": "Diese Datei verwenden"
+  },
+  "music": {
+    "section": "Musik",
+    "playlist": "Playlist",
+    "playlistHint": "Spielt, wenn ihr hier seid.",
+    "noPlaylist": "Keine Playlist",
+    "sounds": "Sounds",
+    "soundsHint": "Höchstens {max}.",
+    "ambience": "Ambience",
+    "addSound": "Sound hinzufügen …",
+    "removeSound": "„{name}“ entfernen",
+    "archivedName": "{name} (archiviert)",
+    "unavailable": "Nicht mehr verfügbar",
+    "locationHint": "Ambience für diesen Ort",
+    "locationAmbienceHint": "Klangkulissen, die an diesem Ort laufen; höchstens {max}.",
+    "encounterHint": "Playlist und Sounds für den Encounter",
+    "encounterPlaylistHint": "Musik für den Encounter, z. B. eine Kampf-Playlist.",
+    "encounterSoundsHint": "Ambience und Effekte zum Encounter; höchstens {max}.",
+    "storylineHint": "Standard-Playlist der Szenen",
+    "storylinePlaylistHint": "Spielt in allen Szenen dieser Storyline, die keine eigene Playlist haben.",
+    "sceneHint": "Playlist und Ambience der Szene",
+    "scenePlaylistHint": "Musik für diese Szene.",
+    "scenePlaylistInherits": "Ohne eigene Playlist spielt die der Storyline.",
+    "sceneAmbienceHint": "Klangkulissen dieser Szene; höchstens {max}.",
+    "playPlaylist": "„{name}“ abspielen",
+    "pausePlaylist": "„{name}“ pausieren",
+    "fromStoryline": "Playlist der Storyline",
+    "toggleAmbience": "Ambience „{name}“ an- oder ausschalten"
+  },
+  "fieldErrors": {
+    "REFERENCE_MISSING": "Diese Musik gibt es nicht mehr.",
+    "REFERENCE_ARCHIVED": "Diese Musik ist archiviert; wähle eine andere.",
+    "SOUND_KIND": "Hier passt nur Ambience.",
+    "rule": "Diese Auswahl wird nicht angenommen."
+  },
+  "usages": {
+    "nonePlaylist": "Diese Playlist ist noch nirgends eingetragen.",
+    "noneSound": "Dieser Sound ist noch nirgends eingetragen.",
+    "types": {
+      "STORYLINE_PLAYLIST": "Playlist der Storyline",
+      "STORYLINE_SECTION_PLAYLIST": "Playlist der Szene",
+      "STORYLINE_SECTION_AMBIENCE": "Ambience der Szene",
+      "LOCATION_AMBIENCE": "Ambience des Orts",
+      "ENCOUNTER_PLAYLIST": "Playlist des Encounters",
+      "ENCOUNTER_SOUND": "Sound des Encounters",
+      "other": "Verwendet"
+    }
+  }
+}

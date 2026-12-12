@@ -5,6 +5,7 @@ import { ENCOUNTER_DIFFICULTIES } from "#core/rules/encounterDifficulty";
 import { quantityDto } from "#core/rules/quantity";
 import { ABILITIES, CURRENCIES, SKILLS } from "#core/rules/vocabulary";
 import { AssetBaseSchema } from "#src/modules/assets/index";
+import { ENCOUNTER_SOUNDS_MAX, playlistFieldDto, soundsFieldDto } from "#src/modules/audio/index";
 import {
   BATTLEMAP_GRID_COLORS,
   ENCOUNTER_ALIGNMENTS,
@@ -163,6 +164,10 @@ export const EncounterBaseSchema = z.strictObject({
   opposingAlignment: z.enum(ENCOUNTER_ALIGNMENTS).nullable(),
   triggerTiming: z.enum(ENCOUNTER_TRIGGERS).nullable(),
   triggerText: optionalText(ENCOUNTER_TRIGGER_TEXT_MAX_LENGTH),
+  /** The playlist (its asset) that plays during the encounter; null: none. Never shown to players. */
+  playlistAssetId: playlistFieldDto,
+  /** Ambience and effects (their assets) at hand during the encounter. Never shown to players. */
+  soundAssetIds: soundsFieldDto(ENCOUNTER_SOUNDS_MAX),
   /** Markdown, shown to players; only the rendered `descriptionHtml` of a response is HTML. */
   description: z.string().max(ENCOUNTER_DESCRIPTION_MAX_LENGTH),
   /** Raw text for GMs and editors, never rendered as HTML. */

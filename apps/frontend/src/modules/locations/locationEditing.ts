@@ -27,6 +27,7 @@ import {
 } from "./api";
 import type { DANGERS, TRAVEL_MODES, WAY_KINDS } from "./model";
 import { editableLocationQuery } from "./queries";
+import { isMusicField, musicIssueKey } from "@/modules/audio/musicFields";
 
 const NAME_MAX = 200;
 const SUMMARY_MAX = 500;
@@ -62,6 +63,8 @@ export type LocationForm = {
   epithet: string;
   summary: string;
   status: "DRAFT" | "ACTIVE";
+  /** Ambience sounds (their assets) suggested while the group is here. */
+  ambienceAssetIds: string[];
   /** Who sees the place: nobody but game master and editors, every player, or the chosen players (its share). */
   audience: ContentAudience;
   /** Membership ids of the chosen players. */
@@ -99,6 +102,7 @@ export function locationFormOf(place: FullLocation, share: ContentShare | null):
     epithet: place.epithet ?? "",
     summary: place.summary ?? "",
     status: place.status === "DRAFT" ? "DRAFT" : "ACTIVE",
+    ambienceAssetIds: [...place.ambienceAssetIds],
     audience: share ? share.audience : "GM",
     recipientMemberIds: share ? [...share.recipientMemberIds] : [],
     accessibility: place.accessibility,
@@ -120,6 +124,7 @@ export function blankLocationForm(defaults: Partial<LocationForm> = {}): Locatio
     epithet: "",
     summary: "",
     status: "ACTIVE",
+    ambienceAssetIds: [],
     audience: "GM",
     recipientMemberIds: [],
     accessibility: "OPEN",
@@ -186,6 +191,7 @@ function valuesOf(form: LocationForm) {
     secretRevealed: secret !== null && form.secretRevealed,
     gmNotes: trimmed(form.gmNotes),
     connections: connectionsOf(form),
+    ambienceAssetIds: [...form.ambienceAssetIds],
   };
 }
 type Values = ReturnType<typeof valuesOf>;
@@ -222,9 +228,10 @@ export type LocationErrorField =
   | "description"
   | "secret"
   | "gmNotes"
-  | "ways";
+  | "ways"
+  | "ambienceAssetIds";
 export type LocationErrors = Record<LocationErrorField, string>;
-export type LocationSection = "basics" | "visibility" | "access" | "texts" | "ways";
+export type LocationSection = "basics" | "visibility" | "access" | "texts" | "ways" | "music";
 /** Which editor section shows a field. */
 export const LOCATION_FIELD_SECTIONS: Record<LocationErrorField, LocationSection> = {
   name: "basics",
@@ -238,6 +245,7 @@ export const LOCATION_FIELD_SECTIONS: Record<LocationErrorField, LocationSection
   secret: "texts",
   gmNotes: "texts",
   ways: "ways",
+  ambienceAssetIds: "music",
 };
 const FIELDS = Object.keys(LOCATION_FIELD_SECTIONS) as LocationErrorField[];
 
@@ -358,6 +366,11 @@ export function useLocationEditing(options: {
       const childIssue = code === "PARENT_LEVEL" && ownParentFits && form.type !== options.place.value?.type;
       const first = childIssue ? "type" : path[0] === "connections" ? "ways" : path[0] === "secretRevealed" ? "secret" : path[0];
       if (!first || !(first in LOCATION_FIELD_SECTIONS) || errors[first as LocationErrorField]) continue;
+      if (isMusicField(first)) {
+        errors.ambienceAssetIds = t(musicIssueKey(code));
+        named = true;
+        continue;
+      }
       // i18n-dynamic: locations.editor.errors.*
       errors[first as LocationErrorField] = childIssue
         ? t("locations.editor.errors.childLevel")

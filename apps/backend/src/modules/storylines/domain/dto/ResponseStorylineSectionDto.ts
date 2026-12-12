@@ -51,6 +51,9 @@ export const StorylineSectionSummarySchema = z.strictObject({
   hasEntryCondition: z.boolean(),
   repeatable: z.boolean(),
   nextStorylineAssetId: uuidDto.nullable(),
+  /** The scene's own music (playlist and ambience assets); null/empty: none of its own. */
+  playlistAssetId: uuidDto.nullable(),
+  ambienceAssetIds: z.array(uuidDto),
 });
 
 /** A variant of a scene with its Markdown texts rendered (null: like the scene). */
@@ -97,6 +100,7 @@ export const ResponseStorylineSectionSchema = baseEntityResponseDto
       epilogue: true,
       repeatable: true,
       nextStorylineAssetId: true,
+      playlistAssetId: true,
     }).shape,
   )
   .extend({
@@ -117,6 +121,7 @@ export const ResponseStorylineSectionSchema = baseEntityResponseDto
     effects: z.array(StorylineEffectsSchema.element),
     variants: z.array(StorylineVariantResponseSchema),
     entryCondition: StorylineConditionSchema.nullable(),
+    ambienceAssetIds: z.array(uuidDto),
     connections: z.strictObject({
       outgoing: z.array(StorylineSectionConnectionSchema),
       incoming: z.array(StorylineSectionConnectionSchema),
@@ -179,6 +184,8 @@ export function toStorylineSectionSummary({ section, asset }: StorylineSectionWi
     hasEntryCondition: section.entryCondition !== null,
     repeatable: section.repeatable,
     nextStorylineAssetId: section.nextStorylineAssetId,
+    playlistAssetId: section.playlistAssetId,
+    ambienceAssetIds: [...section.ambienceAssetIds],
   };
 }
 
@@ -228,6 +235,8 @@ export function toStorylineSectionResponse(
     epilogueHtml: section.epilogue === null ? null : renderSafeMarkdown("MARKDOWN", section.epilogue),
     repeatable: section.repeatable,
     nextStorylineAssetId: section.nextStorylineAssetId,
+    playlistAssetId: section.playlistAssetId,
+    ambienceAssetIds: [...section.ambienceAssetIds],
     ...parts,
     variants: parts.variants.map((variant) => ({
       ...variant,

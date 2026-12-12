@@ -15,6 +15,7 @@ import {
   type ContentWriter,
   slugify,
 } from "#src/modules/assets/index";
+import type { AudioModuleDependencies } from "#src/modules/audio/index";
 import type { CreateLocationDto } from "#src/modules/locations/domain/dto/CreateLocationDto";
 import {
   type LocationSurroundings,
@@ -69,6 +70,7 @@ export class LocationsService {
     public readonly repository: LocationsRepository,
     public readonly assets: PublicService<AssetsService>,
     campaignAccess: CampaignAccessPort,
+    private readonly audio: AudioModuleDependencies["service"],
   ) {
     this.trackedLocation = createTrackedLocation({
       resolveRole: async (campaignId, actorId, tx) =>
@@ -368,6 +370,9 @@ export class LocationsService {
       },
     );
     await this.assertParentExists(scope.tx, params.campaignId, input.parentId ?? null);
+    await this.audio.assertMusicFields(scope.tx, params.campaignId, {
+      sounds: { next: input.ambienceAssetIds, path: "ambienceAssetIds", kind: "AMBIENCE" },
+    });
 
     const created = await scope.create(this.trackedLocation, {
       campaignId: params.campaignId,
@@ -382,6 +387,7 @@ export class LocationsService {
       gmNotes: input.gmNotes ?? null,
       secret: input.secret ?? null,
       connections: input.connections,
+      ambienceAssetIds: input.ambienceAssetIds,
     });
 
     return this.requireLocation(scope.tx, created.id);
@@ -443,6 +449,10 @@ export class LocationsService {
     if (set.parentId !== undefined) {
       await this.assertParentExists(scope.tx, location.campaignId, set.parentId as string | null);
     }
+
+    await this.audio.assertMusicFields(scope.tx, location.campaignId, {
+      sounds: { next: fields.ambienceAssetIds, stored: location.ambienceAssetIds, path: "ambienceAssetIds", kind: "AMBIENCE" },
+    });
 
     if (Object.keys(set).length > 0) {
       const result = await scope.change(this.trackedLocation, location.id, async (current) => {

@@ -498,6 +498,13 @@
       "when": 1797083253136,
       "tag": "0070_majestic_the_enforcers",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797113863437,
+      "tag": "0071_tense_firebrand",
+      "breakpoints": true
     }
   ]
 }

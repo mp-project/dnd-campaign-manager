@@ -95,6 +95,7 @@
         "type": "CITY",
         "parent": "ORT-elaria",
         "epithet": "Die Stadt der tausend Masten",
+        "ambience": ["SND-hafen"],
         "summary": "Größter Hafen Elarias.",
         "description": "Silberhafen lebt vom Handel – und vom Schmuggel.",
         "gmNotes": "Die Hafenwache ist bestochen.",
@@ -300,6 +301,8 @@
         "name": "Krabben im Nebel",
         "type": "COMBAT",
         "location": "ORT-alter-leuchtturm",
+        "playlist": "PLY-kampf-am-wasser",
+        "sounds": ["SND-hafen"],
         "triggerTiming": "ON_ENTER_LOCATION",
         "triggerText": "Sobald die Gruppe den Fuß des Leuchtturms erreicht.",
         "summary": "Nebelkrabben bewachen den Aufgang zum Leuchtturm.",
@@ -348,6 +351,8 @@
             "kind": "START",
             "act": "akt-1",
             "location": "ORT-silberhafen",
+            "playlist": "PLY-hafenstadt",
+            "ambience": ["SND-hafen"],
             "readAloud": "Möwen kreischen über dem Kai, als ihr das Kontor der Valen erreicht.",
             "outcomes": [
               { "key": "spur", "label": "Spur zum Leuchtturm gefunden" },
@@ -472,6 +477,21 @@
       { "subject": "FRA-hafenwache", "points": 10, "note": "Die Gruppe kam mit Empfehlung." },
       { "subject": "FRA-graue-hand", "points": 0, "changes": [{ "delta": -20, "note": "Einen Kurier der Hand gestellt." }] },
       { "subject": "ORT-silberhafen", "points": 5 }
+    ]
+  },
+
+  "music": {
+    "playlists": [
+      {
+        "id": "PLY-hafenstadt",
+        "name": "Hafenstadt",
+        "mood": "CALM",
+        "tracks": [{ "file": "audio/hafenstadt.mp3", "title": "Morgen am Kai", "artist": "Eigene Aufnahme" }]
+      },
+      { "id": "PLY-kampf-am-wasser", "name": "Kampf am Wasser", "mood": "COMBAT", "tracks": [{ "file": "audio/kampf.mp3" }] }
+    ],
+    "sounds": [
+      { "id": "SND-hafen", "name": "Hafen bei Nebel", "kind": "AMBIENCE", "volume": 60, "loop": true, "file": { "file": "audio/hafen.ogg" } }
     ]
   }
 }

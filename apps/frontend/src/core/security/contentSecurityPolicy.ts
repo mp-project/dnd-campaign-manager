@@ -32,6 +32,7 @@ type Directive =
   | "script-src"
   | "style-src"
   | "img-src"
+  | "media-src"
   | "font-src"
   | "connect-src"
   | "frame-src"
@@ -83,6 +84,9 @@ export function cspDirectives(settings: CspSettings): Record<Directive, string[]
     // wherever it stores them, so the frontend doesn't need to know the storage. data: and blob:
     // for generated pictures (previews, Sentry Replay's snapshots).
     "img-src": ["'self'", "data:", "blob:", "https:"],
+    // Music and sounds come through the same signed links as pictures; blob: for files played
+    // before they are uploaded.
+    "media-src": ["'self'", "blob:", "https:"],
     "font-src": ["'self'"],
     "connect-src": ["'self'"],
     "frame-src": ["'self'"],

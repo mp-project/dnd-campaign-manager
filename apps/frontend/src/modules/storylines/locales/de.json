@@ -67,7 +67,10 @@
     "scenes": "{count} Szene | {count} Szenen",
     "ends": "{count} Ende | {count} Enden",
     "ways": "{count} Weg weiter | {count} Wege weiter",
-    "noWay": "Kein Weg weiter"
+    "noWay": "Kein Weg weiter",
+    "sideEntry": "Mit Eintrittsbedingung",
+    "sideFree": "Jederzeit zugänglich",
+    "repeatable": "wiederkehrend"
   },
   "actions": {
     "view": "Ansehen",
@@ -116,7 +119,15 @@
     "noWays": "Von hier führt noch kein Weg weiter.",
     "incoming": "Kommt von",
     "epilogue": "Epilog",
-    "archivedScene": "archiviert"
+    "archivedScene": "archiviert",
+    "entry": "Eintritt",
+    "entryAlways": "Jederzeit zugänglich, ohne Bedingung.",
+    "repeatable": "Wiederkehrend: lässt sich mehrmals spielen.",
+    "once": "Wird einmal gespielt.",
+    "outcomes": "Ausgänge",
+    "nextStoryline": "Geht weiter in",
+    "followsFrom": "Folgt auf",
+    "followsFromEnd": "Ende „{name}“"
   },
   "duration": {
     "minutes": "{count} Min.",
@@ -138,7 +149,9 @@
     "confirm": "Endgültig löschen"
   },
   "errors": {
-    "sectionConnected": "Zu dieser Szene oder von ihr führt noch ein Weg. Entferne die Wege in der Storyline zuerst."
+    "sectionConnected": "Zu dieser Szene oder von ihr führt noch ein Weg, oder die Bedingung eines Wegs nennt sie. Entferne oder ändere die Wege in der Storyline zuerst.",
+    "sectionNamed": "Die Bedingung von {scenes} nennt diese Szene (in einer Variante oder als Eintritt). Passe sie dort zuerst an.",
+    "sectionConnectedBoth": "Zu dieser Szene oder von ihr führt noch ein Weg, und die Bedingung von {scenes} nennt sie. Entferne die Wege und passe die Bedingungen zuerst an."
   },
   "editor": {
     "titleNew": "Storyline erstellen",
@@ -174,7 +187,9 @@
       "stepsHint": "Wie die Szene abläuft",
       "sceneTextsHint": "Vorlesetext, Beschreibung, Epilog und Notizen",
       "picture": "Bild",
-      "scenePictureHint": "Bildstreifen der Karte im Canvas"
+      "scenePictureHint": "Bildstreifen der Karte im Canvas",
+      "variants": "Varianten",
+      "variantsHint": "Dieselbe Szene, anders erzählt – je nach Verlauf"
     },
     "name": "Name",
     "namePlaceholder": "z. B. Die Schatten von Elaria",
@@ -229,7 +244,7 @@
     "sceneName": "Name der Szene",
     "sceneNamePlaceholder": "z. B. Der Hafen bei Nacht",
     "kind": "Art",
-    "kindHint": "Eine Storyline beginnt mit einer Start-Szene; Enden schließen sie ab.",
+    "kindHint": "Eine Storyline beginnt mit einer Start-Szene; Enden schließen sie ab. Nebenschauplätze liegen abseits der Wege.",
     "endKind": "Wie das Ende ausgeht",
     "chooseEndKind": "Wählen",
     "sceneAct": "Akt",
@@ -291,7 +306,11 @@
       "delta": "Eine ganze Zahl von −100 bis +100, nicht 0.",
       "EFFECT_OUTCOME_MISSING": "Diesen Ausgang gibt es nicht mehr; wähle einen anderen oder entferne die Folge.",
       "FLAG_MISSING": "Diesen Merker gibt es nicht mehr.",
-      "REFERENCE_UNAVAILABLE": "Diesen Inhalt darf die Kampagne nicht verwenden."
+      "REFERENCE_UNAVAILABLE": "Diesen Inhalt darf die Kampagne nicht verwenden.",
+      "CONDITION_SECTION_MISSING": "Die Bedingung nennt eine Szene, die es in dieser Storyline nicht gibt.",
+      "CONDITION_SECTION_ARCHIVED": "Die Bedingung nennt eine archivierte Szene.",
+      "CONNECTION_SIDE": "Nebenschauplätze liegen an keinem Weg.",
+      "NEXT_STORYLINE_SELF": "Ein Ende führt in eine andere Storyline, nicht in die eigene."
     },
     "structureSketch": {
       "label": "Skizze: {structure}",
@@ -299,7 +318,17 @@
       "BRANCHING": "Die Geschichte teilt sich: Ausgänge einer Szene führen auf verschiedene Wege. Wege können wieder in einer Szene zusammenlaufen und zu mehreren Enden kommen.",
       "legend": "Rot: Start · Kreis: Szene · Gold: Ende"
     },
-    "pictureAfterSave": "Ein Bild kannst du hinzufügen, sobald die Szene gespeichert ist."
+    "pictureAfterSave": "Ein Bild kannst du hinzufügen, sobald die Szene gespeichert ist.",
+    "sideHint": "Ein Nebenschauplatz liegt an keinem Weg: Die Gruppe kann ihn betreten, sobald seine Eintrittsbedingung zutrifft. Ausgänge und Folgen hat er wie jede Szene.",
+    "entryCondition": "Eintrittsbedingung",
+    "entryConditionHint": "Wann die Gruppe den Nebenschauplatz betreten kann.",
+    "noEntryCondition": "Keine Bedingung: jederzeit zugänglich.",
+    "entryConditionSubtitle": "Nebenschauplatz „{name}“",
+    "repeatableLabel": "Wiederkehrend",
+    "repeatable": "Lässt sich mehrmals spielen",
+    "repeatableHint": "Sonst ist er gespielt, sobald die Gruppe ihn einmal abgeschlossen hat.",
+    "nextStoryline": "Geht weiter in",
+    "nextStorylineHint": "Wahlweise die Storyline, in der die Geschichte nach diesem Ende weitergeht. Sie zeigt dann, worauf sie folgt."
   },
   "canvas": {
     "board": "Board",
@@ -345,7 +374,9 @@
       "none": "Keine",
       "removeWay": "Weg entfernen",
       "changeFrom": "Von Szene",
-      "changeTo": "Nach Szene"
+      "changeTo": "Nach Szene",
+      "sideNoWays": "Ein Nebenschauplatz liegt an keinem Weg; die Gruppe betritt ihn über seine Eintrittsbedingung.",
+      "next": "Weiter in"
     },
     "newWay": "Neuen Weg ziehen",
     "wayProblems": {
@@ -353,7 +384,8 @@
       "fromEnd": "Von einem Ende führt kein Weg weiter.",
       "pair": "Zwischen diesen Szenen gibt es schon einen Weg.",
       "linear": "In einer linearen Storyline führt von jeder Szene nur ein Weg weiter.",
-      "inactive": "Diese Szene ist archiviert und nimmt keine Wege."
+      "inactive": "Diese Szene ist archiviert und nimmt keine Wege.",
+      "side": "Nebenschauplätze liegen an keinem Weg."
     },
     "dropIntoAct": "Loslassen: in „{act}“ verschieben",
     "arrange": "Nach Akten anordnen",
@@ -384,7 +416,9 @@
     "showAll": "Alles zeigen",
     "panAhead": "Weiter verschieben",
     "grid": "Am Raster",
-    "moveHintGrid": "Szenen ziehen: sie landen auf dem nächsten freien Platz im Raster ihres Akts, der neue Platz zeigt sich vorab, der alte bleibt gestrichelt sichtbar; auf einer Szene losgelassen, geht sie an deren nächsten Rand (davor, dahinter, darüber, darunter) und was im Weg ist, rückt nach; ebenso in der Lücke vor oder über einer Szene; nahe einem anderen Akt wechselt die Szene den Akt; Pfeiltasten rücken um einen Platz; Escape bricht ab. Eine Szene anklicken: am + einen Weg ziehen, oder rechts „Verschieben“/„Weg hinzufügen“ und ein Ziel antippen. Gespeichert wird erst mit „Änderungen speichern“."
+    "moveHintGrid": "Szenen ziehen: sie landen auf dem nächsten freien Platz im Raster ihres Akts, der neue Platz zeigt sich vorab, der alte bleibt gestrichelt sichtbar; auf einer Szene losgelassen, geht sie an deren nächsten Rand (davor, dahinter, darüber, darunter) und was im Weg ist, rückt nach; ebenso in der Lücke vor oder über einer Szene; nahe einem anderen Akt wechselt die Szene den Akt; Pfeiltasten rücken um einen Platz; Escape bricht ab. Eine Szene anklicken: am + einen Weg ziehen, oder rechts „Verschieben“/„Weg hinzufügen“ und ein Ziel antippen. Gespeichert wird erst mit „Änderungen speichern“.",
+    "sideLane": "Nebenschauplätze",
+    "continuesIn": "Weiter in {name}"
   },
   "conditions": {
     "label": "Bedingung",
@@ -420,22 +454,14 @@
   },
   "conditionEditor": {
     "title": "Bedingung bearbeiten",
-    "hint": "Wann darf die Gruppe diesen Weg nehmen? Fasse Bedingungen in Gruppen zusammen: alle müssen zutreffen oder eine davon genügt. „Nicht“ kehrt eine Bedingung oder Gruppe um. Ohne Bedingung steht der Weg immer offen.",
     "mode": "Wie die Bedingungen zusammenhängen",
     "modes": {
       "ALL": "Alle davon",
       "ANY": "Eines davon"
     },
-    "modeHint": {
-      "ALL": "Der Weg ist offen, wenn alles darin zutrifft.",
-      "ANY": "Der Weg ist offen, wenn mindestens eines darin zutrifft.",
-      "NOT_ALL": "Der Weg ist offen, wenn nicht alles darin zutrifft.",
-      "NOT_ANY": "Der Weg ist offen, wenn nichts davon zutrifft."
-    },
     "negateGroup": "Nicht (umkehren)",
     "negateTest": "Nicht",
     "negateTestHint": "Trifft zu, wenn diese Bedingung nicht erfüllt ist.",
-    "empty": "Noch keine Bedingung: Der Weg steht immer offen.",
     "removeGroup": "Gruppe {n} entfernen",
     "test": "Bedingung {n}",
     "removeTest": "Bedingung {n} entfernen",
@@ -481,7 +507,39 @@
     "subtitle": "Weg von „{from}“ nach „{to}“",
     "editFor": "Bedingung von Weg {n} bearbeiten",
     "addFor": "Bedingung zu Weg {n} hinzufügen",
-    "groupLabel": "Gruppe"
+    "groupLabel": "Gruppe",
+    "purposes": {
+      "WAY": {
+        "hint": "Wann darf die Gruppe diesen Weg nehmen? Fasse Bedingungen in Gruppen zusammen: alle müssen zutreffen oder eine davon genügt. „Nicht“ kehrt eine Bedingung oder Gruppe um. Ohne Bedingung steht der Weg immer offen.",
+        "modeHint": {
+          "ALL": "Der Weg ist offen, wenn alles darin zutrifft.",
+          "ANY": "Der Weg ist offen, wenn mindestens eines darin zutrifft.",
+          "NOT_ALL": "Der Weg ist offen, wenn nicht alles darin zutrifft.",
+          "NOT_ANY": "Der Weg ist offen, wenn nichts davon zutrifft."
+        },
+        "empty": "Noch keine Bedingung: Der Weg steht immer offen."
+      },
+      "VARIANT": {
+        "hint": "Wann gilt diese Variante am Tisch? Fasse Bedingungen in Gruppen zusammen: alle müssen zutreffen oder eine davon genügt. „Nicht“ kehrt eine Bedingung oder Gruppe um. Es gilt die erste Variante, deren Bedingung zutrifft, sonst der Standard.",
+        "modeHint": {
+          "ALL": "Die Variante gilt, wenn alles darin zutrifft.",
+          "ANY": "Die Variante gilt, wenn mindestens eines darin zutrifft.",
+          "NOT_ALL": "Die Variante gilt, wenn nicht alles darin zutrifft.",
+          "NOT_ANY": "Die Variante gilt, wenn nichts davon zutrifft."
+        },
+        "empty": "Noch keine Bedingung: Die Variante gilt am Tisch nie."
+      },
+      "ENTRY": {
+        "hint": "Wann kann die Gruppe diesen Nebenschauplatz betreten? Fasse Bedingungen in Gruppen zusammen: alle müssen zutreffen oder eine davon genügt. „Nicht“ kehrt eine Bedingung oder Gruppe um. Ohne Bedingung ist er jederzeit zugänglich.",
+        "modeHint": {
+          "ALL": "Der Nebenschauplatz ist zugänglich, wenn alles darin zutrifft.",
+          "ANY": "Der Nebenschauplatz ist zugänglich, wenn mindestens eines darin zutrifft.",
+          "NOT_ALL": "Der Nebenschauplatz ist zugänglich, wenn nicht alles darin zutrifft.",
+          "NOT_ANY": "Der Nebenschauplatz ist zugänglich, wenn nichts davon zutrifft."
+        },
+        "empty": "Noch keine Bedingung: Der Nebenschauplatz ist jederzeit zugänglich."
+      }
+    }
   },
   "effects": {
     "title": "Folgen",
@@ -520,5 +578,40 @@
       "ITEM": "{item} ×{quantity} aushändigen"
     },
     "label": "Folgen"
+  },
+  "variants": {
+    "title": "Varianten der Szene",
+    "hint": "Dieselbe Szene, anders erzählt: Am Tisch gilt die erste Variante, deren Bedingung erfüllt ist, sonst die Szene selbst. Ausgänge, Wege und Folgen gelten für alle Varianten.",
+    "none": "Noch keine Varianten.",
+    "add": "Variante hinzufügen",
+    "tab": "{n} · {name}",
+    "unnamed": "Ohne Namen",
+    "newLabel": "Variante {n}",
+    "tabsLabel": "Varianten der Szene",
+    "label": "Bezeichnung",
+    "earlier": "Variante nach vorne",
+    "later": "Variante nach hinten",
+    "remove": "Variante „{name}“ entfernen",
+    "condition": "Gilt, wenn",
+    "noCondition": "Noch keine Bedingung – ohne Bedingung gilt die Variante am Tisch nie.",
+    "conditionSubtitle": "Variante „{name}“",
+    "priorityFirst": "Gilt am Tisch, sobald die Bedingung erfüllt ist.",
+    "priority": "Gilt am Tisch, wenn die Bedingung erfüllt ist und die Variante davor nicht zutrifft. | Gilt am Tisch, wenn die Bedingung erfüllt ist und keine der {count} Varianten davor zutrifft.",
+    "parts": {
+      "readAloud": "Vorlesetext",
+      "description": "Beschreibung",
+      "gmNotes": "Notizen der Spielleitung",
+      "steps": "Schritte"
+    },
+    "likeScene": "Wie Standard",
+    "adapt": "Anpassen",
+    "backToScene": "Wie Standard",
+    "sceneEmpty": "Die Szene hat hier nichts.",
+    "sceneSteps": "Die Schritte der Szene gelten (keine). | Der Schritt der Szene gilt. | Die {count} Schritte der Szene gelten.",
+    "standard": "Standard",
+    "standardHint": "Standard: gilt am Tisch, wenn keine Variante zutrifft. | Standard: gilt am Tisch, wenn die Variante nicht zutrifft. | Standard: gilt am Tisch, wenn keine der {count} Varianten zutrifft.",
+    "cardCount": "{count} Varianten | {count} Variante | {count} Varianten",
+    "tabInvalid": "{tab} (fehlerhaft)",
+    "full": "Eine Szene hat höchstens {max} Varianten."
   }
 }

@@ -32,6 +32,7 @@ import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { usePinAction } from "@/core/content/pinAction";
 import { useAppI18n } from "@/core/i18n";
+import { useFormat } from "@/core/i18n/format";
 import { useCan } from "@/core/permissions/useCan";
 import { foldText } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
@@ -48,6 +49,7 @@ import {
 } from "../api";
 import {
   sectionLookOf,
+  sideNoteKeys,
   STATE_LOOK,
   STORYLINE_STATES,
   STORYLINE_STRUCTURES,
@@ -150,21 +152,31 @@ const waysOf = (row: Extract<TreeRow, { kind: "section" }>) => ways.value.get(ro
 /** Indentation of a row by its depth (the chevron or its room comes first). */
 const indent = (row: TreeRow) => ({ paddingLeft: `${row.depth * 1.5}rem` });
 
+const format = useFormat();
 const failure = ref("");
 const busy = ref(false);
 const refresh = () => queryClient.invalidateQueries({ queryKey: campaignKey(campaignId.value ?? "", "storylines") });
-/** A scene a way still leads to or from says so; everything else as the API's error. */
-const failureOf = (error: unknown) =>
-  isApiError(error) && (error.details as { reason?: unknown } | null)?.reason === "sectionConnected"
-    ? t("storylines.errors.sectionConnected")
-    : errorText(error);
-async function run(work: () => Promise<unknown>): Promise<void> {
+/**
+ * A scene still tied into its storyline says how: by ways, or by other scenes whose variant or entry
+ * condition names it (named, as far as the list knows them); everything else as the API's error.
+ */
+function failureOf(error: unknown, scene?: SceneRef): string {
+  const details = isApiError(error) ? (error.details as { reason?: unknown; connectionKeys?: unknown; sectionIds?: unknown } | null) : null;
+  if (details?.reason !== "sectionConnected") return errorText(error);
+  const ways = Array.isArray(details.connectionKeys) && details.connectionKeys.length > 0;
+  const ids = Array.isArray(details.sectionIds) ? (details.sectionIds as string[]) : [];
+  const names = ids.map((id) => scene?.storyline.sections.find((section) => section.id === id)?.name ?? t("common.reference.unknown"));
+  if (names.length === 0) return t("storylines.errors.sectionConnected");
+  const scenes = format.list(names);
+  return ways ? t("storylines.errors.sectionConnectedBoth", { scenes }) : t("storylines.errors.sectionNamed", { scenes });
+}
+async function run(work: () => Promise<unknown>, scene?: SceneRef): Promise<void> {
   failure.value = "";
   busy.value = true;
   try {
     await work();
   } catch (error) {
-    failure.value = failureOf(error);
+    failure.value = failureOf(error, scene);
   } finally {
     busy.value = false;
     await refresh();
@@ -226,7 +238,7 @@ function archiveSection(scene: SceneRef, id: string): Promise<void> {
     toast.show(t("storylines.toast.sceneArchived", { name: scene.section.name }), {
       action: { label: t("common.actions.undo"), run: () => restoreSection(scene, done.assetVersion, id) },
     });
-  });
+  }, scene);
 }
 
 const purging = ref<SceneRef | null>(null);
@@ -243,7 +255,7 @@ async function confirmPurge(): Promise<void> {
   await run(async () => {
     await sectionPurgeMutation.mutateAsync([id, scene.storyline.id, scene.section.id, scene.section.assetVersion]);
     toast.show(t("storylines.toast.sceneDeleted", { name: scene.section.name }));
-  });
+  }, scene);
   purging.value = null;
 }
 
@@ -470,6 +482,12 @@ function menu(row: TreeRow): DropdownItem[] {
           class="num text-[0.9375rem]"
         >
           {{ t("storylines.contents.scenes", activeScenes(row.group.sections), { count: activeScenes(row.group.sections) }) }}
+        </span>
+        <span
+          v-else-if="row.section.kind === 'SIDE'"
+          class="text-[0.9375rem] text-ink-2"
+        >
+          {{ sideNoteKeys(row.section).map((key) => t(key)).join(" · ") }}
         </span>
         <span
           v-else-if="row.section.kind !== 'END'"

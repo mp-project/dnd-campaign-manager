@@ -4,7 +4,8 @@
  * pulling their arrow (or their start) to another scene, changed or removed in the side panel.
  *
  * `wayProblem` mirrors the API's rules for where a way may run (not to itself, never on from an end,
- * one way per pair of scenes, at most one way on from a scene of a linear storyline), so a refused
+ * no way to or from a side scene, one way per pair of scenes, at most one way on from a scene of a
+ * linear storyline), so a refused
  * gesture is told at once instead of after saving.
  */
 import { freeKey } from "@/core/ui/formRows";
@@ -13,7 +14,7 @@ import type { Storyline } from "./api";
 import { activeSections } from "./canvasLayout";
 
 export type Way = Storyline["connections"][number];
-export type WayProblem = "self" | "fromEnd" | "pair" | "linear" | "inactive";
+export type WayProblem = "self" | "fromEnd" | "side" | "pair" | "linear" | "inactive";
 
 /** Why a way from `from` to `to` can't be (`except`: the way being moved, which doesn't count). */
 export function wayProblem(
@@ -28,6 +29,7 @@ export function wayProblem(
   const source = active.get(from);
   if (!source || !active.has(to)) return "inactive";
   if (source.kind === "END") return "fromEnd";
+  if (source.kind === "SIDE" || active.get(to)?.kind === "SIDE") return "side";
   const others = ways.filter((way) => way.key !== except);
   if (others.some((way) => way.fromSectionId === from && way.toSectionId === to)) return "pair";
   if (storyline.structure === "LINEAR" && others.some((way) => way.fromSectionId === from)) return "linear";

@@ -67,7 +67,10 @@
     "scenes": "{count} scene | {count} scenes",
     "ends": "{count} ending | {count} endings",
     "ways": "{count} way on | {count} ways on",
-    "noWay": "No way on"
+    "noWay": "No way on",
+    "sideEntry": "With entry condition",
+    "sideFree": "Open at any time",
+    "repeatable": "repeatable"
   },
   "actions": {
     "view": "View",
@@ -116,7 +119,15 @@
     "noWays": "No way leads on from here yet.",
     "incoming": "Comes from",
     "epilogue": "Epilogue",
-    "archivedScene": "archived"
+    "archivedScene": "archived",
+    "entry": "Entry",
+    "entryAlways": "Open at any time, without condition.",
+    "repeatable": "Repeatable: can be played more than once.",
+    "once": "Played once.",
+    "outcomes": "Outcomes",
+    "nextStoryline": "Continues in",
+    "followsFrom": "Follows",
+    "followsFromEnd": "ending “{name}”"
   },
   "duration": {
     "minutes": "{count} min",
@@ -138,7 +149,9 @@
     "confirm": "Delete for good"
   },
   "errors": {
-    "sectionConnected": "A way still leads to or from this scene. Remove the ways in the storyline first."
+    "sectionConnected": "A way still leads to or from this scene, or a way's condition names it. Remove or change the ways in the storyline first.",
+    "sectionNamed": "The condition of {scenes} names this scene (in a variant or as its entry). Change it there first.",
+    "sectionConnectedBoth": "A way still leads to or from this scene, and the condition of {scenes} names it. Remove the ways and change the conditions first."
   },
   "editor": {
     "titleNew": "Create storyline",
@@ -174,7 +187,9 @@
       "stepsHint": "How the scene unfolds",
       "sceneTextsHint": "Read-aloud text, description, epilogue and notes",
       "picture": "Picture",
-      "scenePictureHint": "The card's picture strip on the canvas"
+      "scenePictureHint": "The card's picture strip on the canvas",
+      "variants": "Variants",
+      "variantsHint": "The same scene told differently, depending on the story so far"
     },
     "name": "Name",
     "namePlaceholder": "e.g. The Shadows of Elaria",
@@ -229,7 +244,7 @@
     "sceneName": "Name of the scene",
     "sceneNamePlaceholder": "e.g. The harbour at night",
     "kind": "Kind",
-    "kindHint": "A storyline begins with a start scene; ends close it.",
+    "kindHint": "A storyline begins with a start scene; ends close it. Side scenes lie off the ways.",
     "endKind": "How the end turns out",
     "chooseEndKind": "Choose",
     "sceneAct": "Act",
@@ -291,7 +306,11 @@
       "delta": "A whole number from −100 to +100, not 0.",
       "EFFECT_OUTCOME_MISSING": "This outcome no longer exists; choose another or remove the effect.",
       "FLAG_MISSING": "This flag no longer exists.",
-      "REFERENCE_UNAVAILABLE": "The campaign may not use this content."
+      "REFERENCE_UNAVAILABLE": "The campaign may not use this content.",
+      "CONDITION_SECTION_MISSING": "The condition names a scene this storyline doesn’t have.",
+      "CONDITION_SECTION_ARCHIVED": "The condition names an archived scene.",
+      "CONNECTION_SIDE": "Side scenes lie on no way.",
+      "NEXT_STORYLINE_SELF": "An end leads into another storyline, not its own."
     },
     "structureSketch": {
       "label": "Sketch: {structure}",
@@ -299,7 +318,17 @@
       "BRANCHING": "The story splits: a scene's outcomes lead on different ways. Ways may meet again in one scene and reach several ends.",
       "legend": "Red: start · circle: scene · gold: end"
     },
-    "pictureAfterSave": "You can add a picture once the scene is saved."
+    "pictureAfterSave": "You can add a picture once the scene is saved.",
+    "sideHint": "A side scene lies on no way: the group can enter it as soon as its entry condition holds. Like any scene it has outcomes and effects.",
+    "entryCondition": "Entry condition",
+    "entryConditionHint": "When the group can enter the side scene.",
+    "noEntryCondition": "No condition: open at any time.",
+    "entryConditionSubtitle": "Side scene “{name}”",
+    "repeatableLabel": "Repeatable",
+    "repeatable": "Can be played more than once",
+    "repeatableHint": "Otherwise it is played once the group has finished it.",
+    "nextStoryline": "Continues in",
+    "nextStorylineHint": "Optionally the storyline in which the story goes on after this ending. It then shows what it follows."
   },
   "canvas": {
     "board": "Board",
@@ -345,7 +374,9 @@
       "none": "None",
       "removeWay": "Remove way",
       "changeFrom": "From scene",
-      "changeTo": "To scene"
+      "changeTo": "To scene",
+      "sideNoWays": "A side scene lies on no way; the group enters it through its entry condition.",
+      "next": "Continues in"
     },
     "newWay": "Pull a new way",
     "wayProblems": {
@@ -353,7 +384,8 @@
       "fromEnd": "No way leads on from an end.",
       "pair": "These scenes are already joined by a way.",
       "linear": "In a linear storyline only one way leads on from each scene.",
-      "inactive": "This scene is archived and takes no ways."
+      "inactive": "This scene is archived and takes no ways.",
+      "side": "Side scenes lie on no way."
     },
     "dropIntoAct": "Let go: move into “{act}”",
     "arrange": "Arrange by acts",
@@ -384,7 +416,9 @@
     "showAll": "Show all",
     "panAhead": "Move on",
     "grid": "On the grid",
-    "moveHintGrid": "Drag scenes: they land on the next free place of their act's grid, the new place shows ahead and the old one stays dashed; let go on a scene to put it at its nearest edge (before, after, above, below), what is in the way moves on; the same in the gap before or above a scene; near another act the scene changes act; arrow keys move by one place; Escape cancels. Click a scene: pull a way from its +, or use “Move”/“Add way” on the right and tap a target. Nothing is stored until “Save changes”."
+    "moveHintGrid": "Drag scenes: they land on the next free place of their act's grid, the new place shows ahead and the old one stays dashed; let go on a scene to put it at its nearest edge (before, after, above, below), what is in the way moves on; the same in the gap before or above a scene; near another act the scene changes act; arrow keys move by one place; Escape cancels. Click a scene: pull a way from its +, or use “Move”/“Add way” on the right and tap a target. Nothing is stored until “Save changes”.",
+    "sideLane": "Side scenes",
+    "continuesIn": "Continues in {name}"
   },
   "conditions": {
     "label": "Condition",
@@ -420,22 +454,14 @@
   },
   "conditionEditor": {
     "title": "Edit condition",
-    "hint": "When may the group take this way? Combine conditions in groups: all must hold, or one of them is enough. “Not” turns a condition or group around. Without a condition the way is always open.",
     "mode": "How the conditions combine",
     "modes": {
       "ALL": "All of these",
       "ANY": "One of these"
     },
-    "modeHint": {
-      "ALL": "The way is open when everything in it holds.",
-      "ANY": "The way is open when at least one thing in it holds.",
-      "NOT_ALL": "The way is open when not everything in it holds.",
-      "NOT_ANY": "The way is open when nothing in it holds."
-    },
     "negateGroup": "Not (turn around)",
     "negateTest": "Not",
     "negateTestHint": "Holds when this condition is not met.",
-    "empty": "No condition yet: the way is always open.",
     "removeGroup": "Remove group {n}",
     "test": "Condition {n}",
     "removeTest": "Remove condition {n}",
@@ -481,7 +507,39 @@
     "subtitle": "Way from “{from}” to “{to}”",
     "editFor": "Edit condition of way {n}",
     "addFor": "Add condition to way {n}",
-    "groupLabel": "Group"
+    "groupLabel": "Group",
+    "purposes": {
+      "WAY": {
+        "hint": "When may the group take this way? Combine conditions in groups: all must hold, or one of them is enough. “Not” turns a condition or group around. Without a condition the way is always open.",
+        "modeHint": {
+          "ALL": "The way is open when everything in it holds.",
+          "ANY": "The way is open when at least one thing in it holds.",
+          "NOT_ALL": "The way is open when not everything in it holds.",
+          "NOT_ANY": "The way is open when nothing in it holds."
+        },
+        "empty": "No condition yet: the way is always open."
+      },
+      "VARIANT": {
+        "hint": "When does this variant count at the table? Combine conditions in groups: all must hold, or one of them is enough. “Not” turns a condition or group around. The first variant whose condition holds counts, else the standard.",
+        "modeHint": {
+          "ALL": "The variant counts when everything in it holds.",
+          "ANY": "The variant counts when at least one thing in it holds.",
+          "NOT_ALL": "The variant counts when not everything in it holds.",
+          "NOT_ANY": "The variant counts when nothing in it holds."
+        },
+        "empty": "No condition yet: the variant never counts at the table."
+      },
+      "ENTRY": {
+        "hint": "When may the group enter this side scene? Combine conditions in groups: all must hold, or one of them is enough. “Not” turns a condition or group around. Without a condition it is open at any time.",
+        "modeHint": {
+          "ALL": "The side scene is open when everything in it holds.",
+          "ANY": "The side scene is open when at least one thing in it holds.",
+          "NOT_ALL": "The side scene is open when not everything in it holds.",
+          "NOT_ANY": "The side scene is open when nothing in it holds."
+        },
+        "empty": "No condition yet: the side scene is open at any time."
+      }
+    }
   },
   "effects": {
     "title": "Effects",
@@ -520,5 +578,40 @@
       "ITEM": "Hand out {item} ×{quantity}"
     },
     "label": "Effects"
+  },
+  "variants": {
+    "title": "Variants of the scene",
+    "hint": "The same scene told differently: at the table the first variant whose condition holds counts, else the scene itself. Outcomes, ways and effects apply to every variant.",
+    "none": "No variants yet.",
+    "add": "Add variant",
+    "tab": "{n} · {name}",
+    "unnamed": "Unnamed",
+    "newLabel": "Variant {n}",
+    "tabsLabel": "Variants of the scene",
+    "label": "Name",
+    "earlier": "Move variant forward",
+    "later": "Move variant back",
+    "remove": "Remove variant “{name}”",
+    "condition": "Counts when",
+    "noCondition": "No condition yet – without one the variant never counts at the table.",
+    "conditionSubtitle": "Variant “{name}”",
+    "priorityFirst": "Counts at the table as soon as its condition holds.",
+    "priority": "Counts at the table when its condition holds and the variant before it doesn’t. | Counts at the table when its condition holds and none of the {count} variants before it does.",
+    "parts": {
+      "readAloud": "Read-aloud text",
+      "description": "Description",
+      "gmNotes": "Game master notes",
+      "steps": "Steps"
+    },
+    "likeScene": "Like the scene",
+    "adapt": "Adapt",
+    "backToScene": "Like the scene",
+    "sceneEmpty": "The scene has nothing here.",
+    "sceneSteps": "The scene’s steps count (none). | The scene’s step counts. | The scene’s {count} steps count.",
+    "standard": "Standard",
+    "standardHint": "Standard: counts at the table when no variant does. | Standard: counts at the table when the variant doesn’t. | Standard: counts at the table when none of the {count} variants does.",
+    "cardCount": "{count} variants | {count} variant | {count} variants",
+    "tabInvalid": "{tab} (has errors)",
+    "full": "A scene has at most {max} variants."
   }
 }

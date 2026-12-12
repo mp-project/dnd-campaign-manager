@@ -19,6 +19,7 @@ import {
   type UpdateStorylineSectionBody,
 } from "./api";
 import { apiIssuesOf, type Issue, LIMITS, RULE_CODES, same, tooLong, tooMany, trimmed, useFieldErrors, wholeOf } from "./editorShared";
+import type { StorylineCondition } from "./conditions";
 import { storylineSectionQuery } from "./queries";
 
 type OutcomeRow = { key: string; label: string };
@@ -55,6 +56,23 @@ export type StepRow = {
   encounterAssetId: string | null;
 };
 
+/**
+ * How the scene looks when its condition holds: each text or the steps either its own or (null)
+ * like the scene itself.
+ */
+export type VariantRow = {
+  key: string;
+  label: string;
+  condition: StorylineCondition | null;
+  readAloud: string | null;
+  description: string | null;
+  gmNotes: string | null;
+  steps: StepRow[] | null;
+};
+/** The parts a variant may have of its own. */
+export type VariantPart = "readAloud" | "description" | "gmNotes" | "steps";
+export const VARIANT_PARTS: readonly VariantPart[] = ["readAloud", "description", "gmNotes", "steps"];
+
 export type SectionForm = {
   name: string;
   summary: string;
@@ -73,7 +91,35 @@ export type SectionForm = {
   outcomes: OutcomeRow[];
   steps: StepRow[];
   effects: EffectRow[];
+  variants: VariantRow[];
+  /** Only side scenes have these two. */
+  entryCondition: StorylineCondition | null;
+  repeatable: boolean;
+  /** Only ends lead into another storyline. */
+  nextStorylineAssetId: string | null;
 };
+
+type StoredStep = StorylineSection["steps"][number];
+const stepRowOf = (step: StoredStep): StepRow => ({
+  key: step.key,
+  title: step.title,
+  type: step.type,
+  duration: step.durationMinutes === null ? "" : String(step.durationMinutes),
+  description: step.description,
+  locationAssetId: step.locationAssetId,
+  npcAssetId: step.npcAssetId,
+  encounterAssetId: step.encounterAssetId,
+});
+const stepOf = (step: StepRow) => ({
+  key: step.key,
+  title: step.title.trim(),
+  type: step.type,
+  durationMinutes: wholeOf(step.duration),
+  description: step.description.trim(),
+  locationAssetId: step.locationAssetId,
+  npcAssetId: step.npcAssetId,
+  encounterAssetId: step.encounterAssetId,
+});
 
 function sectionFormOf(section: StorylineSection): SectionForm {
   return {
@@ -89,17 +135,20 @@ function sectionFormOf(section: StorylineSection): SectionForm {
     gmNotes: section.gmNotes ?? "",
     epilogue: section.epilogue ?? "",
     outcomes: section.outcomes.map((outcome) => ({ ...outcome })),
-    steps: section.steps.map((step) => ({
-      key: step.key,
-      title: step.title,
-      type: step.type,
-      duration: step.durationMinutes === null ? "" : String(step.durationMinutes),
-      description: step.description,
-      locationAssetId: step.locationAssetId,
-      npcAssetId: step.npcAssetId,
-      encounterAssetId: step.encounterAssetId,
-    })),
+    steps: section.steps.map(stepRowOf),
     effects: section.effects.map(effectRowOf),
+    variants: section.variants.map((variant) => ({
+      key: variant.key,
+      label: variant.label,
+      condition: variant.condition,
+      readAloud: variant.readAloud,
+      description: variant.description,
+      gmNotes: variant.gmNotes,
+      steps: variant.steps?.map(stepRowOf) ?? null,
+    })),
+    entryCondition: section.entryCondition,
+    repeatable: section.repeatable,
+    nextStorylineAssetId: section.nextStorylineAssetId,
   };
 }
 
@@ -171,8 +220,22 @@ export function blankSectionForm(kind: StorylineSectionKind = "SCENE", actKey = 
     outcomes: [],
     steps: [],
     effects: [],
+    variants: [],
+    entryCondition: null,
+    repeatable: false,
+    nextStorylineAssetId: null,
   };
 }
+
+export const blankVariant = (rows: readonly { key: string }[], label: string): VariantRow => ({
+  key: freeKey("variant", rows),
+  label,
+  condition: null,
+  readAloud: null,
+  description: null,
+  gmNotes: null,
+  steps: null,
+});
 
 export const blankOutcome = (rows: readonly { key: string }[]): OutcomeRow => ({ key: freeKey("outcome", rows), label: "" });
 export const blankStep = (rows: readonly { key: string }[]): StepRow => ({
@@ -186,9 +249,13 @@ export const blankStep = (rows: readonly { key: string }[]): StepRow => ({
   encounterAssetId: null,
 });
 
-/** The scene's values as the API takes them: what only ends have is emptied for the others, and the other way round. */
+/**
+ * The scene's values as the API takes them: what only ends have is emptied for the others, and the
+ * other way round; likewise what only side scenes have.
+ */
 function valuesOf(form: SectionForm) {
   const end = form.kind === "END";
+  const side = form.kind === "SIDE";
   return {
     name: form.name.trim(),
     summary: trimmed(form.summary),
@@ -202,53 +269,82 @@ function valuesOf(form: SectionForm) {
     gmNotes: trimmed(form.gmNotes),
     epilogue: end ? trimmed(form.epilogue) : null,
     outcomes: end ? [] : form.outcomes.map((outcome) => ({ key: outcome.key, label: outcome.label.trim() })),
-    steps: form.steps.map((step) => ({
-      key: step.key,
-      title: step.title.trim(),
-      type: step.type,
-      durationMinutes: wholeOf(step.duration),
-      description: step.description.trim(),
-      locationAssetId: step.locationAssetId,
-      npcAssetId: step.npcAssetId,
-      encounterAssetId: step.encounterAssetId,
-    })),
+    steps: form.steps.map(stepOf),
     effects: form.effects.map((row) => effectOf(row, end)),
+    variants: form.variants.map((variant) => ({
+      key: variant.key,
+      label: variant.label.trim(),
+      condition: variant.condition,
+      readAloud: variant.readAloud,
+      description: variant.description,
+      gmNotes: variant.gmNotes === null ? null : variant.gmNotes.trim(),
+      steps: variant.steps?.map(stepOf) ?? null,
+    })),
+    entryCondition: side ? form.entryCondition : null,
+    repeatable: side && form.repeatable,
+    nextStorylineAssetId: end ? form.nextStorylineAssetId : null,
   };
 }
 type Values = ReturnType<typeof valuesOf>;
 
-function createBodyOf(form: SectionForm): CreateStorylineSectionBody {
+export function createBodyOf(form: SectionForm): CreateStorylineSectionBody {
   return Object.fromEntries(Object.entries(valuesOf(form)).filter(([, value]) => value !== null)) as unknown as CreateStorylineSectionBody;
 }
 
-/** The changed fields; kind, end kind, epilogue, outcomes and effects go together, since they must fit together. */
-function changesOf(form: SectionForm, base: SectionForm): Partial<Values> {
+/**
+ * The changed fields; kind, end kind, epilogue, outcomes, effects, entry condition, repeatable and
+ * next storyline go together, since they must fit together.
+ */
+export function changesOf(form: SectionForm, base: SectionForm): Partial<Values> {
   const next = valuesOf(form);
   const before = valuesOf(base);
   const changes: Partial<Values> = Object.fromEntries(Object.entries(next).filter(([key, value]) => !same(value, before[key as keyof Values])));
   if ("kind" in changes || "outcomes" in changes) {
-    Object.assign(changes, { endKind: next.endKind, epilogue: next.epilogue, outcomes: next.outcomes, effects: next.effects });
+    Object.assign(changes, {
+      endKind: next.endKind,
+      epilogue: next.epilogue,
+      outcomes: next.outcomes,
+      effects: next.effects,
+      entryCondition: next.entryCondition,
+      repeatable: next.repeatable,
+      nextStorylineAssetId: next.nextStorylineAssetId,
+    });
   }
   return changes;
 }
 
-export type SectionEditorSection = "basics" | "outcomes" | "effects" | "steps" | "texts";
+export type SectionEditorSection = "basics" | "outcomes" | "effects" | "steps" | "texts" | "variants";
 export function sectionSectionOf(path: string): SectionEditorSection {
   const [first] = path.split(".");
+  if (first === "variants") return "variants";
   if (first === "outcomes") return "outcomes";
   if (first === "steps") return "steps";
   if (first === "effects") return "effects";
   if (first === "readAloud" || first === "description" || first === "gmNotes" || first === "epilogue") return "texts";
+  // Entry condition, repeatable and the next storyline sit with the kind.
   return "basics";
 }
 
-/** What the scene's storyline says about it: the outcomes its ways start from and whether ways lead on. */
+/** What the scene's storyline says about it: the outcomes its ways start from, whether ways lead on and how many lead to it. */
 export function waysFrom(storyline: Pick<Storyline, "connections"> | null, sectionId: string | null) {
-  const outgoing = sectionId ? (storyline?.connections ?? []).filter((connection) => connection.fromSectionId === sectionId) : [];
-  return { count: outgoing.length, outcomeKeys: new Set(outgoing.flatMap((connection) => connection.outcomeKeys)) };
+  const connections = sectionId ? (storyline?.connections ?? []) : [];
+  const outgoing = connections.filter((connection) => connection.fromSectionId === sectionId);
+  return {
+    count: outgoing.length,
+    incoming: connections.filter((connection) => connection.toSectionId === sectionId).length,
+    outcomeKeys: new Set(outgoing.flatMap((connection) => connection.outcomeKeys)),
+  };
 }
 
 /** The API's rules for a scene, as issues by field path (`storylines.editor.errors.<key>`). */
+/** The outcome keys of scene `sectionId` a condition names (in any depth). */
+export function outcomesNamedIn(condition: StorylineCondition | null, sectionId: string): string[] {
+  if (!condition) return [];
+  if (condition.type === "ALL" || condition.type === "ANY") return condition.conditions.flatMap((inner) => outcomesNamedIn(inner, sectionId));
+  if (condition.type === "NOT") return outcomesNamedIn(condition.condition, sectionId);
+  return condition.type === "OUTCOME" && condition.sectionId === sectionId ? condition.outcomeKeys : [];
+}
+
 export function checkSection(form: SectionForm, storyline: Storyline | null, sectionId: string | null): Map<string, Issue> {
   const issues = new Map<string, Issue>();
   const set = (path: string, issue: Issue | null) => {
@@ -262,6 +358,8 @@ export function checkSection(form: SectionForm, storyline: Storyline | null, sec
   set("summary", tooLong(values.summary, LIMITS.summary));
   if (end && !form.endKind) set("endKind", { key: "required" });
   if (end && ways.count > 0) set("kind", { key: "CONNECTION_FROM_END" });
+  if (end && storyline && form.nextStorylineAssetId === storyline.assetId) set("nextStorylineAssetId", { key: "NEXT_STORYLINE_SELF" });
+  if (form.kind === "SIDE" && ways.count + ways.incoming > 0) set("kind", { key: "CONNECTION_SIDE" });
   if (
     form.kind === "START" &&
     storyline?.sections.some((section) => section.id !== sectionId && section.kind === "START" && section.status !== "ARCHIVED")
@@ -269,26 +367,43 @@ export function checkSection(form: SectionForm, storyline: Storyline | null, sec
     set("kind", { key: "START_TWICE" });
   }
 
+  // Outcomes its ways start from, or its own variants' and entry condition name, must stay (an end has none).
+  const kept = new Set(end ? [] : form.outcomes.map((outcome) => outcome.key));
+  const ownConditions = [...form.variants.map((variant) => variant.condition), form.kind === "SIDE" ? form.entryCondition : null];
+  const named = sectionId ? ownConditions.flatMap((condition) => outcomesNamedIn(condition, sectionId)) : [];
+  if ([...ways.outcomeKeys, ...named].some((key) => !kept.has(key))) set("outcomes", { key: "OUTCOME_MISSING" });
   if (!end) {
     set("outcomes", tooMany(form.outcomes, LIMITS.outcomes));
-    if (storyline?.structure === "LINEAR" && form.outcomes.length > 1) set("outcomes", { key: "LINEAR_OUTCOMES" });
-    const kept = new Set(form.outcomes.map((outcome) => outcome.key));
-    if ([...ways.outcomeKeys].some((key) => !kept.has(key))) set("outcomes", { key: "OUTCOME_MISSING" });
+    if (storyline?.structure === "LINEAR" && form.kind !== "SIDE" && form.outcomes.length > 1) set("outcomes", { key: "LINEAR_OUTCOMES" });
     for (const outcome of form.outcomes) {
       const label = outcome.label.trim();
       set(`outcomes.${outcome.key}.label`, label ? tooLong(label, LIMITS.outcomeLabel) : { key: "required" });
     }
   }
 
-  set("steps", tooMany(form.steps, LIMITS.steps));
-  for (const step of form.steps) {
-    const title = step.title.trim();
-    set(`steps.${step.key}.title`, title ? tooLong(title, LIMITS.stepTitle) : { key: "required" });
-    const minutes = wholeOf(step.duration);
-    if (minutes !== null && (Number.isNaN(minutes) || minutes < 1 || minutes > LIMITS.stepDuration)) {
-      set(`steps.${step.key}.duration`, { key: "range", params: { min: 1, max: LIMITS.stepDuration } });
+  const checkSteps = (steps: readonly StepRow[], at: string) => {
+    set(at, tooMany(steps, LIMITS.steps));
+    for (const step of steps) {
+      const title = step.title.trim();
+      set(`${at}.${step.key}.title`, title ? tooLong(title, LIMITS.stepTitle) : { key: "required" });
+      const minutes = wholeOf(step.duration);
+      if (minutes !== null && (Number.isNaN(minutes) || minutes < 1 || minutes > LIMITS.stepDuration)) {
+        set(`${at}.${step.key}.duration`, { key: "range", params: { min: 1, max: LIMITS.stepDuration } });
+      }
+      set(`${at}.${step.key}.description`, tooLong(step.description.trim(), LIMITS.stepDescription));
     }
-    set(`steps.${step.key}.description`, tooLong(step.description.trim(), LIMITS.stepDescription));
+  };
+  checkSteps(form.steps, "steps");
+
+  set("variants", tooMany(form.variants, LIMITS.variants));
+  for (const variant of form.variants) {
+    const at = `variants.${variant.key}`;
+    const label = variant.label.trim();
+    set(`${at}.label`, label ? tooLong(label, LIMITS.variantLabel) : { key: "required" });
+    set(`${at}.readAloud`, tooLong(variant.readAloud, LIMITS.sectionText));
+    set(`${at}.description`, tooLong(variant.description, LIMITS.description));
+    set(`${at}.gmNotes`, tooLong(variant.gmNotes, LIMITS.gmNotes));
+    if (variant.steps) checkSteps(variant.steps, `${at}.steps`);
   }
 
   set("effects", tooMany(form.effects, LIMITS.effects));
@@ -321,7 +436,15 @@ export function checkSection(form: SectionForm, storyline: Storyline | null, sec
 }
 
 function valueAt(form: SectionForm, path: string): unknown {
-  const [first, second] = path.split(".");
+  const [first, second, third] = path.split(".");
+  if (first === "variants") {
+    const variant = second ? form.variants.find((row) => row.key === second) : undefined;
+    if (!second) return form.variants;
+    // One step of the variant: its message goes when that step changes, not when any other does.
+    const step = path.split(".")[3];
+    if (third === "steps" && step) return variant?.steps?.find((row) => row.key === step);
+    return third ? (variant as Record<string, unknown> | undefined)?.[third] : variant;
+  }
   if (first === "outcomes" || first === "steps" || first === "effects") return second ? form[first].find((row) => row.key === second) : form[first];
   if (first === "kind" || first === "endKind") return [form.kind, form.endKind, form.status];
   return (form as Record<string, unknown>)[first ?? ""];
@@ -348,10 +471,20 @@ const STEP_FIELDS: Record<string, string> = {
 };
 
 /** A path of the API (indexes into lists) as a field path of the form; graph rules land at kind or outcomes. */
-function formPathOf(path: readonly string[], code: string, form: SectionForm): string | null {
+export function formPathOf(path: readonly string[], code: string, form: SectionForm, ownOutcome: boolean): string | null {
   const [first, second, third] = path;
+  if (first === "variants" && !(code === "OUTCOME_MISSING" && ownOutcome)) {
+    const key = second === undefined ? undefined : form.variants[Number(second)]?.key;
+    if (!key) return "variants";
+    if (third === "steps") {
+      const step = path[3] === undefined ? undefined : form.variants[Number(second)]?.steps?.[Number(path[3])]?.key;
+      return step ? `variants.${key}.steps.${step}.${STEP_FIELDS[path[4] ?? ""] ?? "title"}` : `variants.${key}.steps`;
+    }
+    return `variants.${key}.${third === "condition" ? "condition" : third && ["label", "readAloud", "description", "gmNotes"].includes(third) ? third : "label"}`;
+  }
   if (code === "OUTCOME_MISSING" || code === "LINEAR_OUTCOMES") return "outcomes";
-  if (code === "CONNECTION_FROM_END" || code === "START_TWICE" || code === "LINEAR_CONNECTIONS") return "kind";
+  if (first === "entryCondition") return "entryCondition";
+  if (code === "CONNECTION_FROM_END" || code === "CONNECTION_SIDE" || code === "START_TWICE" || code === "LINEAR_CONNECTIONS") return "kind";
   if (code === "ACT_MISSING") return "actKey";
   if (first === "effects") {
     const key = second === undefined ? undefined : form.effects[Number(second)]?.key;
@@ -365,7 +498,20 @@ function formPathOf(path: readonly string[], code: string, form: SectionForm): s
     const key = second === undefined ? undefined : form.outcomes[Number(second)]?.key;
     return key ? `outcomes.${key}.label` : "outcomes";
   }
-  const direct = ["name", "summary", "kind", "endKind", "actKey", "locationAssetId", "readAloud", "description", "gmNotes", "epilogue"];
+  const direct = [
+    "name",
+    "summary",
+    "kind",
+    "endKind",
+    "actKey",
+    "locationAssetId",
+    "readAloud",
+    "description",
+    "gmNotes",
+    "epilogue",
+    "repeatable",
+    "nextStorylineAssetId",
+  ];
   return first && direct.includes(first) ? first : null;
 }
 
@@ -413,7 +559,9 @@ export function useSectionEditing(options: {
   function messageOf(error: unknown): string {
     let named = false;
     for (const issue of apiIssuesOf(error)) {
-      const field = formPathOf(issue.path, issue.code, form);
+      // An outcome of this scene some condition names (its own variants' too) is named at the outcomes.
+      const ownOutcome = !issue.sectionId || issue.sectionId === options.section.value?.id;
+      const field = formPathOf(issue.path, issue.code, form, ownOutcome);
       if (!field) continue;
       const known = (RULE_CODES as readonly string[]).includes(issue.code);
       // i18n-dynamic: storylines.editor.errors.*

@@ -3,11 +3,14 @@
  * One scene of a storyline (game master and editors only): its storyline (opening its view), act,
  * kind and for an end how it turns out, its place and short description; then the read-aloud text,
  * the description, the steps with their duration and the place, person and encounter they name, the
- * ways on per outcome, what should follow (effects), where it is reached from, an end's epilogue and the game master's notes.
+ * ways on per outcome, what should follow (effects), where it is reached from, an end's epilogue
+ * and the storyline it leads into, the game master's notes.
  * Found by its storyline and id (the list's dialog) or by its asset (peeks, pinned windows).
+ * A scene with variants gets tabs: "Standard" and one per variant (in their priority); a variant
+ * shows its condition, then the scene with its own texts and steps, the rest marked "wie Standard".
  */
 import { useQuery } from "@tanstack/vue-query";
-import { computed, useId } from "vue";
+import { computed, ref, useId, watch } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
 import Icon from "@/components/base/Icon.vue";
@@ -17,6 +20,7 @@ import StatusBadge from "@/components/base/StatusBadge.vue";
 import ReferenceName from "@/components/content/ReferenceName.vue";
 import SafeHtml from "@/components/content/SafeHtml.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
+import TabNav from "@/components/page/TabNav.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useContentOpener } from "@/core/content/contentOpener";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
@@ -58,7 +62,12 @@ const section = computed<StorylineSection | null>(() => query.data.value ?? null
 const storyline = useQuery(
   computed(() => ({
     ...storylineQuery(props.campaignId, section.value?.storylineId ?? ""),
-    enabled: !!section.value && (!!section.value.actKey || section.value.connections.outgoing.some((link) => link.condition !== null)),
+    enabled:
+      !!section.value &&
+      (!!section.value.actKey ||
+        section.value.variants.some((variant) => variant.condition !== null) ||
+        section.value.entryCondition !== null ||
+        section.value.connections.outgoing.some((link) => link.condition !== null)),
   })),
 );
 const act = computed(() => storyline.data.value?.acts.find((entry) => entry.key === section.value?.actKey) ?? null);
@@ -75,17 +84,24 @@ const openRef = (assetId: string | null | undefined) => {
   return ref ? openerOf(ref.assetId, ref.assetType) : null;
 };
 const place = computed(() => nameOf(section.value?.locationAssetId));
+const next = computed(() => (section.value?.kind === "END" ? nameOf(section.value.nextStorylineAssetId) : null));
 const kindLabel = computed(() => {
   const current = section.value;
   if (!current) return "";
   return current.kind === "END" && current.endKind ? t(`storylines.endKinds.${current.endKind}`) : t(`storylines.kinds.${current.kind}`);
 });
 
-/** Names for the ways' conditions: the storyline's scenes and references, the campaign's flags. */
+/**
+ * Names for the conditions (ways, variants, entry): the storyline's scenes, the content the storyline
+ * and this scene name (a scene's own conditions name content the storyline doesn't), the campaign's flags.
+ */
 const flags = useCampaignQuery(() => props.campaignId, campaignFlagsQuery);
 const conditionNames = computed<ConditionNames | null>(() => {
   const whole = storyline.data.value;
-  return whole ? { sections: whole.sections, references: whole.references, flags: flags.data.value ?? [] } : null;
+  if (!whole) return null;
+  const own = section.value?.references ?? [];
+  const references = [...own, ...whole.references.filter((reference) => !own.some((entry) => entry.assetId === reference.assetId))];
+  return { sections: whole.sections, references, flags: flags.data.value ?? [] };
 });
 
 /** The ways on: per outcome the scenes its connections lead to, then those taken at any outcome. */
@@ -100,6 +116,40 @@ const ways = computed(() => {
   }));
   const always = outgoing.filter((link) => link.outcomeKeys.length === 0);
   return always.length ? [...atOutcome, { key: "", label: t("storylines.dialog.anyOutcome"), targets: always }] : atOutcome;
+});
+
+/** The variant shown ("" : the scene itself). */
+const variantKey = ref("");
+watch(
+  () => section.value?.id,
+  () => (variantKey.value = ""),
+);
+const variant = computed(() => section.value?.variants.find((entry) => entry.key === variantKey.value) ?? null);
+const variantIndex = computed(() => (variant.value ? (section.value?.variants.indexOf(variant.value) ?? -1) : -1));
+const variantTabs = computed(() => [
+  { id: "", label: t("storylines.variants.standard"), icon: "orig-ebenen" as const },
+  ...(section.value?.variants ?? []).map((entry, index) => ({
+    id: entry.key,
+    label: t("storylines.variants.tab", { n: index + 1, name: entry.label }),
+  })),
+]);
+/** What is shown: the variant's own parts, else the scene's; `own` says which parts are the variant's. */
+const shown = computed(() => {
+  const current = section.value;
+  const chosen = variant.value;
+  if (!current) return null;
+  return {
+    readAloudHtml: chosen?.readAloudHtml ?? current.readAloudHtml,
+    descriptionHtml: chosen?.descriptionHtml ?? current.descriptionHtml,
+    gmNotes: chosen && chosen.gmNotes !== null ? chosen.gmNotes : current.gmNotes,
+    steps: chosen?.steps ?? current.steps,
+    own: {
+      readAloud: chosen?.readAloud != null,
+      description: chosen?.description != null,
+      gmNotes: chosen?.gmNotes != null,
+      steps: chosen?.steps != null,
+    },
+  };
 });
 
 const stepRefs = (step: StorylineSection["steps"][number]) =>
@@ -190,7 +240,65 @@ const stepRefs = (step: StorylineSection["steps"][number]) =>
                 />
               </dd>
             </template>
+            <template v-if="next">
+              <dt class="text-[0.875rem] text-ink-2">
+                {{ t("storylines.dialog.nextStoryline") }}
+              </dt>
+              <dd class="mb-1 @md:mb-0">
+                <ReferenceName
+                  :name="next.name"
+                  :open="openRef(next.assetId)"
+                />
+              </dd>
+            </template>
           </dl>
+        </div>
+        <div
+          v-if="section.variants.length"
+          class="grid gap-3"
+        >
+          <TabNav
+            v-model="variantKey"
+            :tabs="variantTabs"
+            :label="t('storylines.variants.tabsLabel')"
+            variant="plain"
+          />
+          <section
+            v-if="variant"
+            class="grid gap-2 rounded-card border border-gold px-4 py-3"
+            :aria-labelledby="`${headingId}-variant`"
+          >
+            <h3
+              :id="`${headingId}-variant`"
+              class="flex items-center gap-1.5 text-[0.875rem] font-semibold text-ink-2"
+            >
+              <Icon
+                name="orig-ebenen"
+                :size="16"
+              />
+              {{ t("storylines.variants.condition") }}
+            </h3>
+            <ConditionTree
+              v-if="variant.condition && conditionNames"
+              :condition="variant.condition"
+              :names="conditionNames"
+            />
+            <p
+              v-else-if="!variant.condition"
+              class="text-ink-3"
+            >
+              {{ t("storylines.variants.noCondition") }}
+            </p>
+            <p class="meta">
+              {{ variantIndex === 0 ? t("storylines.variants.priorityFirst") : t("storylines.variants.priority", variantIndex, { count: variantIndex }) }}
+            </p>
+          </section>
+          <p
+            v-else
+            class="meta"
+          >
+            {{ t("storylines.variants.standardHint", section.variants.length, { count: section.variants.length }) }}
+          </p>
         </div>
         <p
           v-if="section.summary"
@@ -200,7 +308,7 @@ const stepRefs = (step: StorylineSection["steps"][number]) =>
         </p>
 
         <section
-          v-if="section.readAloudHtml"
+          v-if="shown?.readAloudHtml"
           class="read-aloud grid gap-1.5 rounded-card px-4 py-3"
           :aria-labelledby="`${headingId}-read`"
         >
@@ -213,15 +321,16 @@ const stepRefs = (step: StorylineSection["steps"][number]) =>
               :size="16"
             />
             {{ t("storylines.dialog.readAloud") }}
+            <Badge v-if="variant && !shown?.own.readAloud">{{ t("storylines.variants.likeScene") }}</Badge>
           </h3>
           <SafeHtml
-            :html="section.readAloudHtml"
+            :html="shown?.readAloudHtml ?? ''"
             class="font-heading italic"
           />
         </section>
 
         <section
-          v-if="section.descriptionHtml"
+          v-if="shown?.descriptionHtml"
           class="grid gap-2"
           :aria-labelledby="`${headingId}-description`"
         >
@@ -230,12 +339,18 @@ const stepRefs = (step: StorylineSection["steps"][number]) =>
             class="dialog-heading"
           >
             {{ t("storylines.dialog.description") }}
+            <Badge
+              v-if="variant && !shown?.own.description"
+              class="ml-2 align-middle"
+            >
+              {{ t("storylines.variants.likeScene") }}
+            </Badge>
           </h3>
-          <SafeHtml :html="section.descriptionHtml" />
+          <SafeHtml :html="shown?.descriptionHtml ?? ''" />
         </section>
 
         <section
-          v-if="section.steps.length"
+          v-if="shown?.steps.length"
           class="grid gap-2"
           :aria-labelledby="`${headingId}-steps`"
         >
@@ -244,10 +359,16 @@ const stepRefs = (step: StorylineSection["steps"][number]) =>
             class="dialog-heading"
           >
             {{ t("storylines.dialog.steps") }}
+            <Badge
+              v-if="variant && !shown?.own.steps"
+              class="ml-2 align-middle"
+            >
+              {{ t("storylines.variants.likeScene") }}
+            </Badge>
           </h3>
           <ol class="grid gap-2">
             <li
-              v-for="(step, index) in section.steps"
+              v-for="(step, index) in shown?.steps ?? []"
               :key="step.key"
               class="flex gap-3"
             >
@@ -277,13 +398,13 @@ const stepRefs = (step: StorylineSection["steps"][number]) =>
                   class="text-[0.9375rem]"
                 >
                   <template
-                    v-for="(ref, refIndex) in stepRefs(step)"
-                    :key="ref.assetId"
+                    v-for="(named, refIndex) in stepRefs(step)"
+                    :key="named.assetId"
                   >
                     <span v-if="refIndex > 0"> · </span>
                     <ReferenceName
-                      :name="ref.name"
-                      :open="openerOf(ref.assetId, ref.assetType)"
+                      :name="named.name"
+                      :open="openerOf(named.assetId, named.assetType)"
                     />
                   </template>
                 </p>
@@ -299,7 +420,46 @@ const stepRefs = (step: StorylineSection["steps"][number]) =>
         </section>
 
         <section
-          v-if="section.kind !== 'END'"
+          v-if="section.kind === 'SIDE'"
+          class="grid gap-2"
+          :aria-labelledby="`${headingId}-entry`"
+        >
+          <h3
+            :id="`${headingId}-entry`"
+            class="dialog-heading"
+          >
+            {{ t("storylines.dialog.entry") }}
+          </h3>
+          <ConditionTree
+            v-if="section.entryCondition && conditionNames"
+            :condition="section.entryCondition"
+            :names="conditionNames"
+          />
+          <p
+            v-else-if="!section.entryCondition"
+            class="text-ink-2"
+          >
+            {{ t("storylines.dialog.entryAlways") }}
+          </p>
+          <p class="meta">
+            {{ section.repeatable ? t("storylines.dialog.repeatable") : t("storylines.dialog.once") }}
+          </p>
+          <template v-if="section.outcomes.length">
+            <h4 class="label mt-2">
+              {{ t("storylines.dialog.outcomes") }}
+            </h4>
+            <ul class="list-inside list-disc">
+              <li
+                v-for="outcome in section.outcomes"
+                :key="outcome.key"
+              >
+                {{ outcome.label }}
+              </li>
+            </ul>
+          </template>
+        </section>
+        <section
+          v-else-if="section.kind !== 'END'"
           class="grid gap-2"
           :aria-labelledby="`${headingId}-ways`"
         >
@@ -427,7 +587,7 @@ const stepRefs = (step: StorylineSection["steps"][number]) =>
         </section>
 
         <section
-          v-if="section.gmNotes"
+          v-if="shown?.gmNotes"
           class="rounded-card border border-line bg-parchment-sunk px-4 py-3"
           :aria-labelledby="`${headingId}-notes`"
         >
@@ -440,9 +600,10 @@ const stepRefs = (step: StorylineSection["steps"][number]) =>
               :size="16"
             />
             {{ t("storylines.dialog.gmNotes") }}
+            <Badge v-if="variant && !shown?.own.gmNotes">{{ t("storylines.variants.likeScene") }}</Badge>
           </h3>
           <p class="whitespace-pre-line">
-            {{ section.gmNotes }}
+            {{ shown?.gmNotes }}
           </p>
         </section>
       </div>

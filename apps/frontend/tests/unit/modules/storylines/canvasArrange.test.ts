@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bandAt, dropTargets, gapAt, insertAt, rowsOf, sceneAt, sideOn, snapOf } from "@/modules/storylines/canvasArrange";
+import { arrangeAmong, bandAt, dropTargets, gapAt, insertAt, laneFill, rowsOf, sceneAt, sideOn, snapOf } from "@/modules/storylines/canvasArrange";
 import { type ActBand, type CanvasLayout, SCENE_CARD, stepOf } from "@/modules/storylines/canvasLayout";
 
 const step = stepOf("BOARD");
@@ -14,6 +14,7 @@ const band = (key: string, x: number, width = 3 * step.x): ActBand => ({
   empty: false,
   shift: 0,
   room: { x: width - step.x, y: 2 * step.y },
+  sideLane: null,
 });
 const placed = (id: string, column: number, row: number) => ({ id, position: { x: column * step.x, y: row * step.y } });
 
@@ -129,6 +130,53 @@ describe("places to tap", () => {
       ["a1", "end", { x: step.x, y: step.y }],
       ["a1", "row", { x: 0, y: 2 * step.y }],
       ["a2", "row", { x: 4 * step.x + 2 * step.x, y: 2 * step.y }],
+    ]);
+  });
+});
+
+describe("scenes and side scenes keep apart", () => {
+  const side = (id: string, column: number, row: number) => ({ ...placed(id, column, row), side: true });
+
+  it("fills the lane's places from its first to its last side scene, gaps included", () => {
+    expect(laneFill([placed("a", 0, 0), side("s1", 0, 2), side("s2", 2, 2)], "BOARD")).toEqual([
+      { x: 0, y: 2 * step.y },
+      { x: step.x, y: 2 * step.y },
+      { x: 2 * step.x, y: 2 * step.y },
+    ]);
+    expect(laneFill([placed("a", 0, 0)], "BOARD")).toEqual([]);
+  });
+
+  it("puts a scene among scenes, off the lane, and a side scene among side scenes", () => {
+    const scenes = [placed("a", 0, 0), side("s1", 0, 1), side("s2", 2, 1)];
+    const scene = arrangeAmong(scenes, false, "BOARD");
+    expect(scene.group.map((entry) => entry.id)).toEqual(["a"]);
+    expect(scene.taken).toContainEqual({ x: step.x, y: step.y });
+    const sideScene = arrangeAmong(scenes, true, "BOARD");
+    expect(sideScene.group.map((entry) => entry.id)).toEqual(["s1", "s2"]);
+    expect(sideScene.taken).not.toContainEqual({ x: step.x, y: step.y });
+  });
+
+  it("offers places to tap of the moved scene's own kind", () => {
+    const scene = (id: string, column: number, row: number, kind = "SCENE") => ({
+      section: { id, kind } as never,
+      position: { x: column * step.x, y: row * step.y },
+      neighbour: false,
+    });
+    const layout: CanvasLayout = {
+      bands: [band("a1", 0)],
+      scenes: [scene("a", 0, 0), scene("b", 1, 0), scene("s1", 0, 1, "SIDE"), scene("movingScene", 2, 0), scene("movingSide", 1, 1, "SIDE")],
+    };
+    const places = (moving: string) => dropTargets(layout, "BOARD", moving, () => "a1").map((target) => [target.kind, target.place]);
+
+    // A scene: the end of its row; the lane lies below the scenes, so a new row goes below everything.
+    expect(places("movingScene")).toEqual([
+      ["end", { x: 2 * step.x, y: 0 }],
+      ["row", { x: 0, y: 2 * step.y }],
+    ]);
+    // A side scene: the end of the side scenes' row and a new row below everything.
+    expect(places("movingSide")).toEqual([
+      ["end", { x: step.x, y: step.y }],
+      ["row", { x: 0, y: 2 * step.y }],
     ]);
   });
 });

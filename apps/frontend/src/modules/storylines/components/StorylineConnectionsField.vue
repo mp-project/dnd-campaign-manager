@@ -43,11 +43,11 @@ const byId = computed(() => new Map(props.storyline.sections.map((section) => [s
 const labelOf = (section: { name: string; kind: string }) => t("storylines.editor.sceneOption", { name: section.name, kind: t(`storylines.kinds.${section.kind}` as never) });
 const fromOptions = computed(() => [
   { value: "", label: t("storylines.editor.chooseScene") },
-  ...scenes.value.filter((section) => section.kind !== "END").map((section) => ({ value: section.id, label: labelOf(section) })),
+  ...scenes.value.filter((section) => section.kind !== "END" && section.kind !== "SIDE").map((section) => ({ value: section.id, label: labelOf(section) })),
 ]);
 const toOptions = (row: ConnectionRow) => [
   { value: "", label: t("storylines.editor.chooseScene") },
-  ...scenes.value.filter((section) => section.id !== row.fromSectionId).map((section) => ({ value: section.id, label: labelOf(section) })),
+  ...scenes.value.filter((section) => section.id !== row.fromSectionId && section.kind !== "SIDE").map((section) => ({ value: section.id, label: labelOf(section) })),
 ];
 /** Routes of the form (the ones being added included), for the way's route. */
 const routeOptions = computed(() => [

@@ -7,14 +7,41 @@
  * - on phones a scene is moved by tapping a target: another scene (insert there), the end of a row
  *   or a new row below an act;
  * - while dragging, a card snaps to its neighbours' columns and rows and to the usual distance
- *   beside them, and guide lines show what it lines up with.
+ *   beside them, and guide lines show what it lines up with;
+ * - scenes and side scenes keep apart: a scene is inserted only among scenes, a side scene only
+ *   among side scenes, and a scene never lands inside the side scenes' lane (`laneFill`).
  *
  * Every point is in the canvas' world coordinates as shown (shifts of acts included).
  */
 import { type ActBand, type CanvasLayout, type CanvasView, type Point, SCENE_CARD, stepOf } from "./canvasLayout";
 
-/** A scene of the act something is put into: its id and where it lies. */
-export type PlacedScene = { id: string; position: Point };
+/** A scene of the act something is put into: its id, where it lies and whether it is a side scene. */
+export type PlacedScene = { id: string; position: Point; side?: boolean };
+
+/**
+ * The places of the side scenes' lane (the grid of places from its first to its last card, gaps
+ * included): taken for a scene that is no side scene, so it never lands among them.
+ */
+export function laneFill(scenes: readonly PlacedScene[], view: CanvasView): Point[] {
+  const sides = scenes.filter((scene) => scene.side);
+  if (sides.length === 0) return [];
+  const step = stepOf(view);
+  const left = Math.min(...sides.map((scene) => scene.position.x));
+  const top = Math.min(...sides.map((scene) => scene.position.y));
+  const right = Math.max(...sides.map((scene) => scene.position.x));
+  const bottom = Math.max(...sides.map((scene) => scene.position.y));
+  const places: Point[] = [];
+  for (let y = top; y <= bottom + 1; y += step.y) for (let x = left; x <= right + 1; x += step.x) places.push({ x, y });
+  return places;
+}
+
+/** What a scene (`side` or not) is put among, and what it may not land on. */
+export function arrangeAmong(scenes: readonly PlacedScene[], side: boolean, view: CanvasView): { group: PlacedScene[]; taken: Point[] } {
+  return {
+    group: scenes.filter((scene) => !!scene.side === side),
+    taken: [...scenes.map((scene) => scene.position), ...(side ? [] : laneFill(scenes, view))],
+  };
+}
 
 /** Where a moved scene goes: the act (band key), its place, and the scenes making room. */
 export type Placement = { target: string; place: Point; shifted: Map<string, Point> };
@@ -169,28 +196,39 @@ export type DropTarget = { key: string; act: string; kind: "end" | "row"; place:
 
 /**
  * The free places of every act a moved scene can be tapped to (the scene itself left out): after
- * the last scene of each row, and a new row below the act; an empty act offers its one place (not
- * the scene's own act when it is alone there).
+ * the last scene of each row of its own kind (scenes or side scenes), and a new row below them (a
+ * side scene's below everything, a scene's below the scenes, or below everything where the lane
+ * lies there); an empty
+ * act offers its one place (not the scene's own act when it is alone there).
  */
 export function dropTargets(layout: CanvasLayout, view: CanvasView, movingId: string, actOf: (sectionId: string) => string): DropTarget[] {
   const step = stepOf(view);
+  const side = layout.scenes.find((scene) => scene.section.id === movingId)?.section.kind === "SIDE";
   return layout.bands.flatMap((band) => {
     const scenes = layout.scenes
       .filter((scene) => !scene.neighbour && scene.section.id !== movingId && actOf(scene.section.id) === band.key)
-      .map((scene) => ({ id: scene.section.id, position: scene.position }));
+      .map((scene) => ({ id: scene.section.id, position: scene.position, side: scene.section.kind === "SIDE" }));
     if (scenes.length === 0) {
       // Alone in its own act the scene already lies where this place would be.
       if (band.key === actOf(movingId)) return [];
       return [{ key: `${band.key}:row`, act: band.key, kind: "row" as const, place: { x: band.position.x + band.room.x, y: band.position.y + band.room.y } }];
     }
-    const rows = rowsOf(scenes);
-    const ends = rows.map((row, index): DropTarget => {
+    const { group, taken } = arrangeAmong(scenes, side, view);
+    const free = (place: Point) =>
+      taken.every((other) => Math.abs(other.x - place.x) >= SCENE_CARD.width || Math.abs(other.y - place.y) >= SCENE_CARD.height);
+    const ends = rowsOf(group).flatMap((row, index): DropTarget[] => {
       const last = row[row.length - 1]!;
-      return { key: `${band.key}:end:${index}`, act: band.key, kind: "end", place: { x: last.position.x + step.x, y: last.position.y } };
+      const place = { x: last.position.x + step.x, y: last.position.y };
+      return free(place) ? [{ key: `${band.key}:end:${index}`, act: band.key, kind: "end", place }] : [];
     });
-    const left = Math.min(...scenes.map((scene) => scene.position.x));
-    const bottom = Math.max(...scenes.map((scene) => scene.position.y));
-    return [...ends, { key: `${band.key}:row`, act: band.key, kind: "row", place: { x: left, y: bottom + step.y } }];
+    const rowBelow = (among: readonly PlacedScene[]) => ({
+      x: Math.min(...among.map((scene) => scene.position.x)),
+      y: Math.max(...among.map((scene) => scene.position.y)) + step.y,
+    });
+    const own = side || group.length === 0 ? null : rowBelow(group);
+    // Below the scenes lies the lane: a scene's new row goes below everything then.
+    const place = own && free(own) ? own : rowBelow(scenes);
+    return [...ends, { key: `${band.key}:row`, act: band.key, kind: "row" as const, place }];
   });
 }
 

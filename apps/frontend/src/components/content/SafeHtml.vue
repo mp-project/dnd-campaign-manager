@@ -22,6 +22,8 @@ import { useAppI18n } from "@/core/i18n";
 import { confirmExternalLink, inAppPath, isWebAddress } from "@/core/ui/externalLink";
 
 const props = defineProps<{ html?: string | null }>();
+// Two roots (the text and the teleported mention card): classes and attributes go to the text.
+defineOptions({ inheritAttrs: false });
 
 const { t } = useAppI18n();
 const resolve = inject(MENTION_RESOLVER, null);
@@ -173,6 +175,7 @@ onBeforeUnmount(() => {
 <template>
   <!-- eslint-disable vue/no-v-html -- sanitized above; the one allowed place -->
   <div
+    v-bind="$attrs"
     ref="root"
     class="safe-html"
     @mouseover="show"

@@ -27,8 +27,10 @@ import Icon from "@/components/base/Icon.vue";
 import IconButton from "@/components/base/IconButton.vue";
 import SelectInput from "@/components/base/SelectInput.vue";
 import TextArea from "@/components/base/TextArea.vue";
+import ReferenceName from "@/components/content/ReferenceName.vue";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
+import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n } from "@/core/i18n";
 import type { CampaignFlag } from "@/modules/campaign-state/api";
 
@@ -84,7 +86,7 @@ const outcomeLabels = (sectionId: string, keys: string[]) => {
 };
 const actTitle = (key: string | null) =>
   (key ? props.storyline.acts.find((act) => act.key === key)?.title : undefined) ?? t("storylines.tree.noAct");
-const placeName = (assetId: string | null) =>
+const referenceName = (assetId: string | null) =>
   assetId ? (props.storyline.references.find((reference) => reference.assetId === assetId)?.name ?? t("common.reference.unknown")) : null;
 
 const scene = computed(() => (selection.value?.kind === "scene" ? sectionOf(selection.value.id) : undefined));
@@ -129,7 +131,7 @@ function changeRoom(key: "columns" | "rows", by: number): void {
 const wayGroups = computed(() => {
   const id = scene.value?.id;
   const ways = props.storyline.connections;
-  return [
+  const groups = [
     {
       key: "out" as const,
       title: t("storylines.canvas.panel.waysOut"),
@@ -141,12 +143,21 @@ const wayGroups = computed(() => {
       ways: ways.filter((connection) => connection.toSectionId === id).map((connection) => ({ connection, other: connection.fromSectionId })),
     },
   ];
+  // An end leads on nowhere: only the ways to it.
+  return scene.value?.kind === "END" ? groups.filter((group) => group.key === "in") : groups;
 });
+
+const opener = useContentOpener();
+/** Opens the storyline an end leads into, where the viewer may (null: plain text). */
+const openStoryline = (assetId: string) => {
+  const asset = { id: assetId, assetType: "STORYLINE" };
+  return opener.canOpen(asset) ? () => opener.open(asset) : null;
+};
 
 /** The active scenes a way may start or end at, by name. */
 const sceneOptions = computed(() =>
   props.storyline.sections
-    .filter((section) => section.status !== "ARCHIVED")
+    .filter((section) => section.status !== "ARCHIVED" && section.kind !== "SIDE")
     .map((section) => ({ value: section.id, label: section.name }))
     .sort((left, right) => left.label.localeCompare(right.label)),
 );
@@ -290,11 +301,22 @@ function kindLabel(section: StorylineSectionSummary): string {
           {{ t("storylines.canvas.panel.act") }}
         </dt>
         <dd>{{ actTitle(scene.actKey) }}</dd>
-        <template v-if="placeName(scene.locationAssetId)">
+        <template v-if="referenceName(scene.locationAssetId)">
           <dt class="text-ink-3">
             {{ t("storylines.canvas.panel.place") }}
           </dt>
-          <dd>{{ placeName(scene.locationAssetId) }}</dd>
+          <dd>{{ referenceName(scene.locationAssetId) }}</dd>
+        </template>
+        <template v-if="scene.kind === 'END' && referenceName(scene.nextStorylineAssetId)">
+          <dt class="text-ink-3">
+            {{ t("storylines.canvas.panel.next") }}
+          </dt>
+          <dd>
+            <ReferenceName
+              :name="referenceName(scene.nextStorylineAssetId)!"
+              :open="openStoryline(scene.nextStorylineAssetId!)"
+            />
+          </dd>
         </template>
         <template v-if="scene.outcomes.length > 0">
           <dt class="text-ink-3">
@@ -303,8 +325,14 @@ function kindLabel(section: StorylineSectionSummary): string {
           <dd>{{ scene.outcomes.map((outcome) => outcome.label).join(" · ") }}</dd>
         </template>
       </dl>
+      <p
+        v-if="scene.kind === 'SIDE'"
+        class="meta"
+      >
+        {{ t("storylines.canvas.panel.sideNoWays") }}
+      </p>
       <section
-        v-for="group in wayGroups"
+        v-for="group in scene.kind === 'SIDE' ? [] : wayGroups"
         :key="group.key"
         class="flex flex-col gap-1.5"
       >
@@ -393,7 +421,7 @@ function kindLabel(section: StorylineSectionSummary): string {
             {{ t("storylines.canvas.taps.move") }}
           </BaseButton>
           <BaseButton
-            v-if="scene.kind !== 'END'"
+            v-if="scene.kind !== 'END' && scene.kind !== 'SIDE'"
             variant="secondary"
             icon="aktion-hinzufuegen"
             @click="emit('start-taps', { kind: 'way', id: scene.id })"

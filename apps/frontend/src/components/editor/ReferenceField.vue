@@ -5,6 +5,8 @@
  * `LinkPicker` to choose or change it. The page looks names up and searches (`useReferences`,
  * `useReferenceSearch` from `@/core/content/references`); this only shows and emits.
  */
+import { ref } from "vue";
+
 import IconButton from "@/components/base/IconButton.vue";
 import Icon from "@/components/base/Icon.vue";
 import type { IconName } from "@/components/base/iconNames";
@@ -36,6 +38,16 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ pick: [candidate: LinkCandidate]; clear: [] }>();
 const { t } = useAppI18n();
+
+const change = ref<{ $el?: HTMLElement } | null>(null);
+/** Esc in an opened picker (an empty search) closes the picker, not the dialog or drawer around it. */
+function closeOnEscape(event: KeyboardEvent): void {
+  if (event.key !== "Escape" || event.defaultPrevented || term.value || !open.value || !props.value) return;
+  event.preventDefault();
+  event.stopPropagation();
+  open.value = false;
+  (change.value?.$el ?? null)?.focus({ preventScroll: true });
+}
 
 function pick(candidate: LinkCandidate): void {
   emit("pick", candidate);
@@ -74,6 +86,7 @@ function pick(candidate: LinkCandidate): void {
         </template>
       </span>
       <IconButton
+        ref="change"
         icon="aktion-bearbeiten"
         size="sm"
         :label="t('common.reference.change')"
@@ -103,6 +116,7 @@ function pick(candidate: LinkCandidate): void {
       :hint="hint ?? t('common.reference.hint')"
       :autofocus="open"
       @pick="pick"
+      @keydown="closeOnEscape"
     >
       <template
         v-if="$slots.create"

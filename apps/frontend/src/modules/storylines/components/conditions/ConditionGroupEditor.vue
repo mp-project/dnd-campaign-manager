@@ -16,6 +16,7 @@ import type { CampaignFlag } from "@/modules/campaign-state/api";
 import type { StorylineSectionSummary } from "../../api";
 import { blankGroup, blankTest, CONDITION_LIMITS, type EditGroup, type EditTest } from "../../conditionEditing";
 import ConditionTestEditor from "./ConditionTestEditor.vue";
+import type { ConditionPurpose } from "./purpose";
 
 const group = defineModel<EditGroup>("group", { required: true });
 const props = defineProps<{
@@ -27,6 +28,7 @@ const props = defineProps<{
   level: number;
   /** Its number within the group above; absent for the root. */
   n?: number;
+  purpose: ConditionPurpose;
 }>();
 const emit = defineEmits<{ remove: []; "create-flag": [test: EditTest] }>();
 
@@ -81,9 +83,9 @@ function remove(id: string): void {
         @click="emit('remove')"
       />
     </div>
-    <!-- i18n-dynamic: storylines.conditionEditor.modeHint.* -->
+    <!-- i18n-dynamic: storylines.conditionEditor.purposes.* -->
     <p class="meta">
-      {{ t(`storylines.conditionEditor.modeHint.${group.negated ? "NOT_" : ""}${group.mode}`) }}
+      {{ t(`storylines.conditionEditor.purposes.${purpose}.modeHint.${group.negated ? "NOT_" : ""}${group.mode}`) }}
     </p>
     <p
       v-if="error"
@@ -96,7 +98,8 @@ function remove(id: string): void {
       v-if="isRoot && !group.children.length"
       class="text-ink-2"
     >
-      {{ t("storylines.conditionEditor.empty") }}
+      <!-- i18n-dynamic: storylines.conditionEditor.purposes.* -->
+      {{ t(`storylines.conditionEditor.purposes.${purpose}.empty`) }}
     </p>
     <template
       v-for="(child, index) in group.children"
@@ -111,6 +114,7 @@ function remove(id: string): void {
         :errors="errors"
         :level="level + 1"
         :n="index + 1"
+        :purpose="purpose"
         @remove="remove(child.id)"
         @create-flag="emit('create-flag', $event)"
       />

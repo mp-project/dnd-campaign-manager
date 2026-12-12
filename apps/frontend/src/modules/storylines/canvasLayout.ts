@@ -28,6 +28,12 @@ const SPACING: Record<CanvasView, { column: number; row: number; act: number }> 
 /** Room above the scenes of an act for its title, and around them. */
 const BAND_HEAD = 64;
 const BAND_PAD = 28;
+/** The side scenes' lane: how far it lies below the act's other scenes, room for its label, its margin. */
+const SIDE_GAP = 72;
+const LANE_HEAD = 30;
+const LANE_PAD = 14;
+/** Room above the cards of a lane whose label goes below them. */
+const LANE_TOP_TIGHT = 6;
 /** How far neighbouring scenes of other acts lie beside the focused act. */
 const NEIGHBOUR_GAP = 200;
 
@@ -112,14 +118,15 @@ export function ranksOf(sections: readonly StorylineSectionSummary[], connection
   return ranks;
 }
 
-const KIND_ORDER = { START: 0, SCENE: 1, SIDE: 2, END: 3 } as const;
+const KIND_ORDER = { START: 0, SCENE: 1, END: 2, SIDE: 3 } as const;
 const bySequence = (left: StorylineSectionSummary, right: StorylineSectionSummary) =>
   KIND_ORDER[left.kind] - KIND_ORDER[right.kind] || left.name.localeCompare(right.name) || left.id.localeCompare(right.id);
 
 /**
  * Where the scenes lie when nobody placed them: acts as columns from left to right, inside an act
  * the scenes in columns along the ways (start left, ends in the act's last column), each column's
- * scenes stacked in the order of the scenes leading to them. Deterministic: the same storyline gives
+ * scenes stacked in the order of the scenes leading to them; side scenes, on no way, in a row of
+ * their own below (their lane). Deterministic: the same storyline gives
  * the same layout, so scenes nobody moved stay where they are.
  */
 export function generatedLayout(storyline: CanvasStoryline, view: CanvasView, actKeys = canvasActKeys(storyline)): Map<string, Point> {
@@ -135,7 +142,8 @@ export function generatedLayout(storyline: CanvasStoryline, view: CanvasView, ac
   let left = 0;
   for (const actKey of actKeys) {
     const inAct = sections.filter((section) => actKeyOf(storyline, section) === actKey).sort(bySequence);
-    const scenes = inAct.filter((section) => section.kind !== "END");
+    const scenes = inAct.filter((section) => section.kind !== "END" && section.kind !== "SIDE");
+    const sides = inAct.filter((section) => section.kind === "SIDE");
     const ends = inAct.filter((section) => section.kind === "END");
     const sceneRanks = [...new Set(scenes.map((section) => ranks.get(section.id) ?? 0))].sort((a, b) => a - b);
     const columns: StorylineSectionSummary[][] = sceneRanks.map((rank) => scenes.filter((section) => (ranks.get(section.id) ?? 0) === rank));
@@ -155,7 +163,14 @@ export function generatedLayout(storyline: CanvasStoryline, view: CanvasView, ac
       });
     });
 
-    const width = Math.max(1, columns.length) * SCENE_CARD.width + Math.max(0, columns.length - 1) * spacing.column;
+    const tallest = Math.max(0, ...columns.map((column) => column.length));
+    const laneTop = BAND_HEAD + tallest * (SCENE_CARD.height + spacing.row) + (tallest > 0 ? SIDE_GAP : 0);
+    sides.forEach((section, index) => {
+      layout.set(section.id, { x: left + BAND_PAD + index * (SCENE_CARD.width + spacing.column), y: laneTop });
+    });
+
+    const across = Math.max(columns.length, sides.length);
+    const width = Math.max(1, across) * SCENE_CARD.width + Math.max(0, across - 1) * spacing.column;
     left += width + 2 * BAND_PAD + spacing.act;
   }
   return layout;
@@ -190,6 +205,8 @@ export type ActBand = {
    * and below them (`room.y`); only part of the band while targets are tapped (`withRoom`).
    */
   room: Point;
+  /** The dashed lane around the act's side scenes, relative to the band; null without any. */
+  sideLane: { x: number; y: number; width: number; height: number; labelBelow: boolean } | null;
 };
 
 export type CanvasLayout = { scenes: CanvasScene[]; bands: ActBand[] };
@@ -246,7 +263,7 @@ function bandOf(
   if (points.length === 0) {
     const width = SCENE_CARD.width + 2 * BAND_PAD + extra.columns * places.x;
     const height = BAND_HEAD + SCENE_CARD.height + BAND_PAD + extra.rows * places.y;
-    return { ...head, position: { x: fallback.x, y: 0 }, width, height, empty: true, shift: 0, room: { x: BAND_PAD, y: BAND_HEAD } };
+    return { ...head, position: { x: fallback.x, y: 0 }, width, height, empty: true, shift: 0, room: { x: BAND_PAD, y: BAND_HEAD }, sideLane: null };
   }
   const minX = Math.min(...points.map((point) => point.x));
   const minY = Math.min(...points.map((point) => point.y));
@@ -259,6 +276,7 @@ function bandOf(
     height: maxY - minY + BAND_HEAD + BAND_PAD + step.y,
     empty: false,
     shift: 0,
+    sideLane: null,
     room: { x: maxX - minX + BAND_PAD + SPACING[view].column / 2, y: maxY - minY + BAND_HEAD + SPACING[view].row / 2 },
   };
 }
@@ -294,6 +312,32 @@ export function landingAmong(band: ActBand, others: readonly Point[], card: Poin
     }
   }
   return best ?? inside;
+}
+
+/** Each band's lane around the side scenes of its act (as they are shown), relative to the band. */
+function withSideLanes(storyline: CanvasStoryline, layout: CanvasLayout): CanvasLayout {
+  for (const band of layout.bands) {
+    const sides = layout.scenes.filter(
+      (scene) => !scene.neighbour && scene.section.kind === "SIDE" && actKeyOf(storyline, scene.section) === band.key,
+    );
+    if (sides.length === 0) continue;
+    const minX = Math.min(...sides.map((scene) => scene.position.x));
+    const minY = Math.min(...sides.map((scene) => scene.position.y));
+    const maxX = Math.max(...sides.map((scene) => scene.position.x)) + SCENE_CARD.width;
+    const maxY = Math.max(...sides.map((scene) => scene.position.y)) + SCENE_CARD.height;
+    // A side scene in the act's top row leaves no room for the label above it (the act's title is
+    // there): the lane then hugs the cards at the top and carries its label below them.
+    const below = minY - LANE_HEAD < band.position.y + BAND_HEAD;
+    const top = below ? minY - LANE_TOP_TIGHT : minY - LANE_HEAD;
+    band.sideLane = {
+      x: minX - LANE_PAD - band.position.x,
+      y: top - band.position.y,
+      width: maxX - minX + 2 * LANE_PAD,
+      height: maxY - top + (below ? LANE_HEAD : LANE_PAD),
+      labelBelow: below,
+    };
+  }
+  return layout;
 }
 
 /** The whole storyline: every active scene, every act as a band around its scenes. */
@@ -335,7 +379,7 @@ export function boardLayout(storyline: CanvasStoryline, { hold, withRoom = false
     column = band.position.x + band.width + SPACING.BOARD.act;
     return band;
   });
-  return { scenes, bands };
+  return withSideLanes(storyline, { scenes, bands });
 }
 
 /**
@@ -379,7 +423,7 @@ export function focusLayout(storyline: CanvasStoryline, actKey: string, { hold, 
     list.forEach((section, index) => scenes.push({ section, position: { x, y: top + index * (SCENE_CARD.height + SPACING.FOCUS.row) }, neighbour: true }));
   stack(neighbours("from"), band.position.x - NEIGHBOUR_GAP - SCENE_CARD.width);
   stack(neighbours("to"), band.position.x + band.width + NEIGHBOUR_GAP);
-  return { scenes, bands: [band] };
+  return withSideLanes(storyline, { scenes, bands: [band] });
 }
 
 /** The ways between scenes shown on the canvas. */

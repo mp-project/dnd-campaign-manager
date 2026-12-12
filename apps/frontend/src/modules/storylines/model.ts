@@ -56,9 +56,9 @@ export const STEP_TYPE_LOOK: Record<StorylineStepType, Look> = {
 export const sectionLookOf = (section: Pick<StorylineSectionSummary, "kind" | "endKind">): Look =>
   section.kind === "END" && section.endKind ? END_KIND_LOOK[section.endKind] : SECTION_KIND_LOOK[section.kind];
 
-const KIND_ORDER: Record<StorylineSectionKind, number> = { START: 0, SCENE: 1, SIDE: 2, END: 3 };
+const KIND_ORDER: Record<StorylineSectionKind, number> = { START: 0, SCENE: 1, END: 2, SIDE: 3 };
 
-/** Start first, then scenes, side scenes, ends last, by name within. */
+/** Start first, then scenes, ends, side scenes at the end of their act (they lie on no way), by name within. */
 const compareSections = (left: StorylineSectionSummary, right: StorylineSectionSummary) =>
   KIND_ORDER[left.kind] - KIND_ORDER[right.kind] || left.name.localeCompare(right.name);
 
@@ -80,6 +80,13 @@ export function waysOutOf(storyline: Pick<StorylineListItem, "connections">): Ma
   for (const connection of storyline.connections) ways.set(connection.fromSectionId, (ways.get(connection.fromSectionId) ?? 0) + 1);
   return ways;
 }
+
+/** How a side scene is entered, as message keys: with a condition or freely, and whether it comes back. */
+export const sideNoteKeys = (section: Pick<StorylineSectionSummary, "hasEntryCondition" | "repeatable">) =>
+  [
+    section.hasEntryCondition ? ("storylines.contents.sideEntry" as const) : ("storylines.contents.sideFree" as const),
+    ...(section.repeatable ? (["storylines.contents.repeatable"] as const) : []),
+  ];
 
 /** One row of the list's tree. */
 export type TreeRow =

@@ -2,8 +2,9 @@
 /**
  * `ReferenceField` over the campaign: names the chosen content as the viewer may see it now (with
  * the warning when it is archived, no longer released or gone) and searches content of `types` to
- * choose from, listed by name before anything is typed. Only active content can be chosen; one
- * that became unavailable stays until somebody replaces or removes it.
+ * choose from, listed by name before anything is typed. Only active content can be chosen (with
+ * `drafts`, drafts too, marked as such); one that became unavailable stays until somebody replaces
+ * or removes it.
  */
 import { computed, ref } from "vue";
 
@@ -28,6 +29,8 @@ const props = defineProps<{
   createLabel?: string;
   /** Leaves out the field's own remove button, for rows that remove themselves beside it. */
   hideRemove?: boolean;
+  /** Drafts may be chosen too (content planned ahead, like the storyline an end leads into). */
+  drafts?: boolean;
 }>();
 const emit = defineEmits<{ create: [term: string] }>();
 const { t } = useAppI18n();
@@ -43,11 +46,19 @@ const reference = computed(() => {
 });
 const hits = computed(() =>
   search.hits.value
-    .filter((hit) => hit.status === "ACTIVE" && hit.id !== model.value && !props.exclude?.includes(hit.id))
+    .filter(
+      (hit) =>
+        (hit.status === "ACTIVE" || (props.drafts && hit.status === "DRAFT")) && hit.id !== model.value && !props.exclude?.includes(hit.id),
+    )
     .map((hit) => ({
       id: hit.id,
       name: hit.name,
-      detail: hit.summary ?? t(hit.scope === "SYSTEM" ? "common.reference.rulebook" : "common.reference.own"),
+      detail: [
+        hit.status === "DRAFT" ? t("common.status.DRAFT") : null,
+        hit.summary ?? t(hit.scope === "SYSTEM" ? "common.reference.rulebook" : "common.reference.own"),
+      ]
+        .filter(Boolean)
+        .join(" · "),
       icon: props.icon,
     })),
 );

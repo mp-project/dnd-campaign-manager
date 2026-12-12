@@ -3,7 +3,8 @@
  * An act on the storyline canvas: an opaque parchment area behind its scenes with the theme's double
  * frame (gold outside, a fine line inside) and a soft shadow, so it stands off the darker canvas; its
  * title as an eyebrow with the number of scenes and the summary below, acts set apart by alternating
- * parchment tones, the area of scenes in no act dashed and lighter.
+ * parchment tones, the area of scenes in no act dashed and lighter. The act's side scenes lie in a
+ * dashed lane of their own ("Nebenschauplätze", `band.sideLane`), apart from the ways.
  *
  * - `over`: a scene of another act is dragged over it; the band lights up and says that letting go
  *   moves the scene into this act.
@@ -124,6 +125,25 @@ function pull(event: PointerEvent): void {
     >
       {{ t("storylines.dialog.emptyAct") }}
     </p>
+    <div
+      v-if="data.band.sideLane"
+      class="absolute flex rounded-card border-2 border-dashed border-tag-blue-ink/50 bg-tag-blue/30 px-3"
+      :class="data.band.sideLane.labelBelow ? 'items-end pb-1.5' : 'items-start pt-1.5'"
+      :style="{
+        left: `${data.band.sideLane.x}px`,
+        top: `${data.band.sideLane.y}px`,
+        width: `${data.band.sideLane.width}px`,
+        height: `${data.band.sideLane.height}px`,
+      }"
+    >
+      <span class="eyebrow flex items-center gap-1.5 text-tag-blue-ink">
+        <Icon
+          name="ui-compass"
+          :size="16"
+        />
+        {{ t("storylines.canvas.sideLane") }}
+      </span>
+    </div>
     <div
       v-if="data.before"
       class="band-before absolute flex items-start rounded-card border-2 border-dashed border-line-strong p-3"

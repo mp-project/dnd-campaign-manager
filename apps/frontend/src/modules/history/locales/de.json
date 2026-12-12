@@ -144,7 +144,26 @@
     "items": "Gegenstände",
     "rewards": "Belohnung",
     "repeatable": "Wiederholbar",
-    "maxRuns": "Höchstens Durchläufe"
+    "maxRuns": "Höchstens Durchläufe",
+    "structure": "Struktur",
+    "acts": "Akte",
+    "routes": "Routen",
+    "connections": "Wege",
+    "kind": "Art",
+    "endKind": "Wie das Ende ausgeht",
+    "actKey": "Akt",
+    "outcomes": "Ausgänge",
+    "steps": "Schritte",
+    "readAloud": "Vorlesetext",
+    "epilogue": "Epilog",
+    "variants": "Varianten",
+    "entryCondition": "Eintrittsbedingung",
+    "nextStorylineAssetId": "Geht weiter in",
+    "storylineSection": {
+      "effects": "Folgen",
+      "repeatable": "Wiederkehrend"
+    },
+    "archivedWithStoryline": "Mit der Storyline archiviert"
   },
   "section": "Verlauf",
   "intro": "Jede Änderung bleibt erhalten. Rückgängig machen und Wiederherstellen legen einen neuen Eintrag an.",

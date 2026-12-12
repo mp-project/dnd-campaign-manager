@@ -26,6 +26,8 @@ export const LIMITS = {
   effects: 20,
   effectNote: 200,
   effectQuantity: 999,
+  variants: 10,
+  variantLabel: 80,
 } as const;
 
 export type Issue = { key: string; params?: Record<string, number> };
@@ -64,6 +66,10 @@ export const RULE_CODES = [
   "FLAG_MISSING",
   "REFERENCE_UNAVAILABLE",
   "STORYLINE_ARCHIVED",
+  "CONDITION_SECTION_MISSING",
+  "CONDITION_SECTION_ARCHIVED",
+  "CONNECTION_SIDE",
+  "NEXT_STORYLINE_SELF",
 ] as const;
 
 /** A whole number typed as text: null when empty, NaN when it is none. */

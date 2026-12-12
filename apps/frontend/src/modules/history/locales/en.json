@@ -144,7 +144,26 @@
     "items": "Items",
     "rewards": "Reward",
     "repeatable": "Repeatable",
-    "maxRuns": "At most runs"
+    "maxRuns": "At most runs",
+    "structure": "Structure",
+    "acts": "Acts",
+    "routes": "Routes",
+    "connections": "Ways",
+    "kind": "Kind",
+    "endKind": "How the ending turns out",
+    "actKey": "Act",
+    "outcomes": "Outcomes",
+    "steps": "Steps",
+    "readAloud": "Read-aloud text",
+    "epilogue": "Epilogue",
+    "variants": "Variants",
+    "entryCondition": "Entry condition",
+    "nextStorylineAssetId": "Continues in",
+    "storylineSection": {
+      "effects": "Effects",
+      "repeatable": "Repeatable"
+    },
+    "archivedWithStoryline": "Archived with the storyline"
   },
   "section": "History",
   "intro": "Every change is kept. Undoing and restoring add a new entry.",

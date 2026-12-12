@@ -2,7 +2,7 @@
 /**
  * A scene on the storyline canvas: a picture strip (its cover, else a pattern with the kind's sign),
  * a head line naming kind and route in the route's colour (ends in earth), name, summary, place, its
- * outcomes as chips and how many ways lead in and on. The start is a navy card with gold, without
+ * outcomes as chips (an end: the storyline it leads into) and how many ways lead in and on. The start is a navy card with gold, without
  * picture. A scene of another act beside the focused one is dimmed and names its act.
  *
  * With `editable`, the selected scene shows a "+" on its right: pulled to another scene it draws a
@@ -19,7 +19,7 @@ import MediaImage from "@/modules/media/components/MediaImage.vue";
 
 import type { StorylineSectionSummary } from "../../api";
 import { SCENE_CARD } from "../../canvasLayout";
-import { sectionLookOf } from "../../model";
+import { sectionLookOf, sideNoteKeys } from "../../model";
 
 export type SceneNodeData = {
   section: StorylineSectionSummary;
@@ -27,6 +27,8 @@ export type SceneNodeData = {
   /** The act of a neighbour, by title. */
   actTitle: string | null;
   locationName: string | null;
+  /** An end: the storyline it leads into, by name. */
+  nextName: string | null;
   waysIn: number;
   waysOut: number;
   /** Lies on a way of the selected scene. */
@@ -62,12 +64,19 @@ const head = computed(() => {
   if (props.data.neighbour && props.data.actTitle) return `${kind.value} · ${props.data.actTitle}`;
   return section.value.kind === "SCENE" && props.data.route ? `${kind.value} · ${props.data.route.name}` : kind.value;
 });
-const tone = computed(() => (section.value.kind === "END" ? "tone-END" : `tone-${props.data.route?.color ?? "BURGUNDY"}`));
-const footer = computed(() =>
-  section.value.kind === "END"
-    ? t("storylines.canvas.waysHere", props.data.waysIn, { count: props.data.waysIn })
-    : t("storylines.canvas.ways", { in: props.data.waysIn, out: props.data.waysOut }),
+const side = computed(() => section.value.kind === "SIDE");
+const tone = computed(() =>
+  section.value.kind === "END" || side.value ? `tone-${section.value.kind}` : `tone-${props.data.route?.color ?? "BURGUNDY"}`,
 );
+const footer = computed(() => {
+  const ways = side.value
+    ? sideNoteKeys(section.value).map((key) => t(key)).join(" · ")
+    : section.value.kind === "END"
+      ? t("storylines.canvas.waysHere", props.data.waysIn, { count: props.data.waysIn })
+      : t("storylines.canvas.ways", { in: props.data.waysIn, out: props.data.waysOut });
+  const variants = section.value.variantCount;
+  return variants > 0 ? `${ways} · ${t("storylines.variants.cardCount", variants, { count: variants })}` : ways;
+});
 </script>
 
 <template>
@@ -93,7 +102,7 @@ const footer = computed(() =>
       id="drop"
       type="target"
       :position="Position.Left"
-      :connectable="data.droppable"
+      :connectable="data.droppable && !side"
       class="scene-drop"
     />
     <p
@@ -180,6 +189,17 @@ const footer = computed(() =>
         />
         <span class="truncate">{{ data.locationName }}</span>
       </p>
+      <p
+        v-if="data.nextName"
+        class="mt-1 flex items-center gap-1 truncate text-sm font-semibold text-earth"
+      >
+        <Icon
+          name="aktion-weiter"
+          :size="14"
+          class="shrink-0"
+        />
+        <span class="truncate">{{ t("storylines.canvas.continuesIn", { name: data.nextName }) }}</span>
+      </p>
       <div
         v-if="section.outcomes.length > 0"
         class="mt-1.5 flex h-6 flex-wrap gap-1 overflow-hidden"
@@ -201,13 +221,13 @@ const footer = computed(() =>
     <Handle
       type="source"
       :position="Position.Right"
-      :connectable="data.editable"
+      :connectable="data.editable && !side"
       class="scene-plus"
-      :class="selected && data.editable ? 'scene-plus-shown' : 'scene-handle'"
-      :title="data.editable ? t('storylines.canvas.newWay') : undefined"
+      :class="selected && data.editable && !side ? 'scene-plus-shown' : 'scene-handle'"
+      :title="data.editable && !side ? t('storylines.canvas.newWay') : undefined"
     >
       <Icon
-        v-if="selected && data.editable"
+        v-if="selected && data.editable && !side"
         name="aktion-hinzufuegen"
         :size="20"
         class="pointer-events-none"
@@ -237,7 +257,15 @@ const footer = computed(() =>
     linear-gradient(var(--color-gold-soft), var(--color-parchment));
 }
 
-/* The head line in the colour of the scene's route. */
+.strip-SIDE {
+  color: var(--color-tag-blue-ink);
+  background-image:
+    repeating-linear-gradient(135deg, color-mix(in srgb, var(--color-tag-blue-ink) 18%, transparent) 0 2px, transparent 2px 12px),
+    linear-gradient(var(--color-tag-blue), var(--color-parchment));
+}
+
+/* The head line in the colour of the scene's route (a side scene, on no way, in its own blue). */
+.tone-SIDE { background: var(--color-tag-blue); color: var(--color-tag-blue-ink); }
 .tone-BURGUNDY { background: var(--color-primary); color: var(--color-parchment-card); }
 .tone-BLUE { background: var(--color-tag-blue-ink); color: var(--color-parchment-card); }
 .tone-GREEN { background: var(--color-ok); color: var(--color-parchment-card); }

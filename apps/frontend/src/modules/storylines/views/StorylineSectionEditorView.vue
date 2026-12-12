@@ -3,7 +3,7 @@
  * Creating and changing a scene in the editor drawer (child route of the list:
  * `…/:storyline/szenen/neu?akt=<act>`, `…/:storyline/szenen/:section/bearbeiten`, and the same over the
  * canvas below `…/board` and `…/fokus`, `neuIn=<act>` naming a new scene's act there). Sections:
- * basics (kind, act, place), outcomes, effects, steps, texts, links and history. A new storyline's first
+ * basics (kind, act, place), outcomes, effects, steps, texts, variants, picture, links and history. A new storyline's first
  * scene starts as its start. Saving opens the scene's dialog (over the canvas: back to it, the scene
  * selected), closing goes back where it was opened
  * from; the ways between scenes are edited at the storyline.
@@ -34,11 +34,12 @@ import SectionFields from "../components/SectionFields.vue";
 import SectionOutcomesField from "../components/SectionOutcomesField.vue";
 import SectionEffectsField from "../components/SectionEffectsField.vue";
 import SectionStepsField from "../components/SectionStepsField.vue";
+import SectionVariantsField from "../components/SectionVariantsField.vue";
 import { storylineQuery, storylineSectionQuery } from "../queries";
 import { backsToList, canvasPageOf, storylinesRoutes } from "../routes";
 import { blankSectionForm, sectionSectionOf, useSectionEditing, waysFrom } from "../sectionEditing";
 
-type Section = "basics" | "outcomes" | "effects" | "steps" | "texts" | "links" | "history";
+type Section = "basics" | "outcomes" | "effects" | "steps" | "texts" | "variants" | "links" | "history";
 
 const { t } = useAppI18n();
 const toast = useToast();
@@ -92,6 +93,7 @@ const sections = computed(() => [
   { id: "effects", label: t("storylines.editor.sections.effects"), icon: "ui-flag" as const, description: t("storylines.editor.sections.effectsHint") },
   { id: "steps", label: t("storylines.editor.sections.steps"), icon: "ui-list" as const, description: t("storylines.editor.sections.stepsHint") },
   { id: "texts", label: t("storylines.editor.sections.texts"), icon: "orig-beschreibung" as const, description: t("storylines.editor.sections.sceneTextsHint") },
+  { id: "variants", label: t("storylines.editor.sections.variants"), icon: "orig-ebenen" as const, description: t("storylines.editor.sections.variantsHint") },
   { id: "picture", label: t("storylines.editor.sections.picture"), icon: "ui-image" as const, description: t("storylines.editor.sections.scenePictureHint") },
   { id: "links", label: t("storylines.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("storylines.editor.sections.linksHint") },
   historySection.value,
@@ -238,9 +240,16 @@ const ready = computed(() => !campaign.value?.readOnly && !archived.value && !!s
           :campaign-id="campaignId"
           :errors="editing.errors"
         />
+        <SectionVariantsField
+          v-else-if="open === 'variants'"
+          v-model:form="editing.form"
+          :campaign-id="campaignId"
+          :errors="editing.errors"
+          :storyline="storyline"
+        />
         <SectionStepsField
           v-else-if="open === 'steps'"
-          v-model:form="editing.form"
+          v-model:steps="editing.form.steps"
           :campaign-id="campaignId"
           :errors="editing.errors"
         />
@@ -250,6 +259,7 @@ const ready = computed(() => !campaign.value?.readOnly && !archived.value && !!s
           :campaign-id="campaignId"
           :errors="editing.errors"
           :acts="storyline.acts"
+          :storyline="storyline"
           :part="open === 'texts' ? 'texts' : 'basics'"
         />
       </template>

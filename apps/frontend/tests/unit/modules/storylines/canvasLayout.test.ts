@@ -278,3 +278,46 @@ describe("room to put scenes", () => {
   });
 
 });
+
+describe("side scenes on the canvas", () => {
+  it("lie in a row of their own below the act's other scenes, inside a lane", () => {
+    const whole = storyline({
+      sections: [scene("start", "a1", "START"), scene("b", "a1"), scene("s1", "a1", "SIDE"), scene("s2", "a1", "SIDE")],
+      connections: [way("start", "b")],
+    });
+    const layout = generatedLayout(whole, "BOARD");
+    const below = Math.max(layout.get("start")!.y, layout.get("b")!.y) + SCENE_CARD.height;
+    expect(layout.get("s1")!.y).toBeGreaterThan(below);
+    expect(layout.get("s2")!.y).toBe(layout.get("s1")!.y);
+    expect(layout.get("s2")!.x).toBeGreaterThan(layout.get("s1")!.x);
+
+    const { bands, scenes } = boardLayout(whole);
+    const band = bands.find((entry) => entry.key === "a1")!;
+    const lane = band.sideLane!;
+    for (const id of ["s1", "s2"]) {
+      const at = scenes.find((entry) => entry.section.id === id)!.position;
+      expect(at.x - band.position.x).toBeGreaterThanOrEqual(lane.x);
+      expect(at.y - band.position.y).toBeGreaterThanOrEqual(lane.y);
+      expect(at.x - band.position.x + SCENE_CARD.width).toBeLessThanOrEqual(lane.x + lane.width);
+      expect(at.y - band.position.y + SCENE_CARD.height).toBeLessThanOrEqual(lane.y + lane.height);
+    }
+    expect(bands.find((entry) => entry.key === "a2")?.sideLane ?? null).toBeNull();
+  });
+
+  it("carries the lane's label below the cards when a side scene lies in the act's top row", () => {
+    const below = storyline({
+      sections: [scene("start", "a1", "START"), scene("s1", "a1", "SIDE")],
+      positions: { BOARD: [{ sectionId: "s1", x: 400, y: 64 }], FOCUS: [] },
+    });
+    const { bands, scenes } = boardLayout(below);
+    const band = bands.find((entry) => entry.key === "a1")!;
+    const lane = band.sideLane!;
+    const card = scenes.find((entry) => entry.section.id === "s1")!.position;
+    expect(lane.labelBelow).toBe(true);
+    expect(lane.y).toBeGreaterThan(card.y - band.position.y - 30);
+    expect(lane.y + lane.height).toBeGreaterThan(card.y - band.position.y + SCENE_CARD.height + 20);
+
+    const { bands: apart } = boardLayout(storyline({ sections: [scene("start", "a1", "START"), scene("s1", "a1", "SIDE")] }));
+    expect(apart.find((entry) => entry.key === "a1")!.sideLane!.labelBelow).toBe(false);
+  });
+});

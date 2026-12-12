@@ -49,7 +49,20 @@ import {
   SCENE_CARD,
   stepOf,
 } from "../../canvasLayout";
-import { bandAt, type CanvasTaps, type DropTarget, dropTargets, gapAt, type Guides, insertAt, type Placement, sceneAt, sideOn, snapOf } from "../../canvasArrange";
+import {
+  arrangeAmong,
+  bandAt,
+  type CanvasTaps,
+  type DropTarget,
+  dropTargets,
+  gapAt,
+  type Guides,
+  insertAt,
+  type Placement,
+  sceneAt,
+  sideOn,
+  snapOf,
+} from "../../canvasArrange";
 import { createNodeMotion, differs, type NodePlace } from "../../canvasMotion";
 import { useConditionText } from "../../conditions";
 import ActBandNode, { type ActBandData } from "./ActBandNode.vue";
@@ -227,13 +240,14 @@ const flowNodes = computed<Node[]>(() => [
       neighbour,
       actTitle: neighbour && section.actKey ? (actTitles.value.get(section.actKey) ?? null) : null,
       locationName: section.locationAssetId ? (names.value.get(section.locationAssetId) ?? null) : null,
+      nextName: section.kind === "END" && section.nextStorylineAssetId ? (names.value.get(section.nextStorylineAssetId) ?? null) : null,
       waysIn: degree.value.get(section.id)?.in ?? 0,
       waysOut: degree.value.get(section.id)?.out ?? 0,
       related: related.value.has(section.id),
       moved: props.moved?.has(section.id) ?? false,
       editable: !!props.editable && section.kind !== "END",
       droppable: !!props.editable,
-      tapHint: !props.taps || neighbour ? null : props.taps.id === section.id ? "self" : props.taps.kind === "way" ? "connect" : "insert",
+      tapHint: !props.taps || neighbour ? null : props.taps.id === section.id ? "self" : props.taps.kind === "way" ? (section.kind === "SIDE" ? null : "connect") : "insert",
       route: routeInto.value.get(section.id) ?? null,
       cover: coverOf(section),
     },
@@ -410,7 +424,9 @@ function onNodeDragStart({ event, node }: NodeDragEvent): void {
 const sceneList = (from: CanvasLayout, act: string, exceptId: string) =>
   from.scenes
     .filter((scene) => !scene.neighbour && scene.section.id !== exceptId && actKeyOf(props.storyline, scene.section) === act)
-    .map((scene) => ({ id: scene.section.id, position: scene.position }));
+    .map((scene) => ({ id: scene.section.id, position: scene.position, side: scene.section.kind === "SIDE" }));
+/** Whether a scene of the storyline is a side scene (they arrange among themselves). */
+const isSide = (sectionId: string) => props.storyline.sections.find((section) => section.id === sectionId)?.kind === "SIDE";
 
 /**
  * Where a scene dragged with its card at `card` goes: the act nearest to the pointer; onto a scene
@@ -427,12 +443,12 @@ function dropOf(id: string, card: Point): Drop {
   drag.target = target;
   const shift = shiftIn(drag.without, target);
   const local = (point: Point) => ({ x: Math.round(point.x - shift), y: Math.round(point.y) });
-  const scenes = sceneList(drag.without, target, id);
-  const on = sceneAt(scenes, pointer);
-  const hit = on ? { at: on, side: sideOn(on, pointer) } : gapAt(scenes, pointer, props.view);
+  const { group, taken } = arrangeAmong(sceneList(drag.without, target, id), isSide(id), props.view);
+  const on = sceneAt(group, pointer);
+  const hit = on ? { at: on, side: sideOn(on, pointer) } : gapAt(group, pointer, props.view);
   if (hit) {
     guides.value = { x: [], y: [] };
-    const inserted = insertAt(scenes, hit.at, props.view, target, hit.side);
+    const inserted = insertAt(group, hit.at, props.view, target, hit.side);
     return {
       own: drag.own,
       placement: { target, place: local(inserted.place), shifted: new Map([...inserted.shifted].map(([sectionId, point]) => [sectionId, local(point)])) },
@@ -441,11 +457,11 @@ function dropOf(id: string, card: Point): Drop {
   const band = drag.without.bands.find((entry) => entry.key === target);
   if (props.grid) {
     guides.value = { x: [], y: [] };
-    const landed = band ? landingAmong(band, scenes.map((scene) => scene.position), card, props.view, true) : card;
+    const landed = band ? landingAmong(band, taken, card, props.view, true) : card;
     return { own: drag.own, placement: { target, place: local(landed), shifted: new Map() } };
   }
-  const snap = snapOf(card, scenes.map((scene) => scene.position), props.view, SNAP_PX / zoom);
-  const landed = band ? landingAmong(band, scenes.map((scene) => scene.position), snap.point, props.view) : snap.point;
+  const snap = snapOf(card, group.map((scene) => scene.position), props.view, SNAP_PX / zoom);
+  const landed = band ? landingAmong(band, taken, snap.point, props.view) : snap.point;
   guides.value = landed.x === snap.point.x && landed.y === snap.point.y ? snap.guides : { x: [], y: [] };
   return { own: drag.own, placement: { target, place: local(landed), shifted: new Map() } };
 }
@@ -469,7 +485,7 @@ function onGridKey(event: KeyboardEvent): void {
   if (!band) return;
   const step = stepOf(props.view);
   const card = { x: scene.position.x + direction.x * step.x, y: scene.position.y + direction.y * step.y };
-  const landed = landingAmong(band, sceneList(layout.value, own, id).map((entry) => entry.position), card, props.view, true);
+  const landed = landingAmong(band, arrangeAmong(sceneList(layout.value, own, id), isSide(id), props.view).taken, card, props.view, true);
   if (landed.x === scene.position.x && landed.y === scene.position.y) return;
   const shift = shiftIn(layout.value, own);
   apply(id, own, { target: own, place: { x: Math.round(landed.x - shift), y: Math.round(landed.y) }, shifted: new Map() });
@@ -492,6 +508,13 @@ function withPlacement(id: string, placement: Placement): Storyline {
 }
 
 /** Reports a placement: the moved scenes' places in their act's own room, and an act change. */
+/** A placement in shown places (shifts of acts included) as places in the act's own room, as stored. */
+function unshifted(placement: Placement, from: CanvasLayout = layout.value): Placement {
+  const shift = shiftIn(from, placement.target);
+  const local = (point: Point) => ({ x: Math.round(point.x - shift), y: Math.round(point.y) });
+  return { target: placement.target, place: local(placement.place), shifted: new Map([...placement.shifted].map(([sectionId, point]) => [sectionId, local(point)])) };
+}
+
 function apply(id: string, own: string, placement: Placement): void {
   const moved = [[id, placement.place] as const, ...placement.shifted].map(([sectionId, point]) => ({ sectionId, x: Math.round(point.x), y: Math.round(point.y) }));
   emit("move", moved);
@@ -619,9 +642,15 @@ function tapScene(id: string): boolean {
     emit("connect", taps.id, id);
   } else {
     const target = actOf(id);
-    const scenes = sceneList(layout.value, target, taps.id);
-    const at = scenes.find((scene) => scene.id === id);
-    if (at) apply(taps.id, actOf(taps.id), insertAt(scenes, at, props.view, target));
+    const { group, taken } = arrangeAmong(sceneList(layout.value, target, taps.id), isSide(taps.id), props.view);
+    const at = group.find((scene) => scene.id === id);
+    const band = layout.value.bands.find((entry) => entry.key === target);
+    if (at) apply(taps.id, actOf(taps.id), unshifted(insertAt(group, at, props.view, target)));
+    else if (band) {
+      // A scene of the other kind (scene or side scene) takes no insert: the nearest free place beside it.
+      const tapped = layout.value.scenes.find((scene) => scene.section.id === id)!.position;
+      apply(taps.id, actOf(taps.id), unshifted({ target, place: landingAmong(band, taken, tapped, props.view, true), shifted: new Map() }));
+    }
   }
   emit("taps-done");
   return true;
@@ -630,7 +659,7 @@ function tapScene(id: string): boolean {
 function tapTarget(target: DropTarget): void {
   const taps = props.taps;
   if (taps?.kind !== "move") return;
-  apply(taps.id, actOf(taps.id), { target: target.act, place: target.place, shifted: new Map() });
+  apply(taps.id, actOf(taps.id), unshifted({ target: target.act, place: target.place, shifted: new Map() }));
   emit("taps-done");
 }
 

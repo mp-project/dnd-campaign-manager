@@ -17,7 +17,7 @@ const way = (key: string, from: string, to: string, extra: Partial<Way> = {}): W
 const storyline = (structure: "LINEAR" | "BRANCHING") =>
   ({
     structure,
-    sections: [scene("a", "START"), scene("b"), scene("c"), scene("end", "END"), scene("old", "SCENE", "ARCHIVED")],
+    sections: [scene("a", "START"), scene("b"), scene("c"), scene("end", "END"), scene("old", "SCENE", "ARCHIVED"), scene("side", "SIDE")],
   }) as unknown as Pick<Storyline, "structure" | "sections">;
 
 describe("where a way may run", () => {
@@ -28,6 +28,8 @@ describe("where a way may run", () => {
     expect(wayProblem(storyline("BRANCHING"), ways, "end", "a")).toBe("fromEnd");
     expect(wayProblem(storyline("BRANCHING"), ways, "b", "old")).toBe("inactive");
     expect(wayProblem(storyline("BRANCHING"), ways, "a", "b")).toBe("pair");
+    expect(wayProblem(storyline("BRANCHING"), ways, "side", "b")).toBe("side");
+    expect(wayProblem(storyline("BRANCHING"), ways, "b", "side")).toBe("side");
     expect(wayProblem(storyline("BRANCHING"), ways, "a", "c")).toBeNull();
   });
 

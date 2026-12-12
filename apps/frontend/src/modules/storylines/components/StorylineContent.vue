@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
  * One storyline to look at (game master and editors only): structure, game state and status, the
- * short description; then its course act by act with every scene (kind, place, ways on; each opening
- * its own view), the endings with how they turn out, the description and the game master's notes.
+ * short description, the ends of other storylines it follows; then its course act by act with every
+ * scene (kind, place, ways on; each opening its own view), the endings with how they turn out and the
+ * storyline each leads into, the description and the game master's notes.
  * Shared by the list's dialog, peeks and pinned windows.
  */
 import { computed, useId } from "vue";
@@ -21,7 +22,7 @@ import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n } from "@/core/i18n";
 
 import type { StorylineSectionSummary } from "../api";
-import { actGroupsOf, sectionLookOf, STATE_LOOK, STRUCTURE_LOOK, waysOutOf } from "../model";
+import { actGroupsOf, sectionLookOf, sideNoteKeys, STATE_LOOK, STRUCTURE_LOOK, waysOutOf } from "../model";
 import { storylineQuery } from "../queries";
 
 const props = defineProps<{
@@ -42,8 +43,9 @@ const ends = computed(() =>
   (storyline.value?.sections ?? []).filter((section) => section.kind === "END" && section.status !== "ARCHIVED"),
 );
 
-const placeOf = (section: StorylineSectionSummary) =>
-  storyline.value?.references.find((reference) => reference.assetId === section.locationAssetId) ?? null;
+const referenceOf = (assetId: string | null) =>
+  (assetId && storyline.value?.references.find((reference) => reference.assetId === assetId)) || null;
+const placeOf = (section: StorylineSectionSummary) => referenceOf(section.locationAssetId);
 const kindLabel = (section: Pick<StorylineSectionSummary, "kind" | "endKind">) =>
   section.kind === "END" && section.endKind ? t(`storylines.endKinds.${section.endKind}`) : t(`storylines.kinds.${section.kind}`);
 
@@ -113,6 +115,46 @@ const openerOf = (assetId: string, assetType: string) => {
         >
           {{ storyline.summary }}
         </p>
+
+        <section
+          v-if="storyline.followsFrom.length"
+          class="grid gap-2"
+          :aria-labelledby="`${headingId}-follows`"
+        >
+          <h3
+            :id="`${headingId}-follows`"
+            class="dialog-heading"
+          >
+            {{ t("storylines.dialog.followsFrom") }}
+          </h3>
+          <ul class="grid gap-1.5 @md:grid-cols-2">
+            <li
+              v-for="previous in storyline.followsFrom"
+              :key="previous.sectionId"
+              class="card-sunk flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2"
+            >
+              <span class="min-w-0">
+                <ReferenceName
+                  :name="previous.storylineName"
+                  :open="openerOf(previous.storylineAssetId, 'STORYLINE')"
+                />
+                <span class="block text-[0.875rem] text-ink-2">
+                  <ReferenceName
+                    :name="t('storylines.dialog.followsFromEnd', { name: previous.sectionName })"
+                    :open="openerOf(previous.sectionAssetId, 'STORYLINE_SECTION')"
+                  />
+                </span>
+              </span>
+              <Badge
+                v-if="previous.endKind"
+                :tone="sectionLookOf({ kind: 'END', endKind: previous.endKind }).tone"
+                :icon="sectionLookOf({ kind: 'END', endKind: previous.endKind }).icon"
+              >
+                {{ kindLabel({ kind: "END", endKind: previous.endKind }) }}
+              </Badge>
+            </li>
+          </ul>
+        </section>
 
         <section
           class="grid gap-3"
@@ -194,7 +236,13 @@ const openerOf = (assetId: string, assetType: string) => {
                     {{ kindLabel(section) }}
                   </Badge>
                   <span
-                    v-if="section.kind !== 'END'"
+                    v-if="section.kind === 'SIDE'"
+                    class="meta"
+                  >
+                    {{ sideNoteKeys(section).map((key) => t(key)).join(" · ") }}
+                  </span>
+                  <span
+                    v-else-if="section.kind !== 'END'"
                     class="meta num"
                   >
                     {{
@@ -230,10 +278,27 @@ const openerOf = (assetId: string, assetType: string) => {
               :key="end.id"
               class="card-sunk flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2"
             >
-              <ReferenceName
-                :name="end.name"
-                :open="openerOf(end.assetId, 'STORYLINE_SECTION')"
-              />
+              <span class="min-w-0">
+                <ReferenceName
+                  :name="end.name"
+                  :open="openerOf(end.assetId, 'STORYLINE_SECTION')"
+                />
+                <span
+                  v-if="referenceOf(end.nextStorylineAssetId)"
+                  class="block text-[0.875rem] text-ink-2"
+                >
+                  <Icon
+                    name="aktion-weiter"
+                    :size="16"
+                    class="inline align-[-0.2em]"
+                  />
+                  {{ t("storylines.dialog.nextStoryline") }}
+                  <ReferenceName
+                    :name="referenceOf(end.nextStorylineAssetId)!.name"
+                    :open="openerOf(end.nextStorylineAssetId!, 'STORYLINE')"
+                  />
+                </span>
+              </span>
               <Badge
                 :tone="sectionLookOf(end).tone"
                 :icon="sectionLookOf(end).icon"

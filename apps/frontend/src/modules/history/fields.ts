@@ -144,4 +144,30 @@ export const HISTORY_FIELDS: ReadonlySet<string> = new Set([
   "delta",
   "pointsAfter",
   "note",
+  "structure",
+  "acts",
+  "routes",
+  "connections",
+  "kind",
+  "endKind",
+  "actKey",
+  "outcomes",
+  "steps",
+  "readAloud",
+  "epilogue",
+  "variants",
+  "entryCondition",
+  "nextStorylineAssetId",
+  "archivedWithStoryline",
 ]);
+
+/** Fields whose general word doesn't fit one kind of row: `history.fields.<entity type>.<field>` instead. */
+const ENTITY_FIELDS: Readonly<Record<string, ReadonlySet<string>>> = {
+  storylineSection: new Set(["effects", "repeatable"]),
+};
+
+/** The message key naming a field of a row (`other` for fields the history doesn't name). */
+export function historyFieldKey(entityType: string, field: string): string {
+  if (ENTITY_FIELDS[entityType]?.has(field)) return `history.fields.${entityType}.${field}`;
+  return HISTORY_FIELDS.has(field) ? `history.fields.${field}` : "history.fields.other";
+}

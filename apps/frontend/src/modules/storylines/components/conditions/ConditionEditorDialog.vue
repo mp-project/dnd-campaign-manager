@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Writing a way's condition: a tree of groups ("Alle davon"/"Eines davon", each with "nicht") and
+ * Writing a condition of a way, a scene's variant or a side scene's entry (`purpose`, which only
+ * changes the texts): a tree of groups ("Alle davon"/"Eines davon", each with "nicht") and
  * tests (scene ended with an outcome, scene played, story flag set, quest in a state, reputation at
  * least at a tier), up to the API's depth. A missing flag is created right here (`FlagDialog`).
  * Below, the condition as it will read. "Übernehmen" hands it to whoever opened the dialog (the
@@ -21,6 +22,7 @@ import { checkConditionTree, conditionOf, type EditGroup, editTreeOf, type EditT
 import { type ConditionNames, type StorylineCondition, useConditionReferences } from "../../conditions";
 import ConditionTree from "../ConditionTree.vue";
 import ConditionGroupEditor from "./ConditionGroupEditor.vue";
+import type { ConditionPurpose } from "./purpose";
 
 const open = defineModel<boolean>({ default: false });
 const props = defineProps<{
@@ -29,6 +31,8 @@ const props = defineProps<{
   condition: StorylineCondition | null;
   /** Says which way it is ("von … nach …"). */
   subtitle?: string;
+  /** What the condition decides; words the hints. */
+  purpose?: ConditionPurpose;
 }>();
 const emit = defineEmits<{ apply: [condition: StorylineCondition | null] }>();
 
@@ -94,7 +98,8 @@ function flagCreated(flag: CampaignFlag): void {
         {{ subtitle }}
       </p>
       <p class="meta">
-        {{ t("storylines.conditionEditor.hint") }}
+        <!-- i18n-dynamic: storylines.conditionEditor.purposes.* -->
+        {{ t(`storylines.conditionEditor.purposes.${purpose ?? "WAY"}.hint`) }}
       </p>
       <ConditionGroupEditor
         :group="root"
@@ -103,6 +108,7 @@ function flagCreated(flag: CampaignFlag): void {
         :flags="flags"
         :errors="shownIssues"
         :level="0"
+        :purpose="purpose ?? 'WAY'"
         @create-flag="createFlag"
       />
       <section

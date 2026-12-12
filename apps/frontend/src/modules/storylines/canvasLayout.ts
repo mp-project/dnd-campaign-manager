@@ -17,7 +17,7 @@ const NO_ROOM: ActRoom = { columns: 0, rows: 0 };
 export type Point = { x: number; y: number };
 
 /** The size of a scene card on the canvas (world units = pixels at 100 %). */
-export const SCENE_CARD = { width: 260, height: 156 } as const;
+export const SCENE_CARD = { width: 280, height: 240 } as const;
 
 /** Spacing of the generated layout per view; the focus shows one act with more room. */
 const SPACING: Record<CanvasView, { column: number; row: number; act: number }> = {
@@ -197,6 +197,29 @@ export type CanvasLayout = { scenes: CanvasScene[]; bands: ActBand[] };
 /** One place for a scene beside another (card and spacing), across and down. */
 export const stepOf = (view: CanvasView) => ({ x: SCENE_CARD.width + SPACING[view].column, y: SCENE_CARD.height + SPACING[view].row });
 
+/**
+ * Scenes of one act lying on each other (stored with another card size, or placed by two people at
+ * once) are set apart for the view, nothing stored: in reading order (rows from the top, then from
+ * the left) each scene that overlaps one placed before it moves right in its row, one place at a
+ * time, until it is free.
+ */
+function apart<T extends { position: Point }>(scenes: T[], view: CanvasView): T[] {
+  const step = stepOf(view).x;
+  const placed: Point[] = [];
+  const overlaps = (point: Point) =>
+    placed.filter((other) => Math.abs(other.x - point.x) < SCENE_CARD.width && Math.abs(other.y - point.y) < SCENE_CARD.height);
+  const order = [...scenes].sort((left, right) => left.position.y - right.position.y || left.position.x - right.position.x);
+  for (const scene of order) {
+    let point = scene.position;
+    for (let hits = overlaps(point); hits.length > 0; hits = overlaps(point)) {
+      point = { x: Math.max(...hits.map((hit) => hit.x)) + step, y: point.y };
+    }
+    scene.position = point;
+    placed.push(point);
+  }
+  return scenes;
+}
+
 /** Where every shown scene lies: its stored position, else the generated one. */
 function placed(ids: readonly string[], stored: Map<string, Point>, generated: Map<string, Point>): Map<string, Point> {
   return new Map(ids.map((id) => [id, stored.get(id) ?? generated.get(id) ?? { x: 0, y: 0 }]));
@@ -240,17 +263,53 @@ function bandOf(
   };
 }
 
+/**
+ * Where a dragged scene lands in `band`, its card at `card`, among the act's other scenes (`others`):
+ * where it is, snapped, while that is free space among the scenes; else (on another card, or beyond
+ * the scenes) the nearest free place of the act's grid of places, which reaches one place right of
+ * and below its scenes. So an act grows only by a whole place, and only when the card is there; an
+ * empty act has its one place. With `grid` it always takes the nearest free place of that grid.
+ */
+export function landingAmong(band: ActBand, others: readonly Point[], card: Point, view: CanvasView, grid = false): Point {
+  if (band.empty) return { x: band.position.x + band.room.x, y: band.position.y + band.room.y };
+  const step = stepOf(view);
+  const left = band.position.x + BAND_PAD;
+  const top = band.position.y + BAND_HEAD;
+  const right = band.position.x + band.width - BAND_PAD;
+  const bottom = band.position.y + band.height - BAND_PAD;
+  const free = (point: Point) =>
+    others.every((other) => Math.abs(other.x - point.x) >= SCENE_CARD.width || Math.abs(other.y - point.y) >= SCENE_CARD.height);
+  const inside = { x: Math.min(Math.max(card.x, left), right - SCENE_CARD.width), y: Math.min(Math.max(card.y, top), bottom - SCENE_CARD.height) };
+  const within = inside.x === card.x && inside.y === card.y;
+  if (!grid && within && free(inside)) return inside;
+  const columns = Math.floor((right - left - SCENE_CARD.width) / step.x) + 1;
+  const rows = Math.floor((bottom - top - SCENE_CARD.height) / step.y) + 1;
+  let best: Point | null = null;
+  // Rows count more than columns: pointing past the end of a row means its end, not a new row below.
+  const distance = (point: Point) => Math.hypot(point.x - card.x, 2 * (point.y - card.y));
+  for (let column = 0; column <= columns; column += 1) {
+    for (let row = 0; row <= rows; row += 1) {
+      const place = { x: left + column * step.x, y: top + row * step.y };
+      if (free(place) && (!best || distance(place) < distance(best))) best = place;
+    }
+  }
+  return best ?? inside;
+}
+
 /** The whole storyline: every active scene, every act as a band around its scenes. */
 export type BoardOptions = {
-  /** The acts' shifts to keep (while a scene is dragged): no act moves, and a growing band stops before the next. */
-  shifts?: ReadonlyMap<string, number>;
+  /**
+   * Places an act's band keeps beside its scenes, in the act's own room (unshifted): the old place
+   * of a scene being dragged, so its act doesn't shrink before it is let go.
+   */
+  hold?: ReadonlyMap<string, readonly Point[]>;
   /** Room for one more column and row in every act (targets to tap). */
   withRoom?: boolean;
   /** Extra room acts were given by hand. */
   rooms?: ActRooms;
 };
 
-export function boardLayout(storyline: CanvasStoryline, { shifts, withRoom = false, rooms }: BoardOptions = {}): CanvasLayout {
+export function boardLayout(storyline: CanvasStoryline, { hold, withRoom = false, rooms }: BoardOptions = {}): CanvasLayout {
   const actKeys = canvasActKeys(storyline);
   const sections = activeSections(storyline);
   const generated = generatedLayout(storyline, "BOARD", actKeys);
@@ -262,27 +321,20 @@ export function boardLayout(storyline: CanvasStoryline, { shifts, withRoom = fal
   // a saved arrangement shows unshifted). An empty act takes the next free column.
   let column = 0;
   const bands = actKeys.map((key) => {
-    const own = scenes.filter((scene) => actKeyOf(storyline, scene.section) === key);
-    let band = bandOf(storyline, key, own.map((scene) => scene.position), { x: column, y: 0 }, "BOARD", withRoom, rooms?.get(key));
-    // While a scene is dragged the shifts stay as they were (`shifts`), so no act moves away under the pointer.
-    const shift = shifts ? (shifts.get(key) ?? 0) : column - band.position.x;
-    if (!band.empty && (shifts ? shift !== 0 : shift > 0)) {
+    const own = apart(
+      scenes.filter((scene) => actKeyOf(storyline, scene.section) === key),
+      "BOARD",
+    );
+    const points = [...own.map((scene) => scene.position), ...(hold?.get(key) ?? [])];
+    let band = bandOf(storyline, key, points, { x: column, y: 0 }, "BOARD", withRoom, rooms?.get(key));
+    const shift = column - band.position.x;
+    if (!band.empty && shift > 0) {
       for (const scene of own) scene.position = { x: scene.position.x + shift, y: scene.position.y };
       band = { ...band, position: { x: band.position.x + shift, y: band.position.y }, shift };
     }
     column = band.position.x + band.width + SPACING.BOARD.act;
     return band;
   });
-  if (shifts) {
-    // Acts stay where they are while a scene is dragged; a band growing around it ends before the next.
-    bands.forEach((band, index) => {
-      const next = bands[index + 1];
-      const end = next ? next.position.x - SPACING.BOARD.act / 2 : Infinity;
-      if (next && next.position.x > band.position.x && band.position.x + band.width > end) {
-        bands[index] = { ...band, width: Math.max(SCENE_CARD.width + 2 * BAND_PAD, end - band.position.x) };
-      }
-    });
-  }
   return { scenes, bands };
 }
 
@@ -302,14 +354,18 @@ export function arrangedPositions(storyline: CanvasStoryline, view: CanvasView, 
  * One act: its scenes, and dimmed beside it the scenes of other acts a way leads from (left) or to
  * (right), so the act's entries and exits stay visible. Only the act's own scenes keep positions.
  */
-export function focusLayout(storyline: CanvasStoryline, actKey: string, { withRoom = false, rooms }: Omit<BoardOptions, "shifts"> = {}): CanvasLayout {
+export function focusLayout(storyline: CanvasStoryline, actKey: string, { hold, withRoom = false, rooms }: BoardOptions = {}): CanvasLayout {
   const sections = activeSections(storyline);
   const own = sections.filter((section) => actKeyOf(storyline, section) === actKey);
   const ownIds = new Set(own.map((section) => section.id));
   const generated = generatedLayout(storyline, "FOCUS", [actKey]);
   const positions = placed([...ownIds], storedPositions(storyline, "FOCUS"), generated);
-  const scenes: CanvasScene[] = own.map((section) => ({ section, position: positions.get(section.id) ?? { x: 0, y: 0 }, neighbour: false }));
-  const band = bandOf(storyline, actKey, scenes.map((scene) => scene.position), { x: 0, y: 0 }, "FOCUS", withRoom, rooms?.get(actKey));
+  const scenes: CanvasScene[] = apart(
+    own.map((section) => ({ section, position: positions.get(section.id) ?? { x: 0, y: 0 }, neighbour: false })),
+    "FOCUS",
+  );
+  const points = [...scenes.map((scene) => scene.position), ...(hold?.get(actKey) ?? [])];
+  const band = bandOf(storyline, actKey, points, { x: 0, y: 0 }, "FOCUS", withRoom, rooms?.get(actKey));
 
   const byId = new Map(sections.map((section) => [section.id, section]));
   const neighbours = (side: "from" | "to") => {

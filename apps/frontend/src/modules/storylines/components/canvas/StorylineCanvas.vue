@@ -19,13 +19,17 @@ import "@vue-flow/minimap/dist/style.css";
 
 import { type Connection, type EdgeUpdateEvent, type Node, type NodeChange, type NodeDragEvent, useVueFlow, VueFlow } from "@vue-flow/core";
 import { MiniMap } from "@vue-flow/minimap";
+import { useQueries } from "@tanstack/vue-query";
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useId, watch } from "vue";
 
 import ZoomBar from "@/components/canvas/ZoomBar.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
+import { useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
+import { useReducedMotion } from "@/core/motion/reducedMotion";
 
 import type { CampaignFlag } from "@/modules/campaign-state/api";
+import { assetCoversQuery } from "@/modules/media/queries";
 
 import type { Storyline, StorylineSectionSummary } from "../../api";
 import {
@@ -41,10 +45,12 @@ import {
   type Point,
   shownConnections,
   actKeyOf,
+  landingAmong,
   SCENE_CARD,
   stepOf,
 } from "../../canvasLayout";
-import { bandAt, type CanvasTaps, type DropTarget, dropTargets, type Guides, insertAt, type Placement, sceneAt, snapOf } from "../../canvasArrange";
+import { bandAt, type CanvasTaps, type DropTarget, dropTargets, gapAt, type Guides, insertAt, type Placement, sceneAt, sideOn, snapOf } from "../../canvasArrange";
+import { createNodeMotion, differs, type NodePlace } from "../../canvasMotion";
 import { useConditionText } from "../../conditions";
 import ActBandNode, { type ActBandData } from "./ActBandNode.vue";
 import DropTargetNode, { type DropTargetData } from "./DropTargetNode.vue";
@@ -71,6 +77,8 @@ const props = defineProps<{
   taps?: CanvasTaps | null;
   /** Extra room acts were given by hand (pulled at a selected band where `movable`). */
   rooms?: ActRooms;
+  /** Scenes land on the places of their act's grid only (else where they are let go, while free). */
+  grid?: boolean;
 }>();
 /** The selected scene or way. */
 const selection = defineModel<CanvasSelection>("selection", { default: null });
@@ -95,14 +103,54 @@ const ROUTE_COLORS = ["BURGUNDY", "BLUE", "GREEN", "GOLD", "VIOLET", "SAND", "RO
 const MOVE_SETTLE_MS = 350;
 
 const { t } = useAppI18n();
+const { campaignId } = useCurrentCampaign();
+
+/** The scenes' pictures, one request per hundred scenes (the route's limit). */
+const COVER_BATCH = 100;
+const coverPages = useQueries({
+  queries: computed(() => {
+    const id = campaignId.value;
+    const ids = props.storyline.sections.map((section) => section.assetId);
+    if (!id) return [];
+    return Array.from({ length: Math.ceil(ids.length / COVER_BATCH) }, (_, page) =>
+      assetCoversQuery(id, ids.slice(page * COVER_BATCH, (page + 1) * COVER_BATCH)),
+    );
+  }),
+});
+function coverOf(section: StorylineSectionSummary): SceneNodeData["cover"] {
+  const id = campaignId.value;
+  for (const page of coverPages.value) {
+    const cover = page.data?.get(section.assetId);
+    if (cover && id) return { campaignId: id, mediaId: cover.mediaId, alt: cover.altText ?? "" };
+  }
+  return null;
+}
+
+/** The route of a scene's head line: the one every way into it belongs to. */
+const routeInto = computed(() => {
+  const routes = new Map(props.storyline.routes.map((route) => [route.key, route]));
+  const keys = new Map<string, Set<string | null>>();
+  for (const connection of props.storyline.connections) {
+    const into = keys.get(connection.toSectionId) ?? new Set();
+    into.add(connection.routeKey ?? null);
+    keys.set(connection.toSectionId, into);
+  }
+  const result = new Map<string, { name: string; color: string }>();
+  for (const [sectionId, into] of keys) {
+    const [only] = [...into];
+    const route = into.size === 1 && only ? routes.get(only) : undefined;
+    if (route) result.set(sectionId, { name: route.name, color: route.color });
+  }
+  return result;
+});
 const flowId = `storyline-canvas-${useId()}`;
-const { viewport, zoomTo, fitView, onPaneReady, updateNode, setCenter } = useVueFlow(flowId);
+const { viewport, zoomTo, fitView, onPaneReady, updateNode, setCenter, setViewport, dimensions } = useVueFlow(flowId);
 
 /** The layout of the canvas; while targets are tapped every act has room for them. */
-const layoutFor = (storyline: Storyline, shifts?: ReadonlyMap<string, number>) =>
+const layoutFor = (storyline: Storyline, hold?: ReadonlyMap<string, readonly Point[]>) =>
   props.view === "FOCUS" && props.actKey
-    ? focusLayout(storyline, props.actKey, { withRoom: !!props.taps, rooms: props.rooms })
-    : boardLayout(storyline, { shifts, withRoom: !shifts && !!props.taps, rooms: props.rooms });
+    ? focusLayout(storyline, props.actKey, { hold, withRoom: !hold && !!props.taps, rooms: props.rooms })
+    : boardLayout(storyline, { hold, withRoom: !hold && !!props.taps, rooms: props.rooms });
 const layout = computed(() => layoutFor(props.storyline));
 
 const selectedId = computed(() => (selection.value?.kind === "scene" ? selection.value.id : null));
@@ -186,6 +234,8 @@ const flowNodes = computed<Node[]>(() => [
       editable: !!props.editable && section.kind !== "END",
       droppable: !!props.editable,
       tapHint: !props.taps || neighbour ? null : props.taps.id === section.id ? "self" : props.taps.kind === "way" ? "connect" : "insert",
+      route: routeInto.value.get(section.id) ?? null,
+      cover: coverOf(section),
     },
   })),
   // While a scene is moved by tapping: the free places it can be put on.
@@ -235,31 +285,75 @@ const flowEdges = computed(() => {
 /** What Vue Flow shows: held while a scene is dragged, so newer data never moves it under the pointer. */
 const shownNodes = shallowRef<Node[]>(flowNodes.value);
 const dragging = ref(false);
+
+/** Every change of places glides (`canvasMotion.ts`): bands with their size, scenes with their ways. */
+const reduced = useReducedMotion();
+const isBand = (id: string) => id.startsWith("act:");
+const motion = createNodeMotion((id, place) => {
+  if (!isBand(id)) {
+    updateNode(id, { position: { x: place.x, y: place.y } });
+    return;
+  }
+  updateNode<ActBandData>(id, (node) => ({
+    position: { x: place.x, y: place.y },
+    data: { ...node.data, band: { ...node.data.band, width: place.width ?? node.data.band.width, height: place.height ?? node.data.band.height } },
+  }));
+}, () => reduced.value);
+onBeforeUnmount(() => motion.stop());
+
+const placeOfNode = (node: Node): NodePlace => {
+  const band = isBand(node.id) ? (node.data as ActBandData).band : null;
+  return band ? { ...node.position, width: band.width, height: band.height } : { ...node.position };
+};
+/** A node as it is shown now (mid-glide too), so handing Vue Flow new nodes never jumps them first. */
+function asShown(node: Node, target: NodePlace): Node {
+  const at = motion.placeOf(node.id);
+  if (!at || !differs(at, target)) return node;
+  const moved = { ...node, position: { x: at.x, y: at.y } };
+  if (!isBand(node.id)) return moved;
+  const data = node.data as ActBandData;
+  return { ...moved, data: { ...data, band: { ...data.band, width: at.width ?? data.band.width, height: at.height ?? data.band.height } } };
+}
+/**
+ * Shows `nodes`: each where it is now, then gliding to its new place. With reduced motion they are
+ * handed over at their places (Vue Flow takes a new list after a move made at once, so it would
+ * undo it).
+ */
+function show(nodes: Node[]): void {
+  const targets = new Map(nodes.map((node) => [node.id, placeOfNode(node)]));
+  if (reduced.value) {
+    motion.settle(targets);
+    shownNodes.value = nodes;
+    return;
+  }
+  shownNodes.value = nodes.map((node) => asShown(node, targets.get(node.id)!));
+  void nextTick(() => motion.glide(targets));
+}
 watch(flowNodes, (nodes) => {
-  if (!dragging.value) shownNodes.value = nodes;
+  if (!dragging.value) show(nodes);
 });
 
 const pending = new Map<string, Point>();
 let settle: ReturnType<typeof setTimeout> | undefined;
 const movableIds = computed(() => new Set(layout.value.scenes.filter((scene) => !scene.neighbour).map((scene) => scene.section.id)));
 
-/** Where a moved scene goes (`placement`), and the act it comes from. */
+/** Where a moved scene goes (`placement`, in its act's own room), and the act it comes from. */
 type Drop = { own: string; placement: Placement };
 /** The other act a dragged scene would join (board only): lit while the pointer is over it. */
 const overBand = ref<string | null>(null);
 const drops = new Map<string, Drop>();
-/** The acts' shifts when the drag began, kept while it lasts: no act moves away under the pointer. */
-let dragShifts: Map<string, number> | null = null;
 /** Where the pointer held each dragged scene (pointer minus the card's corner), from the drag's start. */
 const grips = new Map<string, Point>();
 /** Lines the dragged card lines up with (world coordinates). */
 const guides = ref<Guides>({ x: [], y: [] });
 /** How close (on screen) a card must come to snap to its neighbours. */
 const SNAP_PX = 10;
+/** How much nearer (on screen) another act must be before a dragged scene goes there. */
+const SWITCH_PX = 48;
 
 const root = ref<HTMLElement | null>(null);
-const shiftsNow = () => new Map(layout.value.bands.map((band) => [band.key, band.shift]));
-const shiftOfAct = (key: string) => (dragShifts ?? shiftsNow()).get(key) ?? 0;
+/** How far an act lies shifted right in a layout (its places are stored without it). */
+const shiftIn = (from: CanvasLayout, key: string) => from.bands.find((band) => band.key === key)?.shift ?? 0;
 
 function worldOf(event: MouseEvent | TouchEvent): Point | null {
   const touch = "touches" in event ? (event.touches[0] ?? event.changedTouches[0]) : event;
@@ -269,9 +363,47 @@ function worldOf(event: MouseEvent | TouchEvent): Point | null {
   return { x: (touch.clientX - box.left - x) / zoom, y: (touch.clientY - box.top - y) / zoom };
 }
 
+/**
+ * What a drag is judged on, fixed when it begins: the layout without the dragged scene, its old place
+ * still held in its act (so nothing shrinks or moves before it is let go), the old place in the act's
+ * own room, and the act the scene goes to so far.
+ */
+type DragBase = { id: string; own: string; old: Point; hold: Map<string, Point[]>; without: CanvasLayout; target: string };
+let base: DragBase | null = null;
+
+function baseFor(id: string): DragBase {
+  if (base?.id === id) return base;
+  const own = actOf(id);
+  const at = layout.value.scenes.find((scene) => scene.section.id === id)?.position ?? { x: 0, y: 0 };
+  const old = { x: at.x - shiftIn(layout.value, own), y: at.y };
+  const hold = new Map([[own, [old]]]);
+  const without = layoutFor({ ...props.storyline, sections: props.storyline.sections.filter((entry) => entry.id !== id) }, hold);
+  base = { id, own, old, hold, without, target: own };
+  return base;
+}
+
+/**
+ * Escape while a scene is dragged cancels the move: the canvas shows everything as it was, and when
+ * the scene is let go nothing is reported; it glides back to its place.
+ */
+const cancelled = ref(false);
+function cancelOnEscape(event: KeyboardEvent): void {
+  if (event.key !== "Escape" || !live.value || !base) return;
+  event.preventDefault();
+  event.stopPropagation();
+  cancelled.value = true;
+  overBand.value = null;
+  guides.value = { x: [], y: [] };
+  live.value = { ...live.value, drop: { own: base.own, placement: { target: base.own, place: base.old, shifted: new Map() } } };
+}
+onBeforeUnmount(() => window.removeEventListener("keydown", cancelOnEscape, true));
+
 function onNodeDragStart({ event, node }: NodeDragEvent): void {
   const pointer = worldOf(event);
   if (pointer) grips.set(node.id, { x: pointer.x - node.position.x, y: pointer.y - node.position.y });
+  baseFor(node.id);
+  cancelled.value = false;
+  window.addEventListener("keydown", cancelOnEscape, true);
 }
 
 /** The scenes of an act as laid out without `exceptId`, for putting a scene among them. */
@@ -281,32 +413,70 @@ const sceneList = (from: CanvasLayout, act: string, exceptId: string) =>
     .map((scene) => ({ id: scene.section.id, position: scene.position }));
 
 /**
- * Where a scene dragged with its card at `card` goes: the act under the pointer; onto a scene under
- * the pointer it is inserted there (the row moves on), else it lies where it was let go, snapped to
- * its neighbours. Judged on the layout without it, with the shifts from the drag's start.
+ * Where a scene dragged with its card at `card` goes: the act nearest to the pointer; onto a scene
+ * under the pointer it is inserted there (the row moves on), else it lies where it was let go,
+ * snapped to its neighbours, at most one place beyond the act's scenes. Judged on the drag's fixed
+ * layout; the places are given in the act's own room, so the preview is what letting go stores.
  */
 function dropOf(id: string, card: Point): Drop {
-  const own = actOf(id);
-  dragShifts ??= shiftsNow();
-  const without = layoutFor({ ...props.storyline, sections: props.storyline.sections.filter((entry) => entry.id !== id) }, dragShifts);
+  const drag = baseFor(id);
+  const zoom = viewport.value.zoom || 1;
   const grip = grips.get(id) ?? { x: SCENE_CARD.width / 2, y: SCENE_CARD.height / 2 };
   const pointer = { x: card.x + grip.x, y: card.y + grip.y };
-  const target = props.view === "BOARD" ? bandAt(without.bands, pointer, own) : own;
-  const scenes = sceneList(without, target, id);
-  const hit = sceneAt(scenes, pointer);
+  const target = props.view === "BOARD" ? bandAt(drag.without.bands, pointer, drag.target, SWITCH_PX / zoom) : drag.own;
+  drag.target = target;
+  const shift = shiftIn(drag.without, target);
+  const local = (point: Point) => ({ x: Math.round(point.x - shift), y: Math.round(point.y) });
+  const scenes = sceneList(drag.without, target, id);
+  const on = sceneAt(scenes, pointer);
+  const hit = on ? { at: on, side: sideOn(on, pointer) } : gapAt(scenes, pointer, props.view);
   if (hit) {
     guides.value = { x: [], y: [] };
-    return { own, placement: insertAt(scenes, hit, props.view, target) };
+    const inserted = insertAt(scenes, hit.at, props.view, target, hit.side);
+    return {
+      own: drag.own,
+      placement: { target, place: local(inserted.place), shifted: new Map([...inserted.shifted].map(([sectionId, point]) => [sectionId, local(point)])) },
+    };
   }
-  const others = without.scenes.map((scene) => scene.position);
-  const snap = snapOf(card, others, props.view, SNAP_PX / (viewport.value.zoom || 1));
-  guides.value = snap.guides;
-  return { own, placement: { target, place: snap.point, shifted: new Map() } };
+  const band = drag.without.bands.find((entry) => entry.key === target);
+  if (props.grid) {
+    guides.value = { x: [], y: [] };
+    const landed = band ? landingAmong(band, scenes.map((scene) => scene.position), card, props.view, true) : card;
+    return { own: drag.own, placement: { target, place: local(landed), shifted: new Map() } };
+  }
+  const snap = snapOf(card, scenes.map((scene) => scene.position), props.view, SNAP_PX / zoom);
+  const landed = band ? landingAmong(band, scenes.map((scene) => scene.position), snap.point, props.view) : snap.point;
+  guides.value = landed.x === snap.point.x && landed.y === snap.point.y ? snap.guides : { x: [], y: [] };
+  return { own: drag.own, placement: { target, place: local(landed), shifted: new Map() } };
+}
+
+const ARROWS: Record<string, Point> = { ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 }, ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 } };
+
+/**
+ * On the grid an arrow key moves the focused scene by a whole place of its act (Vue Flow's own
+ * steps of a few pixels would never reach the next place), to the nearest free one that way.
+ */
+function onGridKey(event: KeyboardEvent): void {
+  const direction = ARROWS[event.key];
+  if (!direction || !props.grid || !props.movable || dragging.value || event.altKey || event.metaKey || event.ctrlKey) return;
+  const id = (event.target as HTMLElement | null)?.closest<HTMLElement>(".vue-flow__node")?.dataset.id;
+  const scene = id ? layout.value.scenes.find((entry) => entry.section.id === id && !entry.neighbour) : undefined;
+  if (!id || !scene) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const own = actOf(id);
+  const band = layout.value.bands.find((entry) => entry.key === own);
+  if (!band) return;
+  const step = stepOf(props.view);
+  const card = { x: scene.position.x + direction.x * step.x, y: scene.position.y + direction.y * step.y };
+  const landed = landingAmong(band, sceneList(layout.value, own, id).map((entry) => entry.position), card, props.view, true);
+  if (landed.x === scene.position.x && landed.y === scene.position.y) return;
+  const shift = shiftIn(layout.value, own);
+  apply(id, own, { target: own, place: { x: Math.round(landed.x - shift), y: Math.round(landed.y) }, shifted: new Map() });
 }
 
 /** The storyline as a placement would leave it: the scene in its act at its place, the row moved on. */
 function withPlacement(id: string, placement: Placement): Storyline {
-  const shift = shiftOfAct(placement.target);
   const moved = new Map([[id, placement.place], ...placement.shifted]);
   return {
     ...props.storyline,
@@ -315,7 +485,7 @@ function withPlacement(id: string, placement: Placement): Storyline {
       ...props.storyline.positions,
       [props.view]: [
         ...props.storyline.positions[props.view].filter((position) => !moved.has(position.sectionId)),
-        ...[...moved].map(([sectionId, point]) => ({ sectionId, x: point.x - shift, y: point.y })),
+        ...[...moved].map(([sectionId, point]) => ({ sectionId, x: point.x, y: point.y })),
       ],
     },
   };
@@ -323,53 +493,62 @@ function withPlacement(id: string, placement: Placement): Storyline {
 
 /** Reports a placement: the moved scenes' places in their act's own room, and an act change. */
 function apply(id: string, own: string, placement: Placement): void {
-  const shift = shiftOfAct(placement.target);
-  const moved = [[id, placement.place] as const, ...placement.shifted].map(([sectionId, point]) => ({
-    sectionId,
-    x: Math.round(point.x - shift),
-    y: Math.round(point.y),
-  }));
+  const moved = [[id, placement.place] as const, ...placement.shifted].map(([sectionId, point]) => ({ sectionId, x: Math.round(point.x), y: Math.round(point.y) }));
   emit("move", moved);
   if (placement.target !== own) emit("change-act", id, placement.target === LOOSE_ACT ? null : placement.target);
 }
 
 /**
- * While a scene is dragged the canvas shows what letting it go would give: the bands grow or shrink
- * around it, a band it leaves empty goes, the scenes of a row it is inserted into move on, and its
- * place is outlined where it differs from the card under the pointer. Acts keep their places until
- * it is let go. Vue Flow keeps the dragged scene itself; everything else is moved in place
- * (`updateNode`), so the drag isn't disturbed.
+ * While a scene is dragged the canvas shows what letting it go gives: the act it goes to grows around
+ * the place it will land (the acts after it move along), the scenes of a row it is inserted into move
+ * on, and its place is outlined where it differs from the card under the pointer. Its old place stays
+ * held, so its own act keeps its size until it is let go. Vue Flow keeps the dragged scene itself;
+ * everything else is moved in place (`updateNode`), so the drag isn't disturbed.
  */
 const live = shallowRef<{ id: string; card: Point; drop: Drop } | null>(null);
 const preview = computed(() => {
   const moving = live.value;
-  if (!moving) return null;
+  if (!moving || !base) return null;
   const storyline = withPlacement(moving.id, moving.drop.placement);
-  const { place } = moving.drop.placement;
-  const elsewhere = place.x !== moving.card.x || place.y !== moving.card.y;
-  return { layout: layoutFor(storyline, dragShifts ?? undefined), storyline, ghost: elsewhere ? moving.drop.placement : null };
+  const next = layoutFor(storyline, base.hold);
+  const { target, place } = moving.drop.placement;
+  const landed = { x: place.x + shiftIn(next, target), y: place.y };
+  // The old place shows while the scene lands anywhere else, and after Escape, where it goes back.
+  const home = target === base.own && Math.abs(place.x - base.old.x) < 1 && Math.abs(place.y - base.old.y) < 1;
+  const before = home && !cancelled.value ? null : { target: base.own, place: { x: base.old.x + shiftIn(next, base.own), y: base.old.y } };
+  return { layout: next, storyline, ghost: home ? null : { target, place: landed }, before };
 });
 watch(preview, (next) => {
-  if (!next) return;
-  // A band the scene leaves empty behind (the one of scenes in no act) goes while the drag lasts.
-  const keys = new Set(next.layout.bands.map((band) => band.key));
-  for (const band of layout.value.bands) updateNode(`act:${band.key}`, { hidden: !keys.has(band.key) });
+  const moving = live.value;
+  if (!next || !moving) return;
+  const targets = new Map<string, NodePlace>([[moving.id, moving.card]]);
   next.layout.bands.forEach((band, index) => {
     const node = bandNode(band, index, next.layout, next.storyline);
-    const ghost = next.ghost?.target === band.key ? { x: next.ghost.place.x - band.position.x, y: next.ghost.place.y - band.position.y } : undefined;
-    updateNode(node.id, { position: node.position, data: { ...node.data, ghost } });
+    const within = (spot: { target: string; place: Point } | null) =>
+      spot?.target === band.key ? { x: spot.place.x - band.position.x, y: spot.place.y - band.position.y } : undefined;
+    const ghost = within(next.ghost);
+    const before = within(next.before);
+    // The band's data at once (its size glides), its place and size through the motion.
+    const data = node.data as ActBandData;
+    updateNode<ActBandData>(node.id, (shown) => ({ data: { ...data, ghost, before, band: { ...data.band, width: shown.data.band.width, height: shown.data.band.height } } }));
+    targets.set(node.id, { ...band.position, width: band.width, height: band.height });
   });
-  for (const scene of next.layout.scenes) {
-    if (scene.section.id !== live.value?.id) updateNode(scene.section.id, { position: scene.position });
-  }
+  for (const scene of next.layout.scenes) if (scene.section.id !== moving.id) targets.set(scene.section.id, scene.position);
+  // Vue Flow keeps the dragged scene under the pointer.
+  motion.glide(targets, new Set([moving.id]));
 });
 
 function onNodesChange(changes: NodeChange[]): void {
   let finished = false;
   for (const change of changes) {
     if (change.type !== "position" || !movableIds.value.has(change.id)) continue;
+    if (change.position) motion.note(change.id, change.position);
     // While dragging every change carries the place; letting go only says it ended (arrow keys send both at once).
-    if (change.position && change.dragging) {
+    if (change.position && change.dragging && cancelled.value) {
+      // A cancelled move only follows the pointer until it is let go.
+      pending.set(change.id, change.position);
+      if (live.value) live.value = { ...live.value, card: change.position };
+    } else if (change.position && change.dragging) {
       // Vue Flow keeps the card under the pointer; where it lands (snapped or inserted) is outlined.
       const drop = dropOf(change.id, change.position);
       drops.set(change.id, drop);
@@ -386,30 +565,40 @@ function onNodesChange(changes: NodeChange[]): void {
     }
   }
   if (!finished) return;
-  // Held until reported, so arrow-key moves don't jump back either.
-  dragging.value = true;
   clearTimeout(settle);
+  // A drag that ended is reported at once (the card glides to where it lands); arrow-key moves are
+  // held a moment, so a run of presses is one move and doesn't jump back in between.
+  if (live.value) {
+    report();
+    return;
+  }
+  dragging.value = true;
   settle = setTimeout(report, MOVE_SETTLE_MS);
 }
 
 function report(): void {
   dragging.value = false;
+  window.removeEventListener("keydown", cancelOnEscape, true);
+  if (cancelled.value) pending.clear();
+  cancelled.value = false;
   for (const [sectionId, point] of pending) {
     const drop = drops.get(sectionId);
-    // Arrow-key moves stay in their act at the place they reached.
-    apply(sectionId, drop?.own ?? actOf(sectionId), drop?.placement ?? { target: actOf(sectionId), place: point, shifted: new Map() });
+    // Arrow-key moves stay in their act at the place they reached (in the act's own room).
+    const own = actOf(sectionId);
+    const local = { x: point.x - shiftIn(layout.value, own), y: point.y };
+    apply(sectionId, drop?.own ?? own, drop?.placement ?? { target: own, place: local, shifted: new Map() });
   }
   pending.clear();
   drops.clear();
   grips.clear();
-  dragShifts = null;
+  base = null;
   overBand.value = null;
   guides.value = { x: [], y: [] };
   live.value = null;
   // After the page took the move into its draft (next tick), so nothing jumps back to the old places
   // first; always a new list, so Vue Flow drops what the preview moved even when nothing changed.
   void nextTick(() => {
-    if (!dragging.value) shownNodes.value = [...flowNodes.value];
+    if (!dragging.value) show([...flowNodes.value]);
   });
 }
 
@@ -490,25 +679,66 @@ function onEdgeUpdate({ edge, connection }: EdgeUpdateEvent): void {
   selection.value = { kind: "way", key };
 }
 
-/** The zoom of the fitted view counts as 100 %. */
-const fittedZoom = ref(1);
+/** Shows the whole storyline ("Alles zeigen"), at most at 100 %. */
 async function fit(): Promise<void> {
-  await fitView({ padding: 0.12, maxZoom: 1 });
-  fittedZoom.value = viewport.value.zoom || 1;
+  await fitView({ padding: 0.08, maxZoom: 1, duration: reduced.value ? 0 : 300 });
 }
-onPaneReady(() => void fit());
+
+/** How far the canvas reaches (world units). */
+const extent = computed(() => {
+  const bands = layout.value.bands;
+  if (bands.length === 0) return { left: 0, top: 0, right: 0, bottom: 0 };
+  return {
+    left: Math.min(...bands.map((band) => band.position.x)),
+    top: Math.min(...bands.map((band) => band.position.y)),
+    right: Math.max(...bands.map((band) => band.position.x + band.width)),
+    bottom: Math.max(...bands.map((band) => band.position.y + band.height)),
+  };
+});
+/** Room kept free at the edges of the opening view (screen pixels). */
+const EDGE = 32;
+
+/**
+ * Opens readable: at 100 % at the act in focus, on the board at the act of the start scene (else
+ * the first act), its start at the left edge. A storyline that fits at 100 % is shown whole.
+ */
+async function openView(): Promise<void> {
+  const { width, height } = dimensions.value;
+  const all = extent.value;
+  if (!width || !height || (all.right - all.left + 2 * EDGE <= width && all.bottom - all.top + 2 * EDGE <= height)) {
+    await fitView({ padding: 0.08, maxZoom: 1 });
+    return;
+  }
+  const start = layout.value.scenes.find(({ section, neighbour }) => !neighbour && section.kind === "START");
+  const key = props.view === "FOCUS" ? props.actKey : start ? actOf(start.section.id) : undefined;
+  const band = layout.value.bands.find((entry) => entry.key === key) ?? layout.value.bands[0];
+  if (!band) return;
+  // The act's head always shows; what doesn't fit below continues off the view.
+  await setViewport({ x: EDGE - band.position.x, y: EDGE / 2 - band.position.y, zoom: 1 });
+}
+onPaneReady(() => void openView());
 watch(
   () => [props.view, props.actKey],
   async () => {
     selection.value = null;
     await nextTick();
-    await fit();
+    await openView();
   },
 );
 
+/** Whether the canvas reaches beyond the right edge of the view ("Weiter verschieben"). */
+const moreAhead = computed(() => extent.value.right * viewport.value.zoom + viewport.value.x > dimensions.value.width + 20);
+/** Moves the view on to the right by most of its width, not beyond the canvas. */
+function panAhead(): void {
+  const { x, y, zoom } = viewport.value;
+  const width = dimensions.value.width;
+  const next = Math.max(width - EDGE - extent.value.right * zoom, x - width * 0.6);
+  void setViewport({ x: next, y, zoom }, { duration: reduced.value ? 0 : 400 });
+}
+
 const zoomTarget = computed(() => ({
   view: { k: viewport.value.zoom },
-  baseK: fittedZoom.value,
+  baseK: 1,
   zoom: (factor: number) => void zoomTo(viewport.value.zoom * factor, { duration: 150 }),
   fit: () => void fit(),
 }));
@@ -521,6 +751,7 @@ const miniMapClass = (node: { type?: string; data?: { section?: StorylineSection
   <div
     ref="root"
     class="storyline-canvas relative size-full"
+    @keydown.capture="onGridKey"
   >
     <svg
       class="absolute size-0"
@@ -648,17 +879,32 @@ const miniMapClass = (node: { type?: string; data?: { section?: StorylineSection
         {{ t("common.actions.cancel") }}
       </BaseButton>
     </div>
-    <ZoomBar
-      :target="zoomTarget"
-      class="absolute bottom-3 left-3 z-10"
-    />
+    <div class="absolute bottom-3 left-3 z-10 flex items-center gap-2">
+      <ZoomBar :target="zoomTarget" />
+      <BaseButton
+        icon="aktion-vollbild"
+        class="hidden shadow-soft md:inline-flex"
+        @click="fit"
+      >
+        {{ t("storylines.canvas.showAll") }}
+      </BaseButton>
+    </div>
+    <BaseButton
+      v-if="moreAhead"
+      icon-right="aktion-weiter"
+      class="absolute top-1/2 right-0 z-10 -translate-y-1/2 rounded-r-none border-r-0 font-semibold text-brand shadow-soft"
+      @click="panAhead"
+    >
+      {{ t("storylines.canvas.panAhead") }}
+    </BaseButton>
   </div>
 </template>
 
 <style scoped>
 .storyline-canvas :deep(.vue-flow) {
-  background-color: var(--color-parchment-sunk);
-  background-image: radial-gradient(circle, color-mix(in srgb, var(--color-gold) 35%, transparent) 1px, transparent 1px);
+  /* A shade darker than the parchment of the acts, so their areas stand off it. */
+  background-color: color-mix(in srgb, var(--color-parchment-sunk) 72%, var(--color-sepia));
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--color-earth) 30%, transparent) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 

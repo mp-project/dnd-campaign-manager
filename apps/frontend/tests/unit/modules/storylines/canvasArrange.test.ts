@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bandAt, dropTargets, insertAt, rowsOf, sceneAt, snapOf } from "@/modules/storylines/canvasArrange";
+import { bandAt, dropTargets, gapAt, insertAt, rowsOf, sceneAt, sideOn, snapOf } from "@/modules/storylines/canvasArrange";
 import { type ActBand, type CanvasLayout, SCENE_CARD, stepOf } from "@/modules/storylines/canvasLayout";
 
 const step = stepOf("BOARD");
@@ -20,11 +20,17 @@ const placed = (id: string, column: number, row: number) => ({ id, position: { x
 describe("the act a dragged scene goes to", () => {
   const bands = [band("a1", 0), band("a2", 4 * step.x)];
 
-  it("is the band under the pointer, its own over empty space", () => {
+  it("is the band nearest to the pointer, the middle of a gap the border", () => {
     expect(bandAt(bands, { x: 10, y: 10 }, "a2")).toBe("a1");
     expect(bandAt(bands, { x: 4 * step.x + 10, y: 10 }, "a1")).toBe("a2");
-    expect(bandAt(bands, { x: 3.5 * step.x, y: 10 }, "a1")).toBe("a1");
+    expect(bandAt(bands, { x: 3.2 * step.x, y: 10 }, "a2")).toBe("a1");
+    expect(bandAt(bands, { x: 3.8 * step.x, y: 10 }, "a1")).toBe("a2");
     expect(bandAt(bands, { x: 3.5 * step.x, y: 10 }, "a2")).toBe("a2");
+  });
+
+  it("keeps the act it goes to until another is clearly nearer", () => {
+    expect(bandAt(bands, { x: 3.6 * step.x, y: 10 }, "a1", 0.3 * step.x)).toBe("a1");
+    expect(bandAt(bands, { x: 3.9 * step.x, y: 10 }, "a1", 0.3 * step.x)).toBe("a2");
   });
 });
 
@@ -45,6 +51,60 @@ describe("rows and inserting", () => {
 
     expect(placement.place).toEqual({ x: step.x, y: 0 });
     expect(Object.fromEntries(placement.shifted)).toEqual({ b: { x: 2 * step.x, y: 0 }, c: { x: 3 * step.x, y: 0 } });
+  });
+});
+
+describe("the side of a card a scene goes to", () => {
+  const step = stepOf("BOARD");
+  const card = { id: "a", position: { x: 0, y: 0 } };
+
+  it("is the nearest edge of the card", () => {
+    expect(sideOn(card, { x: 20, y: SCENE_CARD.height / 2 })).toBe("before");
+    expect(sideOn(card, { x: SCENE_CARD.width - 20, y: SCENE_CARD.height / 2 })).toBe("after");
+    expect(sideOn(card, { x: SCENE_CARD.width / 2, y: 15 })).toBe("above");
+    expect(sideOn(card, { x: SCENE_CARD.width / 2, y: SCENE_CARD.height - 15 })).toBe("below");
+  });
+
+  it("above a card moves its column down, only as far as cards are in the way", () => {
+    const scenes = [card, { id: "d", position: { x: 0, y: step.y } }, { id: "e", position: { x: 0, y: 3 * step.y } }, { id: "b", position: { x: step.x, y: 0 } }];
+    const placement = insertAt(scenes, card, "BOARD", "a1", "above");
+
+    expect(placement.place).toEqual({ x: 0, y: 0 });
+    expect(Object.fromEntries(placement.shifted)).toEqual({ a: { x: 0, y: step.y }, d: { x: 0, y: 2 * step.y } });
+  });
+
+  it("after or below a card takes the next place, moving only what lies there", () => {
+    const scenes = [card, { id: "b", position: { x: step.x, y: 0 } }];
+
+    expect(insertAt(scenes, card, "BOARD", "a1", "after")).toEqual({ target: "a1", place: { x: step.x, y: 0 }, shifted: new Map([["b", { x: 2 * step.x, y: 0 }]]) });
+    expect(insertAt(scenes, card, "BOARD", "a1", "below")).toEqual({ target: "a1", place: { x: 0, y: step.y }, shifted: new Map() });
+  });
+});
+
+describe("letting go in the gap of a row", () => {
+  const step = stepOf("BOARD");
+  const row = [
+    { id: "a", position: { x: 0, y: 0 } },
+    { id: "b", position: { x: step.x, y: 0 } },
+    { id: "c", position: { x: 4 * step.x, y: 0 } },
+  ];
+
+  it("lies before the next card where no card fits between", () => {
+    const gap = { x: SCENE_CARD.width + 10, y: 50 };
+    expect(gapAt(row, gap, "BOARD")).toEqual({ at: row[1], side: "before" });
+    // Just left of the row's first card, too.
+    expect(gapAt(row, { x: -10, y: 50 }, "BOARD")).toEqual({ at: row[0], side: "before" });
+  });
+
+  it("lies above the lower card where no card fits between in a column", () => {
+    const column = [row[0]!, { id: "d", position: { x: 0, y: step.y } }];
+    expect(gapAt(column, { x: 50, y: SCENE_CARD.height + 10 }, "BOARD")).toEqual({ at: column[1], side: "above" });
+  });
+
+  it("leaves free room, other rows and the end of a row alone", () => {
+    expect(gapAt(row, { x: 2 * step.x + 10, y: 50 }, "BOARD")).toBeUndefined();
+    expect(gapAt(row, { x: SCENE_CARD.width + 10, y: SCENE_CARD.height + 20 }, "BOARD")).toBeUndefined();
+    expect(gapAt(row, { x: 5 * step.x, y: 50 }, "BOARD")).toBeUndefined();
   });
 });
 

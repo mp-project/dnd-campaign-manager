@@ -171,7 +171,9 @@
       "effectsHint": "What should follow the scene",
       "steps": "Steps",
       "stepsHint": "How the scene unfolds",
-      "sceneTextsHint": "Read-aloud text, description, epilogue and notes"
+      "sceneTextsHint": "Read-aloud text, description, epilogue and notes",
+      "picture": "Picture",
+      "scenePictureHint": "The card's picture strip on the canvas"
     },
     "name": "Name",
     "namePlaceholder": "e.g. The Shadows of Elaria",
@@ -295,7 +297,8 @@
       "LINEAR": "The scenes follow each other on one line from the start to the end. Each scene has at most one outcome and leads on one way.",
       "BRANCHING": "The story splits: a scene's outcomes lead on different ways. Ways may meet again in one scene and reach several ends.",
       "legend": "Red: start · circle: scene · gold: end"
-    }
+    },
+    "pictureAfterSave": "You can add a picture once the scene is saved."
   },
   "canvas": {
     "board": "Board",
@@ -311,7 +314,7 @@
     "view": "View “{name}”",
     "ways": "{in} in · {out} onwards",
     "waysHere": "{count} way leads here | {count} ways lead here",
-    "moveHint": "Drag scenes: they snap to neighbours (golden lines); let go on a scene to insert before it, its row moves on; over another act the scene changes act. Click a scene: pull a way from its +, or use “Move”/“Add way” on the right and tap a target. Nothing is stored until “Save changes”.",
+    "moveHint": "Drag scenes: they snap to neighbours (golden lines), the new place shows ahead and the old one stays dashed; let go on a scene to put it at its nearest edge (before, after, above, below), what is in the way moves on; the same in the gap before or above a scene; near another act the scene changes act; Escape cancels. Click a scene: pull a way from its +, or use “Move”/“Add way” on the right and tap a target. Nothing is stored until “Save changes”.",
     "moveWide": "Scenes can be moved from tablet width on. Here: drag and zoom to look around, tap a scene to highlight it.",
     "lookHint": "Dragging pans the view; selecting a scene highlights its ways.",
     "notSaved": "Not saved: {reason}",
@@ -374,7 +377,13 @@
       "less": "{what}: one place less",
       "reset": "Reset room"
     },
-    "addSceneHere": "Add a scene to this act"
+    "addSceneHere": "Add a scene to this act",
+    "before": "Before",
+    "landing": "New place",
+    "showAll": "Show all",
+    "panAhead": "Move on",
+    "grid": "On the grid",
+    "moveHintGrid": "Drag scenes: they land on the next free place of their act's grid, the new place shows ahead and the old one stays dashed; let go on a scene to put it at its nearest edge (before, after, above, below), what is in the way moves on; the same in the gap before or above a scene; near another act the scene changes act; arrow keys move by one place; Escape cancels. Click a scene: pull a way from its +, or use “Move”/“Add way” on the right and tap a target. Nothing is stored until “Save changes”."
   },
   "conditions": {
     "label": "Condition",

@@ -65,20 +65,21 @@ const labelled = computed(() => props.data.outcomes.length > 0 || props.data.con
   />
   <EdgeLabelRenderer v-if="labelled">
     <div
-      class="nodrag nopan pointer-events-none absolute flex max-w-60 flex-col gap-0.5 rounded-control border bg-parchment-card px-2 py-1 text-xs shadow-soft"
+      class="nodrag nopan pointer-events-none absolute flex max-w-60 flex-col items-center gap-0.5 rounded-control border bg-parchment-card px-2.5 py-1.5 text-center shadow-soft"
       :class="[
-        selected ? 'border-primary ring-2 ring-primary' : data.condition !== null ? 'border-earth' : 'border-gold/70',
+        selected ? 'border-primary ring-2 ring-primary' : 'border-gold/70',
         data.emphasis === 'faint' && !selected && 'opacity-50',
       ]"
       :style="{ transform: `translate(-50%, -50%) translate(${path[1]}px, ${path[2]}px)` }"
     >
       <span
         v-if="data.outcomes.length > 0"
-        class="truncate font-semibold text-heading"
+        class="max-w-full truncate text-sm font-semibold"
+        :class="`label-${data.routeColor ?? 'NONE'}`"
       >{{ data.outcomes.join(" · ") }}</span>
       <span
         v-if="data.condition !== null"
-        class="flex items-start gap-1 font-semibold text-earth"
+        class="flex items-start gap-1 text-xs text-earth"
       >
         <Icon
           name="aktion-gesperrt"
@@ -90,3 +91,16 @@ const labelled = computed(() => props.data.outcomes.length > 0 || props.data.con
     </div>
   </EdgeLabelRenderer>
 </template>
+
+<style scoped>
+/* Outcomes in the colour of the way's route (the text tones of the route colours). */
+.label-NONE { color: var(--color-heading); }
+.label-BURGUNDY { color: var(--color-brand); }
+.label-BLUE { color: var(--color-tag-blue-ink); }
+.label-GREEN { color: var(--color-ok); }
+.label-GOLD { color: var(--color-earth); }
+.label-VIOLET { color: var(--color-violet); }
+.label-SAND { color: var(--color-tag-sand-ink); }
+.label-ROSE { color: var(--color-tag-rose-ink); }
+.label-TEAL { color: var(--color-avatar-teal); }
+</style>

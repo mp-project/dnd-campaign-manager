@@ -6,6 +6,7 @@ import {
   canvasActKeys,
   focusLayout,
   generatedLayout,
+  landingAmong,
   LOOSE_ACT,
   ranksOf,
   SCENE_CARD,
@@ -165,6 +166,77 @@ describe("acts side by side", () => {
     expect(scenes.find((entry) => entry.section.id === "y")!.position.x).toBe(100 + second!.shift);
   });
 
+  it("keeps a held place in its act's band and pushes the next act along", () => {
+    const story = storyline({
+      sections: [scene("x", "a1"), scene("y", "a2")],
+      positions: { BOARD: [{ sectionId: "x", x: 0, y: 100 }, { sectionId: "y", x: 0, y: 100 }], FOCUS: [] },
+    } as never);
+    const plain = boardLayout(story);
+    const held = boardLayout(story, { hold: new Map([["a1", [{ x: 2 * stepOf("BOARD").x, y: 100 }]]]) });
+
+    expect(held.bands[0]!.width).toBe(plain.bands[0]!.width + 2 * stepOf("BOARD").x);
+    expect(held.bands[1]!.position.x - plain.bands[1]!.position.x).toBe(2 * stepOf("BOARD").x);
+  });
+
+  it("lets a dragged scene land in free space, else on the nearest free place, at most one beyond", () => {
+    const story = storyline({
+      sections: [scene("x", "a1"), scene("z", "a1")],
+      positions: { BOARD: [{ sectionId: "x", x: 0, y: 100 }, { sectionId: "z", x: 0, y: 100 + stepOf("BOARD").y }], FOCUS: [] },
+    } as never);
+    const layout = boardLayout(story);
+    const band = layout.bands[0]!;
+    const [x, z] = layout.scenes.map((entry) => entry.position);
+    const step = stepOf("BOARD");
+    const others = [x!];
+
+    // Far right: the free place right of the scenes, never further.
+    expect(landingAmong(band, others, { x: x!.x + 5 * step.x, y: x!.y }, "BOARD")).toEqual({ x: x!.x + step.x, y: x!.y });
+    // On another card: the nearest free place, its own row first, then the one it left below.
+    expect(landingAmong(band, others, { x: x!.x + 20, y: x!.y + 10 }, "BOARD")).toEqual({ x: x!.x + step.x, y: x!.y });
+    expect(landingAmong(band, others, { x: x!.x - 20, y: x!.y + 120 }, "BOARD")).toEqual(z);
+  });
+
+  it("lands only on places of the act's grid when asked to", () => {
+    const story = storyline({
+      sections: [scene("x", "a1"), scene("z", "a1")],
+      positions: { BOARD: [{ sectionId: "x", x: 0, y: 100 }, { sectionId: "z", x: 2 * stepOf("BOARD").x, y: 100 }], FOCUS: [] },
+    } as never);
+    const layout = boardLayout(story);
+    const band = layout.bands[0]!;
+    const [x, z] = layout.scenes.map((entry) => entry.position);
+    const step = stepOf("BOARD");
+
+    // Free space between places: free placement keeps it, the grid takes the nearest place.
+    const between = { x: x!.x + step.x - 30, y: x!.y };
+    expect(landingAmong(band, [x!, z!], between, "BOARD")).toEqual(between);
+    expect(landingAmong(band, [x!, z!], between, "BOARD", true)).toEqual({ x: x!.x + step.x, y: x!.y });
+  });
+
+  it("sets scenes lying on each other apart in their row, nothing else moves", () => {
+    const step = stepOf("BOARD");
+    const story = storyline({
+      sections: [scene("x", "a1"), scene("y", "a1"), scene("w", "a1"), scene("v", "a1")],
+      positions: {
+        BOARD: [
+          { sectionId: "x", x: 0, y: 100 },
+          { sectionId: "y", x: 40, y: 140 },
+          { sectionId: "w", x: step.x, y: 100 },
+          { sectionId: "v", x: 0, y: 100 + 2 * step.y },
+        ],
+        FOCUS: [],
+      },
+    } as never);
+    const layout = boardLayout(story);
+    const shift = layout.bands[0]!.shift;
+    const at = new Map(layout.scenes.map((entry) => [entry.section.id, { x: entry.position.x - shift, y: entry.position.y }]));
+
+    expect(at.get("x")).toEqual({ x: 0, y: 100 });
+    expect(at.get("w")).toEqual({ x: step.x, y: 100 });
+    // y overlapped x, then w: it moves past both, on its own height.
+    expect(at.get("y")).toEqual({ x: 2 * step.x, y: 140 });
+    expect(at.get("v")).toEqual({ x: 0, y: 100 + 2 * step.y });
+  });
+
   it("arranges every scene of the view as the generated layout has it", () => {
     const story = storyline({
       sections: [scene("x", "a1"), scene("y", "a2")],
@@ -205,14 +277,4 @@ describe("room to put scenes", () => {
     expect(grown[1]!.position.x).toBeGreaterThanOrEqual(grown[0]!.position.x + grown[0]!.width);
   });
 
-  it("ends a band growing while a scene is dragged before the next act", () => {
-    const shifts = new Map(boardLayout(story).bands.map((band) => [band.key, band.shift]));
-    const dragged = storyline({
-      sections: [scene("x", "a1"), scene("z", "a1"), scene("y", "a2")],
-      positions: { BOARD: [{ sectionId: "x", x: 0, y: 100 }, { sectionId: "z", x: 1900, y: 100 }, { sectionId: "y", x: 2000, y: 100 }], FOCUS: [] },
-    } as never);
-    const [first, second] = boardLayout(dragged, { shifts }).bands;
-
-    expect(first!.position.x + first!.width).toBeLessThan(second!.position.x);
-  });
 });

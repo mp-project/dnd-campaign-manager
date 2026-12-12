@@ -171,7 +171,9 @@
       "effectsHint": "Was nach der Szene geschehen soll",
       "steps": "Schritte",
       "stepsHint": "Wie die Szene abläuft",
-      "sceneTextsHint": "Vorlesetext, Beschreibung, Epilog und Notizen"
+      "sceneTextsHint": "Vorlesetext, Beschreibung, Epilog und Notizen",
+      "picture": "Bild",
+      "scenePictureHint": "Bildstreifen der Karte im Canvas"
     },
     "name": "Name",
     "namePlaceholder": "z. B. Die Schatten von Elaria",
@@ -295,7 +297,8 @@
       "LINEAR": "Die Szenen folgen einander auf einer Linie vom Start bis zum Ende. Jede Szene hat höchstens einen Ausgang und führt auf einem Weg weiter.",
       "BRANCHING": "Die Geschichte teilt sich: Ausgänge einer Szene führen auf verschiedene Wege. Wege können wieder in einer Szene zusammenlaufen und zu mehreren Enden kommen.",
       "legend": "Rot: Start · Kreis: Szene · Gold: Ende"
-    }
+    },
+    "pictureAfterSave": "Ein Bild kannst du hinzufügen, sobald die Szene gespeichert ist."
   },
   "canvas": {
     "board": "Board",
@@ -311,7 +314,7 @@
     "view": "„{name}“ ansehen",
     "ways": "{in} herein · {out} weiter",
     "waysHere": "{count} Weg führt hierher | {count} Wege führen hierher",
-    "moveHint": "Szenen ziehen: sie rasten an Nachbarn ein (goldene Linien); auf einer Szene losgelassen, wird davor eingefügt und die Reihe rückt nach; über einem anderen Akt wechselt die Szene den Akt. Eine Szene anklicken: am + einen Weg ziehen, oder rechts „Verschieben“/„Weg hinzufügen“ und ein Ziel antippen. Gespeichert wird erst mit „Änderungen speichern“.",
+    "moveHint": "Szenen ziehen: sie rasten an Nachbarn ein (goldene Linien), der neue Platz zeigt sich vorab, der alte bleibt gestrichelt sichtbar; auf einer Szene losgelassen, geht sie an deren nächsten Rand (davor, dahinter, darüber, darunter) und was im Weg ist, rückt nach; ebenso in der Lücke vor oder über einer Szene; nahe einem anderen Akt wechselt die Szene den Akt; Escape bricht ab. Eine Szene anklicken: am + einen Weg ziehen, oder rechts „Verschieben“/„Weg hinzufügen“ und ein Ziel antippen. Gespeichert wird erst mit „Änderungen speichern“.",
     "moveWide": "Szenen verschieben geht ab Tablet-Breite. Hier: ziehen und zoomen zum Ansehen, Szene antippen zum Hervorheben.",
     "lookHint": "Ziehen verschiebt den Ausschnitt, eine Szene auswählen hebt ihre Wege hervor.",
     "notSaved": "Nicht gespeichert: {reason}",
@@ -374,7 +377,13 @@
       "less": "{what}: einen Platz weniger",
       "reset": "Platz zurücksetzen"
     },
-    "addSceneHere": "Szene in diesem Akt hinzufügen"
+    "addSceneHere": "Szene in diesem Akt hinzufügen",
+    "before": "Vorher",
+    "landing": "Neuer Platz",
+    "showAll": "Alles zeigen",
+    "panAhead": "Weiter verschieben",
+    "grid": "Am Raster",
+    "moveHintGrid": "Szenen ziehen: sie landen auf dem nächsten freien Platz im Raster ihres Akts, der neue Platz zeigt sich vorab, der alte bleibt gestrichelt sichtbar; auf einer Szene losgelassen, geht sie an deren nächsten Rand (davor, dahinter, darüber, darunter) und was im Weg ist, rückt nach; ebenso in der Lücke vor oder über einer Szene; nahe einem anderen Akt wechselt die Szene den Akt; Pfeiltasten rücken um einen Platz; Escape bricht ab. Eine Szene anklicken: am + einen Weg ziehen, oder rechts „Verschieben“/„Weg hinzufügen“ und ein Ziel antippen. Gespeichert wird erst mit „Änderungen speichern“."
   },
   "conditions": {
     "label": "Bedingung",

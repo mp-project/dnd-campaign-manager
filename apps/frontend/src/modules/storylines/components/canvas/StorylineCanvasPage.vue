@@ -20,6 +20,7 @@ import { useRoute, useRouter } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
+import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import UnsavedChangesDialog from "@/components/content/UnsavedChangesDialog.vue";
@@ -32,6 +33,7 @@ import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n } from "@/core/i18n";
+import { logger } from "@/core/log";
 import { useCan } from "@/core/permissions/useCan";
 import { useLeaveGuard } from "@/core/ui/leaveGuard";
 import { useToast } from "@/core/ui/toast";
@@ -104,6 +106,28 @@ const mayMove = computed(
   () => !!storyline.value && storyline.value.status !== "ARCHIVED" && !campaign.value?.readOnly && can("storylines.update"),
 );
 const movable = computed(() => mayMove.value && desktop.value);
+
+// Grid or free placement, remembered in this browser; the grid unless switched off (phones place by
+// tapping the grid's places anyway).
+const GRID_KEY = "questaria.storylines.canvasGrid";
+function storedGrid(): boolean {
+  try {
+    return localStorage.getItem(GRID_KEY) !== "free";
+  } catch (error) {
+    // Without storage the grid holds, as for a first visit.
+    logger.warn("Canvas grid choice could not be read", { error });
+    return true;
+  }
+}
+const grid = ref(storedGrid());
+watch(grid, (value) => {
+  try {
+    localStorage.setItem(GRID_KEY, value ? "grid" : "free");
+  } catch (error) {
+    // The choice then lasts for this page only.
+    logger.warn("Canvas grid choice could not be stored", { error });
+  }
+});
 
 const actKeys = computed(() => (storyline.value ? canvasActKeys(storyline.value) : []));
 /** The act in focus: the one in the address, else the first. */
@@ -494,6 +518,7 @@ watch(
               :changed-acts="changedActs"
               :taps="taps"
               :rooms="actRooms.rooms.value"
+              :grid="grid"
               @open="open"
               @move="move"
               @connect="connect"
@@ -526,8 +551,14 @@ watch(
           class="mt-2 flex flex-wrap items-center gap-2"
         >
           <p class="mr-auto text-sm text-ink-3">
-            {{ movable ? t("storylines.canvas.moveHint") : mayMove ? t("storylines.canvas.moveWide") : t("storylines.canvas.lookHint") }}
+            {{ movable ? (grid ? t("storylines.canvas.moveHintGrid") : t("storylines.canvas.moveHint")) : mayMove ? t("storylines.canvas.moveWide") : t("storylines.canvas.lookHint") }}
           </p>
+          <ToggleSwitch
+            v-if="movable"
+            v-model="grid"
+            switch-left
+            :label="t('storylines.canvas.grid')"
+          />
           <BaseButton
             v-if="mayMove"
             variant="ghost"

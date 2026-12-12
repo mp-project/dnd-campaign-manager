@@ -25,16 +25,90 @@ const ROW_TOLERANCE = SCENE_CARD.height / 2;
 const contains = (origin: Point, width: number, height: number, point: Point) =>
   point.x >= origin.x && point.x <= origin.x + width && point.y >= origin.y && point.y <= origin.y + height;
 
-/** The act under the pointer: its own band while the pointer is on it, else the band it is on, else its own. */
-export function bandAt(bands: readonly ActBand[], pointer: Point, ownKey: string): string {
-  const own = bands.find((band) => band.key === ownKey);
-  if (own && contains(own.position, own.width, own.height, pointer)) return ownKey;
-  return bands.find((band) => contains(band.position, band.width, band.height, pointer))?.key ?? ownKey;
+/** How far a band is from a point (0 on it). */
+const distanceTo = (band: ActBand, point: Point) => {
+  const dx = Math.max(band.position.x - point.x, 0, point.x - (band.position.x + band.width));
+  const dy = Math.max(band.position.y - point.y, 0, point.y - (band.position.y + band.height));
+  return Math.hypot(dx, dy);
+};
+
+/**
+ * The act a dragged scene goes to: the band nearest to the pointer (between two acts the middle of
+ * the gap is the border), but the act it is going to now (`current`) until another band is nearer by
+ * more than `hysteresis` (world units), so the choice doesn't flicker at the border.
+ */
+export function bandAt(bands: readonly ActBand[], pointer: Point, current: string, hysteresis = 0): string {
+  let best: ActBand | undefined;
+  for (const band of bands) if (!best || distanceTo(band, pointer) < distanceTo(best, pointer)) best = band;
+  const now = bands.find((band) => band.key === current);
+  if (!best) return current;
+  if (now && distanceTo(now, pointer) <= distanceTo(best, pointer) + hysteresis) return current;
+  return best.key;
 }
 
 /** The scene card under the pointer, if any. */
 export function sceneAt(scenes: readonly PlacedScene[], pointer: Point): PlacedScene | undefined {
   return scenes.find((scene) => contains(scene.position, SCENE_CARD.width, SCENE_CARD.height, pointer));
+}
+
+/** Scenes whose lefts differ by less than this lie in one column. */
+const COLUMN_TOLERANCE = SCENE_CARD.width / 2;
+
+/** Where a scene let go on (or beside) another goes: before it in its row, after it, above it in its column, below it. */
+export type InsertSide = "before" | "after" | "above" | "below";
+
+/**
+ * The side of a card a pointer on it means: its nearest edge (measured against the card's size, so a
+ * wide card doesn't favour above and below).
+ */
+export function sideOn(at: PlacedScene, pointer: Point): InsertSide {
+  const x = (pointer.x - at.position.x) / SCENE_CARD.width;
+  const y = (pointer.y - at.position.y) / SCENE_CARD.height;
+  const edges: [InsertSide, number][] = [
+    ["before", x],
+    ["after", 1 - x],
+    ["above", y],
+    ["below", 1 - y],
+  ];
+  return edges.reduce((best, edge) => (edge[1] < best[1] ? edge : best))[0];
+}
+
+/**
+ * The card a pointer in a gap lies at: between two cards of a row with no room for a card between
+ * them, or in the spacing just left of a row's first card (`before` the next card); between two cards
+ * of a column with no room between, or in the spacing just above a column's first card (`above` the
+ * lower one). A scene let go there is inserted like one let go at that edge of the card, instead of
+ * looking for room elsewhere.
+ */
+export function gapAt(scenes: readonly PlacedScene[], pointer: Point, view: CanvasView): { at: PlacedScene; side: InsertSide } | undefined {
+  const step = stepOf(view);
+  for (const row of rowsOf(scenes)) {
+    const top = Math.min(...row.map((scene) => scene.position.y));
+    const bottom = Math.max(...row.map((scene) => scene.position.y)) + SCENE_CARD.height;
+    if (pointer.y < top || pointer.y > bottom) continue;
+    const index = row.findIndex((scene) => scene.position.x > pointer.x);
+    if (index < 0) continue;
+    const next = row[index]!;
+    const before = row[index - 1];
+    const inGap = before
+      ? pointer.x >= before.position.x + SCENE_CARD.width && next.position.x - before.position.x < 2 * step.x
+      : pointer.x >= next.position.x - (step.x - SCENE_CARD.width);
+    if (inGap) return { at: next, side: "before" };
+  }
+  for (const column of columnsOf(scenes)) {
+    const left = Math.min(...column.map((scene) => scene.position.x));
+    const right = Math.max(...column.map((scene) => scene.position.x)) + SCENE_CARD.width;
+    if (pointer.x < left || pointer.x > right) continue;
+    const index = column.findIndex((scene) => scene.position.y > pointer.y);
+    if (index < 0) continue;
+    const next = column[index]!;
+    const above = column[index - 1];
+    const inGap = above
+      ? pointer.y >= above.position.y + SCENE_CARD.height && next.position.y - above.position.y < 2 * step.y
+      : pointer.y >= next.position.y - (step.y - SCENE_CARD.height);
+    if (inGap) return { at: next, side: "above" };
+  }
+  return undefined;
 }
 
 /** The act's scenes grouped in rows (top to bottom), each row from left to right. */
@@ -48,15 +122,46 @@ export function rowsOf(scenes: readonly PlacedScene[]): PlacedScene[][] {
   return rows.map((row) => row.sort((left, right) => left.position.x - right.position.x));
 }
 
+/** The act's scenes grouped in columns (left to right), each column from top to bottom. */
+function columnsOf(scenes: readonly PlacedScene[]): PlacedScene[][] {
+  const columns: PlacedScene[][] = [];
+  for (const scene of [...scenes].sort((left, right) => left.position.x - right.position.x || left.position.y - right.position.y)) {
+    const column = columns.find((entry) => Math.abs(entry[0]!.position.x - scene.position.x) < COLUMN_TOLERANCE);
+    if (column) column.push(scene);
+    else columns.push([scene]);
+  }
+  return columns.map((column) => column.sort((top, bottom) => top.position.y - bottom.position.y));
+}
+
 /**
- * A scene put on `at` (a scene of the act it goes to): it takes that place, and the scenes of that
- * row from there on move one place right.
+ * A scene put at `side` of `at` (a scene of the act it goes to): before it, it takes its place and
+ * the row moves on to the right; after it, it takes the next place right; above it, it takes its
+ * place and the column moves down; below it, it takes the place below. Only cards in the way move,
+ * one place each, up to the first gap.
  */
-export function insertAt(scenes: readonly PlacedScene[], at: PlacedScene, view: CanvasView, target: string): Placement {
-  const step = stepOf(view).x;
-  const row = rowsOf(scenes).find((entry) => entry.some((scene) => scene.id === at.id)) ?? [at];
-  const shifted = new Map(row.filter((scene) => scene.position.x >= at.position.x).map((scene) => [scene.id, { x: scene.position.x + step, y: scene.position.y }]));
-  return { target, place: at.position, shifted };
+export function insertAt(scenes: readonly PlacedScene[], at: PlacedScene, view: CanvasView, target: string, side: InsertSide = "before"): Placement {
+  const step = stepOf(view);
+  const across = side === "before" || side === "after";
+  const line = across
+    ? (rowsOf(scenes).find((entry) => entry.some((scene) => scene.id === at.id)) ?? [at])
+    : (columnsOf(scenes).find((entry) => entry.some((scene) => scene.id === at.id)) ?? [at]);
+  const place =
+    side === "after" ? { x: at.position.x + step.x, y: at.position.y } : side === "below" ? { x: at.position.x, y: at.position.y + step.y } : at.position;
+  // Only what is in the way moves: from the new place on, each card the one before it now covers
+  // moves one place on, up to the first gap.
+  const ahead = line
+    .filter((scene) => (across ? scene.position.x >= place.x - SCENE_CARD.width / 2 : scene.position.y >= place.y - SCENE_CARD.height / 2))
+    .sort((left, right) => (across ? left.position.x - right.position.x : left.position.y - right.position.y));
+  const shifted = new Map<string, Point>();
+  let cover = place;
+  for (const scene of ahead) {
+    const covered = across ? scene.position.x < cover.x + SCENE_CARD.width : scene.position.y < cover.y + SCENE_CARD.height;
+    if (!covered) break;
+    const moved = across ? { x: cover.x + step.x, y: scene.position.y } : { x: scene.position.x, y: cover.y + step.y };
+    shifted.set(scene.id, moved);
+    cover = moved;
+  }
+  return { target, place, shifted };
 }
 
 /** A place to tap on a phone while moving a scene: the end of a row, or a new row below an act. */

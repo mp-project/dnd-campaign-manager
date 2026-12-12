@@ -26,6 +26,7 @@ import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
+import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import { useHistorySection } from "@/modules/history/section";
 
 import type { Storyline, StorylineSection } from "../api";
@@ -91,6 +92,7 @@ const sections = computed(() => [
   { id: "effects", label: t("storylines.editor.sections.effects"), icon: "ui-flag" as const, description: t("storylines.editor.sections.effectsHint") },
   { id: "steps", label: t("storylines.editor.sections.steps"), icon: "ui-list" as const, description: t("storylines.editor.sections.stepsHint") },
   { id: "texts", label: t("storylines.editor.sections.texts"), icon: "orig-beschreibung" as const, description: t("storylines.editor.sections.sceneTextsHint") },
+  { id: "picture", label: t("storylines.editor.sections.picture"), icon: "ui-image" as const, description: t("storylines.editor.sections.scenePictureHint") },
   { id: "links", label: t("storylines.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("storylines.editor.sections.linksHint") },
   historySection.value,
 ]);
@@ -200,6 +202,17 @@ const ready = computed(() => !campaign.value?.readOnly && !archived.value && !!s
           />
           <InfoNote v-else>
             {{ t("storylines.editor.linksAfterSave") }}
+          </InfoNote>
+        </template>
+        <template v-else-if="open === 'picture'">
+          <CoverPicker
+            v-if="section"
+            :campaign-id="campaignId"
+            :asset-id="section.assetId"
+            :default-alt="section.name"
+          />
+          <InfoNote v-else>
+            {{ t("storylines.editor.pictureAfterSave") }}
           </InfoNote>
         </template>
         <template v-else-if="open === 'history'">

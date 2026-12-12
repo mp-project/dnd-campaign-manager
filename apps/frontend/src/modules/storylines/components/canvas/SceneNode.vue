@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * A scene on the storyline canvas: kind or end as a coloured head, name, summary, place, its
- * outcomes as chips and how many ways lead in and on. The start is set off in navy, ends in gold.
- * A scene of another act beside the focused one is dimmed and names its act.
+ * A scene on the storyline canvas: a picture strip (its cover, else a pattern with the kind's sign),
+ * a head line naming kind and route in the route's colour (ends in earth), name, summary, place, its
+ * outcomes as chips and how many ways lead in and on. The start is a navy card with gold, without
+ * picture. A scene of another act beside the focused one is dimmed and names its act.
  *
  * With `editable`, the selected scene shows a "+" on its right: pulled to another scene it draws a
  * new way (a click on it, then on a scene, does the same). While a way is being drawn or moved the
@@ -14,6 +15,7 @@ import { computed } from "vue";
 import Icon from "@/components/base/Icon.vue";
 import IconButton from "@/components/base/IconButton.vue";
 import { useAppI18n } from "@/core/i18n";
+import MediaImage from "@/modules/media/components/MediaImage.vue";
 
 import type { StorylineSectionSummary } from "../../api";
 import { SCENE_CARD } from "../../canvasLayout";
@@ -37,6 +39,10 @@ export type SceneNodeData = {
   droppable: boolean;
   /** While a scene is moved or a way drawn by tapping: what tapping this one does. */
   tapHint: "insert" | "connect" | "self" | null;
+  /** The route every way into it belongs to, if they share one. */
+  route: { name: string; color: string } | null;
+  /** Its cover picture, if it has one. */
+  cover: { campaignId: string; mediaId: string; alt: string } | null;
 };
 
 const props = defineProps<{ data: SceneNodeData; selected?: boolean }>();
@@ -45,15 +51,18 @@ const emit = defineEmits<{ open: [section: StorylineSectionSummary] }>();
 const { t } = useAppI18n();
 const section = computed(() => props.data.section);
 const look = computed(() => sectionLookOf(section.value));
-const head = computed(() => {
+const isStart = computed(() => section.value.kind === "START");
+const kind = computed(() => {
   // i18n-dynamic: storylines.endKinds.*
   if (section.value.kind === "END" && section.value.endKind) return t(`storylines.endKinds.${section.value.endKind}`);
   // i18n-dynamic: storylines.kinds.*
   return t(`storylines.kinds.${section.value.kind}`);
 });
-const headClass = computed(() =>
-  section.value.kind === "START" ? "bg-navy-900 text-parchment-card" : section.value.kind === "END" ? "bg-earth text-parchment-card" : "bg-primary text-parchment-card",
-);
+const head = computed(() => {
+  if (props.data.neighbour && props.data.actTitle) return `${kind.value} · ${props.data.actTitle}`;
+  return section.value.kind === "SCENE" && props.data.route ? `${kind.value} · ${props.data.route.name}` : kind.value;
+});
+const tone = computed(() => (section.value.kind === "END" ? "tone-END" : `tone-${props.data.route?.color ?? "BURGUNDY"}`));
 const footer = computed(() =>
   section.value.kind === "END"
     ? t("storylines.canvas.waysHere", props.data.waysIn, { count: props.data.waysIn })
@@ -63,9 +72,10 @@ const footer = computed(() =>
 
 <template>
   <article
-    class="scene-node relative flex flex-col overflow-hidden rounded-card border bg-parchment-card shadow-soft transition-shadow"
+    class="scene-node relative flex flex-col overflow-hidden rounded-card border shadow-soft transition-shadow"
     :class="[
-      selected ? 'border-primary ring-2 ring-primary' : data.related ? 'border-gold ring-2 ring-gold/60' : 'border-line',
+      isStart ? 'border-gold bg-navy-900 text-parchment-card' : 'bg-parchment-card',
+      selected ? 'border-primary ring-2 ring-primary' : data.related ? 'border-gold ring-2 ring-gold/60' : !isStart && 'border-line hover:shadow-drawer',
       data.neighbour && 'opacity-60',
       data.moved && 'outline-2 outline-offset-4 outline-gold outline-dashed',
       data.tapHint === 'self' && 'outline-4 outline-offset-4 outline-primary',
@@ -92,38 +102,76 @@ const footer = computed(() =>
     >
       {{ data.tapHint === "insert" ? t("storylines.canvas.taps.insert") : t("storylines.canvas.taps.connect") }}
     </p>
-    <p
-      class="flex shrink-0 items-center gap-1.5 px-3 py-1 text-sm font-semibold"
-      :class="headClass"
-    >
-      <Icon
-        :name="look.icon"
-        :size="16"
-      />
-      <span class="truncate">{{ data.neighbour && data.actTitle ? `${head} · ${data.actTitle}` : head }}</span>
-    </p>
-    <div class="flex min-h-0 flex-1 flex-col px-3 pt-1.5 pb-1.5">
+    <template v-if="!isStart">
+      <div
+        class="scene-strip relative h-12 shrink-0 overflow-hidden"
+        :class="`strip-${section.kind}`"
+      >
+        <MediaImage
+          v-if="data.cover"
+          :campaign-id="data.cover.campaignId"
+          :media-id="data.cover.mediaId"
+          :alt="data.cover.alt"
+          variant="thumbnail"
+          class="size-full"
+        />
+        <Icon
+          v-else
+          :name="look.icon"
+          :size="24"
+          class="absolute top-1/2 left-1/2 -translate-1/2 opacity-40"
+        />
+      </div>
+      <p
+        class="eyebrow flex shrink-0 items-center gap-1.5 px-3 py-1.5"
+        :class="tone"
+      >
+        <Icon
+          :name="look.icon"
+          :size="14"
+          class="shrink-0"
+        />
+        <span class="truncate">{{ head }}</span>
+      </p>
+    </template>
+    <div class="flex min-h-0 flex-1 flex-col px-4 pt-2 pb-2">
+      <p
+        v-if="isStart"
+        class="eyebrow flex items-center gap-1.5 pt-1 text-gold-light"
+      >
+        <Icon
+          :name="look.icon"
+          :size="14"
+        />
+        {{ head }}
+      </p>
       <div class="flex items-start gap-1">
-        <h3 class="min-w-0 flex-1 truncate font-heading text-lg leading-tight text-heading">
+        <h3
+          class="min-w-0 flex-1 truncate font-heading text-xl leading-tight font-bold"
+          :class="isStart ? 'text-parchment-card' : 'text-heading'"
+        >
           {{ section.name }}
         </h3>
         <IconButton
           icon="aktion-ansehen"
           size="sm"
-          class="nodrag nopan -mt-1 -mr-2 shrink-0 text-brand"
+          class="nodrag nopan -mt-1 -mr-2 shrink-0"
+          :class="isStart ? 'text-gold-light' : 'text-brand'"
           :label="t('storylines.canvas.view', { name: section.name })"
           @click.stop="emit('open', section)"
         />
       </div>
       <p
         v-if="section.summary"
-        class="line-clamp-1 text-sm text-ink-2"
+        class="mt-1 text-sm leading-snug"
+        :class="[isStart ? 'line-clamp-4 text-parchment-card/85' : 'line-clamp-2 text-ink-2']"
       >
         {{ section.summary }}
       </p>
       <p
         v-if="data.locationName"
-        class="flex items-center gap-1 truncate text-sm text-ink-3"
+        class="mt-1 flex items-center gap-1 truncate text-sm"
+        :class="isStart ? 'text-parchment-card/85' : 'text-ink-3'"
       >
         <Icon
           name="ui-pin"
@@ -134,15 +182,19 @@ const footer = computed(() =>
       </p>
       <div
         v-if="section.outcomes.length > 0"
-        class="mt-1 flex h-6 flex-wrap gap-1 overflow-hidden"
+        class="mt-1.5 flex h-6 flex-wrap gap-1 overflow-hidden"
       >
         <span
           v-for="outcome in section.outcomes"
           :key="outcome.key"
-          class="inline-flex h-6 items-center rounded-full border border-gold/70 bg-parchment px-2 text-xs font-semibold text-heading"
+          class="inline-flex h-6 items-center gap-1 rounded-full border border-gold/70 px-2 text-xs font-semibold"
+          :class="isStart ? 'bg-navy-950 text-parchment-card' : 'bg-parchment text-heading'"
         >{{ outcome.label }}</span>
       </div>
-      <p class="mt-auto truncate border-t border-line pt-1 text-xs text-ink-3">
+      <p
+        class="mt-auto truncate border-t pt-1.5 text-xs"
+        :class="isStart ? 'border-gold/40 text-parchment-card/80' : 'border-line text-ink-3'"
+      >
         {{ footer }}
       </p>
     </div>
@@ -169,4 +221,30 @@ const footer = computed(() =>
   opacity: 0;
   pointer-events: none;
 }
+
+/* A scene without picture: a quiet pattern in the kind's tone. */
+.scene-strip {
+  color: var(--color-heading);
+  background-image:
+    repeating-linear-gradient(135deg, color-mix(in srgb, var(--color-gold) 28%, transparent) 0 2px, transparent 2px 12px),
+    linear-gradient(var(--color-parchment-sunk), var(--color-parchment));
+}
+
+.strip-END {
+  color: var(--color-earth);
+  background-image:
+    repeating-linear-gradient(45deg, color-mix(in srgb, var(--color-earth) 22%, transparent) 0 2px, transparent 2px 10px),
+    linear-gradient(var(--color-gold-soft), var(--color-parchment));
+}
+
+/* The head line in the colour of the scene's route. */
+.tone-BURGUNDY { background: var(--color-primary); color: var(--color-parchment-card); }
+.tone-BLUE { background: var(--color-tag-blue-ink); color: var(--color-parchment-card); }
+.tone-GREEN { background: var(--color-ok); color: var(--color-parchment-card); }
+.tone-GOLD { background: var(--color-gold); color: var(--color-navy-950); }
+.tone-VIOLET { background: var(--color-violet); color: var(--color-parchment-card); }
+.tone-SAND { background: var(--color-tag-sand-ink); color: var(--color-parchment-card); }
+.tone-ROSE { background: var(--color-tag-rose-ink); color: var(--color-parchment-card); }
+.tone-TEAL { background: var(--color-avatar-teal); color: var(--color-parchment-card); }
+.tone-END { background: var(--color-earth); color: var(--color-parchment-card); }
 </style>

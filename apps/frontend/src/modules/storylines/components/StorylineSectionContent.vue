@@ -3,7 +3,7 @@
  * One scene of a storyline (game master and editors only): its storyline (opening its view), act,
  * kind and for an end how it turns out, its place and short description; then the read-aloud text,
  * the description, the steps with their duration and the place, person and encounter they name, the
- * ways on per outcome, where it is reached from, an end's epilogue and the game master's notes.
+ * ways on per outcome, what should follow (effects), where it is reached from, an end's epilogue and the game master's notes.
  * Found by its storyline and id (the list's dialog) or by its asset (peeks, pinned windows).
  */
 import { useQuery } from "@tanstack/vue-query";
@@ -29,6 +29,7 @@ import { useStorylineFormat } from "../format";
 import { sectionLookOf, STEP_TYPE_LOOK } from "../model";
 import { storylineQuery, storylineSectionOfAssetQuery, storylineSectionQuery } from "../queries";
 import ConditionTree from "./ConditionTree.vue";
+import SectionEffects from "./SectionEffects.vue";
 
 const props = defineProps<{
   campaignId: string;
@@ -366,6 +367,25 @@ const stepRefs = (step: StorylineSection["steps"][number]) =>
               </dd>
             </template>
           </dl>
+        </section>
+
+        <section
+          v-if="section.effects.length"
+          class="grid gap-2"
+          :aria-labelledby="`${headingId}-effects`"
+        >
+          <h3
+            :id="`${headingId}-effects`"
+            class="dialog-heading"
+          >
+            {{ t("storylines.effects.label") }}
+          </h3>
+          <SectionEffects
+            :effects="section.effects"
+            :outcomes="section.outcomes"
+            :names="{ references: section.references, flags: flags.data.value ?? [] }"
+            :end="section.kind === 'END'"
+          />
         </section>
 
         <section

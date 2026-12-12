@@ -29,8 +29,8 @@ export type RouteRow = { key: string; name: string; color: RouteColor; descripti
 export const ROUTE_COLORS: readonly RouteColor[] = ["BURGUNDY", "BLUE", "GREEN", "GOLD", "VIOLET", "SAND", "ROSE", "TEAL"];
 /**
  * One way in the form; no outcome chosen: taken at every outcome of the scene it starts from. Its
- * condition isn't edited here (the condition editor does that); it rides along unchanged, since the
- * API takes the connections whole and would drop what isn't sent.
+ * condition comes from the condition editor and is sent as it is (the API takes the connections
+ * whole and would drop what isn't sent).
  */
 export type ConnectionRow = {
   key: string;

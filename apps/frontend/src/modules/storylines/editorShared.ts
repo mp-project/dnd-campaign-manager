@@ -23,6 +23,9 @@ export const LIMITS = {
   stepTitle: 120,
   stepDescription: 2_000,
   stepDuration: 1_440,
+  effects: 20,
+  effectNote: 200,
+  effectQuantity: 999,
 } as const;
 
 export type Issue = { key: string; params?: Record<string, number> };
@@ -57,6 +60,9 @@ export const RULE_CODES = [
   "LINEAR_OUTCOMES",
   "LINEAR_CONNECTIONS",
   "ROUTE_MISSING",
+  "EFFECT_OUTCOME_MISSING",
+  "FLAG_MISSING",
+  "REFERENCE_UNAVAILABLE",
   "STORYLINE_ARCHIVED",
 ] as const;
 

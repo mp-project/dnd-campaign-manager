@@ -167,6 +167,8 @@
       "sceneBasicsHint": "Name, Art, Akt und Ort",
       "outcomes": "Ausgänge",
       "outcomesHint": "Was die Gruppe in der Szene tun kann",
+      "effects": "Folgen",
+      "effectsHint": "Was nach der Szene geschehen soll",
       "steps": "Schritte",
       "stepsHint": "Wie die Szene abläuft",
       "sceneTextsHint": "Vorlesetext, Beschreibung, Epilog und Notizen"
@@ -282,7 +284,11 @@
       "LINEAR_OUTCOMES": "In einer linearen Storyline hat eine Szene höchstens einen Ausgang.",
       "LINEAR_CONNECTIONS": "In einer linearen Storyline führt von jeder Szene nur ein Weg weiter.",
       "STORYLINE_ARCHIVED": "Die Storyline ist archiviert.",
-      "ROUTE_MISSING": "Diese Route gibt es nicht mehr."
+      "ROUTE_MISSING": "Diese Route gibt es nicht mehr.",
+      "delta": "Eine ganze Zahl von −100 bis +100, nicht 0.",
+      "EFFECT_OUTCOME_MISSING": "Diesen Ausgang gibt es nicht mehr; wähle einen anderen oder entferne die Folge.",
+      "FLAG_MISSING": "Diesen Merker gibt es nicht mehr.",
+      "REFERENCE_UNAVAILABLE": "Diesen Inhalt darf die Kampagne nicht verwenden."
     },
     "structureSketch": {
       "label": "Skizze: {structure}",
@@ -367,7 +373,8 @@
       "more": "{what}: einen Platz mehr",
       "less": "{what}: einen Platz weniger",
       "reset": "Platz zurücksetzen"
-    }
+    },
+    "addSceneHere": "Szene in diesem Akt hinzufügen"
   },
   "conditions": {
     "label": "Bedingung",
@@ -400,5 +407,108 @@
     "SAND": "Sand",
     "ROSE": "Rosé",
     "TEAL": "Petrol"
+  },
+  "conditionEditor": {
+    "title": "Bedingung bearbeiten",
+    "hint": "Wann darf die Gruppe diesen Weg nehmen? Fasse Bedingungen in Gruppen zusammen: alle müssen zutreffen oder eine davon genügt. „Nicht“ kehrt eine Bedingung oder Gruppe um. Ohne Bedingung steht der Weg immer offen.",
+    "mode": "Wie die Bedingungen zusammenhängen",
+    "modes": {
+      "ALL": "Alle davon",
+      "ANY": "Eines davon"
+    },
+    "modeHint": {
+      "ALL": "Der Weg ist offen, wenn alles darin zutrifft.",
+      "ANY": "Der Weg ist offen, wenn mindestens eines darin zutrifft.",
+      "NOT_ALL": "Der Weg ist offen, wenn nicht alles darin zutrifft.",
+      "NOT_ANY": "Der Weg ist offen, wenn nichts davon zutrifft."
+    },
+    "negateGroup": "Nicht (umkehren)",
+    "negateTest": "Nicht",
+    "negateTestHint": "Trifft zu, wenn diese Bedingung nicht erfüllt ist.",
+    "empty": "Noch keine Bedingung: Der Weg steht immer offen.",
+    "removeGroup": "Gruppe {n} entfernen",
+    "test": "Bedingung {n}",
+    "removeTest": "Bedingung {n} entfernen",
+    "addTest": "Bedingung hinzufügen",
+    "addGroup": "Gruppe hinzufügen",
+    "types": {
+      "OUTCOME": "Szene mit Ausgang beendet",
+      "SECTION_PLAYED": "Szene gespielt",
+      "FLAG": "Story-Merker gesetzt",
+      "QUEST_STATE": "Quest in einem Zustand",
+      "REPUTATION_TIER": "Ruf mindestens"
+    },
+    "scene": "Szene",
+    "outcomes": "Mit Ausgang",
+    "outcomesHint": "Mehrere gewählt: einer davon genügt.",
+    "flag": "Story-Merker",
+    "chooseFlag": "Merker wählen",
+    "newFlag": "Neuer Merker",
+    "quest": "Quest",
+    "states": "Zustand",
+    "statesHint": "Mehrere gewählt: einer davon genügt.",
+    "subject": "Fraktion, Person oder Ort",
+    "minTier": "Mindestens",
+    "preview": "So liest sich die Bedingung",
+    "clear": "Bedingung entfernen",
+    "apply": "Übernehmen",
+    "errors": {
+      "emptyGroup": "Eine Gruppe braucht mindestens eine Bedingung.",
+      "tooMany": "Höchstens 20 Einträge je Gruppe.",
+      "tooDeep": "Die Bedingung ist zu tief verschachtelt (höchstens 4 Ebenen, „Nicht“ zählt mit).",
+      "sceneRequired": "Bitte eine Szene wählen.",
+      "sceneGone": "Diese Szene ist nicht mehr aktiv.",
+      "outcomeRequired": "Bitte mindestens einen Ausgang wählen.",
+      "outcomeGone": "Einen der gewählten Ausgänge gibt es nicht mehr.",
+      "flagRequired": "Bitte einen Merker wählen.",
+      "questRequired": "Bitte eine Quest wählen.",
+      "stateRequired": "Bitte mindestens einen Zustand wählen.",
+      "subjectRequired": "Bitte eine Fraktion, Person oder einen Ort wählen.",
+      "check": "Bitte die markierten Bedingungen prüfen."
+    },
+    "edit": "Bedingung bearbeiten",
+    "add": "Bedingung hinzufügen",
+    "subtitle": "Weg von „{from}“ nach „{to}“",
+    "editFor": "Bedingung von Weg {n} bearbeiten",
+    "addFor": "Bedingung zu Weg {n} hinzufügen",
+    "groupLabel": "Gruppe"
+  },
+  "effects": {
+    "title": "Folgen",
+    "hint": "Was nach der Szene geschehen soll, je Ausgang oder bei jedem: einen Story-Merker setzen oder zurücksetzen, eine Quest in einen Zustand bringen, den Ruf der Gruppe ändern oder einen Gegenstand aushändigen. Das sind Vorschläge für den Spieltisch; angewendet wird noch nichts.",
+    "atOutcome": "Bei „{outcome}“",
+    "atEvery": "Bei jedem Ausgang",
+    "atEnd": "Am Ende",
+    "stray": "Bei einem Ausgang, den es nicht mehr gibt",
+    "none": "Keine Folgen.",
+    "effect": "Folge {n}",
+    "remove": "Folge {n} entfernen",
+    "add": "Folge hinzufügen",
+    "addTo": "Folge hinzufügen: {group}",
+    "outcome": "Bei Ausgang",
+    "types": {
+      "FLAG": "Story-Merker",
+      "QUEST_STATE": "Quest-Zustand",
+      "REPUTATION": "Ruf der Gruppe",
+      "ITEM": "Gegenstand aushändigen"
+    },
+    "set": "Setzen",
+    "unset": "Zurücksetzen",
+    "flagAction": "Was mit dem Merker geschieht",
+    "state": "Neuer Zustand",
+    "delta": "Änderung",
+    "deltaHint": "Punkte mit Vorzeichen, −100 bis +100.",
+    "item": "Gegenstand",
+    "quantity": "Anzahl",
+    "note": "Notiz",
+    "notePlaceholder": "z. B. nur wenn die Wache überlebt",
+    "text": {
+      "FLAG_SET": "Merker {flag} setzen",
+      "FLAG_UNSET": "Merker {flag} zurücksetzen",
+      "QUEST_STATE": "Quest {quest}: {state}",
+      "REPUTATION": "Ruf bei {subject} {delta}",
+      "ITEM": "{item} ×{quantity} aushändigen"
+    },
+    "label": "Folgen"
   }
 }

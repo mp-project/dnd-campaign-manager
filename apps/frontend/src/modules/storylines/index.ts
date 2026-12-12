@@ -27,7 +27,9 @@ const focus = () => import("./views/StorylineFocusView.vue");
  * `…/inhalt/:asset` opens a search hit of either. Both are written in editor drawers: storylines at
  * `…/neu` and `…/:storyline/bearbeiten`, scenes at `…/:storyline/szenen/neu` and
  * `…/:storyline/szenen/:section/bearbeiten`. The canvas of a storyline is its own page: the board at
- * `…/:storyline/board`, one act in focus at `…/:storyline/fokus?akt=<act>`.
+ * `…/:storyline/board`, one act in focus at `…/:storyline/fokus?akt=<act>`; scenes are added and edited
+ * over it at `…/board/szenen/neu`, `…/board/szenen/:section/bearbeiten` (and the same below `fokus`),
+ * so the canvas and its draft stay open beneath the drawer.
  */
 export const storylinesModule = defineFrontendModule({
   name: "storylines",
@@ -52,12 +54,20 @@ export const storylinesModule = defineFrontendModule({
         name: "campaign-storylines-board",
         component: board,
         meta: { nav: "campaign-storylines", fullBleed: true },
+        children: [
+          { path: "szenen/neu", name: "campaign-storylines-board-section-new", component: sectionEditor },
+          { path: "szenen/:section/bearbeiten", name: "campaign-storylines-board-section-edit", component: sectionEditor },
+        ],
       },
       {
         path: "abenteuer/storylines/:storyline/fokus",
         name: "campaign-storylines-focus",
         component: focus,
         meta: { nav: "campaign-storylines", fullBleed: true },
+        children: [
+          { path: "szenen/neu", name: "campaign-storylines-focus-section-new", component: sectionEditor },
+          { path: "szenen/:section/bearbeiten", name: "campaign-storylines-focus-section-edit", component: sectionEditor },
+        ],
       },
       { path: "abenteuer/storylines/inhalt/:asset", name: "campaign-storylines-asset", component: byAsset, meta: { nav: "campaign-storylines" } },
     ],

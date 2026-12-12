@@ -7,7 +7,10 @@
  * Names come from the storyline (its scenes and their outcomes, `references` for quests and
  * subjects) and the campaign's flags; what can't be named shows as unknown content, never as an id.
  */
+import { computed, type MaybeRefOrGetter, toValue } from "vue";
+
 import type { components } from "@/core/api/generated/schema";
+import { useReferences } from "@/core/content/references";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import type { CampaignFlag } from "@/modules/campaign-state/api";
@@ -115,4 +118,37 @@ export function useConditionText(names: () => ConditionNames) {
   }
 
   return { testText, lineOf, groupHeading, short };
+}
+
+/** The content a condition names (quests, reputation subjects), to look their names up. */
+function conditionAssetIds(condition: StorylineCondition | null): string[] {
+  if (!condition) return [];
+  if (condition.type === "ALL" || condition.type === "ANY") return condition.conditions.flatMap(conditionAssetIds);
+  if (condition.type === "NOT") return conditionAssetIds(condition.condition);
+  if (condition.type === "QUEST_STATE") return [condition.questAssetId];
+  if (condition.type === "REPUTATION_TIER") return [condition.subjectAssetId];
+  return [];
+}
+
+/**
+ * The storyline's references plus the content conditions name that they don't know yet (chosen in
+ * the condition editor, not saved): those are looked up (`useReferences`), readable ones named.
+ */
+export function useConditionReferences(
+  campaignId: MaybeRefOrGetter<string | null>,
+  references: () => Storyline["references"],
+  conditions: () => readonly (StorylineCondition | null)[],
+) {
+  const missing = computed(() => {
+    const known = new Set(references().map((reference) => reference.assetId));
+    return [...new Set(conditions().flatMap(conditionAssetIds))].filter((id) => !known.has(id));
+  });
+  const lookups = useReferences(() => toValue(campaignId), missing);
+  return computed<Storyline["references"]>(() => {
+    const extra = missing.value.flatMap((assetId) => {
+      const state = lookups.get(assetId);
+      return state?.available ? [{ assetId, assetType: state.assetType, name: state.name }] : [];
+    });
+    return extra.length ? [...references(), ...extra] : references();
+  });
 }

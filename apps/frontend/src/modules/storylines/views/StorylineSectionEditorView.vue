@@ -1,9 +1,11 @@
 <script setup lang="ts">
 /**
  * Creating and changing a scene in the editor drawer (child route of the list:
- * `…/:storyline/szenen/neu?akt=<act>`, `…/:storyline/szenen/:section/bearbeiten`). Sections:
- * basics (kind, act, place), outcomes, steps, texts, links and history. A new storyline's first
- * scene starts as its start. Saving opens the scene's dialog, closing goes back where it was opened
+ * `…/:storyline/szenen/neu?akt=<act>`, `…/:storyline/szenen/:section/bearbeiten`, and the same over the
+ * canvas below `…/board` and `…/fokus`, `neuIn=<act>` naming a new scene's act there). Sections:
+ * basics (kind, act, place), outcomes, effects, steps, texts, links and history. A new storyline's first
+ * scene starts as its start. Saving opens the scene's dialog (over the canvas: back to it, the scene
+ * selected), closing goes back where it was opened
  * from; the ways between scenes are edited at the storyline.
  */
 import { parseRefSegment } from "@dnd/contracts";
@@ -29,12 +31,13 @@ import { useHistorySection } from "@/modules/history/section";
 import type { Storyline, StorylineSection } from "../api";
 import SectionFields from "../components/SectionFields.vue";
 import SectionOutcomesField from "../components/SectionOutcomesField.vue";
+import SectionEffectsField from "../components/SectionEffectsField.vue";
 import SectionStepsField from "../components/SectionStepsField.vue";
 import { storylineQuery, storylineSectionQuery } from "../queries";
-import { backsToList, storylinesRoutes } from "../routes";
+import { backsToList, canvasPageOf, storylinesRoutes } from "../routes";
 import { blankSectionForm, sectionSectionOf, useSectionEditing, waysFrom } from "../sectionEditing";
 
-type Section = "basics" | "outcomes" | "steps" | "texts" | "links" | "history";
+type Section = "basics" | "outcomes" | "effects" | "steps" | "texts" | "links" | "history";
 
 const { t } = useAppI18n();
 const toast = useToast();
@@ -58,7 +61,8 @@ const section = computed<StorylineSection | null>(() => (sectionId.value ? (sect
 /** A new scene: the start while the storyline has none, in the act the link names. */
 function blank() {
   const hasStart = storyline.value?.sections.some((entry) => entry.kind === "START" && entry.status !== "ARCHIVED") ?? true;
-  const act = typeof route.query.akt === "string" && storyline.value?.acts.some((entry) => entry.key === route.query.akt) ? route.query.akt : "";
+  const wanted = typeof route.query.neuIn === "string" ? route.query.neuIn : route.query.akt;
+  const act = typeof wanted === "string" && storyline.value?.acts.some((entry) => entry.key === wanted) ? wanted : "";
   return blankSectionForm(hasStart ? "SCENE" : "START", act);
 }
 
@@ -84,6 +88,7 @@ const sections = computed(() => [
     icon: "orig-verknuepfung" as const,
     description: t("storylines.editor.sections.outcomesHint"),
   },
+  { id: "effects", label: t("storylines.editor.sections.effects"), icon: "ui-flag" as const, description: t("storylines.editor.sections.effectsHint") },
   { id: "steps", label: t("storylines.editor.sections.steps"), icon: "ui-list" as const, description: t("storylines.editor.sections.stepsHint") },
   { id: "texts", label: t("storylines.editor.sections.texts"), icon: "orig-beschreibung" as const, description: t("storylines.editor.sections.sceneTextsHint") },
   { id: "links", label: t("storylines.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("storylines.editor.sections.linksHint") },
@@ -91,7 +96,15 @@ const sections = computed(() => [
 ]);
 
 const routes = computed(() => storylinesRoutes(segment.value ?? "", route.query));
+/** Over the canvas: back to its page, the act in focus kept. */
+const canvasPage = computed(() => canvasPageOf(route.name));
+const canvasBack = computed(() => {
+  if (!canvasPage.value) return null;
+  const akt = typeof route.query.akt === "string" ? route.query.akt : null;
+  return { name: canvasPage.value, params: { campaign: route.params.campaign, storyline: route.params.storyline }, query: akt ? { akt } : {} };
+});
 const back = computed(() => {
+  if (canvasBack.value) return canvasBack.value;
   if (backsToList(route.query) || !storylineId.value) return routes.value.list();
   return sectionId.value ? routes.value.section(storylineId.value, sectionId.value) : routes.value.storyline(storylineId.value);
 });
@@ -100,6 +113,11 @@ async function save(): Promise<void> {
   const stored = await editing.save();
   if (stored) {
     toast.show(t("storylines.toast.sceneSaved", { name: stored.name }));
+    if (canvasBack.value) {
+      // The canvas selects the scene it gets back from the editor, so a new one shows where it lies.
+      await router.push({ ...canvasBack.value, state: { canvasSelect: stored.id } });
+      return;
+    }
     await router.push(sectionId.value || !storylineId.value ? back.value : routes.value.section(storylineId.value, stored.id));
     return;
   }
@@ -200,6 +218,12 @@ const ready = computed(() => !campaign.value?.readOnly && !archived.value && !!s
           :errors="editing.errors"
           :used-keys="usedOutcomes"
           :linear="storyline.structure === 'LINEAR'"
+        />
+        <SectionEffectsField
+          v-else-if="open === 'effects'"
+          v-model:form="editing.form"
+          :campaign-id="campaignId"
+          :errors="editing.errors"
         />
         <SectionStepsField
           v-else-if="open === 'steps'"

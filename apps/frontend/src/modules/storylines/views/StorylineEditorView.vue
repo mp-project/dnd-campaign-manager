@@ -181,6 +181,7 @@ const ready = computed(() => !campaign.value?.readOnly && !archived.value && (!s
             v-model:form="editing.form"
             :errors="editing.errors"
             :storyline="storyline"
+            :campaign-id="campaignId"
           />
           <InfoNote v-else>
             {{ t("storylines.editor.connectionsAfterSave") }}

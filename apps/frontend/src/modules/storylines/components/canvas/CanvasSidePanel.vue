@@ -2,10 +2,12 @@
 /**
  * Beside the canvas: what is selected, in full.
  *
- * - A scene: kind, act, place, outcomes, and its ways on and in, each with its condition in short;
+ * - A scene: kind, act, place, outcomes, its ways on and in, each with its condition in short, and
+ *   what should follow it (effects, loaded with the scene);
  *   a way selects it, the scene opens as a peek.
  * - A way: from and to (each selecting its scene), the outcomes it is taken at, its route, the whole
- *   condition as a tree (`ConditionTree`) and its note. With `editable` its outcomes, route and note
+ *   condition as a tree (`ConditionTree`) and its note. With `editable` its outcomes, route, note and
+ *   (through the condition editor) condition
  *   are changed here and it can be removed; like everything on the canvas that only changes the
  *   page's draft (`change-way`, `remove-way`) until it is saved.
  *
@@ -25,6 +27,8 @@ import Icon from "@/components/base/Icon.vue";
 import IconButton from "@/components/base/IconButton.vue";
 import SelectInput from "@/components/base/SelectInput.vue";
 import TextArea from "@/components/base/TextArea.vue";
+import { useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import type { CampaignFlag } from "@/modules/campaign-state/api";
 
@@ -32,6 +36,8 @@ import { MAX_ACT_ROOM } from "../../actRooms";
 import type { Storyline, StorylineSectionSummary } from "../../api";
 import type { Way } from "../../canvasDraft";
 import type { CanvasTaps } from "../../canvasArrange";
+import { storylineSectionQuery } from "../../queries";
+import SectionEffects from "../SectionEffects.vue";
 import { type ActRoom, type ActRooms, actKeyOf, activeSections, type CanvasSelection, LOOSE_ACT } from "../../canvasLayout";
 import { type ConditionNames, useConditionText } from "../../conditions";
 import { LIMITS } from "../../editorShared";
@@ -50,6 +56,8 @@ const selection = defineModel<CanvasSelection>("selection", { default: null });
 const emit = defineEmits<{
   open: [section: StorylineSectionSummary];
   "change-way": [key: string, patch: Partial<Pick<Way, "outcomeKeys" | "routeKey" | "note">>];
+  /** Write the way's condition in the condition editor. */
+  "edit-condition": [key: string];
   "remove-way": [key: string];
   /** A way's start or end changed through its selects. */
   reconnect: [key: string, from: string, to: string];
@@ -57,6 +65,10 @@ const emit = defineEmits<{
   "start-taps": [taps: CanvasTaps];
   /** An act is given other room beyond its scenes. */
   "act-room": [actKey: string, room: ActRoom];
+  /** A new scene in the act (null: in no act), written in the editor over the canvas. */
+  "add-scene": [actKey: string | null];
+  /** The scene in the editor over the canvas. */
+  "edit-scene": [section: StorylineSectionSummary];
 }>();
 
 const { t } = useAppI18n();
@@ -80,6 +92,15 @@ const way = computed(() => {
   const current = selection.value;
   return current?.kind === "way" ? props.storyline.connections.find((connection) => connection.key === current.key) : undefined;
 });
+/** The selected scene in full, for what should follow it (the storyline's summaries carry no effects). */
+const { campaignId } = useCurrentCampaign();
+const sceneDetail = useCampaignQuery(
+  campaignId,
+  (id) => storylineSectionQuery(id, props.storyline.id, scene.value?.id ?? ""),
+  () => !!scene.value,
+);
+const sceneEffects = computed(() => (scene.value && sceneDetail.data.value?.id === scene.value.id ? sceneDetail.data.value : null));
+
 /** The selected act's band: title, summary, its scenes and the room it was given. */
 const act = computed(() => {
   const current = selection.value;
@@ -189,6 +210,15 @@ function kindLabel(section: StorylineSectionSummary): string {
       >
         {{ act.summary }}
       </p>
+      <BaseButton
+        v-if="editable"
+        variant="secondary"
+        icon="aktion-hinzufuegen"
+        class="self-start"
+        @click="emit('add-scene', act.key === LOOSE_ACT ? null : act.key)"
+      >
+        {{ t("storylines.canvas.addSceneHere") }}
+      </BaseButton>
       <section
         v-if="editable"
         class="flex flex-col gap-2"
@@ -324,6 +354,21 @@ function kindLabel(section: StorylineSectionSummary): string {
           </span>
         </button>
       </section>
+      <section
+        v-if="sceneEffects?.effects.length"
+        class="flex flex-col gap-1.5"
+      >
+        <h3 class="label">
+          {{ t("storylines.effects.label") }}
+        </h3>
+        <SectionEffects
+          :effects="sceneEffects.effects"
+          :outcomes="sceneEffects.outcomes"
+          :names="{ references: sceneEffects.references, flags }"
+          :end="sceneEffects.kind === 'END'"
+          class="text-sm"
+        />
+      </section>
       <div class="flex flex-wrap gap-2">
         <BaseButton
           variant="secondary"
@@ -333,6 +378,13 @@ function kindLabel(section: StorylineSectionSummary): string {
           {{ t("storylines.actions.view") }}
         </BaseButton>
         <template v-if="editable">
+          <BaseButton
+            variant="secondary"
+            icon="aktion-bearbeiten"
+            @click="emit('edit-scene', scene)"
+          >
+            {{ t("storylines.actions.edit") }}
+          </BaseButton>
           <BaseButton
             variant="secondary"
             icon="aktion-verschieben"
@@ -489,6 +541,15 @@ function kindLabel(section: StorylineSectionSummary): string {
         >
           {{ t("storylines.canvas.panel.noCondition") }}
         </p>
+        <BaseButton
+          v-if="editable"
+          :icon="way.condition ? 'aktion-bearbeiten' : 'aktion-hinzufuegen'"
+          size="sm"
+          class="self-start"
+          @click="emit('edit-condition', way.key)"
+        >
+          {{ way.condition ? t("storylines.conditionEditor.edit") : t("storylines.conditionEditor.add") }}
+        </BaseButton>
       </section>
       <section
         v-if="way.note && !editable"

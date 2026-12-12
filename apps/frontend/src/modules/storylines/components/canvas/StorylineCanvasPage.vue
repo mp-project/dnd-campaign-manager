@@ -15,8 +15,8 @@
  */
 import { parseRefSegment } from "@dnd/contracts";
 import { useQueryClient } from "@tanstack/vue-query";
-import { computed, onBeforeUnmount, reactive, ref } from "vue";
-import { useRoute } from "vue-router";
+import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -59,10 +59,12 @@ import {
   LOOSE_ACT,
   type Point,
 } from "../../canvasLayout";
+import { useConditionReferences } from "../../conditions";
 import { apiIssuesOf, RULE_CODES } from "../../editorShared";
 import { ROUTE_COLOR_DOT, sectionLookOf } from "../../model";
 import { storylineQuery } from "../../queries";
-import { storylinesRoutes } from "../../routes";
+import { canvasPageOf, storylinesRoutes } from "../../routes";
+import ConditionEditorDialog from "../conditions/ConditionEditorDialog.vue";
 import CanvasSidePanel from "./CanvasSidePanel.vue";
 import StorylineCanvas from "./StorylineCanvas.vue";
 
@@ -70,6 +72,7 @@ const props = defineProps<{ view: CanvasView }>();
 
 const { t } = useAppI18n();
 const route = useRoute();
+const router = useRouter();
 const toast = useToast();
 const queryClient = useQueryClient();
 const opener = useContentOpener();
@@ -172,13 +175,25 @@ const changedActs = computed(() => new Set(actChanges.value.map((change) => chan
 const changeCount = computed(() => changes.value.length + wayDraft.value.count + actChanges.value.length);
 
 /** The storyline as the canvas shows it: stored places and ways with the draft over them. */
+/** Content that conditions of the draft name anew gets its name looked up. */
+const draftReferences = useConditionReferences(
+  campaignId,
+  () => storyline.value?.references ?? [],
+  () => (draftWays.value ?? []).map((way) => way.condition),
+);
 const shown = computed<Storyline | undefined>(() => {
   const current = storyline.value;
   if (!current || changeCount.value === 0) return current;
   const own = current.positions[props.view].filter((position) => !movedIds.value.has(position.sectionId));
   const acts = new Map(actChanges.value.map((change) => [change.sectionId, change.actKey]));
   const sections = current.sections.map((section) => (acts.has(section.id) ? { ...section, actKey: acts.get(section.id) ?? null } : section));
-  return { ...current, sections, connections: ways.value, positions: { ...current.positions, [props.view]: [...own, ...changes.value] } };
+  return {
+    ...current,
+    sections,
+    connections: ways.value,
+    references: draftReferences.value,
+    positions: { ...current.positions, [props.view]: [...own, ...changes.value] },
+  };
 });
 
 function setWays(next: Way[]): void {
@@ -209,8 +224,23 @@ function reconnect(key: string, from: string, to: string): void {
   setWays(ways.value.map((way) => (way.key === key ? movedWay(way, from, to) : way)));
 }
 
-function changeWay(key: string, patch: Partial<Pick<Way, "outcomeKeys" | "routeKey" | "note">>): void {
+function changeWay(key: string, patch: Partial<Pick<Way, "outcomeKeys" | "routeKey" | "note" | "condition">>): void {
   setWays(ways.value.map((way) => (way.key === key ? { ...way, ...patch } : way)));
+}
+
+/** The way whose condition is being written (`ConditionEditorDialog`), its result going into the draft. */
+const conditionWayKey = ref<string | null>(null);
+const conditionOpen = ref(false);
+const conditionWay = computed(() => ways.value.find((way) => way.key === conditionWayKey.value) ?? null);
+const conditionSubtitle = computed(() => {
+  const way = conditionWay.value;
+  const sections = storyline.value?.sections ?? [];
+  const name = (id: string) => sections.find((section) => section.id === id)?.name ?? t("common.reference.unknown");
+  return way ? t("storylines.conditionEditor.subtitle", { from: name(way.fromSectionId), to: name(way.toSectionId) }) : "";
+});
+function editCondition(key: string): void {
+  conditionWayKey.value = key;
+  conditionOpen.value = true;
 }
 
 function changeAct(sectionId: string, actKey: string | null): void {
@@ -306,8 +336,39 @@ async function save(): Promise<void> {
 
 /** Another act of the focus keeps the draft; anything else asks first. */
 const leaveGuard = useLeaveGuard(() => changeCount.value > 0, {
-  keepsInput: (to, from) => to.name === from.name && to.params.storyline === from.params.storyline,
+  // Another act in focus and the scene editor over the canvas keep the draft.
+  keepsInput: (to, from) => canvasPageOf(to.name) === canvasPageOf(from.name) && to.params.storyline === from.params.storyline,
 });
+
+/**
+ * Scenes are added and edited in the editor over the canvas, so the draft stays: a new one goes into
+ * the act given (the one in focus, else the selected band), and coming back it is selected.
+ */
+const selectedAct = computed(() => {
+  const current = selection.value;
+  if (current?.kind !== "act") return props.view === "FOCUS" ? actKey.value : null;
+  return current.key;
+});
+function addScene(act: string | null): void {
+  if (!storyline.value) return;
+  const page = canvasPageOf(route.name);
+  if (!page) return;
+  const into = act === LOOSE_ACT ? null : act;
+  void router.push(routes.value.canvasSection(page, storyline.value.id, { act: into, focusAct: props.view === "FOCUS" ? actKey.value : null }));
+}
+function editScene(section: StorylineSectionSummary): void {
+  if (!storyline.value) return;
+  const page = canvasPageOf(route.name);
+  if (!page) return;
+  void router.push(routes.value.canvasSection(page, storyline.value.id, { sectionId: section.id, focusAct: props.view === "FOCUS" ? actKey.value : null }));
+}
+watch(
+  () => route.name,
+  (name) => {
+    const wanted = (window.history.state as { canvasSelect?: unknown } | null)?.canvasSelect;
+    if (name === canvasPageOf(name) && typeof wanted === "string") selection.value = { kind: "scene", id: wanted };
+  },
+);
 </script>
 
 <template>
@@ -401,7 +462,20 @@ const leaveGuard = useLeaveGuard(() => changeCount.value > 0, {
           v-if="scenes.length === 0"
           icon="nav-storylines"
           :text="storyline.status === 'ARCHIVED' ? t('storylines.canvas.archived') : t('storylines.dialog.noScenes')"
-        />
+        >
+          <template
+            v-if="mayMove"
+            #action
+          >
+            <BaseButton
+              variant="primary"
+              icon="aktion-hinzufuegen"
+              @click="addScene(view === 'FOCUS' ? actKey : null)"
+            >
+              {{ t("storylines.actions.addScene") }}
+            </BaseButton>
+          </template>
+        </EmptyState>
         <div
           v-else
           class="grid gap-3 xl:grid-cols-[minmax(0,1fr)_22rem]"
@@ -438,10 +512,13 @@ const leaveGuard = useLeaveGuard(() => changeCount.value > 0, {
             class="xl:max-h-[clamp(28rem,calc(100dvh-22rem),54rem)] xl:overflow-y-auto"
             @open="open"
             @change-way="changeWay"
+            @edit-condition="editCondition"
             @remove-way="removeWay"
             @reconnect="reconnect"
             @start-taps="startTaps"
             @act-room="actRooms.set"
+            @add-scene="addScene"
+            @edit-scene="editScene"
           />
         </div>
         <div
@@ -451,6 +528,15 @@ const leaveGuard = useLeaveGuard(() => changeCount.value > 0, {
           <p class="mr-auto text-sm text-ink-3">
             {{ movable ? t("storylines.canvas.moveHint") : mayMove ? t("storylines.canvas.moveWide") : t("storylines.canvas.lookHint") }}
           </p>
+          <BaseButton
+            v-if="mayMove"
+            variant="ghost"
+            icon="aktion-hinzufuegen"
+            :disabled="saving"
+            @click="addScene(selectedAct)"
+          >
+            {{ t("storylines.actions.addScene") }}
+          </BaseButton>
           <BaseButton
             v-if="movable"
             variant="ghost"
@@ -491,5 +577,15 @@ const leaveGuard = useLeaveGuard(() => changeCount.value > 0, {
       </template>
     </SkeletonSwitch>
     <UnsavedChangesDialog :guard="leaveGuard" />
+    <RouterView />
+    <ConditionEditorDialog
+      v-if="storyline && campaignId"
+      v-model="conditionOpen"
+      :campaign-id="campaignId"
+      :storyline="shown ?? storyline"
+      :condition="conditionWay?.condition ?? null"
+      :subtitle="conditionSubtitle"
+      @apply="conditionWayKey && changeWay(conditionWayKey, { condition: $event })"
+    />
   </div>
 </template>

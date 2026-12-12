@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
  * The ways between the storyline's scenes: from a scene (no end) to another, at some of its
- * outcomes or at every one, on a route of the storyline, with a note for the table. Only active scenes take part; a linear
+ * outcomes or at every one, on a route of the storyline, with a note for the table and a condition
+ * (written in the condition editor, shown here in short). Only active scenes take part; a linear
  * storyline leads on one way from each scene.
  */
-import { computed } from "vue";
+import { computed, ref } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import CheckBox from "@/components/base/CheckBox.vue";
@@ -13,14 +14,18 @@ import IconButton from "@/components/base/IconButton.vue";
 import SelectInput from "@/components/base/SelectInput.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
+import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
+import { campaignFlagsQuery } from "@/modules/campaign-state/queries";
 
-import type { StorylineListItem } from "../api";
+import type { Storyline } from "../api";
+import { type ConditionNames, useConditionReferences, useConditionText } from "../conditions";
 import { actGroupsOf } from "../model";
 import { activeSections, blankConnection, type ConnectionRow, type StorylineForm } from "../storylineEditing";
+import ConditionEditorDialog from "./conditions/ConditionEditorDialog.vue";
 
 const form = defineModel<StorylineForm>("form", { required: true });
-const props = defineProps<{ errors: Record<string, string>; storyline: Pick<StorylineListItem, "acts" | "sections"> }>();
+const props = defineProps<{ errors: Record<string, string>; storyline: Pick<Storyline, "acts" | "sections" | "references">; campaignId: string }>();
 
 const { t } = useAppI18n();
 const error = (path: string) => props.errors[path] ?? "";
@@ -58,6 +63,29 @@ function chooseFrom(row: ConnectionRow, value: string): void {
   row.outcomeKeys = [];
   if (row.toSectionId === row.fromSectionId) row.toSectionId = null;
 }
+
+const flagsQuery = useCampaignQuery(() => props.campaignId, campaignFlagsQuery);
+const references = useConditionReferences(
+  () => props.campaignId,
+  () => props.storyline.references,
+  () => form.value.connections.map((row) => row.condition),
+);
+const names = computed<ConditionNames>(() => ({ sections: props.storyline.sections, references: references.value, flags: flagsQuery.data.value ?? [] }));
+const conditionText = useConditionText(() => names.value);
+
+/** The way whose condition is being written. */
+const conditionRow = ref<ConnectionRow | null>(null);
+const conditionOpen = ref(false);
+function editCondition(row: ConnectionRow): void {
+  conditionRow.value = row;
+  conditionOpen.value = true;
+}
+const conditionSubtitle = computed(() => {
+  const row = conditionRow.value;
+  if (!row?.fromSectionId || !row.toSectionId) return "";
+  const name = (id: string) => byId.value.get(id)?.name ?? t("common.reference.unknown");
+  return t("storylines.conditionEditor.subtitle", { from: name(row.fromSectionId), to: name(row.toSectionId) });
+});
 
 function toggleOutcome(row: ConnectionRow, key: string, on: boolean): void {
   row.outcomeKeys = on ? [...row.outcomeKeys, key] : row.outcomeKeys.filter((entry) => entry !== key);
@@ -169,6 +197,26 @@ function toggleOutcome(row: ConnectionRow, key: string, on: boolean): void {
           @update:model-value="row.routeKey = String($event ?? '') || null"
         />
       </FormField>
+      <div class="flex flex-col gap-1.5">
+        <p class="text-sm font-semibold text-ink">
+          {{ t("storylines.conditions.label") }}
+        </p>
+        <p
+          class="flex items-start gap-1.5 text-sm"
+          :class="row.condition ? 'text-ink' : 'text-ink-3'"
+        >
+          {{ row.condition ? conditionText.short(row.condition) : t("storylines.canvas.panel.noCondition") }}
+        </p>
+        <BaseButton
+          :icon="row.condition ? 'aktion-bearbeiten' : 'aktion-hinzufuegen'"
+          size="sm"
+          class="self-start"
+          :aria-label="row.condition ? t('storylines.conditionEditor.editFor', { n: index + 1 }) : t('storylines.conditionEditor.addFor', { n: index + 1 })"
+          @click="editCondition(row)"
+        >
+          {{ row.condition ? t("storylines.conditionEditor.edit") : t("storylines.conditionEditor.add") }}
+        </BaseButton>
+      </div>
       <FormField
         v-slot="f"
         :label="t('storylines.editor.connectionNote')"
@@ -193,5 +241,13 @@ function toggleOutcome(row: ConnectionRow, key: string, on: boolean): void {
     >
       {{ t("storylines.editor.addConnection") }}
     </BaseButton>
+    <ConditionEditorDialog
+      v-model="conditionOpen"
+      :campaign-id="campaignId"
+      :storyline="storyline"
+      :condition="conditionRow?.condition ?? null"
+      :subtitle="conditionSubtitle"
+      @apply="conditionRow && (conditionRow.condition = $event)"
+    />
   </fieldset>
 </template>

@@ -167,6 +167,8 @@
       "sceneBasicsHint": "Name, kind, act and place",
       "outcomes": "Outcomes",
       "outcomesHint": "What the group can do in the scene",
+      "effects": "Effects",
+      "effectsHint": "What should follow the scene",
       "steps": "Steps",
       "stepsHint": "How the scene unfolds",
       "sceneTextsHint": "Read-aloud text, description, epilogue and notes"
@@ -282,7 +284,11 @@
       "LINEAR_OUTCOMES": "In a linear storyline a scene has at most one outcome.",
       "LINEAR_CONNECTIONS": "In a linear storyline each scene leads on one way only.",
       "STORYLINE_ARCHIVED": "The storyline is archived.",
-      "ROUTE_MISSING": "This route no longer exists."
+      "ROUTE_MISSING": "This route no longer exists.",
+      "delta": "A whole number from −100 to +100, not 0.",
+      "EFFECT_OUTCOME_MISSING": "This outcome no longer exists; choose another or remove the effect.",
+      "FLAG_MISSING": "This flag no longer exists.",
+      "REFERENCE_UNAVAILABLE": "The campaign may not use this content."
     },
     "structureSketch": {
       "label": "Sketch: {structure}",
@@ -367,7 +373,8 @@
       "more": "{what}: one place more",
       "less": "{what}: one place less",
       "reset": "Reset room"
-    }
+    },
+    "addSceneHere": "Add a scene to this act"
   },
   "conditions": {
     "label": "Condition",
@@ -400,5 +407,108 @@
     "SAND": "Sand",
     "ROSE": "Rose",
     "TEAL": "Teal"
+  },
+  "conditionEditor": {
+    "title": "Edit condition",
+    "hint": "When may the group take this way? Combine conditions in groups: all must hold, or one of them is enough. “Not” turns a condition or group around. Without a condition the way is always open.",
+    "mode": "How the conditions combine",
+    "modes": {
+      "ALL": "All of these",
+      "ANY": "One of these"
+    },
+    "modeHint": {
+      "ALL": "The way is open when everything in it holds.",
+      "ANY": "The way is open when at least one thing in it holds.",
+      "NOT_ALL": "The way is open when not everything in it holds.",
+      "NOT_ANY": "The way is open when nothing in it holds."
+    },
+    "negateGroup": "Not (turn around)",
+    "negateTest": "Not",
+    "negateTestHint": "Holds when this condition is not met.",
+    "empty": "No condition yet: the way is always open.",
+    "removeGroup": "Remove group {n}",
+    "test": "Condition {n}",
+    "removeTest": "Remove condition {n}",
+    "addTest": "Add condition",
+    "addGroup": "Add group",
+    "types": {
+      "OUTCOME": "Scene ended with an outcome",
+      "SECTION_PLAYED": "Scene played",
+      "FLAG": "Story flag set",
+      "QUEST_STATE": "Quest in a state",
+      "REPUTATION_TIER": "Reputation at least"
+    },
+    "scene": "Scene",
+    "outcomes": "With outcome",
+    "outcomesHint": "Several chosen: one of them is enough.",
+    "flag": "Story flag",
+    "chooseFlag": "Choose a flag",
+    "newFlag": "New flag",
+    "quest": "Quest",
+    "states": "State",
+    "statesHint": "Several chosen: one of them is enough.",
+    "subject": "Faction, person or place",
+    "minTier": "At least",
+    "preview": "How the condition reads",
+    "clear": "Remove condition",
+    "apply": "Apply",
+    "errors": {
+      "emptyGroup": "A group needs at least one condition.",
+      "tooMany": "At most 20 entries per group.",
+      "tooDeep": "The condition nests too deep (at most 4 levels, “not” counts).",
+      "sceneRequired": "Please choose a scene.",
+      "sceneGone": "This scene is no longer active.",
+      "outcomeRequired": "Please choose at least one outcome.",
+      "outcomeGone": "One of the chosen outcomes no longer exists.",
+      "flagRequired": "Please choose a flag.",
+      "questRequired": "Please choose a quest.",
+      "stateRequired": "Please choose at least one state.",
+      "subjectRequired": "Please choose a faction, person or place.",
+      "check": "Please check the marked conditions."
+    },
+    "edit": "Edit condition",
+    "add": "Add condition",
+    "subtitle": "Way from “{from}” to “{to}”",
+    "editFor": "Edit condition of way {n}",
+    "addFor": "Add condition to way {n}",
+    "groupLabel": "Group"
+  },
+  "effects": {
+    "title": "Effects",
+    "hint": "What should follow the scene, per outcome or at every one: set or unset a story flag, move a quest to a state, change the group’s reputation or hand out an item. These are suggestions for the game table; nothing is applied yet.",
+    "atOutcome": "At “{outcome}”",
+    "atEvery": "At every outcome",
+    "atEnd": "At the end",
+    "stray": "At an outcome that no longer exists",
+    "none": "No effects.",
+    "effect": "Effect {n}",
+    "remove": "Remove effect {n}",
+    "add": "Add effect",
+    "addTo": "Add effect: {group}",
+    "outcome": "At outcome",
+    "types": {
+      "FLAG": "Story flag",
+      "QUEST_STATE": "Quest state",
+      "REPUTATION": "Group reputation",
+      "ITEM": "Hand out an item"
+    },
+    "set": "Set",
+    "unset": "Unset",
+    "flagAction": "What happens to the flag",
+    "state": "New state",
+    "delta": "Change",
+    "deltaHint": "Signed points, −100 to +100.",
+    "item": "Item",
+    "quantity": "Quantity",
+    "note": "Note",
+    "notePlaceholder": "e.g. only if the guard survives",
+    "text": {
+      "FLAG_SET": "Set flag {flag}",
+      "FLAG_UNSET": "Unset flag {flag}",
+      "QUEST_STATE": "Quest {quest}: {state}",
+      "REPUTATION": "Reputation with {subject} {delta}",
+      "ITEM": "Hand out {item} ×{quantity}"
+    },
+    "label": "Effects"
   }
 }

@@ -22,6 +22,27 @@ import { apiIssuesOf, type Issue, LIMITS, RULE_CODES, same, tooLong, tooMany, tr
 import { storylineSectionQuery } from "./queries";
 
 type OutcomeRow = { key: string; label: string };
+export type StorylineEffect = StorylineSection["effects"][number];
+export type EffectType = StorylineEffect["type"];
+export const EFFECT_TYPES: readonly EffectType[] = ["FLAG", "QUEST_STATE", "REPUTATION", "ITEM"];
+/**
+ * What should follow the scene (at one outcome, or at every one: `outcomeKey` ""). One flat row for
+ * every kind, numbers typed as text; only the kind's fields are sent.
+ */
+export type EffectRow = {
+  key: string;
+  type: EffectType;
+  outcomeKey: string;
+  note: string;
+  flagId: string | null;
+  set: boolean;
+  questAssetId: string | null;
+  state: Extract<StorylineEffect, { type: "QUEST_STATE" }>["state"];
+  subjectAssetId: string | null;
+  delta: string;
+  itemAssetId: string | null;
+  quantity: string;
+};
 /** A step of the scene; `duration` minutes typed as text. */
 export type StepRow = {
   key: string;
@@ -51,6 +72,7 @@ export type SectionForm = {
   epilogue: string;
   outcomes: OutcomeRow[];
   steps: StepRow[];
+  effects: EffectRow[];
 };
 
 function sectionFormOf(section: StorylineSection): SectionForm {
@@ -77,7 +99,59 @@ function sectionFormOf(section: StorylineSection): SectionForm {
       npcAssetId: step.npcAssetId,
       encounterAssetId: step.encounterAssetId,
     })),
+    effects: section.effects.map(effectRowOf),
   };
+}
+
+function effectRowOf(effect: StorylineEffect): EffectRow {
+  const row = { ...blankEffect([], effect.type, effect.outcomeKey ?? ""), key: effect.key, note: effect.note ?? "" };
+  switch (effect.type) {
+    case "FLAG":
+      return { ...row, flagId: effect.flagId, set: effect.set };
+    case "QUEST_STATE":
+      return { ...row, questAssetId: effect.questAssetId, state: effect.state };
+    case "REPUTATION":
+      return { ...row, subjectAssetId: effect.subjectAssetId, delta: effect.delta > 0 ? `+${effect.delta}` : String(effect.delta) };
+    case "ITEM":
+      return { ...row, itemAssetId: effect.itemAssetId, quantity: String(effect.quantity) };
+  }
+}
+
+export const blankEffect = (rows: readonly { key: string }[], type: EffectType = "FLAG", outcomeKey = ""): EffectRow => ({
+  key: freeKey("effect", rows),
+  type,
+  outcomeKey,
+  note: "",
+  flagId: null,
+  set: true,
+  questAssetId: null,
+  state: "COMPLETED",
+  subjectAssetId: null,
+  delta: "",
+  itemAssetId: null,
+  quantity: "1",
+});
+
+/** A signed whole number typed as text ("+5", "-3", "5"): null when empty, NaN when it is none. */
+export function signedOf(value: string): number | null {
+  const typed = value.trim().replace("\u2212", "-");
+  if (!typed) return null;
+  return /^[+-]?\d+$/.test(typed) ? Number(typed) : Number.NaN;
+}
+
+/** An effect as the API takes it (only its kind's fields). */
+function effectOf(row: EffectRow, end: boolean): StorylineEffect {
+  const base = { key: row.key, outcomeKey: end ? null : row.outcomeKey || null, note: trimmed(row.note) };
+  switch (row.type) {
+    case "FLAG":
+      return { ...base, type: "FLAG", flagId: row.flagId ?? "", set: row.set };
+    case "QUEST_STATE":
+      return { ...base, type: "QUEST_STATE", questAssetId: row.questAssetId ?? "", state: row.state };
+    case "REPUTATION":
+      return { ...base, type: "REPUTATION", subjectAssetId: row.subjectAssetId ?? "", delta: signedOf(row.delta) ?? 0 };
+    case "ITEM":
+      return { ...base, type: "ITEM", itemAssetId: row.itemAssetId ?? "", quantity: wholeOf(row.quantity) ?? 0 };
+  }
 }
 
 /** A new scene: a draft, by default a plain scene. */
@@ -96,6 +170,7 @@ export function blankSectionForm(kind: StorylineSectionKind = "SCENE", actKey = 
     epilogue: "",
     outcomes: [],
     steps: [],
+    effects: [],
   };
 }
 
@@ -137,6 +212,7 @@ function valuesOf(form: SectionForm) {
       npcAssetId: step.npcAssetId,
       encounterAssetId: step.encounterAssetId,
     })),
+    effects: form.effects.map((row) => effectOf(row, end)),
   };
 }
 type Values = ReturnType<typeof valuesOf>;
@@ -145,20 +221,23 @@ function createBodyOf(form: SectionForm): CreateStorylineSectionBody {
   return Object.fromEntries(Object.entries(valuesOf(form)).filter(([, value]) => value !== null)) as unknown as CreateStorylineSectionBody;
 }
 
-/** The changed fields; kind, end kind, epilogue and outcomes go together, since they must fit together. */
+/** The changed fields; kind, end kind, epilogue, outcomes and effects go together, since they must fit together. */
 function changesOf(form: SectionForm, base: SectionForm): Partial<Values> {
   const next = valuesOf(form);
   const before = valuesOf(base);
   const changes: Partial<Values> = Object.fromEntries(Object.entries(next).filter(([key, value]) => !same(value, before[key as keyof Values])));
-  if ("kind" in changes) Object.assign(changes, { endKind: next.endKind, epilogue: next.epilogue, outcomes: next.outcomes });
+  if ("kind" in changes || "outcomes" in changes) {
+    Object.assign(changes, { endKind: next.endKind, epilogue: next.epilogue, outcomes: next.outcomes, effects: next.effects });
+  }
   return changes;
 }
 
-export type SectionEditorSection = "basics" | "outcomes" | "steps" | "texts";
+export type SectionEditorSection = "basics" | "outcomes" | "effects" | "steps" | "texts";
 export function sectionSectionOf(path: string): SectionEditorSection {
   const [first] = path.split(".");
   if (first === "outcomes") return "outcomes";
   if (first === "steps") return "steps";
+  if (first === "effects") return "effects";
   if (first === "readAloud" || first === "description" || first === "gmNotes" || first === "epilogue") return "texts";
   return "basics";
 }
@@ -170,7 +249,7 @@ export function waysFrom(storyline: Pick<Storyline, "connections"> | null, secti
 }
 
 /** The API's rules for a scene, as issues by field path (`storylines.editor.errors.<key>`). */
-function checkSection(form: SectionForm, storyline: Storyline | null, sectionId: string | null): Map<string, Issue> {
+export function checkSection(form: SectionForm, storyline: Storyline | null, sectionId: string | null): Map<string, Issue> {
   const issues = new Map<string, Issue>();
   const set = (path: string, issue: Issue | null) => {
     if (issue && !issues.has(path)) issues.set(path, issue);
@@ -212,6 +291,28 @@ function checkSection(form: SectionForm, storyline: Storyline | null, sectionId:
     set(`steps.${step.key}.description`, tooLong(step.description.trim(), LIMITS.stepDescription));
   }
 
+  set("effects", tooMany(form.effects, LIMITS.effects));
+  const outcomeKeys = new Set(end ? [] : form.outcomes.map((outcome) => outcome.key));
+  for (const effect of form.effects) {
+    const at = `effects.${effect.key}`;
+    if (effect.outcomeKey && !outcomeKeys.has(effect.outcomeKey)) set(`${at}.outcome`, { key: "EFFECT_OUTCOME_MISSING" });
+    if (effect.type === "FLAG" && !effect.flagId) set(`${at}.flag`, { key: "required" });
+    if (effect.type === "QUEST_STATE" && !effect.questAssetId) set(`${at}.quest`, { key: "required" });
+    if (effect.type === "REPUTATION") {
+      if (!effect.subjectAssetId) set(`${at}.subject`, { key: "required" });
+      const delta = signedOf(effect.delta);
+      if (delta === null || Number.isNaN(delta) || delta === 0 || Math.abs(delta) > 100) set(`${at}.delta`, { key: "delta" });
+    }
+    if (effect.type === "ITEM") {
+      if (!effect.itemAssetId) set(`${at}.item`, { key: "required" });
+      const quantity = wholeOf(effect.quantity);
+      if (quantity === null || Number.isNaN(quantity) || quantity < 1 || quantity > LIMITS.effectQuantity) {
+        set(`${at}.quantity`, { key: "range", params: { min: 1, max: LIMITS.effectQuantity } });
+      }
+    }
+    set(`${at}.note`, tooLong(effect.note.trim(), LIMITS.effectNote));
+  }
+
   set("readAloud", tooLong(values.readAloud, LIMITS.sectionText));
   set("description", tooLong(values.description, LIMITS.description));
   set("gmNotes", tooLong(values.gmNotes, LIMITS.gmNotes));
@@ -221,10 +322,22 @@ function checkSection(form: SectionForm, storyline: Storyline | null, sectionId:
 
 function valueAt(form: SectionForm, path: string): unknown {
   const [first, second] = path.split(".");
-  if (first === "outcomes" || first === "steps") return second ? form[first].find((row) => row.key === second) : form[first];
+  if (first === "outcomes" || first === "steps" || first === "effects") return second ? form[first].find((row) => row.key === second) : form[first];
   if (first === "kind" || first === "endKind") return [form.kind, form.endKind, form.status];
   return (form as Record<string, unknown>)[first ?? ""];
 }
+
+const EFFECT_FIELDS: Record<string, string> = {
+  outcomeKey: "outcome",
+  note: "note",
+  flagId: "flag",
+  questAssetId: "quest",
+  state: "quest",
+  subjectAssetId: "subject",
+  delta: "delta",
+  itemAssetId: "item",
+  quantity: "quantity",
+};
 
 const STEP_FIELDS: Record<string, string> = {
   durationMinutes: "duration",
@@ -240,6 +353,10 @@ function formPathOf(path: readonly string[], code: string, form: SectionForm): s
   if (code === "OUTCOME_MISSING" || code === "LINEAR_OUTCOMES") return "outcomes";
   if (code === "CONNECTION_FROM_END" || code === "START_TWICE" || code === "LINEAR_CONNECTIONS") return "kind";
   if (code === "ACT_MISSING") return "actKey";
+  if (first === "effects") {
+    const key = second === undefined ? undefined : form.effects[Number(second)]?.key;
+    return key ? `effects.${key}.${EFFECT_FIELDS[third ?? ""] ?? "outcome"}` : "effects";
+  }
   if (first === "steps") {
     const key = second === undefined ? undefined : form.steps[Number(second)]?.key;
     return key ? `steps.${key}.${STEP_FIELDS[third ?? ""] ?? "title"}` : "steps";
@@ -254,7 +371,7 @@ function formPathOf(path: readonly string[], code: string, form: SectionForm): s
 
 /**
  * The editing of one scene in the drawer: kind (an end with how it turns out and an epilogue), act,
- * place, texts, outcomes and steps. Creates in the storyline of the path or sends only the changed
+ * place, texts, outcomes, what should follow them (effects) and steps. Creates in the storyline of the path or sends only the changed
  * fields with both versions. Ways between scenes belong to the storyline and are edited there.
  */
 export function useSectionEditing(options: {

@@ -23,6 +23,7 @@ const writable = computed(() => !!storylineId.value && !campaign.value?.readOnly
 /** Game master and editors open the editors from here, unless the campaign is read-only. */
 const editTo = computed(() => (writable.value && can("storylines.update") ? routes.value.editStoryline(storylineId.value ?? "") : undefined));
 const addSceneTo = computed(() => (writable.value && can("storylines.create") ? routes.value.newSection(storylineId.value ?? "") : undefined));
+const canvasTo = computed(() => (storylineId.value ? routes.value.board(storylineId.value) : undefined));
 
 const open = computed({
   get: () => true,
@@ -40,5 +41,6 @@ const open = computed({
     :storyline-id="storylineId"
     :edit-to="editTo"
     :add-scene-to="addSceneTo"
+    :canvas-to="canvasTo"
   />
 </template>

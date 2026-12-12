@@ -25,6 +25,8 @@ const props = defineProps<{
   editTo?: RouteLocationRaw;
   /** Where a new scene is written, for those who may create one. */
   addSceneTo?: RouteLocationRaw;
+  /** The storyline's canvas. */
+  canvasTo?: RouteLocationRaw;
 }>();
 
 const { t } = useAppI18n();
@@ -56,9 +58,16 @@ provideContentChain(() => storyline.value?.assetId);
     />
     <template #footer>
       <div
-        v-if="storyline && storyline.status !== 'ARCHIVED' && (editTo || addSceneTo)"
+        v-if="storyline && storyline.status !== 'ARCHIVED' && (editTo || addSceneTo || canvasTo)"
         class="flex flex-wrap gap-2"
       >
+        <BaseButton
+          v-if="canvasTo"
+          icon="orig-ebenen"
+          :to="canvasTo"
+        >
+          {{ t("storylines.actions.canvas") }}
+        </BaseButton>
         <BaseButton
           v-if="editTo"
           icon="aktion-bearbeiten"

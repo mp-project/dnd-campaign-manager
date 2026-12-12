@@ -287,6 +287,11 @@ function menu(row: TreeRow): DropdownItem[] {
   const head: DropdownItem[] = [
     { label: t("storylines.actions.view"), icon: "aktion-ansehen", to: storylineRoute(storyline) },
     ...storylinePin.menuItems(storyline),
+    ...(storyline.status === "ARCHIVED"
+      ? []
+      : row.kind === "act" && row.group.act
+        ? [{ label: t("storylines.actions.focus"), icon: "ui-crosshair" as const, to: routes.value.focus(storyline.id, row.group.act.key) }]
+        : [{ label: t("storylines.actions.canvas"), icon: "orig-ebenen" as const, to: routes.value.board(storyline.id) }]),
   ];
   const id = campaignId.value;
   if (row.kind === "act" || !writable.value || !id) return head;

@@ -19,12 +19,16 @@ import SafeHtml from "@/components/content/SafeHtml.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useContentOpener } from "@/core/content/contentOpener";
+import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
+import { campaignFlagsQuery } from "@/modules/campaign-state/queries";
 
 import type { StorylineSection } from "../api";
+import type { ConditionNames } from "../conditions";
 import { useStorylineFormat } from "../format";
 import { sectionLookOf, STEP_TYPE_LOOK } from "../model";
 import { storylineQuery, storylineSectionOfAssetQuery, storylineSectionQuery } from "../queries";
+import ConditionTree from "./ConditionTree.vue";
 
 const props = defineProps<{
   campaignId: string;
@@ -49,11 +53,11 @@ const query = useQuery(
   ),
 );
 const section = computed<StorylineSection | null>(() => query.data.value ?? null);
-/** The storyline, for the title of the scene's act. */
+/** The storyline, for the title of the scene's act and the names its ways' conditions use. */
 const storyline = useQuery(
   computed(() => ({
     ...storylineQuery(props.campaignId, section.value?.storylineId ?? ""),
-    enabled: !!section.value?.actKey,
+    enabled: !!section.value && (!!section.value.actKey || section.value.connections.outgoing.some((link) => link.condition !== null)),
   })),
 );
 const act = computed(() => storyline.data.value?.acts.find((entry) => entry.key === section.value?.actKey) ?? null);
@@ -74,6 +78,13 @@ const kindLabel = computed(() => {
   const current = section.value;
   if (!current) return "";
   return current.kind === "END" && current.endKind ? t(`storylines.endKinds.${current.endKind}`) : t(`storylines.kinds.${current.kind}`);
+});
+
+/** Names for the ways' conditions: the storyline's scenes and references, the campaign's flags. */
+const flags = useCampaignQuery(() => props.campaignId, campaignFlagsQuery);
+const conditionNames = computed<ConditionNames | null>(() => {
+  const whole = storyline.data.value;
+  return whole ? { sections: whole.sections, references: whole.references, flags: flags.data.value ?? [] } : null;
 });
 
 /** The ways on: per outcome the scenes its connections lead to, then those taken at any outcome. */
@@ -341,6 +352,16 @@ const stepRefs = (step: StorylineSection["steps"][number]) =>
                     v-if="link.note"
                     class="block pl-5 text-[0.875rem] text-ink-2"
                   >{{ link.note }}</span>
+                  <span
+                    v-if="link.condition && conditionNames"
+                    class="mt-1 ml-5 block rounded-control border border-earth/50 bg-parchment-sunk px-3 py-2 text-[0.875rem]"
+                  >
+                    <span class="label mb-1 block">{{ t("storylines.conditions.label") }}</span>
+                    <ConditionTree
+                      :condition="link.condition"
+                      :names="conditionNames"
+                    />
+                  </span>
                 </template>
               </dd>
             </template>

@@ -31,6 +31,16 @@ export function storylinesRoutes(campaign: string, query: LocationQuery) {
       params: { ...params, storyline: toRefSegment(storylineId), section: toRefSegment(sectionId) },
       query: listQuery,
     }),
+    /** The storyline's canvas: the whole board, or `act` in focus. */
+    board: (storylineId: string): RouteLocationRaw => ({
+      name: "campaign-storylines-board",
+      params: { ...params, storyline: toRefSegment(storylineId) },
+    }),
+    focus: (storylineId: string, act?: string): RouteLocationRaw => ({
+      name: "campaign-storylines-focus",
+      params: { ...params, storyline: toRefSegment(storylineId) },
+      query: act ? { akt: act } : {},
+    }),
     newStoryline: (): RouteLocationRaw => ({ name: "campaign-storylines-new", params, query: editorQuery(true) }),
     editStoryline: (storylineId: string, fromList = false): RouteLocationRaw => ({
       name: "campaign-storylines-edit",

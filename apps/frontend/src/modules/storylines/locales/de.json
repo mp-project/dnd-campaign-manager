@@ -76,7 +76,9 @@
     "openStoryline": "Storyline ansehen",
     "edit": "Bearbeiten",
     "addScene": "Szene hinzufügen",
-    "deleteScene": "Endgültig löschen"
+    "deleteScene": "Endgültig löschen",
+    "canvas": "Im Canvas öffnen",
+    "focus": "Im Fokus öffnen"
   },
   "archive": {
     "title": "Storyline archivieren?",
@@ -272,6 +274,106 @@
       "LINEAR": "Die Szenen folgen einander auf einer Linie vom Start bis zum Ende. Jede Szene hat höchstens einen Ausgang und führt auf einem Weg weiter.",
       "BRANCHING": "Die Geschichte teilt sich: Ausgänge einer Szene führen auf verschiedene Wege. Wege können wieder in einer Szene zusammenlaufen und zu mehreren Enden kommen.",
       "legend": "Rot: Start · Kreis: Szene · Gold: Ende"
+    }
+  },
+  "canvas": {
+    "board": "Board",
+    "focus": "Fokus",
+    "views": "Ansichten der Storyline",
+    "acts": "Akte",
+    "boardSubtitle": "Die ganze Storyline: Akte nebeneinander, Szenen und ihre Wege.",
+    "focusSubtitle": "Ein Akt mit Raum zum Ordnen; Szenen anderer Akte mit Wegen hierher liegen blass daneben.",
+    "boardLabel": "Board der Storyline",
+    "focusLabel": "Akt im Fokus",
+    "overview": "Übersicht",
+    "routes": "Routen",
+    "view": "„{name}“ ansehen",
+    "ways": "{in} herein · {out} weiter",
+    "waysHere": "{count} Weg führt hierher | {count} Wege führen hierher",
+    "moveHint": "Szenen ziehen: sie rasten an Nachbarn ein (goldene Linien); auf einer Szene losgelassen, wird davor eingefügt und die Reihe rückt nach; über einem anderen Akt wechselt die Szene den Akt. Eine Szene anklicken: am + einen Weg ziehen, oder rechts „Verschieben“/„Weg hinzufügen“ und ein Ziel antippen. Gespeichert wird erst mit „Änderungen speichern“.",
+    "moveWide": "Szenen verschieben geht ab Tablet-Breite. Hier: ziehen und zoomen zum Ansehen, Szene antippen zum Hervorheben.",
+    "lookHint": "Ziehen verschiebt den Ausschnitt, eine Szene auswählen hebt ihre Wege hervor.",
+    "notSaved": "Nicht gespeichert: {reason}",
+    "notFound": "Diese Storyline gibt es nicht (mehr).",
+    "archived": "Die Storyline ist archiviert; ihre Szenen liegen nicht auf dem Canvas.",
+    "unsaved": "{count} ungespeicherte Änderung | {count} ungespeicherte Änderungen",
+    "discard": "Zurücksetzen",
+    "save": "Änderungen speichern",
+    "saved": "Änderungen gespeichert.",
+    "panel": {
+      "title": "Auswahl",
+      "empty": "Eine Szene oder einen Weg anklicken, um alles dazu zu sehen: Ausgänge, Route, Bedingung, Notiz.",
+      "close": "Auswahl aufheben",
+      "way": "Weg",
+      "from": "Von",
+      "to": "Nach",
+      "act": "Akt",
+      "place": "Ort",
+      "outcomes": "Bei Ausgang",
+      "everyOutcome": "Bei jedem Ausgang",
+      "route": "Route",
+      "noRoute": "Keine",
+      "noCondition": "Keine Bedingung: der Weg steht immer offen.",
+      "note": "Notiz",
+      "waysOut": "Wege weiter",
+      "waysIn": "Wege hierher",
+      "none": "Keine",
+      "removeWay": "Weg entfernen",
+      "changeFrom": "Von Szene",
+      "changeTo": "Nach Szene"
+    },
+    "newWay": "Neuen Weg ziehen",
+    "wayProblems": {
+      "self": "Ein Weg kann nicht zur selben Szene führen.",
+      "fromEnd": "Von einem Ende führt kein Weg weiter.",
+      "pair": "Zwischen diesen Szenen gibt es schon einen Weg.",
+      "linear": "In einer linearen Storyline führt von jeder Szene nur ein Weg weiter.",
+      "inactive": "Diese Szene ist archiviert und nimmt keine Wege."
+    },
+    "dropIntoAct": "Loslassen: in „{act}“ verschieben",
+    "arrange": "Nach Akten anordnen",
+    "arranged": "Szenen nach Akten angeordnet. Erst „Änderungen speichern“ behält es.",
+    "taps": {
+      "move": "Verschieben",
+      "way": "Weg hinzufügen",
+      "moveHint": "Ziel antippen: eine Szene (davor einfügen), „Ans Ende der Reihe“ oder „Neue Reihe“.",
+      "wayHint": "Zielszene antippen, zu der der neue Weg führt.",
+      "insert": "Hier einfügen",
+      "connect": "Weg hierher",
+      "end": "Ans Ende der Reihe",
+      "row": "Neue Reihe"
+    },
+    "room": {
+      "grip": "Ziehen, um dem Akt Platz zu geben",
+      "title": "Platz im Akt",
+      "hint": "Gibt dem Akt freie Plätze neben und unter seinen Szenen, um vorab Platz zu schaffen. Nur in dieser Ansicht und diesem Tab, nicht gespeichert. Am ausgewählten Akt auch an den Griffen zu ziehen.",
+      "columns": "Spalten rechts",
+      "rows": "Reihen unten",
+      "more": "{what}: einen Platz mehr",
+      "less": "{what}: einen Platz weniger",
+      "reset": "Platz zurücksetzen"
+    }
+  },
+  "conditions": {
+    "label": "Bedingung",
+    "quoted": "„{name}“",
+    "when": "Wenn: {text}",
+    "whenNot": "Wenn nicht: {text}",
+    "whenMore": "Wenn: {text} und {count} weitere | Wenn: {text} und {count} weitere",
+    "whenGroup": "{heading}: {text} (+{count})",
+    "not": "Nicht: {text}",
+    "groups": {
+      "ALL": "Alle davon",
+      "ANY": "Eines davon",
+      "NOT_ALL": "Nicht alle davon",
+      "NOT_ANY": "Keines davon"
+    },
+    "text": {
+      "OUTCOME": "{scene} endete mit {outcomes}",
+      "SECTION_PLAYED": "{scene} gespielt",
+      "FLAG": "Merker {flag} gesetzt",
+      "QUEST_STATE": "Quest {quest}: {states}",
+      "REPUTATION_TIER": "Ruf bei {subject} mindestens {tier}"
     }
   }
 }

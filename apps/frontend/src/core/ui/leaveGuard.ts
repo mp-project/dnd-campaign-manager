@@ -6,7 +6,7 @@
  * tabs (`provideUnsavedMarks`) the tab of this section is marked while the input is unsaved.
  */
 import { onBeforeUnmount, onMounted, ref } from "vue";
-import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from "vue-router";
+import { onBeforeRouteLeave, onBeforeRouteUpdate, type RouteLocationNormalized, useRouter } from "vue-router";
 
 import { reportUnsaved } from "./unsavedMarks";
 
@@ -21,7 +21,12 @@ export type LeaveGuard = {
   confirm: (action: () => void) => void;
 };
 
-export function useLeaveGuard(unsaved: () => boolean): LeaveGuard {
+export type LeaveGuardOptions = {
+  /** A move within the page that keeps the input (another act of the same canvas): no question. */
+  keepsInput?: (to: RouteLocationNormalized, from: RouteLocationNormalized) => boolean;
+};
+
+export function useLeaveGuard(unsaved: () => boolean, options: LeaveGuardOptions = {}): LeaveGuard {
   const router = useRouter();
   const asking = ref(false);
   reportUnsaved(() => (unsaved() ? "unsaved" : null));
@@ -29,8 +34,8 @@ export function useLeaveGuard(unsaved: () => boolean): LeaveGuard {
   let pendingAction: (() => void) | null = null;
   let allowed = false;
 
-  function guard(to: { fullPath: string }, from: { fullPath: string }): boolean {
-    if (allowed || to.fullPath === from.fullPath || !unsaved()) return true;
+  function guard(to: RouteLocationNormalized, from: RouteLocationNormalized): boolean {
+    if (allowed || to.fullPath === from.fullPath || !unsaved() || options.keepsInput?.(to, from)) return true;
     pending = to.fullPath;
     asking.value = true;
     return false;

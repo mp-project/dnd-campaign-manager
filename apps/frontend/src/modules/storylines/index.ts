@@ -17,6 +17,8 @@ const section = () => import("./views/StorylineSectionDetailView.vue");
 const byAsset = () => import("./views/StorylineByAssetView.vue");
 const editor = () => import("./views/StorylineEditorView.vue");
 const sectionEditor = () => import("./views/StorylineSectionEditorView.vue");
+const board = () => import("./views/StorylineBoardView.vue");
+const focus = () => import("./views/StorylineFocusView.vue");
 
 /**
  * Storylines of the campaign, game master and editors only (`/k/<campaign>/abenteuer/storylines`,
@@ -24,7 +26,8 @@ const sectionEditor = () => import("./views/StorylineSectionEditorView.vue");
  * opens in the dialog at `…/:storyline`, a scene at `…/:storyline/szenen/:section`;
  * `…/inhalt/:asset` opens a search hit of either. Both are written in editor drawers: storylines at
  * `…/neu` and `…/:storyline/bearbeiten`, scenes at `…/:storyline/szenen/neu` and
- * `…/:storyline/szenen/:section/bearbeiten`.
+ * `…/:storyline/szenen/:section/bearbeiten`. The canvas of a storyline is its own page: the board at
+ * `…/:storyline/board`, one act in focus at `…/:storyline/fokus?akt=<act>`.
  */
 export const storylinesModule = defineFrontendModule({
   name: "storylines",
@@ -43,6 +46,18 @@ export const storylinesModule = defineFrontendModule({
           { path: ":storyline/szenen/:section", name: "campaign-storylines-section", component: section },
           { path: ":storyline/szenen/:section/bearbeiten", name: "campaign-storylines-section-edit", component: sectionEditor },
         ],
+      },
+      {
+        path: "abenteuer/storylines/:storyline/board",
+        name: "campaign-storylines-board",
+        component: board,
+        meta: { nav: "campaign-storylines", fullBleed: true },
+      },
+      {
+        path: "abenteuer/storylines/:storyline/fokus",
+        name: "campaign-storylines-focus",
+        component: focus,
+        meta: { nav: "campaign-storylines", fullBleed: true },
       },
       { path: "abenteuer/storylines/inhalt/:asset", name: "campaign-storylines-asset", component: byAsset, meta: { nav: "campaign-storylines" } },
     ],

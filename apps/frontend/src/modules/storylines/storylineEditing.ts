@@ -17,12 +17,25 @@ import {
   updateStoryline,
   type UpdateStorylineBody,
 } from "./api";
+import type { StorylineCondition } from "./conditions";
 import { apiIssuesOf, type Issue, LIMITS, RULE_CODES, same, tooLong, tooMany, trimmed, useFieldErrors } from "./editorShared";
 import { storylineQuery } from "./queries";
 
 type ActRow = { key: string; title: string; summary: string };
 /** A way from one scene to another; no outcome chosen: taken at every outcome of the scene it starts from. */
-export type ConnectionRow = { key: string; fromSectionId: string | null; toSectionId: string | null; outcomeKeys: string[]; note: string };
+/**
+ * One way in the form. Its condition and route aren't edited here (the canvas does that); they ride
+ * along unchanged, since the API takes the connections whole and would drop what isn't sent.
+ */
+export type ConnectionRow = {
+  key: string;
+  fromSectionId: string | null;
+  toSectionId: string | null;
+  outcomeKeys: string[];
+  note: string;
+  condition: StorylineCondition | null;
+  routeKey: string | null;
+};
 
 export type StorylineForm = {
   name: string;
@@ -50,6 +63,8 @@ function storylineFormOf(storyline: Storyline): StorylineForm {
       toSectionId: connection.toSectionId,
       outcomeKeys: [...connection.outcomeKeys],
       note: connection.note ?? "",
+      condition: connection.condition,
+      routeKey: connection.routeKey,
     })),
     description: storyline.description,
     gmNotes: storyline.gmNotes ?? "",
@@ -78,6 +93,8 @@ export const blankConnection = (rows: readonly { key: string }[], fromSectionId:
   toSectionId: null,
   outcomeKeys: [],
   note: "",
+  condition: null,
+  routeKey: null,
 });
 
 function valuesOf(form: StorylineForm) {
@@ -94,6 +111,8 @@ function valuesOf(form: StorylineForm) {
       toSectionId: connection.toSectionId ?? "",
       outcomeKeys: connection.outcomeKeys,
       note: trimmed(connection.note),
+      condition: connection.condition,
+      routeKey: connection.routeKey,
     })),
     description: form.description,
     gmNotes: trimmed(form.gmNotes),

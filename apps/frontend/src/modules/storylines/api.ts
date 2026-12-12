@@ -117,3 +117,15 @@ export function purgeStorylineSection(campaignId: string, storylineId: string, s
     }),
   );
 }
+
+export type SaveStorylinePositionsBody = BodyOf<"saveStorylinePositions">;
+
+/** Stores where moved scenes lie on one canvas; layout only, the last write wins. Answers the positions of both canvases. */
+export function saveStorylinePositions(campaignId: string, storylineId: string, body: SaveStorylinePositionsBody) {
+  return unwrap(
+    api.PUT("/api/v1/campaigns/{campaignId}/storylines/{storylineId}/positions", {
+      params: { path: { campaignId, storylineId } },
+      body,
+    }),
+  );
+}

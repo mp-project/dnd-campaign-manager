@@ -129,3 +129,15 @@ export function treeRowsOf(storylines: readonly StorylineListItem[], criteria: T
   }
   return rows;
 }
+
+/** The dot of a route's colour (legend); strokes and arrows of the canvas use the same tokens. */
+export const ROUTE_COLOR_DOT: Record<StorylineListItem["routes"][number]["color"], string> = {
+  BURGUNDY: "bg-primary",
+  BLUE: "bg-tag-blue-ink",
+  GREEN: "bg-ok",
+  GOLD: "bg-gold",
+  VIOLET: "bg-violet",
+  SAND: "bg-tag-sand-ink",
+  ROSE: "bg-tag-rose-ink",
+  TEAL: "bg-avatar-teal",
+};

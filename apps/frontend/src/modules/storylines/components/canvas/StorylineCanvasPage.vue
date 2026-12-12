@@ -1,0 +1,495 @@
+<script setup lang="ts">
+/**
+ * The canvas pages of one storyline, game master and editors only: the board
+ * (`…/storylines/:storyline/board`, the whole storyline) and the focus
+ * (`…/storylines/:storyline/fokus?akt=<act>`, one act with the scenes its ways lead from and to).
+ * Tabs switch between them, the acts above choose the act in focus. A scene opens as a dialog over
+ * the canvas. Those who may change the storyline edit it there from tablet width on: they move
+ * scenes (on the board also into another act's band, which moves the scene into that act), draw new
+ * ways from a selected scene's "+", pull a way's arrow (or start) to another scene,
+ * and change or remove a way in the side panel. All of it is one draft (marked on the canvas) until
+ * "Änderungen speichern" sends it (the ways with the storyline's versions from when the draft began,
+ * so somebody else's change in between is a 412 instead of being overwritten; then the places, the
+ * last write wins) or "Zurücksetzen" drops it. What fails stays in the draft. Leaving with a draft
+ * asks first, choosing another act of the focus keeps it.
+ */
+import { parseRefSegment } from "@dnd/contracts";
+import { useQueryClient } from "@tanstack/vue-query";
+import { computed, onBeforeUnmount, reactive, ref } from "vue";
+import { useRoute } from "vue-router";
+
+import Badge from "@/components/base/Badge.vue";
+import BaseButton from "@/components/base/BaseButton.vue";
+import Skeleton from "@/components/base/Skeleton.vue";
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import UnsavedChangesDialog from "@/components/content/UnsavedChangesDialog.vue";
+import EmptyState from "@/components/page/EmptyState.vue";
+import InfoNote from "@/components/page/InfoNote.vue";
+import PageHeader from "@/components/page/PageHeader.vue";
+import TabNav, { type TabItem } from "@/components/page/TabNav.vue";
+import { useErrorText } from "@/core/api/errorText";
+import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCampaignQuery } from "@/core/campaign/campaignQuery";
+import { useContentOpener } from "@/core/content/contentOpener";
+import { useAppI18n } from "@/core/i18n";
+import { useCan } from "@/core/permissions/useCan";
+import { useLeaveGuard } from "@/core/ui/leaveGuard";
+import { useToast } from "@/core/ui/toast";
+import { campaignFlagsQuery } from "@/modules/campaign-state/queries";
+import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
+
+import {
+  getStorylineSection,
+  saveStorylinePositions,
+  type Storyline,
+  type StorylineSectionSummary,
+  updateStoryline,
+  updateStorylineSection,
+} from "../../api";
+import { useActRooms } from "../../actRooms";
+import type { CanvasTaps } from "../../canvasArrange";
+import { connectionsBody, movedWay, newWay, type Way, wayChanges, wayProblem } from "../../canvasDraft";
+import {
+  activeSections,
+  actKeyOf,
+  arrangedPositions,
+  type CanvasSelection,
+  type CanvasView,
+  canvasActKeys,
+  LOOSE_ACT,
+  type Point,
+} from "../../canvasLayout";
+import { apiIssuesOf, RULE_CODES } from "../../editorShared";
+import { ROUTE_COLOR_DOT, sectionLookOf } from "../../model";
+import { storylineQuery } from "../../queries";
+import { storylinesRoutes } from "../../routes";
+import CanvasSidePanel from "./CanvasSidePanel.vue";
+import StorylineCanvas from "./StorylineCanvas.vue";
+
+const props = defineProps<{ view: CanvasView }>();
+
+const { t } = useAppI18n();
+const route = useRoute();
+const toast = useToast();
+const queryClient = useQueryClient();
+const opener = useContentOpener();
+const errorText = useErrorText();
+const { can } = useCan();
+const { campaign, campaignId } = useCurrentCampaign();
+
+const storylineId = computed(() => (typeof route.params.storyline === "string" ? parseRefSegment(route.params.storyline)?.id : undefined));
+const query = useCampaignQuery(
+  campaignId,
+  (id) => storylineQuery(id, storylineId.value ?? ""),
+  () => !!storylineId.value,
+);
+const storyline = computed(() => (storylineId.value ? query.data.value : undefined));
+/** The campaign's story flags, to name them in conditions. */
+const flagsQuery = useCampaignQuery(campaignId, campaignFlagsQuery);
+const flags = computed(() => flagsQuery.data.value ?? []);
+const selection = ref<CanvasSelection>(null);
+const routes = computed(() => storylinesRoutes(String(route.params.campaign), {}));
+
+/** Scenes are dragged from tablet width on; on phones the canvas is for looking (touch pans it). */
+const wide = window.matchMedia?.("(min-width: 768px)") ?? null;
+const desktop = ref(wide?.matches ?? true);
+const onWidth = (event: MediaQueryListEvent) => (desktop.value = event.matches);
+wide?.addEventListener("change", onWidth);
+onBeforeUnmount(() => wide?.removeEventListener("change", onWidth));
+
+const mayMove = computed(
+  () => !!storyline.value && storyline.value.status !== "ARCHIVED" && !campaign.value?.readOnly && can("storylines.update"),
+);
+const movable = computed(() => mayMove.value && desktop.value);
+
+const actKeys = computed(() => (storyline.value ? canvasActKeys(storyline.value) : []));
+/** The act in focus: the one in the address, else the first. */
+const actKey = computed(() => {
+  const wanted = typeof route.query.akt === "string" ? route.query.akt : null;
+  return wanted && actKeys.value.includes(wanted) ? wanted : (actKeys.value[0] ?? null);
+});
+const actTitle = (key: string) =>
+  key === LOOSE_ACT ? t("storylines.tree.noAct") : (storyline.value?.acts.find((act) => act.key === key)?.title ?? key);
+const scenesIn = (key: string) => (storyline.value ? activeSections(storyline.value).filter((section) => actKeyOf(storyline.value!, section) === key).length : 0);
+
+const pageAt = (name: string, akt?: string | null) => ({
+  name,
+  params: { campaign: route.params.campaign, storyline: route.params.storyline },
+  query: akt ? { akt } : {},
+});
+const tabs = computed<TabItem[]>(() => [
+  { id: "board", label: t("storylines.canvas.board"), icon: "orig-ebenen", to: pageAt("campaign-storylines-board") },
+  { id: "focus", label: t("storylines.canvas.focus"), icon: "ui-crosshair", to: pageAt("campaign-storylines-focus", actKey.value) },
+]);
+
+const scenes = computed(() => (storyline.value ? activeSections(storyline.value) : []));
+const ends = computed(() => scenes.value.filter((section) => section.kind === "END"));
+const routeCount = (key: string) => storyline.value?.connections.filter((connection) => connection.routeKey === key).length ?? 0;
+
+const breadcrumb = computed(() => [
+  { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
+  { label: t("storylines.title"), to: routes.value.list() },
+  { label: storyline.value?.name ?? t("storylines.dialog.title"), to: storylineId.value ? routes.value.storyline(storylineId.value) : undefined },
+  { label: props.view === "FOCUS" ? t("storylines.canvas.focus") : t("storylines.canvas.board") },
+]);
+
+function open(section: StorylineSectionSummary): void {
+  opener.open({ id: section.assetId, assetType: "STORYLINE_SECTION" });
+}
+
+/** Moved scenes of this canvas, not stored yet; newer data from others lies below them. */
+const draft = reactive(new Map<string, Point>());
+/** The draft's moves that differ from what is stored. */
+const changes = computed(() => {
+  const stored = new Map((storyline.value?.positions[props.view] ?? []).map((position) => [position.sectionId, position]));
+  const scenes = new Set((storyline.value ? activeSections(storyline.value) : []).map((section) => section.id));
+  return [...draft]
+    .filter(([sectionId, point]) => {
+      const before = stored.get(sectionId);
+      return scenes.has(sectionId) && (!before || before.x !== point.x || before.y !== point.y);
+    })
+    .map(([sectionId, point]) => ({ sectionId, x: point.x, y: point.y }));
+});
+const movedIds = computed(() => new Set(changes.value.map((change) => change.sectionId)));
+/** Marked on the canvas: moved scenes and scenes changing act. */
+const markedIds = computed(() => new Set([...movedIds.value, ...actChanges.value.map((change) => change.sectionId)]));
+/** The ways of the draft (null: none changed) and the versions they were changed from. */
+const draftWays = ref<Way[] | null>(null);
+let draftBase: { version: number; assetVersion: number } | null = null;
+const ways = computed<Way[]>(() => draftWays.value ?? storyline.value?.connections ?? []);
+const wayDraft = computed(() =>
+  draftWays.value && storyline.value ? wayChanges(storyline.value.connections, draftWays.value) : { changed: new Set<string>(), count: 0 },
+);
+/** Scenes the draft moves into another act (null: into none), only those that differ from what is stored. */
+const draftActs = reactive(new Map<string, string | null>());
+const actChanges = computed(() =>
+  [...draftActs]
+    .filter(([sectionId, actKey]) => (storyline.value?.sections.find((section) => section.id === sectionId)?.actKey ?? null) !== actKey)
+    .map(([sectionId, actKey]) => ({ sectionId, actKey })),
+);
+/** The bands that receive a scene by the draft, lit on the canvas. */
+const changedActs = computed(() => new Set(actChanges.value.map((change) => change.actKey ?? LOOSE_ACT)));
+const changeCount = computed(() => changes.value.length + wayDraft.value.count + actChanges.value.length);
+
+/** The storyline as the canvas shows it: stored places and ways with the draft over them. */
+const shown = computed<Storyline | undefined>(() => {
+  const current = storyline.value;
+  if (!current || changeCount.value === 0) return current;
+  const own = current.positions[props.view].filter((position) => !movedIds.value.has(position.sectionId));
+  const acts = new Map(actChanges.value.map((change) => [change.sectionId, change.actKey]));
+  const sections = current.sections.map((section) => (acts.has(section.id) ? { ...section, actKey: acts.get(section.id) ?? null } : section));
+  return { ...current, sections, connections: ways.value, positions: { ...current.positions, [props.view]: [...own, ...changes.value] } };
+});
+
+function setWays(next: Way[]): void {
+  const current = storyline.value;
+  if (!current) return;
+  if (!draftWays.value) draftBase = { version: current.version, assetVersion: current.assetVersion };
+  draftWays.value = next;
+}
+
+/** Tells why a way can't run there; true when it can. */
+function allowed(from: string, to: string, except?: string): boolean {
+  const problem = storyline.value ? wayProblem(storyline.value, ways.value, from, to, except) : "inactive";
+  if (!problem) return true;
+  // i18n-dynamic: storylines.canvas.wayProblems.*
+  toast.show(t(`storylines.canvas.wayProblems.${problem}`), { tone: "info" });
+  return false;
+}
+
+function connect(from: string, to: string): void {
+  if (!allowed(from, to)) return;
+  const way = newWay(ways.value, from, to);
+  setWays([...ways.value, way]);
+  selection.value = { kind: "way", key: way.key };
+}
+
+function reconnect(key: string, from: string, to: string): void {
+  if (!allowed(from, to, key)) return;
+  setWays(ways.value.map((way) => (way.key === key ? movedWay(way, from, to) : way)));
+}
+
+function changeWay(key: string, patch: Partial<Pick<Way, "outcomeKeys" | "routeKey" | "note">>): void {
+  setWays(ways.value.map((way) => (way.key === key ? { ...way, ...patch } : way)));
+}
+
+function changeAct(sectionId: string, actKey: string | null): void {
+  draftActs.set(sectionId, actKey);
+}
+
+function removeWay(key: string): void {
+  setWays(ways.value.filter((way) => way.key !== key));
+  selection.value = null;
+}
+
+function move(positions: { sectionId: string; x: number; y: number }[]): void {
+  for (const position of positions) draft.set(position.sectionId, { x: position.x, y: position.y });
+}
+
+/** Extra room acts are given by hand (only on this canvas, for the tab). */
+const actRooms = useActRooms(storylineId, () => props.view);
+
+/** Moving a scene or drawing a way by tapping targets (phones, keyboard), started in the side panel. */
+const taps = ref<CanvasTaps | null>(null);
+
+function startTaps(next: CanvasTaps): void {
+  taps.value = next;
+}
+
+/** Puts every scene of the view where the generated layout has it, act by act, into the draft. */
+function arrange(): void {
+  const current = shown.value;
+  if (!current) return;
+  move(arrangedPositions(current, props.view, actKey.value));
+  actRooms.clear();
+  toast.show(t("storylines.canvas.arranged"), { tone: "info" });
+}
+
+function discard(): void {
+  draft.clear();
+  draftActs.clear();
+  draftWays.value = null;
+  draftBase = null;
+}
+
+/** A refused save in words: the graph rule the API names, else the error's text. */
+function refusal(error: unknown): string {
+  const code = apiIssuesOf(error).find((issue) => (RULE_CODES as readonly string[]).includes(issue.code))?.code;
+  // i18n-dynamic: storylines.editor.errors.*
+  return code ? t(`storylines.editor.errors.${code}` as "storylines.editor.errors.rule") : errorText(error);
+}
+
+const saving = ref(false);
+async function save(): Promise<void> {
+  const id = campaignId.value;
+  const current = storyline.value;
+  if (!id || !current || changeCount.value === 0 || saving.value) return;
+  const key = storylineQuery(id, current.id).queryKey;
+  saving.value = true;
+  try {
+    // Acts first, each scene with the versions it has now (only its act changes), then the ways,
+    // then the places: places can't make anything wrong, the other way round they could be lost.
+    for (const change of actChanges.value) {
+      const section = await getStorylineSection(id, current.id, change.sectionId);
+      await updateStorylineSection(id, current.id, change.sectionId, {
+        actKey: change.actKey,
+        expectedVersion: section.version,
+        expectedAssetVersion: section.assetVersion,
+      });
+      draftActs.delete(change.sectionId);
+    }
+    if (actChanges.value.length === 0) draftActs.clear();
+    await queryClient.invalidateQueries({ queryKey: key });
+    if (draftWays.value && wayDraft.value.count > 0 && draftBase) {
+      const saved = await updateStoryline(id, current.id, {
+        connections: connectionsBody(draftWays.value),
+        expectedVersion: draftBase.version,
+        expectedAssetVersion: draftBase.assetVersion,
+      });
+      queryClient.setQueryData(key, (old: Storyline | undefined) => (old ? { ...old, ...saved } : old));
+    }
+    draftWays.value = null;
+    draftBase = null;
+    if (changes.value.length > 0) {
+      const positions = await saveStorylinePositions(id, current.id, { view: props.view, positions: changes.value });
+      queryClient.setQueryData(key, (old: Storyline | undefined) => (old ? { ...old, positions } : old));
+    }
+    draft.clear();
+    toast.show(t("storylines.canvas.saved"));
+  } catch (error) {
+    // What wasn't stored stays in the draft; saving again sends it once more.
+    toast.show(t("storylines.canvas.notSaved", { reason: refusal(error) }), { tone: "danger" });
+  } finally {
+    saving.value = false;
+  }
+}
+
+/** Another act of the focus keeps the draft; anything else asks first. */
+const leaveGuard = useLeaveGuard(() => changeCount.value > 0, {
+  keepsInput: (to, from) => to.name === from.name && to.params.storyline === from.params.storyline,
+});
+</script>
+
+<template>
+  <div class="flex flex-col px-4 pt-4 pb-6 md:px-6 md:pt-5">
+    <PageHeader
+      :title="storyline?.name ?? t('storylines.dialog.title')"
+      icon="nav-storylines"
+      :subtitle="view === 'FOCUS' ? t('storylines.canvas.focusSubtitle') : t('storylines.canvas.boardSubtitle')"
+      :breadcrumb="breadcrumb"
+    />
+    <TabNav
+      :tabs="tabs"
+      :label="t('storylines.canvas.views')"
+      class="mb-4"
+    />
+    <CampaignReadOnlyNote class="mb-4" />
+
+    <SkeletonSwitch :loading="query.isPending.value">
+      <template #skeleton>
+        <Skeleton
+          shape="block"
+          class="h-[clamp(28rem,calc(100dvh-20rem),54rem)]"
+        />
+      </template>
+
+      <EmptyState
+        v-if="!storyline"
+        icon="nav-storylines"
+        :text="t('storylines.canvas.notFound')"
+      />
+      <template v-else>
+        <nav
+          v-if="actKeys.length > 0"
+          :aria-label="t('storylines.canvas.acts')"
+          class="mb-3 flex gap-2 overflow-x-auto pb-1"
+        >
+          <RouterLink
+            v-for="key in actKeys"
+            :key="key"
+            :to="pageAt('campaign-storylines-focus', key)"
+            class="flex min-h-12 min-w-40 shrink-0 flex-col justify-center rounded-control border px-3 py-1"
+            :class="view === 'FOCUS' && key === actKey ? 'border-gold bg-warn-soft/60' : 'border-line bg-parchment-card hover:bg-parchment-sunk'"
+            :aria-current="view === 'FOCUS' && key === actKey ? 'page' : undefined"
+          >
+            <span
+              class="truncate"
+              :class="view === 'FOCUS' && key === actKey ? 'font-semibold text-brand' : 'text-ink'"
+            >{{ actTitle(key) }}</span>
+            <span class="truncate text-sm text-ink-3">{{ t("storylines.contents.scenes", scenesIn(key), { count: scenesIn(key) }) }}</span>
+          </RouterLink>
+        </nav>
+
+        <div
+          v-if="storyline.routes.length > 0 || ends.length > 0"
+          class="mb-3 flex flex-wrap items-center gap-2"
+        >
+          <template v-if="storyline.routes.length > 0">
+            <span class="label">{{ t("storylines.canvas.routes") }}</span>
+            <span
+              v-for="entry in storyline.routes"
+              :key="entry.key"
+              class="inline-flex min-h-8 items-center gap-2 rounded-control border border-line bg-parchment-card px-2.5"
+              :title="entry.description ?? undefined"
+            >
+              <span
+                class="size-3 shrink-0 rounded-full"
+                :class="ROUTE_COLOR_DOT[entry.color]"
+                aria-hidden="true"
+              />
+              <span class="font-semibold text-heading">{{ entry.name }}</span>
+              <span class="num text-sm text-ink-3">{{ t("storylines.contents.ways", routeCount(entry.key), { count: routeCount(entry.key) }) }}</span>
+            </span>
+          </template>
+          <span
+            v-if="ends.length > 0"
+            class="inline-flex flex-wrap items-center gap-2 md:ml-auto"
+          >
+            <span class="label">{{ t("storylines.dialog.ends") }}</span>
+            <Badge
+              v-for="end in ends"
+              :key="end.id"
+              :tone="sectionLookOf(end).tone"
+              :icon="sectionLookOf(end).icon"
+            >
+              {{ end.name }}
+            </Badge>
+          </span>
+        </div>
+
+        <EmptyState
+          v-if="scenes.length === 0"
+          icon="nav-storylines"
+          :text="storyline.status === 'ARCHIVED' ? t('storylines.canvas.archived') : t('storylines.dialog.noScenes')"
+        />
+        <div
+          v-else
+          class="grid gap-3 xl:grid-cols-[minmax(0,1fr)_22rem]"
+        >
+          <div class="h-[clamp(28rem,calc(100dvh-22rem),54rem)] overflow-hidden rounded-card border border-gold">
+            <StorylineCanvas
+              v-model:selection="selection"
+              :storyline="shown ?? storyline"
+              :view="view"
+              :act-key="actKey ?? undefined"
+              :movable="movable"
+              :moved="markedIds"
+              :flags="flags"
+              :editable="movable"
+              :changed-ways="wayDraft.changed"
+              :changed-acts="changedActs"
+              :taps="taps"
+              :rooms="actRooms.rooms.value"
+              @open="open"
+              @move="move"
+              @connect="connect"
+              @reconnect="reconnect"
+              @change-act="changeAct"
+              @taps-done="taps = null"
+              @act-room="actRooms.set"
+            />
+          </div>
+          <CanvasSidePanel
+            v-model:selection="selection"
+            :storyline="shown ?? storyline"
+            :flags="flags"
+            :editable="mayMove"
+            :rooms="actRooms.rooms.value"
+            class="xl:max-h-[clamp(28rem,calc(100dvh-22rem),54rem)] xl:overflow-y-auto"
+            @open="open"
+            @change-way="changeWay"
+            @remove-way="removeWay"
+            @reconnect="reconnect"
+            @start-taps="startTaps"
+            @act-room="actRooms.set"
+          />
+        </div>
+        <div
+          v-if="scenes.length > 0"
+          class="mt-2 flex flex-wrap items-center gap-2"
+        >
+          <p class="mr-auto text-sm text-ink-3">
+            {{ movable ? t("storylines.canvas.moveHint") : mayMove ? t("storylines.canvas.moveWide") : t("storylines.canvas.lookHint") }}
+          </p>
+          <BaseButton
+            v-if="movable"
+            variant="ghost"
+            icon="ui-grid"
+            :disabled="saving"
+            @click="arrange"
+          >
+            {{ t("storylines.canvas.arrange") }}
+          </BaseButton>
+          <template v-if="mayMove && changeCount > 0">
+            <span
+              class="text-ink-2"
+              role="status"
+            >{{ t("storylines.canvas.unsaved", changeCount, { count: changeCount }) }}</span>
+            <BaseButton
+              variant="ghost"
+              :disabled="saving"
+              @click="discard"
+            >
+              {{ t("storylines.canvas.discard") }}
+            </BaseButton>
+            <BaseButton
+              variant="primary"
+              icon="aktion-speichern"
+              :loading="saving"
+              @click="save"
+            >
+              {{ t("storylines.canvas.save") }}
+            </BaseButton>
+          </template>
+        </div>
+        <InfoNote
+          v-if="view === 'FOCUS' && scenes.length > 0 && actKey && scenesIn(actKey) === 0"
+          class="mt-2"
+        >
+          {{ t("storylines.dialog.emptyAct") }}
+        </InfoNote>
+      </template>
+    </SkeletonSwitch>
+    <UnsavedChangesDialog :guard="leaveGuard" />
+  </div>
+</template>

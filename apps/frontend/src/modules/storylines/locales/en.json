@@ -76,7 +76,9 @@
     "openStoryline": "View storyline",
     "edit": "Edit",
     "addScene": "Add scene",
-    "deleteScene": "Delete for good"
+    "deleteScene": "Delete for good",
+    "canvas": "Open canvas",
+    "focus": "Open in focus"
   },
   "archive": {
     "title": "Archive storyline?",
@@ -272,6 +274,106 @@
       "LINEAR": "The scenes follow each other on one line from the start to the end. Each scene has at most one outcome and leads on one way.",
       "BRANCHING": "The story splits: a scene's outcomes lead on different ways. Ways may meet again in one scene and reach several ends.",
       "legend": "Red: start · circle: scene · gold: end"
+    }
+  },
+  "canvas": {
+    "board": "Board",
+    "focus": "Focus",
+    "views": "Views of the storyline",
+    "acts": "Acts",
+    "boardSubtitle": "The whole storyline: acts side by side, scenes and their ways.",
+    "focusSubtitle": "One act with room to arrange it; scenes of other acts with ways here lie faded beside it.",
+    "boardLabel": "Board of the storyline",
+    "focusLabel": "Act in focus",
+    "overview": "Overview",
+    "routes": "Routes",
+    "view": "View “{name}”",
+    "ways": "{in} in · {out} onwards",
+    "waysHere": "{count} way leads here | {count} ways lead here",
+    "moveHint": "Drag scenes: they snap to neighbours (golden lines); let go on a scene to insert before it, its row moves on; over another act the scene changes act. Click a scene: pull a way from its +, or use “Move”/“Add way” on the right and tap a target. Nothing is stored until “Save changes”.",
+    "moveWide": "Scenes can be moved from tablet width on. Here: drag and zoom to look around, tap a scene to highlight it.",
+    "lookHint": "Dragging pans the view; selecting a scene highlights its ways.",
+    "notSaved": "Not saved: {reason}",
+    "notFound": "This storyline doesn’t exist (any more).",
+    "archived": "The storyline is archived; its scenes don’t lie on the canvas.",
+    "unsaved": "{count} unsaved change | {count} unsaved changes",
+    "discard": "Reset",
+    "save": "Save changes",
+    "saved": "Changes saved.",
+    "panel": {
+      "title": "Selection",
+      "empty": "Click a scene or a way to see everything about it: outcomes, route, condition, note.",
+      "close": "Clear selection",
+      "way": "Way",
+      "from": "From",
+      "to": "To",
+      "act": "Act",
+      "place": "Place",
+      "outcomes": "At outcome",
+      "everyOutcome": "At every outcome",
+      "route": "Route",
+      "noRoute": "None",
+      "noCondition": "No condition: the way is always open.",
+      "note": "Note",
+      "waysOut": "Ways on",
+      "waysIn": "Ways here",
+      "none": "None",
+      "removeWay": "Remove way",
+      "changeFrom": "From scene",
+      "changeTo": "To scene"
+    },
+    "newWay": "Pull a new way",
+    "wayProblems": {
+      "self": "A way can't lead to its own scene.",
+      "fromEnd": "No way leads on from an end.",
+      "pair": "These scenes are already joined by a way.",
+      "linear": "In a linear storyline only one way leads on from each scene.",
+      "inactive": "This scene is archived and takes no ways."
+    },
+    "dropIntoAct": "Let go: move into “{act}”",
+    "arrange": "Arrange by acts",
+    "arranged": "Scenes arranged by acts. Only “Save changes” keeps it.",
+    "taps": {
+      "move": "Move",
+      "way": "Add way",
+      "moveHint": "Tap a target: a scene (insert before it), “End of row” or “New row”.",
+      "wayHint": "Tap the scene the new way leads to.",
+      "insert": "Insert here",
+      "connect": "Way to here",
+      "end": "End of row",
+      "row": "New row"
+    },
+    "room": {
+      "grip": "Pull to give the act room",
+      "title": "Room in the act",
+      "hint": "Gives the act free places beside and below its scenes, to make room in advance. Only in this view and tab, not saved. The selected act can also be pulled at its grips.",
+      "columns": "Columns to the right",
+      "rows": "Rows below",
+      "more": "{what}: one place more",
+      "less": "{what}: one place less",
+      "reset": "Reset room"
+    }
+  },
+  "conditions": {
+    "label": "Condition",
+    "quoted": "“{name}”",
+    "when": "If: {text}",
+    "whenNot": "Unless: {text}",
+    "whenMore": "If: {text} and {count} more | If: {text} and {count} more",
+    "whenGroup": "{heading}: {text} (+{count})",
+    "not": "Not: {text}",
+    "groups": {
+      "ALL": "All of these",
+      "ANY": "One of these",
+      "NOT_ALL": "Not all of these",
+      "NOT_ANY": "None of these"
+    },
+    "text": {
+      "OUTCOME": "{scene} ended with {outcomes}",
+      "SECTION_PLAYED": "{scene} played",
+      "FLAG": "Flag {flag} set",
+      "QUEST_STATE": "Quest {quest}: {states}",
+      "REPUTATION_TIER": "Reputation with {subject} at least {tier}"
     }
   }
 }

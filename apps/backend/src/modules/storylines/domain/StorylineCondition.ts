@@ -73,6 +73,12 @@ export const StorylineConditionSchema: z.ZodType<StorylineCondition> = z.lazy(()
 
 z.globalRegistry.add(StorylineConditionSchema, { id: "StorylineCondition" });
 
+/** A condition at most `STORYLINE_CONDITION_MAX_DEPTH` deep (scene variants, side scenes' entry). */
+export const BoundedStorylineConditionSchema = StorylineConditionSchema.refine(
+  (condition) => conditionDepth(condition) <= STORYLINE_CONDITION_MAX_DEPTH,
+  { message: `Conditions nest at most ${STORYLINE_CONDITION_MAX_DEPTH} deep` },
+);
+
 /** How deep the tree is: a single condition is 1, a group adds one. */
 export function conditionDepth(condition: StorylineCondition): number {
   switch (condition.type) {

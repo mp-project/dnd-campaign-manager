@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { baseEntityResponseDto } from "#core/http/dto";
+import { baseEntityResponseDto, uuidDto } from "#core/http/dto";
 import { renderSafeMarkdown } from "#core/text/safeMarkdown";
 import {
   StorylineActsSchema,
@@ -23,12 +23,24 @@ export const ResponseStorylinePositionsSchema = z.strictObject({
   FOCUS: z.array(StorylinePositionSchema),
 });
 
+/** An end of another storyline whose story goes on in this one, by current names. */
+const StorylinePredecessorSchema = z.strictObject({
+  storylineId: uuidDto,
+  storylineAssetId: uuidDto,
+  storylineName: StorylineBaseSchema.shape.name,
+  sectionId: uuidDto,
+  sectionAssetId: uuidDto,
+  sectionName: StorylineBaseSchema.shape.name,
+  endKind: StorylineSectionSummarySchema.shape.endKind,
+});
+
 /**
  * A storyline for GMs, editors and administrators (nobody else reads storylines). `version` and the
  * audit fields belong to the storyline, `assetVersion` to its asset; changes send both back.
  * `sections` are all its scenes, archived ones included (with their status); `references` name the
  * places of the scenes and the quests, factions, persons and places the conditions name, by current
- * name; `positions` the layout of the scenes on the canvases.
+ * name (also the storylines its ends lead into); `positions` the layout of the scenes on the canvases;
+ * `followsFrom` the ends of other storylines (not archived) leading into this one.
  */
 export const ResponseStorylineSchema = baseEntityResponseDto
   .extend(
@@ -54,6 +66,7 @@ export const ResponseStorylineSchema = baseEntityResponseDto
     sections: z.array(StorylineSectionSummarySchema),
     references: z.array(StorylineRefSchema),
     positions: ResponseStorylinePositionsSchema,
+    followsFrom: z.array(StorylinePredecessorSchema),
   });
 
 export const ResponseUpdateStorylineSchema = ResponseStorylineSchema.extend({
@@ -86,6 +99,7 @@ export const ResponseStorylineListSchema = z.strictObject({
 export type ResponseStorylineDto = z.infer<typeof ResponseStorylineSchema>;
 export type ResponseStorylinePositionsDto = z.infer<typeof ResponseStorylinePositionsSchema>;
 export type ResponseStorylineListDto = z.infer<typeof ResponseStorylineListSchema>;
+export type StorylinePredecessorDto = z.infer<typeof StorylinePredecessorSchema>;
 
 /** The stored parts of a storyline, parsed (rows are checked when written). */
 export function storylineParts(storyline: StorylineWithAsset["storyline"]) {
@@ -101,6 +115,7 @@ export function toStorylineResponse(
   sections: StorylineSectionSummaryDto[],
   references: StorylineRefDto[],
   positions: ResponseStorylinePositionsDto,
+  followsFrom: StorylinePredecessorDto[],
 ): ResponseStorylineDto {
   return {
     id: storyline.id,
@@ -125,6 +140,7 @@ export function toStorylineResponse(
     sections,
     references,
     positions,
+    followsFrom,
   };
 }
 
@@ -132,7 +148,7 @@ export function toStorylineListItem(
   row: StorylineWithAsset,
   sections: StorylineSectionSummaryDto[],
 ): ResponseStorylineListDto["data"][number] {
-  const full = toStorylineResponse(row, sections, [], { BOARD: [], FOCUS: [] });
+  const full = toStorylineResponse(row, sections, [], { BOARD: [], FOCUS: [] }, []);
 
   return {
     id: full.id,

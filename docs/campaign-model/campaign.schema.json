@@ -1053,7 +1053,7 @@
       "required": ["id", "name"],
       "properties": {
         "id": { "$ref": "#/$defs/idSection" },
-        "kind": { "enum": ["START", "SCENE", "END"], "default": "SCENE" },
+        "kind": { "description": "SIDE: Nebenschauplatz, gehört zum Akt, an keinem Weg.", "enum": ["START", "SCENE", "END", "SIDE"], "default": "SCENE" },
         "endKind": { "description": "Genau bei END.", "enum": ["GOOD", "BITTER", "BAD", "OPEN", null], "default": null },
         "act": { "description": "Schlüssel eines Akts der Storyline.", "oneOf": [{ "$ref": "#/$defs/rowKey" }, { "type": "null" }] },
         "location": { "oneOf": [{ "$ref": "#/$defs/idLocation" }, { "type": "null" }] },
@@ -1061,6 +1061,26 @@
         "readAloud": { "description": "Markdown, am Tisch vorgelesen.", "type": "string", "maxLength": 20000 },
         "gmNotes": { "$ref": "#/$defs/optionalText" },
         "epilogue": { "description": "Markdown, nur bei Enden.", "type": ["string", "null"], "minLength": 1, "maxLength": 20000 },
+        "nextStoryline": { "description": "Nur bei Enden: die Storyline, in der es weitergeht.", "oneOf": [{ "$ref": "#/$defs/idStoryline" }, { "type": "null" }], "default": null },
+        "entryCondition": { "description": "Nur bei SIDE: wann der Nebenschauplatz möglich wird; null = immer.", "oneOf": [{ "$ref": "#/$defs/storylineCondition" }, { "type": "null" }], "default": null },
+        "repeatable": { "description": "Nur bei SIDE: mehrfach spielbar.", "type": "boolean", "default": false },
+        "variants": {
+          "description": "Wie die Szene je nach Verlauf aussieht; die erste erfüllte Bedingung gilt, sonst die Szene selbst. Ein Feld null = wie die Szene.",
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["key", "label"],
+            "properties": {
+              "key": { "$ref": "#/$defs/rowKey" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "condition": { "oneOf": [{ "$ref": "#/$defs/storylineCondition" }, { "type": "null" }], "default": null },
+              "readAloud": { "type": ["string", "null"], "maxLength": 20000, "default": null },
+              "description": { "type": ["string", "null"], "maxLength": 50000, "default": null },
+              "gmNotes": { "type": ["string", "null"], "maxLength": 20000, "default": null },
+              "steps": { "description": "Wie `steps` der Szene; null = wie die Szene.", "type": ["array", "null"], "maxItems": 30, "default": null }
+            }
+          }
+        },
         "outcomes": {
           "description": "Was die Gruppe tun kann; Wege beginnen an Ausgängen. Enden haben keine.",
           "type": "array",

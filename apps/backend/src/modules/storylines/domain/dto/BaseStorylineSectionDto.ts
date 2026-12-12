@@ -3,7 +3,10 @@ import { z } from "zod";
 import { uuidDto } from "#core/http/dto";
 import { AssetBaseSchema } from "#src/modules/assets/index";
 import { optionalText, rowKeyDto, uniqueBy } from "#src/modules/storylines/domain/dto/StorylineRowDto";
-import { STORYLINE_QUEST_STATES } from "#src/modules/storylines/domain/StorylineCondition";
+import {
+  BoundedStorylineConditionSchema,
+  STORYLINE_QUEST_STATES,
+} from "#src/modules/storylines/domain/StorylineCondition";
 import {
   STORYLINE_DESCRIPTION_MAX_LENGTH,
   STORYLINE_EFFECT_NOTE_MAX_LENGTH,
@@ -19,6 +22,8 @@ import {
   STORYLINE_STEP_DURATION_MAX,
   STORYLINE_STEP_TITLE_MAX_LENGTH,
   STORYLINE_STEP_TYPES,
+  STORYLINE_SECTION_VARIANTS_MAX,
+  STORYLINE_VARIANT_LABEL_MAX_LENGTH,
 } from "#src/modules/storylines/domain/entities/StorylinesTable";
 
 /** What the group can do in a scene (bribe, persuade, fight); connections start from outcomes. */
@@ -94,6 +99,30 @@ export const StorylineEffectsSchema = z
   .max(STORYLINE_SECTION_EFFECTS_MAX)
   .refine(...uniqueBy((entry: { key: string }) => entry.key, "Each key once"));
 
+/**
+ * How the scene looks when its condition holds (and no variant before it does): each text or the
+ * steps it has of its own; null: like the scene. Outcomes, ways and effects are the scene's for every
+ * variant. A variant without condition never counts at the table until one is set.
+ */
+const StorylineVariantSchema = z.strictObject({
+  key: rowKeyDto,
+  label: z.string().trim().min(1).max(STORYLINE_VARIANT_LABEL_MAX_LENGTH),
+  condition: BoundedStorylineConditionSchema.nullable(),
+  /** Markdown. */
+  readAloud: z.string().max(STORYLINE_SECTION_TEXT_MAX_LENGTH).nullable(),
+  /** Markdown. */
+  description: z.string().max(STORYLINE_DESCRIPTION_MAX_LENGTH).nullable(),
+  /** Raw text, never rendered as HTML. */
+  gmNotes: z.string().trim().max(STORYLINE_GM_NOTES_MAX_LENGTH).nullable(),
+  steps: StorylineStepsSchema.nullable(),
+});
+
+export const StorylineVariantsSchema = z
+  .array(StorylineVariantSchema)
+  .max(STORYLINE_SECTION_VARIANTS_MAX)
+  .refine(...uniqueBy((entry: { key: string }) => entry.key, "Each key once"));
+
+export type StorylineVariantDto = z.infer<typeof StorylineVariantSchema>;
 export type StorylineEffectDto = z.infer<typeof StorylineEffectSchema>;
 
 /**
@@ -126,6 +155,13 @@ export const StorylineSectionBaseSchema = z.strictObject({
   outcomes: StorylineOutcomesSchema,
   steps: StorylineStepsSchema,
   effects: StorylineEffectsSchema,
+  variants: StorylineVariantsSchema,
+  /** Only side scenes: when they become possible; null: always. */
+  entryCondition: BoundedStorylineConditionSchema.nullable(),
+  /** Only side scenes: may be played more than once. */
+  repeatable: z.boolean(),
+  /** Only ends: the storyline (its asset) the story goes on in. */
+  nextStorylineAssetId: uuidDto.nullable(),
 });
 
 /**
@@ -146,15 +182,29 @@ export function effectOutcomeIssues(value: {
   );
 }
 
-/** The rules between the kind and the fields only ends have (or don't). */
+/** The rules between the kind and the fields only ends or only side scenes have (or don't). */
 export function sectionKindIssues(value: {
   kind: string;
   endKind: string | null;
   epilogue: string | null;
   outcomes: readonly unknown[];
+  entryCondition?: unknown;
+  repeatable?: boolean | undefined;
+  nextStorylineAssetId?: string | null | undefined;
 }): { path: string[]; message: string }[] {
   const end = value.kind === "END";
+  const side = value.kind === "SIDE";
   const issues: { path: string[]; message: string }[] = [];
+
+  if (!side && value.entryCondition != null) {
+    issues.push({ path: ["entryCondition"], message: "Only side scenes have an entry condition" });
+  }
+  if (!side && value.repeatable === true) {
+    issues.push({ path: ["repeatable"], message: "Only side scenes are repeatable" });
+  }
+  if (!end && value.nextStorylineAssetId != null) {
+    issues.push({ path: ["nextStorylineAssetId"], message: "Only ends lead into another storyline" });
+  }
 
   if (end !== (value.endKind !== null)) {
     issues.push({ path: ["endKind"], message: end ? "An end says how it turns out" : "Only ends turn out" });

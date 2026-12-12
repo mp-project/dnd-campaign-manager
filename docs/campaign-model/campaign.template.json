@@ -367,12 +367,31 @@
             "act": "akt-2",
             "location": "ORT-alter-leuchtturm",
             "outcomes": [{ "key": "selene", "label": "Selene überzeugt" }],
+            "variants": [
+              {
+                "key": "mit-angebot",
+                "label": "Nach dem Angebot der Grauen Hand",
+                "condition": { "type": "OUTCOME", "section": "SZE-im-hafen", "outcomeKeys": ["angebot"] },
+                "readAloud": "Am Fuß des Leuchtturms wartet schon ein Mann der Grauen Hand und nickt euch zu.",
+                "gmNotes": "Selene misstraut der Gruppe von Anfang an."
+              }
+            ],
             "steps": [
               { "key": "krabben", "title": "Krabben im Nebel", "type": "COMBAT", "durationMinutes": 45, "encounter": "ENC-krabben-im-nebel" }
             ],
             "effects": [
               { "key": "dank", "outcomeKey": "selene", "type": "REPUTATION", "subject": "FRA-hafenwache", "delta": 10, "note": "Die Wache dankt für Selenes Rückkehr." }
             ]
+          },
+          {
+            "id": "SZE-fischmarkt",
+            "name": "Fischmarkt",
+            "kind": "SIDE",
+            "act": "akt-1",
+            "location": "ORT-silberhafen",
+            "repeatable": true,
+            "entryCondition": { "type": "FLAG", "flag": "MKR-spur-zum-leuchtturm" },
+            "outcomes": [{ "key": "geruecht", "label": "Gerücht gehört" }]
           },
           {
             "id": "SZE-heimkehr",

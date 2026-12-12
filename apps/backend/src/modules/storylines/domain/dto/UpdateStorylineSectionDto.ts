@@ -9,7 +9,8 @@ import { changesSomething, expectedAssetVersionDto } from "#src/modules/storylin
  * Both versions come from the last response; only a change of the same field by somebody else is a
  * conflict (412). Kind, end kind, epilogue and outcomes must fit together after the change (an end
  * has how it turns out and no outcomes); an outcome a connection starts from, a condition or an
- * effect names can't go (409). Effects are sent whole.
+ * effect names can't go (409). Effects and variants are sent whole; entry condition and repeatable
+ * belong to side scenes, the next storyline to ends, so a kind change clears them in the same request.
  */
 export const UpdateStorylineSectionSchema = StorylineSectionBaseSchema.pick({
   name: true,
@@ -25,6 +26,10 @@ export const UpdateStorylineSectionSchema = StorylineSectionBaseSchema.pick({
   outcomes: true,
   steps: true,
   effects: true,
+  variants: true,
+  entryCondition: true,
+  repeatable: true,
+  nextStorylineAssetId: true,
 })
   .extend({ status: AssetEditableStatusSchema })
   .partial()

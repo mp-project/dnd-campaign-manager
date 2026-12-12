@@ -34933,7 +34933,7 @@ export interface operations {
                             /** @enum {string} */
                             status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                             /** @enum {string} */
-                            kind: "START" | "SCENE" | "END";
+                            kind: "START" | "SCENE" | "END" | "SIDE";
                             /** @enum {string|null} */
                             endKind: "GOOD" | "BITTER" | "BAD" | "OPEN" | null;
                             actKey: string | null;
@@ -34944,6 +34944,11 @@ export interface operations {
                                 label: string;
                             }[];
                             stepCount: number;
+                            variantCount: number;
+                            hasEntryCondition: boolean;
+                            repeatable: boolean;
+                            /** Format: uuid */
+                            nextStorylineAssetId: string | null;
                             /** Format: uuid */
                             storylineId: string;
                             storylineName: string;
@@ -35063,7 +35068,7 @@ export interface operations {
                      * @default SCENE
                      * @enum {string}
                      */
-                    kind?: "START" | "SCENE" | "END";
+                    kind?: "START" | "SCENE" | "END" | "SIDE";
                     /**
                      * @default null
                      * @enum {string|null}
@@ -35137,6 +35142,38 @@ export interface operations {
                         itemAssetId: string;
                         quantity: number;
                     })[];
+                    /** @default [] */
+                    variants?: {
+                        key: string;
+                        label: string;
+                        condition: components["schemas"]["StorylineConditionInput"] | null;
+                        readAloud: string | null;
+                        description: string | null;
+                        gmNotes: string | null;
+                        steps: {
+                            key: string;
+                            title: string;
+                            /** @enum {string} */
+                            type: "EXPLORATION" | "CONVERSATION" | "COMBAT" | "PUZZLE" | "CUTSCENE";
+                            durationMinutes: number | null;
+                            description: string;
+                            /** Format: uuid */
+                            locationAssetId: string | null;
+                            /** Format: uuid */
+                            npcAssetId: string | null;
+                            /** Format: uuid */
+                            encounterAssetId: string | null;
+                        }[] | null;
+                    }[];
+                    /** @default null */
+                    entryCondition?: components["schemas"]["StorylineConditionInput"] | null;
+                    /** @default false */
+                    repeatable?: boolean;
+                    /**
+                     * Format: uuid
+                     * @default null
+                     */
+                    nextStorylineAssetId?: string | null;
                 };
             };
         };
@@ -35172,7 +35209,7 @@ export interface operations {
                         /** @enum {string} */
                         status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                         /** @enum {string} */
-                        kind: "START" | "SCENE" | "END";
+                        kind: "START" | "SCENE" | "END" | "SIDE";
                         /** @enum {string|null} */
                         endKind: "GOOD" | "BITTER" | "BAD" | "OPEN" | null;
                         /** Format: uuid */
@@ -35181,6 +35218,9 @@ export interface operations {
                         readAloud: string;
                         gmNotes: string | null;
                         epilogue: string | null;
+                        repeatable: boolean;
+                        /** Format: uuid */
+                        nextStorylineAssetId: string | null;
                         assetVersion: number;
                         actKey: string | null;
                         storyline: {
@@ -35253,6 +35293,31 @@ export interface operations {
                             itemAssetId: string;
                             quantity: number;
                         })[];
+                        variants: {
+                            key: string;
+                            label: string;
+                            condition: components["schemas"]["StorylineCondition"] | null;
+                            readAloud: string | null;
+                            description: string | null;
+                            gmNotes: string | null;
+                            steps: {
+                                key: string;
+                                title: string;
+                                /** @enum {string} */
+                                type: "EXPLORATION" | "CONVERSATION" | "COMBAT" | "PUZZLE" | "CUTSCENE";
+                                durationMinutes: number | null;
+                                description: string;
+                                /** Format: uuid */
+                                locationAssetId: string | null;
+                                /** Format: uuid */
+                                npcAssetId: string | null;
+                                /** Format: uuid */
+                                encounterAssetId: string | null;
+                            }[] | null;
+                            readAloudHtml: string | null;
+                            descriptionHtml: string | null;
+                        }[];
+                        entryCondition: components["schemas"]["StorylineCondition"] | null;
                         connections: {
                             outgoing: {
                                 key: string;
@@ -35262,7 +35327,7 @@ export interface operations {
                                 assetId: string;
                                 name: string;
                                 /** @enum {string} */
-                                kind: "START" | "SCENE" | "END";
+                                kind: "START" | "SCENE" | "END" | "SIDE";
                                 /** @enum {string} */
                                 status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                                 outcomeKeys: string[];
@@ -35278,7 +35343,7 @@ export interface operations {
                                 assetId: string;
                                 name: string;
                                 /** @enum {string} */
-                                kind: "START" | "SCENE" | "END";
+                                kind: "START" | "SCENE" | "END" | "SIDE";
                                 /** @enum {string} */
                                 status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                                 outcomeKeys: string[];
@@ -35438,7 +35503,7 @@ export interface operations {
                         /** @enum {string} */
                         status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                         /** @enum {string} */
-                        kind: "START" | "SCENE" | "END";
+                        kind: "START" | "SCENE" | "END" | "SIDE";
                         /** @enum {string|null} */
                         endKind: "GOOD" | "BITTER" | "BAD" | "OPEN" | null;
                         /** Format: uuid */
@@ -35447,6 +35512,9 @@ export interface operations {
                         readAloud: string;
                         gmNotes: string | null;
                         epilogue: string | null;
+                        repeatable: boolean;
+                        /** Format: uuid */
+                        nextStorylineAssetId: string | null;
                         assetVersion: number;
                         actKey: string | null;
                         storyline: {
@@ -35519,6 +35587,31 @@ export interface operations {
                             itemAssetId: string;
                             quantity: number;
                         })[];
+                        variants: {
+                            key: string;
+                            label: string;
+                            condition: components["schemas"]["StorylineCondition"] | null;
+                            readAloud: string | null;
+                            description: string | null;
+                            gmNotes: string | null;
+                            steps: {
+                                key: string;
+                                title: string;
+                                /** @enum {string} */
+                                type: "EXPLORATION" | "CONVERSATION" | "COMBAT" | "PUZZLE" | "CUTSCENE";
+                                durationMinutes: number | null;
+                                description: string;
+                                /** Format: uuid */
+                                locationAssetId: string | null;
+                                /** Format: uuid */
+                                npcAssetId: string | null;
+                                /** Format: uuid */
+                                encounterAssetId: string | null;
+                            }[] | null;
+                            readAloudHtml: string | null;
+                            descriptionHtml: string | null;
+                        }[];
+                        entryCondition: components["schemas"]["StorylineCondition"] | null;
                         connections: {
                             outgoing: {
                                 key: string;
@@ -35528,7 +35621,7 @@ export interface operations {
                                 assetId: string;
                                 name: string;
                                 /** @enum {string} */
-                                kind: "START" | "SCENE" | "END";
+                                kind: "START" | "SCENE" | "END" | "SIDE";
                                 /** @enum {string} */
                                 status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                                 outcomeKeys: string[];
@@ -35544,7 +35637,7 @@ export interface operations {
                                 assetId: string;
                                 name: string;
                                 /** @enum {string} */
-                                kind: "START" | "SCENE" | "END";
+                                kind: "START" | "SCENE" | "END" | "SIDE";
                                 /** @enum {string} */
                                 status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                                 outcomeKeys: string[];
@@ -35674,7 +35767,7 @@ export interface operations {
                         /** @enum {string} */
                         status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                         /** @enum {string} */
-                        kind: "START" | "SCENE" | "END";
+                        kind: "START" | "SCENE" | "END" | "SIDE";
                         /** @enum {string|null} */
                         endKind: "GOOD" | "BITTER" | "BAD" | "OPEN" | null;
                         /** Format: uuid */
@@ -35683,6 +35776,9 @@ export interface operations {
                         readAloud: string;
                         gmNotes: string | null;
                         epilogue: string | null;
+                        repeatable: boolean;
+                        /** Format: uuid */
+                        nextStorylineAssetId: string | null;
                         assetVersion: number;
                         actKey: string | null;
                         storyline: {
@@ -35755,6 +35851,31 @@ export interface operations {
                             itemAssetId: string;
                             quantity: number;
                         })[];
+                        variants: {
+                            key: string;
+                            label: string;
+                            condition: components["schemas"]["StorylineCondition"] | null;
+                            readAloud: string | null;
+                            description: string | null;
+                            gmNotes: string | null;
+                            steps: {
+                                key: string;
+                                title: string;
+                                /** @enum {string} */
+                                type: "EXPLORATION" | "CONVERSATION" | "COMBAT" | "PUZZLE" | "CUTSCENE";
+                                durationMinutes: number | null;
+                                description: string;
+                                /** Format: uuid */
+                                locationAssetId: string | null;
+                                /** Format: uuid */
+                                npcAssetId: string | null;
+                                /** Format: uuid */
+                                encounterAssetId: string | null;
+                            }[] | null;
+                            readAloudHtml: string | null;
+                            descriptionHtml: string | null;
+                        }[];
+                        entryCondition: components["schemas"]["StorylineCondition"] | null;
                         connections: {
                             outgoing: {
                                 key: string;
@@ -35764,7 +35885,7 @@ export interface operations {
                                 assetId: string;
                                 name: string;
                                 /** @enum {string} */
-                                kind: "START" | "SCENE" | "END";
+                                kind: "START" | "SCENE" | "END" | "SIDE";
                                 /** @enum {string} */
                                 status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                                 outcomeKeys: string[];
@@ -35780,7 +35901,7 @@ export interface operations {
                                 assetId: string;
                                 name: string;
                                 /** @enum {string} */
-                                kind: "START" | "SCENE" | "END";
+                                kind: "START" | "SCENE" | "END" | "SIDE";
                                 /** @enum {string} */
                                 status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                                 outcomeKeys: string[];
@@ -35914,7 +36035,7 @@ export interface operations {
                     summary?: string | null;
                     actKey?: string | null;
                     /** @enum {string} */
-                    kind?: "START" | "SCENE" | "END";
+                    kind?: "START" | "SCENE" | "END" | "SIDE";
                     /** @enum {string|null} */
                     endKind?: "GOOD" | "BITTER" | "BAD" | "OPEN" | null;
                     /** Format: uuid */
@@ -35979,6 +36100,32 @@ export interface operations {
                         itemAssetId: string;
                         quantity: number;
                     })[];
+                    variants?: {
+                        key: string;
+                        label: string;
+                        condition: components["schemas"]["StorylineConditionInput"] | null;
+                        readAloud: string | null;
+                        description: string | null;
+                        gmNotes: string | null;
+                        steps: {
+                            key: string;
+                            title: string;
+                            /** @enum {string} */
+                            type: "EXPLORATION" | "CONVERSATION" | "COMBAT" | "PUZZLE" | "CUTSCENE";
+                            durationMinutes: number | null;
+                            description: string;
+                            /** Format: uuid */
+                            locationAssetId: string | null;
+                            /** Format: uuid */
+                            npcAssetId: string | null;
+                            /** Format: uuid */
+                            encounterAssetId: string | null;
+                        }[] | null;
+                    }[];
+                    entryCondition?: components["schemas"]["StorylineConditionInput"] | null;
+                    repeatable?: boolean;
+                    /** Format: uuid */
+                    nextStorylineAssetId?: string | null;
                     /** @enum {string} */
                     status?: "DRAFT" | "ACTIVE";
                     expectedVersion: number;
@@ -36018,7 +36165,7 @@ export interface operations {
                         /** @enum {string} */
                         status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                         /** @enum {string} */
-                        kind: "START" | "SCENE" | "END";
+                        kind: "START" | "SCENE" | "END" | "SIDE";
                         /** @enum {string|null} */
                         endKind: "GOOD" | "BITTER" | "BAD" | "OPEN" | null;
                         /** Format: uuid */
@@ -36027,6 +36174,9 @@ export interface operations {
                         readAloud: string;
                         gmNotes: string | null;
                         epilogue: string | null;
+                        repeatable: boolean;
+                        /** Format: uuid */
+                        nextStorylineAssetId: string | null;
                         assetVersion: number;
                         actKey: string | null;
                         storyline: {
@@ -36099,6 +36249,31 @@ export interface operations {
                             itemAssetId: string;
                             quantity: number;
                         })[];
+                        variants: {
+                            key: string;
+                            label: string;
+                            condition: components["schemas"]["StorylineCondition"] | null;
+                            readAloud: string | null;
+                            description: string | null;
+                            gmNotes: string | null;
+                            steps: {
+                                key: string;
+                                title: string;
+                                /** @enum {string} */
+                                type: "EXPLORATION" | "CONVERSATION" | "COMBAT" | "PUZZLE" | "CUTSCENE";
+                                durationMinutes: number | null;
+                                description: string;
+                                /** Format: uuid */
+                                locationAssetId: string | null;
+                                /** Format: uuid */
+                                npcAssetId: string | null;
+                                /** Format: uuid */
+                                encounterAssetId: string | null;
+                            }[] | null;
+                            readAloudHtml: string | null;
+                            descriptionHtml: string | null;
+                        }[];
+                        entryCondition: components["schemas"]["StorylineCondition"] | null;
                         connections: {
                             outgoing: {
                                 key: string;
@@ -36108,7 +36283,7 @@ export interface operations {
                                 assetId: string;
                                 name: string;
                                 /** @enum {string} */
-                                kind: "START" | "SCENE" | "END";
+                                kind: "START" | "SCENE" | "END" | "SIDE";
                                 /** @enum {string} */
                                 status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                                 outcomeKeys: string[];
@@ -36124,7 +36299,7 @@ export interface operations {
                                 assetId: string;
                                 name: string;
                                 /** @enum {string} */
-                                kind: "START" | "SCENE" | "END";
+                                kind: "START" | "SCENE" | "END" | "SIDE";
                                 /** @enum {string} */
                                 status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                                 outcomeKeys: string[];
@@ -36291,7 +36466,7 @@ export interface operations {
                         /** @enum {string} */
                         status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                         /** @enum {string} */
-                        kind: "START" | "SCENE" | "END";
+                        kind: "START" | "SCENE" | "END" | "SIDE";
                         /** @enum {string|null} */
                         endKind: "GOOD" | "BITTER" | "BAD" | "OPEN" | null;
                         /** Format: uuid */
@@ -36300,6 +36475,9 @@ export interface operations {
                         readAloud: string;
                         gmNotes: string | null;
                         epilogue: string | null;
+                        repeatable: boolean;
+                        /** Format: uuid */
+                        nextStorylineAssetId: string | null;
                         assetVersion: number;
                         actKey: string | null;
                         storyline: {
@@ -36372,6 +36550,31 @@ export interface operations {
                             itemAssetId: string;
                             quantity: number;
                         })[];
+                        variants: {
+                            key: string;
+                            label: string;
+                            condition: components["schemas"]["StorylineCondition"] | null;
+                            readAloud: string | null;
+                            description: string | null;
+                            gmNotes: string | null;
+                            steps: {
+                                key: string;
+                                title: string;
+                                /** @enum {string} */
+                                type: "EXPLORATION" | "CONVERSATION" | "COMBAT" | "PUZZLE" | "CUTSCENE";
+                                durationMinutes: number | null;
+                                description: string;
+                                /** Format: uuid */
+                                locationAssetId: string | null;
+                                /** Format: uuid */
+                                npcAssetId: string | null;
+                                /** Format: uuid */
+                                encounterAssetId: string | null;
+                            }[] | null;
+                            readAloudHtml: string | null;
+                            descriptionHtml: string | null;
+                        }[];
+                        entryCondition: components["schemas"]["StorylineCondition"] | null;
                         connections: {
                             outgoing: {
                                 key: string;
@@ -36381,7 +36584,7 @@ export interface operations {
                                 assetId: string;
                                 name: string;
                                 /** @enum {string} */
-                                kind: "START" | "SCENE" | "END";
+                                kind: "START" | "SCENE" | "END" | "SIDE";
                                 /** @enum {string} */
                                 status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                                 outcomeKeys: string[];
@@ -36397,7 +36600,7 @@ export interface operations {
                                 assetId: string;
                                 name: string;
                                 /** @enum {string} */
-                                kind: "START" | "SCENE" | "END";
+                                kind: "START" | "SCENE" | "END" | "SIDE";
                                 /** @enum {string} */
                                 status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                                 outcomeKeys: string[];
@@ -36860,7 +37063,7 @@ export interface operations {
                                 /** @enum {string} */
                                 status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                                 /** @enum {string} */
-                                kind: "START" | "SCENE" | "END";
+                                kind: "START" | "SCENE" | "END" | "SIDE";
                                 /** @enum {string|null} */
                                 endKind: "GOOD" | "BITTER" | "BAD" | "OPEN" | null;
                                 actKey: string | null;
@@ -36871,6 +37074,11 @@ export interface operations {
                                     label: string;
                                 }[];
                                 stepCount: number;
+                                variantCount: number;
+                                hasEntryCondition: boolean;
+                                repeatable: boolean;
+                                /** Format: uuid */
+                                nextStorylineAssetId: string | null;
                             }[];
                         }[];
                     };
@@ -37067,7 +37275,7 @@ export interface operations {
                             /** @enum {string} */
                             status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                             /** @enum {string} */
-                            kind: "START" | "SCENE" | "END";
+                            kind: "START" | "SCENE" | "END" | "SIDE";
                             /** @enum {string|null} */
                             endKind: "GOOD" | "BITTER" | "BAD" | "OPEN" | null;
                             actKey: string | null;
@@ -37078,6 +37286,11 @@ export interface operations {
                                 label: string;
                             }[];
                             stepCount: number;
+                            variantCount: number;
+                            hasEntryCondition: boolean;
+                            repeatable: boolean;
+                            /** Format: uuid */
+                            nextStorylineAssetId: string | null;
                         }[];
                         references: {
                             /** Format: uuid */
@@ -37099,6 +37312,20 @@ export interface operations {
                                 y: number;
                             }[];
                         };
+                        followsFrom: {
+                            /** Format: uuid */
+                            storylineId: string;
+                            /** Format: uuid */
+                            storylineAssetId: string;
+                            storylineName: string;
+                            /** Format: uuid */
+                            sectionId: string;
+                            /** Format: uuid */
+                            sectionAssetId: string;
+                            sectionName: string;
+                            /** @enum {string|null} */
+                            endKind: "GOOD" | "BITTER" | "BAD" | "OPEN" | null;
+                        }[];
                     };
                 };
             };
@@ -37287,7 +37514,7 @@ export interface operations {
                             /** @enum {string} */
                             status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                             /** @enum {string} */
-                            kind: "START" | "SCENE" | "END";
+                            kind: "START" | "SCENE" | "END" | "SIDE";
                             /** @enum {string|null} */
                             endKind: "GOOD" | "BITTER" | "BAD" | "OPEN" | null;
                             actKey: string | null;
@@ -37298,6 +37525,11 @@ export interface operations {
                                 label: string;
                             }[];
                             stepCount: number;
+                            variantCount: number;
+                            hasEntryCondition: boolean;
+                            repeatable: boolean;
+                            /** Format: uuid */
+                            nextStorylineAssetId: string | null;
                         }[];
                         references: {
                             /** Format: uuid */
@@ -37319,6 +37551,20 @@ export interface operations {
                                 y: number;
                             }[];
                         };
+                        followsFrom: {
+                            /** Format: uuid */
+                            storylineId: string;
+                            /** Format: uuid */
+                            storylineAssetId: string;
+                            storylineName: string;
+                            /** Format: uuid */
+                            sectionId: string;
+                            /** Format: uuid */
+                            sectionAssetId: string;
+                            sectionName: string;
+                            /** @enum {string|null} */
+                            endKind: "GOOD" | "BITTER" | "BAD" | "OPEN" | null;
+                        }[];
                     };
                 };
             };
@@ -37477,7 +37723,7 @@ export interface operations {
                             /** @enum {string} */
                             status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                             /** @enum {string} */
-                            kind: "START" | "SCENE" | "END";
+                            kind: "START" | "SCENE" | "END" | "SIDE";
                             /** @enum {string|null} */
                             endKind: "GOOD" | "BITTER" | "BAD" | "OPEN" | null;
                             actKey: string | null;
@@ -37488,6 +37734,11 @@ export interface operations {
                                 label: string;
                             }[];
                             stepCount: number;
+                            variantCount: number;
+                            hasEntryCondition: boolean;
+                            repeatable: boolean;
+                            /** Format: uuid */
+                            nextStorylineAssetId: string | null;
                         }[];
                         references: {
                             /** Format: uuid */
@@ -37509,6 +37760,20 @@ export interface operations {
                                 y: number;
                             }[];
                         };
+                        followsFrom: {
+                            /** Format: uuid */
+                            storylineId: string;
+                            /** Format: uuid */
+                            storylineAssetId: string;
+                            storylineName: string;
+                            /** Format: uuid */
+                            sectionId: string;
+                            /** Format: uuid */
+                            sectionAssetId: string;
+                            sectionName: string;
+                            /** @enum {string|null} */
+                            endKind: "GOOD" | "BITTER" | "BAD" | "OPEN" | null;
+                        }[];
                     };
                 };
             };
@@ -37739,7 +38004,7 @@ export interface operations {
                             /** @enum {string} */
                             status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                             /** @enum {string} */
-                            kind: "START" | "SCENE" | "END";
+                            kind: "START" | "SCENE" | "END" | "SIDE";
                             /** @enum {string|null} */
                             endKind: "GOOD" | "BITTER" | "BAD" | "OPEN" | null;
                             actKey: string | null;
@@ -37750,6 +38015,11 @@ export interface operations {
                                 label: string;
                             }[];
                             stepCount: number;
+                            variantCount: number;
+                            hasEntryCondition: boolean;
+                            repeatable: boolean;
+                            /** Format: uuid */
+                            nextStorylineAssetId: string | null;
                         }[];
                         references: {
                             /** Format: uuid */
@@ -37771,6 +38041,20 @@ export interface operations {
                                 y: number;
                             }[];
                         };
+                        followsFrom: {
+                            /** Format: uuid */
+                            storylineId: string;
+                            /** Format: uuid */
+                            storylineAssetId: string;
+                            storylineName: string;
+                            /** Format: uuid */
+                            sectionId: string;
+                            /** Format: uuid */
+                            sectionAssetId: string;
+                            sectionName: string;
+                            /** @enum {string|null} */
+                            endKind: "GOOD" | "BITTER" | "BAD" | "OPEN" | null;
+                        }[];
                         merged: string[];
                     };
                 };
@@ -37966,7 +38250,7 @@ export interface operations {
                             /** @enum {string} */
                             status: "DRAFT" | "ACTIVE" | "ARCHIVED";
                             /** @enum {string} */
-                            kind: "START" | "SCENE" | "END";
+                            kind: "START" | "SCENE" | "END" | "SIDE";
                             /** @enum {string|null} */
                             endKind: "GOOD" | "BITTER" | "BAD" | "OPEN" | null;
                             actKey: string | null;
@@ -37977,6 +38261,11 @@ export interface operations {
                                 label: string;
                             }[];
                             stepCount: number;
+                            variantCount: number;
+                            hasEntryCondition: boolean;
+                            repeatable: boolean;
+                            /** Format: uuid */
+                            nextStorylineAssetId: string | null;
                         }[];
                         references: {
                             /** Format: uuid */
@@ -37998,6 +38287,20 @@ export interface operations {
                                 y: number;
                             }[];
                         };
+                        followsFrom: {
+                            /** Format: uuid */
+                            storylineId: string;
+                            /** Format: uuid */
+                            storylineAssetId: string;
+                            storylineName: string;
+                            /** Format: uuid */
+                            sectionId: string;
+                            /** Format: uuid */
+                            sectionAssetId: string;
+                            sectionName: string;
+                            /** @enum {string|null} */
+                            endKind: "GOOD" | "BITTER" | "BAD" | "OPEN" | null;
+                        }[];
                     };
                 };
             };

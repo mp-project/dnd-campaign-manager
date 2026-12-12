@@ -118,7 +118,7 @@ export class StorylinesRepository {
 
   /**
    * The scenes of a campaign `where` (a condition on their asset) lets through, by name.
-   * `involvedAssetId`: at that place, or with a step naming that place, person or encounter.
+   * `involvedAssetId`: at that place, or with a step (also a variant's) naming that place, person or encounter.
    */
   async listSections(
     db: AppDatabase,
@@ -143,6 +143,9 @@ export class StorylinesRepository {
                 sql`${storylineSections.steps} @> ${JSON.stringify([{ locationAssetId: involved }])}::jsonb`,
                 sql`${storylineSections.steps} @> ${JSON.stringify([{ npcAssetId: involved }])}::jsonb`,
                 sql`${storylineSections.steps} @> ${JSON.stringify([{ encounterAssetId: involved }])}::jsonb`,
+                sql`${storylineSections.variants} @> ${JSON.stringify([{ steps: [{ locationAssetId: involved }] }])}::jsonb`,
+                sql`${storylineSections.variants} @> ${JSON.stringify([{ steps: [{ npcAssetId: involved }] }])}::jsonb`,
+                sql`${storylineSections.variants} @> ${JSON.stringify([{ steps: [{ encounterAssetId: involved }] }])}::jsonb`,
               )
             : undefined,
         ),
@@ -174,26 +177,17 @@ export class StorylinesRepository {
       .orderBy(asc(sql`lower(${assets.title})`), asc(storylines.id));
   }
 
-  /** Storyline ids of the campaign's scenes that aren't archived and whose effects contain `effect` (jsonb containment). */
-  async findStorylineIdsWithSectionEffect(
-    db: AppDatabase,
-    campaignId: string,
-    effect: Record<string, unknown>,
-  ): Promise<string[]> {
-    const rows = await db
-      .selectDistinct({ storylineId: storylineSections.storylineId })
-      .from(storylineSections)
-      .innerJoin(assets, and(eq(assets.id, storylineSections.assetId), isNull(assets.deletedAt)))
+  /** Ends (not deleted, not archived) of the campaign whose story goes on in the storyline of that asset, by name. */
+  async listEndsLeadingInto(db: AppDatabase, storylineAssetId: string): Promise<StorylineSectionWithAsset[]> {
+    return this.selectSections(db)
       .where(
         and(
-          eq(storylineSections.campaignId, campaignId),
+          eq(storylineSections.nextStorylineAssetId, storylineAssetId),
           isNull(storylineSections.deletedAt),
           ne(assets.status, "ARCHIVED"),
-          sql`${storylineSections.effects} @> ${JSON.stringify([effect])}::jsonb`,
         ),
-      );
-
-    return rows.map((row) => row.storylineId);
+      )
+      .orderBy(asc(sql`lower(${assets.title})`), asc(storylineSections.id));
   }
 
   /** Where the storyline's scenes (not deleted) lie on its canvases, by scene id. */

@@ -49,6 +49,10 @@ export function createTrackedStorylineSection(deps: TrackedStorylineSectionDeps)
       outcomes: field.value({ history: "low" }),
       steps: field.value({ history: "low" }),
       effects: field.value({ history: "low" }),
+      variants: field.value({ history: "low" }),
+      entryCondition: field.value({ history: "low" }),
+      repeatable: field.value(),
+      nextStorylineAssetId: field.value(),
       // Changes with the storyline's archiving and restoring, in the same action.
       archivedWithStoryline: field.value(),
       // Set once when the scene is created.
@@ -62,6 +66,9 @@ export function createTrackedStorylineSection(deps: TrackedStorylineSectionDeps)
         endKind: next.endKind,
         epilogue: next.epilogue,
         outcomes: Array.isArray(next.outcomes) ? next.outcomes : [],
+        entryCondition: next.entryCondition,
+        repeatable: next.repeatable,
+        nextStorylineAssetId: next.nextStorylineAssetId,
       });
 
       if (issues.length > 0) {

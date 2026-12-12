@@ -27,8 +27,11 @@ export const STORYLINE_STRUCTURES = ["LINEAR", "BRANCHING"] as const;
  */
 export const STORYLINE_STATES = ["PLANNED", "RUNNING", "COMPLETED", "ABANDONED"] as const;
 
-/** What a scene is: where the story starts, a scene on the way, or one of its ends. */
-export const STORYLINE_SECTION_KINDS = ["START", "SCENE", "END"] as const;
+/**
+ * What a scene is: where the story starts, a scene on the way, one of its ends, or a side scene
+ * (part of an act, on no way, possible once its entry condition holds).
+ */
+export const STORYLINE_SECTION_KINDS = ["START", "SCENE", "END", "SIDE"] as const;
 
 /** How an end turns out for the group. */
 export const STORYLINE_END_KINDS = ["GOOD", "BITTER", "BAD", "OPEN"] as const;
@@ -63,6 +66,8 @@ export const STORYLINE_ROUTE_DESCRIPTION_MAX_LENGTH = 200;
 export const STORYLINE_SECTION_EFFECTS_MAX = 20;
 export const STORYLINE_EFFECT_NOTE_MAX_LENGTH = 200;
 export const STORYLINE_POSITIONS_MAX = 300;
+export const STORYLINE_SECTION_VARIANTS_MAX = 10;
+export const STORYLINE_VARIANT_LABEL_MAX_LENGTH = 80;
 
 export const storylineStructureEnum = pgEnum("storyline_structure", STORYLINE_STRUCTURES);
 export const storylineStateEnum = pgEnum("storyline_state", STORYLINE_STATES);
@@ -156,6 +161,18 @@ export const storylineSections = pgTable(
     steps: jsonb("steps").notNull().default([]),
     /** What should follow at an outcome (or every one), only suggested: `[{ key, outcomeKey, note, type, … }]`. */
     effects: jsonb("effects").notNull().default([]),
+    /**
+     * How the scene looks depending on the story so far, in order (the first whose condition holds
+     * counts at the table, else the scene's own fields): `[{ key, label, condition, readAloud,
+     * description, gmNotes, steps }]`, a null field: like the scene.
+     */
+    variants: jsonb("variants").notNull().default([]),
+    /** Only side scenes: when they become possible (a storyline condition); null: always. */
+    entryCondition: jsonb("entry_condition"),
+    /** Only side scenes: may be played more than once. */
+    repeatable: boolean("repeatable").notNull().default(false),
+    /** Only ends: the storyline of the campaign the story goes on in (its asset; no reference). */
+    nextStorylineAssetId: uuid("next_storyline_asset_id"),
     archivedWithStoryline: boolean("archived_with_storyline").notNull().default(false),
   },
   (table) => [
@@ -169,6 +186,14 @@ export const storylineSections = pgTable(
     index("storyline_sections_campaign_idx").on(table.campaignId, table.id),
     check("storyline_sections_end_kind_check", sql`(${table.kind}::text = 'END') = (${table.endKind} is not null)`),
     check("storyline_sections_epilogue_check", sql`${table.epilogue} is null or ${table.kind}::text = 'END'`),
+    check(
+      "storyline_sections_side_check",
+      sql`${table.kind}::text = 'SIDE' or (${table.entryCondition} is null and not ${table.repeatable})`,
+    ),
+    check(
+      "storyline_sections_next_storyline_check",
+      sql`${table.nextStorylineAssetId} is null or ${table.kind}::text = 'END'`,
+    ),
     check(
       "storyline_sections_text_length_check",
       sql`char_length(${table.description}) <= ${sql.raw(String(STORYLINE_DESCRIPTION_MAX_LENGTH))} and char_length(${table.readAloud}) <= ${sql.raw(String(STORYLINE_SECTION_TEXT_MAX_LENGTH))} and (${table.epilogue} is null or char_length(${table.epilogue}) <= ${sql.raw(String(STORYLINE_SECTION_TEXT_MAX_LENGTH))})`,

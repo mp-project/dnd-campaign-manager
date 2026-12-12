@@ -75,6 +75,7 @@ Verweisfelder tragen Kürzel statt UUIDs und heißen ohne `Id`/`AssetId`. Beim A
 | `section.location`, `steps[].location` / `npc` / `encounter` | `locationAssetId` / `npcAssetId` / `encounterAssetId` |
 | `section.effects[]` `flag` / `quest` / `subject` / `item` | `flagId` / `questAssetId` / `subjectAssetId` / `itemAssetId` |
 | `storyline.connections[].from` / `to` | `fromSectionId` / `toSectionId` (Szenen-IDs) |
+| `section.nextStoryline` | `nextStorylineAssetId` (Asset-ID der Storyline; Ende erst anlegen, wenn beide Storylines da sind) |
 | Bedingung `section` / `flag` / `quest` / `subject` | `sectionId` / `flagId` / `questAssetId` / `subjectAssetId` |
 | `note.author` / `visibleTo` | Verfasser / Nutzer-IDs der Spieler |
 | `related[]` (jeder Inhalt) | Link `RELATED_TO` |
@@ -92,4 +93,4 @@ Verweisfelder tragen Kürzel statt UUIDs und heißen ohne `Id`/`AssetId`. Beim A
 
 ## Was das Schema nicht prüft
 
-Ob Kürzel eindeutig sind und ob jeder Verweis auf einen vorhandenen Eintrag des passenden Typs zeigt, ob ein Ort unter einem Ort höherer Ebene liegt und ob es genau eine Spielleitung gibt, kann JSON-Schema nicht ausdrücken. Ebenso Regeln über mehrere Felder, die erst die API prüft (Felder je Gegenstandskategorie, Edition bei Talenten, Ruf-Konten nur für Orte der Arten WORLD/REGION/CITY/VILLAGE/DISTRICT). Bei Storylines: höchstens eine aktive START-Szene, Wege nur zwischen Szenen derselben Storyline und nie von einem Ende aus, Ausgänge in `outcomeKeys`/`outcomeKey` müssen an der Szene existieren, `act`/`routeKey` an der Storyline, LINEAR erlaubt je Szene höchstens einen Ausgang und einen Weg; Bedingungen höchstens 4 tief.
+Ob Kürzel eindeutig sind und ob jeder Verweis auf einen vorhandenen Eintrag des passenden Typs zeigt, ob ein Ort unter einem Ort höherer Ebene liegt und ob es genau eine Spielleitung gibt, kann JSON-Schema nicht ausdrücken. Ebenso Regeln über mehrere Felder, die erst die API prüft (Felder je Gegenstandskategorie, Edition bei Talenten, Ruf-Konten nur für Orte der Arten WORLD/REGION/CITY/VILLAGE/DISTRICT). Bei Storylines: höchstens eine aktive START-Szene, Wege nur zwischen Szenen derselben Storyline und nie von einem Ende aus, Ausgänge in `outcomeKeys`/`outcomeKey` müssen an der Szene existieren, `act`/`routeKey` an der Storyline, LINEAR erlaubt je Szene höchstens einen Ausgang und einen Weg (Nebenschauplätze ausgenommen); Bedingungen höchstens 4 tief. Nebenschauplätze (`SIDE`) liegen an keinem Weg, nur sie haben `entryCondition`/`repeatable`, nur Enden `nextStoryline` (nie die eigene Storyline); Szenen, die eine Bedingung (auch einer Variante) nennt, gehören zur selben Storyline.

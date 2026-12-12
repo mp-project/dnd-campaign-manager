@@ -42,7 +42,8 @@
     "ACT": "Act",
     "START": "Start",
     "SCENE": "Scene",
-    "END": "Ending"
+    "END": "Ending",
+    "SIDE": "Side scene"
   },
   "endKinds": {
     "GOOD": "Good ending",

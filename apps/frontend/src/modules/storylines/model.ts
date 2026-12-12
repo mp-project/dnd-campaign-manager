@@ -34,6 +34,7 @@ const SECTION_KIND_LOOK: Record<StorylineSectionKind, Look> = {
   START: { tone: "green", icon: "ui-play" },
   SCENE: { tone: "neutral", icon: "orig-buch-oben" },
   END: { tone: "gold", icon: "ui-flag" },
+  SIDE: { tone: "blue", icon: "ui-compass" },
 };
 
 const END_KIND_LOOK: Record<StorylineEndKind, Look> = {
@@ -55,9 +56,9 @@ export const STEP_TYPE_LOOK: Record<StorylineStepType, Look> = {
 export const sectionLookOf = (section: Pick<StorylineSectionSummary, "kind" | "endKind">): Look =>
   section.kind === "END" && section.endKind ? END_KIND_LOOK[section.endKind] : SECTION_KIND_LOOK[section.kind];
 
-const KIND_ORDER: Record<StorylineSectionKind, number> = { START: 0, SCENE: 1, END: 2 };
+const KIND_ORDER: Record<StorylineSectionKind, number> = { START: 0, SCENE: 1, SIDE: 2, END: 3 };
 
-/** Start first, ends last, by name within. */
+/** Start first, then scenes, side scenes, ends last, by name within. */
 const compareSections = (left: StorylineSectionSummary, right: StorylineSectionSummary) =>
   KIND_ORDER[left.kind] - KIND_ORDER[right.kind] || left.name.localeCompare(right.name);
 

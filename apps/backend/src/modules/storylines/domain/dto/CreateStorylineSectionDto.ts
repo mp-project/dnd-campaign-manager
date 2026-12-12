@@ -23,6 +23,10 @@ export const CreateStorylineSectionSchema = StorylineSectionBaseSchema.pick({ na
     outcomes: StorylineSectionBaseSchema.shape.outcomes.default([]),
     steps: StorylineSectionBaseSchema.shape.steps.default([]),
     effects: StorylineSectionBaseSchema.shape.effects.default([]),
+    variants: StorylineSectionBaseSchema.shape.variants.default([]),
+    entryCondition: StorylineSectionBaseSchema.shape.entryCondition.default(null),
+    repeatable: StorylineSectionBaseSchema.shape.repeatable.default(false),
+    nextStorylineAssetId: StorylineSectionBaseSchema.shape.nextStorylineAssetId.default(null),
   })
   .superRefine((value, context) => {
     for (const issue of sectionKindIssues(value)) {

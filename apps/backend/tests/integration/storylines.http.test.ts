@@ -408,6 +408,7 @@ describe("storylines", () => {
     expect((connected.json() as { error: { details: { reason: string; connectionKeys: string[] } } }).error.details).toEqual({
       reason: "sectionConnected",
       connectionKeys: ["to-gate", "to-end"],
+      sectionIds: [],
     });
 
     // A loose scene archives on its own and stays archived when the storyline comes back.
@@ -625,6 +626,7 @@ describe("storylines", () => {
     expect((named.json() as { error: { details: { reason: string; connectionKeys: string[] } } }).error.details).toEqual({
       reason: "sectionConnected",
       connectionKeys: ["to-end"],
+      sectionIds: [],
     });
   });
 
@@ -692,6 +694,166 @@ describe("storylines", () => {
     expectStatus(noItem, 409);
     expect(issuesOf(noItem)).toEqual(["REFERENCE_MISSING"]);
     expectStatus(await create({ ...effects[2], outcomeKey: "done" }), 201);
+  });
+
+  it("tells a scene's variants by condition and checks what they name", async () => {
+    const { storyline, gate, end } = await buildStory();
+    const flagResponse = await request(GM, "POST", `${base}/flags`, { name: "Wächter bestochen" });
+    expectStatus(flagResponse, 201);
+    const flag = flagResponse.json() as { id: string };
+    const rovan = await createIn("npcs", { name: "Rovan" });
+    const variants = [
+      {
+        key: "bribed",
+        label: "Nach der Bestechung",
+        condition: { type: "OUTCOME", sectionId: gate.id, outcomeKeys: ["bribe"] },
+        readAloud: "Der Händler packt **eilig** zusammen.",
+        description: null,
+        gmNotes: "Rovan ist misstrauisch.",
+        steps: [
+          {
+            key: "talk",
+            title: "Rovan stellt Fragen",
+            type: "CONVERSATION",
+            durationMinutes: 10,
+            description: "",
+            locationAssetId: null,
+            npcAssetId: rovan.assetId,
+            encounterAssetId: null,
+          },
+        ],
+      },
+      { key: "flag", label: "Mit Merker", condition: { type: "FLAG", flagId: flag.id }, readAloud: null, description: null, gmNotes: null, steps: null },
+      { key: "open", label: "Noch ohne Bedingung", condition: null, readAloud: null, description: null, gmNotes: null, steps: null },
+    ];
+
+    const saved = await patchSection(storyline.id, end.id, { variants });
+    expectStatus(saved, 200);
+    const body = saved.json() as SectionBody & { variants: { key: string; readAloudHtml: string | null; descriptionHtml: string | null }[] };
+    expect(body.variants.map((variant) => variant.key)).toEqual(["bribed", "flag", "open"]);
+    expect(body.variants[0]!.readAloudHtml).toContain("<strong>eilig</strong>");
+    expect(body.variants[1]!.readAloudHtml).toBeNull();
+    expect(body.references.map((reference) => reference.name)).toContain("Rovan");
+    expect((await getStoryline(storyline.id)).sections.find((section) => section.id === end.id)).toMatchObject({ variantCount: 3 });
+
+    // The person of a variant's step finds the scene.
+    const involved = await request(GM, "GET", `${url}/sections?involvedAssetId=${rovan.assetId}`);
+    expect((involved.json() as { data: { id: string }[] }).data.map((row) => row.id)).toEqual([end.id]);
+
+    // At most ten, each key once; scenes, outcomes and flags must exist.
+    expectStatus(await patchSection(storyline.id, end.id, { variants: [variants[2], variants[2]] }), 400);
+    const missingOutcome = await patchSection(storyline.id, end.id, {
+      variants: [{ ...variants[0], condition: { type: "OUTCOME", sectionId: gate.id, outcomeKeys: ["fight"] } }],
+    });
+    expectStatus(missingOutcome, 409);
+    expect(detailsIssues(missingOutcome)).toEqual([
+      expect.objectContaining({ code: "OUTCOME_MISSING", path: ["variants", 0, "condition", "outcomeKeys"], outcomeKey: "fight" }),
+    ]);
+    const noFlag = await patchSection(storyline.id, end.id, {
+      variants: [{ ...variants[1], condition: { type: "FLAG", flagId: "f0000000-0000-4000-8000-0000000000ff" } }],
+    });
+    expectStatus(noFlag, 409);
+    expect(issuesOf(noFlag)).toEqual(["FLAG_MISSING"]);
+
+    // What a variant names keeps flags and scenes: neither the flag nor the gate can go.
+    const flagInUse = await request(GM, "DELETE", `${base}/flags/${flag.id}?expectedVersion=1`);
+    expectStatus(flagInUse, 409);
+    expectStatus(await patchStoryline(storyline.id, { connections: [] }), 200);
+    const named = await request(GM, "DELETE", `${url}/${storyline.id}/sections/${gate.id}?expectedAssetVersion=${(await getSection(storyline.id, gate.id)).assetVersion}`);
+    expectStatus(named, 409);
+    expect((named.json() as { error: { details: unknown } }).error.details).toEqual({
+      reason: "sectionConnected",
+      connectionKeys: [],
+      sectionIds: [end.id],
+    });
+  });
+
+  it("keeps side scenes off the ways and lets them wait for their entry condition", async () => {
+    const { storyline, start, gate } = await buildStory();
+    const market = await createSection(storyline.id, {
+      name: "Markttag",
+      kind: "SIDE",
+      actKey: "act-1",
+      repeatable: true,
+      entryCondition: { type: "SECTION_PLAYED", sectionId: start.id },
+      outcomes: [
+        { key: "traded", label: "Gehandelt" },
+        { key: "rumour", label: "Gerücht gehört" },
+      ],
+    }) as SectionBody & { repeatable: boolean; entryCondition: unknown };
+    expect(market).toMatchObject({ kind: "SIDE", repeatable: true, entryCondition: { type: "SECTION_PLAYED", sectionId: start.id } });
+    expect((await getStoryline(storyline.id)).sections.find((section) => section.id === market.id)).toMatchObject({
+      hasEntryCondition: true,
+      repeatable: true,
+    });
+
+    // Only side scenes wait or repeat.
+    expectStatus(await request(GM, "POST", `${url}/${storyline.id}/sections`, { name: "Falsch", repeatable: true }), 400);
+    expectStatus(await patchSection(storyline.id, gate.id, { entryCondition: { type: "SECTION_PLAYED", sectionId: start.id } }), 400);
+    expectStatus(await patchSection(storyline.id, market.id, { kind: "SCENE" }), 400);
+    expectStatus(await patchSection(storyline.id, market.id, { kind: "SCENE", repeatable: false, entryCondition: null }), 200);
+    expectStatus(await patchSection(storyline.id, market.id, { kind: "SIDE" }), 200);
+
+    // No way leads in or out.
+    const way = await patchStoryline(storyline.id, {
+      connections: [connect(start, gate, ["gate"], "to-gate"), connect(start, market, ["canal"], "to-market")],
+    });
+    expectStatus(way, 409);
+    expect(detailsIssues(way)).toEqual([
+      expect.objectContaining({ code: "CONNECTION_SIDE", path: ["connections", 1, "toSectionId"], sectionId: market.id }),
+    ]);
+
+    // In a linear storyline side scenes may still have several outcomes.
+    expectStatus(await patchSection(storyline.id, start.id, { outcomes: [{ key: "gate", label: "Zum Nordtor" }] }), 200);
+    expectStatus(await patchStoryline(storyline.id, { structure: "LINEAR" }), 200);
+  });
+
+  it("leads an end into a follow-up storyline", async () => {
+    const { storyline, end } = await buildStory();
+    const next = await createStoryline({ name: "Erben des Nordens", acts: [] });
+
+    const saved = await patchSection(storyline.id, end.id, { nextStorylineAssetId: next.assetId });
+    expectStatus(saved, 200);
+    expect(saved.json()).toMatchObject({ nextStorylineAssetId: next.assetId });
+    expect((saved.json() as SectionBody).references.map((reference) => reference.name)).toContain("Erben des Nordens");
+
+    const own = await getStoryline(storyline.id);
+    expect(own.sections.find((section) => section.id === end.id)).toMatchObject({ nextStorylineAssetId: next.assetId });
+    expect(own.references.map((reference) => reference.name)).toContain("Erben des Nordens");
+    expect((await getStoryline(next.id)) as unknown).toMatchObject({
+      followsFrom: [
+        {
+          storylineId: storyline.id,
+          storylineName: "Der Nebelpakt",
+          sectionId: end.id,
+          sectionName: "Licht über Grauhafen",
+          endKind: "GOOD",
+        },
+      ],
+    });
+
+    // Only ends, never into its own storyline, only storylines of the campaign that aren't archived.
+    const gate = own.sections.find((section) => section.kind === "SCENE")!;
+    expectStatus(await patchSection(storyline.id, gate.id, { nextStorylineAssetId: next.assetId }), 400);
+    const self = await patchSection(storyline.id, end.id, { nextStorylineAssetId: storyline.assetId });
+    expectStatus(self, 409);
+    expect(issuesOf(self)).toEqual(["NEXT_STORYLINE_SELF"]);
+    const notStoryline = await patchSection(storyline.id, end.id, { nextStorylineAssetId: gate.assetId });
+    expectStatus(notStoryline, 409);
+    expect(issuesOf(notStoryline)).toEqual(["REFERENCE_MISSING"]);
+
+    // Archiving the follow-up is fine; it stays named, and its predecessors are hidden while the own storyline is archived.
+    const third = await createStoryline({ name: "Asche", acts: [] });
+    expectStatus(await request(GM, "DELETE", `${url}/${third.id}?expectedAssetVersion=${third.assetVersion}`), 200);
+    const archived = await patchSection(storyline.id, end.id, { nextStorylineAssetId: third.assetId });
+    expectStatus(archived, 409);
+    expect(issuesOf(archived)).toEqual(["REFERENCE_ARCHIVED"]);
+    const nextNow = await getStoryline(next.id);
+    expectStatus(await request(GM, "DELETE", `${url}/${next.id}?expectedAssetVersion=${nextNow.assetVersion}`), 200);
+    expectStatus(await patchSection(storyline.id, end.id, { summary: "Geht weiter" }), 200);
+    const ownNow = await getStoryline(storyline.id);
+    expectStatus(await request(GM, "DELETE", `${url}/${storyline.id}?expectedAssetVersion=${ownNow.assetVersion}`), 200);
+    expect(((await getStoryline(next.id)) as unknown as { followsFrom: unknown[] }).followsFrom).toEqual([]);
   });
 
   it("stores where scenes lie on the canvases", async () => {

@@ -112,7 +112,7 @@ export function ranksOf(sections: readonly StorylineSectionSummary[], connection
   return ranks;
 }
 
-const KIND_ORDER = { START: 0, SCENE: 1, END: 2 } as const;
+const KIND_ORDER = { START: 0, SCENE: 1, SIDE: 2, END: 3 } as const;
 const bySequence = (left: StorylineSectionSummary, right: StorylineSectionSummary) =>
   KIND_ORDER[left.kind] - KIND_ORDER[right.kind] || left.name.localeCompare(right.name) || left.id.localeCompare(right.id);
 

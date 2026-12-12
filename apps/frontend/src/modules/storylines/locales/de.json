@@ -42,7 +42,8 @@
     "ACT": "Akt",
     "START": "Start",
     "SCENE": "Szene",
-    "END": "Ende"
+    "END": "Ende",
+    "SIDE": "Nebenschauplatz"
   },
   "endKinds": {
     "GOOD": "Gutes Ende",

@@ -8,6 +8,7 @@ import {
   StorylineOutcomesSchema,
   StorylineSectionBaseSchema,
   StorylineStepsSchema,
+  StorylineVariantsSchema,
 } from "#src/modules/storylines/domain/dto/BaseStorylineSectionDto";
 import type {
   StorylineSectionWithAsset,
@@ -45,6 +46,17 @@ export const StorylineSectionSummarySchema = z.strictObject({
   // Stored rows are checked when written; responses don't refuse them again.
   outcomes: z.array(StorylineOutcomesSchema.element),
   stepCount: z.number().int().min(0),
+  variantCount: z.number().int().min(0),
+  /** Side scenes: whether they wait for an entry condition, and may be played more than once. */
+  hasEntryCondition: z.boolean(),
+  repeatable: z.boolean(),
+  nextStorylineAssetId: uuidDto.nullable(),
+});
+
+/** A variant of a scene with its Markdown texts rendered (null: like the scene). */
+const StorylineVariantResponseSchema = StorylineVariantsSchema.element.extend({
+  readAloudHtml: htmlDto.nullable(),
+  descriptionHtml: htmlDto.nullable(),
 });
 
 /** A connection seen from one scene: the scene at its other end, by current name. */
@@ -83,6 +95,8 @@ export const ResponseStorylineSectionSchema = baseEntityResponseDto
       readAloud: true,
       gmNotes: true,
       epilogue: true,
+      repeatable: true,
+      nextStorylineAssetId: true,
     }).shape,
   )
   .extend({
@@ -101,6 +115,8 @@ export const ResponseStorylineSectionSchema = baseEntityResponseDto
     outcomes: z.array(StorylineOutcomesSchema.element),
     steps: z.array(StorylineStepsSchema.element),
     effects: z.array(StorylineEffectsSchema.element),
+    variants: z.array(StorylineVariantResponseSchema),
+    entryCondition: StorylineConditionSchema.nullable(),
     connections: z.strictObject({
       outgoing: z.array(StorylineSectionConnectionSchema),
       incoming: z.array(StorylineSectionConnectionSchema),
@@ -136,11 +152,13 @@ export function sectionParts(section: StorylineSectionWithAsset["section"]) {
     outcomes: StorylineOutcomesSchema.parse(section.outcomes),
     steps: StorylineStepsSchema.parse(section.steps),
     effects: StorylineEffectsSchema.parse(section.effects),
+    variants: StorylineVariantsSchema.parse(section.variants),
+    entryCondition: section.entryCondition === null ? null : StorylineConditionSchema.parse(section.entryCondition),
   };
 }
 
 export function toStorylineSectionSummary({ section, asset }: StorylineSectionWithAsset): StorylineSectionSummaryDto {
-  const { outcomes, steps } = sectionParts(section);
+  const { outcomes, steps, variants } = sectionParts(section);
 
   return {
     id: section.id,
@@ -157,6 +175,10 @@ export function toStorylineSectionSummary({ section, asset }: StorylineSectionWi
     locationAssetId: section.locationAssetId,
     outcomes,
     stepCount: steps.length,
+    variantCount: variants.length,
+    hasEntryCondition: section.entryCondition !== null,
+    repeatable: section.repeatable,
+    nextStorylineAssetId: section.nextStorylineAssetId,
   };
 }
 
@@ -169,6 +191,7 @@ export function toStorylineSectionResponse(
   },
 ): ResponseStorylineSectionDto {
   const { storyline } = context;
+  const parts = sectionParts(section);
 
   return {
     id: section.id,
@@ -203,7 +226,14 @@ export function toStorylineSectionResponse(
     gmNotes: section.gmNotes,
     epilogue: section.epilogue,
     epilogueHtml: section.epilogue === null ? null : renderSafeMarkdown("MARKDOWN", section.epilogue),
-    ...sectionParts(section),
+    repeatable: section.repeatable,
+    nextStorylineAssetId: section.nextStorylineAssetId,
+    ...parts,
+    variants: parts.variants.map((variant) => ({
+      ...variant,
+      readAloudHtml: variant.readAloud === null ? null : renderSafeMarkdown("MARKDOWN", variant.readAloud),
+      descriptionHtml: variant.description === null ? null : renderSafeMarkdown("MARKDOWN", variant.description),
+    })),
     connections: context.connections,
     references: context.references,
   };

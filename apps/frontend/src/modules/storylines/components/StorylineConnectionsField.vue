@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The ways between the storyline's scenes: from a scene (no end) to another, at some of its
- * outcomes or at every one, with a note for the table. Only active scenes take part; a linear
+ * outcomes or at every one, on a route of the storyline, with a note for the table. Only active scenes take part; a linear
  * storyline leads on one way from each scene.
  */
 import { computed } from "vue";
@@ -44,6 +44,11 @@ const toOptions = (row: ConnectionRow) => [
   { value: "", label: t("storylines.editor.chooseScene") },
   ...scenes.value.filter((section) => section.id !== row.fromSectionId).map((section) => ({ value: section.id, label: labelOf(section) })),
 ];
+/** Routes of the form (the ones being added included), for the way's route. */
+const routeOptions = computed(() => [
+  { value: "", label: t("storylines.canvas.panel.noRoute") },
+  ...form.value.routes.map((route, index) => ({ value: route.key, label: route.name.trim() || t("storylines.editor.route", { n: index + 1 }) })),
+]);
 const outcomesOf = (row: ConnectionRow) => (row.fromSectionId ? (byId.value.get(row.fromSectionId)?.outcomes ?? []) : []);
 
 /** Choosing another start takes its outcomes away (they belong to the scene). */
@@ -147,6 +152,22 @@ function toggleOutcome(row: ConnectionRow, key: string, on: boolean): void {
             @update:model-value="toggleOutcome(row, outcome.key, !!$event)"
           />
         </div>
+      </FormField>
+      <FormField
+        v-if="form.routes.length || row.routeKey"
+        v-slot="f"
+        :label="t('storylines.canvas.panel.route')"
+        name="connections"
+        :error="error(`connections.${row.key}.route`)"
+      >
+        <SelectInput
+          :id="f.id"
+          :model-value="row.routeKey ?? ''"
+          :options="routeOptions"
+          :invalid="f.invalid"
+          :aria-describedby="f.describedby"
+          @update:model-value="row.routeKey = String($event ?? '') || null"
+        />
       </FormField>
       <FormField
         v-slot="f"

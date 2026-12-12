@@ -1,0 +1,57 @@
+{
+  "nav": {
+    "flags": "Story-Merker"
+  },
+  "search": {
+    "page": "Story-Merker",
+    "pageKeywords": "Merker Flags Schalter Zustand Bedingung"
+  },
+  "flags": {
+    "title": "Story-Merker",
+    "subtitle": "Was in der Geschichte geschehen ist, als Ja oder Nein: Storylines prüfen Merker in Bedingungen und schlagen sie als Folgen vor.",
+    "create": "Merker anlegen",
+    "newTitle": "Neuer Merker",
+    "editTitle": "Merker bearbeiten",
+    "name": "Name",
+    "nameHint": "Was geschehen ist, z. B. „Leuchtturm brennt“. Eindeutig in der Kampagne.",
+    "description": "Beschreibung",
+    "descriptionHint": "Wofür der Merker steht und wann er gesetzt wird (nur für Spielleitung und Editoren).",
+    "set": "Gesetzt",
+    "unset": "Nicht gesetzt",
+    "switch": "„{name}“ gesetzt",
+    "setSince": "gesetzt {when}",
+    "menu": "Aktionen für „{name}“",
+    "search": "Merker suchen …",
+    "filter": {
+      "state": "Zustand"
+    },
+    "sort": {
+      "name": "Name",
+      "updated": "Zuletzt geändert"
+    },
+    "columns": {
+      "name": "Merker",
+      "state": "Zustand",
+      "updated": "Geändert"
+    },
+    "caption": "Story-Merker der Kampagne",
+    "count": "Ein Merker | {count} Merker",
+    "shown": "{count} von {total} Merkern",
+    "empty": "Noch keine Story-Merker. Lege einen an, um in Storylines darauf zu prüfen.",
+    "emptyFilter": "Kein Merker passt zur Suche.",
+    "toast": {
+      "set": "„{name}“ ist gesetzt.",
+      "unset": "„{name}“ ist nicht mehr gesetzt.",
+      "deleted": "„{name}“ wurde gelöscht."
+    },
+    "deleteTitle": "Merker löschen",
+    "deleteText": "„{name}“ wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+    "deleteConfirm": "Endgültig löschen",
+    "inUse": "Eine Storyline nennt diesen Merker in einer Bedingung oder Folge; entferne ihn dort zuerst: | {count} Storylines nennen diesen Merker in Bedingungen oder Folgen; entferne ihn dort zuerst:",
+    "errors": {
+      "nameRequired": "Gib dem Merker einen Namen.",
+      "nameTaken": "Einen Merker mit diesem Namen gibt es schon.",
+      "tooLong": "Höchstens {max} Zeichen."
+    }
+  }
+}

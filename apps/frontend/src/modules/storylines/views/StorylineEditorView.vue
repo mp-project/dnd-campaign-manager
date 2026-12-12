@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Creating and changing a storyline in the editor drawer (child route of the list:
- * `…/storylines/neu`, `…/storylines/:storyline/bearbeiten`). Sections: basics, acts, the ways
+ * `…/storylines/neu`, `…/storylines/:storyline/bearbeiten`). Sections: basics, acts, routes, the ways
  * between its scenes (once it has scenes), texts, links and history. A new storyline opens its
  * dialog after saving, where its scenes are added; editing closes back where it was opened from.
  */
@@ -29,11 +29,12 @@ import type { Storyline } from "../api";
 import StorylineActsField from "../components/StorylineActsField.vue";
 import StorylineConnectionsField from "../components/StorylineConnectionsField.vue";
 import StorylineFields from "../components/StorylineFields.vue";
+import StorylineRoutesField from "../components/StorylineRoutesField.vue";
 import { storylineQuery } from "../queries";
 import { backsToList, storylinesRoutes } from "../routes";
 import { storylineSectionOf, useStorylineEditing } from "../storylineEditing";
 
-type Section = "basics" | "acts" | "connections" | "texts" | "links" | "history";
+type Section = "basics" | "acts" | "routes" | "connections" | "texts" | "links" | "history";
 
 const { t } = useAppI18n();
 const toast = useToast();
@@ -52,6 +53,7 @@ const historySection = useHistorySection();
 const sections = computed(() => [
   { id: "basics", label: t("storylines.editor.sections.basics"), icon: "orig-info" as const, description: t("storylines.editor.sections.basicsHint") },
   { id: "acts", label: t("storylines.editor.sections.acts"), icon: "orig-ebenen" as const, description: t("storylines.editor.sections.actsHint") },
+  { id: "routes", label: t("storylines.editor.sections.routes"), icon: "orig-quest-kompass" as const, description: t("storylines.editor.sections.routesHint") },
   {
     id: "connections",
     label: t("storylines.editor.sections.connections"),
@@ -167,6 +169,11 @@ const ready = computed(() => !campaign.value?.readOnly && !archived.value && (!s
           v-model:form="editing.form"
           :errors="editing.errors"
           :sections="storyline?.sections ?? []"
+        />
+        <StorylineRoutesField
+          v-else-if="current === 'routes'"
+          v-model:form="editing.form"
+          :errors="editing.errors"
         />
         <template v-else-if="current === 'connections'">
           <StorylineConnectionsField

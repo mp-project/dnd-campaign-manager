@@ -156,6 +156,8 @@
       "basicsHint": "Name, structure and game state",
       "acts": "Acts",
       "actsHint": "Parts the scenes are grouped into",
+      "routes": "Routes",
+      "routesHint": "Story paths ways are marked with",
       "connections": "Ways",
       "connectionsHint": "Which scene leads to which",
       "texts": "Texts",
@@ -193,6 +195,18 @@
     "removeAct": "Remove act {n}",
     "moveUp": "Move number {n} up",
     "moveDown": "Move number {n} down",
+    "routes": "Routes",
+    "routesHint": "A route is a story path through the storyline, such as the honest way or the betrayal. Ways can be put on a route; the canvas draws them in its colour. A route a way uses stays until no way is on it any more.",
+    "noRoutes": "No routes yet. Ways don’t need one.",
+    "route": "Route {n}",
+    "routePlaceholder": "e.g. The honest way",
+    "routeColor": "Colour of route {n}",
+    "routeColorLabel": "Colour",
+    "routeDescription": "Description",
+    "routeDescriptionHint": "At most {max} characters.",
+    "routeInUse": "{count} way is on this route. | {count} ways are on this route.",
+    "addRoute": "Add route",
+    "removeRoute": "Remove route {n}",
     "connections": "Ways between the scenes",
     "connectionsHint": "A way leads from one scene to another, at certain outcomes or at every one. Nothing leads on from an end.",
     "connectionsNeedScenes": "Ways need at least two active scenes in the storyline.",
@@ -267,7 +281,8 @@
       "START_TWICE": "The storyline already has a start scene.",
       "LINEAR_OUTCOMES": "In a linear storyline a scene has at most one outcome.",
       "LINEAR_CONNECTIONS": "In a linear storyline each scene leads on one way only.",
-      "STORYLINE_ARCHIVED": "The storyline is archived."
+      "STORYLINE_ARCHIVED": "The storyline is archived.",
+      "ROUTE_MISSING": "This route no longer exists."
     },
     "structureSketch": {
       "label": "Sketch: {structure}",
@@ -375,5 +390,15 @@
       "QUEST_STATE": "Quest {quest}: {states}",
       "REPUTATION_TIER": "Reputation with {subject} at least {tier}"
     }
+  },
+  "routeColors": {
+    "BURGUNDY": "Burgundy",
+    "BLUE": "Blue",
+    "GREEN": "Green",
+    "GOLD": "Gold",
+    "VIOLET": "Violet",
+    "SAND": "Sand",
+    "ROSE": "Rose",
+    "TEAL": "Teal"
   }
 }

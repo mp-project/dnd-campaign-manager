@@ -156,6 +156,8 @@
       "basicsHint": "Name, Struktur und Spielstand",
       "acts": "Akte",
       "actsHint": "Abschnitte, in die sich die Szenen gliedern",
+      "routes": "Routen",
+      "routesHint": "Erzählstränge, mit denen Wege markiert werden",
       "connections": "Wege",
       "connectionsHint": "Welche Szene zu welcher führt",
       "texts": "Texte",
@@ -193,6 +195,18 @@
     "removeAct": "Akt {n} entfernen",
     "moveUp": "Nummer {n} nach oben",
     "moveDown": "Nummer {n} nach unten",
+    "routes": "Routen",
+    "routesHint": "Eine Route ist ein Erzählstrang durch die Storyline, etwa der ehrliche Weg oder der Verrat. Wege lassen sich einer Route zuordnen; der Canvas zeichnet sie in ihrer Farbe. Eine Route, die ein Weg nutzt, bleibt, bis kein Weg mehr auf ihr liegt.",
+    "noRoutes": "Noch keine Routen. Wege brauchen keine Route.",
+    "route": "Route {n}",
+    "routePlaceholder": "z. B. Der ehrliche Weg",
+    "routeColor": "Farbe von Route {n}",
+    "routeColorLabel": "Farbe",
+    "routeDescription": "Beschreibung",
+    "routeDescriptionHint": "Höchstens {max} Zeichen.",
+    "routeInUse": "{count} Weg liegt auf dieser Route. | {count} Wege liegen auf dieser Route.",
+    "addRoute": "Route hinzufügen",
+    "removeRoute": "Route {n} entfernen",
     "connections": "Wege zwischen den Szenen",
     "connectionsHint": "Ein Weg führt von einer Szene zu einer anderen, bei bestimmten Ausgängen oder bei jedem. Von einem Ende führt kein Weg weiter.",
     "connectionsNeedScenes": "Für Wege braucht die Storyline mindestens zwei aktive Szenen.",
@@ -267,7 +281,8 @@
       "START_TWICE": "Die Storyline hat schon eine Start-Szene.",
       "LINEAR_OUTCOMES": "In einer linearen Storyline hat eine Szene höchstens einen Ausgang.",
       "LINEAR_CONNECTIONS": "In einer linearen Storyline führt von jeder Szene nur ein Weg weiter.",
-      "STORYLINE_ARCHIVED": "Die Storyline ist archiviert."
+      "STORYLINE_ARCHIVED": "Die Storyline ist archiviert.",
+      "ROUTE_MISSING": "Diese Route gibt es nicht mehr."
     },
     "structureSketch": {
       "label": "Skizze: {structure}",
@@ -375,5 +390,15 @@
       "QUEST_STATE": "Quest {quest}: {states}",
       "REPUTATION_TIER": "Ruf bei {subject} mindestens {tier}"
     }
+  },
+  "routeColors": {
+    "BURGUNDY": "Bordeaux",
+    "BLUE": "Blau",
+    "GREEN": "Grün",
+    "GOLD": "Gold",
+    "VIOLET": "Violett",
+    "SAND": "Sand",
+    "ROSE": "Rosé",
+    "TEAL": "Petrol"
   }
 }

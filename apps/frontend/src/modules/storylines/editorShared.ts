@@ -11,6 +11,9 @@ export const LIMITS = {
   acts: 20,
   actTitle: 120,
   actSummary: 500,
+  routes: 12,
+  routeName: 60,
+  routeDescription: 200,
   connections: 300,
   connectionNote: 200,
   sectionText: 20_000,
@@ -53,6 +56,7 @@ export const RULE_CODES = [
   "START_TWICE",
   "LINEAR_OUTCOMES",
   "LINEAR_CONNECTIONS",
+  "ROUTE_MISSING",
   "STORYLINE_ARCHIVED",
 ] as const;
 

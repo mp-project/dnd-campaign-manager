@@ -22,10 +22,15 @@ import { apiIssuesOf, type Issue, LIMITS, RULE_CODES, same, tooLong, tooMany, tr
 import { storylineQuery } from "./queries";
 
 type ActRow = { key: string; title: string; summary: string };
-/** A way from one scene to another; no outcome chosen: taken at every outcome of the scene it starts from. */
+export type RouteColor = Storyline["routes"][number]["color"];
+/** A story path through the storyline; ways are marked with one. */
+export type RouteRow = { key: string; name: string; color: RouteColor; description: string };
+/** The route colours in the order a new route takes the next unused one (`STORYLINE_ROUTE_COLORS`). */
+export const ROUTE_COLORS: readonly RouteColor[] = ["BURGUNDY", "BLUE", "GREEN", "GOLD", "VIOLET", "SAND", "ROSE", "TEAL"];
 /**
- * One way in the form. Its condition and route aren't edited here (the canvas does that); they ride
- * along unchanged, since the API takes the connections whole and would drop what isn't sent.
+ * One way in the form; no outcome chosen: taken at every outcome of the scene it starts from. Its
+ * condition isn't edited here (the condition editor does that); it rides along unchanged, since the
+ * API takes the connections whole and would drop what isn't sent.
  */
 export type ConnectionRow = {
   key: string;
@@ -44,6 +49,7 @@ export type StorylineForm = {
   structure: StorylineStructure;
   state: StorylineState;
   acts: ActRow[];
+  routes: RouteRow[];
   connections: ConnectionRow[];
   description: string;
   gmNotes: string;
@@ -57,6 +63,7 @@ function storylineFormOf(storyline: Storyline): StorylineForm {
     structure: storyline.structure,
     state: storyline.state,
     acts: storyline.acts.map((act) => ({ key: act.key, title: act.title, summary: act.summary ?? "" })),
+    routes: storyline.routes.map((route) => ({ key: route.key, name: route.name, color: route.color, description: route.description ?? "" })),
     connections: storyline.connections.map((connection) => ({
       key: connection.key,
       fromSectionId: connection.fromSectionId,
@@ -80,6 +87,7 @@ function blankStorylineForm(): StorylineForm {
     structure: "BRANCHING",
     state: "PLANNED",
     acts: [],
+    routes: [],
     connections: [],
     description: "",
     gmNotes: "",
@@ -87,6 +95,13 @@ function blankStorylineForm(): StorylineForm {
 }
 
 export const blankAct = (rows: readonly { key: string }[]): ActRow => ({ key: freeKey("act", rows), title: "", summary: "" });
+/** A new route takes the first colour no other route has (else the first). */
+export const blankRoute = (rows: readonly RouteRow[]): RouteRow => ({
+  key: freeKey("route", rows),
+  name: "",
+  color: ROUTE_COLORS.find((color) => !rows.some((row) => row.color === color)) ?? ROUTE_COLORS[0]!,
+  description: "",
+});
 export const blankConnection = (rows: readonly { key: string }[], fromSectionId: string | null = null): ConnectionRow => ({
   key: freeKey("way", rows),
   fromSectionId,
@@ -105,6 +120,7 @@ function valuesOf(form: StorylineForm) {
     structure: form.structure,
     state: form.state,
     acts: form.acts.map((act) => ({ key: act.key, title: act.title.trim(), summary: trimmed(act.summary) })),
+    routes: form.routes.map((route) => ({ key: route.key, name: route.name.trim(), color: route.color, description: trimmed(route.description) })),
     connections: form.connections.map((connection) => ({
       key: connection.key,
       fromSectionId: connection.fromSectionId ?? "",
@@ -132,10 +148,11 @@ function changesOf(form: StorylineForm, base: StorylineForm): Partial<Values> {
   return Object.fromEntries(Object.entries(next).filter(([key, value]) => !same(value, before[key as keyof Values])));
 }
 
-export type StorylineEditorSection = "basics" | "acts" | "connections" | "texts";
+export type StorylineEditorSection = "basics" | "acts" | "routes" | "connections" | "texts";
 export function storylineSectionOf(path: string): StorylineEditorSection {
   const [first] = path.split(".");
   if (first === "acts") return "acts";
+  if (first === "routes") return "routes";
   if (first === "connections") return "connections";
   if (first === "description" || first === "gmNotes") return "texts";
   return "basics";
@@ -145,7 +162,7 @@ export function storylineSectionOf(path: string): StorylineEditorSection {
 export const activeSections = (sections: readonly StorylineSectionSummary[]) => sections.filter((section) => section.status !== "ARCHIVED");
 
 /** The API's rules for a storyline, as issues by field path (`storylines.editor.errors.<key>`). */
-function checkStoryline(form: StorylineForm, sections: readonly StorylineSectionSummary[]): Map<string, Issue> {
+export function checkStoryline(form: StorylineForm, sections: readonly StorylineSectionSummary[]): Map<string, Issue> {
   const issues = new Map<string, Issue>();
   const set = (path: string, issue: Issue | null) => {
     if (issue && !issues.has(path)) issues.set(path, issue);
@@ -166,6 +183,14 @@ function checkStoryline(form: StorylineForm, sections: readonly StorylineSection
   const actKeys = new Set(form.acts.map((act) => act.key));
   if (active.some((section) => section.actKey && !actKeys.has(section.actKey))) set("acts", { key: "ACT_MISSING" });
 
+  set("routes", tooMany(form.routes, LIMITS.routes));
+  for (const route of form.routes) {
+    const name = route.name.trim();
+    set(`routes.${route.key}.name`, name ? tooLong(name, LIMITS.routeName) : { key: "required" });
+    set(`routes.${route.key}.description`, tooLong(route.description.trim(), LIMITS.routeDescription));
+  }
+  const routeKeys = new Set(form.routes.map((route) => route.key));
+
   set("connections", tooMany(form.connections, LIMITS.connections));
   const pairs = new Set<string>();
   const outgoing = new Map<string, number>();
@@ -183,6 +208,7 @@ function checkStoryline(form: StorylineForm, sections: readonly StorylineSection
       outgoing.set(connection.fromSectionId, (outgoing.get(connection.fromSectionId) ?? 0) + 1);
       if (form.structure === "LINEAR" && (outgoing.get(connection.fromSectionId) ?? 0) > 1) set(`${at}.from`, { key: "LINEAR_CONNECTIONS" });
     }
+    if (connection.routeKey && !routeKeys.has(connection.routeKey)) set(`${at}.route`, { key: "ROUTE_MISSING" });
     set(`${at}.note`, tooLong(connection.note.trim(), LIMITS.connectionNote));
   }
   if (form.structure === "LINEAR" && active.some((section) => section.kind !== "END" && section.outcomes.length > 1)) {
@@ -197,7 +223,7 @@ function checkStoryline(form: StorylineForm, sections: readonly StorylineSection
 /** The value a field path stands for, to tell when it changed (a row's whole value for its fields). */
 function valueAt(form: StorylineForm, path: string): unknown {
   const [first, second] = path.split(".");
-  if (first === "acts" || first === "connections") return second ? form[first].find((row) => row.key === second) : form[first];
+  if (first === "acts" || first === "routes" || first === "connections") return second ? form[first].find((row) => row.key === second) : form[first];
   if (first === "structure") return [form.structure, form.connections];
   return (form as Record<string, unknown>)[first ?? ""];
 }
@@ -208,7 +234,12 @@ function formPathOf(path: readonly string[], form: StorylineForm, connectionKey?
   if (first === "connections") {
     const key = connectionKey ?? (second === undefined ? undefined : form.connections[Number(second)]?.key);
     if (!key) return "connections";
-    return `connections.${key}.${third === "toSectionId" ? "to" : third === "outcomeKeys" ? "outcomes" : third === "note" ? "note" : "from"}`;
+    const field = { toSectionId: "to", outcomeKeys: "outcomes", note: "note", routeKey: "route" }[third ?? ""] ?? "from";
+    return `connections.${key}.${field}`;
+  }
+  if (first === "routes") {
+    const key = second === undefined ? undefined : form.routes[Number(second)]?.key;
+    return key ? `routes.${key}.${third === "description" ? "description" : "name"}` : "routes";
   }
   if (first === "acts") {
     const key = second === undefined ? undefined : form.acts[Number(second)]?.key;
@@ -221,9 +252,9 @@ function formPathOf(path: readonly string[], form: StorylineForm, connectionKey?
 }
 
 /**
- * The editing of one storyline in the drawer: basics, acts, connections between its scenes and its
- * texts. Creates (without connections: there are no scenes yet) or sends only the changed fields with
- * both versions; acts and connections go whole.
+ * The editing of one storyline in the drawer: basics, acts, routes, connections between its scenes
+ * and its texts. Creates (without connections: there are no scenes yet) or sends only the changed fields with
+ * both versions; acts, routes and connections go whole.
  */
 export function useStorylineEditing(options: { campaignId: Ref<string | null>; storyline: Ref<Storyline | null>; key: () => unknown }) {
   const { t } = useAppI18n();

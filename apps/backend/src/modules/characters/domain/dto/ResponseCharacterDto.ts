@@ -1,3 +1,5 @@
+import type { LevelProgress } from "#src/modules/characters/domain/LevelProgress";
+import { PROGRESSION_MODES } from "#src/modules/campaign-settings/index";
 import { z } from "zod";
 
 import { baseEntityResponseDto, isoDateTimeDto, uuidDto } from "#core/http/dto";
@@ -271,6 +273,8 @@ export const ResponseCharacterFullSchema = baseEntityResponseDto
       classes: true,
       feats: true,
       overrides: true,
+      experience: true,
+      milestoneLevel: true,
       alignment: true,
       age: true,
       height: true,
@@ -295,6 +299,18 @@ export const ResponseCharacterFullSchema = baseEntityResponseDto
     state: ResponseCharacterStateSchema,
     /** What the character holds, oldest first. */
     inventory: z.array(CharacterInventoryEntrySchema),
+    /** How far the character may advance: experience, the level available, whether it may level up now. */
+    progress: z.strictObject({
+      mode: z.enum(PROGRESSION_MODES),
+      experience: z.number().int(),
+      level: z.number().int(),
+      availableLevel: z.number().int(),
+      nextLevelAt: z.number().int().nullable(),
+      canLevelUp: z.boolean(),
+      rollHitPoints: z.boolean(),
+      /** Each class row's hit die and fixed hit points per level, so a level-up needs no catalog read. */
+      classes: z.array(z.strictObject({ key: z.string(), hitDie: z.string(), fixedHitPoints: z.number().int() })),
+    }),
     appearanceHtml: htmlDto.nullable(),
     backstoryHtml: htmlDto.nullable(),
   });
@@ -366,6 +382,8 @@ export function toComputedResponse(computed: ResolvedCharacter): CharacterComput
   const shown: Partial<ResolvedCharacter> = { ...computed };
   delete shown.items;
   delete shown.backgroundEquipment;
+  delete shown.levelThresholds;
+  delete shown.classHitPoints;
   return shown as CharacterComputedDto;
 }
 
@@ -384,6 +402,7 @@ export function toCharacterFullResponse(
     state: ResponseCharacterStateDto;
     seesGmNotes: boolean;
     inventory: CharacterInventoryEntryDto[];
+    progress: LevelProgress;
   },
 ): ResponseCharacterFullDto {
   const { character, asset } = found;
@@ -412,6 +431,8 @@ export function toCharacterFullResponse(
     classes: character.classes.map((row) => ({ ...row, cantrips: row.cantrips ?? [], spells: row.spells ?? [] })) as ResponseCharacterFullDto["classes"],
     feats: character.feats,
     overrides: character.overrides as ResponseCharacterFullDto["overrides"],
+    experience: character.experience,
+    milestoneLevel: character.milestoneLevel,
     alignment: character.alignment,
     age: character.age,
     height: character.height,
@@ -428,6 +449,10 @@ export function toCharacterFullResponse(
     choices: input.choices,
     state: input.state,
     inventory: input.inventory,
+    progress: {
+      ...input.progress,
+      classes: input.computed.classHitPoints.map((entry) => ({ key: entry.key, hitDie: entry.hitDie, fixedHitPoints: entry.fixed })),
+    },
     appearanceHtml: markdown(character.appearance),
     backstoryHtml: markdown(character.backstory),
   };

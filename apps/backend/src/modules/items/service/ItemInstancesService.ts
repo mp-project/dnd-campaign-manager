@@ -1,3 +1,4 @@
+import type { SQL } from "drizzle-orm";
 import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import { campaignRoleOf } from "#core/content/viewer";
@@ -95,6 +96,14 @@ export class ItemInstancesService {
   // ---------------------------------------------------------------------------
   // Reading
   // ---------------------------------------------------------------------------
+
+  /**
+   * For visibility providers: the items the owners (a select of asset `id`s) hold that the viewer
+   * knows as identified, as a select of `id`. Unidentified items stay unknown.
+   */
+  identifiedHeldItemIds(input: { campaignId: string; owners: SQL; viewerId: string }): SQL {
+    return this.repository.identifiedHeldItemIdsQuery(input);
+  }
 
   /** An instance of the campaign; instances of other campaigns are 404. */
   async requireInstance(db: AppDatabase, path: { campaignId: string; instanceId: string }): Promise<ItemInstanceRow> {

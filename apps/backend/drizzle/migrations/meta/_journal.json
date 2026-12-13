@@ -519,6 +519,13 @@
       "when": 1797158434463,
       "tag": "0073_puzzling_blade",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1797192986962,
+      "tag": "0074_good_demogoblin",
+      "breakpoints": true
     }
   ]
 }

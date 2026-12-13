@@ -6,6 +6,7 @@ import type { ActionScope } from "#core/history/types";
 import type { CampaignsModuleDependencies } from "#src/modules/campaigns/index";
 import type { CampaignSettingsRow } from "#src/modules/campaign-settings/domain/entities/CampaignSettingsTable";
 import { type Party, partyOf } from "#src/modules/campaign-settings/domain/Party";
+import { type Progression, progressionOf } from "#src/modules/campaign-settings/domain/Progression";
 import { type PlayerRights, playerRightsOf } from "#src/modules/campaign-settings/domain/PlayerRights";
 import { type ReputationSettings, reputationSettingsOf } from "#src/modules/campaign-settings/domain/ReputationSettings";
 import { CampaignSettingsRepository } from "#src/modules/campaign-settings/domain/repository/CampaignSettingsRepository";
@@ -44,7 +45,7 @@ export class CampaignSettingsService {
     input: {
       campaignId: string;
       expectedVersion: number;
-      section: (stored: CampaignSettingsRow | null) => Partial<Pick<CampaignSettingsRow, "tableRules" | "playerRights" | "units" | "reputation" | "party">>;
+      section: (stored: CampaignSettingsRow | null) => Partial<Pick<CampaignSettingsRow, "tableRules" | "playerRights" | "units" | "reputation" | "party" | "progression">>;
     },
   ): Promise<CampaignSettingsRow> {
     // The first write creates the row, which no guard sees: check (and lock) the campaign here; the
@@ -87,6 +88,11 @@ export class CampaignSettingsService {
   }
 
   /** The group encounters are planned for (4 characters of level 1 while nothing is stored). */
+  /** How the campaign's characters advance (experience or milestones, rolled hit points). */
+  async progression(campaignId: string, db: AppDatabase = this.db): Promise<Progression> {
+    return progressionOf((await this.repository.findByCampaign(db, campaignId))?.progression);
+  }
+
   async party(campaignId: string, db: AppDatabase = this.db): Promise<Party> {
     return partyOf((await this.repository.findByCampaign(db, campaignId))?.party);
   }

@@ -10,7 +10,8 @@
     "tableRules": "Tischregeln",
     "playerRights": "Spielerrechte",
     "reputation": "Ruf",
-    "party": "Gruppe"
+    "party": "Gruppe",
+    "progression": "Fortschritt"
   },
   "general": {
     "title": "Allgemein",
@@ -106,7 +107,9 @@
     "reputation": "Ruf",
     "reputationKeywords": "Ruf Ansehen Reputation einschalten",
     "party": "Gruppe für Encounter",
-    "partyKeywords": "Gruppe Charaktere Stufe Anzahl Schwierigkeit Encounter"
+    "partyKeywords": "Gruppe Charaktere Stufe Anzahl Schwierigkeit Encounter",
+    "progression": "Stufenaufstieg",
+    "progressionKeywords": "Fortschritt Erfahrung EP Meilenstein Stufe Aufstieg Trefferpunkte würfeln"
   },
   "playerRights": {
     "title": "Rechte der Spieler",
@@ -164,6 +167,23 @@
     "level": "Stufe",
     "sizeOption": "{count} Charakter | {count} Charaktere",
     "levelOption": "Stufe {level}",
+    "saved": "Gespeichert."
+  },
+  "progression": {
+    "title": "Stufenaufstieg",
+    "subtitle": "Wie die Charaktere der Kampagne aufsteigen.",
+    "intro": "Spieler steigen ihre Charaktere selbst auf, sobald eine neue Stufe erreicht ist. Die Spielleitung kann jederzeit aufsteigen lassen.",
+    "mode": "Aufstieg nach",
+    "modes": {
+      "XP": "Erfahrungspunkten",
+      "MILESTONE": "Meilensteinen"
+    },
+    "modeHints": {
+      "XP": "Die Spielleitung vergibt Erfahrungspunkte; die Stufe folgt aus der Tabelle des Regelwerks.",
+      "MILESTONE": "Die Spielleitung gibt die nächste Stufe frei, wenn die Gruppe einen Meilenstein erreicht."
+    },
+    "rollHitPoints": "Trefferpunkte würfeln",
+    "rollHitPointsHint": "Beim Aufstieg darf statt des festen Werts gewürfelt werden – vom Server oder am Tisch und eingetragen.",
     "saved": "Gespeichert."
   }
 }

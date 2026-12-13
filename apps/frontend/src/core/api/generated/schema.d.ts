@@ -1429,6 +1429,23 @@ export interface paths {
         patch: operations["updateCampaignParty"];
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/settings/progression": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Changes how the campaign's characters advance (game master): experience points or milestones, and whether hit points of a new level may be rolled. `expectedVersion` is the settings' version, 0 while nothing was stored. */
+        patch: operations["updateCampaignProgression"];
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaignId}/flags": {
         parameters: {
             query?: never;
@@ -5771,6 +5788,60 @@ export interface paths {
         put?: never;
         /** Let the group's characters take a short or long rest */
         post: operations["restCharacterGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/characters/experience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give characters experience points (negative takes back), never below 0 */
+        post: operations["awardCharacterExperience"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/characters/milestone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release a level by milestone for every active character or the ones named */
+        post: operations["grantCharacterMilestone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/characters/{characterId}/level-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * One level more: one class a level higher (or a new class) and the new level's hit points
+         * @description Players advance their own character up to the level available (experience or milestone, 403 `levelNotAvailable`); game master and editors always. Rolled hit points only where the campaign allows them (409 `rollingDisabled`).
+         */
+        post: operations["levelUpCharacter"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11498,6 +11569,11 @@ export interface operations {
                             size: number;
                             level: number;
                         };
+                        progression: {
+                            /** @enum {string} */
+                            mode: "XP" | "MILESTONE";
+                            rollHitPoints: boolean;
+                        };
                     };
                 };
             };
@@ -11623,6 +11699,11 @@ export interface operations {
                         party: {
                             size: number;
                             level: number;
+                        };
+                        progression: {
+                            /** @enum {string} */
+                            mode: "XP" | "MILESTONE";
+                            rollHitPoints: boolean;
                         };
                     };
                 };
@@ -11780,6 +11861,11 @@ export interface operations {
                             size: number;
                             level: number;
                         };
+                        progression: {
+                            /** @enum {string} */
+                            mode: "XP" | "MILESTONE";
+                            rollHitPoints: boolean;
+                        };
                     };
                 };
             };
@@ -11934,6 +12020,11 @@ export interface operations {
                         party: {
                             size: number;
                             level: number;
+                        };
+                        progression: {
+                            /** @enum {string} */
+                            mode: "XP" | "MILESTONE";
+                            rollHitPoints: boolean;
                         };
                     };
                 };
@@ -12090,6 +12181,11 @@ export interface operations {
                             size: number;
                             level: number;
                         };
+                        progression: {
+                            /** @enum {string} */
+                            mode: "XP" | "MILESTONE";
+                            rollHitPoints: boolean;
+                        };
                     };
                 };
             };
@@ -12244,6 +12340,172 @@ export interface operations {
                         party: {
                             size: number;
                             level: number;
+                        };
+                        progression: {
+                            /** @enum {string} */
+                            mode: "XP" | "MILESTONE";
+                            rollHitPoints: boolean;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    updateCampaignProgression: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    mode?: "XP" | "MILESTONE";
+                    rollHitPoints?: boolean;
+                    expectedVersion: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        campaignId: string;
+                        version: number;
+                        tableRules: {
+                            houseRules: string;
+                            lines: string[];
+                            veils: string[];
+                            safetyTools: ("X_CARD" | "OPEN_DOOR" | "SCRIPT_CHANGE" | "CHECK_IN" | "STARS_AND_WISHES" | "SESSION_ZERO")[];
+                            notes: string;
+                            houseRulesHtml: string;
+                        };
+                        playerRights: {
+                            shareNotes: boolean;
+                            changeHitPoints: boolean;
+                            manageInventory: boolean;
+                        };
+                        units: {
+                            /** @enum {string} */
+                            distance: "FEET" | "METRES";
+                        };
+                        reputation: {
+                            enabled: boolean;
+                            sharePercent: 0 | 10 | 25 | 50;
+                        };
+                        party: {
+                            size: number;
+                            level: number;
+                        };
+                        progression: {
+                            /** @enum {string} */
+                            mode: "XP" | "MILESTONE";
+                            rollHitPoints: boolean;
                         };
                     };
                 };
@@ -110574,6 +110836,8 @@ export interface operations {
                                 [key: string]: number;
                             };
                         };
+                        experience: number;
+                        milestoneLevel: number | null;
                         /** @enum {string|null} */
                         alignment: "LAWFUL_GOOD" | "NEUTRAL_GOOD" | "CHAOTIC_GOOD" | "LAWFUL_NEUTRAL" | "NEUTRAL" | "CHAOTIC_NEUTRAL" | "LAWFUL_EVIL" | "NEUTRAL_EVIL" | "CHAOTIC_EVIL" | "UNALIGNED" | "ANY" | null;
                         age: string | null;
@@ -111067,6 +111331,21 @@ export interface operations {
                             chargesMaximum: number | null;
                             notes: string | null;
                         }[];
+                        progress: {
+                            /** @enum {string} */
+                            mode: "XP" | "MILESTONE";
+                            experience: number;
+                            level: number;
+                            availableLevel: number;
+                            nextLevelAt: number | null;
+                            canLevelUp: boolean;
+                            rollHitPoints: boolean;
+                            classes: {
+                                key: string;
+                                hitDie: string;
+                                fixedHitPoints: number;
+                            }[];
+                        };
                         appearanceHtml: string | null;
                         backstoryHtml: string | null;
                     };
@@ -111915,6 +112194,1080 @@ export interface operations {
             };
         };
     };
+    awardCharacterExperience: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    awards: {
+                        /** Format: uuid */
+                        characterId: string;
+                        amount: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        characters: {
+                            /** Format: uuid */
+                            characterId: string;
+                            experience: number;
+                            milestoneLevel: number | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    grantCharacterMilestone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    level: number;
+                    characterIds?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        characters: {
+                            /** Format: uuid */
+                            characterId: string;
+                            experience: number;
+                            milestoneLevel: number | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    levelUpCharacter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                characterId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    classes: {
+                        key: string;
+                        /** Format: uuid */
+                        classAssetId: string;
+                        level: number;
+                        /**
+                         * Format: uuid
+                         * @default null
+                         */
+                        subclassAssetId?: string | null;
+                        /** @default {} */
+                        choices?: {
+                            [key: string]: string[];
+                        };
+                        /** @default {} */
+                        proficiencyChoices?: {
+                            [key: string]: string[];
+                        };
+                        /** @default [] */
+                        featureChoices?: {
+                            grantKey: string;
+                            choiceKey: string;
+                            values: string[];
+                        }[];
+                        /** @default {} */
+                        subclassChoices?: {
+                            [key: string]: string[];
+                        };
+                        /** @default [] */
+                        subclassFeatureChoices?: {
+                            grantKey: string;
+                            choiceKey: string;
+                            values: string[];
+                        }[];
+                        /** @default [] */
+                        hitPointRolls?: number[];
+                        /** @default [] */
+                        cantrips?: string[];
+                        /** @default [] */
+                        spells?: string[];
+                    }[];
+                    hitPoints: {
+                        /** @enum {string} */
+                        mode: "FIXED";
+                    } | {
+                        /** @enum {string} */
+                        mode: "ROLL";
+                    } | {
+                        /** @enum {string} */
+                        mode: "TYPED";
+                        value: number;
+                    };
+                    expectedAssetVersion: number;
+                    expectedVersion: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        /** Format: uuid */
+                        campaignId: string;
+                        name: string;
+                        summary: string | null;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        /** Format: uuid */
+                        playerId: string | null;
+                        /** @enum {string} */
+                        abilityMethod: "STANDARD_ARRAY" | "ROLLED" | "FREE";
+                        abilities: {
+                            str: number;
+                            dex: number;
+                            con: number;
+                            int: number;
+                            wis: number;
+                            cha: number;
+                        };
+                        species: {
+                            /** Format: uuid */
+                            speciesAssetId: string;
+                            /** @default [] */
+                            variantAssetIds: string[];
+                            /**
+                             * @default null
+                             * @enum {string|null}
+                             */
+                            size: "TINY" | "SMALL" | "MEDIUM" | "LARGE" | "HUGE" | "GARGANTUAN" | null;
+                            /** @default [] */
+                            choices: {
+                                grantKey: string;
+                                choiceKey: string;
+                                values: string[];
+                            }[];
+                        } | null;
+                        background: {
+                            /** Format: uuid */
+                            backgroundAssetId: string;
+                            /** @default {} */
+                            abilityAllocations: {
+                                [key: string]: number;
+                            };
+                            /** @default {} */
+                            proficiencyChoices: {
+                                [key: string]: string[];
+                            };
+                            /** @default {} */
+                            featChoices: {
+                                [key: string]: string;
+                            };
+                            /** @default {} */
+                            featFeatChoices: {
+                                [key: string]: {
+                                    [key: string]: string[];
+                                };
+                            };
+                            /** @default [] */
+                            featureChoices: {
+                                grantKey: string;
+                                choiceKey: string;
+                                values: string[];
+                            }[];
+                        } | null;
+                        classes: {
+                            key: string;
+                            /** Format: uuid */
+                            classAssetId: string;
+                            level: number;
+                            /**
+                             * Format: uuid
+                             * @default null
+                             */
+                            subclassAssetId: string | null;
+                            /** @default {} */
+                            choices: {
+                                [key: string]: string[];
+                            };
+                            /** @default {} */
+                            proficiencyChoices: {
+                                [key: string]: string[];
+                            };
+                            /** @default [] */
+                            featureChoices: {
+                                grantKey: string;
+                                choiceKey: string;
+                                values: string[];
+                            }[];
+                            /** @default {} */
+                            subclassChoices: {
+                                [key: string]: string[];
+                            };
+                            /** @default [] */
+                            subclassFeatureChoices: {
+                                grantKey: string;
+                                choiceKey: string;
+                                values: string[];
+                            }[];
+                            /** @default [] */
+                            hitPointRolls: number[];
+                            /** @default [] */
+                            cantrips: string[];
+                            /** @default [] */
+                            spells: string[];
+                        }[];
+                        feats: {
+                            key: string;
+                            /** Format: uuid */
+                            featAssetId: string;
+                            /** @default {} */
+                            choices: {
+                                [key: string]: string[];
+                            };
+                            /** @default [] */
+                            featureChoices: {
+                                grantKey: string;
+                                choiceKey: string;
+                                values: string[];
+                            }[];
+                        }[];
+                        overrides: {
+                            armorClass?: number;
+                            maxHitPoints?: number;
+                            initiative?: number;
+                            speed?: number;
+                            proficiencyBonus?: number;
+                            passivePerception?: number;
+                            savingThrows?: {
+                                [key: string]: number;
+                            };
+                            skills?: {
+                                [key: string]: number;
+                            };
+                        };
+                        experience: number;
+                        milestoneLevel: number | null;
+                        /** @enum {string|null} */
+                        alignment: "LAWFUL_GOOD" | "NEUTRAL_GOOD" | "CHAOTIC_GOOD" | "LAWFUL_NEUTRAL" | "NEUTRAL" | "CHAOTIC_NEUTRAL" | "LAWFUL_EVIL" | "NEUTRAL_EVIL" | "CHAOTIC_EVIL" | "UNALIGNED" | "ANY" | null;
+                        age: string | null;
+                        height: string | null;
+                        weight: string | null;
+                        appearance: string | null;
+                        personality: string | null;
+                        ideals: string | null;
+                        bonds: string | null;
+                        flaws: string | null;
+                        backstory: string | null;
+                        gmNotes: string | null;
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        named: {
+                            species: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            } | null;
+                            background: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            } | null;
+                            classes: {
+                                class: {
+                                    /** Format: uuid */
+                                    assetId: string;
+                                    name: string;
+                                } | null;
+                                subclass: {
+                                    /** Format: uuid */
+                                    assetId: string;
+                                    name: string;
+                                } | null;
+                                level: number;
+                            }[];
+                            level: number;
+                        };
+                        computed: {
+                            sheet: {
+                                level: number;
+                                abilities: {
+                                    /** @enum {string} */
+                                    ability: "str" | "dex" | "con" | "int" | "wis" | "cha";
+                                    base: number;
+                                    increase: number;
+                                    score: number;
+                                    modifier: number;
+                                }[];
+                                proficiencyBonus: {
+                                    value: number;
+                                    computed: number;
+                                    overridden: boolean;
+                                };
+                                savingThrows: {
+                                    value: number;
+                                    computed: number;
+                                    overridden: boolean;
+                                    /** @enum {string} */
+                                    ability: "str" | "dex" | "con" | "int" | "wis" | "cha";
+                                    proficient: boolean;
+                                }[];
+                                skills: {
+                                    value: number;
+                                    computed: number;
+                                    overridden: boolean;
+                                    /** @enum {string} */
+                                    skill: "acrobatics" | "animal-handling" | "arcana" | "athletics" | "deception" | "history" | "insight" | "intimidation" | "investigation" | "medicine" | "nature" | "perception" | "performance" | "persuasion" | "religion" | "sleight-of-hand" | "stealth" | "survival";
+                                    /** @enum {string} */
+                                    ability: "str" | "dex" | "con" | "int" | "wis" | "cha";
+                                    /** @enum {string} */
+                                    proficiency: "NONE" | "PROFICIENT" | "EXPERTISE";
+                                }[];
+                                passivePerception: {
+                                    value: number;
+                                    computed: number;
+                                    overridden: boolean;
+                                };
+                                initiative: {
+                                    value: number;
+                                    computed: number;
+                                    overridden: boolean;
+                                };
+                                armorClass: {
+                                    value: number;
+                                    computed: number;
+                                    overridden: boolean;
+                                };
+                                hitPoints: {
+                                    max: {
+                                        value: number;
+                                        computed: number;
+                                        overridden: boolean;
+                                    };
+                                    hitDice: {
+                                        die: string;
+                                        count: number;
+                                    }[];
+                                };
+                                speed: {
+                                    walk: {
+                                        value: number;
+                                        computed: number;
+                                        overridden: boolean;
+                                    } | null;
+                                    other: {
+                                        mode: string;
+                                        distance: number | null;
+                                    }[];
+                                };
+                                senses: {
+                                    sense: string;
+                                    range: number;
+                                }[];
+                                proficiencies: {
+                                    armor: {
+                                        code: string | null;
+                                        /** Format: uuid */
+                                        assetId: string | null;
+                                    }[];
+                                    weapons: {
+                                        code: string | null;
+                                        /** Format: uuid */
+                                        assetId: string | null;
+                                    }[];
+                                    tools: {
+                                        code: string | null;
+                                        /** Format: uuid */
+                                        assetId: string | null;
+                                    }[];
+                                    languages: string[];
+                                };
+                                defenses: {
+                                    resistances: string[];
+                                    immunities: string[];
+                                    vulnerabilities: string[];
+                                    conditionImmunities: string[];
+                                };
+                                advantages: {
+                                    /** @enum {string} */
+                                    mode: "ADVANTAGE" | "DISADVANTAGE";
+                                    on: string;
+                                }[];
+                            };
+                            size: string | null;
+                            creatureType: string | null;
+                            features: {
+                                /** @enum {string} */
+                                source: "SPECIES" | "BACKGROUND" | "CLASS" | "SUBCLASS" | "FEAT" | "ITEM";
+                                /** Format: uuid */
+                                sourceAssetId: string;
+                                grantKey: string;
+                                /** Format: uuid */
+                                featureAssetId: string;
+                                level: number | null;
+                                status: string;
+                                resolved: {
+                                    /** Format: uuid */
+                                    featureId: string;
+                                    /** Format: uuid */
+                                    assetId: string;
+                                    version: number;
+                                    assetVersion: number;
+                                    /** Format: uuid */
+                                    rulesetId: string;
+                                    /** @enum {boolean} */
+                                    resolved: true;
+                                    parameters: {
+                                        key: string;
+                                        value: components["schemas"]["JsonValue"];
+                                        /** @enum {string} */
+                                        source: "BINDING" | "DEFAULT" | "NONE";
+                                    }[];
+                                    choices: {
+                                        key: string;
+                                        selections: {
+                                            code: string | null;
+                                            label: string | null;
+                                            value: components["schemas"]["JsonValue"];
+                                            /** Format: uuid */
+                                            assetId: string | null;
+                                        }[];
+                                    }[];
+                                    scaling: {
+                                        key: string;
+                                        level: number | null;
+                                        value: components["schemas"]["JsonValue"];
+                                    }[];
+                                    resources: {
+                                        key: string;
+                                        name: string;
+                                        maximum: number | null;
+                                        recovery: string;
+                                    }[];
+                                    activations: {
+                                        key: string;
+                                        activationType: string;
+                                        trigger: string | null;
+                                        concentration: boolean;
+                                        duration: {
+                                            unit: string;
+                                            amount: number | null;
+                                        } | null;
+                                        costs: {
+                                            costType: string;
+                                            resourceKey: string | null;
+                                            amount: number | null;
+                                        }[];
+                                    }[];
+                                    effects: {
+                                        key: string;
+                                        activationKey: string | null;
+                                        effectType: string;
+                                        /** @enum {string} */
+                                        applies: "TRUE" | "FALSE" | "UNKNOWN";
+                                        payload: {
+                                            /** @enum {string} */
+                                            type: "MODIFIER";
+                                            stat: string;
+                                            amount: number | null;
+                                        } | {
+                                            /** @enum {string} */
+                                            type: "BASE_VALUE";
+                                            stat: string;
+                                            value: number | null;
+                                        } | {
+                                            /** @enum {string} */
+                                            type: "GRANT";
+                                            grantType: string;
+                                            value: string;
+                                        } | {
+                                            /** @enum {string} */
+                                            type: "ADVANTAGE";
+                                            /** @enum {string} */
+                                            mode: "ADVANTAGE" | "DISADVANTAGE";
+                                            on: string;
+                                        } | {
+                                            /** @enum {string} */
+                                            type: "RESOURCE";
+                                            resourceKey: string;
+                                            amount: number | null;
+                                        } | {
+                                            /** @enum {string} */
+                                            type: "DAMAGE";
+                                            damageType: string;
+                                            dice: {
+                                                count: number | null;
+                                                /** @enum {number} */
+                                                faces: 2 | 3 | 4 | 6 | 8 | 10 | 12 | 20 | 100;
+                                            } | null;
+                                            amount: number | null;
+                                        } | {
+                                            /** @enum {string} */
+                                            type: "HEAL";
+                                            dice: {
+                                                count: number | null;
+                                                /** @enum {number} */
+                                                faces: 2 | 3 | 4 | 6 | 8 | 10 | 12 | 20 | 100;
+                                            } | null;
+                                            amount: number | null;
+                                        } | {
+                                            /** @enum {string} */
+                                            type: "MOVEMENT";
+                                            mode: string;
+                                            distance: number | null;
+                                        } | {
+                                            /** @enum {string} */
+                                            type: "INFORMATION";
+                                            message: string;
+                                        };
+                                    }[];
+                                    reasons: string[];
+                                } | null;
+                            }[];
+                            spellcasting: {
+                                classKey: string;
+                                /** @enum {string} */
+                                source: "CLASS" | "SUBCLASS";
+                                /** Format: uuid */
+                                sourceAssetId: string;
+                                classLevel: number;
+                                castingType: string;
+                                spellcastingAbility: string | null;
+                                preparationMode: string;
+                                /** Format: uuid */
+                                spellListAssetId: string | null;
+                                /** Format: uuid */
+                                spellListId: string | null;
+                                maxSpellLevel: number;
+                                cantripsKnown: number | null;
+                                spellsKnown: number | null;
+                                preparedSpells: number | null;
+                                saveDc: number | null;
+                                attackBonus: number | null;
+                            }[];
+                            spells: {
+                                /** Format: uuid */
+                                spellAssetId: string;
+                                /** Format: uuid */
+                                spellId: string;
+                                name: string;
+                                level: number;
+                                school: string;
+                                concentration: boolean;
+                                ritual: boolean;
+                                /** @enum {string} */
+                                origin: "CANTRIP" | "KNOWN" | "SPELLBOOK" | "GRANTED";
+                                /** @enum {string} */
+                                source: "CLASS" | "SUBCLASS" | "FEAT";
+                                /** Format: uuid */
+                                sourceAssetId: string;
+                                classKey: string | null;
+                            }[];
+                            spellSlots: {
+                                slots: {
+                                    level: number;
+                                    max: number;
+                                }[];
+                                pact: {
+                                    level: number;
+                                    max: number;
+                                } | null;
+                            };
+                            editionYear: number;
+                            attacks: {
+                                /** Format: uuid */
+                                instanceId: string;
+                                /** Format: uuid */
+                                itemAssetId: string | null;
+                                name: string | null;
+                                combatType: string | null;
+                                attackBonus: number | null;
+                                proficient: boolean | null;
+                                damage: {
+                                    dice: {
+                                        count: number;
+                                        faces: number;
+                                    } | null;
+                                    fixed: number | null;
+                                    bonus: number | null;
+                                    damageType: string | null;
+                                };
+                                versatileDiceFaces: number | null;
+                                properties: string[];
+                                mastery: string | null;
+                                range: {
+                                    normal: number;
+                                    long: number;
+                                } | null;
+                            }[];
+                            itemSpells: {
+                                /** Format: uuid */
+                                instanceId: string;
+                                /** Format: uuid */
+                                itemAssetId: string;
+                                /** Format: uuid */
+                                spellAssetId: string;
+                                chargeCost: number;
+                                castAtLevel: number | null;
+                                saveDc: number | null;
+                                attackBonus: number | null;
+                                available: boolean;
+                            }[];
+                            carrying: {
+                                weight: number;
+                                capacity: number;
+                            };
+                            issues: {
+                                path: (string | number)[];
+                                code: string;
+                                message: string;
+                            }[];
+                        };
+                        choices: {
+                            id: string;
+                            /** @enum {string} */
+                            source: "SPECIES" | "BACKGROUND" | "CLASS" | "SUBCLASS" | "FEAT" | "ITEM";
+                            /** Format: uuid */
+                            sourceAssetId: string;
+                            /** @enum {string} */
+                            kind: "SIZE" | "VARIANTS" | "SUBCLASS" | "OPTIONS" | "PROFICIENCY" | "ABILITY_INCREASE" | "FEAT" | "FEATURE";
+                            path: (string | number)[];
+                            featureChoice: {
+                                grantKey: string;
+                                choiceKey: string;
+                            } | null;
+                            label: string | null;
+                            choiceType: string | null;
+                            level: number | null;
+                            minimum: number;
+                            maximum: number;
+                            options: {
+                                value: string;
+                                label: string | null;
+                                /** Format: uuid */
+                                assetId: string | null;
+                            }[];
+                            assetTypes: string[];
+                            featCategories: string[];
+                            allocation: {
+                                total: number;
+                                maximumPerAbility: number;
+                            } | null;
+                            selected: string[];
+                            open: boolean;
+                        }[];
+                        state: {
+                            version: number;
+                            /** Format: date-time */
+                            updatedAt: string | null;
+                            hitPoints: {
+                                current: number;
+                                max: number;
+                                temp: number;
+                            };
+                            hitDice: {
+                                die: string;
+                                total: number;
+                                spent: number;
+                            }[];
+                            deathSaves: {
+                                successes: number;
+                                failures: number;
+                                stable: boolean;
+                                dying: boolean;
+                                dead: boolean;
+                            };
+                            conditions: string[];
+                            exhaustion: number;
+                            inspiration: boolean;
+                            resources: {
+                                id: string;
+                                /** Format: uuid */
+                                featureAssetId: string;
+                                key: string;
+                                name: string;
+                                max: number;
+                                spent: number;
+                                recovery: string;
+                            }[];
+                            spellSlots: {
+                                level: number;
+                                max: number;
+                                spent: number;
+                            }[];
+                            pactSlots: {
+                                level: number;
+                                max: number;
+                                spent: number;
+                            } | null;
+                            preparedSpells: {
+                                classKey: string;
+                                /** Format: uuid */
+                                spellAssetId: string;
+                            }[];
+                            concentration: {
+                                /** Format: uuid */
+                                spellAssetId: string;
+                                level: number;
+                            } | null;
+                            coins: {
+                                CP: number;
+                                SP: number;
+                                EP: number;
+                                GP: number;
+                                PP: number;
+                            };
+                        };
+                        inventory: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            identified: boolean;
+                            /** Format: uuid */
+                            itemAssetId: string | null;
+                            name: string | null;
+                            customName: string | null;
+                            category: string;
+                            weight: number | null;
+                            stackable: boolean;
+                            quantity: number;
+                            condition: string;
+                            equipped: boolean;
+                            attuned: boolean;
+                            attunementRequired: boolean;
+                            magical: boolean;
+                            currentCharges: number | null;
+                            chargesMaximum: number | null;
+                            notes: string | null;
+                        }[];
+                        progress: {
+                            /** @enum {string} */
+                            mode: "XP" | "MILESTONE";
+                            experience: number;
+                            level: number;
+                            availableLevel: number;
+                            nextLevelAt: number | null;
+                            canLevelUp: boolean;
+                            rollHitPoints: boolean;
+                            classes: {
+                                key: string;
+                                hitDie: string;
+                                fixedHitPoints: number;
+                            }[];
+                        };
+                        appearanceHtml: string | null;
+                        backstoryHtml: string | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
     changeCharacterState: {
         parameters: {
             query?: never;
@@ -112362,6 +113715,8 @@ export interface operations {
                                 [key: string]: number;
                             };
                         };
+                        experience: number;
+                        milestoneLevel: number | null;
                         /** @enum {string|null} */
                         alignment: "LAWFUL_GOOD" | "NEUTRAL_GOOD" | "CHAOTIC_GOOD" | "LAWFUL_NEUTRAL" | "NEUTRAL" | "CHAOTIC_NEUTRAL" | "LAWFUL_EVIL" | "NEUTRAL_EVIL" | "CHAOTIC_EVIL" | "UNALIGNED" | "ANY" | null;
                         age: string | null;
@@ -112855,6 +114210,21 @@ export interface operations {
                             chargesMaximum: number | null;
                             notes: string | null;
                         }[];
+                        progress: {
+                            /** @enum {string} */
+                            mode: "XP" | "MILESTONE";
+                            experience: number;
+                            level: number;
+                            availableLevel: number;
+                            nextLevelAt: number | null;
+                            canLevelUp: boolean;
+                            rollHitPoints: boolean;
+                            classes: {
+                                key: string;
+                                hitDie: string;
+                                fixedHitPoints: number;
+                            }[];
+                        };
                         appearanceHtml: string | null;
                         backstoryHtml: string | null;
                     };
@@ -113175,6 +114545,8 @@ export interface operations {
                                 [key: string]: number;
                             };
                         };
+                        experience: number;
+                        milestoneLevel: number | null;
                         /** @enum {string|null} */
                         alignment: "LAWFUL_GOOD" | "NEUTRAL_GOOD" | "CHAOTIC_GOOD" | "LAWFUL_NEUTRAL" | "NEUTRAL" | "CHAOTIC_NEUTRAL" | "LAWFUL_EVIL" | "NEUTRAL_EVIL" | "CHAOTIC_EVIL" | "UNALIGNED" | "ANY" | null;
                         age: string | null;
@@ -113668,6 +115040,21 @@ export interface operations {
                             chargesMaximum: number | null;
                             notes: string | null;
                         }[];
+                        progress: {
+                            /** @enum {string} */
+                            mode: "XP" | "MILESTONE";
+                            experience: number;
+                            level: number;
+                            availableLevel: number;
+                            nextLevelAt: number | null;
+                            canLevelUp: boolean;
+                            rollHitPoints: boolean;
+                            classes: {
+                                key: string;
+                                hitDie: string;
+                                fixedHitPoints: number;
+                            }[];
+                        };
                         appearanceHtml: string | null;
                         backstoryHtml: string | null;
                     };
@@ -113938,6 +115325,8 @@ export interface operations {
                                 [key: string]: number;
                             };
                         };
+                        experience: number;
+                        milestoneLevel: number | null;
                         /** @enum {string|null} */
                         alignment: "LAWFUL_GOOD" | "NEUTRAL_GOOD" | "CHAOTIC_GOOD" | "LAWFUL_NEUTRAL" | "NEUTRAL" | "CHAOTIC_NEUTRAL" | "LAWFUL_EVIL" | "NEUTRAL_EVIL" | "CHAOTIC_EVIL" | "UNALIGNED" | "ANY" | null;
                         age: string | null;
@@ -114431,6 +115820,21 @@ export interface operations {
                             chargesMaximum: number | null;
                             notes: string | null;
                         }[];
+                        progress: {
+                            /** @enum {string} */
+                            mode: "XP" | "MILESTONE";
+                            experience: number;
+                            level: number;
+                            availableLevel: number;
+                            nextLevelAt: number | null;
+                            canLevelUp: boolean;
+                            rollHitPoints: boolean;
+                            classes: {
+                                key: string;
+                                hitDie: string;
+                                fixedHitPoints: number;
+                            }[];
+                        };
                         appearanceHtml: string | null;
                         backstoryHtml: string | null;
                     } | {
@@ -114708,6 +116112,8 @@ export interface operations {
                                 [key: string]: number;
                             };
                         };
+                        experience: number;
+                        milestoneLevel: number | null;
                         /** @enum {string|null} */
                         alignment: "LAWFUL_GOOD" | "NEUTRAL_GOOD" | "CHAOTIC_GOOD" | "LAWFUL_NEUTRAL" | "NEUTRAL" | "CHAOTIC_NEUTRAL" | "LAWFUL_EVIL" | "NEUTRAL_EVIL" | "CHAOTIC_EVIL" | "UNALIGNED" | "ANY" | null;
                         age: string | null;
@@ -115201,6 +116607,21 @@ export interface operations {
                             chargesMaximum: number | null;
                             notes: string | null;
                         }[];
+                        progress: {
+                            /** @enum {string} */
+                            mode: "XP" | "MILESTONE";
+                            experience: number;
+                            level: number;
+                            availableLevel: number;
+                            nextLevelAt: number | null;
+                            canLevelUp: boolean;
+                            rollHitPoints: boolean;
+                            classes: {
+                                key: string;
+                                hitDie: string;
+                                fixedHitPoints: number;
+                            }[];
+                        };
                         appearanceHtml: string | null;
                         backstoryHtml: string | null;
                     };
@@ -115621,6 +117042,8 @@ export interface operations {
                                 [key: string]: number;
                             };
                         };
+                        experience: number;
+                        milestoneLevel: number | null;
                         /** @enum {string|null} */
                         alignment: "LAWFUL_GOOD" | "NEUTRAL_GOOD" | "CHAOTIC_GOOD" | "LAWFUL_NEUTRAL" | "NEUTRAL" | "CHAOTIC_NEUTRAL" | "LAWFUL_EVIL" | "NEUTRAL_EVIL" | "CHAOTIC_EVIL" | "UNALIGNED" | "ANY" | null;
                         age: string | null;
@@ -116114,6 +117537,21 @@ export interface operations {
                             chargesMaximum: number | null;
                             notes: string | null;
                         }[];
+                        progress: {
+                            /** @enum {string} */
+                            mode: "XP" | "MILESTONE";
+                            experience: number;
+                            level: number;
+                            availableLevel: number;
+                            nextLevelAt: number | null;
+                            canLevelUp: boolean;
+                            rollHitPoints: boolean;
+                            classes: {
+                                key: string;
+                                hitDie: string;
+                                fixedHitPoints: number;
+                            }[];
+                        };
                         appearanceHtml: string | null;
                         backstoryHtml: string | null;
                         merged: string[];
@@ -116391,6 +117829,8 @@ export interface operations {
                                 [key: string]: number;
                             };
                         };
+                        experience: number;
+                        milestoneLevel: number | null;
                         /** @enum {string|null} */
                         alignment: "LAWFUL_GOOD" | "NEUTRAL_GOOD" | "CHAOTIC_GOOD" | "LAWFUL_NEUTRAL" | "NEUTRAL" | "CHAOTIC_NEUTRAL" | "LAWFUL_EVIL" | "NEUTRAL_EVIL" | "CHAOTIC_EVIL" | "UNALIGNED" | "ANY" | null;
                         age: string | null;
@@ -116884,6 +118324,21 @@ export interface operations {
                             chargesMaximum: number | null;
                             notes: string | null;
                         }[];
+                        progress: {
+                            /** @enum {string} */
+                            mode: "XP" | "MILESTONE";
+                            experience: number;
+                            level: number;
+                            availableLevel: number;
+                            nextLevelAt: number | null;
+                            canLevelUp: boolean;
+                            rollHitPoints: boolean;
+                            classes: {
+                                key: string;
+                                hitDie: string;
+                                fixedHitPoints: number;
+                            }[];
+                        };
                         appearanceHtml: string | null;
                         backstoryHtml: string | null;
                     };

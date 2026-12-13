@@ -350,6 +350,31 @@ export class AssetsRepository {
   }
 
   /**
+   * The campaign's assets (of the given types) the sources refer to in the reference index, as a
+   * select of `id`; `sources` is a select of one column `id`.
+   */
+  referencedAssetIdsQuery(
+    sources: SQL,
+    filter: { campaignId: string; types?: readonly AssetType[] | undefined },
+  ): SQL {
+    const types =
+      filter.types === undefined
+        ? sql``
+        : sql` and ${assets.assetType} in (${sql.join(
+            filter.types.map((type) => sql`${type}`),
+            sql`, `,
+          )})`;
+
+    return sql`select ${assets.id} as id from ${assets}
+      where ${assets.campaignId} = ${filter.campaignId}
+        and ${assets.deletedAt} is null${types}
+        and ${assets.id} in (
+          select ${assetReferences.targetAssetId} from ${assetReferences}
+          where ${assetReferences.sourceAssetId} in (select sources.id from (${sources}) as sources(id))
+        )`;
+  }
+
+  /**
    * Runs the parts of a viewer's access in one query: each part is a select of one column `id`,
    * `visible` what a player may read, `hidden` what is private to somebody else.
    */

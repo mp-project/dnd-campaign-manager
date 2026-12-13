@@ -153,7 +153,8 @@
     "next": "Weiter: {step}",
     "spells": "Zauber",
     "rollFirst": "Erst würfeln: Gewürfelte Attributswerte brauchen einen Wurf.",
-    "equipment": "Ausrüstung"
+    "equipment": "Ausrüstung",
+    "levelCapped": "Neue Stufen kommen über „Stufe aufsteigen“ im Bogen."
   },
   "sheet": {
     "level": "Stufe",
@@ -390,5 +391,67 @@
     "chooseAlternative": "Eines davon wählen",
     "chooseItem": "Gegenstand wählen",
     "pickCount": "Wähle einen Gegenstand | Wähle {count} Gegenstände"
+  },
+  "unknownClass": "Unbekannte Klasse",
+  "levelUp": {
+    "title": "Aufstieg auf Stufe {level}",
+    "beyondAvailable": "Diese Stufe ist nach Erfahrung oder Meilenstein noch nicht erreicht. Als Spielleitung kannst du trotzdem aufsteigen lassen.",
+    "whichClass": "Welche Klasse steigt auf?",
+    "classOption": "{name} – Stufe {level}",
+    "newClass": "Neue Klasse",
+    "newClassHint": "Mehrere Klassen sind die Ausnahme; prüft die Voraussetzungen der Klasse.",
+    "newClassPick": "Klasse",
+    "hitPoints": "Trefferpunkte der neuen Stufe ({die})",
+    "fixed": "Fester Wert: {value}",
+    "roll": "Würfeln lassen ({die})",
+    "typed": "Am Tisch gewürfelt",
+    "typedValue": "Ergebnis des {die}",
+    "typedInvalid": "Eine ganze Zahl von 1 bis {faces}.",
+    "constitution": "Dazu kommt der Konstitutionsmodifikator, mindestens 1 Trefferpunkt pro Stufe.",
+    "newChoices": "Die neue Stufe bringt eine neue Wahl; du beantwortest sie danach im Aufbau. | Die neue Stufe bringt {count} neue Wahlen; du beantwortest sie danach im Aufbau.",
+    "confirm": "Aufsteigen",
+    "done": "Stufe {level} erreicht: +{gained} Trefferpunkte.",
+    "answerChoices": "Wahlen treffen",
+    "errors": {
+      "levelNotAvailable": "Diese Stufe ist noch nicht erreicht.",
+      "rollingDisabled": "In dieser Kampagne werden Trefferpunkte nicht gewürfelt.",
+      "rollOutOfRange": "Der Wurf ist höher als der Trefferwürfel.",
+      "notOneLevel": "Ein Aufstieg erhöht genau eine Klasse um eine Stufe.",
+      "classUnavailable": "Die Klasse ist nicht verfügbar."
+    }
+  },
+  "progress": {
+    "title": "Fortschritt",
+    "milestoneReady": "Meilenstein erreicht: Stufe {level} freigegeben",
+    "milestoneWaiting": "Aufstieg nach Meilensteinen",
+    "experienceOnly": "{experience} EP",
+    "experienceOf": "{experience} / {next} EP",
+    "award": "Erfahrung vergeben",
+    "awardHint": "Negative Werte nehmen Erfahrung zurück; nie unter 0.",
+    "amount": "Erfahrungspunkte",
+    "awarded": "{amount} EP vergeben.",
+    "takenBack": "{amount} EP zurückgenommen.",
+    "towardsNext": "Erfahrung bis zur nächsten Stufe",
+    "ready": "Aufstieg auf Stufe {level} möglich",
+    "levelUp": "Stufe aufsteigen"
+  },
+  "groupProgress": {
+    "awardTitle": "Erfahrung vergeben",
+    "milestoneTitle": "Meilenstein vergeben",
+    "awardIntro": "Die Erfahrungspunkte werden auf die gewählten Charaktere aufgeteilt oder jedem gegeben. Im Verlauf eines Charakters lässt sich die Vergabe rückgängig machen.",
+    "milestoneIntro": "Die gewählten Charaktere dürfen bis zu dieser Stufe aufsteigen; ihre Spieler steigen selbst auf.",
+    "how": "Verteilung",
+    "split": "Aufteilen",
+    "each": "Jeder erhält",
+    "level": "Freigegebene Stufe",
+    "characters": "Charaktere",
+    "none": "Es gibt keine aktiven Charaktere.",
+    "share": "{amount} EP",
+    "awarded": "Erfahrung an einen Charakter vergeben. | Erfahrung an {count} Charaktere vergeben.",
+    "released": "Stufe {level} freigegeben.",
+    "award": "Vergeben",
+    "release": "Freigeben",
+    "offer": "Belohnung: {amount} EP.",
+    "distribute": "EP verteilen"
   }
 }

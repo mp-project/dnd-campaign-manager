@@ -41,6 +41,12 @@ export function updateReputationSettings(campaignId: string, body: Partial<Reput
 }
 
 export type PartySettings = CampaignSettings["party"];
+export type ProgressionSettings = CampaignSettings["progression"];
+
+/** Changes how characters advance (game master); `expectedVersion` as for the table rules. */
+export function updateProgressionSettings(campaignId: string, body: Partial<ProgressionSettings> & { expectedVersion: number }) {
+  return unwrap(api.PATCH("/api/v1/campaigns/{campaignId}/settings/progression", { params: { path: { campaignId } }, body }));
+}
 
 /** Changes the group encounters are planned for (game master); `expectedVersion` as for the table rules. */
 export function updatePartySettings(campaignId: string, body: Partial<PartySettings> & { expectedVersion: number }) {

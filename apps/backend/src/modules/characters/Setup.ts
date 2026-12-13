@@ -28,11 +28,18 @@ import { charactersPermissionDefinitions } from "#src/modules/characters/permiss
 import { purgeCampaignCharacters } from "#src/modules/characters/purge/purgeCampaignCharacters";
 import { CharacterStateRepository } from "#src/modules/characters/domain/repository/CharacterStateRepository";
 import { ChangeCharacterStateController } from "#src/modules/characters/http/controller/ChangeCharacterStateController";
+import { AwardExperienceController } from "#src/modules/characters/http/controller/AwardExperienceController";
+import { GrantMilestoneController } from "#src/modules/characters/http/controller/GrantMilestoneController";
+import { LevelUpCharacterController } from "#src/modules/characters/http/controller/LevelUpCharacterController";
+import { AwardExperienceUseCase } from "#src/modules/characters/useCase/AwardExperienceUseCase";
+import { GrantMilestoneUseCase } from "#src/modules/characters/useCase/GrantMilestoneUseCase";
+import { LevelUpCharacterUseCase } from "#src/modules/characters/useCase/LevelUpCharacterUseCase";
 import { GroupRestController } from "#src/modules/characters/http/controller/GroupRestController";
 import { AddInventoryItemController } from "#src/modules/characters/http/controller/AddInventoryItemController";
 import { ChangeInventoryItemController } from "#src/modules/characters/http/controller/ChangeInventoryItemController";
 import { AddInventoryItemUseCase } from "#src/modules/characters/useCase/AddInventoryItemUseCase";
 import { ChangeInventoryItemUseCase } from "#src/modules/characters/useCase/ChangeInventoryItemUseCase";
+import { CharacterProgressService } from "#src/modules/characters/service/CharacterProgressService";
 import { CharacterInventoryService } from "#src/modules/characters/service/CharacterInventoryService";
 import { CharacterStateService } from "#src/modules/characters/service/CharacterStateService";
 import { ChangeCharacterStateUseCase } from "#src/modules/characters/useCase/ChangeCharacterStateUseCase";
@@ -101,6 +108,7 @@ async function registerCharactersModule(app: FastifyInstance, container: AppCont
     new CharacterChoicesService(rules),
     new CharacterStateService(stateRepository, settings),
     new CharacterInventoryService(rules.items, settings, repository, stateRepository, rules.classes.service),
+    new CharacterProgressService(settings),
   );
 
   history.register(service.trackedCharacter);
@@ -125,6 +133,11 @@ async function registerCharactersModule(app: FastifyInstance, container: AppCont
       authoredBy: (input) => service.repository.authoredAssetIdsQuery(input.campaignId, input.viewerId),
     },
   });
+  // A player reads what their own characters are built of and hold, released to players or not.
+  assetsService.registerVisibilityProvider({
+    name: "ownCharacters",
+    visibleIds: (input) => service.assignedContentIds(input),
+  });
   container.ports.eventBus.register(new PublishCharacterChangesHandler(container.ports.realtime));
   campaigns.purge.register({ module: "characters", purge: purgeCampaignCharacters });
 
@@ -146,6 +159,9 @@ async function registerCharactersModule(app: FastifyInstance, container: AppCont
         new ChangeCharacterStateUseCase(service, assetsService, rules.spells.service, container.ports.realtime),
       ),
       groupRestController: new GroupRestController(new GroupRestUseCase(service, assetsService, container.ports.realtime)),
+      awardExperienceController: new AwardExperienceController(new AwardExperienceUseCase(history, service)),
+      grantMilestoneController: new GrantMilestoneController(new GrantMilestoneUseCase(history, service, assetsService)),
+      levelUpCharacterController: new LevelUpCharacterController(new LevelUpCharacterUseCase(history, service, assetsService)),
       addInventoryItemController: new AddInventoryItemController(new AddInventoryItemUseCase(history, service, assetsService)),
       changeInventoryItemController: new ChangeInventoryItemController(new ChangeInventoryItemUseCase(history, service, assetsService)),
     });

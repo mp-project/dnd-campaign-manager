@@ -82,5 +82,7 @@ export const charactersModule = defineFrontendModule({
     { resource: "backgrounds", invalidate: reloadCharacters },
     { resource: "feats", invalidate: reloadCharacters },
     { resource: "spells", invalidate: reloadCharacters },
+    // The campaign's settings decide what a sheet offers: progression (experience or milestones, rolling) and player rights.
+    { resource: "campaign-settings", invalidate: reloadCharacters },
   ],
 });

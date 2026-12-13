@@ -266,8 +266,12 @@ function addClass(classAssetId: string | null): void {
   setClass(build.value.classes.length, classAssetId);
   addingClass.value = false;
 }
-const levelMax = (index: number) => MAX_LEVEL - levels.value + (build.value.classes[index]?.level ?? 0);
-const canAddClass = computed(() => build.value.classes.length > 0 && build.value.classes.length < MAX_CLASSES && levels.value < MAX_LEVEL);
+/** A player's stored character gains levels through the level-up on the sheet, so its build stays at its level. */
+const levelCap = computed(() => (editing.value && !gameMaster.value ? Math.min(MAX_LEVEL, totalLevel(initial)) : MAX_LEVEL));
+const levelMax = (index: number) => levelCap.value - levels.value + (build.value.classes[index]?.level ?? 0);
+const canAddClass = computed(
+  () => build.value.classes.length > 0 && build.value.classes.length < MAX_CLASSES && levels.value < levelCap.value,
+);
 const chosenClasses = computed(() => build.value.classes.map((row) => row.classAssetId));
 
 // Starting equipment (new characters only); another starting class or background starts it anew.
@@ -542,6 +546,12 @@ const readOnly = computed(() => !!campaign.value?.readOnly);
             @click="setClass(index, null)"
           />
         </div>
+        <p
+          v-if="editing && !gameMaster && levels >= levelCap"
+          class="text-[0.875rem] text-ink-2"
+        >
+          {{ t("characters.wizard.levelCapped") }}
+        </p>
         <BaseButton
           v-if="canAddClass && !addingClass"
           icon="ui-plus"

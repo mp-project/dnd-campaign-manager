@@ -82,7 +82,7 @@ describe("characters: inventory", () => {
       payload: { ...payload, releasedToPlayers: released },
     });
     status(response, 201);
-    return response.json() as { assetId: string; code: string };
+    return response.json() as { id: string; assetId: string; code: string };
   };
 
   const createCharacter = async (payload: Record<string, unknown> = {}, as: TestActor = PLAYER) => {
@@ -200,8 +200,16 @@ describe("characters: inventory", () => {
     expect(seen.computed.sheet.armorClass.value).toBe(13);
     expect(seen.inventory).toEqual([expect.objectContaining({ identified: false, itemAssetId: null, name: null })]);
 
+    // The unidentified item stays unknown in the compendium too.
+    const itemUrl = `/api/v1/campaigns/${ID.campaign}/catalog/items/${cloak.id}`;
+    status(await session.injectAs(PLAYER, { method: "GET", url: itemUrl }), 404);
+
     await changeOk(hero, entry, { action: "IDENTIFY" }, GM);
     status(await change(hero, entry, { action: "IDENTIFY" }), 403);
+
+    // Identified, the player reads the item they hold; other players don't.
+    status(await session.injectAs(PLAYER, { method: "GET", url: itemUrl }), 200);
+    status(await session.injectAs(OTHER_PLAYER, { method: "GET", url: itemUrl }), 404);
 
     expect((await read(hero)).inventory).toEqual([
       expect.objectContaining({ identified: true, itemAssetId: cloak.assetId, name: "Cloak of Protection" }),

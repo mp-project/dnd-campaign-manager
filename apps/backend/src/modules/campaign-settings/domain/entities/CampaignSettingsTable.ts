@@ -4,6 +4,7 @@ import { jsonb, pgTable, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { baseColumns } from "../../../../core/db/schemaHelpers.js";
 import { campaigns } from "../../../campaigns/domain/entities/CampaignsTable.js";
 import type { Party } from "../Party.js";
+import type { Progression } from "../Progression.js";
 import type { PlayerRights } from "../PlayerRights.js";
 import type { ReputationSettings } from "../ReputationSettings.js";
 import type { TableRules } from "../TableRules.js";
@@ -26,6 +27,7 @@ export const campaignSettings = pgTable(
     units: jsonb("units").$type<Partial<Units>>().notNull().default(sql`'{}'::jsonb`),
     reputation: jsonb("reputation").$type<Partial<ReputationSettings>>().notNull().default(sql`'{}'::jsonb`),
     party: jsonb("party").$type<Partial<Party>>().notNull().default(sql`'{}'::jsonb`),
+    progression: jsonb("progression").$type<Partial<Progression>>().notNull().default(sql`'{}'::jsonb`),
   },
   (table) => [uniqueIndex("campaign_settings_campaign_id_unique_idx").on(table.campaignId)],
 );

@@ -98,6 +98,7 @@ describe("campaign settings and archive over HTTP", () => {
         units: { distance: "FEET" },
         reputation: { enabled: false, sharePercent: 25 },
         party: { size: 4, level: 1 },
+        progression: { mode: "XP", rollHitPoints: false },
       });
     }
     expect((await read(OUTSIDER)).statusCode).toBe(404);
@@ -187,6 +188,22 @@ describe("campaign settings and archive over HTTP", () => {
     }
     for (const payload of [{ size: 0 }, { size: 11 }, { level: 21 }, { level: 2.5 }, {}]) {
       expect((await writeParty(GM, { ...payload, expectedVersion: 2 })).statusCode).toBe(400);
+    }
+  });
+
+  it("lets only the game master decide how characters advance", async () => {
+    const writeProgression = (actor: TestActor, payload: object) =>
+      injectAs(actor, { method: "PATCH", url: `${settingsUrl}/progression`, payload });
+
+    const first = await writeProgression(GM, { mode: "MILESTONE", expectedVersion: 0 });
+    expect(first.statusCode).toBe(200);
+    expect(first.json().progression).toEqual({ mode: "MILESTONE", rollHitPoints: false });
+
+    for (const actor of [EDITOR, PLAYER]) {
+      expect((await writeProgression(actor, { rollHitPoints: true, expectedVersion: 1 })).statusCode).toBe(403);
+    }
+    for (const payload of [{ mode: "LEVEL" }, { rollHitPoints: "yes" }, {}]) {
+      expect((await writeProgression(GM, { ...payload, expectedVersion: 1 })).statusCode).toBe(400);
     }
   });
 

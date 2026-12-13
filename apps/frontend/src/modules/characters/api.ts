@@ -115,3 +115,27 @@ export function changeInventoryItem(campaignId: string, characterId: string, ins
     }),
   );
 }
+
+export type LevelUpBody = BodyOf<"levelUpCharacter">;
+type AwardBody = BodyOf<"awardCharacterExperience">;
+type MilestoneBody = BodyOf<"grantCharacterMilestone">;
+
+/** One level more (one class a level higher or a new class) with the new level's hit points; answers the whole character. */
+export function levelUpCharacter(campaignId: string, characterId: string, body: LevelUpBody) {
+  return unwrap(
+    api.POST("/api/v1/campaigns/{campaignId}/characters/{characterId}/level-up", {
+      params: { path: { campaignId, characterId } },
+      body,
+    }),
+  );
+}
+
+/** Experience for characters (game master and editors); negative takes back, never below 0. */
+export function awardExperience(campaignId: string, body: AwardBody) {
+  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/characters/experience", { params: { path: { campaignId } }, body }));
+}
+
+/** A level released by milestone for every active character or the ones named (game master and editors). */
+export function grantMilestone(campaignId: string, body: MilestoneBody) {
+  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/characters/milestone", { params: { path: { campaignId } }, body }));
+}

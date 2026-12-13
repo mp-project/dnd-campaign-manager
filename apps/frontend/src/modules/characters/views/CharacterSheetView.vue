@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * A character's sheet (`…/charaktere/:character`): the live state at its head (hit points,
- * conditions, rests), then the tabs Werte (with hit dice, resources and slots, attacks), Zauber, Inventar (purse, items), Merkmale and
+ * conditions, rests) and its progress (experience or milestone, level-up), then the tabs Werte (with hit dice, resources and slots, attacks), Zauber, Inventar (purse, items), Merkmale and
  * Beschreibung, each with its own address. Its player, game master and editors get the whole sheet and change
  * single values in place (value editor); species, classes, background and their choices change in
  * the wizard over the sheet (`…/aufbau`). Other players see the group's short view.
@@ -29,6 +29,7 @@ import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnl
 
 import type { FullCharacter } from "../api";
 import CharacterLiveState from "../components/CharacterLiveState.vue";
+import CharacterProgress from "../components/CharacterProgress.vue";
 import CharacterWizard from "../components/CharacterWizard.vue";
 import SheetDescription from "../components/SheetDescription.vue";
 import SheetFeatures from "../components/SheetFeatures.vue";
@@ -41,6 +42,7 @@ import { characterQuery } from "../queries";
 import { listRouteName, sheetRoute, tabOfRoute } from "../routes";
 import { useCharacterPatch } from "../sheetEditing";
 import { useCharacterInventory } from "../inventoryEditing";
+import { useCharacterProgress } from "../progressEditing";
 import { useCharacterState } from "../stateEditing";
 
 const { t } = useAppI18n();
@@ -76,6 +78,7 @@ const editable = computed(() => !!full.value && full.value.status !== "ARCHIVED"
 const editing = useCharacterPatch(campaignId, full);
 const live = useCharacterState(campaignId, full);
 const inventory = useCharacterInventory(campaignId, full);
+const progress = useCharacterProgress(campaignId, full);
 
 const at = (target: Parameters<typeof sheetRoute>[3], query?: Record<string, string>) =>
   sheetRoute(area.value, segment.value ?? "", characterId.value ?? "", target, query);
@@ -186,6 +189,12 @@ function editName(anchor: HTMLElement): void {
       <CharacterLiveState
         :character="full"
         :editing="live"
+      />
+      <CharacterProgress
+        :campaign-id="campaignId ?? ''"
+        :character="full"
+        :progress="progress"
+        :choices-to="at('build', { schritt: 'choices' })"
       />
       <TabNav
         :tabs="tabs"

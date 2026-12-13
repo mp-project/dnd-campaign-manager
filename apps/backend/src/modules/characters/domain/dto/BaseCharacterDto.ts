@@ -13,6 +13,7 @@ import {
 } from "#src/modules/characters/domain/dto/CharacterBuildDto";
 import {
   ABILITY_METHODS,
+  CHARACTER_EXPERIENCE_MAX,
   CHARACTER_LONG_TEXT_MAX,
   CHARACTER_SHORT_TEXT_MAX,
   CHARACTER_TEXT_MAX,
@@ -42,6 +43,8 @@ export const CharacterBaseSchema = z.strictObject({
   classes: CharacterClassesSchema,
   feats: CharacterFeatsSchema,
   overrides: CharacterOverridesSchema,
+  experience: z.number().int().min(0).max(CHARACTER_EXPERIENCE_MAX),
+  milestoneLevel: z.number().int().min(1).max(20).nullable(),
   alignment: z.enum(ALIGNMENTS).nullable(),
   age: optionalText(CHARACTER_SHORT_TEXT_MAX),
   height: optionalText(CHARACTER_SHORT_TEXT_MAX),

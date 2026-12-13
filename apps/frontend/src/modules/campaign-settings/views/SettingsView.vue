@@ -22,6 +22,7 @@ const tabs = computed<TabItem[]>(() => [
   { id: "player-rights", label: t("campaign-settings.tabs.playerRights"), icon: "ui-key", to: { name: "campaign-settings-player-rights" } },
   { id: "reputation", label: t("campaign-settings.tabs.reputation"), icon: "ui-scale", to: { name: "campaign-settings-reputation" } },
   { id: "party", label: t("campaign-settings.tabs.party"), icon: "ui-users", to: { name: "campaign-settings-party" } },
+  { id: "progression", label: t("campaign-settings.tabs.progression"), icon: "ui-star", to: { name: "campaign-settings-progression" } },
 ]);
 const subtitle = computed(() =>
   route.name === "campaign-settings-table-rules"
@@ -32,7 +33,9 @@ const subtitle = computed(() =>
         ? t("campaign-settings.reputation.subtitle")
         : route.name === "campaign-settings-party"
           ? t("campaign-settings.party.subtitle")
-          : t("campaign-settings.general.subtitle"),
+          : route.name === "campaign-settings-progression"
+            ? t("campaign-settings.progression.subtitle")
+            : t("campaign-settings.general.subtitle"),
 );
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },

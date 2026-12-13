@@ -6,12 +6,21 @@ import { campaignKey } from "@/core/api/queryClient";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useToast } from "@/core/ui/toast";
+import { useOfferExperience } from "@/modules/characters/progressEditing";
 
 import { changeEncounterState, type EncounterOutcome, type EncounterState, type EncounterStateAnswer } from "./api";
 import { useEncounterFormat } from "./format";
 import type { StateTarget } from "./model";
 
-type Target = { id: string; name: string; state: EncounterState; outcome: EncounterOutcome | null; version: number };
+type Target = {
+  id: string;
+  name: string;
+  state: EncounterState;
+  outcome: EncounterOutcome | null;
+  version: number;
+  /** The reward's experience, offered for distribution after a victory. */
+  rewardExperience?: number | null;
+};
 
 /**
  * Changing an encounter's state, shared by the list's menu and the encounter's view. The toast says
@@ -26,6 +35,7 @@ export function useEncounterStateChange(campaignId: () => string | null | undefi
   const errorText = useErrorText();
   const queryClient = useQueryClient();
   const busy = ref(false);
+  const offerExperience = useOfferExperience();
 
   const stateMutation = useMutation({ mutationFn: (args: Parameters<typeof changeEncounterState>) => changeEncounterState(...args) });
 
@@ -62,6 +72,7 @@ export function useEncounterStateChange(campaignId: () => string | null | undefi
             run: () => change({ ...encounter, state: answer.state, outcome: answer.outcome, version: answer.version }, before),
           },
         });
+        if (to.state === "COMPLETED" && to.outcome === "VICTORY" && before.state !== "COMPLETED") offerExperience(encounter.rewardExperience);
       } catch (error) {
         toast.show(errorText(error), { tone: "danger" });
       } finally {

@@ -37,6 +37,11 @@ import { ChangeCharacterStateSchema } from "#src/modules/characters/domain/dto/C
 import { GroupRestSchema } from "#src/modules/characters/domain/dto/GroupRestDto";
 import { ResponseCharacterStateChangeSchema, ResponseGroupRestSchema } from "#src/modules/characters/domain/dto/ResponseCharacterStateDto";
 import type { ChangeCharacterStateController } from "#src/modules/characters/http/controller/ChangeCharacterStateController";
+import type { AwardExperienceController } from "#src/modules/characters/http/controller/AwardExperienceController";
+import type { GrantMilestoneController } from "#src/modules/characters/http/controller/GrantMilestoneController";
+import type { LevelUpCharacterController } from "#src/modules/characters/http/controller/LevelUpCharacterController";
+import { LevelUpSchema } from "#src/modules/characters/domain/dto/LevelUpDto";
+import { AwardExperienceSchema, GrantMilestoneSchema, ResponseProgressChangeSchema } from "#src/modules/characters/domain/dto/ProgressDto";
 import type { GroupRestController } from "#src/modules/characters/http/controller/GroupRestController";
 import { AddInventoryItemSchema, ChangeInventoryItemSchema } from "#src/modules/characters/domain/dto/InventoryDto";
 import type { AddInventoryItemController } from "#src/modules/characters/http/controller/AddInventoryItemController";
@@ -53,6 +58,9 @@ type CharactersRouteControllers = {
   previewCharacterController: PreviewCharacterController;
   changeCharacterStateController: ChangeCharacterStateController;
   groupRestController: GroupRestController;
+  awardExperienceController: AwardExperienceController;
+  grantMilestoneController: GrantMilestoneController;
+  levelUpCharacterController: LevelUpCharacterController;
   addInventoryItemController: AddInventoryItemController;
   changeInventoryItemController: ChangeInventoryItemController;
 };
@@ -130,6 +138,59 @@ export function registerCharactersRoutes(app: FastifyInstance, controllers: Char
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.groupRestController.handle(request)),
+  );
+
+  app.post(
+    "/campaigns/:campaignId/characters/experience",
+    {
+      config: { permission: { key: CHARACTERS_PERMISSIONS.award } },
+      schema: {
+        tags,
+        operationId: "awardCharacterExperience",
+        summary: "Give characters experience points (negative takes back), never below 0",
+        security,
+        params: RequestCharactersParamsSchema,
+        body: AwardExperienceSchema,
+        response: { 200: ResponseProgressChangeSchema, ...errorResponses(400, 401, 403, 404, 409) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.awardExperienceController.handle(request)),
+  );
+
+  app.post(
+    "/campaigns/:campaignId/characters/milestone",
+    {
+      config: { permission: { key: CHARACTERS_PERMISSIONS.award } },
+      schema: {
+        tags,
+        operationId: "grantCharacterMilestone",
+        summary: "Release a level by milestone for every active character or the ones named",
+        security,
+        params: RequestCharactersParamsSchema,
+        body: GrantMilestoneSchema,
+        response: { 200: ResponseProgressChangeSchema, ...errorResponses(400, 401, 403, 404, 409) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.grantMilestoneController.handle(request)),
+  );
+
+  app.post(
+    "/campaigns/:campaignId/characters/:characterId/level-up",
+    {
+      config: { permission: { key: CHARACTERS_PERMISSIONS.update } },
+      schema: {
+        tags,
+        operationId: "levelUpCharacter",
+        summary: "One level more: one class a level higher (or a new class) and the new level's hit points",
+        description:
+          "Players advance their own character up to the level available (experience or milestone, 403 `levelNotAvailable`); game master and editors always. Rolled hit points only where the campaign allows them (409 `rollingDisabled`).",
+        security,
+        params: RequestCharacterItemParamsSchema,
+        body: LevelUpSchema,
+        response: { 200: ResponseCharacterFullSchema, ...writeErrorResponses },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.levelUpCharacterController.handle(request)),
   );
 
   app.post(

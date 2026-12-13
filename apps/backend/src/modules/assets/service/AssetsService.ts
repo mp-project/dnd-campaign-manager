@@ -910,7 +910,18 @@ export class AssetsService {
     return this.repository.campaignAssetsAmongQuery(ids, filter);
   }
 
-  /** What the visibility providers grant the viewer, without what the access session adds. */
+  /**
+   * For visibility providers: the campaign's assets (of the given types) that the sources (a select
+   * of `id`) refer to, read from the reference index, so nothing stored is parsed on reading.
+   */
+  campaignAssetsReferencedBy(
+    sources: SQL,
+    filter: { campaignId: string; types?: readonly AssetRow["assetType"][] | undefined },
+  ): SQL {
+    return this.repository.referencedAssetIdsQuery(sources, filter);
+  }
+
+    /** What the visibility providers grant the viewer, without what the access session adds. */
   async listVisibleAssetIds(
     viewer: Pick<ContentViewer, "campaignId" | "actorId">,
     db: AppDatabase = this.db,

@@ -7,7 +7,7 @@
  */
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 
 import DropdownMenu, { type DropdownItem } from "@/components/base/DropdownMenu.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
@@ -30,9 +30,11 @@ import { useCan } from "@/core/permissions/useCan";
 import { foldText } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
+import { settingsQuery } from "@/modules/campaign-settings/queries";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 import { archiveCharacter, type CharacterListItem, restoreCharacter } from "../api";
+import GroupProgressDialog from "../components/GroupProgressDialog.vue";
 import GroupRestDialog from "../components/GroupRestDialog.vue";
 import { characterMatches, classLineOf, compareCharacters } from "../model";
 import { charactersQuery } from "../queries";
@@ -53,6 +55,26 @@ const area = computed(() => (route.meta.area === "player" ? "player" : "campaign
 const writable = computed(() => !campaign.value?.readOnly);
 /** Game master and editors let the whole group rest. */
 const groupResting = ref(false);
+/** Game master and editors award experience or release a milestone; `?ep=` (a finished encounter's or quest's reward) opens it prefilled. */
+const router = useRouter();
+const settings = useCampaignQuery(campaignId, settingsQuery);
+const progressionMode = computed(() => settings.data.value?.progression.mode ?? "XP");
+const initialExperience = computed(() => {
+  const value = Number(route.query.ep);
+  return Number.isInteger(value) && value > 0 ? value : null;
+});
+const advancing = ref(initialExperience.value !== null);
+const activeCharacters = computed(() =>
+  (characters.data.value ?? []).filter((row) => row.view === "FULL" && row.status !== "ARCHIVED").map((row) => ({ id: row.id, name: row.name })),
+);
+function stopAdvancing(): void {
+  advancing.value = false;
+  if (route.query.ep !== undefined) {
+    const query = { ...route.query };
+    delete query.ep;
+    void router.replace({ query });
+  }
+}
 const characterNames = computed(() => Object.fromEntries((characters.data.value ?? []).map((row) => [row.id, row.name])));
 
 const term = ref("");
@@ -188,6 +210,13 @@ function menu(row: CharacterListItem): DropdownItem[] {
       #extra-actions
     >
       <BaseButton
+        v-if="can('characters.award')"
+        icon="ui-star"
+        @click="advancing = true"
+      >
+        {{ progressionMode === "XP" ? t("characters.groupProgress.awardTitle") : t("characters.groupProgress.milestoneTitle") }}
+      </BaseButton>
+      <BaseButton
         icon="ui-heart"
         @click="groupResting = true"
       >
@@ -195,6 +224,14 @@ function menu(row: CharacterListItem): DropdownItem[] {
       </BaseButton>
     </template>
   </ListPageHeader>
+  <GroupProgressDialog
+    v-if="advancing && campaignId && characters.data.value && settings.data.value && can('characters.award')"
+    :campaign-id="campaignId"
+    :mode="progressionMode"
+    :characters="activeCharacters"
+    :initial-amount="initialExperience"
+    @close="stopAdvancing"
+  />
   <GroupRestDialog
     v-if="groupResting && campaignId"
     :campaign-id="campaignId"

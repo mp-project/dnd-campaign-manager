@@ -61,6 +61,9 @@ export function createTrackedCharacter(deps: TrackedCharacterDeps) {
       classes: field.value(),
       feats: field.value(),
       overrides: field.value(),
+      // Awards add up; undoing one takes back only its own amount.
+      experience: field.counter({ min: 0, history: "high" }),
+      milestoneLevel: field.value(),
       alignment: field.value(),
       age: field.value(),
       height: field.value(),

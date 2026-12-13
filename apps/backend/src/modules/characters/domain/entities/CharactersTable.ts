@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, foreignKey, index, jsonb, pgEnum, pgTable, text, uuid, varchar } from "drizzle-orm/pg-core";
+import { check, foreignKey, index, integer, jsonb, pgEnum, pgTable, smallint, text, uuid, varchar } from "drizzle-orm/pg-core";
 
 import { baseColumns, uniqueActiveIndex } from "../../../../core/db/schemaHelpers.js";
 import { ALIGNMENTS } from "../../../../core/rules/vocabulary.js";
@@ -14,6 +14,8 @@ export const ABILITY_METHODS = ["STANDARD_ARRAY", "ROLLED", "FREE"] as const;
 export const CHARACTER_SHORT_TEXT_MAX = 60;
 export const CHARACTER_TEXT_MAX = 5_000;
 export const CHARACTER_LONG_TEXT_MAX = 50_000;
+/** Most experience points a character holds (far beyond the 355 000 of level 20). */
+export const CHARACTER_EXPERIENCE_MAX = 10_000_000;
 /** At most this many classes per character (multiclassing) and feats taken outside the background. */
 export const CHARACTER_CLASSES_MAX = 6;
 export const CHARACTER_FEATS_MAX = 30;
@@ -105,6 +107,10 @@ export const characters = pgTable(
     classes: jsonb("classes").$type<StoredClass[]>().notNull().default(sql`'[]'::jsonb`),
     feats: jsonb("feats").$type<StoredFeat[]>().notNull().default(sql`'[]'::jsonb`),
     overrides: jsonb("overrides").$type<StoredOverrides>().notNull().default(sql`'{}'::jsonb`),
+    /** Experience points earned (awarded by the game master). */
+    experience: integer("experience").notNull().default(0),
+    /** The level the game master released by milestone (null: none yet); counts while the campaign advances by milestones. */
+    milestoneLevel: smallint("milestone_level"),
     alignment: characterAlignmentEnum("alignment"),
     age: varchar("age", { length: CHARACTER_SHORT_TEXT_MAX }),
     height: varchar("height", { length: CHARACTER_SHORT_TEXT_MAX }),
@@ -126,6 +132,8 @@ export const characters = pgTable(
     }).onDelete("restrict"),
     uniqueActiveIndex("characters_asset_active_unique_idx", [table.assetId], table.deletedAt),
     index("characters_campaign_player_idx").on(table.campaignId, table.playerId),
+    check("characters_experience_check", sql`${table.experience} between 0 and ${sql.raw(String(CHARACTER_EXPERIENCE_MAX))}`),
+    check("characters_milestone_level_check", sql`${table.milestoneLevel} is null or ${table.milestoneLevel} between 1 and 20`),
     check("characters_classes_array_check", sql`jsonb_typeof(${table.classes}) = 'array'`),
     check("characters_feats_array_check", sql`jsonb_typeof(${table.feats}) = 'array'`),
     check(

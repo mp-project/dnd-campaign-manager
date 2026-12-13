@@ -153,7 +153,8 @@
     "next": "Next: {step}",
     "spells": "Spells",
     "rollFirst": "Roll first: rolled ability scores need a roll.",
-    "equipment": "Equipment"
+    "equipment": "Equipment",
+    "levelCapped": "New levels come through “Level up” on the sheet."
   },
   "sheet": {
     "level": "Level",
@@ -390,5 +391,67 @@
     "chooseAlternative": "Choose one of them",
     "chooseItem": "Choose an item",
     "pickCount": "Choose an item | Choose {count} items"
+  },
+  "unknownClass": "Unknown class",
+  "levelUp": {
+    "title": "Level up to {level}",
+    "beyondAvailable": "This level hasn't been reached by experience or milestone yet. As game master you can level up anyway.",
+    "whichClass": "Which class goes up?",
+    "classOption": "{name} – level {level}",
+    "newClass": "New class",
+    "newClassHint": "Several classes are the exception; check the class's prerequisites.",
+    "newClassPick": "Class",
+    "hitPoints": "Hit points of the new level ({die})",
+    "fixed": "Fixed value: {value}",
+    "roll": "Roll ({die})",
+    "typed": "Rolled at the table",
+    "typedValue": "Result of the {die}",
+    "typedInvalid": "A whole number from 1 to {faces}.",
+    "constitution": "The Constitution modifier is added, at least 1 hit point per level.",
+    "newChoices": "The new level brings a new choice; you answer it afterwards in the build. | The new level brings {count} new choices; you answer them afterwards in the build.",
+    "confirm": "Level up",
+    "done": "Level {level} reached: +{gained} hit points.",
+    "answerChoices": "Make choices",
+    "errors": {
+      "levelNotAvailable": "This level hasn't been reached yet.",
+      "rollingDisabled": "Hit points aren't rolled in this campaign.",
+      "rollOutOfRange": "The roll is higher than the hit die.",
+      "notOneLevel": "A level-up raises exactly one class by one level.",
+      "classUnavailable": "The class isn't available."
+    }
+  },
+  "progress": {
+    "title": "Progress",
+    "milestoneReady": "Milestone reached: level {level} released",
+    "milestoneWaiting": "Advancing by milestones",
+    "experienceOnly": "{experience} XP",
+    "experienceOf": "{experience} / {next} XP",
+    "award": "Award experience",
+    "awardHint": "Negative values take experience back; never below 0.",
+    "amount": "Experience points",
+    "awarded": "{amount} XP awarded.",
+    "takenBack": "{amount} XP taken back.",
+    "towardsNext": "Experience towards the next level",
+    "ready": "Level {level} available",
+    "levelUp": "Level up"
+  },
+  "groupProgress": {
+    "awardTitle": "Award experience",
+    "milestoneTitle": "Grant milestone",
+    "awardIntro": "The experience points are split over the chosen characters or given to each. A character's history can undo the award.",
+    "milestoneIntro": "The chosen characters may advance up to this level; their players level up themselves.",
+    "how": "Distribution",
+    "split": "Split",
+    "each": "Each gets",
+    "level": "Level released",
+    "characters": "Characters",
+    "none": "There are no active characters.",
+    "share": "{amount} XP",
+    "awarded": "Experience awarded to one character. | Experience awarded to {count} characters.",
+    "released": "Level {level} released.",
+    "award": "Award",
+    "release": "Release",
+    "offer": "Reward: {amount} XP.",
+    "distribute": "Distribute XP"
   }
 }

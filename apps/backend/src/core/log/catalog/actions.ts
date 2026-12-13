@@ -29,6 +29,9 @@ const character = {
   ...contentActions("character"),
   addItem: defineActionEvent({ type: "character.itemAdded", action: "character.addItem", subject: "character" }),
   changeItem: defineActionEvent({ type: "character.itemChanged", action: "character.changeItem", subject: "character" }),
+  levelUp: defineActionEvent({ type: "character.leveledUp", action: "character.levelUp", subject: "character" }),
+  awardExperience: defineActionEvent({ type: "character.experienceAwarded", action: "character.awardExperience", subject: "character" }),
+  grantMilestone: defineActionEvent({ type: "character.milestoneGranted", action: "character.grantMilestone", subject: "character" }),
 };
 const faction = contentActions("faction");
 /** Music of a campaign: playlists and sounds (ambience, effects). */
@@ -216,6 +219,11 @@ const campaignSettings = {
   updateParty: defineActionEvent({
     type: "campaignSettings.partyChanged",
     action: "campaignSettings.updateParty",
+    subject: "campaignSettings",
+  }),
+  updateProgression: defineActionEvent({
+    type: "campaignSettings.progressionChanged",
+    action: "campaignSettings.updateProgression",
     subject: "campaignSettings",
   }),
 };

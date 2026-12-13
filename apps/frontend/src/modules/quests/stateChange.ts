@@ -6,10 +6,18 @@ import { campaignKey } from "@/core/api/queryClient";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useToast } from "@/core/ui/toast";
+import { useOfferExperience } from "@/modules/characters/progressEditing";
 
 import { changeQuestState, type QuestState, type QuestStateAnswer, rerunQuest } from "./api";
 
-type Target = { id: string; name: string; state: QuestState; version: number };
+type Target = {
+  id: string;
+  name: string;
+  state: QuestState;
+  version: number;
+  /** The reward, whose experience is offered for distribution once the quest is completed. */
+  rewards?: { experience?: number | null } | null;
+};
 
 /**
  * Changing a quest's state and running it again, shared by the list's menu and the quest's view.
@@ -23,6 +31,7 @@ export function useQuestStateChange(campaignId: () => string | null | undefined)
   const errorText = useErrorText();
   const queryClient = useQueryClient();
   const busy = ref(false);
+  const offerExperience = useOfferExperience();
 
   const stateMutation = useMutation({ mutationFn: (args: Parameters<typeof changeQuestState>) => changeQuestState(...args) });
   const rerunMutation = useMutation({ mutationFn: (args: Parameters<typeof rerunQuest>) => rerunQuest(...args) });
@@ -69,6 +78,7 @@ export function useQuestStateChange(campaignId: () => string | null | undefined)
         tone: answer.reputation?.missing.length ? "info" : "ok",
         action: { label: t("common.actions.undo"), run: () => change({ ...quest, state: answer.state, version: answer.version }, before) },
       });
+      if (state === "COMPLETED" && before !== "COMPLETED") offerExperience(quest.rewards?.experience);
     });
   }
 

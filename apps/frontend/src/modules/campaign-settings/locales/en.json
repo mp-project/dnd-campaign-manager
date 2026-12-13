@@ -10,7 +10,8 @@
     "tableRules": "Table rules",
     "playerRights": "Player rights",
     "reputation": "Reputation",
-    "party": "Group"
+    "party": "Group",
+    "progression": "Progression"
   },
   "general": {
     "title": "General",
@@ -106,7 +107,9 @@
     "reputation": "Reputation",
     "reputationKeywords": "reputation standing renown switch on",
     "party": "Group for encounters",
-    "partyKeywords": "group party characters level size difficulty encounter"
+    "partyKeywords": "group party characters level size difficulty encounter",
+    "progression": "Levelling up",
+    "progressionKeywords": "progression experience XP milestone level hit points roll"
   },
   "playerRights": {
     "title": "What players may do",
@@ -164,6 +167,23 @@
     "level": "Level",
     "sizeOption": "{count} character | {count} characters",
     "levelOption": "Level {level}",
+    "saved": "Saved."
+  },
+  "progression": {
+    "title": "Levelling up",
+    "subtitle": "How the campaign's characters advance.",
+    "intro": "Players level up their characters themselves once a new level is reached. The game master can level them up at any time.",
+    "mode": "Advance by",
+    "modes": {
+      "XP": "Experience points",
+      "MILESTONE": "Milestones"
+    },
+    "modeHints": {
+      "XP": "The game master awards experience points; the level follows the ruleset's table.",
+      "MILESTONE": "The game master releases the next level when the group reaches a milestone."
+    },
+    "rollHitPoints": "Roll hit points",
+    "rollHitPointsHint": "When levelling up, hit points may be rolled instead of the fixed value – by the server, or at the table and typed in.",
     "saved": "Saved."
   }
 }

@@ -1,4 +1,6 @@
-import type { SQL } from "drizzle-orm";
+import { randomInt } from "node:crypto";
+
+import { type SQL, sql } from "drizzle-orm";
 
 import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
@@ -49,6 +51,11 @@ import {
 } from "#src/modules/characters/service/CharacterSheetService";
 import { type CharacterStateService, stateLimitsOf } from "#src/modules/characters/service/CharacterStateService";
 import type { CharacterInventoryService } from "#src/modules/characters/service/CharacterInventoryService";
+import { CHARACTER_EXPERIENCE_MAX } from "#src/modules/characters/domain/entities/CharactersTable";
+import type { AwardExperienceDto, GrantMilestoneDto, ResponseProgressChangeDto } from "#src/modules/characters/domain/dto/ProgressDto";
+import type { LevelUpDto } from "#src/modules/characters/domain/dto/LevelUpDto";
+import { grownClassOf, rollsWithNewLevel } from "#src/modules/characters/domain/LevelProgress";
+import { type CharacterProgressService, totalLevelOf } from "#src/modules/characters/service/CharacterProgressService";
 
 type CharacterPath = { campaignId: string; characterId: string };
 
@@ -91,6 +98,7 @@ export class CharactersService {
     private readonly choices: CharacterChoicesService,
     public readonly states: CharacterStateService,
     public readonly inventory: CharacterInventoryService,
+    public readonly progress: CharacterProgressService,
   ) {
     this.trackedCharacter = createTrackedCharacter({
       resolveRole: async (campaignId, actorId, tx) =>
@@ -132,6 +140,20 @@ export class CharactersService {
   /** Every character of the campaign: members read them all, others' as the group view. */
   readableAssetIds(input: { campaignId: string }): SQL {
     return this.repository.campaignAssetIdsQuery(input.campaignId);
+  }
+
+  /**
+   * What a player reads because their own characters use it (a visibility provider): what the
+   * characters are built of (species, variants, background, classes, subclasses, feats, spells),
+   * the features and spells that content grants, and the items they hold that the player knows as
+   * identified, released or not. Read from the reference index, so nothing stored is parsed.
+   */
+  assignedContentIds(input: { campaignId: string; actorId: string }): SQL {
+    const own = this.repository.authoredAssetIdsQuery(input.campaignId, input.actorId);
+    const used = this.assets.campaignAssetsReferencedBy(own, { campaignId: input.campaignId });
+    const granted = this.assets.campaignAssetsReferencedBy(used, { campaignId: input.campaignId, types: ["FEATURE", "SPELL"] });
+    const items = this.inventory.identifiedHeldItemIds({ campaignId: input.campaignId, owners: own, viewerId: input.actorId });
+    return sql`(${used}) union (${granted}) union (${items})`;
   }
 
   /** The player writes their character; an unassigned one is written by whoever created it. */
@@ -216,7 +238,13 @@ export class CharactersService {
   private async wholeSheetOf(found: CharacterWithAsset, access: ContentAccess, db: AppDatabase) {
     const sheet = await this.sheetOf(found.character, access, db, { owner: ownerOf(found) });
     const { computed, inventory } = await this.inventory.present(access, sheet.computed, db);
-    return { ...sheet, computed, inventory, state: await this.states.stateOf(found, stateLimitsOf(sheet.computed), db) };
+    return {
+      ...sheet,
+      computed,
+      inventory,
+      state: await this.states.stateOf(found, stateLimitsOf(sheet.computed), db),
+      progress: await this.progress.progressOf(found.character, sheet.computed.levelThresholds, db),
+    };
   }
 
   /** The computed sheet of a stored character alone, for what is measured against it (the live state). */
@@ -406,7 +434,7 @@ export class CharactersService {
    */
   async updateCharacter(
     scope: ActionScope,
-    params: { found: CharacterWithAsset; actorId: string; command: UpdateCharacterDto },
+    params: { found: CharacterWithAsset; actorId: string; command: UpdateCharacterDto; levelUp?: boolean },
   ): Promise<{ record: CharacterWithAsset; merged: string[] }> {
     const { expectedVersion, expectedAssetVersion, name, summary, status, ...fields } = params.command;
     const { character, asset } = params.found;
@@ -429,6 +457,16 @@ export class CharactersService {
       }
     } else {
       delete fields.playerId;
+    }
+
+    // Rolled hit points come only through the level-up; a player's build keeps the stored ones.
+    if (isPlayer && !params.levelUp && fields.classes !== undefined) {
+      for (const next of fields.classes) {
+        const stored = character.classes.find((row) => row.key === next.key)?.hitPointRolls ?? [];
+        if (next.hitPointRolls.length > stored.length || next.hitPointRolls.some((roll, index) => roll !== stored[index])) {
+          throw new ForbiddenError("Hit points of a level are rolled through the level-up", { reason: "hitPointRolls" });
+        }
+      }
     }
 
     if (isPlayer && fields.gmNotes !== undefined) {
@@ -461,10 +499,114 @@ export class CharactersService {
     const changed = new Set(PARTS.filter((part) => fields[part] !== undefined));
 
     if (changed.size > 0) {
-      await this.checkBuild(record.character, character, changed, params.actorId, scope.tx);
+      const resolved = await this.checkBuild(record.character, character, changed, params.actorId, scope.tx);
+      // Players advance only as far as experience or a milestone lets them; the game master always.
+      if (isPlayer && fields.classes !== undefined) {
+        await this.progress.assertLevelAvailable({
+          before: character,
+          nextLevel: totalLevelOf(record.character),
+          thresholds: resolved.levelThresholds,
+          db: scope.tx,
+        });
+      }
     }
 
     return { record, merged };
+  }
+
+  /**
+   * One level more for a character: exactly one class row a level higher (or a new class), the new
+   * level's hit points fixed, rolled by the server or typed (rolling only where the campaign allows
+   * it). The write is the build's update, so players stay within the level available to them.
+   */
+  async levelUp(
+    scope: ActionScope,
+    params: { found: CharacterWithAsset; actorId: string; command: LevelUpDto },
+  ): Promise<{ record: CharacterWithAsset; gained: number; classKey: string }> {
+    const { character } = params.found;
+    const { hitPoints, classes, expectedVersion, expectedAssetVersion } = params.command;
+    const grown = grownClassOf(character.classes, classes);
+
+    if (!grown) {
+      throw new ConflictError("A level-up raises exactly one class by one level", { reason: "notOneLevel" });
+    }
+
+    const access = await this.accessOf(character.campaignId, params.actorId, scope.tx, false);
+    const resolved = await this.sheets.resolve({ ...character, classes }, { access, db: scope.tx });
+    const hitDie = resolved.classHitPoints.find((entry) => entry.key === grown.key);
+
+    if (!hitDie) {
+      throw new ConflictError("The class of the new level can't be resolved", { reason: "classUnavailable" });
+    }
+
+    const faces = Number(/(\d+)$/.exec(hitDie.hitDie)?.[1] ?? 0);
+    const startingRow = grown.index === 0;
+    const firstLevel = startingRow && grown.level === 1;
+
+    if (hitPoints.mode !== "FIXED" && !firstLevel) {
+      const progression = await this.progress.progressionOf(character.campaignId, scope.tx);
+      if (!progression.rollHitPoints) {
+        throw new ConflictError("Hit points are not rolled in this campaign", { reason: "rollingDisabled" });
+      }
+      if (hitPoints.mode === "TYPED" && hitPoints.value > faces) {
+        throw new ConflictError("The roll is higher than the hit die", { reason: "rollOutOfRange", faces });
+      }
+    }
+
+    const gained = hitPoints.mode === "ROLL" ? randomInt(1, faces + 1) : hitPoints.mode === "TYPED" ? hitPoints.value : hitDie.fixed;
+    const nextClasses = classes.map((row, index) =>
+      index === grown.index && !firstLevel ? { ...row, hitPointRolls: rollsWithNewLevel(row, { startingRow, fixed: hitDie.fixed, gained }) } : row,
+    );
+    const { record } = await this.updateCharacter(scope, {
+      found: params.found,
+      actorId: params.actorId,
+      command: { classes: nextClasses, expectedVersion, expectedAssetVersion },
+      levelUp: true,
+    });
+
+    return { record, gained: firstLevel ? 0 : gained, classKey: grown.key };
+  }
+
+  /**
+   * Experience for characters of the campaign: each amount added (never below 0, never beyond the
+   * limit), one change per character, so undoing the action takes back exactly what it gave.
+   */
+  async awardExperience(scope: ActionScope, campaignId: string, command: AwardExperienceDto): Promise<ResponseProgressChangeDto> {
+    const characters: ResponseProgressChangeDto["characters"] = [];
+
+    for (const award of command.awards) {
+      const found = await this.requireActiveForProgress(scope.tx, campaignId, award.characterId);
+      const { row } = await scope.change(this.trackedCharacter, found.character.id, (current) => ({
+        inc: { experience: Math.min(CHARACTER_EXPERIENCE_MAX - current.experience, Math.max(-current.experience, award.amount)) },
+      }));
+      characters.push({ characterId: row.id, experience: row.experience, milestoneLevel: row.milestoneLevel });
+    }
+
+    return { characters };
+  }
+
+  /** The level released by milestone, for the characters named or every active one of the campaign. */
+  async grantMilestone(scope: ActionScope, access: ContentAccess, campaignId: string, command: GrantMilestoneDto): Promise<ResponseProgressChangeDto> {
+    const ids =
+      command.characterIds ??
+      (await this.list(access, { campaignId }, scope.tx)).filter((found) => found.asset.status !== "ARCHIVED").map((found) => found.character.id);
+    const characters: ResponseProgressChangeDto["characters"] = [];
+
+    for (const characterId of ids) {
+      const found = await this.requireActiveForProgress(scope.tx, campaignId, characterId);
+      const { row } = await scope.change(this.trackedCharacter, found.character.id, () => ({ set: { milestoneLevel: command.level } }));
+      characters.push({ characterId: row.id, experience: row.experience, milestoneLevel: row.milestoneLevel });
+    }
+
+    return { characters };
+  }
+
+  private async requireActiveForProgress(tx: AppDatabase, campaignId: string, characterId: string): Promise<CharacterWithAsset> {
+    const found = await this.requireCharacter(tx, { campaignId, characterId });
+    if (found.asset.status === "ARCHIVED") {
+      throw new ConflictError("Archived characters cannot be modified", { reason: "characterArchived", characterId });
+    }
+    return found;
   }
 
   /** Resolves the character with the changed parts strict, as the writer sees the campaign. */

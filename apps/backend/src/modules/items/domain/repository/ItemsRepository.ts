@@ -168,6 +168,25 @@ const createdAtMs = sql<Date>`date_trunc('milliseconds', ${itemInstances.created
 
 /** Instance and knowledge rows only change through the history. */
 export class ItemInstancesRepository {
+  /**
+   * The items the owners (a select of asset `id`s) hold that the viewer knows as identified (their
+   * own knowledge first, else the one for every player), as a select of `id`.
+   */
+  identifiedHeldItemIdsQuery(input: { campaignId: string; owners: SQL; viewerId: string }): SQL {
+    const level = (user: SQL) => sql`(select ${itemInstanceKnowledge.knowledgeLevel} from ${itemInstanceKnowledge}
+      where ${itemInstanceKnowledge.instanceId} = ${itemInstances.id} and ${itemInstanceKnowledge.deletedAt} is null and ${user})`;
+
+    return sql`select ${itemInstances.itemAssetId} as id from ${itemInstances}
+      where ${itemInstances.campaignId} = ${input.campaignId}
+        and ${itemInstances.deletedAt} is null
+        and ${itemInstances.ownerType} = 'ACTOR'
+        and ${itemInstances.ownerAssetId} in (select owners.id from (${input.owners}) as owners(id))
+        and coalesce(
+          ${level(sql`${itemInstanceKnowledge.userId} = ${input.viewerId}`)},
+          ${level(sql`${itemInstanceKnowledge.userId} is null`)}
+        ) = 'IDENTIFIED'`;
+  }
+
   async findById(db: AppDatabase, instanceId: string): Promise<ItemInstanceRow | null> {
     const [row] = await db
       .select()

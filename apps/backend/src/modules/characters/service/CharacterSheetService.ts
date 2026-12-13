@@ -87,6 +87,10 @@ export type ResolvedCharacter = {
   editionYear: number;
   /** The items the character holds, oldest first; empty for a build that isn't stored. */
   items: HeldItem[];
+  /** Experience each level needs, from the campaign's ruleset. */
+  levelThresholds: { level: number; experience: number | null }[];
+  /** Hit die and fixed hit points per level of each class row the build resolved (by its key). */
+  classHitPoints: { key: string; hitDie: string; fixed: number }[];
   /** What the background's equipment option asked for gives (only when one was named). */
   backgroundEquipment: { items: { itemAssetId: string; quantity: number; entryKey: string }[]; coins: Record<string, number> } | null;
   /** Attacks of equipped weapons. */
@@ -320,6 +324,7 @@ export class CharacterSheetService {
 
     // Classes ------------------------------------------------------------------------------
     const classLevels: SheetClassLevels[] = [];
+    const classHitPoints: ResolvedCharacter["classHitPoints"] = [];
     const castingInputs: ClassCastingInput[] = [];
     const castings: SlotCasting[] = [];
     const classRows = await this.deps.classes.service.findByAssetIds(db, row.classes.map((entry) => entry.classAssetId));
@@ -379,6 +384,7 @@ export class CharacterSheetService {
       }
 
       issues.push(...resolved.issues.map(toSheetIssue));
+      classHitPoints.push({ key: entry.key, hitDie: resolved.hitDie, fixed: resolved.fixedHitPointsPerLevel });
       classLevels.push({
         hitDie: resolved.hitDie,
         level: resolved.level,
@@ -508,6 +514,8 @@ export class CharacterSheetService {
       spellSlots: spellSlotsOf(castings, ruleset.spellSlotProgressions),
       editionYear: ruleset.ruleset.editionYear,
       items,
+      classHitPoints,
+      levelThresholds: ruleset.levelProgressions.map((entry) => ({ level: entry.characterLevel, experience: entry.experienceThreshold })),
       backgroundEquipment,
       attacks: values.attacks,
       itemSpells: values.itemSpells,

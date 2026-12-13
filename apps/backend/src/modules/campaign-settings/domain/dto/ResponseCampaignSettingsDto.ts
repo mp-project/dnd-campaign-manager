@@ -4,6 +4,7 @@ import { renderSafeMarkdown } from "#core/text/safeMarkdown";
 import { CampaignSettingsBaseSchema } from "#src/modules/campaign-settings/domain/dto/BaseCampaignSettingsDto";
 import type { CampaignSettingsRow } from "#src/modules/campaign-settings/domain/entities/CampaignSettingsTable";
 import { partyOf } from "#src/modules/campaign-settings/domain/Party";
+import { progressionOf } from "#src/modules/campaign-settings/domain/Progression";
 import { playerRightsOf } from "#src/modules/campaign-settings/domain/PlayerRights";
 import { reputationSettingsOf } from "#src/modules/campaign-settings/domain/ReputationSettings";
 import { tableRulesOf, TableRulesSchema } from "#src/modules/campaign-settings/domain/TableRules";
@@ -30,5 +31,6 @@ export function toCampaignSettingsResponse(
     units: unitsOf(row?.units),
     reputation: reputationSettingsOf(row?.reputation),
     party: partyOf(row?.party),
+    progression: progressionOf(row?.progression),
   };
 }

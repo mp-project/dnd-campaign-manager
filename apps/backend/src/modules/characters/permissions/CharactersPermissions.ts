@@ -10,6 +10,7 @@ export const CHARACTERS_PERMISSIONS = {
   changeState: "characters.changeState",
   groupRest: "characters.groupRest",
   changeInventory: "characters.changeInventory",
+  award: "characters.award",
 } as const;
 
 export const CHARACTERS_PERMISSION_KEYS = Object.values(CHARACTERS_PERMISSIONS);
@@ -60,5 +61,10 @@ export const charactersPermissionDefinitions: readonly PermissionDefinition[] = 
     key: CHARACTERS_PERMISSIONS.groupRest,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
     description: "Let the whole group take a short or long rest",
+  },
+  {
+    key: CHARACTERS_PERMISSIONS.award,
+    campaignRoles: CAMPAIGN_EDITOR_ROLES,
+    description: "Give characters experience points or release a level by milestone",
   },
 ];

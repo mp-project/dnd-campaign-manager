@@ -1,3 +1,4 @@
+import type { SQL } from "drizzle-orm";
 import type { AppDatabase } from "#core/db/pool";
 import { ConflictError, ForbiddenError, NotFoundError } from "#core/error/http/index";
 import type { ActionScope } from "#core/history/types";
@@ -37,6 +38,11 @@ export class CharacterInventoryService {
     private readonly states: CharacterStateRepository,
     private readonly classes: ClassesModuleDependencies["service"],
   ) {}
+
+  /** For the visibility rule of the owners' player: the items they hold that the viewer knows as identified. */
+  identifiedHeldItemIds(input: { campaignId: string; owners: SQL; viewerId: string }): SQL {
+    return this.items.instances.identifiedHeldItemIds(input);
+  }
 
   /**
    * The new character's starting equipment: what it takes of its starting class's options (checked

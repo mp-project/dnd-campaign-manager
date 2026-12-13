@@ -6,6 +6,7 @@ import { authModule } from "@/modules/auth";
 import { campaignInvitationsModule } from "@/modules/campaign-invitations";
 import { campaignMembershipsModule } from "@/modules/campaign-memberships";
 import { campaignSettingsModule } from "@/modules/campaign-settings";
+import { charactersModule } from "@/modules/characters";
 import { campaignsModule } from "@/modules/campaigns";
 import { contactModule } from "@/modules/contact";
 import { audioModule } from "@/modules/audio";
@@ -35,7 +36,7 @@ import { spellsModule } from "@/modules/spells";
 import { usersModule } from "@/modules/users";
 
 /** Every frontend module of the app; router and navigation are built from this list. */
-export const frontendModules: readonly FrontendModule[] = [landingModule, authModule, legalModule, contactModule, campaignsModule, campaignMembershipsModule, campaignInvitationsModule, campaignSettingsModule, assetLinksModule, contentSharesModule, notesModule, locationsModule, npcsModule, factionsModule, monstersModule, storylinesModule, campaignStateModule, audioModule, questsModule, encountersModule, reputationModule, itemsModule, spellsModule, classesModule, speciesModule, backgroundsModule, featsModule, featuresModule, usersModule, subscriptionsModule, notificationsModule, searchModule];
+export const frontendModules: readonly FrontendModule[] = [landingModule, authModule, legalModule, contactModule, campaignsModule, campaignMembershipsModule, campaignInvitationsModule, campaignSettingsModule, assetLinksModule, contentSharesModule, notesModule, locationsModule, npcsModule, factionsModule, monstersModule, storylinesModule, campaignStateModule, audioModule, questsModule, encountersModule, reputationModule, charactersModule, itemsModule, spellsModule, classesModule, speciesModule, backgroundsModule, featsModule, featuresModule, usersModule, subscriptionsModule, notificationsModule, searchModule];
 
 export function navItemsOf(modules: readonly FrontendModule[]): NavItem[] {
   return modules.flatMap((module) => module.nav ?? []);

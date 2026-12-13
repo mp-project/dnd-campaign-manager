@@ -37,6 +37,7 @@ const WHILE_READ_ONLY_ROUTES = [
   "POST /api/v1/campaigns/:campaignId/assets/lookup",
   "POST /api/v1/campaigns/:campaignId/backgrounds/:backgroundId/validate",
   "POST /api/v1/campaigns/:campaignId/catalog/backgrounds/:backgroundId/feat-options",
+  "POST /api/v1/campaigns/:campaignId/characters/preview",
   "POST /api/v1/campaigns/:campaignId/catalog/backgrounds/:backgroundId/resolve",
   "POST /api/v1/campaigns/:campaignId/catalog/feats/:featId/eligibility-check",
   "POST /api/v1/campaigns/:campaignId/catalog/feats/:featId/resolve",

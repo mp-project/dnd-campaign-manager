@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * The game master decides what players may do beyond reading. Each right is a switch that saves at
- * once and tells at the switch how it went; only rights something checks are shown (today sharing
- * notes). A switch that didn't go through keeps its position and brings a save button that sends it
+ * once and tells at the switch how it went; only rights something checks are shown (sharing notes,
+ * tracking the live state of own characters). A switch that didn't go through keeps its position and brings a save button that sends it
  * again.
  */
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
@@ -36,6 +36,11 @@ const RIGHTS: { key: Right; label: MessageKey; hint: MessageKey }[] = [
     label: "campaign-settings.playerRights.shareNotes",
     hint: "campaign-settings.playerRights.shareNotesHint",
   },
+  {
+    key: "changeHitPoints",
+    label: "campaign-settings.playerRights.changeHitPoints",
+    hint: "campaign-settings.playerRights.changeHitPointsHint",
+  },
 ];
 
 const { t } = useAppI18n();
@@ -64,7 +69,7 @@ const reload = async () => {
 /** Newer settings (another editor, realtime) only replace untouched switches. */
 const editing = useVersionedForm<PlayerRights>({
   stored: () => (settings.data.value ? { ...settings.data.value.playerRights } : null),
-  blank: () => ({ shareNotes: true }),
+  blank: () => ({ shareNotes: true, changeHitPoints: true }),
   key: () => campaignId.value,
   instant: {
     keys: RIGHTS.map((right) => right.key),

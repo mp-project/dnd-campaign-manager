@@ -10,6 +10,7 @@ export type MessageSchema = {
   "campaign-settings": typeof import("../../../modules/campaign-settings/locales/de.json");
   "campaign-state": typeof import("../../../modules/campaign-state/locales/de.json");
   "campaigns": typeof import("../../../modules/campaigns/locales/de.json");
+  "characters": typeof import("../../../modules/characters/locales/de.json");
   "classes": typeof import("../../../modules/classes/locales/de.json");
   "common": typeof import("../../../locales/de/common.json");
   "contact": typeof import("../../../modules/contact/locales/de.json");

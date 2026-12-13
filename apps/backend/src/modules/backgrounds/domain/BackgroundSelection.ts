@@ -105,6 +105,7 @@ function checkAbilities(
   definition: BackgroundDefinition,
   allocations: ResolveBackgroundDto["abilityAllocations"],
   issues: DefinitionIssue[],
+  answersOpen: boolean,
 ): Partial<Record<Ability, number>> {
   const rule = definition.abilityRule;
   const given = Object.entries(allocations) as [Ability, number][];
@@ -132,7 +133,8 @@ function checkAbilities(
     }
   }
 
-  if (total !== rule.totalIncrease) {
+  // Too little distributed is open for a character in the making (like too few answers); too much is not.
+  if (total > rule.totalIncrease || (total < rule.totalIncrease && !answersOpen)) {
     issues.push({ path, message: `Distribute exactly +${rule.totalIncrease} (+2/+1 or +1/+1/+1)` });
   }
 
@@ -143,6 +145,7 @@ function checkProficiencies(
   definition: BackgroundDefinition,
   command: ResolveBackgroundDto,
   issues: DefinitionIssue[],
+  answersOpen: boolean,
 ): SelectedProficiency[] {
   const result: SelectedProficiency[] = [];
   const grantKeys = new Set(definition.proficiencyGrants.map((grant) => grant.key));
@@ -174,7 +177,9 @@ function checkProficiencies(
 
     const answers = command.proficiencyChoices[grant.key] ?? [];
 
-    if (answers.length !== grant.choiceCount) {
+    const count = grant.choiceCount ?? 0;
+
+    if (answers.length > count || (answers.length < count && !answersOpen)) {
       issues.push({ path, message: `Choose exactly ${grant.choiceCount}` });
     }
 
@@ -248,6 +253,7 @@ function checkFeats(
   definition: BackgroundDefinition,
   command: ResolveBackgroundDto,
   issues: DefinitionIssue[],
+  answersOpen: boolean,
 ): SelectedFeat[] {
   const choosing = new Set(
     definition.featGrants.filter((grant) => grant.selectionMode === "CHOOSE").map((grant) => grant.key),
@@ -267,7 +273,7 @@ function checkFeats(
     const chosen = command.featChoices[grant.key];
 
     if (chosen === undefined) {
-      issues.push({ path: ["featChoices", grant.key], message: "Choose a feat" });
+      if (!answersOpen) issues.push({ path: ["featChoices", grant.key], message: "Choose a feat" });
       return [];
     }
 
@@ -279,6 +285,7 @@ function checkEquipment(
   definition: BackgroundDefinition,
   choice: ResolveBackgroundDto["equipmentChoice"],
   issues: DefinitionIssue[],
+  answersOpen: boolean,
 ): BackgroundSelection["equipment"] {
   const path = ["equipmentChoice"];
 
@@ -291,7 +298,7 @@ function checkEquipment(
   }
 
   if (choice === null) {
-    issues.push({ path, message: "Choose one of the equipment options" });
+    if (!answersOpen) issues.push({ path, message: "Choose one of the equipment options" });
     return null;
   }
 
@@ -384,6 +391,8 @@ function checkPrompts(
 export function validateBackgroundSelection(
   input: { customizationMode: CustomizationMode; definition: BackgroundDefinition },
   command: ResolveBackgroundDto,
+  /** A character in the making: what is not answered yet is open, not wrong. */
+  answersOpen = false,
 ): BackgroundSelection {
   const issues: DefinitionIssue[] = [];
   const { definition } = input;
@@ -395,16 +404,16 @@ export function validateBackgroundSelection(
 
   const proficiencies =
     customization === null
-      ? checkProficiencies(definition, command, issues)
+      ? checkProficiencies(definition, command, issues, answersOpen)
       : checkCustomization(customization, command, issues);
   const owned = new Set(command.actor.proficiencies ?? []);
 
   return {
     selectionMode: customization === null ? "STANDARD" : "RULESET_CUSTOMIZED",
-    abilityIncreases: checkAbilities(definition, command.abilityAllocations, issues),
+    abilityIncreases: checkAbilities(definition, command.abilityAllocations, issues, answersOpen),
     proficiencies,
-    feats: checkFeats(definition, command, issues),
-    equipment: checkEquipment(definition, command.equipmentChoice, issues),
+    feats: checkFeats(definition, command, issues, answersOpen),
+    equipment: checkEquipment(definition, command.equipmentChoice, issues, answersOpen),
     prompts: checkPrompts(definition, command.promptSelections, issues),
     conflicts: proficiencies
       .filter((proficiency) => owned.has(proficiency.proficiencyKey))

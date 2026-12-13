@@ -68,6 +68,25 @@ const storyline = {
   }),
 };
 
+/**
+ * The live state of a character at the table (hit points, conditions, resources, slots, rests):
+ * changed often and without history, so each change is one line naming what was done, never values.
+ */
+const character = {
+  stateChanged: defineLogEvent({
+    type: "character.stateChanged",
+    category: "change",
+    subject: "character",
+    schema: z.object({ id, action: z.string() }),
+  }),
+  groupRested: defineLogEvent({
+    type: "character.groupRested",
+    category: "change",
+    subject: "character",
+    schema: z.object({ kind: z.enum(["SHORT", "LONG"]), count: z.number().int() }),
+  }),
+};
+
 const LETTER = z.object({ id, kind: z.string().optional() });
 
 /** Letters (in-app messages) belong to their recipient; these lines are their whole record. */
@@ -366,6 +385,7 @@ const error = {
 export const LOG_EVENTS = {
   account,
   campaign,
+  character,
   campaignInvitation,
   contentShare,
   error,

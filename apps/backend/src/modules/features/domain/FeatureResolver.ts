@@ -32,6 +32,11 @@ export type FeatureBindings = {
   parameters?: Record<string, unknown> | undefined;
   /** Option codes, or asset ids for choices with a filter. */
   choices?: Record<string, string[]> | undefined;
+  /**
+   * A character in the making: a choice answered with fewer than its minimum is open, not wrong
+   * (too many or unknown answers still are).
+   */
+  openChoices?: boolean | undefined;
 };
 
 /** What is known about the actor; whatever is missing makes results unknown, not wrong. */
@@ -249,7 +254,9 @@ export function resolveFeatureGraph(
       issues.push({ path, message: "Selections must be unique" });
     }
 
-    if (selected.length < choice.minimumSelections || selected.length > choice.maximumSelections) {
+    const tooFew = selected.length < choice.minimumSelections && bindings.openChoices !== true;
+
+    if (tooFew || selected.length > choice.maximumSelections) {
       issues.push({
         path,
         message: `Choose between ${choice.minimumSelections} and ${choice.maximumSelections}`,

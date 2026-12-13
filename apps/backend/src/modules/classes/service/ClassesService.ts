@@ -153,6 +153,11 @@ export class ClassesService {
   // Reading
   // ---------------------------------------------------------------------------
 
+  /** Rows by asset id, whatever their status; for the character modules reading what a character names. */
+  findByAssetIds(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, ClassWithAsset>> {
+    return this.repository.findByAssetIds(db, assetIds);
+  }
+
   /** The class, or null when it doesn't exist (any scope and status). */
   findById(db: AppDatabase, classId: string): Promise<ClassWithAsset | null> {
     return this.repository.findById(db, classId);

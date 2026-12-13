@@ -25,6 +25,7 @@ const NEVER: SQL = sql`false`;
  * nothing.
  */
 const NO_IDS: ReadonlySet<string> = new Set();
+const NO_TYPES: ReadonlySet<AssetRow["assetType"]> = new Set();
 
 export class ContentAccess {
   constructor(
@@ -37,6 +38,10 @@ export class ContentAccess {
       hiddenAssetIds?: ReadonlySet<string>;
       /** Types members write themselves (`AUTHORED`): authors read their own in every status. */
       types?: ReadonlySet<AssetRow["assetType"]>;
+      /** Of those, the types whose author is not the creator (a character's player) … */
+      authoredByTypes?: ReadonlySet<AssetRow["assetType"]>;
+      /** … and the viewer's own assets of them (`ContentPrivacy.authoredBy`). */
+      ownAssetIds?: ReadonlySet<string>;
     } = {},
   ) {}
 
@@ -45,26 +50,47 @@ export class ContentAccess {
   }
 
   /** The viewer wrote the asset, of a type members write themselves: they may change it. */
-  isOwnAuthored(asset: Pick<AssetRow, "assetType" | "createdBy" | "campaignId">): boolean {
-    return (
-      (this.authored.types?.has(asset.assetType) ?? false) &&
-      asset.createdBy === this.viewer.actorId &&
-      asset.campaignId === this.viewer.campaignId
-    );
+  isOwnAuthored(asset: Pick<AssetRow, "id" | "assetType" | "createdBy" | "campaignId">): boolean {
+    if (!(this.authored.types?.has(asset.assetType) ?? false) || asset.campaignId !== this.viewer.campaignId) {
+      return false;
+    }
+
+    return this.authored.authoredByTypes?.has(asset.assetType)
+      ? (this.authored.ownAssetIds?.has(asset.id) ?? false)
+      : asset.createdBy === this.viewer.actorId;
   }
 
   /** `isOwnAuthored` as a condition on `assets`. */
   private ownAuthoredWhere(): SQL {
-    const types = this.authored.types;
+    const special = this.authored.authoredByTypes ?? NO_TYPES;
+    const byCreator = [...(this.authored.types ?? NO_TYPES)].filter((type) => !special.has(type));
+    const parts: SQL[] = [];
 
-    return types && types.size > 0
-      ? (and(
+    if (byCreator.length > 0) {
+      parts.push(
+        and(
           eq(assets.scope, "CAMPAIGN"),
           eq(assets.campaignId, this.viewer.campaignId),
           eq(assets.createdBy, this.viewer.actorId),
-          inArray(assets.assetType, [...types]),
-        ) as SQL)
-      : NEVER;
+          inArray(assets.assetType, byCreator),
+        ) as SQL,
+      );
+    }
+
+    const own = this.authored.ownAssetIds ?? NO_IDS;
+
+    if (special.size > 0 && own.size > 0) {
+      parts.push(
+        and(
+          eq(assets.scope, "CAMPAIGN"),
+          eq(assets.campaignId, this.viewer.campaignId),
+          inArray(assets.assetType, [...special]),
+          inArray(assets.id, [...own]),
+        ) as SQL,
+      );
+    }
+
+    return parts.length === 0 ? NEVER : parts.length === 1 ? (parts[0] as SQL) : (or(...parts) as SQL);
   }
 
   get isFullView(): boolean {

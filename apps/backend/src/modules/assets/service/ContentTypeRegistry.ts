@@ -163,6 +163,17 @@ type ContentPrivacy = {
    * `privateOwner`: a player's note keeps its history to its author also once it is shared.
    */
   historyOwner(asset: AssetRow, db: AppDatabase): Promise<string | null>;
+  /**
+   * The account that writes the asset as its author; without it the account that created it. A
+   * character the game master creates for a player is written by that player.
+   */
+  authorOf?(asset: AssetRow, db: AppDatabase): Promise<string | null>;
+  /**
+   * The same as `authorOf` for reading: the asset ids of the type the viewer writes as author, a
+   * select of `id` run with the viewer's one access query. Required with `authorOf`; without both
+   * the author is whoever created the asset.
+   */
+  authoredBy?(input: { campaignId: string; viewerId: string }): SQL;
 };
 
 /**
@@ -261,6 +272,9 @@ export class ContentTypeRegistry {
 
     if (type.kind === "AUTHORED") {
       const { privacy } = type;
+      if (!privacy.authorOf !== !privacy.authoredBy) {
+        throw new Error(`Content type '${type.assetType}' needs both authorOf and authoredBy, or neither`);
+      }
       this.registerVisibilityProvider({
         name: `authored:${type.assetType}`,
         visibleIds: (input) => privacy.readableBy({ campaignId: input.campaignId, viewerId: input.actorId }),
@@ -373,6 +387,12 @@ export class ContentTypeRegistry {
     return type?.kind === "AUTHORED" ? type.privacy.historyOwner(asset, db) : null;
   }
 
+  /** The account writing an authored asset as its author (`ContentPrivacy.authorOf`, else its creator). */
+  async authorOf(asset: AssetRow, db: AppDatabase): Promise<string | null> {
+    const type = this.types.get(asset.assetType);
+    return type?.kind === "AUTHORED" && type.privacy.authorOf ? type.privacy.authorOf(asset, db) : asset.createdBy;
+  }
+
   /** The only account that may know the asset (a private note's author); null otherwise. */
   async privateOwnerOf(asset: AssetRow, db: AppDatabase): Promise<string | null> {
     const type = this.types.get(asset.assetType);
@@ -383,6 +403,24 @@ export class ContentTypeRegistry {
   visibilityParts(viewer: Pick<ContentViewer, "campaignId" | "actorId">): SQL[] {
     return this.visibilityProviders.map((provider) =>
       provider.visibleIds({ campaignId: viewer.campaignId, actorId: viewer.actorId }),
+    );
+  }
+
+  /** Authored types whose author is not simply the creator (`ContentPrivacy.authoredBy`). */
+  authoredByTypes(): ReadonlySet<AssetType> {
+    return new Set(
+      [...this.types.values()].flatMap((type) =>
+        type.kind === "AUTHORED" && type.privacy.authoredBy ? [type.assetType] : [],
+      ),
+    );
+  }
+
+  /** The viewer's own assets of those types, one select of `id` each. */
+  authoredByParts(viewer: Pick<ContentViewer, "actorId" | "campaignId">): SQL[] {
+    return [...this.types.values()].flatMap((type) =>
+      type.kind === "AUTHORED" && type.privacy.authoredBy
+        ? [type.privacy.authoredBy({ campaignId: viewer.campaignId, viewerId: viewer.actorId })]
+        : [],
     );
   }
 

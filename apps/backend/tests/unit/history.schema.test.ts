@@ -15,6 +15,7 @@ const UNTRACKED_TABLES: Record<string, string> = {
   entity_change_fields: "Stores the history",
   entity_history_horizons: "Stores the history",
   history_idempotency_keys: "Technical state of the history",
+  character_states: "Live state at the table (hit points, conditions, resources), changed by delta commands many times a session; logs character.stateChanged",
   // Technical state without content.
   campaign_runtime_state: "Technical runtime state, unused so far",
   system_runtime_state: "Technical runtime state",

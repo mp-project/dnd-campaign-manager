@@ -149,6 +149,11 @@ export class BackgroundsService {
   // Reading
   // ---------------------------------------------------------------------------
 
+  /** Rows by asset id, whatever their status; for the character modules reading what a character names. */
+  findByAssetIds(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, BackgroundWithAsset>> {
+    return this.repository.findByAssetIds(db, assetIds);
+  }
+
   async requireBackground(db: AppDatabase, backgroundId: string): Promise<BackgroundWithAsset> {
     return this.content.require(db, backgroundId);
   }

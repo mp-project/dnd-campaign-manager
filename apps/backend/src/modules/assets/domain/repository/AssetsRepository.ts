@@ -355,24 +355,26 @@ export class AssetsRepository {
    */
   async listVisibility(
     db: AppDatabase,
-    parts: { visible: readonly SQL[]; hidden: readonly SQL[] },
-  ): Promise<{ visibleIds: string[]; hiddenIds: string[] }> {
+    parts: { visible: readonly SQL[]; hidden: readonly SQL[]; own?: readonly SQL[] },
+  ): Promise<{ visibleIds: string[]; hiddenIds: string[]; ownIds: string[] }> {
     const tagged = [
       ...parts.visible.map((part) => sql`select 'visible' as kind, part.id::text as id from (${part}) as part(id)`),
       ...parts.hidden.map((part) => sql`select 'hidden' as kind, part.id::text as id from (${part}) as part(id)`),
+      ...(parts.own ?? []).map((part) => sql`select 'own' as kind, part.id::text as id from (${part}) as part(id)`),
     ];
 
     if (tagged.length === 0) {
-      return { visibleIds: [], hiddenIds: [] };
+      return { visibleIds: [], hiddenIds: [], ownIds: [] };
     }
 
-    const rows = await db.execute<{ kind: "visible" | "hidden"; id: string }>(
+    const rows = await db.execute<{ kind: "visible" | "hidden" | "own"; id: string }>(
       sql`select distinct kind, id from (${sql.join(tagged, sql` union all `)}) as access`,
     );
 
     return {
       visibleIds: rows.rows.filter((row) => row.kind === "visible").map((row) => row.id),
       hiddenIds: rows.rows.filter((row) => row.kind === "hidden").map((row) => row.id),
+      ownIds: rows.rows.filter((row) => row.kind === "own").map((row) => row.id),
     };
   }
 

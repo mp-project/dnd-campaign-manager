@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { actors, assetLinks, assetMedia, assets, playlists, sounds, backgrounds, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSections, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { actors, assetLinks, assetMedia, assets, playlists, sounds, characters, backgrounds, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSections, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { FULL_CAMPAIGN_IDS, seedFullCampaign } from "#test/helpers/fullCampaign";
 import { loadRegisteredEntities } from "#test/helpers/registeredEntities";
@@ -37,6 +37,7 @@ const assetLinkUrl = `/api/v1/campaigns/${ID.campaign}/assets/${ID.asset}/links/
 const noteUrl = `/api/v1/campaigns/${ID.campaign}/notes/${ID.note}`;
 const locationUrl = `/api/v1/campaigns/${ID.campaign}/locations/${ID.location}`;
 const npcUrl = `/api/v1/campaigns/${ID.campaign}/npcs/${ID.npc}`;
+const characterUrl = `/api/v1/campaigns/${ID.campaign}/characters/${ID.character}`;
 const factionUrl = `/api/v1/campaigns/${ID.campaign}/factions/${ID.faction}`;
 const playlistUrl = `/api/v1/campaigns/${ID.campaign}/playlists/${ID.playlist}`;
 const soundUrl = `/api/v1/campaigns/${ID.campaign}/sounds/${ID.sound}`;
@@ -92,7 +93,7 @@ describe("history rights of every tracked entity", () => {
       headers: { ...request.headers, ...HEADERS[role] },
     });
 
-  const rowVersion = async (table: typeof assetLinks | typeof assetMedia | typeof assets | typeof playlists | typeof sounds | typeof backgrounds | typeof classes | typeof features | typeof feats | typeof spells | typeof spellLists | typeof items | typeof itemInstances | typeof itemInstanceKnowledge | typeof species | typeof speciesVariants | typeof subclasses | typeof notes | typeof locations | typeof locationPositions | typeof locationMarkers | typeof npcs | typeof factions | typeof quests | typeof encounters | typeof storylines | typeof storylineSections | typeof monsters | typeof actors | typeof tags | typeof campaigns | typeof campaignMemberships | typeof campaignSettings | typeof campaignFlags | typeof rulesets | typeof users, id: string) => {
+  const rowVersion = async (table: typeof assetLinks | typeof assetMedia | typeof assets | typeof playlists | typeof sounds | typeof backgrounds | typeof classes | typeof features | typeof feats | typeof spells | typeof spellLists | typeof items | typeof itemInstances | typeof itemInstanceKnowledge | typeof species | typeof speciesVariants | typeof subclasses | typeof notes | typeof locations | typeof locationPositions | typeof locationMarkers | typeof npcs | typeof characters | typeof factions | typeof quests | typeof encounters | typeof storylines | typeof storylineSections | typeof monsters | typeof actors | typeof tags | typeof campaigns | typeof campaignMemberships | typeof campaignSettings | typeof campaignFlags | typeof rulesets | typeof users, id: string) => {
     const [row] = await db
       .select({ version: table.version })
       .from(table as typeof campaigns)
@@ -362,6 +363,30 @@ describe("history rights of every tracked entity", () => {
           description: "Taken over",
           expectedVersion: await rowVersion(npcs, ID.npc),
           expectedAssetVersion: await rowVersion(assets, ID.npcAsset),
+        }),
+    },
+    character: {
+      id: ID.character,
+      // The player whose character it is reads its history; undoing is left to them for their own
+      // changes only, so the game master's change here is refused.
+      readers: ["player", "editor", "gm", "admin"],
+      revert: { player: 403, editor: 200, gm: 200, admin: 200 },
+      restore: { player: 403, editor: 403, gm: 200, admin: 200 },
+      changers: ["player", "editor", "gm", "admin"],
+      change: async () => {
+        expectOk(
+          await patchAs("gm", characterUrl, {
+            personality: unique(),
+            expectedVersion: await rowVersion(characters, ID.character),
+            expectedAssetVersion: await rowVersion(assets, ID.characterAsset),
+          }),
+        );
+      },
+      attempt: async (role) =>
+        patchAs(role, characterUrl, {
+          personality: "Taken over",
+          expectedVersion: await rowVersion(characters, ID.character),
+          expectedAssetVersion: await rowVersion(assets, ID.characterAsset),
         }),
     },
     playlist: {

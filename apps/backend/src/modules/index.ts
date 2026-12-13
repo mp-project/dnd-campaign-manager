@@ -23,6 +23,7 @@ import { contentSharesModule } from "#src/modules/content-shares/index";
 import { notesModule } from "#src/modules/notes/index";
 import { locationsModule } from "#src/modules/locations/index";
 import { npcsModule } from "#src/modules/npcs/index";
+import { charactersModule } from "#src/modules/characters/index";
 import { factionsModule } from "#src/modules/factions/index";
 import { reputationModule } from "#src/modules/reputation/index";
 import { questsModule } from "#src/modules/quests/index";
@@ -91,6 +92,7 @@ export const defaultAppModules: readonly AppModule[] = [
   spellsModule,
   itemsModule,
   backgroundsModule,
+  charactersModule,
 ];
 
 export async function registerAppModules(

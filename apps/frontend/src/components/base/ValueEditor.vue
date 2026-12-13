@@ -253,7 +253,7 @@ onBeforeUnmount(() => {
                   :max="field.max"
                   :step="field.step ?? 1"
                   :aria-invalid="!!errors[field.key] || undefined"
-                  class="input num min-w-0 [appearance:textfield] text-center font-heading text-[1.125rem] font-bold [&::-webkit-inner-spin-button]:appearance-none"
+                  class="input num min-w-18 flex-1 [appearance:textfield] text-center font-heading text-[1.125rem] font-bold [&::-webkit-inner-spin-button]:appearance-none"
                   :class="field.noStepper ? (field.unit ? 'rounded-r-none!' : '') : 'rounded-none!'"
                 >
                 <button

@@ -94,6 +94,9 @@ export type FeatureContent = {
   update: UpdateFeatureDto;
 };
 
+/** One applied feature of an actor: its row and its resolution, as `evaluateEffects` combines them. */
+export type FeatureInstance = { found: FeatureWithAsset; resolved: ResolvedFeatureGraph };
+
 /**
  * Feature definitions: global ones, maintained by administrators per ruleset, and custom ones of a
  * campaign. Each feature is an asset of type `FEATURE`; the asset holds name, summary, status and
@@ -222,6 +225,30 @@ export class FeaturesService {
     return new Map(
       [...found].map(([assetId, { feature }]) => [assetId, parseFeatureGraph(feature).parameters]),
     );
+  }
+
+  /**
+   * The choices of features with their names, by feature asset; for a character naming what is
+   * still to choose. A stored graph that no longer parses has none.
+   */
+  async choicesOf(
+    db: AppDatabase,
+    assetIds: readonly string[],
+  ): Promise<Map<string, { name: string; choices: FeatureGraph["choices"] }>> {
+    const found = await this.repository.findByAssetIds(db, assetIds);
+    const result = new Map<string, { name: string; choices: FeatureGraph["choices"] }>();
+
+    for (const [assetId, { asset, feature }] of found) {
+      try {
+        result.set(assetId, { name: asset.title, choices: parseFeatureGraph(feature).choices });
+      } catch (error) {
+        // An unparsable stored graph offers nothing to choose; the character shows the feature as it is.
+        warnFallback(error, "feature choices skipped", { featureAssetId: assetId });
+        result.set(assetId, { name: asset.title, choices: [] });
+      }
+    }
+
+    return result;
   }
 
   /**

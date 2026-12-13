@@ -736,7 +736,7 @@ describe("notes", () => {
       });
 
       expect(rights.statusCode).toBe(200);
-      expect(rights.json().playerRights).toEqual({ shareNotes: false });
+      expect(rights.json().playerRights).toEqual({ shareNotes: false, changeHitPoints: true });
 
       const refused = await create({ name: "New", content: "x", visibility: "ALL" }, PLAYER);
 

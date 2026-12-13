@@ -32,6 +32,7 @@ import { ValidateClassController } from "#src/modules/classes/http/controller/Va
 import { registerClassesRoutes } from "#src/modules/classes/http/routes/v1/ClassesRoutes";
 import { classesPermissionDefinitions } from "#src/modules/classes/permissions/ClassesPermissions";
 import { ClassesService } from "#src/modules/classes/service/ClassesService";
+import { ClassSelectionService } from "#src/modules/classes/service/ClassSelectionService";
 import { ClassReader } from "#src/modules/classes/useCase/ClassReader";
 import { CreateClassUseCase } from "#src/modules/classes/useCase/CreateClassUseCase";
 import { DeleteClassUseCase } from "#src/modules/classes/useCase/DeleteClassUseCase";
@@ -65,6 +66,8 @@ export const CLASSES_MODULE_DEPENDENCIES = "classes.module.dependencies";
  */
 export type ClassesModuleDependencies = {
   service: PublicService<ClassesService>;
+  /** A character's class at its level (`resolveAssignment`), for the character modules. */
+  selection: PublicService<ClassSelectionService>;
 };
 
 async function registerClassesModule(
@@ -109,6 +112,7 @@ async function registerClassesModule(
 
   container.dependencies.set<ClassesModuleDependencies>(CLASSES_MODULE_DEPENDENCIES, {
     service,
+    selection: new ClassSelectionService(service, features.service, assetsService),
   });
 
   const listing = new ClassListing(service, assetsService);

@@ -8,7 +8,7 @@ export type {
   ResolvedFeatureGraph,
 } from "#src/modules/features/domain/FeatureResolver";
 export { abilityModifier } from "#src/modules/features/domain/FeatureResolver";
-export { FEATURE_PROPERTIES, FeaturesService } from "#src/modules/features/service/FeaturesService";
+export { FEATURE_PROPERTIES, type FeatureInstance, FeaturesService } from "#src/modules/features/service/FeaturesService";
 export {
   checkTypedValue,
   DieValueSchema,
@@ -20,5 +20,6 @@ export { ActorSnapshotSchema } from "#src/modules/features/domain/dto/RequestFea
 export {
   ResolvedPayloadSchema,
   ResponseResolvedFeatureSchema,
+  type ResponseResolvedFeatureDto,
   toResolvedFeatureResponse,
 } from "#src/modules/features/domain/dto/ResponseFeatureDto";

@@ -1,0 +1,249 @@
+<script setup lang="ts">
+/**
+ * A character's sheet (`…/charaktere/:character`): the live state at its head (hit points,
+ * conditions, rests), then the tabs Werte (with hit dice, resources and slots), Merkmale and
+ * Beschreibung, each with its own address. Its player, game master and editors get the whole sheet and change
+ * single values in place (value editor); species, classes, background and their choices change in
+ * the wizard over the sheet (`…/aufbau`). Other players see the group's short view.
+ */
+import { parseRefSegment } from "@dnd/contracts";
+import { computed } from "vue";
+import { useRoute } from "vue-router";
+
+import BaseButton from "@/components/base/BaseButton.vue";
+import EditableValue from "@/components/base/EditableValue.vue";
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import StatusBadge from "@/components/base/StatusBadge.vue";
+import FormSkeleton from "@/components/page/FormSkeleton.vue";
+import InfoNote from "@/components/page/InfoNote.vue";
+import PageHeader from "@/components/page/PageHeader.vue";
+import TabNav from "@/components/page/TabNav.vue";
+import { errorMessageKey } from "@/core/api/errors";
+import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCampaignQuery } from "@/core/campaign/campaignQuery";
+import { useAppI18n } from "@/core/i18n";
+import { useCan } from "@/core/permissions/useCan";
+import { editValues } from "@/core/ui/valueEditor";
+import { membersQuery } from "@/modules/campaign-memberships/queries";
+import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
+
+import type { FullCharacter } from "../api";
+import CharacterLiveState from "../components/CharacterLiveState.vue";
+import CharacterWizard from "../components/CharacterWizard.vue";
+import SheetDescription from "../components/SheetDescription.vue";
+import SheetFeatures from "../components/SheetFeatures.vue";
+import SheetResources from "../components/SheetResources.vue";
+import SheetSpells from "../components/SheetSpells.vue";
+import SheetValues from "../components/SheetValues.vue";
+import { classLineOf } from "../model";
+import { characterQuery } from "../queries";
+import { listRouteName, sheetRoute, tabOfRoute } from "../routes";
+import { useCharacterPatch } from "../sheetEditing";
+import { useCharacterState } from "../stateEditing";
+
+const { t } = useAppI18n();
+const route = useRoute();
+const { role } = useCan();
+const { campaign, campaignId, segment } = useCurrentCampaign();
+
+const area = computed(() => (route.meta.area === "player" ? "player" : "campaign"));
+const characterId = computed(() => (typeof route.params.character === "string" ? (parseRefSegment(route.params.character)?.id ?? null) : null));
+const tab = computed(() => tabOfRoute(route.name));
+
+const loaded = useCampaignQuery(campaignId, (id) => characterQuery(id, characterId.value ?? ""), () => !!characterId.value);
+const character = computed(() => loaded.data.value ?? null);
+const full = computed((): FullCharacter | null => {
+  const value = character.value;
+  // Vue's ref unwrapping rewrites the recursive JSON values of resolved features into a type of its own.
+  return value?.view === "FULL" ? (value as FullCharacter) : null;
+});
+/** Names of species, background and classes: the full view carries them apart, the group view flat. */
+const named = computed(() => {
+  const value = character.value;
+  return !value ? null : value.view === "FULL" ? value.named : value;
+});
+const members = useCampaignQuery(campaignId, (id) => membersQuery(id));
+const playerName = computed(() => {
+  const id = character.value?.playerId;
+  if (!id) return t("characters.noPlayer");
+  return members.data.value?.data.find((member) => member.userId === id)?.displayName ?? t("characters.unknownPlayer");
+});
+
+/** Whoever gets the whole sheet may change it, while the campaign and the character are writable. */
+const editable = computed(() => !!full.value && full.value.status !== "ARCHIVED" && !campaign.value?.readOnly);
+const editing = useCharacterPatch(campaignId, full);
+const live = useCharacterState(campaignId, full);
+
+const at = (target: Parameters<typeof sheetRoute>[3], query?: Record<string, string>) =>
+  sheetRoute(area.value, segment.value ?? "", characterId.value ?? "", target, query);
+const tabs = computed(() => [
+  { id: "values", label: t("characters.tabs.values"), to: at("values") },
+  ...(full.value && (full.value.computed.spellcasting.length || full.value.computed.spells.length)
+    ? [{ id: "spells", label: t("characters.tabs.spells"), to: at("spells") }]
+    : []),
+  { id: "features", label: t("characters.tabs.features"), to: at("features") },
+  { id: "description", label: t("characters.tabs.description"), to: at("description") },
+]);
+const listTo = computed(() => ({ name: listRouteName(area.value), params: { campaign: segment.value ?? "" } }));
+const breadcrumb = computed(() => [
+  { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
+  { label: t("characters.title"), to: listTo.value },
+  { label: character.value?.name ?? "…" },
+]);
+const subtitle = computed(() => {
+  const value = named.value;
+  if (!value) return "";
+  return [
+    playerName.value,
+    value.species?.name,
+    classLineOf(value) || null,
+    value.level ? t("characters.sheet.levelOf", { level: value.level }) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+});
+
+function editName(anchor: HTMLElement): void {
+  const current = full.value;
+  if (!current) return;
+  editValues(anchor, {
+    title: t("characters.fields.name"),
+    fields: [
+      { key: "name", label: t("characters.fields.name"), type: "text", value: current.name, required: true },
+      { key: "summary", label: t("characters.fields.summary"), type: "text", value: current.summary ?? "" },
+    ],
+    onSave: (values) => editing.patch({ name: String(values.name).trim(), summary: String(values.summary).trim() || null }),
+  });
+}
+</script>
+
+<template>
+  <SkeletonSwitch
+    v-if="loaded.isPending.value"
+    loading
+  >
+    <template #skeleton>
+      <FormSkeleton />
+    </template>
+  </SkeletonSwitch>
+  <InfoNote
+    v-else-if="loaded.isError.value || !character"
+    tone="danger"
+  >
+    {{ t(errorMessageKey(loaded.error.value)) }}
+  </InfoNote>
+  <template v-else>
+    <PageHeader
+      :title="character.name"
+      icon="nav-charaktere"
+      :subtitle="subtitle"
+      :breadcrumb="breadcrumb"
+    >
+      <template
+        v-if="full"
+        #title-extra
+      >
+        <EditableValue
+          v-if="editable"
+          :label="t('characters.sheet.editName')"
+          class="ml-1 align-middle"
+          @edit="editName"
+        >
+          <span class="meta">{{ t("characters.sheet.edit") }}</span>
+        </EditableValue>
+        <StatusBadge
+          v-if="full.status !== 'ACTIVE'"
+          :status="full.status"
+          class="ml-2"
+        />
+      </template>
+      <template
+        v-if="editable"
+        #actions
+      >
+        <BaseButton
+          variant="primary"
+          icon="aktion-bearbeiten"
+          :to="at('build')"
+        >
+          {{ t("characters.sheet.changeBuild") }}
+        </BaseButton>
+      </template>
+    </PageHeader>
+    <CampaignReadOnlyNote class="mb-4" />
+    <p
+      v-if="character.summary"
+      class="mb-4 text-ink-2"
+    >
+      {{ character.summary }}
+    </p>
+
+    <template v-if="full">
+      <CharacterLiveState
+        :character="full"
+        :editing="live"
+      />
+      <TabNav
+        :tabs="tabs"
+        :label="t('characters.tabs.label')"
+        class="mb-5"
+      />
+      <SheetFeatures
+        v-if="tab === 'features'"
+        :character="full"
+        :choose-to="editable ? at('build', { schritt: 'choices' }) : null"
+      />
+      <SheetSpells
+        v-else-if="tab === 'spells'"
+        :campaign-id="campaignId ?? ''"
+        :character="full"
+        :editing="live"
+      />
+      <SheetDescription
+        v-else-if="tab === 'description'"
+        :character="full"
+        :editable="editable"
+        :sees-gm-notes="role !== 'PLAYER'"
+      />
+      <template v-else>
+        <SheetResources
+          :character="full"
+          :editing="live"
+        />
+        <SheetValues
+          :character="full"
+          :editable="editable"
+        />
+      </template>
+      <InfoNote
+        v-if="tab !== 'features' && full.choices.some((choice) => choice.open)"
+        class="mt-6"
+      >
+        {{ t("characters.sheet.openChoices", full.choices.filter((choice) => choice.open).length, { count: full.choices.filter((choice) => choice.open).length }) }}
+        <RouterLink
+          v-if="editable"
+          :to="at('build', { schritt: 'choices' })"
+          class="ml-1 underline"
+        >
+          {{ t("characters.sheet.choose") }}
+        </RouterLink>
+      </InfoNote>
+      <CharacterWizard
+        v-if="tab === 'build' && editable"
+        :key="full.id"
+        :character="full"
+        :close-to="at('values')"
+        :saved-to="() => at('values')"
+        :initial-step="typeof route.query.schritt === 'string' ? route.query.schritt : undefined"
+      />
+    </template>
+    <section
+      v-else
+      class="card-sunk p-5"
+    >
+      <p class="text-ink-2">
+        {{ t("characters.groupView") }}
+      </p>
+    </section>
+  </template>
+</template>

@@ -89,7 +89,7 @@ export class AssetsService {
         campaignRoleOf(await campaignAccess.findCampaignRole(campaignId, actorId, tx)),
       campaignRevertibleActions: types.campaignRevertibleActions,
       isReleasable: (assetType) => types.isReleasable(assetType),
-      isAuthored: (assetType) => types.isAuthored(assetType),
+      authorOf: async (asset, db) => (types.isAuthored(asset.assetType) ? types.authorOf(asset, db) : null),
       historyOwner: (asset, db) => types.historyOwnerOf(asset, db),
       onDeactivate: (asset, db) => types.runDeactivateHooks(asset, db),
     });
@@ -548,7 +548,7 @@ export class AssetsService {
       throw new NotFoundError(notFoundMessage);
     }
 
-    if (target.asset.createdBy === actorId && (campaignRole !== null || isAdmin)) {
+    if ((await this.types.authorOf(target.asset, db)) === actorId && (campaignRole !== null || isAdmin)) {
       return actorId;
     }
 
@@ -845,12 +845,18 @@ export class AssetsService {
     const deps = { db, repository: this.repository };
     // One query for what providers grant and what is private to others, one for what is in use
     // (none while no type uses content); one after the other, so a request holds one connection.
-    const { visibleIds, hiddenIds } = await this.repository.listVisibility(db, {
+    const { visibleIds, hiddenIds, ownIds } = await this.repository.listVisibility(db, {
       visible: viewer.view === "PLAYER" ? this.types.visibilityParts(viewer) : [],
       hidden: this.types.hiddenParts(viewer),
+      own: viewer.view === "PLAYER" ? this.types.authoredByParts(viewer) : [],
     });
     const uses = await this.repository.listUses(db, viewer.campaignId, [...this.types.usingTypes()]);
-    const authored = { hiddenAssetIds: new Set(hiddenIds), types: this.types.authoredTypes() };
+    const authored = {
+      hiddenAssetIds: new Set(hiddenIds),
+      types: this.types.authoredTypes(),
+      ownAssetIds: new Set(ownIds),
+      authoredByTypes: this.types.authoredByTypes(),
+    };
     const visibleAssetIds = new Set(visibleIds);
     let readableUsers: ReadonlySet<string>;
 

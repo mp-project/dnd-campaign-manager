@@ -54,6 +54,8 @@ export type RealtimeResource =
   | "notes"
   /** The persons of a campaign (without ids: what a player reads depends on shares). */
   | "npcs"
+  /** The characters of a campaign (without ids: members read others' characters only as the group view). */
+  | "characters"
   /** The campaign's spells and spell lists (without ids: what a player sees depends on releases). */
   | "spells"
   /** The own letters (new, read, archived, deleted); sent to the account only. */

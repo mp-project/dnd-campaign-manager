@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
-import { actors, assetLinks, assetMedia, assets, playlists, sounds, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSectionPositions, storylineSections, reputationAccounts, reputationEntries, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { actors, assetLinks, assetMedia, assets, playlists, sounds, characters, characterStates, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSectionPositions, storylineSections, reputationAccounts, reputationEntries, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 
 /**
  * A campaign with one row of every tracked kind (and a foreign campaign beside it): members of
@@ -86,6 +86,8 @@ export const FULL_CAMPAIGN_IDS = {
   playlist: "f0000000-0000-4000-8000-000000000030",
   soundAsset: "d0000000-0000-4000-8000-000000000021",
   sound: "f0000000-0000-4000-8000-000000000031",
+  characterAsset: "d0000000-0000-4000-8000-000000000022",
+  character: "f0000000-0000-4000-8000-000000000032",
 } as const;
 
 export async function seedFullCampaign(db: AppDatabase): Promise<void> {
@@ -745,6 +747,43 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
   await db.insert(playlists).values({ id: ID.playlist, campaignId: ID.campaign, assetId: ID.playlistAsset, mood: "FESTIVE" });
   await db.insert(sounds).values({ id: ID.sound, campaignId: ID.campaign, assetId: ID.soundAsset, kind: "AMBIENCE", loop: true });
   await db.update(locations).set({ ambienceAssetIds: [ID.soundAsset] }).where(eq(locations.id, ID.location));
+  // The player's character.
+  await db.insert(assets).values({
+    id: ID.characterAsset,
+    title: "Mira",
+    slug: "mira",
+    scope: "CAMPAIGN",
+    origin: "CUSTOM",
+    campaignId: ID.campaign,
+    assetType: "PLAYER_CHARACTER",
+    status: "ACTIVE",
+    createdBy: ID.player,
+  });
+  await db.insert(characters).values({
+    id: ID.character,
+    campaignId: ID.campaign,
+    assetId: ID.characterAsset,
+    playerId: ID.player,
+    abilities: { str: 10, dex: 12, con: 14, int: 8, wis: 13, cha: 15 },
+    createdBy: ID.player,
+  });
+  await db.insert(characterStates).values({
+    characterId: ID.character,
+    campaignId: ID.campaign,
+    state: {
+      hitPointLoss: 3,
+      tempHitPoints: 0,
+      hitDiceSpent: {},
+      deathSaves: { successes: 0, failures: 0, stable: false },
+      conditions: ["PRONE"],
+      exhaustion: 0,
+      inspiration: false,
+      resourcesSpent: {},
+      slotsSpent: {},
+      preparedSpells: {},
+      concentration: null,
+    },
+  });
   await db.insert(tags).values({
     id: ID.tag,
     campaignId: ID.campaign,

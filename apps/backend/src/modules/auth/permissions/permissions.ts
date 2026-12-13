@@ -42,6 +42,7 @@ import {
 } from "#src/modules/notes/permissions/NotesPermissions";
 import { LOCATIONS_PERMISSION_KEYS } from "#src/modules/locations/permissions/LocationsPermissions";
 import { NPCS_PERMISSION_KEYS } from "#src/modules/npcs/permissions/NpcsPermissions";
+import { CHARACTERS_PERMISSION_KEYS } from "#src/modules/characters/permissions/CharactersPermissions";
 import { FACTIONS_PERMISSION_KEYS } from "#src/modules/factions/permissions/FactionsPermissions";
 import { ENCOUNTERS_PERMISSION_KEYS } from "#src/modules/encounters/permissions/EncountersPermissions";
 import { STORYLINES_PERMISSION_KEYS } from "#src/modules/storylines/permissions/StorylinesPermissions";
@@ -111,6 +112,7 @@ export const APPLICATION_USER_PERMISSIONS: readonly Permission[] = [
   // Campaign roles decide (game master and editors write); every account may hold them.
   ...LOCATIONS_PERMISSION_KEYS,
   ...NPCS_PERMISSION_KEYS,
+  ...CHARACTERS_PERMISSION_KEYS,
   ...FACTIONS_PERMISSION_KEYS,
   ...QUESTS_PERMISSION_KEYS,
   ...ENCOUNTERS_PERMISSION_KEYS,
@@ -147,6 +149,7 @@ export const ALL_PERMISSIONS = [
   ...NOTES_PERMISSION_KEYS,
   ...LOCATIONS_PERMISSION_KEYS,
   ...NPCS_PERMISSION_KEYS,
+  ...CHARACTERS_PERMISSION_KEYS,
   ...FACTIONS_PERMISSION_KEYS,
   ...QUESTS_PERMISSION_KEYS,
   ...ENCOUNTERS_PERMISSION_KEYS,

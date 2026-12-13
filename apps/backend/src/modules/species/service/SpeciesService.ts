@@ -189,6 +189,16 @@ export class SpeciesService {
   // Reading
   // ---------------------------------------------------------------------------
 
+  /** Rows by asset id, whatever their status; for the character modules reading what a character names. */
+  findByAssetIds(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, SpeciesWithAsset>> {
+    return this.repository.findByAssetIds(db, assetIds);
+  }
+
+  /** Variants by asset id, whatever their status. */
+  findVariantsByAssetIds(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, SpeciesVariantWithAsset>> {
+    return this.repository.findVariantsByAssetIds(db, assetIds);
+  }
+
   async requireSpecies(db: AppDatabase, speciesId: string): Promise<SpeciesWithAsset> {
     return this.content.require(db, speciesId);
   }

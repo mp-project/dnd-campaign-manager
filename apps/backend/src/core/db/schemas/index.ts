@@ -102,6 +102,13 @@ export {
 } from "../../../modules/npcs/domain/entities/NpcsTable.js";
 
 export {
+  abilityMethodEnum,
+  characterAlignmentEnum,
+  characters,
+} from "../../../modules/characters/domain/entities/CharactersTable.js";
+export { characterStates } from "../../../modules/characters/domain/entities/CharacterStateTable.js";
+
+export {
   factions,
   factionStateEnum,
   factionTypeEnum,

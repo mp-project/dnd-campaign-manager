@@ -1,0 +1,757 @@
+import type { AppDatabase } from "#core/db/pool";
+import { AppError } from "#core/error/AppError";
+import { ConflictError, NotFoundError, ValidationError } from "#core/error/http/index";
+import { ABILITIES, type Ability } from "#core/rules/vocabulary";
+import type { AssetRow, ContentAccess } from "#src/modules/assets/index";
+import type { BackgroundsModuleDependencies } from "#src/modules/backgrounds/index";
+import { readBackgroundDefinition } from "#src/modules/backgrounds/index";
+import {
+  type CharacterSpell,
+  checkClassSpells,
+  type ClassCasting,
+  type ClassCastingInput,
+  type SpellFacts,
+} from "#src/modules/characters/domain/CharacterSpells";
+import { type SlotCasting, type SpellSlotLimits, spellSlotsOf } from "#src/modules/characters/domain/SpellSlots";
+import {
+  computeSheet,
+  type ComputedSheet,
+  type SheetClassLevels,
+  type SheetProficiency,
+} from "#src/modules/characters/domain/CharacterSheet";
+import type { CharacterRow } from "#src/modules/characters/domain/repository/CharactersRepository";
+import type { ClassesModuleDependencies, ProgressionIssue } from "#src/modules/classes/index";
+import type { FeatsModuleDependencies } from "#src/modules/feats/index";
+import { readFeatDefinition } from "#src/modules/feats/index";
+import type {
+  ActorSnapshot,
+  FeatureInstance,
+  FeaturesModuleDependencies,
+  ResponseResolvedFeatureDto,
+} from "#src/modules/features/index";
+import type { RulesetModuleDependencies } from "#src/modules/ruleset/index";
+import type { SpeciesModuleDependencies } from "#src/modules/species/index";
+import type { SpellsModuleDependencies } from "#src/modules/spells/index";
+import type { SubclassesModuleDependencies } from "#src/modules/subclasses/index";
+
+/** The parts a character is built of; a write names those it changes, which are then checked strictly. */
+export type CharacterPart = "species" | "background" | "classes" | "feats";
+
+/** What the sheet is computed from: the stored character or a build that is not stored (preview). */
+export type CharacterBuild = Pick<CharacterRow, CharacterPart | "abilities" | "overrides">;
+
+export const CHARACTER_PARTS: ReadonlySet<CharacterPart> = new Set(["species", "background", "classes", "feats"]);
+
+type SheetFeatureSource = "SPECIES" | "BACKGROUND" | "CLASS" | "SUBCLASS" | "FEAT";
+
+/** A feature the character has, with where it comes from and its resolution (null when not applied). */
+type SheetFeature = {
+  source: SheetFeatureSource;
+  sourceAssetId: string;
+  grantKey: string;
+  featureAssetId: string;
+  /** The class level (classes) or character level (others) from which it applies; null: from the start. */
+  level: number | null;
+  status: string;
+  resolved: ResponseResolvedFeatureDto | null;
+};
+
+/** Something on the sheet to look at: an open choice or a stored answer that no longer fits. Never refuses a read. */
+type SheetIssue = { path: (string | number)[]; code: string; message: string };
+
+export type ResolvedCharacter = {
+  sheet: ComputedSheet;
+  size: string | null;
+  creatureType: string | null;
+  features: SheetFeature[];
+  /** The casting of each casting class at its level, with its spell save DC and attack bonus. */
+  spellcasting: (ClassCasting & { spellListId: string | null; saveDc: number | null; attackBonus: number | null })[];
+  /** Cantrips, known and spellbook spells of the classes, and spells subclasses and feats give. */
+  spells: CharacterSpell[];
+  /** Spell slots per spell level and pact slots, from the castings and the ruleset. */
+  spellSlots: SpellSlotLimits;
+  /** Edition year of the campaign's ruleset (rests differ between 2014 and 2024). */
+  editionYear: number;
+  issues: SheetIssue[];
+};
+
+/** Asset types each part names, for the strict check of what a write chooses anew. */
+type SourceType = "SPECIES" | "SPECIES_VARIANT" | "BACKGROUND" | "CLASS" | "SUBCLASS" | "FEAT" | "SPELL";
+
+type Deps = {
+  species: SpeciesModuleDependencies;
+  backgrounds: BackgroundsModuleDependencies;
+  classes: ClassesModuleDependencies;
+  subclasses: SubclassesModuleDependencies;
+  feats: FeatsModuleDependencies;
+  features: FeaturesModuleDependencies;
+  spells: SpellsModuleDependencies;
+  ruleset: RulesetModuleDependencies;
+  findAssets(ids: readonly string[], db: AppDatabase): Promise<Map<string, AssetRow>>;
+};
+
+/**
+ * The computed sheet of a character: resolves its species, background, classes (with subclasses)
+ * and feats through their modules, combines the effects of every applied feature and computes the
+ * values (`computeSheet`).
+ *
+ * Reading never fails on what is stored: a source that is gone or answers that no longer fit
+ * become `issues`, and that source adds nothing. A write passes the parts it changes as `strict`:
+ * there what is chosen anew must be content the writer may use (readable in the catalog, active),
+ * and an answer that doesn't fit refuses the write (409, the path starting with the part).
+ */
+export class CharacterSheetService {
+  constructor(private readonly deps: Deps) {}
+
+  async resolve(
+    row: CharacterBuild,
+    input: {
+      access: ContentAccess;
+      db: AppDatabase;
+      strict?: ReadonlySet<CharacterPart> | undefined;
+      /** The stored state before the write, so only what is chosen anew has to be active. */
+      previous?: CharacterBuild | null | undefined;
+      /** Parts whose newly named sources must be readable and active; the strict ones by default. */
+      checkAnew?: ReadonlySet<CharacterPart> | undefined;
+    },
+  ): Promise<ResolvedCharacter> {
+    const { access, db } = input;
+    const strict = input.strict ?? new Set<CharacterPart>();
+    const issues: SheetIssue[] = [];
+    const instances: FeatureInstance[] = [];
+    const collect = (instance: FeatureInstance) => instances.push(instance);
+    const features: SheetFeature[] = [];
+    const featSpells: { spellAssetId: string; sourceAssetId: string }[] = [];
+    const proficiencies: SheetProficiency[] = [];
+    const abilityIncreases: Partial<Record<Ability, number>> = {};
+    const totalLevel = row.classes.reduce((sum, entry) => sum + entry.level, 0);
+    const characterLevel = Math.min(20, Math.max(1, totalLevel));
+    const ruleset = await this.deps.ruleset.service.loadAggregate(db, access.viewer.rulesetId);
+    const rulesetProficiencyBonus =
+      totalLevel > 0 ? (ruleset.levelProgressions.find((entry) => entry.characterLevel === characterLevel)?.proficiencyBonus ?? null) : null;
+    const actor: ActorSnapshot = {
+      characterLevel,
+      sourceLevel: characterLevel,
+      ...(rulesetProficiencyBonus !== null ? { proficiencyBonus: rulesetProficiencyBonus } : {}),
+      abilities: row.abilities,
+    };
+
+    await this.assertChosenAnew(row, input.previous ?? null, input.checkAnew ?? strict, access, db);
+
+    /** Runs one source: strict parts throw with the part's path, others become issues. */
+    const guarded = async <T>(part: CharacterPart, path: (string | number)[], work: () => Promise<T>): Promise<T | null> => {
+      try {
+        return await work();
+      } catch (error) {
+        const found = issuesOf(error);
+
+        if (found === null) throw error;
+
+        const prefixed = found.map((issue) => ({ ...issue, path: [...path, ...issue.path] }));
+
+        if (strict.has(part)) {
+          throw new ConflictError("The character's choices are invalid", { issues: prefixed }, { cause: error });
+        }
+
+        issues.push(...prefixed);
+        return null;
+      }
+    };
+
+    // Species ------------------------------------------------------------------------------
+    let size: string | null = null;
+    let creatureType: string | null = null;
+    let walkingSpeed: number | null = null;
+    let movement: { mode: string; distance: number | null }[] = [];
+
+    if (row.species) {
+      const stored = row.species;
+      const found = (await this.deps.species.service.findByAssetIds(db, [stored.speciesAssetId])).get(stored.speciesAssetId);
+
+      if (!found) {
+        issues.push(gone(["species", "speciesAssetId"]));
+      } else {
+        const variants = [...(await this.deps.species.service.findVariantsByAssetIds(db, stored.variantAssetIds)).values()].filter(
+          (variant) => variant.variant.speciesId === found.species.id,
+        );
+        const result = await guarded("species", ["species"], () =>
+          this.deps.species.selection.resolveSpeciesSelection(found, {
+            access,
+            isVisible: () => true,
+            offered: this.deps.species.selection.offeredVariants(variants, () => true),
+            selection: {
+              variantAssetIds: stored.variantAssetIds,
+              ...(stored.size ? { size: stored.size as never } : {}),
+              characterLevel,
+              choices: stored.choices,
+              actor: withoutLevels(actor),
+            },
+            db,
+            collect,
+            stored: !strict.has("species"),
+            answersOpen: true,
+          }),
+        );
+
+        if (result) {
+          size = result.size;
+          creatureType = result.creatureType;
+          const base = result.movementModes.find((mode) => mode.isBase) ?? result.movementModes.find((mode) => mode.mode === "WALK");
+          walkingSpeed = base?.distanceFeet ?? null;
+          movement = result.movementModes.map((mode) => ({ mode: mode.mode, distance: mode.distanceFeet }));
+          features.push(
+            ...result.grants.map((grant) => ({
+              source: "SPECIES" as const,
+              sourceAssetId: grant.sourceAssetId,
+              grantKey: grant.key,
+              featureAssetId: grant.featureAssetId,
+              level: grant.minimumCharacterLevel,
+              status: grant.status,
+              resolved: grant.resolved,
+            })),
+          );
+        }
+      }
+    }
+
+    // Background ---------------------------------------------------------------------------
+    if (row.background) {
+      const stored = row.background;
+      const found = (await this.deps.backgrounds.service.findByAssetIds(db, [stored.backgroundAssetId])).get(stored.backgroundAssetId);
+
+      if (!found) {
+        issues.push(gone(["background", "backgroundAssetId"]));
+      } else {
+        const result = await guarded("background", ["background"], async () =>
+          this.deps.backgrounds.selection.resolveBackground(found, {
+            access,
+            definition: readBackgroundDefinition(found.background),
+            command: {
+              characterLevel,
+              abilityAllocations: stored.abilityAllocations,
+              proficiencyChoices: stored.proficiencyChoices,
+              featChoices: stored.featChoices,
+              existingFeatAssetIds: row.feats.map((feat) => feat.featAssetId),
+              equipmentChoice: null,
+              promptSelections: [],
+              customization: null,
+              featureChoices: stored.featureChoices,
+              actor: withoutLevels(actor),
+            },
+            db,
+            collect,
+            stored: !strict.has("background"),
+            answersOpen: true,
+          }),
+        );
+
+        if (result) {
+          for (const [ability, amount] of Object.entries(result.abilityIncreases)) {
+            abilityIncreases[ability as Ability] = (abilityIncreases[ability as Ability] ?? 0) + (amount ?? 0);
+          }
+
+          proficiencies.push(
+            ...result.proficiencies.map((entry) => ({
+              proficiencyType: entry.type,
+              code: entry.code,
+              assetId: entry.assetId,
+              source: found.asset.id,
+            })),
+          );
+          features.push(
+            ...result.features.map((grant) => ({
+              source: "BACKGROUND" as const,
+              sourceAssetId: grant.sourceAssetId,
+              grantKey: grant.key,
+              featureAssetId: grant.featureAssetId,
+              level: null,
+              status: grant.status,
+              resolved: grant.resolved,
+            })),
+          );
+
+          for (const feat of result.feats) {
+            await this.resolveFeat(
+              { featAssetId: feat.featAssetId, choices: stored.featFeatChoices[feat.grantKey] ?? {}, featureChoices: [] },
+              ["background", "featFeatChoices", feat.grantKey],
+              { part: "background", guarded, characterLevel, actor, access, db, collect, features, strict, issues, featSpells },
+            );
+          }
+        }
+      }
+    }
+
+    // Classes ------------------------------------------------------------------------------
+    const classLevels: SheetClassLevels[] = [];
+    const castingInputs: ClassCastingInput[] = [];
+    const castings: SlotCasting[] = [];
+    const classRows = await this.deps.classes.service.findByAssetIds(db, row.classes.map((entry) => entry.classAssetId));
+    const subclassRows = await this.deps.subclasses.service.findByAssetIds(
+      db,
+      row.classes.flatMap((entry) => (entry.subclassAssetId ? [entry.subclassAssetId] : [])),
+    );
+
+    for (const [index, entry] of row.classes.entries()) {
+      const path = ["classes", index];
+      const found = classRows.get(entry.classAssetId);
+
+      if (!found) {
+        issues.push(gone([...path, "classAssetId"]));
+        continue;
+      }
+
+      const subclassFound = entry.subclassAssetId ? subclassRows.get(entry.subclassAssetId) : undefined;
+
+      if (entry.subclassAssetId && !subclassFound) {
+        issues.push(gone([...path, "subclassAssetId"]));
+      }
+
+      if (subclassFound && subclassFound.base.classAssetId !== found.asset.id) {
+        const issue = { path: [...path, "subclassAssetId"], code: "WRONG_CLASS", message: "The subclass belongs to another class" };
+        if (strict.has("classes")) throw new ConflictError("The character's choices are invalid", { issues: [issue] });
+        issues.push(issue);
+      }
+
+      const subclass =
+        subclassFound && subclassFound.base.classAssetId === found.asset.id
+          ? await this.deps.subclasses.service.selectionPartOf(
+              subclassFound,
+              access,
+              { choices: entry.subclassChoices, featureChoices: entry.subclassFeatureChoices },
+              db,
+            )
+          : null;
+      const resolved = await this.deps.classes.selection.resolveAssignment(found, {
+        access,
+        assignment: {
+          level: entry.level,
+          isStarting: index === 0,
+          choices: entry.choices,
+          featureChoices: entry.featureChoices,
+          proficiencyChoices: entry.proficiencyChoices,
+        },
+        subclass,
+        actor,
+        pathPrefix: path,
+        db,
+        collect,
+      });
+
+      if (strict.has("classes") && resolved.issues.length > 0) {
+        throw new ConflictError("The character's choices are invalid", { issues: resolved.issues });
+      }
+
+      issues.push(...resolved.issues.map(toSheetIssue));
+      classLevels.push({
+        hitDie: resolved.hitDie,
+        level: resolved.level,
+        firstLevelHitPoints: resolved.firstLevelHitPoints,
+        fixedHitPointsPerLevel: resolved.fixedHitPointsPerLevel,
+        hitPointRolls: entry.hitPointRolls,
+      });
+      proficiencies.push(
+        ...resolved.proficiencies.map((entry) => ({
+          proficiencyType: entry.proficiencyType,
+          code: entry.code,
+          assetId: entry.assetId,
+          source: found.asset.id,
+        })),
+      );
+      features.push(
+        ...resolved.features.map((feature) => ({
+          source: feature.source,
+          sourceAssetId: feature.sourceAssetId,
+          grantKey: feature.grantKey,
+          featureAssetId: feature.featureAssetId,
+          level: feature.level,
+          status: feature.status,
+          resolved: feature.resolved,
+        })),
+      );
+      castings.push(...resolved.spellcasting.map((entry) => ({ ...entry.profile, classLevel: entry.classLevel })));
+
+      // The class's own casting, else its subclass's (a third caster), takes the spells the build chose.
+      const primary = resolved.spellcasting.find((casting) => casting.source === "CLASS") ?? resolved.spellcasting[0];
+      const previousEntry = input.previous?.classes.find((other) => other.key === entry.key) ?? null;
+      if (primary) {
+        castingInputs.push({
+          classKey: entry.key,
+          classIndex: index,
+          source: primary.source,
+          sourceAssetId: primary.sourceAssetId,
+          classLevel: primary.classLevel,
+          profile: primary.profile,
+          cantrips: entry.cantrips ?? [],
+          spells: entry.spells ?? [],
+          grants: (subclass?.spellGrants ?? [])
+            .filter((grant) => grant.level <= entry.level)
+            .map((grant) => ({ spellAssetId: grant.spellAssetId, mode: grant.mode, sourceAssetId: subclass?.assetId ?? "" })),
+          previous: previousEntry ? { cantrips: previousEntry.cantrips ?? [], spells: previousEntry.spells ?? [] } : null,
+        });
+      } else if ((entry.cantrips ?? []).length > 0 || (entry.spells ?? []).length > 0) {
+        const issue = { path: [...path, "spells"], code: "NO_SPELLCASTING", message: "The class casts no spells" };
+        if (strict.has("classes") && previousEntry === null) throw new ConflictError("The character's choices are invalid", { issues: [issue] });
+        issues.push(issue);
+      }
+    }
+
+    // Feats --------------------------------------------------------------------------------
+    for (const [index, feat] of row.feats.entries()) {
+      await this.resolveFeat(feat, ["feats", index], {
+        part: "feats",
+        guarded,
+        characterLevel,
+        actor,
+        access,
+        db,
+        collect,
+        features,
+        strict,
+        issues,
+        featSpells,
+      });
+    }
+
+    const totals = this.deps.features.service.evaluateEffects(instances).totals;
+    const expertise = totals.grants
+      .filter((grant) => grant.grantType === "EXPERTISE" && grant.value.startsWith("skill."))
+      .map((grant) => grant.value.slice("skill.".length));
+    const sheet = computeSheet({
+      abilities: Object.fromEntries(ABILITIES.map((ability) => [ability, row.abilities[ability] ?? 10])) as Record<Ability, number>,
+      abilityIncreases,
+      totals,
+      proficiencies,
+      expertise,
+      classes: classLevels,
+      rulesetProficiencyBonus,
+      walkingSpeed,
+      movement,
+      overrides: row.overrides,
+    });
+
+    const spellPart = await this.resolveSpells(castingInputs, featSpells, sheet, { access, db, strict: strict.has("classes") });
+    issues.push(...spellPart.issues);
+
+    return {
+      sheet,
+      size,
+      creatureType,
+      features,
+      spellcasting: spellPart.spellcasting,
+      spells: spellPart.spells,
+      spellSlots: spellSlotsOf(castings, ruleset.spellSlotProgressions),
+      editionYear: ruleset.ruleset.editionYear,
+      issues,
+    };
+  }
+
+  /**
+   * The spells of the build: each casting class's cantrips and known or spellbook spells checked
+   * against its list and table (`checkClassSpells`), spells subclasses give, spells feats let the
+   * character choose; with each casting's save DC and attack bonus from the computed sheet. A
+   * strict write refuses what it adds that doesn't fit; the rest are issues.
+   */
+  private async resolveSpells(
+    inputs: readonly ClassCastingInput[],
+    featSpells: readonly { spellAssetId: string; sourceAssetId: string }[],
+    sheet: ComputedSheet,
+    run: { access: ContentAccess; db: AppDatabase; strict: boolean },
+  ): Promise<{ spellcasting: ResolvedCharacter["spellcasting"]; spells: CharacterSpell[]; issues: SheetIssue[] }> {
+    const ids = [
+      ...new Set([
+        ...inputs.flatMap((input) => [...input.cantrips, ...input.spells, ...input.grants.map((grant) => grant.spellAssetId)]),
+        ...featSpells.map((entry) => entry.spellAssetId),
+      ]),
+    ];
+    const found = ids.length > 0 ? await this.deps.spells.service.findByAssetIds(run.db, ids) : new Map();
+    const lists =
+      found.size > 0
+        ? await this.deps.spells.service.listsOfSpells(
+            [...found.values()],
+            (assets) => run.access.readableIds("CATALOG", assets, run.db),
+            run.db,
+          )
+        : new Map();
+    const facts = new Map<string, SpellFacts>(
+      [...found.values()].map(({ spell, asset }) => [
+        asset.id,
+        {
+          spellAssetId: asset.id,
+          spellId: spell.id,
+          name: asset.title,
+          level: spell.level,
+          school: spell.school,
+          concentration: spell.requiresConcentration,
+          ritual: spell.isRitual,
+          listAssetIds: (lists.get(asset.id) ?? []).map((list: { assetId: string }) => list.assetId),
+        },
+      ]),
+    );
+    const proficiencyBonus = sheet.proficiencyBonus.value;
+    const spellcasting: ResolvedCharacter["spellcasting"] = [];
+    const spells: CharacterSpell[] = [];
+    const issues: SheetIssue[] = [];
+
+    for (const input of inputs) {
+      const checked = checkClassSpells(input, facts);
+      const refused = checked.issues.filter((issue) => issue.isNew);
+      if (run.strict && refused.length > 0) {
+        throw new ConflictError("The character's choices are invalid", {
+          issues: refused.map(({ path, code, message }) => ({ path, code, message })),
+        });
+      }
+      issues.push(...checked.issues.map(({ path, code, message }) => ({ path, code, message })));
+      spells.push(...checked.spells);
+      if (checked.casting) {
+        const listAssetId = checked.casting.spellListAssetId;
+        const list = listAssetId ? await this.deps.spells.service.findReadableListByAsset(run.access, listAssetId, run.db) : null;
+        const modifier = sheet.abilities.find((row) => row.ability === checked.casting?.spellcastingAbility)?.modifier ?? null;
+        spellcasting.push({
+          ...checked.casting,
+          spellListId: list?.spellList.id ?? null,
+          saveDc: modifier === null ? null : 8 + proficiencyBonus + modifier,
+          attackBonus: modifier === null ? null : proficiencyBonus + modifier,
+        });
+      }
+    }
+
+    for (const entry of featSpells) {
+      const fact = facts.get(entry.spellAssetId);
+      if (!fact) continue;
+      spells.push({
+        spellAssetId: fact.spellAssetId,
+        spellId: fact.spellId,
+        name: fact.name,
+        level: fact.level,
+        school: fact.school,
+        concentration: fact.concentration,
+        ritual: fact.ritual,
+        origin: "GRANTED",
+        source: "FEAT",
+        sourceAssetId: entry.sourceAssetId,
+        classKey: null,
+      });
+    }
+
+    return { spellcasting, spells, issues };
+  }
+
+  private async resolveFeat(
+    feat: { featAssetId: string; choices: Record<string, string[]>; featureChoices: { grantKey: string; choiceKey: string; values: string[] }[] },
+    path: (string | number)[],
+    run: {
+      part: CharacterPart;
+      guarded: <T>(part: CharacterPart, path: (string | number)[], work: () => Promise<T>) => Promise<T | null>;
+      characterLevel: number;
+      actor: ActorSnapshot;
+      access: ContentAccess;
+      db: AppDatabase;
+      collect: (instance: FeatureInstance) => void;
+      features: SheetFeature[];
+      strict: ReadonlySet<CharacterPart>;
+      issues: SheetIssue[];
+      featSpells: { spellAssetId: string; sourceAssetId: string }[];
+    },
+  ): Promise<void> {
+    const found = (await this.deps.feats.service.findByAssetIds(run.db, [feat.featAssetId])).get(feat.featAssetId);
+
+    if (!found) {
+      run.issues.push(gone([...path, "featAssetId"]));
+      return;
+    }
+
+    const definition = readFeatDefinition(found.feat);
+    const result = await run.guarded(run.part, path, () =>
+      this.deps.feats.selection.resolveFeat(found, {
+        access: run.access,
+        definition,
+        isVisible: () => true,
+        command: {
+          characterLevel: run.characterLevel,
+          choices: feat.choices,
+          featureChoices: feat.featureChoices,
+          actor: withoutLevels(run.actor),
+        },
+        db: run.db,
+        collect: run.collect,
+        stored: !run.strict.has(run.part),
+        answersOpen: true,
+      }),
+    );
+
+    // Spells the feat lets the character choose (Magic Initiate …): an option linking a spell, or the spell itself.
+    if (result) {
+      for (const choice of definition.choices) {
+        if (choice.choiceType !== "SPELL") continue;
+        for (const value of feat.choices[choice.key] ?? []) {
+          const option = choice.options.find((entry) => entry.code === value);
+          const spellAssetId = option ? option.linkedAssetId : UUID.test(value) ? value : null;
+          if (spellAssetId) run.featSpells.push({ spellAssetId, sourceAssetId: found.asset.id });
+        }
+      }
+    }
+
+    run.features.push(
+      ...(result?.grants ?? []).map((grant) => ({
+        source: "FEAT" as const,
+        sourceAssetId: found.asset.id,
+        grantKey: grant.key,
+        featureAssetId: grant.featureAssetId,
+        level: null,
+        status: grant.status,
+        resolved: grant.resolved,
+      })),
+    );
+  }
+
+  /**
+   * What a write chooses anew (a species, class, subclass, background, feat not stored before)
+   * must be content the writer may use in the campaign: readable in the catalog (404 otherwise)
+   * and active (409). What the character keeps may have been archived since.
+   */
+  private async assertChosenAnew(
+    row: CharacterBuild,
+    previous: CharacterBuild | null,
+    strict: ReadonlySet<CharacterPart>,
+    access: ContentAccess,
+    db: AppDatabase,
+  ): Promise<void> {
+    if (strict.size === 0) return;
+
+    const named = (from: CharacterBuild | null) => sourcesOf(from);
+    const before = new Set(named(previous).map((source) => source.assetId));
+    const anew = named(row).filter((source) => strict.has(source.part) && !before.has(source.assetId));
+
+    if (anew.length === 0) return;
+
+    const assets = await this.deps.findAssets(
+      anew.map((source) => source.assetId),
+      db,
+    );
+    const readable = await access.readableIds("CATALOG", [...assets.values()], db);
+
+    for (const source of anew) {
+      const asset = assets.get(source.assetId);
+
+      if (!asset || !readable.has(asset.id) || asset.assetType !== source.type) {
+        throw new NotFoundError("Content not found", { path: source.path });
+      }
+
+      if (asset.status !== "ACTIVE") {
+        throw new ConflictError("Only active content can be chosen", {
+          issues: [{ path: source.path, code: "NOT_ACTIVE", message: "Only active content can be chosen" }],
+        });
+      }
+    }
+  }
+}
+
+/** Every piece of content a character names as one of its sources, with the part and path naming it. */
+export function sourcesOf(row: Pick<CharacterRow, CharacterPart> | null): {
+  part: CharacterPart;
+  type: SourceType;
+  assetId: string;
+  path: (string | number)[];
+}[] {
+  if (!row) return [];
+
+  return [
+    ...(row.species
+      ? [
+          { part: "species" as const, type: "SPECIES" as const, assetId: row.species.speciesAssetId, path: ["species", "speciesAssetId"] },
+          ...row.species.variantAssetIds.map((assetId, index) => ({
+            part: "species" as const,
+            type: "SPECIES_VARIANT" as const,
+            assetId,
+            path: ["species", "variantAssetIds", index],
+          })),
+        ]
+      : []),
+    ...(row.background
+      ? [
+          {
+            part: "background" as const,
+            type: "BACKGROUND" as const,
+            assetId: row.background.backgroundAssetId,
+            path: ["background", "backgroundAssetId"],
+          },
+          ...Object.entries(row.background.featChoices).map(([key, assetId]) => ({
+            part: "background" as const,
+            type: "FEAT" as const,
+            assetId,
+            path: ["background", "featChoices", key],
+          })),
+        ]
+      : []),
+    ...row.classes.flatMap((entry, index) => [
+      { part: "classes" as const, type: "CLASS" as const, assetId: entry.classAssetId, path: ["classes", index, "classAssetId"] },
+      ...(entry.subclassAssetId
+        ? [
+            {
+              part: "classes" as const,
+              type: "SUBCLASS" as const,
+              assetId: entry.subclassAssetId,
+              path: ["classes", index, "subclassAssetId"],
+            },
+          ]
+        : []),
+      ...(["cantrips", "spells"] as const).flatMap((field) =>
+        (entry[field] ?? []).map((assetId, position) => ({
+          part: "classes" as const,
+          type: "SPELL" as const,
+          assetId,
+          path: ["classes", index, field, position],
+        })),
+      ),
+    ]),
+    ...row.feats.map((feat, index) => ({
+      part: "feats" as const,
+      type: "FEAT" as const,
+      assetId: feat.featAssetId,
+      path: ["feats", index, "featAssetId"],
+    })),
+  ];
+}
+
+/** The rule modules' resolve inputs take the actor without the levels they set themselves. */
+function withoutLevels(actor: ActorSnapshot): Omit<ActorSnapshot, "characterLevel" | "sourceLevel" | "classLevel"> {
+  const rest = { ...actor };
+  delete rest.characterLevel;
+  delete rest.sourceLevel;
+  delete rest.classLevel;
+  return rest;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function gone(path: (string | number)[]): SheetIssue {
+  return { path, code: "SOURCE_MISSING", message: "The content no longer exists" };
+}
+
+function toSheetIssue(issue: ProgressionIssue): SheetIssue {
+  return issue;
+}
+
+
+/**
+ * The issues a rule module's refusal names (409 with `details.issues`, 400 of the features
+ * module), as sheet issues; null for any other error, which is passed on.
+ */
+function issuesOf(error: unknown): SheetIssue[] | null {
+  if (!(error instanceof ConflictError) && !(error instanceof ValidationError)) return null;
+
+  const details = (error as AppError).details as { issues?: unknown } | unknown[] | null;
+  const list = Array.isArray(details) ? details : Array.isArray((details as { issues?: unknown } | null)?.issues) ? ((details as { issues: unknown[] }).issues) : [];
+  const code = error instanceof ConflictError ? "CHOICE_INVALID" : "FEATURE_ANSWERS";
+
+  if (list.length === 0) return [{ path: [], code, message: error.message }];
+
+  return list.map((item) => {
+    const issue = item as { path?: unknown; code?: unknown; message?: unknown };
+    return {
+      path: Array.isArray(issue.path) ? (issue.path as (string | number)[]) : [],
+      code: typeof issue.code === "string" ? issue.code : code,
+      message: typeof issue.message === "string" ? issue.message : error.message,
+    };
+  });
+}

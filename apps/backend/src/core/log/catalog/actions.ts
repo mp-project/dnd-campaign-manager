@@ -21,6 +21,8 @@ function contentActions(subject: string, prefix = subject) {
 
 const note = contentActions("note");
 const npc = contentActions("npc");
+/** Characters of the players: who they are, what they are built of; the sheet is computed from it. */
+const character = contentActions("character");
 const faction = contentActions("faction");
 /** Music of a campaign: playlists and sounds (ambience, effects). */
 const playlist = contentActions("playlist");
@@ -260,6 +262,7 @@ export const ACTION_EVENTS = {
   location,
   note,
   npc,
+  character,
   playlist,
   quest,
   encounter,

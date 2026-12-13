@@ -1,0 +1,354 @@
+<script setup lang="ts">
+/**
+ * The characters of the campaign. Every member sees all of them: their own (and, for game master
+ * and editors, every one) whole, the others as the group's short view (name, player, species,
+ * classes). Search and a player filter narrow the list; a row opens the sheet. "Charakter
+ * erstellen" opens the wizard over the list (`…/neu`).
+ */
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
+import { computed, ref } from "vue";
+import { useRoute } from "vue-router";
+
+import DropdownMenu, { type DropdownItem } from "@/components/base/DropdownMenu.vue";
+import StatusBadge from "@/components/base/StatusBadge.vue";
+import ModalDialog from "@/components/content/ModalDialog.vue";
+import DataTable, { type TableColumn } from "@/components/data/DataTable.vue";
+import BaseButton from "@/components/base/BaseButton.vue";
+import EmptyState from "@/components/page/EmptyState.vue";
+import InfoNote from "@/components/page/InfoNote.vue";
+import ListPageHeader from "@/components/page/ListPageHeader.vue";
+import ListToolbar from "@/components/page/ListToolbar.vue";
+import ResultBar from "@/components/page/ResultBar.vue";
+import { errorMessageKey } from "@/core/api/errors";
+import { useErrorText } from "@/core/api/errorText";
+import { campaignKey } from "@/core/api/queryClient";
+import { useMe } from "@/core/auth/session";
+import { campaignHomePath, useCampaignEdition, useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCampaignQuery } from "@/core/campaign/campaignQuery";
+import { useAppI18n, useGlossary } from "@/core/i18n";
+import { useCan } from "@/core/permissions/useCan";
+import { foldText } from "@/core/search/settledTerm";
+import { useToast } from "@/core/ui/toast";
+import { membersQuery } from "@/modules/campaign-memberships/queries";
+import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
+
+import { archiveCharacter, type CharacterListItem, restoreCharacter } from "../api";
+import GroupRestDialog from "../components/GroupRestDialog.vue";
+import { characterMatches, classLineOf, compareCharacters } from "../model";
+import { charactersQuery } from "../queries";
+import { newRouteName, sheetRoute } from "../routes";
+
+const { t } = useAppI18n();
+const { term: glossary } = useGlossary();
+const edition = useCampaignEdition();
+const errorText = useErrorText();
+const toast = useToast();
+const route = useRoute();
+const queryClient = useQueryClient();
+const { can } = useCan();
+const me = useMe();
+const { campaign, campaignId, segment } = useCurrentCampaign();
+
+const area = computed(() => (route.meta.area === "player" ? "player" : "campaign"));
+const writable = computed(() => !campaign.value?.readOnly);
+/** Game master and editors let the whole group rest. */
+const groupResting = ref(false);
+const characterNames = computed(() => Object.fromEntries((characters.data.value ?? []).map((row) => [row.id, row.name])));
+
+const term = ref("");
+const active = ref<Record<string, string[]>>({});
+const chosen = (key: string) => active.value[key] ?? [];
+const archived = computed(() => chosen("status").includes("archived"));
+const sort = ref("name");
+
+const characters = useCampaignQuery(campaignId, (id) => charactersQuery(id, archived.value));
+const members = useCampaignQuery(campaignId, (id) => membersQuery(id));
+
+const playerName = (id: string | null) =>
+  id ? (members.data.value?.data.find((member) => member.userId === id)?.displayName ?? t("characters.unknownPlayer")) : t("characters.noPlayer");
+
+const rows = computed(() =>
+  (characters.data.value ?? [])
+    .filter((row) => characterMatches(row, { needle: foldText(term.value.trim()), players: chosen("player"), playerName }))
+    .sort(compareCharacters(sort.value)),
+);
+const total = computed(() => characters.data.value?.length ?? 0);
+const filtered = computed(() => !!term.value.trim() || chosen("player").length > 0);
+
+const filters = computed(() => {
+  const players = new Set((characters.data.value ?? []).map((row) => row.playerId ?? "none"));
+  return [
+    {
+      key: "player",
+      label: t("characters.filter.player"),
+      options: [...players]
+        .map((value) => ({ value, label: playerName(value === "none" ? null : value) }))
+        .sort((left, right) => left.label.localeCompare(right.label)),
+    },
+    { key: "status", label: t("characters.filter.status"), options: [{ value: "archived", label: t("characters.filter.archived") }] },
+  ];
+});
+const sortOptions = computed(() => [
+  { value: "name", label: t("characters.sort.name") },
+  { value: "level", label: t("characters.sort.level") },
+  { value: "updated", label: t("characters.sort.updated") },
+]);
+const columns = computed<TableColumn[]>(() => [
+  { key: "name", label: t("characters.columns.name"), width: "32%" },
+  { key: "player", label: t("characters.columns.player") },
+  { key: "classes", label: t("characters.columns.classes") },
+  { key: "species", label: glossary("species", edition.value), class: "hidden xl:table-cell" },
+  { key: "level", label: t("characters.columns.level") },
+]);
+
+const sheetOf = (row: { id: string }) => sheetRoute(area.value, segment.value ?? "", row.id);
+const params = computed(() => ({ campaign: segment.value ?? "" }));
+const breadcrumb = computed(() => [
+  { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
+  { label: t("characters.title") },
+]);
+/** A player sees their own characters first. */
+const own = (row: CharacterListItem) => !!me.data.value && row.playerId === me.data.value.id;
+
+const failure = ref("");
+const busy = ref(false);
+const refresh = () => queryClient.invalidateQueries({ queryKey: campaignKey(campaignId.value ?? "", "characters") });
+async function run(work: () => Promise<unknown>): Promise<void> {
+  failure.value = "";
+  busy.value = true;
+  try {
+    await work();
+  } catch (error) {
+    failure.value = errorText(error);
+  } finally {
+    busy.value = false;
+    await refresh();
+  }
+}
+
+const archiveMutation = useMutation({ mutationFn: (args: Parameters<typeof archiveCharacter>) => archiveCharacter(...args) });
+const restoreMutation = useMutation({ mutationFn: (args: Parameters<typeof restoreCharacter>) => restoreCharacter(...args) });
+
+type FullRow = Extract<CharacterListItem, { view: "FULL" }>;
+function restore(row: { id: string; name: string }, assetVersion: number, id: string): Promise<void> {
+  return run(async () => {
+    await restoreMutation.mutateAsync([id, row.id, assetVersion]);
+    toast.show(t("characters.toast.restored", { name: row.name }));
+  });
+}
+
+const archiving = ref<FullRow | null>(null);
+const archiveOpen = computed({
+  get: () => archiving.value !== null,
+  set: (open) => {
+    if (!open && !busy.value) archiving.value = null;
+  },
+});
+async function confirmArchive(): Promise<void> {
+  const row = archiving.value;
+  const id = campaignId.value;
+  if (!row || !id) return;
+  await run(async () => {
+    const done = await archiveMutation.mutateAsync([id, row.id, row.assetVersion]);
+    toast.show(t("characters.toast.archived", { name: row.name }), {
+      action: { label: t("common.actions.undo"), run: () => restore(row, done.assetVersion, id) },
+    });
+  });
+  archiving.value = null;
+}
+
+function menu(row: CharacterListItem): DropdownItem[] {
+  const head: DropdownItem[] = [{ label: t("characters.actions.view"), icon: "aktion-ansehen", to: sheetOf(row) }];
+  const id = campaignId.value;
+  // The full view is the one who may change the character (its player, game master, editors).
+  if (row.view !== "FULL" || !writable.value || !id) return head;
+  if (row.status === "ARCHIVED") {
+    return [...head, { label: t("characters.actions.restore"), icon: "ui-refresh", action: () => void restore(row, row.assetVersion, id) }];
+  }
+  return [
+    ...head,
+    { label: t("characters.actions.build"), icon: "aktion-bearbeiten", to: sheetRoute(area.value, segment.value ?? "", row.id, "build") },
+    { divider: true },
+    { label: t("characters.actions.archive"), icon: "orig-truhe", danger: true, action: () => (archiving.value = row) },
+  ];
+}
+</script>
+
+<template>
+  <ListPageHeader
+    :title="t('characters.title')"
+    icon="nav-charaktere"
+    :subtitle="t('characters.subtitle')"
+    :breadcrumb="breadcrumb"
+    :create-label="writable && can('characters.create') ? t('characters.create') : undefined"
+    :create-to="{ name: newRouteName(area), params, query: route.query }"
+  >
+    <template
+      v-if="writable && can('characters.groupRest') && !archived"
+      #extra-actions
+    >
+      <BaseButton
+        icon="ui-heart"
+        @click="groupResting = true"
+      >
+        {{ t("characters.state.groupRest") }}
+      </BaseButton>
+    </template>
+  </ListPageHeader>
+  <GroupRestDialog
+    v-if="groupResting && campaignId"
+    :campaign-id="campaignId"
+    :names="characterNames"
+    @close="groupResting = false"
+  />
+
+  <CampaignReadOnlyNote class="mb-4" />
+  <ListToolbar
+    v-model:query="term"
+    v-model:active="active"
+    v-model:sort="sort"
+    :placeholder="t('characters.search.placeholder')"
+    :filters="filters"
+    :sort-options="sortOptions"
+  />
+
+  <InfoNote
+    v-if="failure"
+    tone="danger"
+    class="mb-4"
+    announce
+  >
+    {{ failure }}
+  </InfoNote>
+
+  <InfoNote
+    v-if="characters.isError.value"
+    tone="danger"
+  >
+    {{ t(errorMessageKey(characters.error.value)) }}
+  </InfoNote>
+  <template v-else>
+    <ResultBar
+      v-if="!characters.isPending.value && total > 0"
+      v-model:sort="sort"
+      :sort-options="sortOptions"
+      :text="filtered ? t('characters.shown', { count: rows.length, total }) : t('characters.count', total, { count: total })"
+    />
+    <DataTable
+      :columns="columns"
+      :rows="rows"
+      :row-to="sheetOf"
+      :caption="t('characters.caption')"
+      :loading="characters.isPending.value"
+    >
+      <template #cell-name="{ row }">
+        <div class="min-w-0">
+          <RouterLink
+            :to="sheetOf(row)"
+            class="name-link text-[1.0625rem] hover:underline"
+          >
+            {{ row.name }}
+          </RouterLink>
+          <span
+            v-if="own(row)"
+            class="ml-2 text-[0.8125rem] text-ink-2"
+          >{{ t("characters.yours") }}</span>
+          <StatusBadge
+            v-if="row.view === 'FULL' && row.status !== 'ACTIVE'"
+            :status="row.status"
+            class="ml-2"
+          />
+          <p
+            v-if="row.summary"
+            class="line-clamp-2 text-[0.875rem] leading-snug text-ink-2"
+          >
+            {{ row.summary }}
+          </p>
+          <p
+            v-if="row.species"
+            class="meta mt-0.5 xl:hidden"
+          >
+            {{ row.species.name }}
+          </p>
+        </div>
+      </template>
+      <template #cell-player="{ row }">
+        <span :class="!row.playerId && 'text-ink-3'">{{ playerName(row.playerId) }}</span>
+      </template>
+      <template #cell-classes="{ row }">
+        <span v-if="classLineOf(row)">{{ classLineOf(row) }}</span>
+        <span
+          v-else
+          class="text-ink-3"
+        >–</span>
+      </template>
+      <template #cell-species="{ row }">
+        <span v-if="row.species">{{ row.species.name }}</span>
+        <span
+          v-else
+          class="text-ink-3"
+        >–</span>
+      </template>
+      <template #cell-level="{ row }">
+        {{ row.level || "–" }}
+      </template>
+      <template #actions="{ row }">
+        <DropdownMenu
+          :items="menu(row)"
+          :label="t('characters.actions.menu', { name: row.name })"
+        />
+      </template>
+      <template #empty>
+        <EmptyState
+          v-if="filtered"
+          compact
+          icon="aktion-suchen"
+          :text="t('characters.emptyFilter')"
+        />
+        <EmptyState
+          v-else
+          icon="nav-charaktere"
+          :text="archived ? t('characters.emptyArchived') : t('characters.empty')"
+        >
+          <template
+            v-if="writable && !archived && can('characters.create')"
+            #action
+          >
+            <BaseButton
+              icon="aktion-hinzufuegen"
+              :to="{ name: newRouteName(area), params, query: route.query }"
+            >
+              {{ t("characters.create") }}
+            </BaseButton>
+          </template>
+        </EmptyState>
+      </template>
+    </DataTable>
+  </template>
+
+  <ModalDialog
+    v-model="archiveOpen"
+    :title="t('characters.archive.title')"
+    :busy="busy"
+  >
+    <p>{{ t("characters.archive.text", { name: archiving?.name ?? "" }) }}</p>
+    <template #footer>
+      <BaseButton
+        :disabled="busy"
+        @click="archiving = null"
+      >
+        {{ t("common.actions.cancel") }}
+      </BaseButton>
+      <BaseButton
+        variant="danger"
+        icon="orig-truhe"
+        :loading="busy"
+        @click="confirmArchive"
+      >
+        {{ t("characters.archive.confirm") }}
+      </BaseButton>
+    </template>
+  </ModalDialog>
+
+  <RouterView :key="$route.fullPath" />
+</template>

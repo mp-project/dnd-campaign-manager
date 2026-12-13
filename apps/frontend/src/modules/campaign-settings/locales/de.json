@@ -114,6 +114,8 @@
     "intro": "Änderungen gelten sofort für alle Spieler der Kampagne. Bereits Geteiltes bleibt geteilt.",
     "shareNotes": "Notizen mit der Gruppe teilen",
     "shareNotesHint": "Spieler dürfen eigene Notizen für alle Mitglieder oder ausgewählte Spieler freigeben.",
+    "changeHitPoints": "Spielstand eigener Charaktere führen",
+    "changeHitPointsHint": "Spieler ändern Trefferpunkte, Zustände, Ressourcen und Zauberplätze ihrer Charaktere selbst und rasten. Die Spielleitung kann es immer.",
     "saved": "Gespeichert."
   },
   "units": {

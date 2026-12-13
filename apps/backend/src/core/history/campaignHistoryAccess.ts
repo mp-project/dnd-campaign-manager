@@ -17,7 +17,7 @@ type CampaignHistoryAccessOptions<Row> = {
    */
   editRoles?: readonly Exclude<CampaignRole, "PLAYER">[];
   /** Rows a player may change. Without it, players have no history of this entity. */
-  ownedByPlayer?(row: Row, actorId: string): boolean;
+  ownedByPlayer?(row: Row, actorId: string, db: AppDatabase): boolean | Promise<boolean>;
   hiddenFromPlayers?: readonly string[];
   /**
    * The only account that may know the row exists (a private note: its author); null when the row
@@ -69,7 +69,7 @@ export function campaignHistoryAccess<Row>(
 
       return (
         allows(role, "READ_HISTORY", row) ||
-        (role === "PLAYER" && (options.ownedByPlayer?.(row, context.actorId) ?? false))
+        (role === "PLAYER" && ((await options.ownedByPlayer?.(row, context.actorId, db)) ?? false))
       );
     },
     readField: async (context, row, field, db) => {
@@ -92,7 +92,7 @@ export function campaignHistoryAccess<Row>(
         role === "PLAYER" &&
         change.actorId === context.actorId &&
         change.fields.every((field) => !hidden.has(field)) &&
-        (options.ownedByPlayer?.(row, context.actorId) ?? false)
+        ((await options.ownedByPlayer?.(row, context.actorId, db)) ?? false)
       );
     },
     restore: async (context, row, db) => {

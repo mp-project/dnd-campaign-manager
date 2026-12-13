@@ -4,17 +4,19 @@ import { warnFallback } from "#core/log/warnFallback";
 
 /**
  * What players of the campaign may do beyond reading (decided by the game master). Only rights that
- * something checks today; more come with their modules (own characters, hit points …).
+ * something checks today; more come with their modules (own characters …).
  */
 export const PlayerRightsSchema = z.strictObject({
   /** Share own notes with the group or selected players (not only with the game master). */
   shareNotes: z.boolean(),
+  /** Track the live state of own characters (hit points, conditions, resources, rests). */
+  changeHitPoints: z.boolean(),
 });
 
 export type PlayerRights = z.infer<typeof PlayerRightsSchema>;
 type PlayerRight = keyof PlayerRights;
 
-const DEFAULT_PLAYER_RIGHTS: PlayerRights = { shareNotes: true };
+const DEFAULT_PLAYER_RIGHTS: PlayerRights = { shareNotes: true, changeHitPoints: true };
 
 /** The stored rights with defaults for every right never stored; a broken value falls back. */
 export function playerRightsOf(stored: unknown): PlayerRights {

@@ -26,11 +26,13 @@ import {
 } from "#src/modules/assets/index";
 import {
   boundAssetIds,
+  type ClassAnswers,
   type ClassDefinition,
   type ClassesService,
   type ClassWithAsset,
   type DefinitionIssue,
   parseClassDefinition,
+  type SubclassPart,
 } from "#src/modules/classes/index";
 import type { FeaturesService } from "#src/modules/features/index";
 import type { CreateSubclassDto } from "#src/modules/subclasses/domain/dto/CreateSubclassDto";
@@ -168,6 +170,11 @@ export class SubclassesService {
   // ---------------------------------------------------------------------------
   // Reading
   // ---------------------------------------------------------------------------
+
+  /** Rows by asset id, whatever their status; for the character modules reading what a character names. */
+  findByAssetIds(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, SubclassWithAsset>> {
+    return this.repository.findByAssetIds(db, assetIds);
+  }
 
   async requireSubclass(db: AppDatabase, subclassId: string): Promise<SubclassWithAsset> {
     return this.content.require(db, subclassId);
@@ -319,6 +326,31 @@ export class SubclassesService {
   // ---------------------------------------------------------------------------
   // Selection by actor progression
   // ---------------------------------------------------------------------------
+
+  /**
+   * The subclass's part of a character's class progression, as `ClassSelectionService` resolves it:
+   * levels, tracks and choices of the definition the viewer may see, with the character's answers.
+   * Reads whatever the subclass's status, so a character keeps a subclass archived since.
+   */
+  async selectionPartOf(
+    found: SubclassWithAsset,
+    access: ContentAccess,
+    answers: ClassAnswers,
+    db: AppDatabase = this.db,
+  ): Promise<SubclassPart & { spellGrants: readonly { level: number; spellAssetId: string; mode: string }[] }> {
+    const definition = await this.definitionFor(found, access, db);
+
+    return {
+      assetId: found.asset.id,
+      selectionLevel: found.base.selectionLevel,
+      levels: definition.levels,
+      progressionTracks: definition.progressionTracks,
+      choices: definition.choices,
+      answers,
+      spellcasting: definition.spellcasting,
+      spellGrants: definition.spellGrants,
+    };
+  }
 
   /**
    * Whether a class assignment of a character may take the subclass, with every reason it can't:

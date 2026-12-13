@@ -7,6 +7,7 @@ import {
   type FeaturesService,
   type ResolvedFeatureGraph,
   toResolvedFeatureResponse,
+  type FeatureInstance,
 } from "#src/modules/features/index";
 import type { FeatDefinition, FeatFeatureGrant } from "#src/modules/feats/domain/dto/FeatDefinitionDto";
 import type { EligibilityCheckDto, ResolveFeatDto } from "#src/modules/feats/domain/dto/RequestFeatDto";
@@ -156,12 +157,18 @@ export class FeatSelectionService {
       isVisible: (assetId: string) => boolean;
       command: ResolveFeatDto;
       db?: AppDatabase | undefined;
+      /** Receives each applied feature, for a character combining the effects of all its sources. */
+      collect?: ((instance: FeatureInstance) => void) | undefined;
+      /** A character's stored feat: it stays valid after it was archived (a new one must be active). */
+      stored?: boolean | undefined;
+      /** A character in the making: unanswered choices are open, not wrong. */
+      answersOpen?: boolean | undefined;
     },
   ): Promise<Omit<ResponseFeatResolutionDto, Header>> {
     const db = input.db ?? this.db;
     const { command } = input;
     const choices = toPlayerChoices(input.definition.choices, input.isVisible);
-    const issues = validateFeatChoices(choices, command.choices);
+    const issues = validateFeatChoices(choices, command.choices, {}, input.answersOpen ?? false);
 
     for (const choice of choices) {
       const values = command.choices[choice.key] ?? [];
@@ -187,7 +194,7 @@ export class FeatSelectionService {
       }
     }
 
-    if (found.asset.status !== "ACTIVE") {
+    if (found.asset.status !== "ACTIVE" && !input.stored) {
       issues.unshift({ path: [], message: "Only active feats can be taken" });
     }
 
@@ -225,6 +232,7 @@ export class FeatSelectionService {
                 .filter((choice) => choice.grantKey === grant.key)
                 .map((choice) => [choice.choiceKey, [...choice.values]]),
             ),
+            openChoices: input.answersOpen,
           },
           actor,
           db,
@@ -233,14 +241,14 @@ export class FeatSelectionService {
     }
 
     const resolved = [...resolvedByIndex.entries()];
-    const evaluated = this.features.evaluateEffects(
-      resolved.map(([index, graph]) => ({
-        found: featureRows.get(grants[index]?.featureAssetId as string) as NonNullable<
-          ReturnType<typeof featureRows.get>
-        >,
-        resolved: graph,
-      })),
-    );
+    const instances = resolved.map(([index, graph]) => ({
+      found: featureRows.get(grants[index]?.featureAssetId as string) as NonNullable<
+        ReturnType<typeof featureRows.get>
+      >,
+      resolved: graph,
+    }));
+    instances.forEach((instance) => input.collect?.(instance));
+    const evaluated = this.features.evaluateEffects(instances);
     const evaluatedStatus = new Map(
       evaluated.instances.map((instance) => [resolved[instance.index]?.[0], instance.status]),
     );

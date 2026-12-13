@@ -505,6 +505,20 @@
       "when": 1797113863437,
       "tag": "0071_tense_firebrand",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797154493341,
+      "tag": "0072_tan_the_phantom",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797158434463,
+      "tag": "0073_puzzling_blade",
+      "breakpoints": true
     }
   ]
 }

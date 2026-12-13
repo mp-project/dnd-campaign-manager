@@ -128,6 +128,8 @@ export function validateSpeciesSelection(
   species: { assetId: string; definition: SpeciesDefinition },
   variants: readonly OfferedVariant[],
   selection: SpeciesSelection,
+  /** A character in the making: a missing size and too few variants in a group are open, not wrong. */
+  answersOpen = false,
 ): { issues: DefinitionIssue[]; size: SpeciesSize | null; chosen: OfferedVariant[] } {
   const issues: DefinitionIssue[] = [];
   const { definition } = species;
@@ -144,7 +146,7 @@ export function validateSpeciesSelection(
   } else {
     size = defaultSize(definition);
 
-    if (size === null) {
+    if (size === null && !answersOpen) {
       issues.push({ path: ["size"], message: "The species needs a choice of size" });
     }
   }
@@ -181,7 +183,7 @@ export function validateSpeciesSelection(
   for (const group of definition.variantGroups) {
     const count = chosen.filter((variant) => variant.variantGroupCode === group.code).length;
 
-    if (count < group.minimumSelections) {
+    if (count < group.minimumSelections && !answersOpen) {
       issues.push({
         path: ["variantAssetIds"],
         message: `Group '${group.code}' needs at least ${group.minimumSelections} variants`,

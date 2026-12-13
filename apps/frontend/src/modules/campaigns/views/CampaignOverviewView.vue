@@ -14,6 +14,7 @@ import { useRoute } from "vue-router";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import ListSkeleton from "@/components/data/ListSkeleton.vue";
 import Avatar from "@/components/base/Avatar.vue";
+import { initialsOf } from "@/core/ui/initials";
 import EditableValue from "@/components/base/EditableValue.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
 import RichTextField from "@/components/editor/RichTextField.vue";
@@ -123,14 +124,6 @@ const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "" },
 ]);
 
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-}
 </script>
 
 <template>
@@ -264,7 +257,7 @@ function initials(name: string): string {
               class="flex items-center gap-3 rounded-control border border-line bg-parchment p-2.5"
             >
               <Avatar
-                :initials="initials(member.displayName)"
+                :initials="initialsOf(member.displayName)"
                 :size="40"
               />
               <span class="min-w-0 flex-1">

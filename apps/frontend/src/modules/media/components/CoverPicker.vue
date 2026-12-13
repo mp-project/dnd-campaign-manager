@@ -86,9 +86,14 @@ async function onFile(event: Event): Promise<void> {
   if (!file) return;
   progress.value = 0;
   await run("upload", async () => {
-    const uploaded = await uploadMediaFile(props.campaignId, file, (sent, total) => {
-      progress.value = Math.round((sent / total) * 100);
-    });
+    const uploaded = await uploadMediaFile(
+      props.campaignId,
+      file,
+      (sent, total) => {
+        progress.value = Math.round((sent / total) * 100);
+      },
+      { assetId: props.assetId },
+    );
     const old = cover.value;
     // One primary cover per asset: the old one goes first, then the new one takes its place.
     if (old) await detachMedia(props.campaignId, props.assetId, old.id);

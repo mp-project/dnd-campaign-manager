@@ -49,9 +49,9 @@ import {
 } from "#src/modules/users/index";
 import { purgeCampaignInvitations } from "#src/modules/campaign-invitations/purge/purgeCampaignInvitations";
 
-const CAMPAIGN_INVITATIONS_MODULE_DEPENDENCIES = "campaignInvitations.module.dependencies";
+export const CAMPAIGN_INVITATIONS_MODULE_DEPENDENCIES = "campaignInvitations.module.dependencies";
 
-type CampaignInvitationsModuleDependencies = {
+export type CampaignInvitationsModuleDependencies = {
   service: PublicService<CampaignInvitationsService>;
 };
 

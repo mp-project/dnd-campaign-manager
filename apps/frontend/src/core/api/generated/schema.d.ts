@@ -10603,6 +10603,9 @@ export interface operations {
                             /** Format: date-time */
                             createdAt: string;
                             userTag: string | null;
+                            /** Format: uuid */
+                            characterId: string | null;
+                            characterName: string | null;
                         }[];
                         pageInfo: {
                             limit: number;
@@ -10681,6 +10684,8 @@ export interface operations {
                     role: "EDITOR" | "PLAYER";
                     /** @default 7 */
                     expiresInDays?: number;
+                    /** Format: uuid */
+                    characterId?: string;
                 };
             };
         };
@@ -10705,6 +10710,9 @@ export interface operations {
                         /** Format: date-time */
                         createdAt: string;
                         userTag: string | null;
+                        /** Format: uuid */
+                        characterId: string | null;
+                        characterName: string | null;
                     };
                 };
             };
@@ -10997,6 +11005,8 @@ export interface operations {
                         /** Format: uuid */
                         membershipId: string;
                         alreadyMember: boolean;
+                        /** Format: uuid */
+                        characterId: string | null;
                     };
                 };
             };
@@ -11112,6 +11122,7 @@ export interface operations {
                         role: "EDITOR" | "PLAYER";
                         /** Format: date-time */
                         expiresAt: string;
+                        characterName: string | null;
                     } | {
                         /** @enum {string} */
                         state: "closed";
@@ -11336,6 +11347,8 @@ export interface operations {
                         /** Format: uuid */
                         membershipId: string;
                         alreadyMember: boolean;
+                        /** Format: uuid */
+                        characterId: string | null;
                     };
                 };
             };
@@ -16176,6 +16189,8 @@ export interface operations {
                     title?: string;
                     altText?: string;
                     durationSeconds?: number;
+                    /** Format: uuid */
+                    assetId?: string;
                 };
             };
         };

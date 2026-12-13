@@ -462,7 +462,7 @@ describe("media", () => {
 
       expect((await sendPart(created.id, 2, large.subarray(PART), EDITOR)).statusCode).toBe(404);
       expect((await completeUpload(created.id, EDITOR)).statusCode).toBe(404);
-      expect((await sendPart(created.id, 2, large.subarray(PART), PLAYER)).statusCode).toBe(403);
+      expect((await sendPart(created.id, 2, large.subarray(PART), PLAYER)).statusCode).toBe(404);
     });
 
     it("removes everything when aborted", async () => {

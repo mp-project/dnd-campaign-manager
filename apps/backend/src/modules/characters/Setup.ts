@@ -6,6 +6,10 @@ import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
   type AssetLinksModuleDependencies,
 } from "#src/modules/asset-links/index";
+import {
+  CAMPAIGN_INVITATIONS_MODULE_DEPENDENCIES,
+  type CampaignInvitationsModuleDependencies,
+} from "#src/modules/campaign-invitations/index";
 import { ASSETS_MODULE_DEPENDENCIES, type AssetsModuleDependencies } from "#src/modules/assets/index";
 import {
   BACKGROUNDS_MODULE_DEPENDENCIES,
@@ -133,6 +137,14 @@ async function registerCharactersModule(app: FastifyInstance, container: AppCont
       authoredBy: (input) => service.repository.authoredAssetIdsQuery(input.campaignId, input.viewerId),
     },
   });
+  // An invitation may offer a prepared character; accepting hands it to the new member.
+  container.dependencies
+    .require<CampaignInvitationsModuleDependencies>(CAMPAIGN_INVITATIONS_MODULE_DEPENDENCIES)
+    .service.registerCharacterSlot({
+      assertFree: (db, input) => service.assertInvitable(db, input),
+      assign: (scope, input) => service.assignInvited(scope, input),
+      namesOf: (db, campaignId, ids) => service.repository.findNamesByIds(db, campaignId, ids),
+    });
   // A player reads what their own characters are built of and hold, released to players or not.
   assetsService.registerVisibilityProvider({
     name: "ownCharacters",
@@ -175,6 +187,7 @@ export const charactersModule: AppModule = {
     "auth",
     "history",
     "campaigns",
+    "campaign-invitations",
     "campaign-settings",
     "assets",
     "asset-links",

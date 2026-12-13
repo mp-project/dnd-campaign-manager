@@ -59,6 +59,10 @@ export class CreateCampaignInvitationUseCase {
           throw new ConflictError("A pending invitation already exists for this target");
         }
 
+        if (input.characterId) {
+          await this.invitationsService.assertCharacterInvitable(tx, campaignId, input.characterId);
+        }
+
         return repository.create(tx, {
           campaignId,
           email: target.email,
@@ -69,6 +73,7 @@ export class CreateCampaignInvitationUseCase {
           tokenHash,
           expiresAt,
           actorId,
+          characterId: input.characterId ?? null,
         });
       });
     } catch (error) {
@@ -123,6 +128,10 @@ export class CreateCampaignInvitationUseCase {
     // Only after the mail went out: an invitation taken back for a failed mail gets no letter.
     await this.invitationsService.announceCreated(invitation, actorId);
 
-    return toCampaignInvitationResponse(invitation, target.userTag);
+    return toCampaignInvitationResponse(
+      invitation,
+      target.userTag,
+      invitation.characterId ? ((await this.invitationsService.characterNamesOf([invitation])).get(invitation.characterId) ?? null) : null,
+    );
   }
 }

@@ -10,6 +10,7 @@ const ID = {
   gm: "a0000000-0000-4000-8000-000000000001",
   player: "a0000000-0000-4000-8000-000000000002",
   otherPlayer: "a0000000-0000-4000-8000-000000000003",
+  newcomer: "a0000000-0000-4000-8000-000000000004",
   campaign: "c0000000-0000-4000-8000-00000000000a",
 } as const;
 
@@ -101,7 +102,7 @@ describe("characters: experience, milestones and level-up", () => {
     session.injectAs(GM, { method: "PATCH", url: `/api/v1/campaigns/${ID.campaign}/settings/progression`, payload: { ...payload, expectedVersion: 0 } });
 
   beforeAll(async () => {
-    session = buildTestApp();
+    session = buildTestApp({ publicPorts: { emailPort: { async send() {} } } });
     await session.app.ready();
   });
 
@@ -119,7 +120,7 @@ describe("characters: experience, milestones and level-up", () => {
       Array.from({ length: 20 }, (_, index) => ({ rulesetId: ID.ruleset, characterLevel: index + 1, proficiencyBonus: Math.ceil((index + 1) / 4) + 1, experienceThreshold: XP[index] ?? null })),
     );
     await db.insert(users).values(
-      [ID.gm, ID.player, ID.otherPlayer].map((id) => ({
+      [ID.gm, ID.player, ID.otherPlayer, ID.newcomer].map((id) => ({
         id,
         email: `${id}@example.test`,
         displayName: "User",
@@ -184,6 +185,113 @@ describe("characters: experience, milestones and level-up", () => {
     status(await get(featureUrl, OTHER_PLAYER), 404);
     const named = (await read(created.json() as Character)) as unknown as { named: { classes: { class: { name: string } | null }[] } };
     expect(named.named.classes[0]?.class?.name).toBe("Fighter");
+  });
+
+  it("hands a prepared character to the player who accepts its invitation", async () => {
+    const klass = await session.injectAs(GM, { method: "POST", url: `/api/v1/campaigns/${ID.campaign}/classes`, payload: { ...FIGHTER, releasedToPlayers: true } });
+    status(klass, 201);
+    const classAssetId = (klass.json() as { assetId: string }).assetId;
+    const prepared = await session.injectAs(GM, {
+      method: "POST",
+      url,
+      payload: { name: "Test Prepared", abilities: ABILITIES, classes: [{ key: "fighter", classAssetId, level: 1 }] },
+    });
+    status(prepared, 201);
+    const character = prepared.json() as Character & { playerId: string | null };
+    const invitationsUrl = `/api/v1/campaigns/${ID.campaign}/invitations`;
+    const invite = (payload: Record<string, unknown>) => session.injectAs(GM, { method: "POST", url: invitationsUrl, payload: { role: "PLAYER", ...payload } });
+
+    // A character with a player, or one another open invitation offers, can't be offered.
+    const taken = await session.injectAs(GM, { method: "POST", url, payload: { name: "Test Taken", playerId: ID.player, abilities: ABILITIES } });
+    status(taken, 201);
+    const refusedTaken = await invite({ email: `${ID.newcomer}@example.test`, characterId: (taken.json() as Character).id });
+    status(refusedTaken, 409);
+    expect(refusedTaken.json()).toEqual({ error: expect.objectContaining({ details: expect.objectContaining({ reason: "characterTaken" }) }) });
+
+    const created = await invite({ email: `${ID.newcomer}@example.test`, characterId: character.id });
+    status(created, 201);
+    expect(created.json()).toEqual(expect.objectContaining({ characterId: character.id, characterName: "Test Prepared" }));
+    const twice = await invite({ email: `${ID.otherPlayer}@example.test`, characterId: character.id });
+    status(twice, 409);
+
+    const mine = await session.injectAs(actor(ID.newcomer), { method: "GET", url: "/api/v1/me/invitations" });
+    status(mine, 200);
+    const [invitation] = (mine.json() as { data: { invitationId: string }[] }).data;
+    const accepted = await session.injectAs(actor(ID.newcomer), { method: "POST", url: `/api/v1/me/invitations/${invitation?.invitationId}/accept` });
+    status(accepted, 200);
+    expect(accepted.json()).toEqual(expect.objectContaining({ characterId: character.id, alreadyMember: false }));
+
+    const now = (await read(character, GM)) as unknown as { playerId: string | null };
+    expect(now.playerId).toBe(ID.newcomer);
+  });
+
+  it("lets a player give their own character a portrait, and only that", async () => {
+    const own = await session.injectAs(GM, { method: "POST", url, payload: { name: "Test Portrait", playerId: ID.player, abilities: ABILITIES } });
+    status(own, 201);
+    const other = await session.injectAs(GM, { method: "POST", url, payload: { name: "Test Foreign", playerId: ID.otherPlayer, abilities: ABILITIES } });
+    status(other, 201);
+    const ownAsset = (own.json() as { assetId: string }).assetId;
+    const otherAsset = (other.json() as { assetId: string }).assetId;
+    const media = `/api/v1/campaigns/${ID.campaign}/media`;
+    const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
+    const announce = (as: TestActor, assetId?: string) =>
+      session.injectAs(as, {
+        method: "POST",
+        url: `${media}/uploads`,
+        payload: { originalName: "portrait.png", mimeType: "image/png", sizeBytes: PNG.length, ...(assetId ? { assetId } : {}) },
+      });
+    const uploaded = async (as: TestActor, assetId: string) => {
+      const started = await announce(as, assetId);
+      status(started, 201);
+      const uploadId = (started.json() as { id: string }).id;
+      status(
+        await session.injectAs(as, {
+          method: "PUT",
+          url: `${media}/uploads/${uploadId}/parts/1`,
+          payload: PNG,
+          headers: { "content-type": "application/octet-stream" },
+        }),
+        200,
+      );
+      const done = await session.injectAs(as, { method: "POST", url: `${media}/uploads/${uploadId}/complete` });
+      status(done, 201);
+      return (done.json() as { id: string }).id;
+    };
+    const attachCover = (as: TestActor, assetId: string, mediaId: string) =>
+      session.injectAs(as, {
+        method: "POST",
+        url: `/api/v1/campaigns/${ID.campaign}/assets/${assetId}/media`,
+        payload: { mediaId, role: "COVER", isPrimary: true, altText: "Portrait", visibility: "WITH_ASSET" },
+      });
+
+    // Without content, or for someone else's character, a player uploads nothing.
+    status(await announce(PLAYER), 403);
+    status(await announce(PLAYER, otherAsset), 403);
+
+    const mine = await uploaded(PLAYER, ownAsset);
+    status(await attachCover(PLAYER, ownAsset, mine), 201);
+    status(await attachCover(PLAYER, otherAsset, mine), 403);
+
+    // A file of the game master can't be hung onto the player's character by the player.
+    const gmFile = await uploaded(GM, ownAsset);
+    status(await attachCover(PLAYER, ownAsset, gmFile), 404);
+    // Nor changes or takes off a picture the game master hung there.
+    const byGm = await session.injectAs(GM, {
+      method: "POST",
+      url: `/api/v1/campaigns/${ID.campaign}/assets/${ownAsset}/media`,
+      payload: { mediaId: gmFile, role: "GALLERY", visibility: "GM_ONLY" },
+    });
+    status(byGm, 201);
+    const gmAssignment = byGm.json() as { id: string; version: number };
+    status(
+      await session.injectAs(PLAYER, {
+        method: "PATCH",
+        url: `/api/v1/campaigns/${ID.campaign}/assets/${ownAsset}/media/${gmAssignment.id}`,
+        payload: { visibility: "WITH_ASSET", altText: "Seen", expectedVersion: gmAssignment.version },
+      }),
+      403,
+    );
+    status(await session.injectAs(PLAYER, { method: "DELETE", url: `/api/v1/campaigns/${ID.campaign}/assets/${ownAsset}/media/${gmAssignment.id}` }), 403);
   });
 
   it("levels up by experience the game master awards", async () => {

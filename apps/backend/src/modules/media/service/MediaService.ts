@@ -336,7 +336,7 @@ export class MediaService {
 
   async attach(
     scope: ActionScope,
-    params: { campaignId: string; assetId: string },
+    params: { campaignId: string; assetId: string; onlyUploadedBy?: string | null },
     input: AttachMediaDto,
   ): Promise<{ assignment: AssetMediaRow; file: MediaFileRow }> {
     const db = scope.tx;
@@ -355,7 +355,11 @@ export class MediaService {
 
     const file = await this.repository.lockFileForUse(db, input.mediaId);
 
-    if (!file || (file.scope === "CAMPAIGN" && file.campaignId !== params.campaignId)) {
+    if (
+      !file ||
+      (file.scope === "CAMPAIGN" && file.campaignId !== params.campaignId) ||
+      (params.onlyUploadedBy && file.uploadedBy !== params.onlyUploadedBy)
+    ) {
       throw new NotFoundError("Media not found");
     }
 
@@ -436,6 +440,14 @@ export class MediaService {
    * Fields the client sent unchanged while somebody else changed them keep the newer value; they
    * are listed in `merged`.
    */
+  /** Who uploaded the file of an assignment; undefined when there is no such assignment (the action answers 404 itself). */
+  async assignmentFileUploader(db: AppDatabase, assignmentId: string): Promise<string | null | undefined> {
+    const assignment = await this.repository.findAssignmentById(db, assignmentId);
+    if (!assignment) return undefined;
+    const [file] = await this.repository.listFilesByIds(db, [assignment.mediaId]);
+    return file?.uploadedBy ?? null;
+  }
+
   async updateAssignment(
     scope: ActionScope,
     params: AssignmentPath & { command: UpdateAssetMediaDto },

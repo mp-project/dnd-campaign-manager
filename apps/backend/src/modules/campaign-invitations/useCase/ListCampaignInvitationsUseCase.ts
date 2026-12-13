@@ -25,6 +25,6 @@ export class ListCampaignInvitationsUseCase {
       ),
     );
 
-    return toCampaignInvitationListResponse(invitations, userTagById);
+    return toCampaignInvitationListResponse(invitations, userTagById, await this.invitationsService.characterNamesOf(invitations));
   }
 }

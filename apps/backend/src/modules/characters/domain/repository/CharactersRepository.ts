@@ -30,6 +30,19 @@ export class CharactersRepository {
     return row ?? null;
   }
 
+  /** Names (the asset's title) of the campaign's characters among the ids; missing ones left out. */
+  async findNamesByIds(db: AppDatabase, campaignId: string, characterIds: readonly string[]): Promise<Map<string, string>> {
+    if (characterIds.length === 0) return new Map();
+
+    const rows = await db
+      .select({ id: characters.id, name: assets.title })
+      .from(characters)
+      .innerJoin(assets, eq(assets.id, characters.assetId))
+      .where(and(eq(characters.campaignId, campaignId), inArray(characters.id, [...characterIds]), isNull(characters.deletedAt)));
+
+    return new Map(rows.map((row) => [row.id, row.name]));
+  }
+
   /** Character ids by asset id; assets without an active character are missing. */
   async findIdsByAssetIds(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, string>> {
     if (assetIds.length === 0) return new Map();

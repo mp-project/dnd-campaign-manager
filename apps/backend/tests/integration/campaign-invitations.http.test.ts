@@ -327,6 +327,7 @@ describe("campaign invitations over HTTP", () => {
       invitedByName: "Mira Falkenstein",
       role: "PLAYER",
       expiresAt: (await invitationRow(id)).expiresAt.toISOString(),
+      characterName: null,
     });
     // Neither the address nor an account leaves the server.
     expect(JSON.stringify(open.json())).not.toContain(PLAYER_EMAIL);

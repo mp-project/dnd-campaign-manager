@@ -112,7 +112,17 @@ async function confirmRevoke(): Promise<void> {
             :size="18"
             class="shrink-0 text-gold"
           />
-          <span class="truncate">{{ target(row) }}</span>
+          <span class="min-w-0">
+            <span class="block truncate">{{ target(row) }}</span>
+            <span
+              v-if="row.characterName"
+              class="meta flex items-center gap-1"
+            ><Icon
+              name="nav-charaktere"
+              :size="14"
+              class="shrink-0 text-gold"
+            />{{ t("campaign-invitations.list.character", { name: row.characterName }) }}</span>
+          </span>
         </span>
       </template>
       <template #cell-role="{ row }">

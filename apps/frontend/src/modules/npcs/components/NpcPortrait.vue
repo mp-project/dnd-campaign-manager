@@ -4,11 +4,12 @@
  * The picture is decorative next to the name, unless `alt` names it (the dialog).
  */
 import Avatar from "@/components/base/Avatar.vue";
+import { initialsOf } from "@/core/ui/initials";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
 import type { AssetCover } from "@/modules/media/api";
 
 import type { NpcRole } from "../api";
-import { initialsOf, NPC_ROLE_LOOK } from "../model";
+import { NPC_ROLE_LOOK } from "../model";
 
 const props = withDefaults(
   defineProps<{

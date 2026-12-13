@@ -585,6 +585,37 @@ export class CharactersService {
     return { characters };
   }
 
+  // ---------------------------------------------------------------------------
+  // A prepared character offered with an invitation (`InvitationCharacterSlot` of campaign-invitations)
+  // ---------------------------------------------------------------------------
+
+  /** 404 `characterNotFound` unless the campaign's active character; 409 `characterTaken` while it has a player. */
+  async assertInvitable(db: AppDatabase, input: { campaignId: string; characterId: string }): Promise<void> {
+    const found = await this.repository.findById(db, input.characterId);
+    if (!found || found.character.campaignId !== input.campaignId || found.asset.status === "ARCHIVED") {
+      throw new NotFoundError("Character not found", { reason: "characterNotFound" });
+    }
+    if (found.character.playerId) {
+      throw new ConflictError("The character has a player", { reason: "characterTaken" });
+    }
+  }
+
+  /**
+   * Gives a prepared character to the member who accepted its invitation, in that action, while it
+   * is still the campaign's active character without a player; whether it did.
+   */
+  async assignInvited(scope: ActionScope, input: { campaignId: string; characterId: string; userId: string }): Promise<boolean> {
+    const found = await this.repository.findById(scope.tx, input.characterId);
+    if (!found || found.character.campaignId !== input.campaignId || found.asset.status === "ARCHIVED" || found.character.playerId) {
+      return false;
+    }
+    const { row } = await scope.change(this.trackedCharacter, found.character.id, (current) => ({
+      // Taken meanwhile under the row's lock: it stays with that player.
+      set: { playerId: current.playerId ?? input.userId },
+    }));
+    return row.playerId === input.userId;
+  }
+
   /** The level released by milestone, for the characters named or every active one of the campaign. */
   async grantMilestone(scope: ActionScope, access: ContentAccess, campaignId: string, command: GrantMilestoneDto): Promise<ResponseProgressChangeDto> {
     const ids =

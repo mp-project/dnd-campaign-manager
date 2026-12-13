@@ -42,7 +42,8 @@
     "view": "Bogen öffnen",
     "build": "Aufbau ändern",
     "archive": "Archivieren",
-    "restore": "Wiederherstellen"
+    "restore": "Wiederherstellen",
+    "inviteFor": "Für diesen Charakter einladen"
   },
   "archive": {
     "title": "Charakter archivieren?",
@@ -453,5 +454,39 @@
     "release": "Freigeben",
     "offer": "Belohnung: {amount} EP.",
     "distribute": "EP verteilen"
+  },
+  "stats": {
+    "players": "{count} Spieler | {count} Spieler | {count} Spieler",
+    "characters": "{count} Charaktere | {count} Charakter | {count} Charaktere",
+    "level": "Ø Stufe {level}"
+  },
+  "group": {
+    "title": "Die Gruppe",
+    "players": "Teilnehmende Spieler",
+    "count": "Noch kein Charakter | 1 Charakter | {count} Charaktere",
+    "you": "(du)",
+    "gameMaster": "Spielleitung",
+    "none": "Noch kein Charakter zugewiesen.",
+    "noClass": "Noch ohne Klasse",
+    "collapse": "Charaktere von {name} einklappen",
+    "expand": "Charaktere von {name} ausklappen",
+    "invite": "Spieler einladen",
+    "empty": "Noch niemand ist der Kampagne beigetreten. Lade Spieler ein, auch für einen vorbereiteten Charakter."
+  },
+  "assign": {
+    "title": "Charakter zuweisen",
+    "character": "Charakter",
+    "chooseCharacter": "Charakter wählen",
+    "player": "Spieler",
+    "hint": "Ein Spieler kann mehrere Charaktere haben. Der bisherige Spieler verliert die Bearbeitung.",
+    "characterWithPlayer": "{name} (bisher: {player})",
+    "submit": "Zuweisen",
+    "done": "„{name}“ gehört jetzt {player}.",
+    "released": "„{name}“ hat keinen Spieler mehr."
+  },
+  "portrait": {
+    "change": "Porträt ändern",
+    "title": "Porträt",
+    "hint": "Das Bild zeigt den Charakter in der Gruppe, in Listen und auf dem Bogen."
   }
 }

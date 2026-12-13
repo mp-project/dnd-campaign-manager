@@ -42,7 +42,8 @@
     "view": "Open sheet",
     "build": "Change build",
     "archive": "Archive",
-    "restore": "Restore"
+    "restore": "Restore",
+    "inviteFor": "Invite for this character"
   },
   "archive": {
     "title": "Archive character?",
@@ -453,5 +454,39 @@
     "release": "Release",
     "offer": "Reward: {amount} XP.",
     "distribute": "Distribute XP"
+  },
+  "stats": {
+    "players": "{count} players | {count} player | {count} players",
+    "characters": "{count} characters | {count} character | {count} characters",
+    "level": "Avg. level {level}"
+  },
+  "group": {
+    "title": "The group",
+    "players": "Players taking part",
+    "count": "No character yet | 1 character | {count} characters",
+    "you": "(you)",
+    "gameMaster": "Game master",
+    "none": "No character assigned yet.",
+    "noClass": "No class yet",
+    "collapse": "Collapse characters of {name}",
+    "expand": "Expand characters of {name}",
+    "invite": "Invite player",
+    "empty": "Nobody has joined the campaign yet. Invite players, also for a prepared character."
+  },
+  "assign": {
+    "title": "Assign character",
+    "character": "Character",
+    "chooseCharacter": "Choose character",
+    "player": "Player",
+    "hint": "A player may have several characters. The previous player can no longer edit it.",
+    "characterWithPlayer": "{name} (so far: {player})",
+    "submit": "Assign",
+    "done": "“{name}” now belongs to {player}.",
+    "released": "“{name}” no longer has a player."
+  },
+  "portrait": {
+    "change": "Change portrait",
+    "title": "Portrait",
+    "hint": "The picture shows the character in the group, in lists and on the sheet."
   }
 }

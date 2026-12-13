@@ -52,6 +52,8 @@ export const CreateMediaUploadSchema = MediaUploadBaseSchema.pick({
   altText: MediaFileBaseSchema.shape.altText.unwrap().optional(),
   /** Playing time the browser read from an audio or video file; refused for other files. */
   durationSeconds: MediaFileBaseSchema.shape.durationSeconds.unwrap().optional(),
+  /** The content the file is for; players upload only for content they write themselves (their characters). */
+  assetId: uuidDto.optional(),
 }).refine(
   (value) =>
     value.durationSeconds === undefined ||

@@ -19,8 +19,9 @@ export class ListAssetMediaUseCase {
     input: { campaignId: string; assetId: string },
   ): Promise<ResponseAssetMediaListDto> {
     const access = await this.assetsService.access(context, input.campaignId);
-    const isPlayer = !access.isFullView;
     const asset = await this.assetsService.requireReadable(access, input.assetId);
+    // Authors of their own content (a player's character) manage its pictures, so they see them whole.
+    const isPlayer = !access.isFullView && !access.isOwnAuthored(asset);
     const rows = await this.mediaService.repository.listAssignmentsOfAsset(
       this.mediaService.db,
       asset.id,

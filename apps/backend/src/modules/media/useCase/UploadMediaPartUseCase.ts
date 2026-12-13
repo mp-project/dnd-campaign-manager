@@ -5,11 +5,13 @@ import type { RequestContext } from "#core/http/requestContext";
 import type { AssetsService } from "#src/modules/assets/index";
 import type { ResponseMediaUploadPartDto } from "#src/modules/media/domain/dto/ResponseMediaDto";
 import { MediaUploadService } from "#src/modules/media/service/MediaUploadService";
+import type { MediaWriteRules } from "#src/modules/media/service/MediaWriteRules";
 
 export class UploadMediaPartUseCase {
   constructor(
     private readonly uploadService: MediaUploadService,
     private readonly assetsService: PublicService<AssetsService>,
+    private readonly writeRules: MediaWriteRules,
   ) {}
 
   async execute(
@@ -22,8 +24,7 @@ export class UploadMediaPartUseCase {
       stream: Readable;
     },
   ): Promise<ResponseMediaUploadPartDto> {
-    await this.assetsService.assertCanWrite(context, "EDIT", input.campaignId,
-      this.uploadService.db,
+    await this.writeRules.assertCanHandleUpload(context, input.campaignId, this.uploadService.db,
     );
 
     const upload = await this.uploadService.require({

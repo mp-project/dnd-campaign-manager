@@ -37,6 +37,7 @@ function buildInvitation(overrides: Partial<CampaignInvitationRow> = {}): Campai
     createdBy: OWNER_ID,
     updatedBy: OWNER_ID,
     campaignId: CAMPAIGN_ID,
+    characterId: null,
     email: "player@example.test",
     targetUserId: PLAYER_ID,
     role: "PLAYER",
@@ -361,6 +362,7 @@ describe("campaign invitation use cases", () => {
       membershipId: MEMBERSHIP_ID,
       role: "PLAYER",
       alreadyMember: false,
+      characterId: null,
     });
   });
 
@@ -424,6 +426,7 @@ describe("campaign invitation use cases", () => {
         membershipId: MEMBERSHIP_ID,
         role: "PLAYER",
         alreadyMember: false,
+        characterId: null,
       });
       expect(repository.findByIdForUpdate).toHaveBeenCalledWith(expect.anything(), INVITATION_ID);
       expect(membershipsService.createActiveFromInvitation).toHaveBeenCalledWith(

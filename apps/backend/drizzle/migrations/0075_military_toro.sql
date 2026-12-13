@@ -1,0 +1,2 @@
+ALTER TABLE "campaign_invitations" ADD COLUMN "character_id" uuid;--> statement-breakpoint
+CREATE UNIQUE INDEX "campaign_invitations_character_pending_unique_idx" ON "campaign_invitations" USING btree ("character_id") WHERE "campaign_invitations"."deleted_at" is null and "campaign_invitations"."status" = 'PENDING' and "campaign_invitations"."character_id" is not null;

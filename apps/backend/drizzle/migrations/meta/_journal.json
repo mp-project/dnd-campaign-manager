@@ -526,6 +526,13 @@
       "when": 1797192986962,
       "tag": "0074_good_demogoblin",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1797199576440,
+      "tag": "0075_military_toro",
+      "breakpoints": true
     }
   ]
 }

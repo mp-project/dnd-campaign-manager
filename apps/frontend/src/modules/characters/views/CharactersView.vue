@@ -2,9 +2,13 @@
 /**
  * The characters of the campaign. Every member sees all of them: their own (and, for game master
  * and editors, every one) whole, the others as the group's short view (name, player, species,
- * classes). Search and a player filter narrow the list; a row opens the sheet. "Charakter
- * erstellen" opens the wizard over the list (`…/neu`).
+ * classes). Above the list the group: for game master and editors the numbers and a card per
+ * member with their characters ("Charakter zuweisen", "Spieler einladen", also for a prepared
+ * character); for players the game master and their fellow players, their own card marked.
+ * Search and a player filter narrow the list; a row opens the sheet. "Charakter erstellen" opens
+ * the wizard over the list (`…/neu`).
  */
+import { toShortId } from "@dnd/contracts";
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -14,7 +18,9 @@ import StatusBadge from "@/components/base/StatusBadge.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
 import DataTable, { type TableColumn } from "@/components/data/DataTable.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
+import Icon from "@/components/base/Icon.vue";
 import EmptyState from "@/components/page/EmptyState.vue";
+import SectionCard from "@/components/page/SectionCard.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import ListPageHeader from "@/components/page/ListPageHeader.vue";
 import ListToolbar from "@/components/page/ListToolbar.vue";
@@ -26,6 +32,7 @@ import { useMe } from "@/core/auth/session";
 import { campaignHomePath, useCampaignEdition, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n, useGlossary } from "@/core/i18n";
+import { useFormat } from "@/core/i18n/format";
 import { useCan } from "@/core/permissions/useCan";
 import { foldText } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
@@ -34,11 +41,15 @@ import { settingsQuery } from "@/modules/campaign-settings/queries";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 import { archiveCharacter, type CharacterListItem, restoreCharacter } from "../api";
+import AssignCharacterDialog from "../components/AssignCharacterDialog.vue";
+import CharacterPortrait from "../components/CharacterPortrait.vue";
 import GroupProgressDialog from "../components/GroupProgressDialog.vue";
+import PlayerCard from "../components/PlayerCard.vue";
+import { useCharacterPortraits } from "../portraits";
 import GroupRestDialog from "../components/GroupRestDialog.vue";
 import { characterMatches, classLineOf, compareCharacters } from "../model";
 import { charactersQuery } from "../queries";
-import { newRouteName, sheetRoute } from "../routes";
+import { inviteRouteName, newRouteName, sheetRoute } from "../routes";
 
 const { t } = useAppI18n();
 const { term: glossary } = useGlossary();
@@ -50,6 +61,7 @@ const queryClient = useQueryClient();
 const { can } = useCan();
 const me = useMe();
 const { campaign, campaignId, segment } = useCurrentCampaign();
+const format = useFormat();
 
 const area = computed(() => (route.meta.area === "player" ? "player" : "campaign"));
 const writable = computed(() => !campaign.value?.readOnly);
@@ -85,6 +97,55 @@ const sort = ref("name");
 
 const characters = useCampaignQuery(campaignId, (id) => charactersQuery(id, archived.value));
 const members = useCampaignQuery(campaignId, (id) => membersQuery(id));
+
+const portraitOf = useCharacterPortraits(
+  campaignId,
+  computed(() => (characters.data.value ?? []).map((row) => row.assetId)),
+);
+
+/** Game master, editors (and administrators) manage the group: they assign characters and invite. */
+const manages = computed(() => area.value === "campaign" && writable.value);
+const canInvite = computed(() => manages.value && can("campaignInvitations.create"));
+const activeRows = computed(() => (characters.data.value ?? []).filter((row) => row.view !== "FULL" || row.status !== "ARCHIVED"));
+const charactersOf = (userId: string) => activeRows.value.filter((row) => row.playerId === userId).sort(compareCharacters("name"));
+
+/** The cards: for game master and editors every member but the owner; for players the game master first, then the others. */
+const cards = computed(() => {
+  const all = members.data.value?.data ?? [];
+  const owner = all.find((member) => member.isOwner);
+  const others = all
+    .filter((member) => !member.isOwner)
+    .sort((left, right) => left.displayName.localeCompare(right.displayName))
+    .map((member) => ({ userId: member.userId, name: member.displayName, note: undefined as string | undefined }));
+  if (area.value === "campaign" || !owner) return others;
+  return [{ userId: owner.userId, name: owner.displayName, note: t("characters.group.gameMaster") }, ...others];
+});
+const players = computed(() =>
+  (members.data.value?.data ?? [])
+    .filter((member) => !member.isOwner && member.role === "PLAYER")
+    .map((member) => ({ userId: member.userId, displayName: member.displayName }))
+    .sort((left, right) => left.displayName.localeCompare(right.displayName)),
+);
+const stats = computed(() => {
+  const levels = activeRows.value.map((row) => row.level).filter((level) => level > 0);
+  const average = levels.length ? Math.round((levels.reduce((sum, level) => sum + level, 0) / levels.length) * 10) / 10 : null;
+  return [
+    { icon: "ui-users" as const, text: t("characters.stats.players", players.value.length, { count: players.value.length }) },
+    { icon: "nav-charaktere" as const, text: t("characters.stats.characters", activeRows.value.length, { count: activeRows.value.length }) },
+    ...(average === null ? [] : [{ icon: "ui-star" as const, text: t("characters.stats.level", { level: format.number(average) }) }]),
+  ];
+});
+
+/** Assigning: from a card (the player chosen) or a character's menu (the character chosen). */
+const assigning = ref<{ playerId: string | null; characterId: string | null } | null>(null);
+const assignable = computed(() =>
+  (characters.data.value ?? []).filter((row): row is FullRow => row.view === "FULL" && row.status !== "ARCHIVED"),
+);
+const inviteTo = (characterId?: string) => ({
+  name: inviteRouteName,
+  params: params.value,
+  ...(characterId ? { query: { charakter: toShortId(characterId) } } : {}),
+});
 
 const playerName = (id: string | null) =>
   id ? (members.data.value?.data.find((member) => member.userId === id)?.displayName ?? t("characters.unknownPlayer")) : t("characters.noPlayer");
@@ -187,9 +248,16 @@ function menu(row: CharacterListItem): DropdownItem[] {
   if (row.status === "ARCHIVED") {
     return [...head, { label: t("characters.actions.restore"), icon: "ui-refresh", action: () => void restore(row, row.assetVersion, id) }];
   }
+  const group: DropdownItem[] = manages.value
+    ? [
+        { label: t("characters.assign.title"), icon: "ui-user", action: () => (assigning.value = { playerId: row.playerId, characterId: row.id }) },
+        ...(canInvite.value && !row.playerId ? [{ label: t("characters.actions.inviteFor"), icon: "ui-mail" as const, to: inviteTo(row.id) }] : []),
+      ]
+    : [];
   return [
     ...head,
     { label: t("characters.actions.build"), icon: "aktion-bearbeiten", to: sheetRoute(area.value, segment.value ?? "", row.id, "build") },
+    ...group,
     { divider: true },
     { label: t("characters.actions.archive"), icon: "orig-truhe", danger: true, action: () => (archiving.value = row) },
   ];
@@ -210,13 +278,14 @@ function menu(row: CharacterListItem): DropdownItem[] {
       #extra-actions
     >
       <BaseButton
-        v-if="can('characters.award')"
+        v-if="writable && can('characters.award') && !archived"
         icon="ui-star"
         @click="advancing = true"
       >
         {{ progressionMode === "XP" ? t("characters.groupProgress.awardTitle") : t("characters.groupProgress.milestoneTitle") }}
       </BaseButton>
       <BaseButton
+        v-if="writable && can('characters.groupRest') && !archived"
         icon="ui-heart"
         @click="groupResting = true"
       >
@@ -239,7 +308,77 @@ function menu(row: CharacterListItem): DropdownItem[] {
     @close="groupResting = false"
   />
 
+  <AssignCharacterDialog
+    v-if="assigning && campaignId"
+    :campaign-id="campaignId"
+    :characters="assignable"
+    :players="players"
+    :player-id="assigning.playerId"
+    :character-id="assigning.characterId"
+    @close="assigning = null"
+  />
+
   <CampaignReadOnlyNote class="mb-4" />
+
+  <template v-if="!archived && members.data.value && characters.data.value">
+    <ul
+      v-if="area === 'campaign'"
+      class="mb-5 flex flex-wrap gap-x-6 gap-y-2"
+    >
+      <li
+        v-for="stat in stats"
+        :key="stat.icon"
+        class="flex items-center gap-2"
+      >
+        <Icon
+          :name="stat.icon"
+          :size="22"
+          class="text-gold"
+        />
+        <span class="text-[1rem]">{{ stat.text }}</span>
+      </li>
+    </ul>
+    <SectionCard
+      v-if="cards.length || canInvite"
+      :title="area === 'campaign' ? t('characters.group.players') : t('characters.group.title')"
+      icon="ui-users"
+      class="mb-5"
+    >
+      <template
+        v-if="canInvite"
+        #header-actions
+      >
+        <BaseButton
+          icon="ui-mail"
+          :to="inviteTo()"
+        >
+          {{ t("characters.group.invite") }}
+        </BaseButton>
+      </template>
+      <p
+        v-if="!cards.length"
+        class="text-ink-2"
+      >
+        {{ t("characters.group.empty") }}
+      </p>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        <PlayerCard
+          v-for="card in cards"
+          :key="card.userId"
+          :campaign-id="campaignId ?? ''"
+          :name="card.name"
+          :note="card.note"
+          :characters="charactersOf(card.userId)"
+          :cover-of="portraitOf"
+          :sheet-of="sheetOf"
+          :own="area === 'player' && card.userId === me.data.value?.id"
+          :can-assign="manages && players.some((player) => player.userId === card.userId)"
+          @assign="assigning = { playerId: card.userId, characterId: null }"
+        />
+      </div>
+    </SectionCard>
+  </template>
+
   <ListToolbar
     v-model:query="term"
     v-model:active="active"
@@ -279,34 +418,41 @@ function menu(row: CharacterListItem): DropdownItem[] {
       :loading="characters.isPending.value"
     >
       <template #cell-name="{ row }">
-        <div class="min-w-0">
-          <RouterLink
-            :to="sheetOf(row)"
-            class="name-link text-[1.0625rem] hover:underline"
-          >
-            {{ row.name }}
-          </RouterLink>
-          <span
-            v-if="own(row)"
-            class="ml-2 text-[0.8125rem] text-ink-2"
-          >{{ t("characters.yours") }}</span>
-          <StatusBadge
-            v-if="row.view === 'FULL' && row.status !== 'ACTIVE'"
-            :status="row.status"
-            class="ml-2"
+        <div class="flex min-w-0 items-center gap-3">
+          <CharacterPortrait
+            :campaign-id="campaignId ?? ''"
+            :name="row.name"
+            :cover="portraitOf(row.assetId)"
           />
-          <p
-            v-if="row.summary"
-            class="line-clamp-2 text-[0.875rem] leading-snug text-ink-2"
-          >
-            {{ row.summary }}
-          </p>
-          <p
-            v-if="row.species"
-            class="meta mt-0.5 xl:hidden"
-          >
-            {{ row.species.name }}
-          </p>
+          <div class="min-w-0">
+            <RouterLink
+              :to="sheetOf(row)"
+              class="name-link text-[1.0625rem] hover:underline"
+            >
+              {{ row.name }}
+            </RouterLink>
+            <span
+              v-if="own(row)"
+              class="ml-2 text-[0.8125rem] text-ink-2"
+            >{{ t("characters.yours") }}</span>
+            <StatusBadge
+              v-if="row.view === 'FULL' && row.status !== 'ACTIVE'"
+              :status="row.status"
+              class="ml-2"
+            />
+            <p
+              v-if="row.summary"
+              class="line-clamp-2 text-[0.875rem] leading-snug text-ink-2"
+            >
+              {{ row.summary }}
+            </p>
+            <p
+              v-if="row.species"
+              class="meta mt-0.5 xl:hidden"
+            >
+              {{ row.species.name }}
+            </p>
+          </div>
         </div>
       </template>
       <template #cell-player="{ row }">

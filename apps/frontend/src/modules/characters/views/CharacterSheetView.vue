@@ -7,7 +7,7 @@
  * the wizard over the sheet (`…/aufbau`). Other players see the group's short view.
  */
 import { parseRefSegment } from "@dnd/contracts";
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -17,6 +17,8 @@ import StatusBadge from "@/components/base/StatusBadge.vue";
 import FormSkeleton from "@/components/page/FormSkeleton.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import PageHeader from "@/components/page/PageHeader.vue";
+import ModalDialog from "@/components/content/ModalDialog.vue";
+import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import TabNav from "@/components/page/TabNav.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
@@ -28,6 +30,7 @@ import { membersQuery } from "@/modules/campaign-memberships/queries";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 import type { FullCharacter } from "../api";
+import CharacterPortrait from "../components/CharacterPortrait.vue";
 import CharacterLiveState from "../components/CharacterLiveState.vue";
 import CharacterProgress from "../components/CharacterProgress.vue";
 import CharacterWizard from "../components/CharacterWizard.vue";
@@ -38,6 +41,7 @@ import SheetResources from "../components/SheetResources.vue";
 import SheetSpells from "../components/SheetSpells.vue";
 import SheetValues from "../components/SheetValues.vue";
 import { classLineOf } from "../model";
+import { useCharacterPortraits } from "../portraits";
 import { characterQuery } from "../queries";
 import { listRouteName, sheetRoute, tabOfRoute } from "../routes";
 import { useCharacterPatch } from "../sheetEditing";
@@ -67,6 +71,12 @@ const named = computed(() => {
   return !value ? null : value.view === "FULL" ? value.named : value;
 });
 const members = useCampaignQuery(campaignId, (id) => membersQuery(id));
+const portraitOf = useCharacterPortraits(
+  campaignId,
+  computed(() => (character.value ? [character.value.assetId] : [])),
+);
+/** The portrait is the character's cover, changed by whoever may change the character. */
+const portraitOpen = ref(false);
 const playerName = computed(() => {
   const id = character.value?.playerId;
   if (!id) return t("characters.noPlayer");
@@ -142,10 +152,33 @@ function editName(anchor: HTMLElement): void {
   <template v-else>
     <PageHeader
       :title="character.name"
-      icon="nav-charaktere"
       :subtitle="subtitle"
       :breadcrumb="breadcrumb"
     >
+      <template #icon>
+        <button
+          v-if="editable"
+          type="button"
+          class="shrink-0 cursor-pointer rounded-full hover:ring-2 hover:ring-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+          :aria-label="t('characters.portrait.change')"
+          :title="t('characters.portrait.change')"
+          @click="portraitOpen = true"
+        >
+          <CharacterPortrait
+            :campaign-id="campaignId ?? ''"
+            :name="character.name"
+            :cover="portraitOf(character.assetId)"
+            :size="56"
+          />
+        </button>
+        <CharacterPortrait
+          v-else
+          :campaign-id="campaignId ?? ''"
+          :name="character.name"
+          :cover="portraitOf(character.assetId)"
+          :size="56"
+        />
+      </template>
       <template
         v-if="full"
         #title-extra
@@ -177,6 +210,20 @@ function editName(anchor: HTMLElement): void {
         </BaseButton>
       </template>
     </PageHeader>
+    <ModalDialog
+      v-if="editable && campaignId"
+      v-model="portraitOpen"
+      :title="t('characters.portrait.title')"
+    >
+      <p class="mb-3 text-ink-2">
+        {{ t("characters.portrait.hint") }}
+      </p>
+      <CoverPicker
+        :campaign-id="campaignId"
+        :asset-id="character.assetId"
+        :default-alt="character.name"
+      />
+    </ModalDialog>
     <CampaignReadOnlyNote class="mb-4" />
     <p
       v-if="character.summary"

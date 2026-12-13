@@ -13,6 +13,7 @@ import {
 import type { MediaFileRow } from "#src/modules/media/domain/repository/MediaRepository";
 import { ASSET_MEDIA_ACTIONS } from "#src/modules/media/history/TrackedAssetMedia";
 import { MediaService } from "#src/modules/media/service/MediaService";
+import type { MediaWriteRules } from "#src/modules/media/service/MediaWriteRules";
 
 type UpdateAssetMediaInput = {
   campaignId: string;
@@ -31,6 +32,7 @@ export class UpdateAssetMediaUseCase extends MutationUseCase<
     history: HistoryPort,
     private readonly mediaService: MediaService,
     private readonly assetsService: PublicService<AssetsService>,
+    private readonly writeRules: MediaWriteRules,
   ) {
     super(history);
   }
@@ -40,8 +42,8 @@ export class UpdateAssetMediaUseCase extends MutationUseCase<
     input: UpdateAssetMediaInput,
     db: AppDatabase,
   ): Promise<Authorization> {
-    await this.assetsService.assertCanWrite(context, "EDIT", input.campaignId, db);
-    await this.assetsService.assertNotPrivateToOther(context.actorId, input.assetId, db);
+    await this.writeRules.assertCanChangeAssetMedia(context, { campaignId: input.campaignId, assetId: input.assetId }, db);
+    await this.writeRules.assertMayChangeAssignment(context, input, this.mediaService, db);
 
     return authorized();
   }

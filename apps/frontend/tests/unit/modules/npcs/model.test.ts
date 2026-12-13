@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { NpcListItem } from "@/modules/npcs/api";
-import { compareNpcs, initialsOf, type NpcCriteria, npcMatches, orderRelationships, relationshipKey, speciesNameOf } from "@/modules/npcs/model";
+import { initialsOf } from "@/core/ui/initials";
+import { compareNpcs, type NpcCriteria, npcMatches, orderRelationships, relationshipKey, speciesNameOf } from "@/modules/npcs/model";
 
 const full = (id: string, name: string, extra: Partial<Extract<NpcListItem, { view: "FULL" }>> = {}) =>
   ({

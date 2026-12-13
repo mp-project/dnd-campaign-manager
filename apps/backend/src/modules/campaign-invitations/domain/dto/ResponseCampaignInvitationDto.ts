@@ -18,6 +18,9 @@ export const CampaignInvitationResponseSchema = CampaignInvitationBaseSchema.pic
   email: CampaignInvitationBaseSchema.shape.email.nullable(),
   /** The account an invitation by user tag names; null for one by email address. */
   userTag: CampaignInvitationBaseSchema.shape.userTag.nullable(),
+  /** The prepared character the invited person takes over, with its current name (null once gone). */
+  characterId: CampaignInvitationBaseSchema.shape.id.nullable(),
+  characterName: z.string().nullable(),
 });
 
 export const CampaignInvitationListResponseSchema = standardListResponseDto(
@@ -50,6 +53,8 @@ export const AcceptCampaignInvitationResponseSchema = CampaignInvitationBaseSche
   membershipId: CampaignInvitationBaseSchema.shape.id,
   /** The account was a member before this answer (accepted another way, or joined otherwise). */
   alreadyMember: z.boolean(),
+  /** The prepared character the new member took over; null when there was none or it was taken meanwhile. */
+  characterId: CampaignInvitationBaseSchema.shape.id.nullable(),
 });
 
 export const CampaignInvitationTargetResponseSchema = CampaignInvitationBaseSchema.pick({
@@ -71,11 +76,14 @@ export type CampaignInvitationTargetResponseDto = z.infer<
 export function toCampaignInvitationResponse(
   invitation: CampaignInvitationRow,
   userTag: string | null,
+  characterName: string | null = null,
 ): CampaignInvitationResponseDto {
   return {
     id: invitation.id,
     email: invitation.targetUserId ? null : invitation.email,
     userTag,
+    characterId: invitation.characterId,
+    characterName,
     role: invitation.role,
     status: invitation.status,
     expiresAt: invitation.expiresAt.toISOString(),
@@ -86,11 +94,13 @@ export function toCampaignInvitationResponse(
 export function toCampaignInvitationListResponse(
   invitations: CampaignInvitationRow[],
   userTagById: ReadonlyMap<string, string>,
+  characterNames: ReadonlyMap<string, string> = new Map(),
 ): CampaignInvitationListResponseDto {
   const data = invitations.map((invitation) =>
     toCampaignInvitationResponse(
       invitation,
       invitation.targetUserId ? (userTagById.get(invitation.targetUserId) ?? null) : null,
+      invitation.characterId ? (characterNames.get(invitation.characterId) ?? null) : null,
     ),
   );
 

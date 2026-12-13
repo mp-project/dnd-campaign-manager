@@ -52,14 +52,6 @@ export const NPC_RELATIONSHIP_KINDS = [
   "ENEMY",
 ] as const satisfies readonly NpcRelationshipKind[];
 
-/** Up to two letters for a person without a picture: the first of the first and the last word. */
-export function initialsOf(name: string): string {
-  const words = name.trim().split(/\s+/u).filter(Boolean);
-  const first = words[0]?.[0] ?? "";
-  const last = words.length > 1 ? (words.at(-1)?.[0] ?? "") : "";
-  return (first + last).toLocaleUpperCase();
-}
-
 /** The species a person names: the content's current name, else the free text. */
 export const speciesNameOf = (npc: { species: { name: string } | null; speciesText: string | null }) =>
   npc.species?.name ?? npc.speciesText ?? null;

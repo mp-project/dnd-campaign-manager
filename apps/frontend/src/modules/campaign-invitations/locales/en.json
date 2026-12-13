@@ -15,7 +15,8 @@
     "revokeText": "The link in the invitation to {target} stops working. You can invite again later.",
     "sentOn": "sent {date}",
     "until": "valid until {date}",
-    "accountGone": "Account no longer exists"
+    "accountGone": "Account no longer exists",
+    "character": "With character “{name}”"
   },
   "invite": {
     "title": "Invite players",
@@ -46,7 +47,15 @@
       "self": "You can't invite yourself."
     },
     "conflict": "This address has a pending invitation already, or the person is a member.",
-    "sent": "Invitation sent."
+    "sent": "Invitation sent.",
+    "character": {
+      "note": "The invitation offers the prepared character “{name}”. Whoever accepts gets it, if it is still free then.",
+      "errors": {
+        "characterTaken": "This character already belongs to a player.",
+        "characterInvited": "There is already an open invitation for this character.",
+        "characterNotFound": "This character no longer exists or is archived."
+      }
+    }
   },
   "mine": {
     "title": "Invitations",
@@ -78,7 +87,8 @@
     "closedExpired": "This invitation has expired. Ask the game master for a new one.",
     "closedChanged": "This invitation was answered or taken back already.",
     "notFound": "This invitation doesn't exist. Open the link from the email again or look for your invitations on the dashboard.",
-    "closedReadOnly": "The campaign of this invitation is archived or on hold; the invitation is no longer valid. Ask the game master for a new one once the campaign is running again."
+    "closedReadOnly": "The campaign of this invitation is archived or on hold; the invitation is no longer valid. Ask the game master for a new one once the campaign is running again.",
+    "character": "With the prepared character “{name}”"
   },
   "errors": {
     "notFound": "This invitation no longer exists, or it is meant for another email address than your account's.",

@@ -41,6 +41,11 @@ export const campaignInvitations = pgTable(
     acceptedBy: uuid("accepted_by").references(() => users.id, { onDelete: "restrict" }),
     acceptedAt: timestamp("accepted_at", { withTimezone: true }),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    /**
+     * A prepared character of the campaign the invited person takes over on accepting (while it is
+     * still free). No foreign key: the characters module owns that table and checks it.
+     */
+    characterId: uuid("character_id"),
   },
   (table) => [
     uniqueIndex("campaign_invitations_token_hash_unique_idx").on(table.tokenHash),
@@ -56,6 +61,10 @@ export const campaignInvitations = pgTable(
       .where(
         sql`${table.deletedAt} is null and ${table.status} = 'PENDING' and ${table.targetUserId} is null`,
       ),
+    // One open invitation per prepared character.
+    uniqueIndex("campaign_invitations_character_pending_unique_idx")
+      .on(table.characterId)
+      .where(sql`${table.deletedAt} is null and ${table.status} = 'PENDING' and ${table.characterId} is not null`),
     index("campaign_invitations_target_status_idx").on(table.targetUserId, table.status),
     index("campaign_invitations_campaign_status_idx").on(table.campaignId, table.status),
   ],

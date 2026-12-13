@@ -30,6 +30,7 @@ import { ListAssetCoversController } from "#src/modules/media/http/controller/Li
 import { ListMediaLinksController } from "#src/modules/media/http/controller/ListMediaLinksController";
 import { UpdateAssetMediaController } from "#src/modules/media/http/controller/UpdateAssetMediaController";
 import { UploadMediaPartController } from "#src/modules/media/http/controller/UploadMediaPartController";
+import { MediaWriteRules } from "#src/modules/media/service/MediaWriteRules";
 import { registerMediaRoutes } from "#src/modules/media/http/routes/v1/MediaRoutes";
 import { mediaPermissionDefinitions } from "#src/modules/media/permissions/MediaPermissions";
 import { MediaCleanupService } from "#src/modules/media/service/MediaCleanupService";
@@ -117,6 +118,8 @@ async function registerMediaModule(
 
   campaignsDependencies.purge.register({ module: "media", purge: campaignMediaPurge(storage) });
 
+  const writeRules = new MediaWriteRules(assetsService);
+
   app.register(async (mediaApp) => {
     // Parts go straight to the storage, unread and not limited by the body limit: the use case
     // checks their size against what the upload announced.
@@ -127,19 +130,19 @@ async function registerMediaModule(
     registerMediaRoutes(mediaApp, {
       listMediaController: new ListMediaController(new ListMediaUseCase(service, assetsService, quota)),
       createMediaUploadController: new CreateMediaUploadController(
-        new CreateMediaUploadUseCase(uploadService, assetsService, quota),
+        new CreateMediaUploadUseCase(uploadService, assetsService, quota, writeRules),
       ),
       getMediaUploadController: new GetMediaUploadController(
-        new GetMediaUploadUseCase(uploadService, assetsService),
+        new GetMediaUploadUseCase(uploadService, assetsService, writeRules),
       ),
       uploadMediaPartController: new UploadMediaPartController(
-        new UploadMediaPartUseCase(uploadService, assetsService),
+        new UploadMediaPartUseCase(uploadService, assetsService, writeRules),
       ),
       completeMediaUploadController: new CompleteMediaUploadController(
-        new CompleteMediaUploadUseCase(uploadService, assetsService, quota),
+        new CompleteMediaUploadUseCase(uploadService, assetsService, writeRules, quota),
       ),
       abortMediaUploadController: new AbortMediaUploadController(
-        new AbortMediaUploadUseCase(uploadService, assetsService, quota),
+        new AbortMediaUploadUseCase(uploadService, assetsService, writeRules, quota),
       ),
       getMediaController: new GetMediaController(new GetMediaUseCase(service, assetsService)),
       getMediaContentController: new GetMediaContentController(
@@ -164,13 +167,13 @@ async function registerMediaModule(
         new ListAssetMediaUseCase(service, assetsService),
       ),
       attachMediaController: new AttachMediaController(
-        new AttachMediaUseCase(history, service, assetsService),
+        new AttachMediaUseCase(history, service, assetsService, writeRules),
       ),
       updateAssetMediaController: new UpdateAssetMediaController(
-        new UpdateAssetMediaUseCase(history, service, assetsService),
+        new UpdateAssetMediaUseCase(history, service, assetsService, writeRules),
       ),
       detachMediaController: new DetachMediaController(
-        new DetachMediaUseCase(history, service, assetsService),
+        new DetachMediaUseCase(history, service, assetsService, writeRules),
       ),
     });
   });

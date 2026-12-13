@@ -17,6 +17,7 @@ type Area = "campaign" | "player";
 
 export const listRouteName = (area: Area) => `${area}-characters`;
 export const newRouteName = (area: Area) => `${area}-characters-new`;
+export const inviteRouteName = "campaign-characters-invite";
 const sheetRouteName = (area: Area, tab: SheetTab) => (tab === "values" ? `${area}-character` : `${area}-character-${tab}`);
 
 /** The tab a sheet route shows. */
@@ -40,7 +41,13 @@ export function areaRoutes(area: Area, base: string, nav: string): RouteRecordRa
       name: listRouteName(area),
       component: list,
       meta: { nav },
-      children: [{ path: "neu", name: newRouteName(area), component: () => import("./views/CharacterWizardView.vue") }],
+      children: [
+        { path: "neu", name: newRouteName(area), component: () => import("./views/CharacterWizardView.vue") },
+        // Game master: inviting a player right from the group, also for a prepared character (`?charakter=`).
+        ...(area === "campaign"
+          ? [{ path: "einladen", name: inviteRouteName, component: () => import("@/modules/campaign-invitations/views/InviteView.vue") }]
+          : []),
+      ],
     },
     ...(Object.keys(TAB_PATHS) as SheetTab[]).map((tab) => ({
       path: `${base}/:character${TAB_PATHS[tab]}`,

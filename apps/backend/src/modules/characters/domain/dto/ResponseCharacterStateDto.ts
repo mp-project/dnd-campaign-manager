@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { uuidDto } from "#core/http/dto";
+import { CURRENCIES } from "#core/rules/vocabulary";
 import { EMPTY_CHARACTER_STATE, stateViewOf, type StateLimits, type StateResult } from "#src/modules/characters/domain/CharacterState";
 import type { CharacterStateRow } from "#src/modules/characters/domain/repository/CharacterStateRepository";
 
@@ -42,6 +43,8 @@ export const ResponseCharacterStateSchema = z.strictObject({
   preparedSpells: z.array(z.strictObject({ classKey: z.string(), spellAssetId: uuidDto })),
   /** The spell concentrated on, with the slot level it was cast at (0: cantrip or ritual). */
   concentration: z.strictObject({ spellAssetId: uuidDto, level: z.number().int() }).nullable(),
+  /** Coins in the purse per currency (0 where there are none). */
+  coins: z.strictObject(Object.fromEntries(CURRENCIES.map((currency) => [currency, z.number().int()])) as Record<(typeof CURRENCIES)[number], z.ZodNumber>),
 });
 
 export type ResponseCharacterStateDto = z.infer<typeof ResponseCharacterStateSchema>;

@@ -579,7 +579,7 @@ describe("characters", () => {
       const rights = await session.injectAs(GM, {
         method: "PATCH",
         url: `/api/v1/campaigns/${ID.campaign}/settings/player-rights`,
-        payload: { expectedVersion: 0, changeHitPoints: false },
+        payload: { expectedVersion: 0, changeHitPoints: false, manageInventory: true },
       });
       expect(rights.statusCode).toBe(200);
       expect((await change(character.id, { action: "DAMAGE", amount: 1 })).json().error.details).toMatchObject({ reason: "changeHitPoints" });

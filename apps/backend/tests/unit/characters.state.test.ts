@@ -198,4 +198,15 @@ describe("spell slots", () => {
     const back = applyStateCommand(EMPTY_CHARACTER_STATE, empty, { action: "DEATH_SAVE", result: "CRITICAL_SUCCESS" });
     expect(stateViewOf(back.state, empty).hitPoints.current).toBe(0);
   });
+
+  it("keeps coins per currency, refusing to go below zero", () => {
+    const purse = run([
+      { action: "COINS", changes: { GP: 10, SP: 4 } },
+      { action: "COINS", changes: { GP: -10, CP: 7 } },
+    ]);
+    expect(stateViewOf(purse, LIMITS).coins).toEqual({ CP: 7, SP: 4, EP: 0, GP: 0, PP: 0 });
+    // A currency spent to nothing leaves the stored purse.
+    expect(purse.coins).toEqual({ SP: 4, CP: 7 });
+    expect(() => applyStateCommand(purse, LIMITS, { action: "COINS", changes: { SP: -5 } })).toThrow(expect.objectContaining({ details: expect.objectContaining({ reason: "notEnoughCoins" }) }));
+  });
 });

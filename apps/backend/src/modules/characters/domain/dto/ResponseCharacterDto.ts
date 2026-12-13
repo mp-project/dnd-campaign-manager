@@ -73,7 +73,53 @@ const CharacterSheetSchema = z.strictObject({
   advantages: z.array(z.strictObject({ mode: z.enum(["ADVANTAGE", "DISADVANTAGE"]), on: z.string() })),
 });
 
-const SheetSourceSchema = z.enum(["SPECIES", "BACKGROUND", "CLASS", "SUBCLASS", "FEAT"]);
+const SheetSourceSchema = z.enum(["SPECIES", "BACKGROUND", "CLASS", "SUBCLASS", "FEAT", "ITEM"]);
+
+/** An attack with an equipped weapon; nothing is rolled. `name` is null for an item the reader hasn't identified and knows no name of. */
+const SheetAttackSchema = z.strictObject({
+  instanceId: uuidDto,
+  itemAssetId: uuidDto.nullable(),
+  name: z.string().nullable(),
+  combatType: z.string().nullable(),
+  attackBonus: z.number().int().nullable(),
+  proficient: z.boolean().nullable(),
+  damage: z.strictObject({
+    dice: z.strictObject({ count: z.number().int(), faces: z.number().int() }).nullable(),
+    fixed: z.number().int().nullable(),
+    bonus: z.number().int().nullable(),
+    damageType: z.string().nullable(),
+  }),
+  versatileDiceFaces: z.number().int().nullable(),
+  properties: z.array(z.string()),
+  mastery: z.string().nullable(),
+  range: z.strictObject({ normal: z.number(), long: z.number() }).nullable(),
+});
+
+/**
+ * An item the character holds. For a reader who hasn't identified it (a player, an unreleased item
+ * the game master gave) only what anybody can see: `itemAssetId` null, the name they know it by
+ * (null without one), nothing magical.
+ */
+const CharacterInventoryEntrySchema = z.strictObject({
+  id: uuidDto,
+  version: z.number().int().positive(),
+  identified: z.boolean(),
+  itemAssetId: uuidDto.nullable(),
+  name: z.string().nullable(),
+  customName: z.string().nullable(),
+  category: z.string(),
+  weight: z.number().nullable(),
+  stackable: z.boolean(),
+  quantity: z.number().int(),
+  condition: z.string(),
+  equipped: z.boolean(),
+  attuned: z.boolean(),
+  attunementRequired: z.boolean(),
+  magical: z.boolean(),
+  currentCharges: z.number().int().nullable(),
+  chargesMaximum: z.number().int().nullable(),
+  notes: z.string().nullable(),
+});
 
 /** What the character is built of, the sheet computed from it, and what is still open. */
 const CharacterComputedSchema = z.strictObject({
@@ -135,6 +181,23 @@ const CharacterComputedSchema = z.strictObject({
     pact: z.strictObject({ level: z.number().int(), max: z.number().int() }).nullable(),
   }),
   editionYear: z.number().int(),
+  /** Attacks of equipped weapons. */
+  attacks: z.array(SheetAttackSchema),
+  /** Spells the character's identified items let it cast while they are in the state they need. */
+  itemSpells: z.array(
+    z.strictObject({
+      instanceId: uuidDto,
+      itemAssetId: uuidDto,
+      spellAssetId: uuidDto,
+      chargeCost: z.number().int(),
+      castAtLevel: z.number().int().nullable(),
+      saveDc: z.number().int().nullable(),
+      attackBonus: z.number().int().nullable(),
+      available: z.boolean(),
+    }),
+  ),
+  /** Pounds carried and how much the character can carry (strength × 15). */
+  carrying: z.strictObject({ weight: z.number(), capacity: z.number() }),
   /** Stored answers that no longer fit and sources that are gone; they never refuse a read. */
   issues: z.array(
     z.strictObject({
@@ -230,6 +293,8 @@ export const ResponseCharacterFullSchema = baseEntityResponseDto
     choices: z.array(CharacterChoiceSchema),
     /** The live state at the table against the sheet's maxima. */
     state: ResponseCharacterStateSchema,
+    /** What the character holds, oldest first. */
+    inventory: z.array(CharacterInventoryEntrySchema),
     appearanceHtml: htmlDto.nullable(),
     backstoryHtml: htmlDto.nullable(),
   });
@@ -293,6 +358,16 @@ export type ResponseCharacterPreviewDto = z.infer<typeof ResponseCharacterPrevie
 type ResponseCharacterGroupDto = z.infer<typeof ResponseCharacterGroupSchema>;
 type ResponseCharacterListItemFullDto = z.infer<typeof ResponseCharacterListItemFullSchema>;
 export type CharacterNamedDto = z.infer<typeof CharacterNamedSchema>;
+export type CharacterInventoryEntryDto = z.infer<typeof CharacterInventoryEntrySchema>;
+type CharacterComputedDto = z.infer<typeof CharacterComputedSchema>;
+
+/** The computed sheet as it leaves the server: the held items' rows stay inside. */
+export function toComputedResponse(computed: ResolvedCharacter): CharacterComputedDto {
+  const shown: Partial<ResolvedCharacter> = { ...computed };
+  delete shown.items;
+  delete shown.backgroundEquipment;
+  return shown as CharacterComputedDto;
+}
 
 // ---------------------------------------------------------------------------
 // Mapping
@@ -308,6 +383,7 @@ export function toCharacterFullResponse(
     choices: CharacterChoice[];
     state: ResponseCharacterStateDto;
     seesGmNotes: boolean;
+    inventory: CharacterInventoryEntryDto[];
   },
 ): ResponseCharacterFullDto {
   const { character, asset } = found;
@@ -348,9 +424,10 @@ export function toCharacterFullResponse(
     backstory: character.backstory,
     gmNotes: input.seesGmNotes ? character.gmNotes : null,
     named: input.named,
-    computed: input.computed as ResponseCharacterFullDto["computed"],
+    computed: toComputedResponse(input.computed),
     choices: input.choices,
     state: input.state,
+    inventory: input.inventory,
     appearanceHtml: markdown(character.appearance),
     backstoryHtml: markdown(character.backstory),
   };

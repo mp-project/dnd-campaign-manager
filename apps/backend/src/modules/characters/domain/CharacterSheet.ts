@@ -44,6 +44,10 @@ export type SheetInput = {
   /** Other movement of the species in feet (or `null`: like walking). */
   movement: readonly { mode: string; distance: number | null }[];
   overrides: StoredOverrides;
+  /** Worn armor's armor class (null: none) and the shield's bonus; without them unarmored. */
+  armor?: { armorClass: number | null; shieldBonus: number } | undefined;
+  /** Feet worn armor takes off the walking speed. */
+  speedPenalty?: number | undefined;
 };
 
 /** A computed value and what the sheet shows (an override wins). */
@@ -73,8 +77,8 @@ function wholeTotals(totals: SheetInput["totals"]): SheetInput["totals"] {
  * - Skill: modifier + proficiency bonus (twice with expertise).
  * - Hit points: the starting class's first-level value, then per further level a roll or the fixed
  *   value, each with the constitution modifier (at least 1 per level), plus `hp.max`.
- * - Armor class: the highest `BASE_VALUE` `ac` or 10 + dexterity modifier, plus `ac` (armor comes
- *   with the inventory).
+ * - Armor class: the best of a `BASE_VALUE` `ac`, worn armor and 10 + dexterity modifier, plus a
+ *   shield's bonus and `ac`.
  */
 export function computeSheet(input: SheetInput) {
   const { overrides } = input;
@@ -144,7 +148,11 @@ export function computeSheet(input: SheetInput) {
   const hitDice = new Map<string, number>();
   for (const entry of input.classes) hitDice.set(entry.hitDie, (hitDice.get(entry.hitDie) ?? 0) + entry.level);
 
-  const walking = input.walkingSpeed === null ? null : input.walkingSpeed + (modifiers.speed ?? 0);
+  const walking =
+    input.walkingSpeed === null ? null : Math.max(0, input.walkingSpeed + (modifiers.speed ?? 0) - (input.speedPenalty ?? 0));
+  const worn = input.armor?.armorClass ?? null;
+  const armorClass =
+    Math.max(totals.baseValues.ac ?? 0, worn ?? 10 + modifier.dex) + (input.armor?.shieldBonus ?? 0) + (modifiers.ac ?? 0);
   const senses = totals.grants
     .filter((grant) => grant.grantType === "SENSE")
     .map((grant) => {
@@ -166,7 +174,7 @@ export function computeSheet(input: SheetInput) {
     skills,
     passivePerception: valueOf(10 + (perception?.value ?? modifier.wis), overrides.passivePerception),
     initiative: valueOf(modifier.dex + (modifiers.initiative ?? 0), overrides.initiative),
-    armorClass: valueOf(Math.max(totals.baseValues.ac ?? 0, 10 + modifier.dex) + (modifiers.ac ?? 0), overrides.armorClass),
+    armorClass: valueOf(armorClass, overrides.armorClass),
     hitPoints: {
       max: valueOf(Math.max(level > 0 ? 1 : 0, hitPointsComputed), overrides.maxHitPoints),
       hitDice: [...hitDice.entries()]

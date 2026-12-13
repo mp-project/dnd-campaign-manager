@@ -177,6 +177,21 @@ export class ItemInstancesRepository {
     return row ?? null;
   }
 
+  /** Every instance an owner holds, oldest first (the order it got them in). */
+  async listByOwner(db: AppDatabase, input: { campaignId: string; ownerAssetId: string }): Promise<ItemInstanceRow[]> {
+    return db
+      .select()
+      .from(itemInstances)
+      .where(
+        and(
+          isNull(itemInstances.deletedAt),
+          eq(itemInstances.campaignId, input.campaignId),
+          eq(itemInstances.ownerAssetId, input.ownerAssetId),
+        ),
+      )
+      .orderBy(asc(itemInstances.createdAt), asc(itemInstances.id));
+  }
+
   /**
    * Instances of a campaign, newest first. `knownBy` keeps those a player knows of: the player's
    * own knowledge entry when there is one, otherwise the entry for all players.

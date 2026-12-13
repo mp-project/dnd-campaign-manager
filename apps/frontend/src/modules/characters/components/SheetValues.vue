@@ -16,7 +16,7 @@ import { type Ability } from "@/core/rules/vocabulary";
 import { editValues } from "@/core/ui/valueEditor";
 import { feetOfMetres, metresOfFeet, useDistance } from "@/modules/campaign-settings/distance";
 
-import type { FullCharacter, SheetValue } from "../api";
+import type { FullCharacter, SheetAttack, SheetValue } from "../api";
 import { signed } from "../build";
 import { plainValues, useCharacterPatch } from "../sheetEditing";
 
@@ -29,6 +29,18 @@ const { campaignId } = useCurrentCampaign();
 const editing = useCharacterPatch(campaignId, toRef(props, "character") as never);
 
 const sheet = computed(() => props.character.computed.sheet);
+const attacks = computed(() => props.character.computed.attacks);
+
+/** Damage as the rules write it: dice plus bonus and the damage type ("1W8 + 3 Hieb"); versatile two-handed behind it. */
+function damageText(attack: SheetAttack): string {
+  const { dice, fixed, bonus, damageType } = attack.damage;
+  const base = dice ? rules.dice(dice.count, dice.faces) : fixed !== null ? String(fixed) : null;
+  if (!base) return "–";
+  const withBonus = bonus ? `${base} ${bonus > 0 ? "+" : "−"} ${Math.abs(bonus)}` : base;
+  const typed = damageType ? `${withBonus} ${rules.damageType(damageType)}` : withBonus;
+  if (!attack.versatileDiceFaces || !dice) return typed;
+  return t("characters.attacks.versatile", { damage: typed, dice: rules.dice(dice.count, attack.versatileDiceFaces) });
+}
 
 // i18n-dynamic: characters.sheet.values.*
 const labelOf = (key: string) => t(`characters.sheet.values.${key}` as never);
@@ -152,6 +164,33 @@ const PROFICIENCY_MARK: Record<string, string> = { NONE: "○", PROFICIENT: "●
       >
         {{ t("characters.sheet.hitDice") }}: {{ sheet.hitPoints.hitDice.map((die) => rules.dice(die.count, die.die.replace(/^d/i, ""))).join(" + ") }}
       </p>
+    </section>
+
+    <section v-if="attacks.length">
+      <h3 class="mb-2 font-semibold">
+        {{ t("characters.attacks.title") }}
+      </h3>
+      <ul class="flex flex-col divide-y divide-line">
+        <li
+          v-for="attack in attacks"
+          :key="attack.instanceId"
+          class="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-2"
+        >
+          <span class="min-w-40 flex-1 font-semibold">{{ attack.name ?? t("characters.inventory.unknownItem") }}</span>
+          <span class="tabular-nums">
+            {{ attack.attackBonus === null ? "–" : t("characters.attacks.toHit", { bonus: signed(attack.attackBonus) }) }}
+          </span>
+          <span class="tabular-nums">{{ damageText(attack) }}</span>
+          <span
+            v-if="attack.range"
+            class="text-ink-2 text-[0.875rem]"
+          >{{ t("characters.attacks.range", { normal: distance.format(attack.range.normal), long: distance.format(attack.range.long) }) }}</span>
+          <span
+            v-if="attack.proficient === false"
+            class="text-ink-2 text-[0.875rem]"
+          >{{ t("characters.attacks.notProficient") }}</span>
+        </li>
+      </ul>
     </section>
 
     <div class="grid gap-6 @3xl:grid-cols-[1fr_2fr]">

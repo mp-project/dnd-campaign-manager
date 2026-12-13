@@ -2,11 +2,12 @@ import { toRefSegment } from "@dnd/contracts";
 import type { RouteLocationRaw, RouteRecordRaw } from "vue-router";
 
 /** The sheet's tabs, each with its own address; `build` lies over the values (the wizard). */
-export type SheetTab = "values" | "spells" | "features" | "description" | "build";
+export type SheetTab = "values" | "spells" | "inventory" | "features" | "description" | "build";
 
 const TAB_PATHS: Record<SheetTab, string> = {
   values: "",
   spells: "/zauber",
+  inventory: "/inventar",
   features: "/merkmale",
   description: "/beschreibung",
   build: "/aufbau",
@@ -21,7 +22,7 @@ const sheetRouteName = (area: Area, tab: SheetTab) => (tab === "values" ? `${are
 /** The tab a sheet route shows. */
 export function tabOfRoute(name: unknown): SheetTab {
   const text = typeof name === "string" ? name : "";
-  return (["spells", "features", "description", "build"] as const).find((tab) => text.endsWith(`-character-${tab}`)) ?? "values";
+  return (["spells", "inventory", "features", "description", "build"] as const).find((tab) => text.endsWith(`-character-${tab}`)) ?? "values";
 }
 
 /** The sheet of a character at one tab, in the area the page is in. */

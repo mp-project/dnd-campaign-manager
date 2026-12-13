@@ -1,0 +1,453 @@
+<script setup lang="ts">
+/**
+ * What the character carries: the coin purse (changed in the value editor, live state like hit
+ * points), the carried weight against the capacity, and every item with its quantity, weight,
+ * charges and whether it is equipped or attuned. Equipping is a switch at the row; the menu uses
+ * charges, changes the quantity or name, gives the item to another character and drops it. Items
+ * the player doesn't know yet show as unknown until the game master identifies them for them.
+ * New items come from the compendium (players: what is released to them).
+ */
+import { computed, ref } from "vue";
+
+import Badge from "@/components/base/Badge.vue";
+import BaseButton from "@/components/base/BaseButton.vue";
+import DropdownMenu, { type DropdownItem } from "@/components/base/DropdownMenu.vue";
+import FormField from "@/components/base/FormField.vue";
+import NumberStepper from "@/components/base/NumberStepper.vue";
+import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
+import EmptyState from "@/components/page/EmptyState.vue";
+import ModalDialog from "@/components/content/ModalDialog.vue";
+import InfoNote from "@/components/page/InfoNote.vue";
+import { errorMessageKey } from "@/core/api/errors";
+import { useCampaignQuery } from "@/core/campaign/campaignQuery";
+import { useFormat } from "@/core/i18n/format";
+import { useAppI18n } from "@/core/i18n";
+import { CURRENCIES } from "@/core/rules/vocabulary";
+import { useRuleLabels } from "@/core/rules/ruleLabels";
+import { useToast } from "@/core/ui/toast";
+import { editValues } from "@/core/ui/valueEditor";
+import ContentReferenceInput from "@/modules/search/components/ContentReferenceInput.vue";
+
+import type { FullCharacter, InventoryCommand, InventoryEntry } from "../api";
+import { rowWeight, type useCharacterInventory } from "../inventoryEditing";
+import { charactersQuery } from "../queries";
+import type { useCharacterState } from "../stateEditing";
+
+const props = defineProps<{
+  campaignId: string;
+  character: FullCharacter;
+  inventory: ReturnType<typeof useCharacterInventory>;
+  editing: ReturnType<typeof useCharacterState>;
+}>();
+
+const { t } = useAppI18n();
+const format = useFormat();
+const rules = useRuleLabels();
+const toast = useToast();
+
+const canChange = computed(() => props.inventory.canChange.value);
+const busy = computed(() => props.inventory.busy.value);
+const carrying = computed(() => props.character.computed.carrying);
+const coins = computed(() => props.character.state.coins);
+
+const others = useCampaignQuery(
+  () => props.campaignId,
+  (id) => charactersQuery(id, false),
+);
+/** Characters an item can be given to: the campaign's other active characters. */
+const receivers = computed(() =>
+  (others.data.value ?? []).filter((row) => row.id !== props.character.id).map((row) => ({ value: row.id, label: row.name })),
+);
+
+const nameOf = (entry: InventoryEntry) => entry.customName ?? entry.name ?? t("characters.inventory.unknownItem");
+const weightText = (pounds: number) => t("characters.inventory.pounds", { weight: format.number(pounds) });
+// i18n-dynamic: items.categories.*
+const categoryOf = (entry: InventoryEntry) => (entry.identified ? t(`items.categories.${entry.category}` as never) : null);
+
+async function attempt(work: () => Promise<unknown>): Promise<void> {
+  try {
+    await work();
+  } catch (error) {
+    toast.show(t(errorMessageKey(error)), { tone: "danger" });
+  }
+}
+
+const send = (entry: InventoryEntry, command: InventoryCommand) => props.inventory.change(entry, command);
+
+function equip(entry: InventoryEntry, equipped: boolean): void {
+  void attempt(() => send(entry, { action: "EQUIP", equipped, expectedVersion: entry.version }));
+}
+
+function menu(entry: InventoryEntry): DropdownItem[] {
+  if (!canChange.value) return [];
+  const version = entry.version;
+  const items: DropdownItem[] = [];
+  if (entry.attunementRequired) {
+    items.push({
+      label: entry.attuned ? t("characters.inventory.endAttunement") : t("characters.inventory.attune"),
+      icon: "orig-stern",
+      action: () => void attempt(() => send(entry, { action: "ATTUNE", attuned: !entry.attuned, expectedVersion: version })),
+    });
+  }
+  if (entry.chargesMaximum !== null) {
+    items.push(
+      {
+        label: t("characters.inventory.useCharge"),
+        icon: "orig-stern",
+        action: () => void attempt(() => send(entry, { action: "USE_CHARGES", amount: 1, expectedVersion: version })),
+      },
+      {
+        label: t("characters.inventory.setCharges"),
+        icon: "aktion-bearbeiten",
+        action: (anchor) =>
+          editValues(anchor, {
+            title: t("characters.inventory.charges"),
+            fields: [
+              { key: "current", label: t("characters.inventory.charges"), type: "number", value: entry.currentCharges ?? 0, min: 0, max: entry.chargesMaximum ?? 0 },
+            ],
+            onSave: (values) => send(entry, { action: "SET_CHARGES", current: Number(values.current), expectedVersion: version }),
+          }),
+      },
+    );
+  }
+  if (entry.stackable) {
+    items.push({
+      label: t("characters.inventory.changeQuantity"),
+      icon: "aktion-bearbeiten",
+      action: (anchor) =>
+        editValues(anchor, {
+          title: t("characters.inventory.quantity"),
+          hint: t("characters.inventory.quantityHint"),
+          fields: [{ key: "quantity", label: t("characters.inventory.quantity"), type: "number", value: entry.quantity, min: 1 }],
+          onSave: (values) => {
+            const delta = Number(values.quantity) - entry.quantity;
+            return delta === 0 ? undefined : send(entry, { action: "QUANTITY", delta, expectedVersion: version });
+          },
+        }),
+    });
+  }
+  items.push({
+    label: t("characters.inventory.rename"),
+    icon: "aktion-bearbeiten",
+    action: (anchor) =>
+      editValues(anchor, {
+        title: t("characters.inventory.rename"),
+        hint: t("characters.inventory.renameHint"),
+        fields: [{ key: "name", label: t("characters.inventory.ownName"), type: "text", value: entry.customName ?? "" }],
+        onSave: (values) => send(entry, { action: "RENAME", customName: String(values.name).trim() || null, expectedVersion: version }),
+      }),
+  });
+  if (receivers.value.length) {
+    items.push({
+      label: t("characters.inventory.give"),
+      icon: "orig-gruppe-zwei",
+      action: (anchor) =>
+        editValues(anchor, {
+          title: t("characters.inventory.giveTitle", { name: nameOf(entry) }),
+          fields: [
+            { key: "to", label: t("characters.inventory.giveTo"), type: "select", value: receivers.value[0]?.value ?? "", options: receivers.value },
+            ...(entry.quantity > 1
+              ? [{ key: "quantity", label: t("characters.inventory.quantity"), type: "number" as const, value: entry.quantity, min: 1, max: entry.quantity }]
+              : []),
+          ],
+          onSave: async (values) => {
+            const quantity = values.quantity === undefined ? undefined : Number(values.quantity);
+            await send(entry, {
+              action: "GIVE",
+              characterId: String(values.to),
+              ...(quantity !== undefined && quantity < entry.quantity ? { quantity } : {}),
+              expectedVersion: version,
+            });
+            toast.show(t("characters.inventory.given", { name: nameOf(entry), to: receivers.value.find((row) => row.value === values.to)?.label ?? "" }));
+          },
+        }),
+    });
+  }
+  if (props.inventory.canIdentify.value && !entry.identified) {
+    items.push({
+      label: t("characters.inventory.identify"),
+      icon: "aktion-ansehen",
+      action: () => void attempt(() => send(entry, { action: "IDENTIFY" })),
+    });
+  }
+  items.push({ divider: true }, { label: t("characters.inventory.remove"), icon: "aktion-loeschen", danger: true, action: () => (removing.value = entry) });
+  return items;
+}
+
+// Dropping an item ----------------------------------------------------------------------------
+const removing = ref<InventoryEntry | null>(null);
+const removeOpen = computed({
+  get: () => removing.value !== null,
+  set: (open) => {
+    if (!open && !busy.value) removing.value = null;
+  },
+});
+async function confirmRemove(): Promise<void> {
+  const entry = removing.value;
+  if (!entry) return;
+  await attempt(async () => {
+    await send(entry, { action: "REMOVE", expectedVersion: entry.version });
+    toast.show(t("characters.inventory.removed", { name: nameOf(entry) }));
+  });
+  removing.value = null;
+}
+
+// Adding an item ------------------------------------------------------------------------------
+const adding = ref(false);
+const addItemId = ref<string | null>(null);
+const addQuantity = ref(1);
+const addFailure = ref<string | null>(null);
+function openAdd(): void {
+  addItemId.value = null;
+  addQuantity.value = 1;
+  addFailure.value = null;
+  adding.value = true;
+}
+async function confirmAdd(): Promise<void> {
+  if (!addItemId.value) {
+    addFailure.value = t("characters.inventory.chooseItem");
+    return;
+  }
+  addFailure.value = null;
+  try {
+    await props.inventory.add(addItemId.value, addQuantity.value);
+    adding.value = false;
+  } catch (error) {
+    addFailure.value = t(errorMessageKey(error));
+  }
+}
+
+// The purse -----------------------------------------------------------------------------------
+function editCoins(anchor: HTMLElement): void {
+  editValues(anchor, {
+    title: t("characters.inventory.purse"),
+    hint: t("characters.inventory.purseHint"),
+    fields: CURRENCIES.map((code) => ({ key: code, label: rules.currency(code), type: "number" as const, value: coins.value[code], min: 0 })),
+    onSave: async (values) => {
+      const changes = Object.fromEntries(
+        CURRENCIES.map((code) => [code, Number(values[code]) - coins.value[code]] as const).filter(([, delta]) => delta !== 0),
+      );
+      if (Object.keys(changes).length) await props.editing.send({ action: "COINS", changes });
+    },
+  });
+}
+</script>
+
+<template>
+  <section class="flex flex-col gap-6">
+    <div class="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
+      <div class="card-sunk flex flex-col gap-2 p-4">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-semibold">
+            {{ t("characters.inventory.purse") }}
+          </h3>
+          <BaseButton
+            v-if="editing.canChange.value"
+            size="sm"
+            icon="aktion-bearbeiten"
+            :disabled="editing.busy.value"
+            @click="editCoins($event.currentTarget as HTMLElement)"
+          >
+            {{ t("characters.inventory.changeCoins") }}
+          </BaseButton>
+        </div>
+        <dl class="flex flex-wrap gap-x-6 gap-y-1">
+          <div
+            v-for="code in CURRENCIES"
+            :key="code"
+            class="flex items-baseline gap-1.5"
+          >
+            <dt class="text-ink-2 text-[0.875rem]">
+              {{ rules.currency(code) }}
+            </dt>
+            <dd class="font-semibold tabular-nums">
+              {{ format.number(coins[code]) }}
+            </dd>
+          </div>
+        </dl>
+      </div>
+      <div class="card-sunk flex flex-col gap-1 p-4">
+        <h3 class="font-semibold">
+          {{ t("characters.inventory.carrying") }}
+        </h3>
+        <p
+          class="tabular-nums"
+          :class="carrying.weight > carrying.capacity ? 'text-danger' : ''"
+        >
+          {{ t("characters.inventory.carryingOf", { weight: weightText(carrying.weight), capacity: weightText(carrying.capacity) }) }}
+        </p>
+        <p
+          v-if="carrying.weight > carrying.capacity"
+          class="text-ink-2 text-[0.8125rem]"
+        >
+          {{ t("characters.inventory.overloaded") }}
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between gap-2">
+      <h3 class="font-semibold">
+        {{ t("characters.inventory.items") }}
+      </h3>
+      <BaseButton
+        v-if="canChange"
+        icon="aktion-hinzufuegen"
+        :disabled="busy"
+        @click="openAdd"
+      >
+        {{ t("characters.inventory.add") }}
+      </BaseButton>
+    </div>
+
+    <EmptyState
+      v-if="character.inventory.length === 0"
+      compact
+      icon="orig-gegenstand-truhe"
+      :text="t('characters.inventory.empty')"
+    />
+    <ul
+      v-else
+      class="flex flex-col divide-y divide-line"
+    >
+      <li
+        v-for="entry in character.inventory"
+        :key="entry.id"
+        class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3"
+      >
+        <div class="flex min-w-0 flex-1 flex-col gap-1">
+          <p class="flex flex-wrap items-baseline gap-x-2">
+            <span
+              class="font-semibold"
+              :class="entry.identified ? '' : 'italic'"
+            >{{ nameOf(entry) }}</span>
+            <span
+              v-if="entry.quantity > 1"
+              class="tabular-nums text-ink-2"
+            >× {{ format.number(entry.quantity) }}</span>
+            <span
+              v-if="entry.customName && entry.name"
+              class="text-ink-2 text-[0.875rem]"
+            >({{ entry.name }})</span>
+          </p>
+          <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-2 text-[0.875rem]">
+            <span v-if="categoryOf(entry)">{{ categoryOf(entry) }}</span>
+            <span v-if="rowWeight(entry) !== null">{{ weightText(rowWeight(entry) ?? 0) }}</span>
+            <span v-if="entry.chargesMaximum !== null">
+              {{ t("characters.inventory.chargesLeft", { current: entry.currentCharges ?? 0, max: entry.chargesMaximum }) }}
+            </span>
+            <Badge
+              v-if="!entry.identified"
+              tone="neutral"
+            >
+              {{ t("characters.inventory.unidentified") }}
+            </Badge>
+            <Badge
+              v-if="entry.magical"
+              tone="gold"
+            >
+              {{ t("characters.inventory.magical") }}
+            </Badge>
+            <Badge
+              v-if="entry.attunementRequired"
+              :tone="entry.attuned ? 'ok' : 'neutral'"
+            >
+              {{ entry.attuned ? t("characters.inventory.attuned") : t("characters.inventory.notAttuned") }}
+            </Badge>
+          </p>
+        </div>
+        <ToggleSwitch
+          :model-value="entry.equipped"
+          :label="t('characters.inventory.equipped')"
+          :disabled="!canChange || busy"
+          @update:model-value="equip(entry, $event)"
+        />
+        <DropdownMenu
+          v-if="canChange"
+          :items="menu(entry)"
+          :label="t('characters.inventory.menu', { name: nameOf(entry) })"
+        />
+      </li>
+    </ul>
+  </section>
+
+  <ModalDialog
+    v-model="adding"
+    :title="t('characters.inventory.add')"
+    :busy="busy"
+    width="520px"
+  >
+    <form
+      novalidate
+      class="flex flex-col gap-4"
+      @submit.prevent="confirmAdd"
+    >
+      <FormField
+        v-slot="f"
+        :label="t('characters.inventory.item')"
+        required
+        :error="addFailure && !addItemId ? addFailure : undefined"
+      >
+        <ContentReferenceInput
+          :id="f.id"
+          v-model="addItemId"
+          :campaign-id="campaignId"
+          :types="['ITEM']"
+          icon="nav-gegenstaende"
+          :invalid="f.invalid"
+          :hint="t('characters.inventory.itemHint')"
+        />
+      </FormField>
+      <NumberStepper
+        v-model="addQuantity"
+        :label="t('characters.inventory.quantity')"
+        :min="1"
+        :max="1000"
+      />
+      <InfoNote
+        v-if="addFailure && addItemId"
+        tone="danger"
+        announce
+      >
+        {{ addFailure }}
+      </InfoNote>
+    </form>
+    <template #footer>
+      <BaseButton
+        :disabled="busy"
+        @click="adding = false"
+      >
+        {{ t("common.actions.cancel") }}
+      </BaseButton>
+      <BaseButton
+        variant="primary"
+        :loading="busy"
+        @click="confirmAdd"
+      >
+        {{ t("characters.inventory.addConfirm") }}
+      </BaseButton>
+    </template>
+  </ModalDialog>
+
+  <ModalDialog
+    v-model="removeOpen"
+    :title="t('characters.inventory.removeTitle')"
+    :busy="busy"
+  >
+    <p>{{ t("characters.inventory.removeText", { name: removing ? nameOf(removing) : "" }) }}</p>
+    <template #footer>
+      <BaseButton
+        :disabled="busy"
+        @click="removing = null"
+      >
+        {{ t("common.actions.cancel") }}
+      </BaseButton>
+      <BaseButton
+        variant="danger"
+        :loading="busy"
+        @click="confirmRemove"
+      >
+        {{ t("characters.inventory.remove") }}
+      </BaseButton>
+    </template>
+  </ModalDialog>
+</template>

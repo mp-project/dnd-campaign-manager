@@ -19,6 +19,10 @@ export type CharacterSpell = FullCharacter["computed"]["spells"][number];
 type ResolveSpellBody = BodyOf<"resolveSpell">;
 export type StateCommand = BodyOf<"changeCharacterState">;
 type GroupRestBody = BodyOf<"restCharacterGroup">;
+export type InventoryEntry = FullCharacter["inventory"][number];
+export type SheetAttack = FullCharacter["computed"]["attacks"][number];
+type AddInventoryBody = BodyOf<"addCharacterInventoryItem">;
+export type InventoryCommand = BodyOf<"changeCharacterInventoryItem">;
 
 type ListQuery = NonNullable<operations["listCharacters"]["parameters"]["query"]>;
 
@@ -89,5 +93,25 @@ export function restGroup(campaignId: string, body: GroupRestBody) {
 export function resolveSpell(campaignId: string, spellId: string, body: ResolveSpellBody) {
   return unwrap(
     api.POST("/api/v1/campaigns/{campaignId}/catalog/spells/{spellId}/resolve", { params: { path: { campaignId, spellId } }, body }),
+  );
+}
+
+/** An item of the compendium into the character's inventory; answers the whole character. */
+export function addInventoryItem(campaignId: string, characterId: string, body: AddInventoryBody) {
+  return unwrap(
+    api.POST("/api/v1/campaigns/{campaignId}/characters/{characterId}/inventory", {
+      params: { path: { campaignId, characterId } },
+      body,
+    }),
+  );
+}
+
+/** One change of an item the character holds (with the item's version); answers the whole character. */
+export function changeInventoryItem(campaignId: string, characterId: string, instanceId: string, body: InventoryCommand) {
+  return unwrap(
+    api.POST("/api/v1/campaigns/{campaignId}/characters/{characterId}/inventory/{instanceId}", {
+      params: { path: { campaignId, characterId, instanceId } },
+      body,
+    }),
   );
 }

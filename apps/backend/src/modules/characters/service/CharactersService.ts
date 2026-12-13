@@ -28,6 +28,7 @@ import {
   toCharacterFullResponse,
   toCharacterGroupResponse,
   toCharacterListItemFull,
+  toComputedResponse,
 } from "#src/modules/characters/domain/dto/ResponseCharacterDto";
 import type { PreviewCharacterDto } from "#src/modules/characters/domain/dto/PreviewCharacterDto";
 import type { UpdateCharacterDto } from "#src/modules/characters/domain/dto/UpdateCharacterDto";
@@ -47,6 +48,7 @@ import {
   sourcesOf,
 } from "#src/modules/characters/service/CharacterSheetService";
 import { type CharacterStateService, stateLimitsOf } from "#src/modules/characters/service/CharacterStateService";
+import type { CharacterInventoryService } from "#src/modules/characters/service/CharacterInventoryService";
 
 type CharacterPath = { campaignId: string; characterId: string };
 
@@ -88,6 +90,7 @@ export class CharactersService {
     private readonly sheets: CharacterSheetService,
     private readonly choices: CharacterChoicesService,
     public readonly states: CharacterStateService,
+    public readonly inventory: CharacterInventoryService,
   ) {
     this.trackedCharacter = createTrackedCharacter({
       resolveRole: async (campaignId, actorId, tx) =>
@@ -211,17 +214,23 @@ export class CharactersService {
 
   /** Sheet, choices and live state of a stored character. */
   private async wholeSheetOf(found: CharacterWithAsset, access: ContentAccess, db: AppDatabase) {
-    const sheet = await this.sheetOf(found.character, access, db);
-    return { ...sheet, state: await this.states.stateOf(found, stateLimitsOf(sheet.computed), db) };
+    const sheet = await this.sheetOf(found.character, access, db, { owner: ownerOf(found) });
+    const { computed, inventory } = await this.inventory.present(access, sheet.computed, db);
+    return { ...sheet, computed, inventory, state: await this.states.stateOf(found, stateLimitsOf(sheet.computed), db) };
   }
 
   /** The computed sheet of a stored character alone, for what is measured against it (the live state). */
   async resolveSheet(found: CharacterWithAsset, access: ContentAccess, db: AppDatabase = this.db): Promise<ResolvedCharacter> {
-    return this.sheets.resolve(found.character, { access, db });
+    return this.sheets.resolve(found.character, { access, db, owner: ownerOf(found) });
   }
 
   /** The computed sheet and every choice of a build, as the viewer may read the campaign. */
-  private async sheetOf(build: CharacterBuild, access: ContentAccess, db: AppDatabase, options: { previous?: CharacterBuild | null; checkAnew?: ReadonlySet<CharacterPart> } = {}) {
+  private async sheetOf(
+    build: CharacterBuild,
+    access: ContentAccess,
+    db: AppDatabase,
+    options: { previous?: CharacterBuild | null; checkAnew?: ReadonlySet<CharacterPart>; owner?: { campaignId: string; assetId: string } | null } = {},
+  ) {
     const computed = await this.sheets.resolve(build, { access, db, ...options });
     return { computed, choices: await this.choices.describe(build, computed, access, db) };
   }
@@ -233,11 +242,13 @@ export class CharactersService {
    */
   async preview(access: ContentAccess, input: PreviewCharacterDto & { campaignId: string }, db: AppDatabase = this.db): Promise<ResponseCharacterPreviewDto> {
     let previous: CharacterBuild | null = null;
+    let owner: { campaignId: string; assetId: string } | null = null;
 
     if (input.characterId) {
       const found = await this.requireReadableCharacter(access, { campaignId: input.campaignId, characterId: input.characterId }, db);
       if (!this.seesWhole(access, found)) throw new NotFoundError(NOT_FOUND);
       previous = found.character;
+      owner = ownerOf(found);
     }
 
     const build: CharacterBuild = {
@@ -250,9 +261,9 @@ export class CharactersService {
     };
     const named = (await this.namedOf(access, [{ character: { id: "preview", ...build } }], db)).get("preview") as CharacterNamedDto;
 
-    const { computed, choices } = await this.sheetOf(build, access, db, { previous, checkAnew: CHARACTER_PARTS });
+    const { computed, choices } = await this.sheetOf(build, access, db, { previous, checkAnew: CHARACTER_PARTS, owner });
 
-    return { named, computed: computed as ResponseCharacterPreviewDto["computed"], choices };
+    return { named, computed: toComputedResponse((await this.inventory.present(access, computed, db)).computed), choices };
   }
 
   /** Species, background and classes of each character by current name, where the viewer reads them. */
@@ -372,7 +383,19 @@ export class CharactersService {
     });
     const found = await this.requireCharacter(scope.tx, { campaignId: params.campaignId, characterId: created.id });
 
-    await this.checkBuild(found.character, null, new Set(PARTS), params.actorId, scope.tx);
+    const sheet = await this.checkBuild(found.character, null, new Set(PARTS), params.actorId, scope.tx, {
+      backgroundEquipment: input.startingEquipment?.background ?? null,
+    });
+
+    if (input.startingEquipment) {
+      await this.inventory.giveStartingEquipment(scope, {
+        found,
+        access: await this.accessOf(params.campaignId, params.actorId, scope.tx, false),
+        actorId: params.actorId,
+        choice: input.startingEquipment,
+        backgroundEquipment: sheet.backgroundEquipment,
+      });
+    }
 
     return found;
   }
@@ -451,9 +474,10 @@ export class CharactersService {
     strict: ReadonlySet<CharacterPart>,
     actorId: string,
     tx: AppDatabase,
-  ): Promise<void> {
+    options: { backgroundEquipment?: { optionCode: string; itemChoices: Record<string, string> } | null } = {},
+  ): Promise<ResolvedCharacter> {
     const access = await this.accessOf(row.campaignId, actorId, tx, false);
-    await this.sheets.resolve(row, { access, db: tx, strict, previous });
+    return this.sheets.resolve(row, { access, db: tx, strict, previous, backgroundEquipment: options.backgroundEquipment ?? null });
   }
 
   /**
@@ -539,3 +563,8 @@ const pathOf = (found: CharacterWithAsset): CharacterPath => ({
   campaignId: found.character.campaignId,
   characterId: found.character.id,
 });
+
+/** Whose items a stored character's sheet counts: its own asset's. */
+function ownerOf(found: CharacterWithAsset): { campaignId: string; assetId: string } {
+  return { campaignId: found.character.campaignId, assetId: found.asset.id };
+}

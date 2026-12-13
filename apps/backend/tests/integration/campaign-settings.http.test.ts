@@ -94,7 +94,7 @@ describe("campaign settings and archive over HTTP", () => {
         campaignId: ID.campaign,
         version: 0,
         tableRules: { houseRules: "", houseRulesHtml: "", lines: [], veils: [], safetyTools: [], notes: "" },
-        playerRights: { shareNotes: true, changeHitPoints: true },
+        playerRights: { shareNotes: true, changeHitPoints: true, manageInventory: true },
         units: { distance: "FEET" },
         reputation: { enabled: false, sharePercent: 25 },
         party: { size: 4, level: 1 },
@@ -140,12 +140,12 @@ describe("campaign settings and archive over HTTP", () => {
 
     const first = await writeRights(GM, { shareNotes: false, expectedVersion: 0 });
     expect(first.statusCode).toBe(200);
-    expect(first.json().playerRights).toEqual({ shareNotes: false, changeHitPoints: true });
+    expect(first.json().playerRights).toEqual({ shareNotes: false, changeHitPoints: true, manageInventory: true });
 
     const rules = await writeRules(GM, { notes: "Be kind", expectedVersion: 1 });
-    expect(rules.json().playerRights).toEqual({ shareNotes: false, changeHitPoints: true });
+    expect(rules.json().playerRights).toEqual({ shareNotes: false, changeHitPoints: true, manageInventory: true });
     // Players know their rights.
-    expect((await read(PLAYER)).json().playerRights).toEqual({ shareNotes: false, changeHitPoints: true });
+    expect((await read(PLAYER)).json().playerRights).toEqual({ shareNotes: false, changeHitPoints: true, manageInventory: true });
 
     for (const actor of [EDITOR, PLAYER]) {
       expect((await writeRights(actor, { shareNotes: true, expectedVersion: 2 })).statusCode).toBe(403);

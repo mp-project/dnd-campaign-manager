@@ -9,6 +9,7 @@ export const CHARACTERS_PERMISSIONS = {
   readUsages: "characters.readUsages",
   changeState: "characters.changeState",
   groupRest: "characters.groupRest",
+  changeInventory: "characters.changeInventory",
 } as const;
 
 export const CHARACTERS_PERMISSION_KEYS = Object.values(CHARACTERS_PERMISSIONS);
@@ -49,6 +50,11 @@ export const charactersPermissionDefinitions: readonly PermissionDefinition[] = 
     key: CHARACTERS_PERMISSIONS.changeState,
     campaignRoles: ANY_CAMPAIGN_ROLE,
     description: "Change a character's live state; game master and editors all, the player their own while the campaign allows it",
+  },
+  {
+    key: CHARACTERS_PERMISSIONS.changeInventory,
+    campaignRoles: ANY_CAMPAIGN_ROLE,
+    description: "Run a character's inventory; game master and editors all, the player their own while the campaign allows it",
   },
   {
     key: CHARACTERS_PERMISSIONS.groupRest,

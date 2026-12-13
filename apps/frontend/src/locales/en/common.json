@@ -371,6 +371,7 @@
       "save": "{ability} saving throw",
       "ability": "{ability}",
       "check": "{ability} check",
+      "skill": "{skill} check",
       "initiative": "Initiative",
       "speed": "Speed",
       "hpMax": "Hit point maximum",

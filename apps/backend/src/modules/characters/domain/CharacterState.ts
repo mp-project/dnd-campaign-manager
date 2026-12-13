@@ -1,4 +1,5 @@
 import { ConflictError } from "#core/error/http/index";
+import { CURRENCIES } from "#core/rules/vocabulary";
 
 /**
  * The live state of a character as stored: what was lost or used, never the maxima (those come
@@ -23,6 +24,8 @@ export type StoredCharacterState = {
   preparedSpells: Record<string, string[]>;
   /** The spell the character concentrates on, with the slot level it was cast at (0: a cantrip or ritual). */
   concentration: { spellAssetId: string; level: number } | null;
+  /** Coins in the purse per currency (`GP`: 15); currencies without coins are left out. */
+  coins: Record<string, number>;
 };
 
 export const EMPTY_CHARACTER_STATE: StoredCharacterState = {
@@ -37,6 +40,7 @@ export const EMPTY_CHARACTER_STATE: StoredCharacterState = {
   slotsSpent: {},
   preparedSpells: {},
   concentration: null,
+  coins: {},
 };
 
 /** A stored state as the current rules read it: fields added since it was written take their default. */
@@ -87,7 +91,8 @@ export type StateCommand =
   | { action: "LONG_REST" }
   | { action: "PREPARE_SPELL"; classKey: string; spell: CommandSpell; prepared: boolean }
   | { action: "CAST_SPELL"; spell: CommandSpell; slot: string | null }
-  | { action: "END_CONCENTRATION" };
+  | { action: "END_CONCENTRATION" }
+  | { action: "COINS"; changes: Partial<Record<string, number>> };
 
 /** What a command did beyond the new state (the hit points a short rest healed, with its rolls). */
 export type StateResult = { healed: number; rolls: { die: string; roll: number; total: number }[] } | null;
@@ -374,6 +379,8 @@ export function applyStateCommand(
       return done({ ...state, exhaustion: command.level });
     case "INSPIRATION":
       return done({ ...state, inspiration: command.active });
+    case "COINS":
+      return done({ ...state, coins: changeCoins(state.coins, command.changes) });
     case "USE_RESOURCE": {
       const resource = limits.resources.find((entry) => entry.id === command.resourceId);
       if (!resource) refused("unknownResource", "The character has no such resource");
@@ -403,6 +410,27 @@ export function applyStateCommand(
 }
 
 /** The state as the sheet shows it: every value against its maximum. */
+/**
+ * Coins in and out of the purse, every currency at once; nothing is changed into other coins, so
+ * paying more of a currency than the purse holds is refused (409 `notEnoughCoins`).
+ */
+export function changeCoins(coins: Record<string, number>, changes: Partial<Record<string, number>>): Record<string, number> {
+  const next = { ...coins };
+
+  for (const [currency, change] of Object.entries(changes)) {
+    const amount = (next[currency] ?? 0) + (change ?? 0);
+    if (amount < 0) throw new ConflictError("The purse doesn't hold that many coins", { reason: "notEnoughCoins", currency });
+    if (amount > COINS_MAX) refused("tooManyCoins", "The purse holds at most a million coins of a currency");
+    if (amount === 0) delete next[currency];
+    else next[currency] = amount;
+  }
+
+  return next;
+}
+
+/** Most coins of one currency a purse holds. */
+export const COINS_MAX = 1_000_000;
+
 export function stateViewOf(state: StoredCharacterState, limits: StateLimits) {
   const current = currentOf(state, limits);
   return {
@@ -426,5 +454,6 @@ export function stateViewOf(state: StoredCharacterState, limits: StateLimits) {
       list.map((spellAssetId) => ({ classKey, spellAssetId })),
     ),
     concentration: state.concentration,
+    coins: Object.fromEntries(CURRENCIES.map((currency) => [currency, state.coins[currency] ?? 0])) as Record<(typeof CURRENCIES)[number], number>,
   };
 }

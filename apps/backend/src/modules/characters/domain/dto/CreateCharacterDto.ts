@@ -1,7 +1,37 @@
-import type { z } from "zod";
+import { z } from "zod";
 
+import { uuidDto } from "#core/http/dto";
 import { AssetEditableStatusSchema } from "#src/modules/assets/index";
 import { CharacterBaseSchema } from "#src/modules/characters/domain/dto/BaseCharacterDto";
+
+const codeDto = z.string().min(1).max(60);
+
+/**
+ * What the new character takes of the starting equipment of its starting class and its background;
+ * the items are created in its inventory, the coins go into its purse. Only when it is created.
+ */
+const StartingEquipmentSchema = z.strictObject({
+  class: z
+    .strictObject({
+      optionCode: codeDto,
+      /** Per group of alternatives, the index of the entry taken (entries of the option counted from 0). */
+      alternatives: z.record(codeDto, z.number().int().min(0).max(100)).default({}),
+      /** Per choice entry (its index), the items picked. */
+      picks: z.record(z.string().regex(/^\d{1,3}$/), z.array(uuidDto).max(50)).default({}),
+    })
+    .nullable()
+    .default(null),
+  background: z
+    .strictObject({
+      optionCode: codeDto,
+      /** Per choice entry (its key), the item picked. */
+      itemChoices: z.record(codeDto, uuidDto).default({}),
+    })
+    .nullable()
+    .default(null),
+});
+
+export type StartingEquipmentDto = z.infer<typeof StartingEquipmentSchema>;
 
 /**
  * Asset and character are created in one action; pictures and links follow through their routes.
@@ -29,6 +59,7 @@ export const CreateCharacterSchema = CharacterBaseSchema.pick({ name: true, abil
     flaws: CharacterBaseSchema.shape.flaws.optional(),
     backstory: CharacterBaseSchema.shape.backstory.optional(),
     gmNotes: CharacterBaseSchema.shape.gmNotes.optional(),
+    startingEquipment: StartingEquipmentSchema.nullable().default(null),
   });
 
 export type CreateCharacterDto = z.infer<typeof CreateCharacterSchema>;

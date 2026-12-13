@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * A character's sheet (`…/charaktere/:character`): the live state at its head (hit points,
- * conditions, rests), then the tabs Werte (with hit dice, resources and slots), Merkmale and
+ * conditions, rests), then the tabs Werte (with hit dice, resources and slots, attacks), Zauber, Inventar (purse, items), Merkmale and
  * Beschreibung, each with its own address. Its player, game master and editors get the whole sheet and change
  * single values in place (value editor); species, classes, background and their choices change in
  * the wizard over the sheet (`…/aufbau`). Other players see the group's short view.
@@ -32,6 +32,7 @@ import CharacterLiveState from "../components/CharacterLiveState.vue";
 import CharacterWizard from "../components/CharacterWizard.vue";
 import SheetDescription from "../components/SheetDescription.vue";
 import SheetFeatures from "../components/SheetFeatures.vue";
+import SheetInventory from "../components/SheetInventory.vue";
 import SheetResources from "../components/SheetResources.vue";
 import SheetSpells from "../components/SheetSpells.vue";
 import SheetValues from "../components/SheetValues.vue";
@@ -39,6 +40,7 @@ import { classLineOf } from "../model";
 import { characterQuery } from "../queries";
 import { listRouteName, sheetRoute, tabOfRoute } from "../routes";
 import { useCharacterPatch } from "../sheetEditing";
+import { useCharacterInventory } from "../inventoryEditing";
 import { useCharacterState } from "../stateEditing";
 
 const { t } = useAppI18n();
@@ -73,14 +75,16 @@ const playerName = computed(() => {
 const editable = computed(() => !!full.value && full.value.status !== "ARCHIVED" && !campaign.value?.readOnly);
 const editing = useCharacterPatch(campaignId, full);
 const live = useCharacterState(campaignId, full);
+const inventory = useCharacterInventory(campaignId, full);
 
 const at = (target: Parameters<typeof sheetRoute>[3], query?: Record<string, string>) =>
   sheetRoute(area.value, segment.value ?? "", characterId.value ?? "", target, query);
 const tabs = computed(() => [
   { id: "values", label: t("characters.tabs.values"), to: at("values") },
-  ...(full.value && (full.value.computed.spellcasting.length || full.value.computed.spells.length)
+  ...(full.value && (full.value.computed.spellcasting.length || full.value.computed.spells.length || full.value.computed.itemSpells.length)
     ? [{ id: "spells", label: t("characters.tabs.spells"), to: at("spells") }]
     : []),
+  { id: "inventory", label: t("characters.tabs.inventory"), to: at("inventory") },
   { id: "features", label: t("characters.tabs.features"), to: at("features") },
   { id: "description", label: t("characters.tabs.description"), to: at("description") },
 ]);
@@ -197,6 +201,13 @@ function editName(anchor: HTMLElement): void {
         v-else-if="tab === 'spells'"
         :campaign-id="campaignId ?? ''"
         :character="full"
+        :editing="live"
+      />
+      <SheetInventory
+        v-else-if="tab === 'inventory'"
+        :campaign-id="campaignId ?? ''"
+        :character="full"
+        :inventory="inventory"
         :editing="live"
       />
       <SheetDescription

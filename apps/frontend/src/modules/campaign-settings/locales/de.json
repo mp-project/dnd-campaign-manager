@@ -116,6 +116,8 @@
     "shareNotesHint": "Spieler dürfen eigene Notizen für alle Mitglieder oder ausgewählte Spieler freigeben.",
     "changeHitPoints": "Spielstand eigener Charaktere führen",
     "changeHitPointsHint": "Spieler ändern Trefferpunkte, Zustände, Ressourcen und Zauberplätze ihrer Charaktere selbst und rasten. Die Spielleitung kann es immer.",
+    "manageInventory": "Inventar eigener Charaktere führen",
+    "manageInventoryHint": "Spieler legen Gegenstände an und ab, stimmen sich ein, verbrauchen Ladungen, nehmen freigegebene Gegenstände aus dem Kompendium auf und geben Gegenstände weiter. Die Spielleitung kann es immer.",
     "saved": "Gespeichert."
   },
   "units": {

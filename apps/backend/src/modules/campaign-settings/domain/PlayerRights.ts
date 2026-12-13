@@ -11,12 +11,14 @@ export const PlayerRightsSchema = z.strictObject({
   shareNotes: z.boolean(),
   /** Track the live state of own characters (hit points, conditions, resources, rests). */
   changeHitPoints: z.boolean(),
+  /** Run the inventory of own characters: equip, attune, use charges, add items of the compendium, drop and give them. */
+  manageInventory: z.boolean(),
 });
 
 export type PlayerRights = z.infer<typeof PlayerRightsSchema>;
 type PlayerRight = keyof PlayerRights;
 
-const DEFAULT_PLAYER_RIGHTS: PlayerRights = { shareNotes: true, changeHitPoints: true };
+const DEFAULT_PLAYER_RIGHTS: PlayerRights = { shareNotes: true, changeHitPoints: true, manageInventory: true };
 
 /** The stored rights with defaults for every right never stored; a broken value falls back. */
 export function playerRightsOf(stored: unknown): PlayerRights {

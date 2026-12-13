@@ -371,6 +371,7 @@
       "save": "Rettungswurf auf {ability}",
       "ability": "{ability}",
       "check": "Attributswurf auf {ability}",
+      "skill": "Fertigkeitswurf auf {skill}",
       "initiative": "Initiative",
       "speed": "Bewegungsrate",
       "hpMax": "Maximale Trefferpunkte",

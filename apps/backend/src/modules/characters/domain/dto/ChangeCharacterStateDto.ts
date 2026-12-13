@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 import { uuidDto } from "#core/http/dto";
-import { CONDITIONS } from "#core/rules/vocabulary";
-import { DEATH_SAVE_RESULTS, EXHAUSTION_MAX } from "#src/modules/characters/domain/CharacterState";
+import { CONDITIONS, CURRENCIES } from "#core/rules/vocabulary";
+import { COINS_MAX, DEATH_SAVE_RESULTS, EXHAUSTION_MAX } from "#src/modules/characters/domain/CharacterState";
 
 const amountDto = z.number().int().min(1).max(9_999);
 const deltaDto = z.number().int().min(-100).max(100).refine((value) => value !== 0, { message: "A change can't be 0" });
@@ -43,6 +43,13 @@ export const ChangeCharacterStateSchema = z.discriminatedUnion("action", [
   /** `slot` null: a cantrip, or a ritual cast without a slot. */
   z.strictObject({ action: z.literal("CAST_SPELL"), spellAssetId: uuidDto, slot: slotDto.nullable() }),
   z.strictObject({ action: z.literal("END_CONCENTRATION") }),
+  /** Coins in (positive) and out (negative) of the purse, per currency; nothing is changed into other coins. */
+  z.strictObject({
+    action: z.literal("COINS"),
+    changes: z
+      .partialRecord(z.enum(CURRENCIES), z.number().int().min(-COINS_MAX).max(COINS_MAX))
+      .refine((changes) => Object.values(changes).some((value) => value !== 0), { message: "Change at least one currency" }),
+  }),
 ]);
 
 export type ChangeCharacterStateDto = z.infer<typeof ChangeCharacterStateSchema>;

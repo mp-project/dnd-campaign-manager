@@ -27,6 +27,7 @@ import {
 import {
   type ActorSnapshot,
   checkTypedValue,
+  type FeatureInstance,
   type FeaturesService,
   toResolvedFeatureResponse,
 } from "#src/modules/features/index";
@@ -184,6 +185,11 @@ export class ItemsService {
     db: AppDatabase = this.db,
   ): Promise<ItemWithAsset> {
     return this.content.requireReadable(access, itemId, purpose, db);
+  }
+
+  /** The definition parts of a stored item, or null when they no longer parse (the item then does nothing). */
+  definitionPartsOf(found: ItemWithAsset): ItemDefinitionParts | null {
+    return tryParseItemDefinition(found.item);
   }
 
   /** The definition behind an item asset, regardless of its status; null if there is none. */
@@ -692,6 +698,8 @@ export class ItemsService {
       access: ContentAccess;
       isVisible: (assetId: string) => boolean;
       db?: AppDatabase | undefined;
+      /** Receives every granted feature that applies, so an actor's sheet can add up its effects. */
+      collect?: ((instance: FeatureInstance) => void) | undefined;
     },
   ) {
     const db = input.db ?? this.db;
@@ -746,6 +754,7 @@ export class ItemsService {
         actor,
         db,
       });
+      input.collect?.({ found: feature, resolved: graph });
 
       featureGrants.push({
         ...grant,
@@ -847,3 +856,6 @@ function itemProperties(item: Pick<ItemRow, "category" | "toolCategory">): Conte
     ...(item.toolCategory === null ? [] : [toolCategoryProperty(item.toolCategory)]),
   ];
 }
+
+/** What an item gives an actor in a state (`ItemsService.resolve`). */
+export type ResolvedItem = Awaited<ReturnType<ItemsService["resolve"]>>;

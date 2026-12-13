@@ -21,8 +21,15 @@ function contentActions(subject: string, prefix = subject) {
 
 const note = contentActions("note");
 const npc = contentActions("npc");
-/** Characters of the players: who they are, what they are built of; the sheet is computed from it. */
-const character = contentActions("character");
+/**
+ * Characters of the players: who they are, what they are built of (the sheet is computed from it),
+ * and the items they hold (an item added, or changed, dropped or given through the sheet).
+ */
+const character = {
+  ...contentActions("character"),
+  addItem: defineActionEvent({ type: "character.itemAdded", action: "character.addItem", subject: "character" }),
+  changeItem: defineActionEvent({ type: "character.itemChanged", action: "character.changeItem", subject: "character" }),
+};
 const faction = contentActions("faction");
 /** Music of a campaign: playlists and sounds (ambience, effects). */
 const playlist = contentActions("playlist");

@@ -86,7 +86,8 @@
     "values": "Werte",
     "features": "Merkmale",
     "description": "Beschreibung",
-    "spells": "Zauber"
+    "spells": "Zauber",
+    "inventory": "Inventar"
   },
   "choices": {
     "open": "Offen",
@@ -151,7 +152,8 @@
     "playerHint": "Ohne Spieler bleibt der Charakter bei der Spielleitung, bis du ihn zuweist.",
     "next": "Weiter: {step}",
     "spells": "Zauber",
-    "rollFirst": "Erst würfeln: Gewürfelte Attributswerte brauchen einen Wurf."
+    "rollFirst": "Erst würfeln: Gewürfelte Attributswerte brauchen einen Wurf.",
+    "equipment": "Ausrüstung"
   },
   "sheet": {
     "level": "Stufe",
@@ -321,6 +323,72 @@
     "replacesConcentration": "Der Zauber erfordert Konzentration und beendet die bisherige.",
     "cast": "{name} gewirkt.",
     "concentratingOn": "Konzentration: {name}",
-    "endConcentration": "Konzentration beenden"
+    "endConcentration": "Konzentration beenden",
+    "fromItems": "Aus Gegenständen",
+    "chargeCost": "{count} Ladung | {count} Ladungen",
+    "saveDcOf": "SG {dc}",
+    "notAvailable": "gerade nicht verfügbar"
+  },
+  "inventory": {
+    "purse": "Geldbeutel",
+    "purseHint": "Trag ein, was der Charakter jetzt hat; gespeichert wird die Änderung, damit gleichzeitige Änderungen anderer erhalten bleiben.",
+    "changeCoins": "Ändern",
+    "carrying": "Traglast",
+    "carryingOf": "{weight} von {capacity}",
+    "overloaded": "Mehr als die Traglast (Stärke × 15).",
+    "pounds": "{weight} Pfd.",
+    "items": "Gegenstände",
+    "add": "Gegenstand hinzufügen",
+    "addConfirm": "Hinzufügen",
+    "item": "Gegenstand",
+    "itemHint": "Aus dem Kompendium der Kampagne.",
+    "chooseItem": "Wähle einen Gegenstand.",
+    "quantity": "Anzahl",
+    "quantityHint": "Nur stapelbare Gegenstände haben eine Anzahl.",
+    "empty": "Der Charakter trägt noch nichts bei sich.",
+    "unknownItem": "Unbekannter Gegenstand",
+    "unidentified": "Nicht identifiziert",
+    "magical": "Magisch",
+    "attuned": "Eingestimmt",
+    "notAttuned": "Nicht eingestimmt",
+    "equipped": "Ausgerüstet",
+    "attune": "Einstimmen",
+    "endAttunement": "Einstimmung beenden",
+    "useCharge": "Eine Ladung verbrauchen",
+    "setCharges": "Ladungen festlegen",
+    "charges": "Ladungen",
+    "chargesLeft": "{current}/{max} Ladungen",
+    "changeQuantity": "Anzahl ändern",
+    "rename": "Umbenennen",
+    "renameHint": "Ein eigener Name für dieses Stück; leer lassen für den Namen aus dem Kompendium.",
+    "ownName": "Eigener Name",
+    "give": "Weitergeben",
+    "giveTitle": "„{name}“ weitergeben",
+    "giveTo": "An",
+    "given": "„{name}“ an {to} gegeben.",
+    "identify": "Für den Spieler identifizieren",
+    "remove": "Entfernen",
+    "removeTitle": "Gegenstand entfernen",
+    "removeText": "„{name}“ verlässt das Spiel. Das lässt sich nicht rückgängig machen.",
+    "removed": "„{name}“ entfernt.",
+    "menu": "Aktionen für {name}"
+  },
+  "attacks": {
+    "title": "Angriffe",
+    "toHit": "{bonus} zum Treffen",
+    "range": "Reichweite {normal}/{long}",
+    "notProficient": "ohne Übung",
+    "versatile": "{damage} (zweihändig {dice})"
+  },
+  "equipment": {
+    "intro": "Was der Charakter von seiner Startklasse und seinem Hintergrund mitbringt. Die Gegenstände landen im Inventar, Münzen im Geldbeutel.",
+    "none": "Startklasse und Hintergrund geben keine Startausrüstung vor.",
+    "ofClass": "Startausrüstung: {name}",
+    "ofBackground": "Ausrüstung des Hintergrunds: {name}",
+    "nothing": "Keine Startausrüstung",
+    "alternative": "Auswahl",
+    "chooseAlternative": "Eines davon wählen",
+    "chooseItem": "Gegenstand wählen",
+    "pickCount": "Wähle einen Gegenstand | Wähle {count} Gegenstände"
   }
 }

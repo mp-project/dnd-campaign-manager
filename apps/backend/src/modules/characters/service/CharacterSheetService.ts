@@ -20,6 +20,16 @@ import {
   type SheetProficiency,
 } from "#src/modules/characters/domain/CharacterSheet";
 import type { CharacterRow } from "#src/modules/characters/domain/repository/CharactersRepository";
+import {
+  type InventoryItem,
+  inventoryValues,
+  type InventoryValues,
+  itemProficienciesOf,
+  type SheetAttack,
+  type SheetItemSpell,
+  withItemTotals,
+} from "#src/modules/characters/domain/CharacterInventory";
+import type { ItemInstanceRow, ItemsModuleDependencies, ItemWithAsset, ResolvedItem } from "#src/modules/items/index";
 import type { ClassesModuleDependencies, ProgressionIssue } from "#src/modules/classes/index";
 import type { FeatsModuleDependencies } from "#src/modules/feats/index";
 import { readFeatDefinition } from "#src/modules/feats/index";
@@ -42,7 +52,10 @@ export type CharacterBuild = Pick<CharacterRow, CharacterPart | "abilities" | "o
 
 export const CHARACTER_PARTS: ReadonlySet<CharacterPart> = new Set(["species", "background", "classes", "feats"]);
 
-type SheetFeatureSource = "SPECIES" | "BACKGROUND" | "CLASS" | "SUBCLASS" | "FEAT";
+type SheetFeatureSource = "SPECIES" | "BACKGROUND" | "CLASS" | "SUBCLASS" | "FEAT" | "ITEM";
+
+/** An item the character holds: its instance, its definition (null: gone) and what it gives (null: not resolvable). */
+export type HeldItem = { row: ItemInstanceRow; found: ItemWithAsset | null; resolved: ResolvedItem | null };
 
 /** A feature the character has, with where it comes from and its resolution (null when not applied). */
 type SheetFeature = {
@@ -72,6 +85,16 @@ export type ResolvedCharacter = {
   spellSlots: SpellSlotLimits;
   /** Edition year of the campaign's ruleset (rests differ between 2014 and 2024). */
   editionYear: number;
+  /** The items the character holds, oldest first; empty for a build that isn't stored. */
+  items: HeldItem[];
+  /** What the background's equipment option asked for gives (only when one was named). */
+  backgroundEquipment: { items: { itemAssetId: string; quantity: number; entryKey: string }[]; coins: Record<string, number> } | null;
+  /** Attacks of equipped weapons. */
+  attacks: SheetAttack[];
+  /** Spells items let the character cast in their state. */
+  itemSpells: SheetItemSpell[];
+  /** Pounds carried and how much the character can carry. */
+  carrying: InventoryValues["carrying"];
   issues: SheetIssue[];
 };
 
@@ -87,6 +110,7 @@ type Deps = {
   features: FeaturesModuleDependencies;
   spells: SpellsModuleDependencies;
   ruleset: RulesetModuleDependencies;
+  items: ItemsModuleDependencies;
   findAssets(ids: readonly string[], db: AppDatabase): Promise<Map<string, AssetRow>>;
 };
 
@@ -113,6 +137,10 @@ export class CharacterSheetService {
       previous?: CharacterBuild | null | undefined;
       /** Parts whose newly named sources must be readable and active; the strict ones by default. */
       checkAnew?: ReadonlySet<CharacterPart> | undefined;
+      /** The stored character's asset, whose items count; none for a build that isn't stored. */
+      owner?: { campaignId: string; assetId: string } | null | undefined;
+      /** The background's equipment option the new character takes, checked by the background. */
+      backgroundEquipment?: { optionCode: string; itemChoices: Record<string, string> } | null | undefined;
     },
   ): Promise<ResolvedCharacter> {
     const { access, db } = input;
@@ -215,6 +243,8 @@ export class CharacterSheetService {
     }
 
     // Background ---------------------------------------------------------------------------
+    let backgroundEquipment: ResolvedCharacter["backgroundEquipment"] = null;
+
     if (row.background) {
       const stored = row.background;
       const found = (await this.deps.backgrounds.service.findByAssetIds(db, [stored.backgroundAssetId])).get(stored.backgroundAssetId);
@@ -232,7 +262,7 @@ export class CharacterSheetService {
               proficiencyChoices: stored.proficiencyChoices,
               featChoices: stored.featChoices,
               existingFeatAssetIds: row.feats.map((feat) => feat.featAssetId),
-              equipmentChoice: null,
+              equipmentChoice: input.backgroundEquipment ?? null,
               promptSelections: [],
               customization: null,
               featureChoices: stored.featureChoices,
@@ -246,6 +276,13 @@ export class CharacterSheetService {
         );
 
         if (result) {
+          if (result.equipment) {
+            backgroundEquipment = {
+              items: result.equipment.items.map((item) => ({ itemAssetId: item.itemAssetId, quantity: item.quantity, entryKey: item.entryKey })),
+              coins: { ...(result.equipment.walletDelta ?? {}) } as Record<string, number>,
+            };
+          }
+
           for (const [ability, amount] of Object.entries(result.abilityIncreases)) {
             abilityIncreases[ability as Ability] = (abilityIncreases[ability as Ability] ?? 0) + (amount ?? 0);
           }
@@ -412,22 +449,51 @@ export class CharacterSheetService {
       });
     }
 
-    const totals = this.deps.features.service.evaluateEffects(instances).totals;
-    const expertise = totals.grants
-      .filter((grant) => grant.grantType === "EXPERTISE" && grant.value.startsWith("skill."))
-      .map((grant) => grant.value.slice("skill.".length));
-    const sheet = computeSheet({
-      abilities: Object.fromEntries(ABILITIES.map((ability) => [ability, row.abilities[ability] ?? 10])) as Record<Ability, number>,
-      abilityIncreases,
-      totals,
-      proficiencies,
-      expertise,
-      classes: classLevels,
-      rulesetProficiencyBonus,
-      walkingSpeed,
-      movement,
-      overrides: row.overrides,
-    });
+    // The sheet without items first: its ability scores and proficiencies are what the items are
+    // calculated with. Then the items' effects and granted features count, worn armor sets the
+    // armor class, and the sheet is computed again.
+    const sheetOf = (
+      totals: ReturnType<FeaturesModuleDependencies["service"]["evaluateEffects"]>["totals"],
+      values: InventoryValues | null,
+    ) =>
+      computeSheet({
+        abilities: Object.fromEntries(ABILITIES.map((ability) => [ability, row.abilities[ability] ?? 10])) as Record<Ability, number>,
+        abilityIncreases,
+        totals,
+        proficiencies,
+        expertise: totals.grants
+          .filter((grant) => grant.grantType === "EXPERTISE" && grant.value.startsWith("skill."))
+          .map((grant) => grant.value.slice("skill.".length)),
+        classes: classLevels,
+        rulesetProficiencyBonus,
+        walkingSpeed,
+        movement,
+        overrides: row.overrides,
+        armor: values?.armor,
+        speedPenalty: values?.speedPenalty,
+      });
+    const featureTotals = this.deps.features.service.evaluateEffects(instances).totals;
+    const withoutItems = sheetOf(featureTotals, null);
+    let sheet = withoutItems;
+    let items: HeldItem[] = [];
+    let values: InventoryValues = inventoryValues([], { strength: scoreOf(withoutItems, "str") });
+
+    if (input.owner) {
+      const itemInstances: FeatureInstance[] = [];
+      const held = await this.resolveItems(input.owner, withoutItems, featureTotals, { characterLevel, access, db, issues, collect: (instance) => itemInstances.push(instance) });
+      items = held.items;
+      features.push(...held.features);
+      values = inventoryValues(inventoryItemsOf(items), { strength: scoreOf(withoutItems, "str") });
+      const totals = withItemTotals(this.deps.features.service.evaluateEffects([...instances, ...itemInstances]).totals, values.totals);
+      sheet = sheetOf(totals, values);
+
+      // Items that change strength or dexterity change what armor and weapons give: calculated again with them.
+      if (scoreOf(sheet, "str") !== scoreOf(withoutItems, "str") || scoreOf(sheet, "dex") !== scoreOf(withoutItems, "dex")) {
+        items = (await this.resolveItems(input.owner, sheet, totals, { characterLevel, access, db, issues: [] })).items;
+        values = { ...inventoryValues(inventoryItemsOf(items), { strength: scoreOf(sheet, "str") }), totals: values.totals };
+        sheet = sheetOf(totals, values);
+      }
+    }
 
     const spellPart = await this.resolveSpells(castingInputs, featSpells, sheet, { access, db, strict: strict.has("classes") });
     issues.push(...spellPart.issues);
@@ -441,8 +507,93 @@ export class CharacterSheetService {
       spells: spellPart.spells,
       spellSlots: spellSlotsOf(castings, ruleset.spellSlotProgressions),
       editionYear: ruleset.ruleset.editionYear,
+      items,
+      backgroundEquipment,
+      attacks: values.attacks,
+      itemSpells: values.itemSpells,
+      carrying: values.carrying,
       issues,
     };
+  }
+
+  /**
+   * The items the character holds, each resolved for it in its state (held, equipped, attuned,
+   * charges left) with the abilities and proficiencies of `sheet`; the features they grant while
+   * they work go to `collect`. An item whose definition is gone or no longer parses gives nothing
+   * and is an issue; so is one whose granted features refuse to resolve.
+   */
+  private async resolveItems(
+    owner: { campaignId: string; assetId: string },
+    sheet: ComputedSheet,
+    totals: { grants: { grantType: string; value: string }[] },
+    input: {
+      characterLevel: number;
+      access: ContentAccess;
+      db: AppDatabase;
+      issues: SheetIssue[];
+      collect?: (instance: FeatureInstance) => void;
+    },
+  ): Promise<{ items: HeldItem[]; features: SheetFeature[] }> {
+    const { db } = input;
+    const rows = await this.deps.items.instances.listOwnedBy(db, { campaignId: owner.campaignId, ownerAssetId: owner.assetId });
+    const definitions = await this.deps.items.service.findByAssetIds(db, rows.map((row) => row.itemAssetId));
+    const actor: ActorSnapshot = {
+      characterLevel: input.characterLevel,
+      sourceLevel: input.characterLevel,
+      proficiencyBonus: sheet.proficiencyBonus.value,
+      abilities: Object.fromEntries(sheet.abilities.map((entry) => [entry.ability, entry.score])),
+      proficiencies: itemProficienciesOf({ armor: sheet.proficiencies.armor, weapons: sheet.proficiencies.weapons, grants: totals.grants }),
+    };
+    const items: HeldItem[] = [];
+    const features: SheetFeature[] = [];
+
+    for (const row of rows) {
+      const found = definitions.get(row.itemAssetId) ?? null;
+      const definition = found ? this.deps.items.service.definitionPartsOf(found) : null;
+      const path = ["items", row.id];
+
+      if (!found || !definition) {
+        input.issues.push(found ? { path, code: "ITEM_INVALID", message: "The item's definition no longer parses" } : gone(path));
+        items.push({ row, found, resolved: null });
+        continue;
+      }
+
+      let resolved: ResolvedItem | null = null;
+      try {
+        resolved = await this.deps.items.service.resolve(found, {
+          actor,
+          state: { carried: true, equipped: row.equipped, attuned: row.attuned, currentCharges: row.currentCharges },
+          attack: { twoHanded: false },
+          definition,
+          access: input.access,
+          isVisible: () => true,
+          db,
+          collect: input.collect,
+        });
+      } catch (error) {
+        // A granted feature that refuses to resolve leaves the item without effect, like a source of the build.
+        const found = issuesOf(error);
+        if (found === null) throw error;
+        input.issues.push(...found.map((issue) => ({ ...issue, path: [...path, ...issue.path] })));
+      }
+
+      items.push({ row, found, resolved });
+
+      for (const grant of resolved?.featureGrants ?? []) {
+        if (!grant.active || !grant.resolved) continue;
+        features.push({
+          source: "ITEM",
+          sourceAssetId: found.asset.id,
+          grantKey: grant.key,
+          featureAssetId: grant.featureAssetId,
+          level: null,
+          status: "APPLIED",
+          resolved: grant.resolved,
+        });
+      }
+    }
+
+    return { items, features };
   }
 
   /**
@@ -714,6 +865,32 @@ export function sourcesOf(row: Pick<CharacterRow, CharacterPart> | null): {
 }
 
 /** The rule modules' resolve inputs take the actor without the levels they set themselves. */
+/** An ability score of a computed sheet. */
+function scoreOf(sheet: ComputedSheet, ability: Ability): number {
+  return sheet.abilities.find((entry) => entry.ability === ability)?.score ?? 10;
+}
+
+/** Held items as the inventory calculation takes them. */
+function inventoryItemsOf(items: readonly HeldItem[]): InventoryItem[] {
+  return items.flatMap(({ row, found, resolved }) =>
+    found
+      ? [
+          {
+            instanceId: row.id,
+            itemAssetId: row.itemAssetId,
+            name: row.customName ?? found.asset.title,
+            quantity: row.quantity,
+            equipped: row.equipped,
+            weight: found.item.weight,
+            category: found.item.category,
+            versatileDiceFaces: found.item.versatileDiceFaces,
+            resolved,
+          },
+        ]
+      : [],
+  );
+}
+
 function withoutLevels(actor: ActorSnapshot): Omit<ActorSnapshot, "characterLevel" | "sourceLevel" | "classLevel"> {
   const rest = { ...actor };
   delete rest.characterLevel;

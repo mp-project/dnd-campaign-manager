@@ -402,7 +402,7 @@ export class CharacterChoicesService {
       for (const featureChoice of graph.choices) {
         choices.push(
           choice({
-            source: feature.source,
+            source: feature.source as ChoiceSource,
             sourceAssetId: feature.sourceAssetId,
             kind: "FEATURE",
             path: answers.path,
@@ -447,6 +447,9 @@ export class CharacterChoicesService {
         const index = row.feats.findIndex((feat) => feat.featAssetId === feature.sourceAssetId);
         return index < 0 ? null : { path: ["feats", index, "featureChoices"], rows: row.feats[index]!.featureChoices };
       }
+      // Features of items take no answers: the item binds what they need.
+      case "ITEM":
+        return null;
     }
   }
 }

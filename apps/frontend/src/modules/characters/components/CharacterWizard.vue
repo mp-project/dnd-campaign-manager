@@ -66,6 +66,7 @@ import {
 } from "../build";
 import { characterPreviewQuery } from "../queries";
 import ChoiceField from "./ChoiceField.vue";
+import WizardEquipment, { type StartingChoice } from "./WizardEquipment.vue";
 import WizardSpells from "./WizardSpells.vue";
 
 const props = defineProps<{
@@ -210,6 +211,7 @@ const sections = computed(() => [
   { id: "abilities", label: t("characters.wizard.abilities"), icon: "aktion-wuerfeln" as const },
   { id: "choices", label: t("characters.wizard.choices"), icon: "ui-check" as const },
   ...(castings.value.length ? [{ id: "spells", label: t("characters.wizard.spells"), icon: "ui-sparkle" as const }] : []),
+  ...(editing.value ? [] : [{ id: "equipment", label: t("characters.wizard.equipment"), icon: "nav-gegenstaende" as const }]),
   ...(editing.value ? [] : [{ id: "details", label: t("characters.wizard.details"), icon: "aktion-bearbeiten" as const }]),
 ]);
 const section = ref(props.initialStep && sections.value.some((entry) => entry.id === props.initialStep) ? props.initialStep : "species");
@@ -267,6 +269,24 @@ function addClass(classAssetId: string | null): void {
 const levelMax = (index: number) => MAX_LEVEL - levels.value + (build.value.classes[index]?.level ?? 0);
 const canAddClass = computed(() => build.value.classes.length > 0 && build.value.classes.length < MAX_CLASSES && levels.value < MAX_LEVEL);
 const chosenClasses = computed(() => build.value.classes.map((row) => row.classAssetId));
+
+// Starting equipment (new characters only); another starting class or background starts it anew.
+const equipment = ref<StartingChoice>({ class: null, background: null });
+const startingClassId = computed(() => build.value.classes[0]?.classAssetId ?? null);
+watch(startingClassId, () => (equipment.value = { ...equipment.value, class: null }));
+watch(backgroundId, () => (equipment.value = { ...equipment.value, background: null }));
+/** The answer as the API takes it: fields left empty are left out (the server names what is missing). */
+const startingEquipment = computed(() => {
+  const { class: fromClass, background } = equipment.value;
+  if (!fromClass && !background) return null;
+  return {
+    class: fromClass && {
+      ...fromClass,
+      picks: Object.fromEntries(Object.entries(fromClass.picks).map(([index, ids]) => [index, ids.filter(Boolean)])),
+    },
+    background,
+  };
+});
 
 // Ability scores
 const methodOptions = computed(() =>
@@ -348,6 +368,7 @@ async function save(): Promise<void> {
         name: name.value.trim(),
         ...(summary.value.trim() ? { summary: summary.value.trim() } : {}),
         ...(gameMaster.value && playerId.value ? { playerId: playerId.value } : {}),
+        ...(startingEquipment.value ? { startingEquipment: startingEquipment.value } : {}),
       });
       savedId = done.id;
       toast.show(t("characters.toast.created", { name: done.name }));
@@ -698,6 +719,21 @@ const readOnly = computed(() => !!campaign.value?.readOnly);
           :casting="casting"
           :build="build"
           @change="build = $event"
+        />
+      </section>
+
+      <section
+        v-else-if="current === 'equipment'"
+        class="flex flex-col gap-4 @container"
+      >
+        <p class="text-ink-2">
+          {{ t("characters.equipment.intro") }}
+        </p>
+        <WizardEquipment
+          v-model="equipment"
+          :campaign-id="campaignId ?? ''"
+          :class-asset-id="startingClassId"
+          :background-asset-id="backgroundId"
         />
       </section>
 

@@ -782,6 +782,7 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
       slotsSpent: {},
       preparedSpells: {},
       concentration: null,
+      coins: { GP: 12 },
     },
   });
   await db.insert(tags).values({

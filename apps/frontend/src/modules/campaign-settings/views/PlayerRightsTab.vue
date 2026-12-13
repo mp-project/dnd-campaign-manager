@@ -2,7 +2,7 @@
 /**
  * The game master decides what players may do beyond reading. Each right is a switch that saves at
  * once and tells at the switch how it went; only rights something checks are shown (sharing notes,
- * tracking the live state of own characters). A switch that didn't go through keeps its position and brings a save button that sends it
+ * tracking the live state and running the inventory of own characters). A switch that didn't go through keeps its position and brings a save button that sends it
  * again.
  */
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
@@ -41,6 +41,11 @@ const RIGHTS: { key: Right; label: MessageKey; hint: MessageKey }[] = [
     label: "campaign-settings.playerRights.changeHitPoints",
     hint: "campaign-settings.playerRights.changeHitPointsHint",
   },
+  {
+    key: "manageInventory",
+    label: "campaign-settings.playerRights.manageInventory",
+    hint: "campaign-settings.playerRights.manageInventoryHint",
+  },
 ];
 
 const { t } = useAppI18n();
@@ -69,7 +74,7 @@ const reload = async () => {
 /** Newer settings (another editor, realtime) only replace untouched switches. */
 const editing = useVersionedForm<PlayerRights>({
   stored: () => (settings.data.value ? { ...settings.data.value.playerRights } : null),
-  blank: () => ({ shareNotes: true, changeHitPoints: true }),
+  blank: () => ({ shareNotes: true, changeHitPoints: true, manageInventory: true }),
   key: () => campaignId.value,
   instant: {
     keys: RIGHTS.map((right) => right.key),
@@ -102,7 +107,7 @@ async function save(): Promise<void> {
     <template #skeleton>
       <FormSkeleton
         no-footer
-        :fields="2"
+        :fields="3"
       />
     </template>
   </SkeletonSwitch>

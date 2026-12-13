@@ -10,6 +10,11 @@ export const RequestCharacterItemParamsSchema = RequestCharactersParamsSchema.ex
   characterId: uuidDto,
 });
 
+/** An item (instance) in a character's inventory. */
+export const RequestInventoryItemParamsSchema = RequestCharacterItemParamsSchema.extend({
+  instanceId: uuidDto,
+});
+
 /**
  * The list holds every character of the campaign the viewer reads (a group is small, one answer).
  * `archived` asks for the archived ones instead (those the viewer may change); `playerId` the

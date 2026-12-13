@@ -86,7 +86,8 @@
     "values": "Stats",
     "features": "Features",
     "description": "Description",
-    "spells": "Spells"
+    "spells": "Spells",
+    "inventory": "Inventory"
   },
   "choices": {
     "open": "Open",
@@ -151,7 +152,8 @@
     "playerHint": "Without a player the character stays with the game master until you assign it.",
     "next": "Next: {step}",
     "spells": "Spells",
-    "rollFirst": "Roll first: rolled ability scores need a roll."
+    "rollFirst": "Roll first: rolled ability scores need a roll.",
+    "equipment": "Equipment"
   },
   "sheet": {
     "level": "Level",
@@ -321,6 +323,72 @@
     "replacesConcentration": "The spell requires concentration and ends the current one.",
     "cast": "{name} cast.",
     "concentratingOn": "Concentrating: {name}",
-    "endConcentration": "End concentration"
+    "endConcentration": "End concentration",
+    "fromItems": "From items",
+    "chargeCost": "{count} charge | {count} charges",
+    "saveDcOf": "DC {dc}",
+    "notAvailable": "not available right now"
+  },
+  "inventory": {
+    "purse": "Purse",
+    "purseHint": "Enter what the character has now; the change is saved, so others' changes at the same time are kept.",
+    "changeCoins": "Change",
+    "carrying": "Carrying",
+    "carryingOf": "{weight} of {capacity}",
+    "overloaded": "More than the capacity (Strength × 15).",
+    "pounds": "{weight} lb.",
+    "items": "Items",
+    "add": "Add item",
+    "addConfirm": "Add",
+    "item": "Item",
+    "itemHint": "From the campaign's compendium.",
+    "chooseItem": "Choose an item.",
+    "quantity": "Quantity",
+    "quantityHint": "Only stackable items have a quantity.",
+    "empty": "The character carries nothing yet.",
+    "unknownItem": "Unknown item",
+    "unidentified": "Not identified",
+    "magical": "Magical",
+    "attuned": "Attuned",
+    "notAttuned": "Not attuned",
+    "equipped": "Equipped",
+    "attune": "Attune",
+    "endAttunement": "End attunement",
+    "useCharge": "Use one charge",
+    "setCharges": "Set charges",
+    "charges": "Charges",
+    "chargesLeft": "{current}/{max} charges",
+    "changeQuantity": "Change quantity",
+    "rename": "Rename",
+    "renameHint": "A name of its own for this piece; leave empty for the compendium's name.",
+    "ownName": "Own name",
+    "give": "Give",
+    "giveTitle": "Give “{name}”",
+    "giveTo": "To",
+    "given": "Gave “{name}” to {to}.",
+    "identify": "Identify for the player",
+    "remove": "Remove",
+    "removeTitle": "Remove item",
+    "removeText": "“{name}” leaves the game. This can't be undone.",
+    "removed": "Removed “{name}”.",
+    "menu": "Actions for {name}"
+  },
+  "attacks": {
+    "title": "Attacks",
+    "toHit": "{bonus} to hit",
+    "range": "Range {normal}/{long}",
+    "notProficient": "not proficient",
+    "versatile": "{damage} (two-handed {dice})"
+  },
+  "equipment": {
+    "intro": "What the character brings from its starting class and its background. Items go into the inventory, coins into the purse.",
+    "none": "Neither the starting class nor the background names starting equipment.",
+    "ofClass": "Starting equipment: {name}",
+    "ofBackground": "Background equipment: {name}",
+    "nothing": "No starting equipment",
+    "alternative": "Choice",
+    "chooseAlternative": "Choose one of them",
+    "chooseItem": "Choose an item",
+    "pickCount": "Choose an item | Choose {count} items"
   }
 }

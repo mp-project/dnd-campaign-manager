@@ -69,6 +69,7 @@ export function useRuleLabels() {
       if (key && (ABILITIES as readonly string[]).includes(key) && (group === "save" || group === "ability" || group === "check")) {
         return t(`common.rules.stats.${group}`, { ability: ability(key) });
       }
+      if (group === "skill" && key) return t("common.rules.stats.skill", { skill: labelOf(SKILLS, "common.rules.skills")(key) });
       return stat;
     },
   };

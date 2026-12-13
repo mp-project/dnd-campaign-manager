@@ -9,6 +9,7 @@ import { CreateCharacterSchema } from "#src/modules/characters/domain/dto/Create
 import { PreviewCharacterSchema } from "#src/modules/characters/domain/dto/PreviewCharacterDto";
 import {
   RequestCharacterItemParamsSchema,
+  RequestInventoryItemParamsSchema,
   RequestCharactersParamsSchema,
   RequestCharactersQuerySchema,
 } from "#src/modules/characters/domain/dto/RequestCharacterDto";
@@ -37,6 +38,9 @@ import { GroupRestSchema } from "#src/modules/characters/domain/dto/GroupRestDto
 import { ResponseCharacterStateChangeSchema, ResponseGroupRestSchema } from "#src/modules/characters/domain/dto/ResponseCharacterStateDto";
 import type { ChangeCharacterStateController } from "#src/modules/characters/http/controller/ChangeCharacterStateController";
 import type { GroupRestController } from "#src/modules/characters/http/controller/GroupRestController";
+import { AddInventoryItemSchema, ChangeInventoryItemSchema } from "#src/modules/characters/domain/dto/InventoryDto";
+import type { AddInventoryItemController } from "#src/modules/characters/http/controller/AddInventoryItemController";
+import type { ChangeInventoryItemController } from "#src/modules/characters/http/controller/ChangeInventoryItemController";
 
 type CharactersRouteControllers = {
   listCharactersController: ListCharactersController;
@@ -49,6 +53,8 @@ type CharactersRouteControllers = {
   previewCharacterController: PreviewCharacterController;
   changeCharacterStateController: ChangeCharacterStateController;
   groupRestController: GroupRestController;
+  addInventoryItemController: AddInventoryItemController;
+  changeInventoryItemController: ChangeInventoryItemController;
 };
 
 const security = [{ bearerAuth: [] }] as const;
@@ -146,6 +152,50 @@ export function registerCharactersRoutes(app: FastifyInstance, controllers: Char
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.changeCharacterStateController.handle(request)),
+  );
+
+  app.post(
+    "/campaigns/:campaignId/characters/:characterId/inventory",
+    {
+      config: {
+        permission: { key: CHARACTERS_PERMISSIONS.changeInventory },
+      },
+      schema: {
+        tags,
+        operationId: "addCharacterInventoryItem",
+        summary: "Give a character an item of the compendium",
+        security,
+        params: RequestCharacterItemParamsSchema,
+        body: AddInventoryItemSchema,
+        response: {
+          201: ResponseCharacterFullSchema,
+          ...writeErrorResponses,
+        },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.addInventoryItemController.handle(request)),
+  );
+
+  app.post(
+    "/campaigns/:campaignId/characters/:characterId/inventory/:instanceId",
+    {
+      config: {
+        permission: { key: CHARACTERS_PERMISSIONS.changeInventory },
+      },
+      schema: {
+        tags,
+        operationId: "changeCharacterInventoryItem",
+        summary: "Change an item a character holds: equip, attune, charges, quantity, name, give, remove, identify",
+        security,
+        params: RequestInventoryItemParamsSchema,
+        body: ChangeInventoryItemSchema,
+        response: {
+          200: ResponseCharacterFullSchema,
+          ...writeErrorResponses,
+        },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.changeInventoryItemController.handle(request)),
   );
 
   app.post(

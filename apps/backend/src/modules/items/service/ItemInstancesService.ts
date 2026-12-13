@@ -108,6 +108,11 @@ export class ItemInstancesService {
   }
 
   /** The current definition of an instance; it can't be missing while instances use it. */
+  /** What an owner (a character) holds, oldest first. */
+  async listOwnedBy(db: AppDatabase, input: { campaignId: string; ownerAssetId: string }): Promise<ItemInstanceRow[]> {
+    return this.repository.listByOwner(db, input);
+  }
+
   async definitionOf(db: AppDatabase, instance: Pick<ItemInstanceRow, "itemAssetId">): Promise<ItemWithAsset> {
     const found = await this.items.findByAsset(db, instance.itemAssetId);
 

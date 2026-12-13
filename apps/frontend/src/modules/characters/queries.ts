@@ -3,6 +3,8 @@ import { keepPreviousData, queryOptions } from "@tanstack/vue-query";
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { campaignKey } from "@/core/api/queryClient";
 
+import { getCatalogBackground, listBackgroundCatalog } from "@/modules/backgrounds/api";
+import { getCatalogClass, listClassCatalog } from "@/modules/classes/api";
 import { listSpellCatalog, type SpellListItem } from "@/modules/spells/api";
 
 import { getCharacter, listCharacters, previewCharacter } from "./api";
@@ -61,5 +63,29 @@ export function classSpellsQuery(campaignId: string, spellListId: string, maxLev
       return spells;
     },
     ...cachePolicy("list"),
+  });
+}
+
+/** The starting class's equipment options, found by its asset (the build names assets). */
+export function startingClassQuery(campaignId: string, classAssetId: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "classes", "by-asset", classAssetId),
+    queryFn: async () => {
+      const found = (await listClassCatalog(campaignId, { assetId: classAssetId, limit: 1 })).data[0];
+      return found ? getCatalogClass(campaignId, found.id) : null;
+    },
+    ...cachePolicy("content"),
+  });
+}
+
+/** The background's equipment options, found by its asset. */
+export function startingBackgroundQuery(campaignId: string, backgroundAssetId: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "backgrounds", "by-asset", backgroundAssetId),
+    queryFn: async () => {
+      const found = (await listBackgroundCatalog(campaignId, { assetId: backgroundAssetId, limit: 1 })).data[0];
+      return found ? getCatalogBackground(campaignId, found.id) : null;
+    },
+    ...cachePolicy("content"),
   });
 }

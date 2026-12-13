@@ -39,6 +39,21 @@ const names = useReferences(
   () => props.campaignId,
   () => castings.value.map((casting) => casting.sourceAssetId),
 );
+/** Spells the character's items let it cast (charges are used in the inventory). */
+const itemSpells = computed(() => props.character.computed.itemSpells);
+const spellNames = useReferences(
+  () => props.campaignId,
+  () => itemSpells.value.map((spell) => spell.spellAssetId),
+);
+const spellNameOf = (id: string) => {
+  const state = spellNames.get(id);
+  return state?.available ? state.name : t("common.reference.unknown");
+};
+const itemNameOf = (instanceId: string) => {
+  const entry = props.character.inventory.find((row) => row.id === instanceId);
+  return entry?.customName ?? entry?.name ?? t("characters.inventory.unknownItem");
+};
+
 const nameOf = (casting: CharacterCasting) => {
   const state = names.get(casting.sourceAssetId);
   return state?.available ? state.name : t("common.reference.unknown");
@@ -220,6 +235,44 @@ const preparationLine = (entry: (typeof groups.value)[number]) =>
           >
             {{ t("characters.spells.castAction") }}
           </BaseButton>
+        </li>
+      </ul>
+    </section>
+
+    <section
+      v-if="itemSpells.length"
+      class="flex flex-col gap-2"
+    >
+      <h2 class="border-b border-line pb-2 text-[1.25rem] font-semibold">
+        {{ t("characters.spells.fromItems") }}
+      </h2>
+      <ul class="flex flex-col divide-y divide-line">
+        <li
+          v-for="spell in itemSpells"
+          :key="`${spell.instanceId}:${spell.spellAssetId}`"
+          class="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2"
+          :class="!spell.available && 'opacity-60'"
+        >
+          <button
+            type="button"
+            class="min-w-0 flex-1 text-left font-medium underline-offset-2 hover:underline"
+            @click="opener.open({ id: spell.spellAssetId, assetType: 'SPELL' })"
+          >
+            {{ spellNameOf(spell.spellAssetId) }}
+          </button>
+          <span class="text-ink-2 text-[0.875rem]">{{ itemNameOf(spell.instanceId) }}</span>
+          <span
+            v-if="spell.chargeCost"
+            class="text-ink-2 text-[0.875rem]"
+          >{{ t("characters.spells.chargeCost", spell.chargeCost, { count: spell.chargeCost }) }}</span>
+          <span
+            v-if="spell.saveDc !== null"
+            class="text-ink-2 text-[0.875rem]"
+          >{{ t("characters.spells.saveDcOf", { dc: spell.saveDc }) }}</span>
+          <span
+            v-if="!spell.available"
+            class="text-ink-2 text-[0.875rem]"
+          >{{ t("characters.spells.notAvailable") }}</span>
         </li>
       </ul>
     </section>

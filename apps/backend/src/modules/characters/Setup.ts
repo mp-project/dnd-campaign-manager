@@ -29,6 +29,11 @@ import { purgeCampaignCharacters } from "#src/modules/characters/purge/purgeCamp
 import { CharacterStateRepository } from "#src/modules/characters/domain/repository/CharacterStateRepository";
 import { ChangeCharacterStateController } from "#src/modules/characters/http/controller/ChangeCharacterStateController";
 import { GroupRestController } from "#src/modules/characters/http/controller/GroupRestController";
+import { AddInventoryItemController } from "#src/modules/characters/http/controller/AddInventoryItemController";
+import { ChangeInventoryItemController } from "#src/modules/characters/http/controller/ChangeInventoryItemController";
+import { AddInventoryItemUseCase } from "#src/modules/characters/useCase/AddInventoryItemUseCase";
+import { ChangeInventoryItemUseCase } from "#src/modules/characters/useCase/ChangeInventoryItemUseCase";
+import { CharacterInventoryService } from "#src/modules/characters/service/CharacterInventoryService";
 import { CharacterStateService } from "#src/modules/characters/service/CharacterStateService";
 import { ChangeCharacterStateUseCase } from "#src/modules/characters/useCase/ChangeCharacterStateUseCase";
 import { GroupRestUseCase } from "#src/modules/characters/useCase/GroupRestUseCase";
@@ -53,6 +58,7 @@ import { FEATURES_MODULE_DEPENDENCIES, type FeaturesModuleDependencies } from "#
 import { RULESET_MODULE_DEPENDENCIES, type RulesetModuleDependencies } from "#src/modules/ruleset/index";
 import { SPECIES_MODULE_DEPENDENCIES, type SpeciesModuleDependencies } from "#src/modules/species/index";
 import { SPELLS_MODULE_DEPENDENCIES, type SpellsModuleDependencies } from "#src/modules/spells/index";
+import { ITEMS_MODULE_DEPENDENCIES, type ItemsModuleDependencies } from "#src/modules/items/index";
 import {
   SUBCLASSES_MODULE_DEPENDENCIES,
   type SubclassesModuleDependencies,
@@ -75,24 +81,26 @@ async function registerCharactersModule(app: FastifyInstance, container: AppCont
     feats: require<FeatsModuleDependencies>(FEATS_MODULE_DEPENDENCIES),
     features: require<FeaturesModuleDependencies>(FEATURES_MODULE_DEPENDENCIES),
     spells: require<SpellsModuleDependencies>(SPELLS_MODULE_DEPENDENCIES),
+    items: require<ItemsModuleDependencies>(ITEMS_MODULE_DEPENDENCIES),
   };
   const sheets = new CharacterSheetService({
     ...rules,
     ruleset: require<RulesetModuleDependencies>(RULESET_MODULE_DEPENDENCIES),
     findAssets: (ids, db) => assetsService.findMany(ids, db),
   });
+  const repository = new CharactersRepository();
+  const stateRepository = new CharacterStateRepository();
+  const settings = require<CampaignSettingsModuleDependencies>(CAMPAIGN_SETTINGS_MODULE_DEPENDENCIES).service;
   const service = new CharactersService(
     container.db,
     container.transactionManager,
-    new CharactersRepository(),
+    repository,
     assetsService,
     campaigns.access,
     sheets,
     new CharacterChoicesService(rules),
-    new CharacterStateService(
-      new CharacterStateRepository(),
-      require<CampaignSettingsModuleDependencies>(CAMPAIGN_SETTINGS_MODULE_DEPENDENCIES).service,
-    ),
+    new CharacterStateService(stateRepository, settings),
+    new CharacterInventoryService(rules.items, settings, repository, stateRepository, rules.classes.service),
   );
 
   history.register(service.trackedCharacter);
@@ -138,6 +146,8 @@ async function registerCharactersModule(app: FastifyInstance, container: AppCont
         new ChangeCharacterStateUseCase(service, assetsService, rules.spells.service, container.ports.realtime),
       ),
       groupRestController: new GroupRestController(new GroupRestUseCase(service, assetsService, container.ports.realtime)),
+      addInventoryItemController: new AddInventoryItemController(new AddInventoryItemUseCase(history, service, assetsService)),
+      changeInventoryItemController: new ChangeInventoryItemController(new ChangeInventoryItemUseCase(history, service, assetsService)),
     });
   });
 }
@@ -160,6 +170,7 @@ export const charactersModule: AppModule = {
     "subclasses",
     "feats",
     "spells",
+    "items",
   ],
   register: registerCharactersModule,
 };

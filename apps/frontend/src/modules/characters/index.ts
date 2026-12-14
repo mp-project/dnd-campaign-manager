@@ -1,8 +1,12 @@
+import { defineAsyncComponent } from "vue";
+
 import { campaignKey } from "@/core/api/queryClient";
+import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
 import type { RealtimeHandler } from "@/core/realtime/handlers";
 
-import { areaRoutes } from "./routes";
+import { listCharacters } from "./api";
+import { areaRoutes, myCharacterRoute } from "./routes";
 
 /** Loads the characters again after a realtime message about them or what they are built of. */
 const reloadCharacters: RealtimeHandler["invalidate"] = (message, queryClient) =>
@@ -19,7 +23,7 @@ export const charactersModule = defineFrontendModule({
   name: "characters",
   routes: {
     campaign: areaRoutes("campaign", "charaktere", "campaign-characters"),
-    player: areaRoutes("player", "charaktere", "player-characters"),
+    player: [...areaRoutes("player", "charaktere", "player-characters"), myCharacterRoute],
   },
   nav: [
     {
@@ -36,11 +40,21 @@ export const charactersModule = defineFrontendModule({
       id: "player-characters",
       area: "player",
       section: "start",
-      label: "characters.nav.characters",
-      mobileLabel: "characters.nav.characters",
-      icon: "nav-mein-charakter",
+      label: "characters.nav.group",
+      icon: "nav-gruppe",
       route: "player-characters",
       order: 20,
+      permission: "characters.read",
+    },
+    {
+      id: "player-my-character",
+      area: "player",
+      section: "start",
+      label: "characters.nav.myCharacter",
+      mobileLabel: "characters.nav.character",
+      icon: "nav-mein-charakter",
+      route: "player-my-character",
+      order: 25,
       permission: "characters.read",
     },
   ],
@@ -73,6 +87,13 @@ export const charactersModule = defineFrontendModule({
       label: "characters.nav.characters",
       icon: "nav-charaktere",
       routes: { campaign: "campaign-characters-asset", player: "player-characters-asset" },
+      // Mentions, references and pinned windows show the short view everybody may read.
+      view: defineContentView({
+        resource: "characters",
+        find: async (campaignId, assetId) => (await listCharacters(campaignId, { assetId })).data[0],
+        body: defineAsyncComponent(() => import("./components/CharacterContent.vue")),
+        idProp: "characterId",
+      }),
     },
   ],
   realtime: [

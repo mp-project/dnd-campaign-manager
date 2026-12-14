@@ -1,11 +1,8 @@
 <script setup lang="ts">
 /**
- * The characters of the campaign. Every member sees all of them: their own (and, for game master
- * and editors, every one) whole, the others as the group's short view (name, player, species,
- * classes). Above the list the group: for game master and editors the numbers and a card per
- * member with their characters ("Charakter zuweisen", "Spieler einladen", also for a prepared
- * character); for players the game master and their fellow players, their own card marked.
- * Search and a player filter narrow the list; a row opens the sheet. "Charakter erstellen" opens
+ * The characters of the campaign for game master and editors (players see the group, `GroupView`).
+ * Above the list the numbers and a card per member with their characters ("Charakter zuweisen",
+ * "Spieler einladen", also for a prepared character). Search and a player filter narrow the list; a row opens the sheet. "Charakter erstellen" opens
  * the wizard over the list (`…/neu`).
  */
 import { toShortId } from "@dnd/contracts";
@@ -28,7 +25,6 @@ import ResultBar from "@/components/page/ResultBar.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useErrorText } from "@/core/api/errorText";
 import { campaignKey } from "@/core/api/queryClient";
-import { useMe } from "@/core/auth/session";
 import { campaignHomePath, useCampaignEdition, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n, useGlossary } from "@/core/i18n";
@@ -59,11 +55,10 @@ const toast = useToast();
 const route = useRoute();
 const queryClient = useQueryClient();
 const { can } = useCan();
-const me = useMe();
 const { campaign, campaignId, segment } = useCurrentCampaign();
 const format = useFormat();
 
-const area = computed(() => (route.meta.area === "player" ? "player" : "campaign"));
+const area = "campaign" as const;
 const writable = computed(() => !campaign.value?.readOnly);
 /** Game master and editors let the whole group rest. */
 const groupResting = ref(false);
@@ -104,22 +99,18 @@ const portraitOf = useCharacterPortraits(
 );
 
 /** Game master, editors (and administrators) manage the group: they assign characters and invite. */
-const manages = computed(() => area.value === "campaign" && writable.value);
+const manages = computed(() => writable.value);
 const canInvite = computed(() => manages.value && can("campaignInvitations.create"));
 const activeRows = computed(() => (characters.data.value ?? []).filter((row) => row.view !== "FULL" || row.status !== "ARCHIVED"));
 const charactersOf = (userId: string) => activeRows.value.filter((row) => row.playerId === userId).sort(compareCharacters("name"));
 
-/** The cards: for game master and editors every member but the owner; for players the game master first, then the others. */
-const cards = computed(() => {
-  const all = members.data.value?.data ?? [];
-  const owner = all.find((member) => member.isOwner);
-  const others = all
+/** The cards: every member but the owner. */
+const cards = computed(() =>
+  (members.data.value?.data ?? [])
     .filter((member) => !member.isOwner)
     .sort((left, right) => left.displayName.localeCompare(right.displayName))
-    .map((member) => ({ userId: member.userId, name: member.displayName, note: undefined as string | undefined }));
-  if (area.value === "campaign" || !owner) return others;
-  return [{ userId: owner.userId, name: owner.displayName, note: t("characters.group.gameMaster") }, ...others];
-});
+    .map((member) => ({ userId: member.userId, name: member.displayName })),
+);
 const players = computed(() =>
   (members.data.value?.data ?? [])
     .filter((member) => !member.isOwner && member.role === "PLAYER")
@@ -184,14 +175,12 @@ const columns = computed<TableColumn[]>(() => [
   { key: "level", label: t("characters.columns.level") },
 ]);
 
-const sheetOf = (row: { id: string }) => sheetRoute(area.value, segment.value ?? "", row.id);
+const sheetOf = (row: { id: string }) => sheetRoute(area, segment.value ?? "", row.id);
 const params = computed(() => ({ campaign: segment.value ?? "" }));
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("characters.title") },
 ]);
-/** A player sees their own characters first. */
-const own = (row: CharacterListItem) => !!me.data.value && row.playerId === me.data.value.id;
 
 const failure = ref("");
 const busy = ref(false);
@@ -256,7 +245,7 @@ function menu(row: CharacterListItem): DropdownItem[] {
     : [];
   return [
     ...head,
-    { label: t("characters.actions.build"), icon: "aktion-bearbeiten", to: sheetRoute(area.value, segment.value ?? "", row.id, "build") },
+    { label: t("characters.actions.build"), icon: "aktion-bearbeiten", to: sheetRoute(area, segment.value ?? "", row.id, "build") },
     ...group,
     { divider: true },
     { label: t("characters.actions.archive"), icon: "orig-truhe", danger: true, action: () => (archiving.value = row) },
@@ -321,9 +310,7 @@ function menu(row: CharacterListItem): DropdownItem[] {
   <CampaignReadOnlyNote class="mb-4" />
 
   <template v-if="!archived && members.data.value && characters.data.value">
-    <ul
-      v-if="area === 'campaign'"
-      class="mb-5 flex flex-wrap gap-x-6 gap-y-2"
+    <ul class="mb-5 flex flex-wrap gap-x-6 gap-y-2"
     >
       <li
         v-for="stat in stats"
@@ -340,7 +327,7 @@ function menu(row: CharacterListItem): DropdownItem[] {
     </ul>
     <SectionCard
       v-if="cards.length || canInvite"
-      :title="area === 'campaign' ? t('characters.group.players') : t('characters.group.title')"
+      :title="t('characters.group.players')"
       icon="ui-users"
       class="mb-5"
     >
@@ -367,11 +354,9 @@ function menu(row: CharacterListItem): DropdownItem[] {
           :key="card.userId"
           :campaign-id="campaignId ?? ''"
           :name="card.name"
-          :note="card.note"
           :characters="charactersOf(card.userId)"
           :cover-of="portraitOf"
           :sheet-of="sheetOf"
-          :own="area === 'player' && card.userId === me.data.value?.id"
           :can-assign="manages && players.some((player) => player.userId === card.userId)"
           @assign="assigning = { playerId: card.userId, characterId: null }"
         />
@@ -431,10 +416,6 @@ function menu(row: CharacterListItem): DropdownItem[] {
             >
               {{ row.name }}
             </RouterLink>
-            <span
-              v-if="own(row)"
-              class="ml-2 text-[0.8125rem] text-ink-2"
-            >{{ t("characters.yours") }}</span>
             <StatusBadge
               v-if="row.view === 'FULL' && row.status !== 'ACTIVE'"
               :status="row.status"

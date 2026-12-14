@@ -33,7 +33,8 @@ export function sheetRoute(area: Area, campaign: string, characterId: string, ta
 
 /** The routes of one area: the list (the wizard over it at `neu`), the sheet with its tabs, a search hit. */
 export function areaRoutes(area: Area, base: string, nav: string): RouteRecordRaw[] {
-  const list = () => import("./views/CharactersView.vue");
+  // Players see the group; game master and editors manage every character.
+  const list = area === "player" ? () => import("./views/GroupView.vue") : () => import("./views/CharactersView.vue");
   const sheet = () => import("./views/CharacterSheetView.vue");
   return [
     {
@@ -63,3 +64,11 @@ export function areaRoutes(area: Area, base: string, nav: string): RouteRecordRa
     },
   ];
 }
+
+/** "Mein Charakter" of the player view: opens the sheet of the own character last opened (or the first). */
+export const myCharacterRoute: RouteRecordRaw = {
+  path: "charakter",
+  name: "player-my-character",
+  component: () => import("./views/MyCharacterView.vue"),
+  meta: { nav: "player-my-character" },
+};

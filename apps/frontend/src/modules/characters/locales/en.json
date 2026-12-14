@@ -1,6 +1,9 @@
 {
   "nav": {
-    "characters": "Characters"
+    "characters": "Characters",
+    "group": "Party",
+    "myCharacter": "My character",
+    "character": "Character"
   },
   "title": "Characters",
   "subtitle": "The party's player characters",
@@ -35,7 +38,6 @@
   "emptyFilter": "No character matches the search and filters.",
   "noPlayer": "No player",
   "unknownPlayer": "Former member",
-  "yours": "(yours)",
   "groupView": "Of other players' characters you see only what the party knows of each other: name, player, origin and classes.",
   "actions": {
     "menu": "Actions for {name}",
@@ -473,7 +475,11 @@
     "invite": "Invite player",
     "empty": "Nobody has joined the campaign yet. Invite players, also for a prepared character.",
     "open": "To the group",
-    "noCharacter": "No character yet"
+    "noCharacter": "No character yet",
+    "subtitle": "The companions of your campaign.",
+    "character": "Character",
+    "caption": "The campaign's players with their characters",
+    "noPlayers": "No player has joined the campaign yet."
   },
   "assign": {
     "title": "Assign character",
@@ -495,5 +501,14 @@
     "title": "My characters",
     "empty": "No character is assigned to you in this campaign yet.",
     "level": "Level {level}"
+  },
+  "content": {
+    "background": "Background",
+    "openSheet": "Open character sheet"
+  },
+  "mine": {
+    "emptyTitle": "No character yet",
+    "empty": "No character is assigned to you in this campaign yet. Create one or ask the game master to assign one to you.",
+    "switch": "Switch character"
   }
 }

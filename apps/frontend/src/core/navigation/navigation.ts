@@ -1,4 +1,4 @@
-import { computed, type InjectionKey, inject } from "vue";
+import { computed, type InjectionKey, inject, type MaybeRefOrGetter, onScopeDispose, shallowRef, toValue, watchEffect } from "vue";
 import { type RouteLocationRaw, useRoute } from "vue-router";
 
 import type { IconName } from "@/components/base/iconNames";
@@ -154,6 +154,27 @@ export function playerBottomTargets(items: readonly NavItem[], visible: Visible,
     .map((item) => ({ ...link(item, t, segment), label: t(item.mobileLabel) }));
 }
 
+/** The entry a page named for itself (`useActiveNavEntry`), with the page that named it. */
+const named = shallowRef<{ owner: symbol; id: string } | null>(null);
+
+/**
+ * For a page whose entry depends on what it shows rather than on its route (a character's sheet:
+ * "Mein Charakter" for one's own, "Gruppe" for another's): names the entry while the page is
+ * shown; null leaves it to the route's `meta.nav`. The page going away gives it back, also when
+ * the next page already named its own.
+ */
+export function useActiveNavEntry(id: MaybeRefOrGetter<string | null>): void {
+  const owner = Symbol("navEntry");
+  watchEffect(() => {
+    const value = toValue(id);
+    if (value) named.value = { owner, id: value };
+    else if (named.value?.owner === owner) named.value = null;
+  });
+  onScopeDispose(() => {
+    if (named.value?.owner === owner) named.value = null;
+  });
+}
+
 /**
  * The navigation for the current page. `campaignMode` says which campaign navigation applies:
  * the player view in its own area and for players everywhere, the full one otherwise.
@@ -181,8 +202,8 @@ export function useNavigation() {
     campaignLoading,
     segment,
     campaignMode,
-    activeId: computed(() => route.meta.nav),
-    activeGroup: computed(() => groupOf(items, route.meta.nav)),
+    activeId: computed(() => named.value?.id ?? route.meta.nav),
+    activeGroup: computed(() => groupOf(items, named.value?.id ?? route.meta.nav)),
     account: computed(() => accountLinks(items, visible, t)),
     campaignEntries: computed(() => (segment.value ? campaignEntries(items, visible, t, segment.value) : [])),
     playerEntries: computed(() => (segment.value ? playerEntries(items, visible, t, segment.value) : [])),

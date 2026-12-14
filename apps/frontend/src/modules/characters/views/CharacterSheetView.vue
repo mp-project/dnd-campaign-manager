@@ -7,11 +7,12 @@
  * the wizard over the sheet (`…/aufbau`). Other players see the group's short view.
  */
 import { parseRefSegment } from "@dnd/contracts";
-import { computed, ref } from "vue";
-import { useRoute } from "vue-router";
+import { computed, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import EditableValue from "@/components/base/EditableValue.vue";
+import SelectInput from "@/components/base/SelectInput.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
 import FormSkeleton from "@/components/page/FormSkeleton.vue";
@@ -23,6 +24,7 @@ import TabNav from "@/components/page/TabNav.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
+import { useActiveNavEntry } from "@/core/navigation/navigation";
 import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
 import { editValues } from "@/core/ui/valueEditor";
@@ -41,6 +43,7 @@ import SheetResources from "../components/SheetResources.vue";
 import SheetSpells from "../components/SheetSpells.vue";
 import SheetValues from "../components/SheetValues.vue";
 import { classLineOf } from "../model";
+import { rememberCharacter, useOwnCharacters } from "../myCharacter";
 import { useCharacterPortraits } from "../portraits";
 import { characterQuery } from "../queries";
 import { listRouteName, sheetRoute, tabOfRoute } from "../routes";
@@ -101,10 +104,32 @@ const tabs = computed(() => [
   { id: "features", label: t("characters.tabs.features"), to: at("features") },
   { id: "description", label: t("characters.tabs.description"), to: at("description") },
 ]);
+/**
+ * In the player view one's own character is "Mein Charakter": the navigation marks it, the browser
+ * remembers it for the next visit, and with several own characters the head switches between them.
+ */
+const router = useRouter();
+// Told by the cached list, so the mark stays put while another character's sheet loads.
+const { characters: list, own } = useOwnCharacters(() => (area.value === "player" ? campaignId.value : null));
+const mine = computed(() => area.value === "player" && own.value.some((row) => row.id === characterId.value));
+useActiveNavEntry(() => (area.value === "player" && list.data.value ? (mine.value ? "player-my-character" : "player-characters") : null));
+watch(
+  () => (mine.value ? character.value?.id : null),
+  (id) => {
+    if (id && campaignId.value) rememberCharacter(campaignId.value, id);
+  },
+  { immediate: true },
+);
+const switchOptions = computed(() => own.value.map((row) => ({ value: row.id, label: row.name })));
+const switchTo = computed({
+  get: () => characterId.value ?? "",
+  set: (id: string) => void router.push(sheetRoute("player", segment.value ?? "", id, tab.value === "build" || tab.value === "spells" ? "values" : tab.value)),
+});
+
 const listTo = computed(() => ({ name: listRouteName(area.value), params: { campaign: segment.value ?? "" } }));
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
-  { label: t("characters.title"), to: listTo.value },
+  ...(mine.value ? [] : [{ label: area.value === "player" ? t("characters.nav.group") : t("characters.title"), to: listTo.value }]),
   { label: character.value?.name ?? "…" },
 ]);
 const subtitle = computed(() => {
@@ -198,10 +223,19 @@ function editName(anchor: HTMLElement): void {
         />
       </template>
       <template
-        v-if="editable"
+        v-if="editable || (mine && own.length > 1)"
         #actions
       >
+        <SelectInput
+          v-if="mine && own.length > 1"
+          v-model="switchTo"
+          :options="switchOptions"
+          icon="nav-mein-charakter"
+          :aria-label="t('characters.mine.switch')"
+          class="w-full sm:w-64"
+        />
         <BaseButton
+          v-if="editable"
           variant="primary"
           icon="aktion-bearbeiten"
           :to="at('build')"

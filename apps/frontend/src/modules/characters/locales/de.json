@@ -1,6 +1,9 @@
 {
   "nav": {
-    "characters": "Charaktere"
+    "characters": "Charaktere",
+    "group": "Gruppe",
+    "myCharacter": "Mein Charakter",
+    "character": "Charakter"
   },
   "title": "Charaktere",
   "subtitle": "Die Spielercharaktere der Gruppe",
@@ -35,7 +38,6 @@
   "emptyFilter": "Kein Charakter passt zu Suche und Filtern.",
   "noPlayer": "Kein Spieler",
   "unknownPlayer": "Ehemaliges Mitglied",
-  "yours": "(deiner)",
   "groupView": "Von den Charakteren anderer Spieler siehst du nur, was die Gruppe voneinander weiß: Name, Spieler, Herkunft und Klassen.",
   "actions": {
     "menu": "Aktionen für {name}",
@@ -473,7 +475,11 @@
     "invite": "Spieler einladen",
     "empty": "Noch niemand ist der Kampagne beigetreten. Lade Spieler ein, auch für einen vorbereiteten Charakter.",
     "open": "Zur Gruppe",
-    "noCharacter": "Noch ohne Charakter"
+    "noCharacter": "Noch ohne Charakter",
+    "subtitle": "Die Gefährten deiner Kampagne.",
+    "character": "Charakter",
+    "caption": "Die Spieler der Kampagne mit ihren Charakteren",
+    "noPlayers": "Noch hat sich kein Spieler der Kampagne angeschlossen."
   },
   "assign": {
     "title": "Charakter zuweisen",
@@ -495,5 +501,14 @@
     "title": "Meine Charaktere",
     "empty": "Dir ist in dieser Kampagne noch kein Charakter zugeordnet.",
     "level": "Stufe {level}"
+  },
+  "content": {
+    "background": "Hintergrund",
+    "openSheet": "Charakterbogen öffnen"
+  },
+  "mine": {
+    "emptyTitle": "Noch kein Charakter",
+    "empty": "Dir ist in dieser Kampagne noch kein Charakter zugeordnet. Lege einen an oder bitte die Spielleitung, dir einen zuzuweisen.",
+    "switch": "Charakter wechseln"
   }
 }

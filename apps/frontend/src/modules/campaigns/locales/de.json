@@ -69,6 +69,12 @@
       "owner": "Dein Abo erlaubt weniger aktive Kampagnen, als du hast. Diese Kampagne ist deshalb schreibgeschützt: Alles bleibt erhalten, ändern lässt sich nichts.",
       "choose": "Beschreibbare Kampagnen wählen",
       "member": "Diese Kampagne ist gerade schreibgeschützt, weil das Abo der Spielleitung weniger aktive Kampagnen erlaubt. Alles bleibt erhalten."
+    },
+    "player": {
+      "gameMaster": "Spielleitung {name}",
+      "sessions": "noch keine Session gespielt | 1 Session gespielt | {count} Sessions gespielt",
+      "characters": "noch kein Charakter | 1 Charakter | {count} Charaktere",
+      "myCharacter": "Mein Charakter"
     }
   },
   "archived": {

@@ -21,7 +21,8 @@
     "empty": "The game master hasn’t revealed anything to you yet.",
     "titleGameMaster": "Recently revealed",
     "emptyGameMaster": "Nothing revealed to players yet.",
-    "all": "All discoveries"
+    "all": "All discoveries",
+    "counts": "Discoveries by kind"
   },
   "nav": {
     "discovered": "Discovered"

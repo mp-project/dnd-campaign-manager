@@ -14,6 +14,7 @@ import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import FormSkeleton from "@/components/page/FormSkeleton.vue";
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
+import IconButton from "@/components/base/IconButton.vue";
 import Icon from "@/components/base/Icon.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import SafeHtml from "@/components/content/SafeHtml.vue";
@@ -150,6 +151,15 @@ const breadcrumb = computed(() => [
         {{ t("notes.player.newNote") }}
       </BaseButton>
     </template>
+    <template #mobile-actions>
+      <!-- Phones: the head has no room for the label beside the title. -->
+      <IconButton
+        icon="aktion-hinzufuegen"
+        :label="t('notes.player.newNote')"
+        variant="primary"
+        @click="router.replace({ query: { notiz: 'neu' } })"
+      />
+    </template>
   </PageHeader>
 
   <TabNav
@@ -242,9 +252,11 @@ const breadcrumb = computed(() => [
       </BaseButton>
     </div>
 
+    <!-- Phones stack the list above the panel: with nothing picked it would only point "to the left". -->
     <section
       ref="panel"
-      class="card scroll-mt-4 p-4 md:p-5"
+      class="card scroll-mt-4 p-4 md:block md:p-5"
+      :class="!picked && 'hidden'"
       aria-labelledby="note-panel-title"
     >
       <SkeletonSwitch

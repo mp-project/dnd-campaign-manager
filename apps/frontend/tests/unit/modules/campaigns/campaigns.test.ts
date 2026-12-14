@@ -32,6 +32,7 @@ import type { Campaign } from "@/core/campaign/campaign";
 import { authModule } from "@/modules/auth";
 import { campaignsModule } from "@/modules/campaigns";
 import { charactersModule } from "@/modules/characters";
+import { chronicleModule } from "@/modules/chronicle";
 import { contentSharesModule } from "@/modules/content-shares";
 import { questsModule } from "@/modules/quests";
 import { sessionsModule } from "@/modules/sessions";
@@ -100,7 +101,7 @@ function session(id: string, number: number, name: string, state: string, days: 
 }
 
 async function open(component: Component, url: string, permissions: string[] = ["campaigns.create"]) {
-  const router = createRouter({ history: createMemoryHistory(), routes: buildRoutes([authModule, campaignsModule, questsModule, sessionsModule, charactersModule, contentSharesModule]) });
+  const router = createRouter({ history: createMemoryHistory(), routes: buildRoutes([authModule, campaignsModule, questsModule, sessionsModule, chronicleModule, charactersModule, contentSharesModule]) });
   await router.push(url);
   for (const id of [ELARIA.id, NORDMARK.id]) {
     server.answers[`GET /api/v1/campaigns/${id}/sessions`] ??= { status: 200, body: { data: [] } };
@@ -317,7 +318,7 @@ describe("campaign overview", () => {
 });
 
 describe("player overview", () => {
-  it("shows the next session to answer, the last one played, own characters, discoveries and the group", async () => {
+  it("shows the planned sessions to answer, the played ones, own characters, discoveries and the group", async () => {
     const segment = toRefSegment(NORDMARK.id, NORDMARK.slug);
     server.answers[`GET /api/v1/campaigns/${NORDMARK.id}`] = { status: 200, body: NORDMARK };
     server.answers["GET /api/v1/ruleset"] = { status: 200, body: { data: [RULESET], limit: 20, nextCursor: null, total: 1 } };
@@ -379,14 +380,24 @@ describe("player overview", () => {
     const { wrapper } = await open(PlayerOverviewView, `/k/${segment}/spiel`);
 
     expect(wrapper.find("h1").text()).toBe(NORDMARK.name);
+    // The banner names the game master, the sessions played and the party's characters.
+    await vi.waitFor(() => expect(wrapper.text()).toContain("Spielleitung Sera · 1 Session gespielt · 1 Charakter"));
+    expect(wrapper.find('a[href$="/spiel/charakter"]').text()).toContain("Mein Charakter");
     await vi.waitFor(() => expect(wrapper.text()).toContain("Das Tor im Eis"));
+    expect(wrapper.text()).toContain("Geplante Sessions");
     // Invited and not answered yet: the answer buttons stand right there.
     expect(wrapper.text()).toContain("Bin dabei");
     expect(wrapper.text()).toContain("Ankunft in Nordmark");
+    // The newest played session stands open with its recap.
+    expect(wrapper.text()).toContain("Vergangene Sessions");
     expect(wrapper.text()).toContain("Die Gruppe erreichte die Mauer.");
     await vi.waitFor(() => expect(wrapper.text()).toContain("Brannoc"));
     expect(wrapper.text()).toContain("Zwerg · Kämpfer 3");
     await vi.waitFor(() => expect(wrapper.text()).toContain("Die Eismauer"));
+    // A tile per kind leads to its tab of the discoveries; the rows name the kind in the singular.
+    const tile = wrapper.find('a[href$="/spiel/entdeckungen?art=orte"]');
+    expect(tile.text()).toMatch(/orte\s*1/i);
+    expect(wrapper.text()).toContain("Ort");
     // The game master first, then the others with their characters.
     expect(wrapper.text()).toContain("Spielleitung");
     expect(wrapper.text()).toMatch(/Ada\s*\(du\)/);

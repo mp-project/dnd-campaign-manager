@@ -12,6 +12,7 @@ import { useRoute, useRouter } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import EditableValue from "@/components/base/EditableValue.vue";
+import IconButton from "@/components/base/IconButton.vue";
 import SelectInput from "@/components/base/SelectInput.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
@@ -232,7 +233,7 @@ function editName(anchor: HTMLElement): void {
           :options="switchOptions"
           icon="nav-mein-charakter"
           :aria-label="t('characters.mine.switch')"
-          class="w-full sm:w-64"
+          class="hidden w-64 md:block"
         />
         <BaseButton
           v-if="editable"
@@ -243,7 +244,28 @@ function editName(anchor: HTMLElement): void {
           {{ t("characters.sheet.changeBuild") }}
         </BaseButton>
       </template>
+      <template
+        v-if="editable"
+        #mobile-actions
+      >
+        <!-- Phones: the head has no room for the label beside the name. -->
+        <IconButton
+          icon="aktion-bearbeiten"
+          :label="t('characters.sheet.changeBuild')"
+          :to="at('build')"
+          variant="primary"
+        />
+      </template>
     </PageHeader>
+    <!-- Phones: the switcher on its own line, the head has no room beside the name. -->
+    <SelectInput
+      v-if="mine && own.length > 1"
+      v-model="switchTo"
+      :options="switchOptions"
+      icon="nav-mein-charakter"
+      :aria-label="t('characters.mine.switch')"
+      class="mb-4 md:hidden"
+    />
     <ModalDialog
       v-if="editable && campaignId"
       v-model="portraitOpen"
@@ -277,11 +299,14 @@ function editName(anchor: HTMLElement): void {
         :progress="progress"
         :choices-to="at('build', { schritt: 'choices' })"
       />
-      <TabNav
-        :tabs="tabs"
-        :label="t('characters.tabs.label')"
-        class="mb-5"
-      />
+      <!-- The tabs stay at the top while a long tab scrolls (from md; phones have little height). -->
+      <!-- -top-1: over the work area's own padding, so nothing shows above the bar. -->
+      <div class="mb-5 bg-parchment md:sticky md:-top-1 md:z-20 md:pt-3">
+        <TabNav
+          :tabs="tabs"
+          :label="t('characters.tabs.label')"
+        />
+      </div>
       <SheetFeatures
         v-if="tab === 'features'"
         :character="full"

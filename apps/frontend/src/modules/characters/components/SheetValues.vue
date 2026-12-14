@@ -103,7 +103,8 @@ const PROFICIENCY_MARK: Record<string, string> = { NONE: "○", PROFICIENT: "●
 <template>
   <div class="@container flex flex-col gap-6">
     <section :aria-label="t('characters.sheet.abilities')">
-      <ul class="grid grid-cols-3 gap-3 @2xl:grid-cols-6">
+      <!-- Two columns where three would squeeze the long names ("Geschicklichkeit"). -->
+      <ul class="grid grid-cols-2 gap-3 @md:grid-cols-3 @2xl:grid-cols-6">
         <li
           v-for="row in sheet.abilities"
           :key="row.ability"

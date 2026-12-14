@@ -163,7 +163,7 @@ const answerable = (session: SessionListItem) => canAnswer(session, me.data.valu
           <li
             v-for="(session, index) in upcoming"
             :key="session.id"
-            class="card flex flex-col gap-3 p-4 @container md:flex-row md:items-start"
+            class="card relative flex flex-col gap-3 p-4 @container md:flex-row md:items-start"
           >
             <SessionDateSheet
               :starts-at="session.startsAt"
@@ -223,10 +223,13 @@ const answerable = (session: SessionListItem) => canAnswer(session, me.data.valu
                 @answer="(response) => actions.answer(session, response)"
               />
             </div>
-            <DropdownMenu
-              :items="menu(session)"
-              :label="t('sessions.actions.menu', { name: session.name })"
-            />
+            <!-- Phones: in the card's corner beside the date sheet, not alone below the buttons. -->
+            <span class="absolute top-3 right-3 md:static">
+              <DropdownMenu
+                :items="menu(session)"
+                :label="t('sessions.actions.menu', { name: session.name })"
+              />
+            </span>
           </li>
         </ul>
       </section>
@@ -255,10 +258,11 @@ const answerable = (session: SessionListItem) => canAnswer(session, me.data.valu
           <li
             v-for="session in past"
             :key="session.id"
-            class="flex items-start gap-3 px-4 py-3"
+            class="flex flex-wrap items-start gap-x-3 gap-y-1 px-4 py-3 md:flex-nowrap"
           >
             <span class="num w-24 shrink-0 text-[0.875rem] text-ink-2">{{ format.label(session) }}</span>
-            <div class="min-w-0 flex-1">
+            <!-- Phones: the text below label and badges across the whole row, else it is squeezed between them. -->
+            <div class="order-last min-w-0 basis-full md:order-none md:basis-auto md:flex-1">
               <RouterLink
                 :to="viewRoute(session)"
                 class="font-bold text-heading hover:underline"
@@ -282,28 +286,30 @@ const answerable = (session: SessionListItem) => canAnswer(session, me.data.valu
                 {{ t("sessions.attended", { names: list(session.played.attendeeIds.map(names.nameOf)) }) }}
               </p>
             </div>
-            <Badge
-              v-if="session.view === 'FULL' && session.state === 'PLAYED'"
-              :tone="session.protocolShared ? 'info' : 'neutral'"
-              :icon="session.protocolShared ? 'ui-users' : 'ui-eye-off'"
-            >
-              {{ session.protocolShared ? t("sessions.protocolShared") : t("sessions.protocolPrivate") }}
-            </Badge>
-            <Badge
-              v-if="session.state !== 'INVITED' && session.state !== 'DRAFT'"
-              :tone="STATE_LOOK[session.state].tone"
-              :icon="STATE_LOOK[session.state].icon"
-            >
-              {{ t(`sessions.states.${session.state}`) }}
-            </Badge>
-            <StatusBadge
-              v-if="session.view === 'FULL' && session.status === 'ARCHIVED'"
-              :status="session.status"
-            />
-            <DropdownMenu
-              :items="menu(session)"
-              :label="t('sessions.actions.menu', { name: session.name })"
-            />
+            <span class="ms-auto flex shrink-0 flex-wrap items-start justify-end gap-2 md:ms-0">
+              <Badge
+                v-if="session.view === 'FULL' && session.state === 'PLAYED'"
+                :tone="session.protocolShared ? 'info' : 'neutral'"
+                :icon="session.protocolShared ? 'ui-users' : 'ui-eye-off'"
+              >
+                {{ session.protocolShared ? t("sessions.protocolShared") : t("sessions.protocolPrivate") }}
+              </Badge>
+              <Badge
+                v-if="session.state !== 'INVITED' && session.state !== 'DRAFT'"
+                :tone="STATE_LOOK[session.state].tone"
+                :icon="STATE_LOOK[session.state].icon"
+              >
+                {{ t(`sessions.states.${session.state}`) }}
+              </Badge>
+              <StatusBadge
+                v-if="session.view === 'FULL' && session.status === 'ARCHIVED'"
+                :status="session.status"
+              />
+              <DropdownMenu
+                :items="menu(session)"
+                :label="t('sessions.actions.menu', { name: session.name })"
+              />
+            </span>
           </li>
         </ul>
       </section>

@@ -69,6 +69,12 @@
       "owner": "Your plan allows fewer active campaigns than you have, so this campaign is read-only: everything is kept, nothing can be changed.",
       "choose": "Choose writable campaigns",
       "member": "This campaign is read-only for now because the game master's plan allows fewer active campaigns. Everything is kept."
+    },
+    "player": {
+      "gameMaster": "Game master {name}",
+      "sessions": "no session played yet | 1 session played | {count} sessions played",
+      "characters": "no character yet | 1 character | {count} characters",
+      "myCharacter": "My character"
     }
   },
   "archived": {

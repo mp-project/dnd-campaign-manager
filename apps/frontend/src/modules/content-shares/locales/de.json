@@ -21,7 +21,8 @@
     "empty": "Die Spielleitung hat dir noch nichts freigegeben.",
     "titleGameMaster": "Zuletzt freigegeben",
     "emptyGameMaster": "Noch nichts für Spieler freigegeben.",
-    "all": "Alle Entdeckungen"
+    "all": "Alle Entdeckungen",
+    "counts": "Entdeckungen nach Art"
   },
   "nav": {
     "discovered": "Entdeckt"

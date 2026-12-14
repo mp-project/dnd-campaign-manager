@@ -3,6 +3,7 @@
  * "Nächste Session" on the campaign's overview (game master and player view alike): the next session
  * that isn't called off, with day, time, place and the participants' answers; a player who is
  * invited answers right here. Players see only sessions they are invited to (the server's rule).
+ * With `all` (the player view) it is "Geplante Sessions": every session ahead, each answered alike.
  */
 import { toRefSegment } from "@dnd/contracts";
 import { computed } from "vue";
@@ -22,6 +23,7 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 
 import { useSessionActions } from "../actions";
+import type { SessionListItem } from "../api";
 import { useSessionFormat } from "../format";
 import { ANSWER_LOOK, answerCounts, canAnswer, isUpcoming, STATE_LOOK } from "../model";
 import { useParticipantNames } from "../participants";
@@ -33,6 +35,8 @@ const props = defineProps<{
   campaignId: string;
   /** Game master and editors in a writable campaign: "Session planen" when none is ahead. */
   canPlan?: boolean;
+  /** Every session ahead instead of the next one only. */
+  all?: boolean;
 }>();
 
 // i18n-dynamic: sessions.states.*, sessions.answer.*
@@ -45,21 +49,18 @@ const actions = useSessionActions(() => props.campaignId);
 const names = useParticipantNames(() => props.campaignId);
 const sessions = useCampaignQuery(() => props.campaignId, (id) => sessionsQuery(id));
 
-/** The next one ahead; one that started meanwhile counts as ahead until the page loads again. */
-const next = computed(
-  () =>
-    (sessions.data.value ?? [])
-      .filter((session) => session.state !== "CANCELLED" && session.state !== "PLAYED" && isUpcoming(session))
-      .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0] ?? null,
-);
-const answers = computed(() =>
-  next.value
-    ? next.value.participantIds.map((userId) => ({
-        userId,
-        response: next.value!.answers.find((answer) => answer.userId === userId)?.response ?? null,
-      }))
-    : [],
-);
+/** The sessions ahead, soonest first; one that started meanwhile counts as ahead until the page loads again. */
+const shown = computed(() => {
+  const ahead = (sessions.data.value ?? [])
+    .filter((session) => session.state !== "CANCELLED" && session.state !== "PLAYED" && isUpcoming(session))
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  return props.all ? ahead : ahead.slice(0, 1);
+});
+const answersOf = (session: SessionListItem) =>
+  session.participantIds.map((userId) => ({
+    userId,
+    response: session.answers.find((answer) => answer.userId === userId)?.response ?? null,
+  }));
 
 const player = computed(() => route.meta.area === "player");
 const params = computed(() => ({ campaign: route.params.campaign as string }));
@@ -72,7 +73,7 @@ const viewRoute = (sessionId: string) => ({
 
 <template>
   <SectionCard
-    :title="t('sessions.next.title')"
+    :title="all ? t('sessions.next.titleAll') : t('sessions.next.title')"
     icon="nav-sessions"
   >
     <template #header-actions>
@@ -102,7 +103,7 @@ const viewRoute = (sessionId: string) => ({
       {{ t(errorMessageKey(sessions.error.value)) }}
     </InfoNote>
     <div
-      v-else-if="!next"
+      v-else-if="!shown.length"
       class="flex flex-wrap items-center justify-between gap-3"
     >
       <p class="text-ink-2">
@@ -117,62 +118,68 @@ const viewRoute = (sessionId: string) => ({
         {{ t("sessions.next.plan") }}
       </BaseButton>
     </div>
-    <div
+    <ul
       v-else
-      class="flex items-start gap-4"
+      class="flex flex-col divide-y divide-line"
     >
-      <SessionDateSheet
-        :starts-at="next.startsAt"
-        :highlight="next.state === 'INVITED'"
-      />
-      <div class="flex min-w-0 flex-1 flex-col gap-2">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="eyebrow text-gold">{{ format.label(next) }}</span>
-          <Badge
-            v-if="next.state !== 'INVITED'"
-            :tone="STATE_LOOK[next.state].tone"
-            :icon="STATE_LOOK[next.state].icon"
-          >
-            {{ t(`sessions.states.${next.state}`) }}
-          </Badge>
-        </div>
-        <RouterLink
-          :to="viewRoute(next.id)"
-          class="font-heading text-[1.125rem] font-bold text-heading hover:underline"
-        >
-          {{ next.name }}
-        </RouterLink>
-        <p class="flex flex-wrap gap-x-4 gap-y-1 text-[0.9375rem] text-ink-2">
-          <span class="num inline-flex items-center gap-1.5"><Icon
-            name="ui-clock"
-            :size="16"
-          />{{ format.when(next) }}</span>
-          <span class="inline-flex items-center gap-1.5"><Icon
-            :name="next.mode === 'ONLINE' ? 'ui-globe' : 'ui-pin'"
-            :size="16"
-          />{{ format.where(next) }}</span>
-        </p>
-        <div
-          v-if="next.state === 'INVITED' && answers.length"
-          class="flex flex-wrap gap-1.5"
-          :aria-label="t('sessions.counts', answerCounts(next))"
-        >
-          <Badge
-            v-for="entry in answers"
-            :key="entry.userId"
-            :tone="ANSWER_LOOK[entry.response ?? 'OPEN'].tone"
-            :icon="ANSWER_LOOK[entry.response ?? 'OPEN'].icon"
-          >
-            {{ names.nameOf(entry.userId) }}<span class="sr-only">: {{ t(`sessions.answer.${entry.response ?? "OPEN"}`) }}</span>
-          </Badge>
-        </div>
-        <SessionAnswerButtons
-          v-if="canAnswer(next, me.data.value?.id ?? null, !!campaign?.readOnly)"
-          :current="next.ownResponse"
-          :busy="actions.busy.value"
-          @answer="(response) => actions.answer(next!, response)"
+      <li
+        v-for="next in shown"
+        :key="next.id"
+        class="flex items-start gap-4 py-4 first:pt-0 last:pb-0"
+      >
+        <SessionDateSheet
+          :starts-at="next.startsAt"
+          :highlight="next.state === 'INVITED'"
         />
-      </div>
-    </div>
+        <div class="flex min-w-0 flex-1 flex-col gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="eyebrow text-gold">{{ format.label(next) }}</span>
+            <Badge
+              v-if="next.state !== 'INVITED'"
+              :tone="STATE_LOOK[next.state].tone"
+              :icon="STATE_LOOK[next.state].icon"
+            >
+              {{ t(`sessions.states.${next.state}`) }}
+            </Badge>
+          </div>
+          <RouterLink
+            :to="viewRoute(next.id)"
+            class="font-heading text-[1.125rem] font-bold text-heading hover:underline"
+          >
+            {{ next.name }}
+          </RouterLink>
+          <p class="flex flex-wrap gap-x-4 gap-y-1 text-[0.9375rem] text-ink-2">
+            <span class="num inline-flex items-center gap-1.5"><Icon
+              name="ui-clock"
+              :size="16"
+            />{{ format.when(next) }}</span>
+            <span class="inline-flex items-center gap-1.5"><Icon
+              :name="next.mode === 'ONLINE' ? 'ui-globe' : 'ui-pin'"
+              :size="16"
+            />{{ format.where(next) }}</span>
+          </p>
+          <div
+            v-if="next.state === 'INVITED' && next.participantIds.length"
+            class="flex flex-wrap gap-1.5"
+            :aria-label="t('sessions.counts', answerCounts(next))"
+          >
+            <Badge
+              v-for="entry in answersOf(next)"
+              :key="entry.userId"
+              :tone="ANSWER_LOOK[entry.response ?? 'OPEN'].tone"
+              :icon="ANSWER_LOOK[entry.response ?? 'OPEN'].icon"
+            >
+              {{ names.nameOf(entry.userId) }}<span class="sr-only">: {{ t(`sessions.answer.${entry.response ?? "OPEN"}`) }}</span>
+            </Badge>
+          </div>
+          <SessionAnswerButtons
+            v-if="canAnswer(next, me.data.value?.id ?? null, !!campaign?.readOnly)"
+            :current="next.ownResponse"
+            :busy="actions.busy.value"
+            @answer="(response) => actions.answer(next, response)"
+          />
+        </div>
+      </li>
+    </ul>
   </SectionCard>
 </template>

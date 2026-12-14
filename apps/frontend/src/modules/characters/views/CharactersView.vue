@@ -310,8 +310,7 @@ function menu(row: CharacterListItem): DropdownItem[] {
   <CampaignReadOnlyNote class="mb-4" />
 
   <template v-if="!archived && members.data.value && characters.data.value">
-    <ul class="mb-5 flex flex-wrap gap-x-6 gap-y-2"
-    >
+    <ul class="mb-5 flex flex-wrap gap-x-6 gap-y-2">
       <li
         v-for="stat in stats"
         :key="stat.icon"

@@ -243,10 +243,12 @@
     "all": "All sessions",
     "empty": "No session planned yet.",
     "emptyPlayer": "No invitation to the next session yet.",
-    "plan": "Plan a session"
+    "plan": "Plan a session",
+    "titleAll": "Planned sessions"
   },
-  "last": {
-    "title": "Last played",
+  "pastList": {
+    "title": "Past sessions",
+    "count": "None played yet | 1 session played | {count} sessions played",
     "open": "View session"
   }
 }

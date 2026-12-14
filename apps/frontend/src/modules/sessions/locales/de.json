@@ -243,10 +243,12 @@
     "all": "Alle Sessions",
     "empty": "Noch keine Session geplant.",
     "emptyPlayer": "Noch keine Einladung zur nächsten Session.",
-    "plan": "Session planen"
+    "plan": "Session planen",
+    "titleAll": "Geplante Sessions"
   },
-  "last": {
-    "title": "Zuletzt gespielt",
+  "pastList": {
+    "title": "Vergangene Sessions",
+    "count": "Noch keine gespielt | 1 Session gespielt | {count} Sessions gespielt",
     "open": "Session ansehen"
   }
 }

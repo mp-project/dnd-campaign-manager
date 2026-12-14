@@ -32,6 +32,12 @@ import { GetNpcUseCase } from "#src/modules/npcs/useCase/GetNpcUseCase";
 import { ListNpcsUseCase } from "#src/modules/npcs/useCase/ListNpcsUseCase";
 import { RestoreNpcUseCase } from "#src/modules/npcs/useCase/RestoreNpcUseCase";
 import { UpdateNpcUseCase } from "#src/modules/npcs/useCase/UpdateNpcUseCase";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { npcs } from "#src/modules/npcs/domain/entities/NpcsTable";
 
 async function registerNpcsModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("npcs", npcsPermissionDefinitions);
@@ -85,10 +91,13 @@ async function registerNpcsModule(app: FastifyInstance, container: AppContainer)
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("npcs", "npcs", npcs, { content: true }));
 }
 
 export const npcsModule: AppModule = {
   name: "npcs",
-  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links", "actors"],
+  dependencies: ["system", "auth", "history", "campaigns", "import-export", "assets", "asset-links", "actors"],
   register: registerNpcsModule,
 };

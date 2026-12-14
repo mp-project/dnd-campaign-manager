@@ -43,6 +43,12 @@ import { MEDIA_MODULE_DEPENDENCIES, type MediaModuleDependencies } from "#src/mo
 import { MONSTERS_MODULE_DEPENDENCIES, type MonstersModuleDependencies } from "#src/modules/monsters/index";
 import { REPUTATION_MODULE_DEPENDENCIES, type ReputationModuleDependencies } from "#src/modules/reputation/index";
 import { RULESET_MODULE_DEPENDENCIES, type RulesetModuleDependencies } from "#src/modules/ruleset/index";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { encounters } from "#src/modules/encounters/domain/entities/EncountersTable";
 
 async function registerEncountersModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("encounters", encountersPermissionDefinitions);
@@ -109,6 +115,9 @@ async function registerEncountersModule(app: FastifyInstance, container: AppCont
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("encounters", "encounters", encounters, { content: true }));
 }
 
 export const encountersModule: AppModule = {
@@ -118,6 +127,7 @@ export const encountersModule: AppModule = {
     "auth",
     "history",
     "campaigns",
+    "import-export",
     "campaign-settings",
     "ruleset",
     "assets",

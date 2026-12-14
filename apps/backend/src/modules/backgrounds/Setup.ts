@@ -68,6 +68,12 @@ import { PublishBackgroundChangesHandler } from "#src/modules/backgrounds/events
 import { ForkBackgroundController } from "#src/modules/backgrounds/http/controller/ForkBackgroundController";
 import { ForkBackgroundUseCase } from "#src/modules/backgrounds/useCase/ForkBackgroundUseCase";
 import { purgeCampaignBackgrounds } from "#src/modules/backgrounds/purge/purgeCampaignBackgrounds";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { backgrounds } from "#src/modules/backgrounds/domain/entities/BackgroundsTable";
 
 export const BACKGROUNDS_MODULE_DEPENDENCIES = "backgrounds.module.dependencies";
 
@@ -187,6 +193,9 @@ async function registerBackgroundsModule(app: FastifyInstance, container: AppCon
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("backgrounds", "backgrounds", backgrounds, { content: true }));
 }
 
 export const backgroundsModule: AppModule = {
@@ -197,6 +206,7 @@ export const backgroundsModule: AppModule = {
     "history",
     "ruleset",
     "campaigns",
+    "import-export",
     "assets",
     "asset-links",
     "features",

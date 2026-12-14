@@ -20,6 +20,12 @@ import { DeleteChronicleEntryUseCase } from "#src/modules/chronicle/useCase/Dele
 import { ListChronicleUseCase } from "#src/modules/chronicle/useCase/ListChronicleUseCase";
 import { UpdateChronicleEntryUseCase } from "#src/modules/chronicle/useCase/UpdateChronicleEntryUseCase";
 import { SESSIONS_MODULE_DEPENDENCIES, type SessionsModuleDependencies } from "#src/modules/sessions/index";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { chronicleEntries } from "#src/modules/chronicle/domain/entities/ChronicleEntriesTable";
 
 export const CHRONICLE_MODULE_DEPENDENCIES = "chronicle.module.dependencies";
 
@@ -62,6 +68,11 @@ async function registerChronicleModule(app: FastifyInstance, container: AppConta
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(
+    tableFile("chronicle", "chronicle-entries", chronicleEntries, { map: (row) => ({ ...row, visibleTo: null }) }),
+  );
 }
 
 /**
@@ -70,6 +81,6 @@ async function registerChronicleModule(app: FastifyInstance, container: AppConta
  */
 export const chronicleModule: AppModule = {
   name: "chronicle",
-  dependencies: ["system", "auth", "campaigns", "assets", "sessions"],
+  dependencies: ["system", "auth", "campaigns", "import-export", "assets", "sessions"],
   register: registerChronicleModule,
 };

@@ -55,6 +55,12 @@ import { ForkClassUseCase } from "#src/modules/classes/useCase/ForkClassUseCase"
 import { PublishClassChangesHandler } from "#src/modules/classes/events/PublishClassChangesHandler";
 import { MEDIA_MODULE_DEPENDENCIES, type MediaModuleDependencies } from "#src/modules/media/index";
 import { purgeCampaignClasses } from "#src/modules/classes/purge/purgeCampaignClasses";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { classes } from "#src/modules/classes/domain/entities/ClassesTable";
 
 export const CLASSES_MODULE_DEPENDENCIES = "classes.module.dependencies";
 
@@ -166,10 +172,13 @@ async function registerClassesModule(
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("classes", "classes", classes, { content: true }));
 }
 
 export const classesModule: AppModule = {
   name: "classes",
-  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links", "features", "media"],
+  dependencies: ["system", "auth", "history", "campaigns", "import-export", "assets", "asset-links", "features", "media"],
   register: registerClassesModule,
 };

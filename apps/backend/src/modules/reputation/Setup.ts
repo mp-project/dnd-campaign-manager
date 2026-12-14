@@ -34,6 +34,12 @@ import {
 } from "#src/modules/notifications/index";
 import { NotifyTierChangeHandler } from "#src/modules/reputation/events/NotifyTierChangeHandler";
 import { ReverseReputationEntryUseCase } from "#src/modules/reputation/useCase/ReverseReputationEntryUseCase";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { reputationAccounts, reputationEntries } from "#src/modules/reputation/domain/entities/ReputationTable";
 
 async function registerReputationModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("reputation", reputationPermissionDefinitions);
@@ -84,6 +90,10 @@ async function registerReputationModule(app: FastifyInstance, container: AppCont
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("reputation", "reputation-accounts", reputationAccounts));
+  importExport.exports.registerFile(tableFile("reputation", "reputation-entries", reputationEntries));
 }
 
 export const REPUTATION_MODULE_DEPENDENCIES = "reputation.module.dependencies";
@@ -95,6 +105,6 @@ export type ReputationModuleDependencies = {
 
 export const reputationModule: AppModule = {
   name: "reputation",
-  dependencies: ["system", "auth", "history", "campaigns", "campaign-settings", "assets", "locations", "factions", "notifications"],
+  dependencies: ["system", "auth", "history", "campaigns", "import-export", "campaign-settings", "assets", "locations", "factions", "notifications"],
   register: registerReputationModule,
 };

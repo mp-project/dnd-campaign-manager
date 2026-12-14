@@ -22,6 +22,7 @@ describe("sessions module dependency injection", () => {
         "users",
         "history",
         "campaigns",
+        "import-export",
         "assets",
         "asset-links",
         "notifications",

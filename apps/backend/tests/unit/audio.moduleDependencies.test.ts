@@ -18,7 +18,7 @@ describe("audio module dependency injection", () => {
     try {
       await registerAppModules(app, container);
 
-      expect(audioModule.dependencies).toEqual(["system", "auth", "history", "campaigns", "assets", "asset-links", "media"]);
+      expect(audioModule.dependencies).toEqual(["system", "auth", "history", "campaigns", "import-export", "assets", "asset-links", "media"]);
       expect(locationsModule.dependencies).toContain("audio");
 
       const assets = container.dependencies.get<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES)?.service;

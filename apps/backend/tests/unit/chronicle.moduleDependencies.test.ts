@@ -16,7 +16,7 @@ describe("chronicle module dependency injection", () => {
     try {
       await registerAppModules(app, container);
 
-      expect(chronicleModule.dependencies).toEqual(["system", "auth", "campaigns", "assets", "sessions"]);
+      expect(chronicleModule.dependencies).toEqual(["system", "auth", "campaigns", "import-export", "assets", "sessions"]);
       expect(
         container.dependencies.require<ChronicleModuleDependencies>(CHRONICLE_MODULE_DEPENDENCIES).service,
       ).toBeDefined();

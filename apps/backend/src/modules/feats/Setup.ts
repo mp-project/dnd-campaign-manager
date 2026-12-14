@@ -65,6 +65,12 @@ import {
   type RulesetModuleDependencies,
 } from "#src/modules/ruleset/index";
 import { purgeCampaignFeats } from "#src/modules/feats/purge/purgeCampaignFeats";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { feats } from "#src/modules/feats/domain/entities/FeatsTable";
 
 export const FEATS_MODULE_DEPENDENCIES = "feats.module.dependencies";
 
@@ -164,6 +170,9 @@ async function registerFeatsModule(app: FastifyInstance, container: AppContainer
       validateFeatController: new ValidateFeatController(new ValidateFeatUseCase(service)),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("feats", "feats", feats, { content: true }));
 }
 
 export const featsModule: AppModule = {
@@ -174,6 +183,7 @@ export const featsModule: AppModule = {
     "history",
     "ruleset",
     "campaigns",
+    "import-export",
     "assets",
     "asset-links",
     "features",

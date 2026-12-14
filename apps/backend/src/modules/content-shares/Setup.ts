@@ -32,6 +32,10 @@ import { GetSharedContentUseCase } from "#src/modules/content-shares/useCase/Get
 import { ListContentSharesUseCase } from "#src/modules/content-shares/useCase/ListContentSharesUseCase";
 import { RevokeContentShareUseCase } from "#src/modules/content-shares/useCase/RevokeContentShareUseCase";
 import { UpdateContentShareUseCase } from "#src/modules/content-shares/useCase/UpdateContentShareUseCase";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+} from "#src/modules/import-export/index";
 
 export const CONTENT_SHARES_MODULE_DEPENDENCIES = "content-shares.module.dependencies";
 
@@ -120,10 +124,15 @@ async function registerContentSharesModule(
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.exclude(
+    { module: "content-shares", tables: ["content_shares"], reason: "Reveals to the players of this campaign" },
+  );
 }
 
 export const contentSharesModule: AppModule = {
   name: "content-shares",
-  dependencies: ["system", "auth", "campaigns", "campaign-memberships", "assets", "asset-links"],
+  dependencies: ["system", "auth", "campaigns", "import-export", "campaign-memberships", "assets", "asset-links"],
   register: registerContentSharesModule,
 };

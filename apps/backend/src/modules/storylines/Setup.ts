@@ -58,6 +58,12 @@ import { RestoreStorylineUseCase } from "#src/modules/storylines/useCase/Restore
 import { SaveStorylinePositionsUseCase } from "#src/modules/storylines/useCase/SaveStorylinePositionsUseCase";
 import { UpdateStorylineSectionUseCase } from "#src/modules/storylines/useCase/UpdateStorylineSectionUseCase";
 import { UpdateStorylineUseCase } from "#src/modules/storylines/useCase/UpdateStorylineUseCase";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { storylineSectionPositions, storylineSections, storylines } from "#src/modules/storylines/domain/entities/StorylinesTable";
 
 /**
  * Storylines are the game master's planning: kind `STORY` (they will reach players through play, not
@@ -164,10 +170,17 @@ async function registerStorylinesModule(app: FastifyInstance, container: AppCont
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("storylines", "storylines", storylines, { content: true }));
+  importExport.exports.registerFile(
+    tableFile("storylines", "storyline-sections", storylineSections, { content: true }),
+  );
+  importExport.exports.registerFile(tableFile("storylines", "storyline-section-positions", storylineSectionPositions));
 }
 
 export const storylinesModule: AppModule = {
   name: "storylines",
-  dependencies: ["system", "auth", "history", "campaigns", "campaign-state", "assets", "asset-links", "audio"],
+  dependencies: ["system", "auth", "history", "campaigns", "import-export", "campaign-state", "assets", "asset-links", "audio"],
   register: registerStorylinesModule,
 };

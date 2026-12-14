@@ -53,6 +53,7 @@ describe("content-shares module dependency injection", () => {
         "system",
         "auth",
         "campaigns",
+        "import-export",
         "campaign-memberships",
         "assets",
         "asset-links",

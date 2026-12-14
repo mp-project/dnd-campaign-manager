@@ -74,6 +74,13 @@ import {
   SUBCLASSES_MODULE_DEPENDENCIES,
   type SubclassesModuleDependencies,
 } from "#src/modules/subclasses/index";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { characters } from "#src/modules/characters/domain/entities/CharactersTable";
+import { characterStates } from "#src/modules/characters/domain/entities/CharacterStateTable";
 
 async function registerCharactersModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("characters", charactersPermissionDefinitions);
@@ -178,6 +185,12 @@ async function registerCharactersModule(app: FastifyInstance, container: AppCont
       changeInventoryItemController: new ChangeInventoryItemController(new ChangeInventoryItemUseCase(history, service, assetsService)),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(
+    tableFile("characters", "characters", characters, { content: true, map: (row) => ({ ...row, playerId: null }) }),
+  );
+  importExport.exports.registerFile(tableFile("characters", "character-states", characterStates));
 }
 
 export const charactersModule: AppModule = {
@@ -187,6 +200,7 @@ export const charactersModule: AppModule = {
     "auth",
     "history",
     "campaigns",
+    "import-export",
     "campaign-invitations",
     "campaign-settings",
     "assets",

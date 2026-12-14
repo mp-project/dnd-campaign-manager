@@ -26,6 +26,7 @@ import { authorized } from "#core/history/authorization";
 import type { ActionScope, HistoryPort } from "#core/history/types";
 import { authModule } from "#src/modules/auth/index";
 import { historyModule } from "#src/modules/history/index";
+import { importExportModule } from "#src/modules/import-export/index";
 import { campaignsModule } from "#src/modules/campaigns/index";
 import { rulesetModule } from "#src/modules/ruleset/index";
 import { systemModule } from "#src/modules/index";
@@ -98,6 +99,7 @@ describe("assets service port and persistence", () => {
       notificationsModule,
       rulesetModule,
       campaignsModule,
+      importExportModule,
       assetsModule,
     ]);
     deps = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);

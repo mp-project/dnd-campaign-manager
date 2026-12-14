@@ -20,7 +20,7 @@ describe("campaign-state module dependency injection", () => {
     try {
       await registerAppModules(app, container);
 
-      expect(campaignStateModule.dependencies).toEqual(["system", "auth", "history", "campaigns"]);
+      expect(campaignStateModule.dependencies).toEqual(["system", "auth", "history", "campaigns", "import-export"]);
 
       const service = container.dependencies.get<CampaignStateModuleDependencies>(CAMPAIGN_STATE_MODULE_DEPENDENCIES)?.service;
       expect(service?.flagsAmong).toBeInstanceOf(Function);

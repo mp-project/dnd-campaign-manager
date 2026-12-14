@@ -17,7 +17,7 @@ describe("quests module dependency injection", () => {
     try {
       await registerAppModules(app, container);
 
-      expect(questsModule.dependencies).toEqual(["system", "auth", "history", "campaigns", "assets", "asset-links", "reputation"]);
+      expect(questsModule.dependencies).toEqual(["system", "auth", "history", "campaigns", "import-export", "assets", "asset-links", "reputation"]);
 
       const reputation = container.dependencies.get<ReputationModuleDependencies>(REPUTATION_MODULE_DEPENDENCIES)?.service;
       expect(reputation?.applySource).toBeInstanceOf(Function);

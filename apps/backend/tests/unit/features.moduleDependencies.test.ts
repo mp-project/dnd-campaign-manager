@@ -51,6 +51,7 @@ describe("features module dependency injection", () => {
         "auth",
         "history",
         "campaigns",
+        "import-export",
         "assets",
         "asset-links",
       ]);

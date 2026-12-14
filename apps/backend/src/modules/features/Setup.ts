@@ -45,6 +45,12 @@ import { RestoreFeatureUseCase } from "#src/modules/features/useCase/RestoreFeat
 import { UpdateFeatureUseCase } from "#src/modules/features/useCase/UpdateFeatureUseCase";
 import { ValidateFeatureUseCase } from "#src/modules/features/useCase/ValidateFeatureUseCase";
 import { purgeCampaignFeatures } from "#src/modules/features/purge/purgeCampaignFeatures";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { features } from "#src/modules/features/domain/entities/FeaturesTable";
 
 export const FEATURES_MODULE_DEPENDENCIES = "features.module.dependencies";
 
@@ -146,6 +152,9 @@ async function registerFeaturesModule(
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("features", "features", features, { content: true }));
 }
 
 export const featuresModule: AppModule = {
@@ -155,6 +164,7 @@ export const featuresModule: AppModule = {
     "auth",
     "history",
     "campaigns",
+    "import-export",
     "assets",
     "asset-links",
   ],

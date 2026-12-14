@@ -8,6 +8,12 @@ import { purgeCampaignActors } from "#src/modules/actors/purge/purgeCampaignActo
 import { ActorsService } from "#src/modules/actors/service/ActorsService";
 import { ASSETS_MODULE_DEPENDENCIES, type AssetsModuleDependencies } from "#src/modules/assets/index";
 import { CAMPAIGNS_MODULE_DEPENDENCIES, type CampaignsModuleDependencies } from "#src/modules/campaigns/index";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { actors } from "#src/modules/actors/domain/entities/ActorsTable";
 
 export const ACTORS_MODULE_DEPENDENCIES = "actors.module.dependencies";
 
@@ -35,10 +41,13 @@ async function registerActorsModule(_app: FastifyInstance, container: AppContain
   // Registered before the modules owning the assets, so their purge steps run first.
   campaigns.purge.register({ module: "actors", purge: purgeCampaignActors });
   container.dependencies.set<ActorsModuleDependencies>(ACTORS_MODULE_DEPENDENCIES, { service });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("actors", "actors", actors));
 }
 
 export const actorsModule: AppModule = {
   name: "actors",
-  dependencies: ["system", "history", "campaigns", "assets"],
+  dependencies: ["system", "history", "campaigns", "import-export", "assets"],
   register: registerActorsModule,
 };

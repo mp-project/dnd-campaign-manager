@@ -30,6 +30,11 @@ import {
   type CampaignsModuleDependencies,
 } from "#src/modules/campaigns/index";
 import { purgeCampaignAssetLinks } from "#src/modules/asset-links/purge/purgeCampaignAssetLinks";
+import { registerLinkExports } from "#src/modules/asset-links/export/linkExports";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+} from "#src/modules/import-export/index";
 
 export const ASSET_LINKS_MODULE_DEPENDENCIES = "asset-links.module.dependencies";
 
@@ -105,10 +110,13 @@ async function registerAssetLinksModule(
       getAssetUsagesController: new GetAssetUsagesController(getAssetUsagesUseCase),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  registerLinkExports(importExport);
 }
 
 export const assetLinksModule: AppModule = {
   name: "asset-links",
-  dependencies: ["system", "auth", "history", "campaigns", "assets"],
+  dependencies: ["system", "auth", "history", "campaigns", "import-export", "assets"],
   register: registerAssetLinksModule,
 };

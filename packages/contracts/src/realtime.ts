@@ -62,6 +62,8 @@ export type RealtimeResource =
   | "characters"
   /** The campaign's spells and spell lists (without ids: what a player sees depends on releases). */
   | "spells"
+  /** The exports of a campaign and how far they got (game master and editors only). */
+  | "exports"
   /** The own letters (new, read, archived, deleted); sent to the account only. */
   | "notifications";
 

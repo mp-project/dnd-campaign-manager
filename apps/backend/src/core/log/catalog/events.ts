@@ -12,6 +12,37 @@ import { defineLogEvent } from "#core/log/events/definition";
 const id = z.string();
 const ids = z.array(z.string());
 
+/** Exports of a campaign as a ZIP file: asked for, built by the worker, deleted after a week. */
+const campaignExport = {
+  requested: defineLogEvent({
+    type: "campaignExport.requested",
+    category: "change",
+    subject: "campaignExport",
+    schema: z.object({ id, includeMedia: z.boolean() }),
+  }),
+  completed: defineLogEvent({
+    type: "campaignExport.completed",
+    category: "change",
+    subject: "campaignExport",
+    schema: z.object({
+      id,
+      files: z.number().int(),
+      records: z.number().int(),
+      mediaFiles: z.number().int(),
+      sizeBytes: z.number().int(),
+      durationMs: z.number().int(),
+    }),
+  }),
+  failed: defineLogEvent({
+    type: "campaignExport.failed",
+    category: "change",
+    subject: "campaignExport",
+    level: "error",
+    schema: z.object({ id, failure: z.string() }),
+  }),
+  deleted: defineLogEvent({ type: "campaignExport.deleted", category: "change", subject: "campaignExport", schema: z.object({ ids }) }),
+};
+
 /** A campaign deleted for good: with its history gone, this line is what remains of it. */
 const campaign = {
   deleted: defineLogEvent({
@@ -427,6 +458,7 @@ const error = {
 export const LOG_EVENTS = {
   account,
   campaign,
+  campaignExport,
   character,
   chronicle,
   campaignInvitation,

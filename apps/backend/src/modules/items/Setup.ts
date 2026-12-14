@@ -88,6 +88,12 @@ import { ValidateItemUseCase } from "#src/modules/items/useCase/ValidateItemUseC
 import { MEDIA_MODULE_DEPENDENCIES, type MediaModuleDependencies } from "#src/modules/media/index";
 import { SPELLS_MODULE_DEPENDENCIES, type SpellsModuleDependencies } from "#src/modules/spells/index";
 import { purgeCampaignItems } from "#src/modules/items/purge/purgeCampaignItems";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { itemInstances, items } from "#src/modules/items/domain/entities/ItemsTable";
 
 export const ITEMS_MODULE_DEPENDENCIES = "items.module.dependencies";
 
@@ -216,10 +222,17 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
   app.register(async (itemsApp) => {
     registerItemsRoutes(itemsApp, controllers);
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("items", "items", items, { content: true }));
+  importExport.exports.registerFile(tableFile("items", "item-instances", itemInstances));
+  importExport.exports.exclude(
+    { module: "items", tables: ["item_instance_knowledge"], reason: "What each player knows of an item; players stay with the campaign" },
+  );
 }
 
 export const itemsModule: AppModule = {
   name: "items",
-  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links", "features", "spells", "media"],
+  dependencies: ["system", "auth", "history", "campaigns", "import-export", "assets", "asset-links", "features", "spells", "media"],
   register: registerItemsModule,
 };

@@ -249,3 +249,7 @@ export {
   reputationEntries,
   reputationSourceEnum,
 } from "../../../modules/reputation/domain/entities/ReputationTable.js";
+export {
+  campaignExports,
+  campaignExportStatusEnum,
+} from "../../../modules/import-export/domain/entities/CampaignExportsTable.js";

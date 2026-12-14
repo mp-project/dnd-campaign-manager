@@ -22,6 +22,7 @@ describe("reputation module dependency injection", () => {
         "auth",
         "history",
         "campaigns",
+        "import-export",
         "campaign-settings",
         "assets",
         "locations",

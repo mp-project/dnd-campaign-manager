@@ -9,6 +9,7 @@ import {
 } from "#src/modules/assets/index";
 import { authModule } from "#src/modules/auth/index";
 import { historyModule } from "#src/modules/history/index";
+import { importExportModule } from "#src/modules/import-export/index";
 import { campaignsModule } from "#src/modules/campaigns/index";
 import { rulesetModule } from "#src/modules/ruleset/index";
 import { notificationsModule } from "#src/modules/notifications/index";
@@ -29,6 +30,7 @@ describe("assets module dependency injection", () => {
       await notificationsModule.register(app, container);
       await rulesetModule.register(app, container);
       await campaignsModule.register(app, container);
+      await importExportModule.register(app, container);
       await assetsModule.register(app, container);
 
       const dependencies = container.dependencies.get<AssetsModuleDependencies>(
@@ -36,7 +38,7 @@ describe("assets module dependency injection", () => {
       );
 
       expect(dependencies?.service).toBeDefined();
-      expect(assetsModule.dependencies).toEqual(["system", "auth", "history", "ruleset", "campaigns"]);
+      expect(assetsModule.dependencies).toEqual(["system", "auth", "history", "ruleset", "campaigns", "import-export"]);
     } finally {
       await app.close();
       await pool.end();

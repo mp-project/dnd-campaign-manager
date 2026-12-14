@@ -98,6 +98,16 @@ export class CampaignsService {
     return this.repository.findMembershipCampaign(db, campaignId);
   }
 
+  /** What an export names of its campaign (import-export). */
+  async findExportedCampaign(
+    db: AppDatabase,
+    campaignId: string,
+  ): Promise<{ name: string; description: string | null; rulesetId: string } | null> {
+    const campaign = await this.repository.findById(db, campaignId);
+
+    return campaign ? { name: campaign.name, description: campaign.description, rulesetId: campaign.rulesetId } : null;
+  }
+
   /**
    * For the general search: the actor's own campaigns that aren't archived (by name or member,
    * with what matched) and the people it plays with in them.

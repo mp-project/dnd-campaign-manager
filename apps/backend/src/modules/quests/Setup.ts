@@ -35,6 +35,12 @@ import { RerunQuestUseCase } from "#src/modules/quests/useCase/RerunQuestUseCase
 import { RestoreQuestUseCase } from "#src/modules/quests/useCase/RestoreQuestUseCase";
 import { UpdateQuestUseCase } from "#src/modules/quests/useCase/UpdateQuestUseCase";
 import { REPUTATION_MODULE_DEPENDENCIES, type ReputationModuleDependencies } from "#src/modules/reputation/index";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { quests } from "#src/modules/quests/domain/entities/QuestsTable";
 
 async function registerQuestsModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("quests", questsPermissionDefinitions);
@@ -88,10 +94,13 @@ async function registerQuestsModule(app: FastifyInstance, container: AppContaine
       rerunQuestController: new RerunQuestController(new RerunQuestUseCase(history, service)),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("quests", "quests", quests, { content: true }));
 }
 
 export const questsModule: AppModule = {
   name: "quests",
-  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links", "reputation"],
+  dependencies: ["system", "auth", "history", "campaigns", "import-export", "assets", "asset-links", "reputation"],
   register: registerQuestsModule,
 };

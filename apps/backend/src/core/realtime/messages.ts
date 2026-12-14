@@ -45,6 +45,8 @@ export type RealtimeResource =
   | "characters"
   | "species"
   | "spells"
+  /** The exports of a campaign and how far they got (game master and editors only). */
+  | "exports"
   | "notifications";
 
 export type InvalidateMessage = {

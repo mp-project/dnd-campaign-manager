@@ -54,6 +54,12 @@ import { RespondSessionUseCase } from "#src/modules/sessions/useCase/RespondSess
 import { RestoreSessionUseCase } from "#src/modules/sessions/useCase/RestoreSessionUseCase";
 import { UpdateSessionUseCase } from "#src/modules/sessions/useCase/UpdateSessionUseCase";
 import { USERS_MODULE_DEPENDENCIES, type UsersModuleDependencies } from "#src/modules/users/index";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { sessions } from "#src/modules/sessions/domain/entities/SessionsTable";
 
 export const SESSIONS_MODULE_DEPENDENCIES = "sessions.module.dependencies";
 
@@ -147,10 +153,18 @@ async function registerSessionsModule(app: FastifyInstance, container: AppContai
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(
+    tableFile("sessions", "sessions", sessions, { content: true, map: (row) => ({ ...row, participantIds: [], attendeeIds: [] }) }),
+  );
+  importExport.exports.exclude(
+    { module: "sessions", tables: ["session_responses", "session_reminders"], reason: "Answers and reminders of the participants, who stay with the campaign" },
+  );
 }
 
 export const sessionsModule: AppModule = {
   name: "sessions",
-  dependencies: ["system", "auth", "users", "history", "campaigns", "assets", "asset-links", "notifications"],
+  dependencies: ["system", "auth", "users", "history", "campaigns", "import-export", "assets", "asset-links", "notifications"],
   register: registerSessionsModule,
 };

@@ -35,6 +35,12 @@ import { GetMonsterUseCase } from "#src/modules/monsters/useCase/GetMonsterUseCa
 import { ListMonstersUseCase } from "#src/modules/monsters/useCase/ListMonstersUseCase";
 import { RestoreMonsterUseCase } from "#src/modules/monsters/useCase/RestoreMonsterUseCase";
 import { UpdateMonsterUseCase } from "#src/modules/monsters/useCase/UpdateMonsterUseCase";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { monsters } from "#src/modules/monsters/domain/entities/MonstersTable";
 
 export const MONSTERS_MODULE_DEPENDENCIES = "monsters.module.dependencies";
 
@@ -106,10 +112,13 @@ async function registerMonstersModule(app: FastifyInstance, container: AppContai
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("monsters", "monsters", monsters, { content: true }));
 }
 
 export const monstersModule: AppModule = {
   name: "monsters",
-  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links", "media", "actors"],
+  dependencies: ["system", "auth", "history", "campaigns", "import-export", "assets", "asset-links", "media", "actors"],
   register: registerMonstersModule,
 };

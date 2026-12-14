@@ -86,6 +86,12 @@ import { ValidateSpellUseCase } from "#src/modules/spells/useCase/ValidateSpellU
 import { purgeCampaignSpells } from "#src/modules/spells/purge/purgeCampaignSpells";
 
 import { MEDIA_MODULE_DEPENDENCIES, type MediaModuleDependencies } from "#src/modules/media/index";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { spellLists, spells } from "#src/modules/spells/domain/entities/SpellsTable";
 
 export const SPELLS_MODULE_DEPENDENCIES = "spells.module.dependencies";
 
@@ -210,10 +216,14 @@ async function registerSpellsModule(app: FastifyInstance, container: AppContaine
   app.register(async (spellsApp) => {
     registerSpellsRoutes(spellsApp, controllers);
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("spells", "spells", spells, { content: true }));
+  importExport.exports.registerFile(tableFile("spells", "spell-lists", spellLists, { content: true }));
 }
 
 export const spellsModule: AppModule = {
   name: "spells",
-  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links", "classes", "media"],
+  dependencies: ["system", "auth", "history", "campaigns", "import-export", "assets", "asset-links", "classes", "media"],
   register: registerSpellsModule,
 };

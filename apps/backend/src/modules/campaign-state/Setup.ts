@@ -18,6 +18,12 @@ import { DeleteCampaignFlagUseCase } from "#src/modules/campaign-state/useCase/D
 import { ListCampaignFlagsUseCase } from "#src/modules/campaign-state/useCase/ListCampaignFlagsUseCase";
 import { UpdateCampaignFlagUseCase } from "#src/modules/campaign-state/useCase/UpdateCampaignFlagUseCase";
 import { CAMPAIGNS_MODULE_DEPENDENCIES, type CampaignsModuleDependencies } from "#src/modules/campaigns/index";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { campaignFlags } from "#src/modules/campaign-state/domain/entities/CampaignFlagsTable";
 
 export const CAMPAIGN_STATE_MODULE_DEPENDENCIES = "campaign-state.module.dependencies";
 
@@ -46,6 +52,9 @@ async function registerCampaignStateModule(app: FastifyInstance, container: AppC
       deleteCampaignFlagController: new DeleteCampaignFlagController(new DeleteCampaignFlagUseCase(history, service)),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("campaign-state", "flags", campaignFlags));
 }
 
 /**
@@ -54,6 +63,6 @@ async function registerCampaignStateModule(app: FastifyInstance, container: AppC
  */
 export const campaignStateModule: AppModule = {
   name: "campaign-state",
-  dependencies: ["system", "auth", "history", "campaigns"],
+  dependencies: ["system", "auth", "history", "campaigns", "import-export"],
   register: registerCampaignStateModule,
 };

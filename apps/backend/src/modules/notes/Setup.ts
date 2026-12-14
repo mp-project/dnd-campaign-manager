@@ -44,6 +44,11 @@ import { RestoreNoteUseCase } from "#src/modules/notes/useCase/RestoreNoteUseCas
 import { UpdateNoteUseCase } from "#src/modules/notes/useCase/UpdateNoteUseCase";
 import { TAGS_MODULE_DEPENDENCIES, type TagsModuleDependencies } from "#src/modules/tags/index";
 import { purgeCampaignNotes } from "#src/modules/notes/purge/purgeCampaignNotes";
+import { registerNoteExports } from "#src/modules/notes/export/noteExports";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+} from "#src/modules/import-export/index";
 
 export const NOTES_MODULE_DEPENDENCIES = "notes.module.dependencies";
 
@@ -133,6 +138,9 @@ async function registerNotesModule(app: FastifyInstance, container: AppContainer
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  registerNoteExports(importExport, campaigns.access);
 }
 
 export const notesModule: AppModule = {
@@ -142,6 +150,7 @@ export const notesModule: AppModule = {
     "auth",
     "history",
     "campaigns",
+    "import-export",
     "campaign-settings",
     "assets",
     "asset-links",

@@ -23,6 +23,7 @@ describe("encounters module dependency injection", () => {
         "auth",
         "history",
         "campaigns",
+        "import-export",
         "campaign-settings",
         "ruleset",
         "assets",

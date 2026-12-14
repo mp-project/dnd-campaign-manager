@@ -48,6 +48,10 @@ import {
   type UsersModuleDependencies,
 } from "#src/modules/users/index";
 import { purgeCampaignInvitations } from "#src/modules/campaign-invitations/purge/purgeCampaignInvitations";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+} from "#src/modules/import-export/index";
 
 export const CAMPAIGN_INVITATIONS_MODULE_DEPENDENCIES = "campaignInvitations.module.dependencies";
 
@@ -137,6 +141,11 @@ async function registerCampaignInvitationsModule(
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.exclude(
+    { module: "campaign-invitations", tables: ["campaign_invitations"], reason: "Invitations name people of this campaign" },
+  );
 }
 
 export const campaignInvitationsModule: AppModule = {
@@ -147,6 +156,7 @@ export const campaignInvitationsModule: AppModule = {
     "history",
     "users",
     "campaigns",
+    "import-export",
     "campaign-memberships",
     "notifications",
   ],

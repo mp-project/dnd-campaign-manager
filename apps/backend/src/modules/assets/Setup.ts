@@ -2,6 +2,13 @@ import { logEvent } from "#core/log/events/index";
 import { LOG_EVENTS } from "#core/log/catalog/index";
 import type { FastifyInstance } from "fastify";
 
+import { registerAssetExports } from "#src/modules/assets/export/assetExports";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+} from "#src/modules/import-export/index";
+import { RULESET_MODULE_DEPENDENCIES, type RulesetModuleDependencies } from "#src/modules/ruleset/index";
+
 import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
@@ -152,10 +159,15 @@ async function registerAssetsModule(
       restoreAssetController: new RestoreAssetController(restoreAssetUseCase),
     });
   });
+
+  registerAssetExports(
+    container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES),
+    container.dependencies.require<RulesetModuleDependencies>(RULESET_MODULE_DEPENDENCIES).service,
+  );
 }
 
 export const assetsModule: AppModule = {
   name: "assets",
-  dependencies: ["system", "auth", "history", "ruleset", "campaigns"],
+  dependencies: ["system", "auth", "history", "ruleset", "campaigns", "import-export"],
   register: registerAssetsModule,
 };

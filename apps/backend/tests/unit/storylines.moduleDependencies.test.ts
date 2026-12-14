@@ -22,6 +22,7 @@ describe("storylines module dependency injection", () => {
         "auth",
         "history",
         "campaigns",
+        "import-export",
         "campaign-state",
         "assets",
         "asset-links",

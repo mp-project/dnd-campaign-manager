@@ -32,6 +32,12 @@ import { GetFactionUseCase } from "#src/modules/factions/useCase/GetFactionUseCa
 import { ListFactionsUseCase } from "#src/modules/factions/useCase/ListFactionsUseCase";
 import { RestoreFactionUseCase } from "#src/modules/factions/useCase/RestoreFactionUseCase";
 import { UpdateFactionUseCase } from "#src/modules/factions/useCase/UpdateFactionUseCase";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { factions } from "#src/modules/factions/domain/entities/FactionsTable";
 
 async function registerFactionsModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("factions", factionsPermissionDefinitions);
@@ -89,6 +95,9 @@ async function registerFactionsModule(app: FastifyInstance, container: AppContai
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("factions", "factions", factions, { content: true }));
 }
 
 export const FACTIONS_MODULE_DEPENDENCIES = "factions.module.dependencies";
@@ -100,6 +109,6 @@ export type FactionsModuleDependencies = {
 
 export const factionsModule: AppModule = {
   name: "factions",
-  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links"],
+  dependencies: ["system", "auth", "history", "campaigns", "import-export", "assets", "asset-links"],
   register: registerFactionsModule,
 };

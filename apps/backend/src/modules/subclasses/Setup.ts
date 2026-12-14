@@ -65,6 +65,12 @@ import { SubclassReader } from "#src/modules/subclasses/useCase/SubclassReader";
 import { UpdateSubclassUseCase } from "#src/modules/subclasses/useCase/UpdateSubclassUseCase";
 import { ValidateSubclassUseCase } from "#src/modules/subclasses/useCase/ValidateSubclassUseCase";
 import { purgeCampaignSubclasses } from "#src/modules/subclasses/purge/purgeCampaignSubclasses";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { subclasses } from "#src/modules/subclasses/domain/entities/SubclassesTable";
 
 export const SUBCLASSES_MODULE_DEPENDENCIES = "subclasses.module.dependencies";
 
@@ -204,6 +210,9 @@ async function registerSubclassesModule(
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("subclasses", "subclasses", subclasses, { content: true }));
 }
 
 export const subclassesModule: AppModule = {
@@ -213,6 +222,7 @@ export const subclassesModule: AppModule = {
     "auth",
     "history",
     "campaigns",
+    "import-export",
     "assets",
     "asset-links",
     "features",

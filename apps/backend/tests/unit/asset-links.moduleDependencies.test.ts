@@ -41,6 +41,7 @@ describe("asset-links module dependency injection", () => {
         "auth",
         "history",
         "campaigns",
+        "import-export",
         "assets",
       ]);
     });

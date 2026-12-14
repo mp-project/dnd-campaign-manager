@@ -1,0 +1,182 @@
+import { type Readable, Transform } from "node:stream";
+
+import { ZipFile } from "yazl";
+
+import type { StoragePort } from "#core/storage/port";
+import type {
+  CampaignExports,
+  ExportContext,
+  ExportRecord,
+  ExportRequest,
+  ExportSystemReference,
+} from "#src/modules/import-export/exports/CampaignExports";
+
+/** Name of the format in `manifest.json`; the import refuses other names and newer versions. */
+const CAMPAIGN_EXPORT_FORMAT = "questaria.campaign-export";
+const CAMPAIGN_EXPORT_FORMAT_VERSION = 1;
+
+/** The campaign as the manifest names it. */
+type ExportedCampaign = {
+  name: string;
+  description: string | null;
+  ruleset: { code: string; editionYear: number };
+};
+
+type CampaignExportManifest = {
+  format: typeof CAMPAIGN_EXPORT_FORMAT;
+  formatVersion: number;
+  exportedAt: string;
+  campaign: ExportedCampaign;
+  includeMedia: boolean;
+  files: { name: string; path: string; module: string; content: boolean; records: number }[];
+  mediaFiles: number;
+  systemReferences: ExportSystemReference[];
+};
+
+type BuiltCampaignExport = {
+  counts: Record<string, number>;
+  files: number;
+  records: number;
+  mediaFiles: number;
+  sizeBytes: number;
+};
+
+type Progress = (done: number, total: number) => void;
+
+/** Who wrote a row and which state it had in the campaign it came from: meaningless anywhere else. */
+const DROPPED_KEYS = new Set(["campaignId", "version", "deletedAt", "createdBy", "updatedBy"]);
+
+/** A row as it leaves: without campaign, version, deletion and the accounts that wrote it. */
+function exportedRecord(row: ExportRecord): ExportRecord {
+  return Object.fromEntries(Object.entries(row).filter(([key]) => !DROPPED_KEYS.has(key)));
+}
+
+/**
+ * Builds the ZIP file of an export straight into storage: `manifest.json`, one `data/<name>.json`
+ * per registered file, and with media every attached file under `media/`. Data files are read
+ * first (one step each), then the media files stream through one at a time, so neither the whole
+ * file nor more than one picture is held in memory.
+ */
+export class CampaignExportBuilder {
+  constructor(
+    private readonly exports: CampaignExports,
+    private readonly storage: StoragePort,
+  ) {}
+
+  async build(
+    request: ExportRequest,
+    input: { key: string; campaign: ExportedCampaign; exportedAt: Date },
+    onProgress: Progress,
+  ): Promise<BuiltCampaignExport> {
+    const hidden = await Promise.all(this.exports.hiddenAssets().map((definition) => definition.of(request)));
+    const context: ExportContext = { ...request, hiddenAssetIds: new Set(hidden.flat()) };
+    const files = this.exports.files();
+    const attachments = context.includeMedia
+      ? (await Promise.all(this.exports.attachments().map((definition) => definition.list(context)))).flat()
+      : [];
+    const total = files.length + attachments.length;
+    let done = 0;
+    const step = () => {
+      done += 1;
+      onProgress(done, total);
+    };
+
+    onProgress(done, total);
+
+    const data: { name: string; module: string; content: boolean; records: ExportRecord[] }[] = [];
+    const contentAssetIds = new Set<string>();
+
+    for (const file of files) {
+      const records = (await file.rows(context)).map(exportedRecord);
+
+      if (file.content) {
+        for (const record of records) {
+          if (typeof record.assetId === "string" && !context.hiddenAssetIds.has(record.assetId)) {
+            contentAssetIds.add(record.assetId);
+          }
+        }
+      }
+      data.push({ name: file.name, module: file.module, content: Boolean(file.content), records });
+      step();
+    }
+
+    const assetIds = [...contentAssetIds];
+    const parts = await Promise.all(
+      this.exports.assetParts().map(async (part) => [part.key, await part.of(context, assetIds)] as const),
+    );
+
+    for (const file of data.filter((entry) => entry.content)) {
+      for (const record of file.records) {
+        for (const [key, values] of parts) {
+          const value = values.get(record.assetId as string);
+
+          if (value !== undefined) record[key] = value;
+        }
+      }
+    }
+
+    const systemReferences = await this.exports.systemReferences(context, assetIds);
+    const manifest: CampaignExportManifest = {
+      format: CAMPAIGN_EXPORT_FORMAT,
+      formatVersion: CAMPAIGN_EXPORT_FORMAT_VERSION,
+      exportedAt: input.exportedAt.toISOString(),
+      campaign: input.campaign,
+      includeMedia: context.includeMedia,
+      files: data.map((file) => ({
+        name: file.name,
+        path: `data/${file.name}.json`,
+        module: file.module,
+        content: file.content,
+        records: file.records.length,
+      })),
+      mediaFiles: attachments.length,
+      systemReferences,
+    };
+
+    const zip = new ZipFile();
+    let sizeBytes = 0;
+    // Counts what passes on to storage (a `data` listener would let bytes flow before the upload reads).
+    const output = new Transform({
+      transform(chunk: Buffer, _encoding, callback) {
+        sizeBytes += chunk.length;
+        callback(null, chunk);
+      },
+    });
+    // A file that can't be read fails the whole export instead of leaving the upload waiting.
+    zip.on("error", (error: Error) => output.destroy(error));
+    zip.outputStream.pipe(output);
+
+    const upload = this.storage.put({ key: input.key, stream: output, contentType: "application/zip" });
+
+    zip.addBuffer(json(manifest), "manifest.json");
+    for (const file of data) zip.addBuffer(json(file.records), `data/${file.name}.json`);
+    for (const attachment of attachments) {
+      // Pictures and music are compressed already.
+      zip.addReadStreamLazy(attachment.path, { compress: false }, (callback) => {
+        this.storage.getStream(attachment.storageKey).then(
+          (stream: Readable) => {
+            stream.once("end", step);
+            callback(null, stream);
+          },
+          (error: Error) => callback(error, undefined as unknown as Readable),
+        );
+      });
+    }
+    zip.end();
+    await upload;
+
+    const counts = Object.fromEntries(data.map((file) => [file.name, file.records.length]));
+
+    return {
+      counts: { ...counts, media: attachments.length },
+      files: data.length,
+      records: data.reduce((sum, file) => sum + file.records.length, 0),
+      mediaFiles: attachments.length,
+      sizeBytes,
+    };
+  }
+}
+
+function json(value: unknown): Buffer {
+  return Buffer.from(JSON.stringify(value, null, 2), "utf8");
+}

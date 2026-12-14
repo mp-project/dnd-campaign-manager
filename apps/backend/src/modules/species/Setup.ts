@@ -81,6 +81,12 @@ import { MEDIA_MODULE_DEPENDENCIES, type MediaModuleDependencies } from "#src/mo
 import { PublishSpeciesChangesHandler } from "#src/modules/species/events/PublishSpeciesChangesHandler";
 import { ForkSpeciesController } from "#src/modules/species/http/controller/ForkSpeciesController";
 import { ForkSpeciesUseCase } from "#src/modules/species/useCase/ForkSpeciesUseCase";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { species, speciesVariants } from "#src/modules/species/domain/entities/SpeciesTable";
 
 export const SPECIES_MODULE_DEPENDENCIES = "species.module.dependencies";
 
@@ -246,6 +252,10 @@ async function registerSpeciesModule(app: FastifyInstance, container: AppContain
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("species", "species", species, { content: true }));
+  importExport.exports.registerFile(tableFile("species", "species-variants", speciesVariants, { content: true }));
 }
 
 export const speciesModule: AppModule = {
@@ -256,6 +266,7 @@ export const speciesModule: AppModule = {
     "history",
     "ruleset",
     "campaigns",
+    "import-export",
     "assets",
     "asset-links",
     "features",

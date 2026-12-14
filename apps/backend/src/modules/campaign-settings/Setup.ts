@@ -23,6 +23,12 @@ import { UpdateReputationSettingsUseCase } from "#src/modules/campaign-settings/
 import { UpdateUnitsUseCase } from "#src/modules/campaign-settings/useCase/UpdateUnitsUseCase";
 import { UpdateTableRulesUseCase } from "#src/modules/campaign-settings/useCase/UpdateTableRulesUseCase";
 import { CAMPAIGNS_MODULE_DEPENDENCIES, type CampaignsModuleDependencies } from "#src/modules/campaigns/index";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { campaignSettings } from "#src/modules/campaign-settings/domain/entities/CampaignSettingsTable";
 
 export const CAMPAIGN_SETTINGS_MODULE_DEPENDENCIES = "campaign-settings.module.dependencies";
 
@@ -62,10 +68,13 @@ async function registerCampaignSettingsModule(app: FastifyInstance, container: A
       updateProgressionController: new UpdateProgressionController(new UpdateProgressionUseCase(history, service)),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("campaign-settings", "settings", campaignSettings));
 }
 
 export const campaignSettingsModule: AppModule = {
   name: "campaign-settings",
-  dependencies: ["system", "auth", "history", "campaigns"],
+  dependencies: ["system", "auth", "history", "campaigns", "import-export"],
   register: registerCampaignSettingsModule,
 };

@@ -28,6 +28,11 @@ import { ListTagsUseCase } from "#src/modules/tags/useCase/ListTagsUseCase";
 import { ReplaceAssetTagsUseCase } from "#src/modules/tags/useCase/ReplaceAssetTagsUseCase";
 import { UpdateTagUseCase } from "#src/modules/tags/useCase/UpdateTagUseCase";
 import { purgeCampaignTags } from "#src/modules/tags/purge/purgeCampaignTags";
+import { registerTagExports } from "#src/modules/tags/export/tagExports";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+} from "#src/modules/import-export/index";
 
 export const TAGS_MODULE_DEPENDENCIES = "tags.module.dependencies";
 
@@ -86,10 +91,13 @@ async function registerTagsModule(
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  registerTagExports(importExport);
 }
 
 export const tagsModule: AppModule = {
   name: "tags",
-  dependencies: ["system", "auth", "history", "campaigns", "assets"],
+  dependencies: ["system", "auth", "history", "campaigns", "import-export", "assets"],
   register: registerTagsModule,
 };

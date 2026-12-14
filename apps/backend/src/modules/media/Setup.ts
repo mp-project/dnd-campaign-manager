@@ -55,6 +55,11 @@ import { ListMediaUseCase } from "#src/modules/media/useCase/ListMediaUseCase";
 import { UpdateAssetMediaUseCase } from "#src/modules/media/useCase/UpdateAssetMediaUseCase";
 import { UploadMediaPartUseCase } from "#src/modules/media/useCase/UploadMediaPartUseCase";
 import { campaignMediaPurge } from "#src/modules/media/purge/purgeCampaignMedia";
+import { registerMediaExports } from "#src/modules/media/export/mediaExports";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+} from "#src/modules/import-export/index";
 
 export const MEDIA_MODULE_DEPENDENCIES = "media.module.dependencies";
 
@@ -177,10 +182,13 @@ async function registerMediaModule(
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  registerMediaExports(importExport);
 }
 
 export const mediaModule: AppModule = {
   name: "media",
-  dependencies: ["system", "auth", "history", "campaigns", "assets"],
+  dependencies: ["system", "auth", "history", "campaigns", "import-export", "assets"],
   register: registerMediaModule,
 };

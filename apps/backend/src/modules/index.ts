@@ -10,6 +10,7 @@ import { authModule } from "#src/modules/auth/index";
 import { rulesetModule } from "#src/modules/ruleset/index";
 import { usersModule } from "#src/modules/users/index";
 import { campaignsModule } from "#src/modules/campaigns/index";
+import { importExportModule } from "#src/modules/import-export/index";
 import { campaignMembershipsModule } from "#src/modules/campaign-memberships/index";
 import { campaignInvitationsModule } from "#src/modules/campaign-invitations/index";
 import { campaignSettingsModule } from "#src/modules/campaign-settings/index";
@@ -64,6 +65,7 @@ export const defaultAppModules: readonly AppModule[] = [
   subscriptionsModule,
   rulesetModule,
   campaignsModule,
+  importExportModule,
   campaignMembershipsModule,
   notificationsModule,
   campaignInvitationsModule,

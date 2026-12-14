@@ -48,6 +48,12 @@ import { UpdatePlaylistUseCase } from "#src/modules/audio/useCase/UpdatePlaylist
 import { UpdateSoundUseCase } from "#src/modules/audio/useCase/UpdateSoundUseCase";
 import { CAMPAIGNS_MODULE_DEPENDENCIES, type CampaignsModuleDependencies } from "#src/modules/campaigns/index";
 import { MEDIA_MODULE_DEPENDENCIES, type MediaModuleDependencies } from "#src/modules/media/index";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { playlists, sounds } from "#src/modules/audio/domain/entities/AudioTables";
 
 /**
  * Playlists and sounds are the game master's: they play on their device, so nothing of them is
@@ -130,6 +136,10 @@ async function registerAudioModule(app: FastifyInstance, container: AppContainer
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("audio", "playlists", playlists, { content: true }));
+  importExport.exports.registerFile(tableFile("audio", "sounds", sounds, { content: true }));
 }
 
 export const AUDIO_MODULE_DEPENDENCIES = "audio.module.dependencies";
@@ -141,6 +151,6 @@ export type AudioModuleDependencies = {
 
 export const audioModule: AppModule = {
   name: "audio",
-  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links", "media"],
+  dependencies: ["system", "auth", "history", "campaigns", "import-export", "assets", "asset-links", "media"],
   register: registerAudioModule,
 };

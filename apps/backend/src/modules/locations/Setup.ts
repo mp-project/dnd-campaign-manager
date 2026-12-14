@@ -53,6 +53,13 @@ import { GetLocationUsagesUseCase } from "#src/modules/locations/useCase/GetLoca
 import { ListLocationsUseCase } from "#src/modules/locations/useCase/ListLocationsUseCase";
 import { RestoreLocationUseCase } from "#src/modules/locations/useCase/RestoreLocationUseCase";
 import { UpdateLocationUseCase } from "#src/modules/locations/useCase/UpdateLocationUseCase";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { locations } from "#src/modules/locations/domain/entities/LocationsTable";
+import { locationMarkers, locationPositions } from "#src/modules/locations/domain/entities/LocationMapTables";
 
 export const LOCATIONS_MODULE_DEPENDENCIES = "locations.module.dependencies";
 
@@ -144,10 +151,15 @@ async function registerLocationsModule(app: FastifyInstance, container: AppConta
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("locations", "locations", locations, { content: true }));
+  importExport.exports.registerFile(tableFile("locations", "location-positions", locationPositions));
+  importExport.exports.registerFile(tableFile("locations", "location-markers", locationMarkers));
 }
 
 export const locationsModule: AppModule = {
   name: "locations",
-  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links", "audio"],
+  dependencies: ["system", "auth", "history", "campaigns", "import-export", "assets", "asset-links", "audio"],
   register: registerLocationsModule,
 };

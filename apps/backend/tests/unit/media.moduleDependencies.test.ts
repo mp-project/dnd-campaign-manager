@@ -34,7 +34,7 @@ describe("media module dependency injection", () => {
       expect(
         container.dependencies.get<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES)?.service,
       ).toBeDefined();
-      expect(mediaModule.dependencies).toEqual(["system", "auth", "history", "campaigns", "assets"]);
+      expect(mediaModule.dependencies).toEqual(["system", "auth", "history", "campaigns", "import-export", "assets"]);
     });
   });
 

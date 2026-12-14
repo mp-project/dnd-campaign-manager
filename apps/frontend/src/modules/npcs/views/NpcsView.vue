@@ -57,6 +57,7 @@ import {
   speciesNameOf,
 } from "../model";
 import { npcsQuery } from "../queries";
+import { useImportMenu } from "@/modules/import-export/importEntry";
 
 const { t } = useAppI18n();
 const { term: glossary } = useGlossary();
@@ -293,10 +294,13 @@ function menu(npc: NpcListItem): DropdownItem[] {
     ? [...head, ...edit, { divider: true }, { label: t("npcs.actions.archive"), icon: "orig-truhe", danger: true, action: () => (archiving.value = npc) }]
     : [...head, ...edit];
 }
+
+const importMenu = useImportMenu("npcs");
 </script>
 
 <template>
   <ListPageHeader
+    v-bind="importMenu"
     :title="t('npcs.title')"
     icon="nav-personen"
     :subtitle="player ? t('npcs.playerSubtitle') : t('npcs.subtitle')"

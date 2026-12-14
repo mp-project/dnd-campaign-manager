@@ -22,3 +22,24 @@ export function useExportErrorText() {
     return reason ? t(`import-export.errors.${reason}`) : errorText(error);
   };
 }
+
+/** Reasons the import routes and the worker give, each with its own text. */
+const IMPORT_REASONS = ["importRunning", "importNotChecked"] as const;
+type ImportReason = (typeof IMPORT_REASONS)[number];
+
+function importReasonOf(error: unknown): ImportReason | null {
+  if (!isApiError(error)) return null;
+  const reason = (error.details as { reason?: unknown } | null)?.reason;
+  return IMPORT_REASONS.find((known) => known === reason) ?? null;
+}
+
+/** Text of a refused import request or entry: its reason where known, else the general error text. */
+export function useImportErrorText() {
+  const { t } = useAppI18n();
+  const errorText = useErrorText();
+  return (error: unknown): string => {
+    const reason = importReasonOf(error);
+    // i18n-dynamic: import-export.errors.*
+    return reason ? t(`import-export.errors.${reason}`) : errorText(error);
+  };
+}

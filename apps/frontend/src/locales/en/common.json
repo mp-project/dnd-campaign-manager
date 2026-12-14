@@ -96,7 +96,12 @@
     "PREPARING": "In preparation",
     "PAUSED": "Paused",
     "RUNNING": "Running",
-    "READY": "Ready"
+    "READY": "Ready",
+    "DONE": "Done",
+    "UPLOADING": "Uploading",
+    "CHECKING": "Checking",
+    "APPLYING": "Importing",
+    "CHECKED": "Awaiting confirmation"
   },
   "conflict": {
     "title": "Changed in the meantime",

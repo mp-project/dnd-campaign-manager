@@ -1,4 +1,5 @@
 import { api, type ApiData, unwrap } from "@/core/api/client";
+import { logger } from "@/core/log";
 
 /** An export of the campaign: under way, ready to download (for a week) or failed. */
 export type CampaignExport = ApiData<"listCampaignExports">["data"][number];
@@ -62,4 +63,102 @@ function save(url: string, fileName: string): void {
   link.href = url;
   link.download = fileName;
   link.click();
+}
+
+/** An import of one kind of content: uploading, checked (with a preview), written or failed. */
+export type CampaignImport = ApiData<"getCampaignImport">;
+export type ImportPreviewEntry = NonNullable<CampaignImport["preview"]>["entries"][number];
+export type ImportResultEntry = NonNullable<CampaignImport["result"]>["entries"][number];
+export type ImportStrategy = NonNullable<CampaignImport["options"]>["strategy"];
+export type ImportEntryAction = NonNullable<CampaignImport["options"]>["actions"][string];
+
+/** The campaign's imports of the last week, newest first. */
+export async function listCampaignImports(campaignId: string): Promise<CampaignImport[]> {
+  return (await unwrap(api.GET("/api/v1/campaigns/{campaignId}/imports", { params: { path: { campaignId } } }))).data;
+}
+
+export function getCampaignImport(campaignId: string, importId: string): Promise<CampaignImport> {
+  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/imports/{importId}", { params: { path: { campaignId, importId } } }));
+}
+
+/**
+ * Uploads a file for an import of one kind: announce (kind, type and size are checked before any
+ * byte is sent), the parts in the announced size, then complete; the worker checks it. A failure
+ * drops the import again and is thrown as it came.
+ */
+export async function uploadCampaignImport(
+  campaignId: string,
+  contentType: string,
+  file: File,
+  onProgress?: (sentBytes: number, totalBytes: number) => void,
+): Promise<CampaignImport> {
+  const mimeType = file.type === "application/json" || file.name.toLowerCase().endsWith(".json") ? "application/json" : "application/zip";
+  const created = await unwrap(
+    api.POST("/api/v1/campaigns/{campaignId}/imports", {
+      params: { path: { campaignId } },
+      body: { contentType, fileName: file.name, mimeType, sizeBytes: file.size },
+    }),
+  );
+
+  try {
+    const parts = Math.max(1, Math.ceil(file.size / created.partSizeBytes));
+
+    for (let part = 1; part <= parts; part += 1) {
+      const start = (part - 1) * created.partSizeBytes;
+      const end = Math.min(start + created.partSizeBytes, file.size);
+
+      await unwrap(
+        api.PUT("/api/v1/campaigns/{campaignId}/imports/{importId}/parts/{partNumber}", {
+          params: { path: { campaignId, importId: created.id, partNumber: part } },
+          // The route takes the bytes as they are; the document describes no body for it.
+          body: file.slice(start, end) as never,
+          bodySerializer: (body: unknown) => body as Blob,
+          headers: { "Content-Type": "application/octet-stream" },
+        }),
+      );
+      onProgress?.(end, file.size);
+    }
+    return await unwrap(
+      api.POST("/api/v1/campaigns/{campaignId}/imports/{importId}/complete", { params: { path: { campaignId, importId: created.id } } }),
+    );
+  } catch (error) {
+    // Best effort: an import left open is dropped after a day; the original failure is what counts.
+    await deleteCampaignImport(campaignId, created.id).catch((deleteError: unknown) => {
+      logger.warn("import.uploadAbortFailed", { error: deleteError });
+    });
+    throw error;
+  }
+}
+
+/** Writes a checked import: a strategy for duplicates and a choice per entry. */
+export function confirmCampaignImport(
+  campaignId: string,
+  importId: string,
+  options: { strategy: ImportStrategy; actions: Record<string, ImportEntryAction> },
+): Promise<CampaignImport> {
+  return unwrap(
+    api.POST("/api/v1/campaigns/{campaignId}/imports/{importId}/confirm", {
+      params: { path: { campaignId, importId } },
+      body: options,
+    }),
+  );
+}
+
+/** Drops an import that isn't being checked or written (409 `importRunning` then). */
+export async function deleteCampaignImport(campaignId: string, importId: string): Promise<void> {
+  await unwrap(
+    api.DELETE("/api/v1/campaigns/{campaignId}/imports/{importId}", { params: { path: { campaignId, importId } } }),
+  );
+}
+
+/** Saves the template of a kind: the import format with one example entry, to fill in. */
+export async function downloadImportTemplate(campaignId: string, contentType: string): Promise<void> {
+  const template = await unwrap(
+    api.GET("/api/v1/campaigns/{campaignId}/imports/templates/{contentType}", { params: { path: { campaignId, contentType } } }),
+  );
+  const url = URL.createObjectURL(new Blob([JSON.stringify(template, null, 2)], { type: "application/json" }));
+
+  save(url, `${contentType}-vorlage.json`);
+  // Firefox and Safari read the address only after the click returned: it goes a moment later.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

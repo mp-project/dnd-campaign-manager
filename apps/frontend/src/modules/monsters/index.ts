@@ -1,4 +1,5 @@
 import { defineAsyncComponent } from "vue";
+import { importRoute } from "@/modules/import-export/importEntry";
 
 import { campaignKey } from "@/core/api/queryClient";
 import { defineContentView } from "@/core/content/contentPeek";
@@ -33,6 +34,7 @@ export const monstersModule = defineFrontendModule({
         component: list,
         meta: { nav: "campaign-monsters" },
         children: [
+          importRoute("monsters"),
           { path: "neu", name: "campaign-monsters-new", component: editor },
           { path: ":monster", name: "campaign-monsters-monster", component: detail },
           { path: ":monster/bearbeiten", name: "campaign-monsters-edit", component: editor },

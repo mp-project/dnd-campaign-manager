@@ -11,7 +11,7 @@
     "mediaSize": "{count} file, {size} | {count} files, {size}",
     "start": "Export campaign",
     "underWay": "An export is under way; the next one can start once it is done.",
-    "importsHint": "Imports come with the content itself, e.g. Places → Import."
+    "importsHint": "Imports start at the content itself, e.g. Places → Bring in → Import …"
   },
   "overview": {
     "title": "What the export holds",
@@ -82,10 +82,148 @@
   },
   "ready": {
     "message": "The campaign's export is ready.",
-    "failed": "The campaign's export failed."
+    "failed": "The campaign's export failed.",
+    "view": "View",
+    "importDone": "{kind}: import finished, {written} taken over.",
+    "importPartly": "{kind}: import finished, {written} taken over, {failed} failed.",
+    "importFailed": "{kind}: import failed."
   },
   "errors": {
     "exportRunning": "An export of this campaign is under way.",
-    "exportNotReady": "This export isn't ready yet."
+    "exportNotReady": "This export isn't ready yet.",
+    "importRunning": "Another import is running in this campaign. Finish or discard it first.",
+    "importNotChecked": "This import is no longer ready to start."
+  },
+  "menu": {
+    "label": "Bring in",
+    "heading": "From a file",
+    "import": "Import …"
+  },
+  "kinds": {
+    "locations": "Places",
+    "npcs": "Persons",
+    "factions": "Factions",
+    "monsters": "Monsters",
+    "quests": "Quests",
+    "encounters": "Encounters",
+    "items": "Items",
+    "spells": "Spells",
+    "spell-lists": "Spell lists",
+    "feats": "Feats",
+    "backgrounds": "Backgrounds",
+    "other": "Content"
+  },
+  "import": {
+    "title": "Import {kind}",
+    "notAllowed": "The game master and co-authors may import while the campaign is writable.",
+    "otherKind": "This import brings {kind}. Open it at that list.",
+    "steps": {
+      "file": "File",
+      "check": "Check",
+      "write": "Import"
+    },
+    "intro": "Choose a campaign's export (ZIP) or a filled-in template (JSON). Only {kind} are taken over.",
+    "drop": "Drop the file here",
+    "choose": "or choose a file",
+    "formats": "ZIP up to 4 GiB or JSON up to 32 MiB",
+    "wrongType": "Only ZIP or JSON files can be imported.",
+    "removeFile": "Remove {name}",
+    "uploading": "Uploading",
+    "template": "Download template for {kind}",
+    "templateHint": "A JSON file with one example entry to fill in.",
+    "checkedFirst": "The file is checked first. Nothing is written until you start the import.",
+    "checkFile": "Check file",
+    "openOne": "The import of “{file}” ({kind}) is still open. A campaign runs one import at a time.",
+    "openIt": "Open",
+    "discard": "Discard",
+    "checking": "Checking the file …",
+    "checked": "Checked",
+    "entries": "{count} entry | {count} entries",
+    "pictures": "{count} picture ({size}) | {count} pictures ({size})",
+    "counts": {
+      "fresh": "New",
+      "duplicates": "Already there",
+      "notes": "With notes",
+      "invalid": "Can't be taken over"
+    },
+    "strategy": "Existing entries",
+    "strategyHint": "Applies to every entry the campaign already has, unless you choose otherwise below.",
+    "strategies": {
+      "SKIP": "Skip",
+      "OVERWRITE": "Overwrite",
+      "COPY": "Create as copy"
+    },
+    "entryActions": {
+      "CREATE": "Create",
+      "LEAVE_OUT": "Leave out",
+      "DEFAULT": "Default ({choice})"
+    },
+    "entryChoice": "What happens to “{name}”",
+    "will": {
+      "create": "Will be created",
+      "skip": "Will be left out",
+      "overwrite": "Will be overwritten",
+      "copy": "Will be created as copy",
+      "invalid": "Can't be taken over"
+    },
+    "entriesTitle": "Entries",
+    "filter": "Show entries",
+    "filters": {
+      "all": "All",
+      "duplicates": "Existing",
+      "notes": "With notes"
+    },
+    "noneShown": "No entries in this selection.",
+    "unnamed": "Unnamed",
+    "match": {
+      "ORIGIN": "Already taken over as “{name}”",
+      "NAME": "Same name as “{name}”"
+    },
+    "issues": {
+      "REFERENCE_MISSING": "Refers to content that doesn't exist here; the field stays empty:",
+      "MEDIA_MISSING": "A picture is missing from the file:",
+      "INVALID": "Invalid value:"
+    },
+    "leftBehind": "Links, shares and game state don't come along. Rule content is not released.",
+    "start": "Start import",
+    "writing": "Importing",
+    "progress": "{done} of {total} entries",
+    "runsOn": "You can close this window; the import goes on and tells you when it is done.",
+    "inBackground": "Continue in background",
+    "done": "Import finished",
+    "outcomes": {
+      "CREATED": "Created",
+      "UPDATED": "Overwritten",
+      "COPIED": "Created as copy",
+      "SKIPPED": "Skipped",
+      "FAILED": "Failed"
+    },
+    "picturesStored": "{count} picture stored | {count} pictures stored",
+    "failedTitle": "Not taken over",
+    "notedTitle": "Taken over with notes",
+    "failure": {
+      "format": "The file could not be read. Is it a Questaria export or a filled-in template?",
+      "version": "The file comes from a version this import doesn't know.",
+      "empty": "The file holds no entries of this kind.",
+      "storage": "The file could not be read, storage was unreachable. Try again later.",
+      "unexpected": "An unexpected error occurred during the import.",
+      "stale": "The import was stopped because it took too long."
+    },
+    "otherFile": "Another file",
+    "toList": "View {kind}"
+  },
+  "imports": {
+    "title": "Imports",
+    "subtitle": "Imports of the last week. A new import starts at its list under “Bring in”.",
+    "empty": "Nothing was imported in the last week.",
+    "open": "Open",
+    "continue": "Continue",
+    "actions": "Actions for the import",
+    "result": "{written} taken over, {skipped} skipped",
+    "resultFailed": "{written} taken over, {skipped} skipped, {failed} failed",
+    "deleteTitle": "Delete import?",
+    "deleteOpen": "The import of “{name}” is discarded; nothing of it is written.",
+    "deleteDone": "“{name}” leaves the list. Content taken over stays.",
+    "deleted": "Import deleted"
   }
 }

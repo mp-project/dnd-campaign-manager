@@ -45,6 +45,7 @@ import SpellsTabs from "../components/SpellsTabs.vue";
 import { useSpellFormat } from "../format";
 import { SPELL_LEVELS, SPELL_SCHOOL_ICON, SPELL_SCHOOLS } from "../model";
 import { spellListOptionsQuery, spellsQuery } from "../queries";
+import { useImportMenu } from "@/modules/import-export/importEntry";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
@@ -262,10 +263,13 @@ function menu(spell: SpellListItem): DropdownItem[] {
 
 /** Who sees the spell: global ones every player, own ones once released (or through a released list). */
 const visibilityOf = (spell: FullSpell) => (spell.scope === "SYSTEM" || spell.releasedToPlayers ? ("all" as const) : ("gm" as const));
+
+const importMenu = useImportMenu("spells");
 </script>
 
 <template>
   <ListPageHeader
+    v-bind="importMenu"
     :title="t('spells.title')"
     icon="nav-zauber"
     :subtitle="player ? t('spells.playerSubtitle') : t('spells.subtitle')"

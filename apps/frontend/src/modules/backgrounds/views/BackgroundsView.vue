@@ -52,6 +52,7 @@ import {
   setBackgroundReleased,
 } from "../api";
 import { backgroundsQuery } from "../queries";
+import { useImportMenu } from "@/modules/import-export/importEntry";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
@@ -246,10 +247,13 @@ function menu(background: BackgroundListItem): DropdownItem[] {
 
 /** Who sees the background: global ones every player, own ones once released. */
 const visibilityOf = (background: FullBackground) => (background.scope === "SYSTEM" || background.releasedToPlayers ? ("all" as const) : ("gm" as const));
+
+const importMenu = useImportMenu("backgrounds");
 </script>
 
 <template>
   <ListPageHeader
+    v-bind="importMenu"
     :title="t('backgrounds.title')"
     icon="nav-hintergruende"
     :subtitle="player ? t('backgrounds.playerSubtitle') : t('backgrounds.subtitle')"

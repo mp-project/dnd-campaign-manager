@@ -59,6 +59,7 @@ import {
 } from "../model";
 import { encountersQuery } from "../queries";
 import { useEncounterStateChange } from "../stateChange";
+import { useImportMenu } from "@/modules/import-export/importEntry";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
@@ -323,10 +324,13 @@ function menu(encounter: EncounterListItem): DropdownItem[] {
       : []),
   ];
 }
+
+const importMenu = useImportMenu("encounters");
 </script>
 
 <template>
   <ListPageHeader
+    v-bind="importMenu"
     :title="t('encounters.title')"
     icon="nav-encounter"
     :subtitle="player ? t('encounters.playerSubtitle') : t('encounters.subtitle')"

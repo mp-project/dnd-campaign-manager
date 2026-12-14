@@ -11,7 +11,7 @@
     "mediaSize": "{count} Datei, {size} | {count} Dateien, {size}",
     "start": "Kampagne exportieren",
     "underWay": "Ein Export läuft gerade; der nächste geht, sobald er fertig ist.",
-    "importsHint": "Importe kommen zu den jeweiligen Inhalten, z. B. Orte → Übernehmen."
+    "importsHint": "Importe beginnen bei den jeweiligen Inhalten, z. B. Orte → Übernehmen → Importieren …"
   },
   "overview": {
     "title": "Was der Export enthält",
@@ -82,10 +82,148 @@
   },
   "ready": {
     "message": "Der Export der Kampagne ist fertig.",
-    "failed": "Der Export der Kampagne ist gescheitert."
+    "failed": "Der Export der Kampagne ist gescheitert.",
+    "view": "Ansehen",
+    "importDone": "{kind}: Import abgeschlossen, {written} übernommen.",
+    "importPartly": "{kind}: Import abgeschlossen, {written} übernommen, {failed} fehlgeschlagen.",
+    "importFailed": "{kind}: Import gescheitert."
   },
   "errors": {
     "exportRunning": "Ein Export dieser Kampagne läuft gerade.",
-    "exportNotReady": "Dieser Export ist noch nicht fertig."
+    "exportNotReady": "Dieser Export ist noch nicht fertig.",
+    "importRunning": "In dieser Kampagne läuft gerade ein anderer Import. Schließe oder verwirf ihn zuerst.",
+    "importNotChecked": "Dieser Import ist nicht mehr bereit zum Starten."
+  },
+  "menu": {
+    "label": "Übernehmen",
+    "heading": "Aus einer Datei",
+    "import": "Importieren …"
+  },
+  "kinds": {
+    "locations": "Orte",
+    "npcs": "Personen",
+    "factions": "Fraktionen",
+    "monsters": "Monster",
+    "quests": "Quests",
+    "encounters": "Encounter",
+    "items": "Gegenstände",
+    "spells": "Zauber",
+    "spell-lists": "Zauberlisten",
+    "feats": "Talente",
+    "backgrounds": "Hintergründe",
+    "other": "Inhalte"
+  },
+  "import": {
+    "title": "{kind} importieren",
+    "notAllowed": "Importieren dürfen Spielleitung und Mitautoren, solange die Kampagne beschreibbar ist.",
+    "otherKind": "Dieser Import bringt {kind}. Öffne ihn bei dieser Liste.",
+    "steps": {
+      "file": "Datei",
+      "check": "Prüfen",
+      "write": "Importieren"
+    },
+    "intro": "Wähle den Export einer Kampagne (ZIP) oder eine ausgefüllte Vorlage (JSON). Übernommen werden nur {kind}.",
+    "drop": "Datei hier ablegen",
+    "choose": "oder Datei auswählen",
+    "formats": "ZIP bis 4 GiB oder JSON bis 32 MiB",
+    "wrongType": "Nur ZIP- oder JSON-Dateien lassen sich importieren.",
+    "removeFile": "{name} entfernen",
+    "uploading": "Wird hochgeladen",
+    "template": "Vorlage für {kind} herunterladen",
+    "templateHint": "Eine JSON-Datei mit einem Beispiel-Eintrag zum Ausfüllen.",
+    "checkedFirst": "Die Datei wird zuerst geprüft. Geschrieben wird erst, wenn du den Import startest.",
+    "checkFile": "Datei prüfen",
+    "openOne": "Der Import von „{file}“ ({kind}) ist noch offen. Pro Kampagne läuft immer nur ein Import.",
+    "openIt": "Öffnen",
+    "discard": "Verwerfen",
+    "checking": "Die Datei wird geprüft …",
+    "checked": "Geprüft",
+    "entries": "{count} Eintrag | {count} Einträge",
+    "pictures": "{count} Bild ({size}) | {count} Bilder ({size})",
+    "counts": {
+      "fresh": "Neu",
+      "duplicates": "Schon vorhanden",
+      "notes": "Mit Hinweisen",
+      "invalid": "Nicht übernehmbar"
+    },
+    "strategy": "Vorhandene Einträge",
+    "strategyHint": "Gilt für jeden Eintrag, den es in der Kampagne schon gibt, solange du unten nichts anderes wählst.",
+    "strategies": {
+      "SKIP": "Überspringen",
+      "OVERWRITE": "Überschreiben",
+      "COPY": "Als Kopie anlegen"
+    },
+    "entryActions": {
+      "CREATE": "Anlegen",
+      "LEAVE_OUT": "Auslassen",
+      "DEFAULT": "Vorgabe ({choice})"
+    },
+    "entryChoice": "Was mit „{name}“ geschieht",
+    "will": {
+      "create": "Wird angelegt",
+      "skip": "Wird ausgelassen",
+      "overwrite": "Wird überschrieben",
+      "copy": "Wird als Kopie angelegt",
+      "invalid": "Nicht übernehmbar"
+    },
+    "entriesTitle": "Einträge",
+    "filter": "Einträge zeigen",
+    "filters": {
+      "all": "Alle",
+      "duplicates": "Vorhandene",
+      "notes": "Mit Hinweisen"
+    },
+    "noneShown": "Keine Einträge in dieser Auswahl.",
+    "unnamed": "Ohne Namen",
+    "match": {
+      "ORIGIN": "Schon übernommen als „{name}“",
+      "NAME": "Gleicher Name wie „{name}“"
+    },
+    "issues": {
+      "REFERENCE_MISSING": "Verweist auf Inhalt, den es hier nicht gibt; das Feld bleibt leer:",
+      "MEDIA_MISSING": "Ein Bild fehlt in der Datei:",
+      "INVALID": "Ungültiger Wert:"
+    },
+    "leftBehind": "Verknüpfungen, Freigaben und der Spielstand kommen nicht mit. Regelinhalte werden nicht freigegeben.",
+    "start": "Import starten",
+    "writing": "Wird importiert",
+    "progress": "{done} von {total} Einträgen",
+    "runsOn": "Du kannst das Fenster schließen; der Import läuft weiter und meldet sich, wenn er fertig ist.",
+    "inBackground": "Im Hintergrund weiterlaufen",
+    "done": "Import abgeschlossen",
+    "outcomes": {
+      "CREATED": "Angelegt",
+      "UPDATED": "Überschrieben",
+      "COPIED": "Als Kopie angelegt",
+      "SKIPPED": "Übersprungen",
+      "FAILED": "Fehlgeschlagen"
+    },
+    "picturesStored": "{count} Bild gespeichert | {count} Bilder gespeichert",
+    "failedTitle": "Nicht übernommen",
+    "notedTitle": "Übernommen mit Hinweisen",
+    "failure": {
+      "format": "Die Datei ließ sich nicht lesen. Ist es ein Export von Questaria oder eine ausgefüllte Vorlage?",
+      "version": "Die Datei stammt aus einer Version, die dieser Import nicht kennt.",
+      "empty": "Die Datei enthält keine Einträge dieser Art.",
+      "storage": "Die Datei konnte nicht gelesen werden, der Speicher war nicht erreichbar. Versuche es später noch einmal.",
+      "unexpected": "Beim Import ist ein unerwarteter Fehler aufgetreten.",
+      "stale": "Der Import wurde abgebrochen, weil er zu lange gedauert hat."
+    },
+    "otherFile": "Andere Datei",
+    "toList": "{kind} ansehen"
+  },
+  "imports": {
+    "title": "Importe",
+    "subtitle": "Importe der letzten Woche. Ein neuer Import beginnt bei der jeweiligen Liste unter „Übernehmen“.",
+    "empty": "In der letzten Woche wurde nichts importiert.",
+    "open": "Öffnen",
+    "continue": "Weiter",
+    "actions": "Aktionen für den Import",
+    "result": "{written} übernommen, {skipped} übersprungen",
+    "resultFailed": "{written} übernommen, {skipped} übersprungen, {failed} fehlgeschlagen",
+    "deleteTitle": "Import löschen?",
+    "deleteOpen": "Der Import von „{name}“ wird verworfen; nichts davon wird geschrieben.",
+    "deleteDone": "„{name}“ verschwindet aus der Liste. Übernommene Inhalte bleiben.",
+    "deleted": "Import gelöscht"
   }
 }

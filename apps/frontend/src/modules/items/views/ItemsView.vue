@@ -43,6 +43,7 @@ import { archiveItem, forkItem, type ItemCatalogFilter, type ItemListItem, resto
 import { useItemFormat } from "../format";
 import { ATTUNEMENT_LABEL, ATTUNEMENT_REQUIRED, ITEM_CATEGORIES, ITEM_CATEGORY_LOOK, ITEM_RARITIES, ITEM_RARITY_TONE } from "../model";
 import { itemsQuery } from "../queries";
+import { useImportMenu } from "@/modules/import-export/importEntry";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
@@ -243,10 +244,13 @@ function menu(item: ItemListItem): DropdownItem[] {
 /** Who sees the item: global ones every player, own ones once released. */
 const visibilityOf = (item: Extract<ItemListItem, { view: "FULL" }>) =>
   item.scope === "SYSTEM" || item.releasedToPlayers ? ("all" as const) : ("gm" as const);
+
+const importMenu = useImportMenu("items");
 </script>
 
 <template>
   <ListPageHeader
+    v-bind="importMenu"
     :title="t('items.title')"
     icon="nav-gegenstaende"
     :subtitle="player ? t('items.playerSubtitle') : t('items.subtitle')"

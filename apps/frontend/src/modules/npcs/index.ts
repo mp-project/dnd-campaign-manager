@@ -1,4 +1,5 @@
 import { defineAsyncComponent } from "vue";
+import { importRoute } from "@/modules/import-export/importEntry";
 
 import { campaignKey } from "@/core/api/queryClient";
 import { defineContentView } from "@/core/content/contentPeek";
@@ -32,6 +33,7 @@ export const npcsModule = defineFrontendModule({
         component: list,
         meta: { nav: "campaign-npcs" },
         children: [
+          importRoute("npcs"),
           { path: "neu", name: "campaign-npcs-new", component: editor },
           { path: ":npc", name: "campaign-npcs-npc", component: detail },
           { path: ":npc/bearbeiten", name: "campaign-npcs-edit", component: editor },

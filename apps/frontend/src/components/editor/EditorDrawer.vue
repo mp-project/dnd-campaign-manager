@@ -74,7 +74,12 @@ const props = withDefaults(
   },
 );
 const emit = defineEmits<{ save: [] }>();
-defineSlots<{ default(props: { section: string | undefined }): unknown; "footer-extra"?(): unknown }>();
+const slots = defineSlots<{
+  default(props: { section: string | undefined }): unknown;
+  "footer-extra"?(): unknown;
+  /** Own actions instead of discard and save (a drawer that is no form, like the import's steps). */
+  footer?(props: { close: () => void }): unknown;
+}>();
 const { t } = useAppI18n();
 const router = useRouter();
 const shell = useShellStore();
@@ -317,25 +322,32 @@ onBeforeUnmount(() => {
           </div>
 
           <footer class="mx-4 flex shrink-0 items-stretch justify-between gap-3 border-t border-line py-2 md:mx-6 md:items-center md:py-4">
-            <BaseButton
-              class="shrink-0 md:min-w-36"
-              :disabled="busy"
-              @click="close"
-            >
-              {{ t("common.actions.discard") }}
-            </BaseButton>
-            <slot name="footer-extra" />
-            <BaseButton
-              variant="primary"
-              icon="aktion-speichern"
-              :icon-size="22"
-              class="min-w-0 flex-1 md:flex-none"
-              :loading="busy"
-              :disabled="!ready"
-              @click="emit('save')"
-            >
-              {{ saveLabel ?? t("common.actions.save") }}
-            </BaseButton>
+            <slot
+              v-if="slots.footer"
+              name="footer"
+              :close="close"
+            />
+            <template v-else>
+              <BaseButton
+                class="shrink-0 md:min-w-36"
+                :disabled="busy"
+                @click="close"
+              >
+                {{ t("common.actions.discard") }}
+              </BaseButton>
+              <slot name="footer-extra" />
+              <BaseButton
+                variant="primary"
+                icon="aktion-speichern"
+                :icon-size="22"
+                class="min-w-0 flex-1 md:flex-none"
+                :loading="busy"
+                :disabled="!ready"
+                @click="emit('save')"
+              >
+                {{ saveLabel ?? t("common.actions.save") }}
+              </BaseButton>
+            </template>
           </footer>
         </ParchmentFrame>
       </Transition>

@@ -57,6 +57,7 @@ import {
   monsterMatches,
 } from "../model";
 import { monstersQuery } from "../queries";
+import { useImportMenu } from "@/modules/import-export/importEntry";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
@@ -271,10 +272,13 @@ function menu(monster: MonsterListItem): DropdownItem[] {
     ? [...head, ...edit, ...copy, { divider: true }, { label: t("monsters.actions.archive"), icon: "orig-truhe", danger: true, action: () => (archiving.value = monster) }]
     : [...head, ...edit, ...copy];
 }
+
+const importMenu = useImportMenu("monsters");
 </script>
 
 <template>
   <ListPageHeader
+    v-bind="importMenu"
     :title="t('monsters.title')"
     icon="nav-monster"
     :subtitle="player ? t('monsters.playerSubtitle') : t('monsters.subtitle')"

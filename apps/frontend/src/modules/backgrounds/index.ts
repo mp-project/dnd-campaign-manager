@@ -1,4 +1,5 @@
 import { defineAsyncComponent } from "vue";
+import { importRoute } from "@/modules/import-export/importEntry";
 
 import { campaignKey } from "@/core/api/queryClient";
 import { defineContentView } from "@/core/content/contentPeek";
@@ -28,6 +29,7 @@ export const backgroundsModule = defineFrontendModule({
         component: list,
         meta: { nav: "campaign-backgrounds" },
         children: [
+          importRoute("backgrounds"),
           { path: "neu", name: "campaign-backgrounds-new", component: editor },
           { path: ":background/bearbeiten", name: "campaign-backgrounds-edit", component: editor },
           { path: ":background", name: "campaign-backgrounds-background", component: detail },

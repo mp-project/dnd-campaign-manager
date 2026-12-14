@@ -96,7 +96,12 @@
     "PREPARING": "In Vorbereitung",
     "PAUSED": "Pausiert",
     "RUNNING": "Läuft",
-    "READY": "Bereit"
+    "READY": "Bereit",
+    "DONE": "Fertig",
+    "UPLOADING": "Wird hochgeladen",
+    "CHECKING": "Wird geprüft",
+    "APPLYING": "Wird importiert",
+    "CHECKED": "Wartet auf Bestätigung"
   },
   "conflict": {
     "title": "Inzwischen geändert",

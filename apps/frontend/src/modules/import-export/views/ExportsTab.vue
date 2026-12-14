@@ -2,7 +2,8 @@
 /**
  * Settings › Daten (game master and editors): one export of the whole campaign as ZIP file, with or
  * without its pictures and music, what it would hold now, and the exports of the last week with
- * their progress (live over realtime), download, retry and delete. Imports live with the content.
+ * their progress (live over realtime), download, retry and delete; below, the imports of the last
+ * week (`ImportsCard`). Imports start at the content's list.
  */
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
@@ -29,6 +30,7 @@ import { useToast } from "@/core/ui/toast";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
 
 import { type CampaignExport, createCampaignExport, deleteCampaignExport, downloadCampaignExport } from "../api";
+import ImportsCard from "../components/ImportsCard.vue";
 import { useExportErrorText } from "../errors";
 import { areaCount, EXPORT_AREAS, isUnderWay, progressShare, rememberPendingExport } from "../model";
 import { campaignExportPreviewQuery, campaignExportsQuery } from "../queries";
@@ -338,6 +340,8 @@ function facts(row: CampaignExport): string {
       </ul>
     </SkeletonSwitch>
   </SectionCard>
+
+  <ImportsCard />
 
   <ModalDialog
     :model-value="asking !== null"

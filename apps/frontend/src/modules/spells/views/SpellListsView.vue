@@ -40,6 +40,7 @@ import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnl
 import { archiveSpellList, restoreSpellList, type SpellListFilter, type SpellListListItem, updateSpellList } from "../api";
 import SpellsTabs from "../components/SpellsTabs.vue";
 import { spellListsQuery } from "../queries";
+import { useImportMenu } from "@/modules/import-export/importEntry";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
@@ -191,10 +192,13 @@ function menu(list: SpellListListItem): DropdownItem[] {
 
 /** Who sees the list: global ones every player, own ones once released. */
 const visibilityOf = (list: FullList) => (list.scope === "SYSTEM" || list.releasedToPlayers ? ("all" as const) : ("gm" as const));
+
+const importMenu = useImportMenu("spell-lists");
 </script>
 
 <template>
   <ListPageHeader
+    v-bind="importMenu"
     :title="t('spells.title')"
     icon="nav-zauber"
     :subtitle="player ? t('spells.playerSubtitle') : t('spells.subtitle')"

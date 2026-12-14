@@ -2,7 +2,7 @@ import { ref } from "vue";
 
 import type { IconName } from "@/components/base/iconNames";
 
-import type { CampaignExport } from "./api";
+import type { CampaignExport, CampaignImport } from "./api";
 
 /**
  * The areas the overview groups an export's data files into, each with the files it counts (rows
@@ -66,3 +66,82 @@ export function forgetPendingExport(exportId: string): void {
 
 /** Bumped by realtime `exports` of any campaign, so `ExportReadyWatcher` looks again. */
 export const exportsChanged = ref(0);
+
+/**
+ * The kinds of content an import brings (the export's data file names), each with the list it
+ * starts from (its route `<list>-import` opens the drawer) and the list's icon.
+ */
+const IMPORT_KINDS = [
+  { contentType: "locations", list: "campaign-locations", icon: "nav-orte" },
+  { contentType: "npcs", list: "campaign-npcs", icon: "nav-personen" },
+  { contentType: "factions", list: "campaign-factions", icon: "nav-fraktionen" },
+  { contentType: "monsters", list: "campaign-monsters", icon: "nav-monster" },
+  { contentType: "quests", list: "campaign-quests", icon: "nav-quests" },
+  { contentType: "encounters", list: "campaign-encounters", icon: "nav-encounter" },
+  { contentType: "items", list: "campaign-items", icon: "nav-gegenstaende" },
+  { contentType: "spells", list: "campaign-spells", icon: "nav-zauber" },
+  { contentType: "spell-lists", list: "campaign-spell-lists", icon: "nav-zauber" },
+  { contentType: "feats", list: "campaign-feats", icon: "nav-talente" },
+  { contentType: "backgrounds", list: "campaign-backgrounds", icon: "nav-hintergruende" },
+] as const satisfies readonly { contentType: string; list: string; icon: IconName }[];
+
+export type ImportKind = (typeof IMPORT_KINDS)[number];
+export type ImportContentType = ImportKind["contentType"];
+
+export function importKindOf(contentType: string): ImportKind | undefined {
+  return IMPORT_KINDS.find((kind) => kind.contentType === contentType);
+}
+
+/** The name of a kind for sentences; a kind this app doesn't know (newer server) reads as content. */
+export function importKindKey(contentType: string) {
+  const kind = importKindOf(contentType);
+
+  // i18n-dynamic: import-export.kinds.*
+  return kind ? (`import-export.kinds.${kind.contentType}` as const) : ("import-export.kinds.other" as const);
+}
+
+/** Where an import stands for the drawer: its step and whether the worker is at it. */
+export function importStepOf(row: Pick<CampaignImport, "status"> | null): "file" | "check" | "write" {
+  if (!row || row.status === "UPLOADING") return "file";
+  if (row.status === "CHECKING" || row.status === "CHECKED") return "check";
+  return "write";
+}
+
+export function importUnderWay(row: Pick<CampaignImport, "status">): boolean {
+  return row.status === "CHECKING" || row.status === "APPLYING";
+}
+
+/** Entries of a finished import per outcome. */
+export function outcomeCounts(row: Pick<CampaignImport, "result">): Record<string, number> {
+  const counts: Record<string, number> = {};
+
+  for (const entry of row.result?.entries ?? []) counts[entry.outcome] = (counts[entry.outcome] ?? 0) + 1;
+  return counts;
+}
+
+const PENDING_IMPORTS_KEY = "questaria.imports.pending";
+
+type PendingImport = { campaignId: string; importId: string; contentType: string };
+
+/** Imports this tab confirmed and hasn't seen the end of (a toast tells once they are written). */
+export function pendingImports(): PendingImport[] {
+  try {
+    const value: unknown = JSON.parse(sessionStorage.getItem(PENDING_IMPORTS_KEY) ?? "[]");
+
+    return Array.isArray(value) ? (value as PendingImport[]) : [];
+  } catch {
+    // A damaged entry is forgotten; at worst no toast comes, the list still shows the import.
+    return [];
+  }
+}
+
+export function rememberPendingImport(entry: PendingImport): void {
+  sessionStorage.setItem(PENDING_IMPORTS_KEY, JSON.stringify([...pendingImports().filter((item) => item.importId !== entry.importId), entry]));
+}
+
+export function forgetPendingImport(importId: string): void {
+  sessionStorage.setItem(PENDING_IMPORTS_KEY, JSON.stringify(pendingImports().filter((entry) => entry.importId !== importId)));
+}
+
+/** Bumped by realtime `imports` of any campaign, so the watcher looks again. */
+export const importsChanged = ref(0);

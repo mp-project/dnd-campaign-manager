@@ -44,6 +44,7 @@ import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnl
 import { archiveFeat, type FeatCatalogFilter, type FeatCategory, type FeatListItem, forkFeat, restoreFeat, setFeatReleased } from "../api";
 import { FEAT_CATEGORIES, FEAT_CATEGORY_TONE } from "../model";
 import { featCategoriesQuery, featsQuery } from "../queries";
+import { useImportMenu } from "@/modules/import-export/importEntry";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
@@ -256,10 +257,13 @@ function menu(feat: FeatListItem): DropdownItem[] {
 
 /** Who sees the feat: global ones every player, own ones once released. */
 const visibilityOf = (feat: FullFeat) => (feat.scope === "SYSTEM" || feat.releasedToPlayers ? ("all" as const) : ("gm" as const));
+
+const importMenu = useImportMenu("feats");
 </script>
 
 <template>
   <ListPageHeader
+    v-bind="importMenu"
     :title="t('feats.title')"
     icon="nav-talente"
     :subtitle="player ? t('feats.playerSubtitle') : t('feats.subtitle')"

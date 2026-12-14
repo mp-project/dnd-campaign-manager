@@ -1,4 +1,5 @@
 import { defineAsyncComponent } from "vue";
+import { importRoute } from "@/modules/import-export/importEntry";
 
 import { campaignKey } from "@/core/api/queryClient";
 import { defineContentView } from "@/core/content/contentPeek";
@@ -32,6 +33,7 @@ export const spellsModule = defineFrontendModule({
         component: list,
         meta: { nav: "campaign-spells" },
         children: [
+          importRoute("spells"),
           { path: "neu", name: "campaign-spells-new", component: editor },
           { path: ":spell/bearbeiten", name: "campaign-spells-edit", component: editor },
           { path: ":spell", name: "campaign-spells-spell", component: detail },
@@ -43,6 +45,7 @@ export const spellsModule = defineFrontendModule({
         component: lists,
         meta: { nav: "campaign-spells" },
         children: [
+          importRoute("spell-lists"),
           { path: "neu", name: "campaign-spell-lists-new", component: listEditor },
           { path: ":list/bearbeiten", name: "campaign-spell-lists-edit", component: listEditor },
           { path: ":list", name: "campaign-spell-lists-list", component: listDetail },

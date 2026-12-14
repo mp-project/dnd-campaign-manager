@@ -52,6 +52,7 @@ import {
   toTree,
 } from "../model";
 import { locationsQuery } from "../queries";
+import { useImportMenu } from "@/modules/import-export/importEntry";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
@@ -230,10 +231,13 @@ function menu(place: LocationListItem): DropdownItem[] {
       : []),
   ];
 }
+
+const importMenu = useImportMenu("locations");
 </script>
 
 <template>
   <ListPageHeader
+    v-bind="importMenu"
     :title="t('locations.title')"
     icon="nav-orte"
     :subtitle="player ? t('locations.playerSubtitle') : t('locations.subtitle')"

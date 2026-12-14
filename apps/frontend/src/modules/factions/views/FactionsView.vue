@@ -57,6 +57,7 @@ import {
   orderRelationships,
 } from "../model";
 import { factionsQuery } from "../queries";
+import { useImportMenu } from "@/modules/import-export/importEntry";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
@@ -293,10 +294,13 @@ function menu(faction: FactionListItem): DropdownItem[] {
     ? [...head, ...edit, { divider: true }, { label: t("factions.actions.archive"), icon: "orig-truhe", danger: true, action: () => (archiving.value = faction) }]
     : [...head, ...edit];
 }
+
+const importMenu = useImportMenu("factions");
 </script>
 
 <template>
   <ListPageHeader
+    v-bind="importMenu"
     :title="t('factions.title')"
     icon="nav-fraktionen"
     :subtitle="player ? t('factions.playerSubtitle') : t('factions.subtitle')"

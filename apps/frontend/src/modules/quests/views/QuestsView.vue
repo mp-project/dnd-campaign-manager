@@ -45,6 +45,7 @@ import { useQuestFormat } from "../format";
 import { canRunAgain, compareQuests, QUEST_STATE_LOOK, QUEST_STATES, QUEST_TYPE_TONE, QUEST_TYPES, questMatches, refOf } from "../model";
 import { questsQuery } from "../queries";
 import { useQuestStateChange } from "../stateChange";
+import { useImportMenu } from "@/modules/import-export/importEntry";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
@@ -280,10 +281,13 @@ function menu(quest: QuestListItem): DropdownItem[] {
       : []),
   ];
 }
+
+const importMenu = useImportMenu("quests");
 </script>
 
 <template>
   <ListPageHeader
+    v-bind="importMenu"
     :title="t('quests.title')"
     icon="nav-quests"
     :subtitle="player ? t('quests.playerSubtitle') : t('quests.subtitle')"

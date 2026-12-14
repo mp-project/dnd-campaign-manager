@@ -46,6 +46,7 @@ import { ListLocationMarkersUseCase } from "#src/modules/locations/useCase/ListL
 import { ListLocationPositionsUseCase } from "#src/modules/locations/useCase/ListLocationPositionsUseCase";
 import { SaveLocationPositionsUseCase } from "#src/modules/locations/useCase/SaveLocationPositionsUseCase";
 import { UpdateLocationMarkerUseCase } from "#src/modules/locations/useCase/UpdateLocationMarkerUseCase";
+import { registerLocationImport } from "#src/modules/locations/imports/locationImport";
 import { CreateLocationUseCase } from "#src/modules/locations/useCase/CreateLocationUseCase";
 import { DeleteLocationUseCase } from "#src/modules/locations/useCase/DeleteLocationUseCase";
 import { GetLocationUseCase } from "#src/modules/locations/useCase/GetLocationUseCase";
@@ -110,16 +111,15 @@ async function registerLocationsModule(app: FastifyInstance, container: AppConta
   campaigns.purge.register({ module: "locations", purge: purgeCampaignLocations });
   container.dependencies.set<LocationsModuleDependencies>(LOCATIONS_MODULE_DEPENDENCIES, { service });
 
+  const createLocationUseCase = new CreateLocationUseCase(history, service.writer, service);
+  const updateLocationUseCase = new UpdateLocationUseCase(history, service.writer, service);
+
   app.register(async (locationsApp) => {
     registerLocationsRoutes(locationsApp, {
       listLocationsController: new ListLocationsController(new ListLocationsUseCase(service, assetsService)),
-      createLocationController: new CreateLocationController(
-        new CreateLocationUseCase(history, service.writer, service),
-      ),
+      createLocationController: new CreateLocationController(createLocationUseCase),
       getLocationController: new GetLocationController(new GetLocationUseCase(service, assetsService)),
-      updateLocationController: new UpdateLocationController(
-        new UpdateLocationUseCase(history, service.writer, service),
-      ),
+      updateLocationController: new UpdateLocationController(updateLocationUseCase),
       deleteLocationController: new DeleteLocationController(
         new DeleteLocationUseCase(history, service.writer, service),
       ),
@@ -156,6 +156,7 @@ async function registerLocationsModule(app: FastifyInstance, container: AppConta
   importExport.exports.registerFile(tableFile("locations", "locations", locations, { content: true }));
   importExport.exports.registerFile(tableFile("locations", "location-positions", locationPositions));
   importExport.exports.registerFile(tableFile("locations", "location-markers", locationMarkers));
+  registerLocationImport(importExport, service, { create: createLocationUseCase, update: updateLocationUseCase });
 }
 
 export const locationsModule: AppModule = {

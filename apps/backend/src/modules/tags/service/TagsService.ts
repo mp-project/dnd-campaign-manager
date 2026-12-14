@@ -7,7 +7,7 @@ import { ConflictError, NotFoundError } from "#core/error/http/index";
 import { field } from "#core/history/defineTrackedEntity";
 import type { ActionScope, ChangeResult } from "#core/history/types";
 import type { AssetRow, AssetsService } from "#src/modules/assets/index";
-import { normalizeTagName } from "#src/modules/tags/domain/dto/BaseTagDto";
+import { normalizeTagName, TagBaseSchema } from "#src/modules/tags/domain/dto/BaseTagDto";
 import type { CreateTagDto } from "#src/modules/tags/domain/dto/CreateTagDto";
 import type { UpdateTagDto } from "#src/modules/tags/domain/dto/UpdateTagDto";
 import type { TagRow, TagsRepository } from "#src/modules/tags/domain/repository/TagsRepository";
@@ -159,6 +159,38 @@ export class TagsService {
       field: ASSET_TAGS_FIELD,
       build: () => params.tagIds,
       ...(params.expectedVersion !== undefined ? { baseVersion: params.expectedVersion } : {}),
+    });
+  }
+
+  /**
+   * Gives the asset the tags of these names besides the ones it has, creating the campaign's tags
+   * that don't exist yet (an import, which brings tags by name). Names that aren't valid are left out.
+   */
+  async assignByNames(
+    scope: ActionScope,
+    params: { campaignId: string; assetId: string; names: readonly string[] },
+  ): Promise<void> {
+    const wanted = new Map<string, string>();
+
+    for (const name of params.names) {
+      const parsed = TagBaseSchema.shape.name.safeParse(name);
+
+      if (parsed.success) wanted.set(normalizeTagName(parsed.data), parsed.data);
+    }
+    if (wanted.size === 0) return;
+
+    const existing = await this.repository.listByNormalizedNames(scope.tx, params.campaignId, [...wanted.keys()]);
+    const ids = existing.map((tag) => tag.id);
+
+    for (const [normalized, name] of wanted) {
+      if (existing.some((tag) => tag.normalizedName === normalized)) continue;
+      ids.push((await this.createTag(scope, { campaignId: params.campaignId }, { name })).id);
+    }
+    await this.prepareAssignment(scope.tx, params.campaignId, params.assetId, ids);
+    await this.assets.updateTrackedList(scope, {
+      assetId: params.assetId,
+      field: ASSET_TAGS_FIELD,
+      build: (current) => [...new Set([...current, ...ids])],
     });
   }
 

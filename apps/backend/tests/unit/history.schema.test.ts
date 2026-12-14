@@ -35,6 +35,8 @@ const UNTRACKED_TABLES: Record<string, string> = {
   chronicle_entries: "The chronicle is itself the record of what happened; its sources keep their history, written entries carry a version",
   session_reminders: "Which automatic reminders went out, a mark for the worker; no content",
   campaign_exports: "Export jobs and where their file lies; job state, no content",
+  campaign_imports: "Import jobs, their file, preview and result; job state, no content",
+  asset_origins: "Where imported content came from first; written once with the content, never changed",
   session_responses: "Each participant's own answer, no content; a reset or leaving the session deletes it",
   // Part of another entity or fixed after creation.
   asset_rulesets: "Tracked as the list field `rulesetIds` of an asset",

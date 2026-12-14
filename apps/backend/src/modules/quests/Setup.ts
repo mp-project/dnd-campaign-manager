@@ -26,6 +26,7 @@ import { questsPermissionDefinitions } from "#src/modules/quests/permissions/Que
 import { purgeCampaignQuests } from "#src/modules/quests/purge/purgeCampaignQuests";
 import { QuestsService } from "#src/modules/quests/service/QuestsService";
 import { ChangeQuestStateUseCase } from "#src/modules/quests/useCase/ChangeQuestStateUseCase";
+import { registerQuestImport } from "#src/modules/quests/imports/questImport";
 import { CreateQuestUseCase } from "#src/modules/quests/useCase/CreateQuestUseCase";
 import { DeleteQuestUseCase } from "#src/modules/quests/useCase/DeleteQuestUseCase";
 import { GetQuestUsagesUseCase } from "#src/modules/quests/useCase/GetQuestUsagesUseCase";
@@ -79,12 +80,15 @@ async function registerQuestsModule(app: FastifyInstance, container: AppContaine
   container.ports.eventBus.register(new PublishQuestChangesHandler(container.ports.realtime));
   campaigns.purge.register({ module: "quests", purge: purgeCampaignQuests });
 
+  const createQuestUseCase = new CreateQuestUseCase(history, service.writer, service);
+  const updateQuestUseCase = new UpdateQuestUseCase(history, service.writer, service);
+
   app.register(async (questsApp) => {
     registerQuestsRoutes(questsApp, {
       listQuestsController: new ListQuestsController(new ListQuestsUseCase(service, assetsService)),
-      createQuestController: new CreateQuestController(new CreateQuestUseCase(history, service.writer, service)),
+      createQuestController: new CreateQuestController(createQuestUseCase),
       getQuestController: new GetQuestController(new GetQuestUseCase(service, assetsService)),
-      updateQuestController: new UpdateQuestController(new UpdateQuestUseCase(history, service.writer, service)),
+      updateQuestController: new UpdateQuestController(updateQuestUseCase),
       deleteQuestController: new DeleteQuestController(new DeleteQuestUseCase(history, service.writer, service)),
       restoreQuestController: new RestoreQuestController(new RestoreQuestUseCase(history, service.writer, service)),
       getQuestUsagesController: new GetQuestUsagesController(
@@ -97,6 +101,7 @@ async function registerQuestsModule(app: FastifyInstance, container: AppContaine
 
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   importExport.exports.registerFile(tableFile("quests", "quests", quests, { content: true }));
+  registerQuestImport(importExport, service, { create: createQuestUseCase, update: updateQuestUseCase });
 }
 
 export const questsModule: AppModule = {

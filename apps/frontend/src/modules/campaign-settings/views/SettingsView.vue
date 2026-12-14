@@ -7,6 +7,7 @@ import PageHeader from "@/components/page/PageHeader.vue";
 import TabNav, { type TabItem } from "@/components/page/TabNav.vue";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
+import { useCan } from "@/core/permissions/useCan";
 import { provideUnsavedMarks } from "@/core/ui/unsavedMarks";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
@@ -15,8 +16,16 @@ const route = useRoute();
 // The tab whose section holds unsaved input shows a dot.
 provideUnsavedMarks();
 const { campaign } = useCurrentCampaign();
+const { can } = useCan();
 
+/** Editors reach only the data tab; the others are the game master's. */
 const tabs = computed<TabItem[]>(() => [
+  ...(can("campaignSettings.update") ? settingsTabs.value : []),
+  ...(can("importExport.export")
+    ? [{ id: "data", label: t("campaign-settings.tabs.data"), icon: "ui-database", to: { name: "campaign-settings-data" } } as const]
+    : []),
+]);
+const settingsTabs = computed<TabItem[]>(() => [
   { id: "general", label: t("campaign-settings.tabs.general"), icon: "nav-kampagne", to: { name: "campaign-settings-general" } },
   { id: "table-rules", label: t("campaign-settings.tabs.tableRules"), icon: "orig-buch", to: { name: "campaign-settings-table-rules" } },
   { id: "player-rights", label: t("campaign-settings.tabs.playerRights"), icon: "ui-key", to: { name: "campaign-settings-player-rights" } },
@@ -35,7 +44,9 @@ const subtitle = computed(() =>
           ? t("campaign-settings.party.subtitle")
           : route.name === "campaign-settings-progression"
             ? t("campaign-settings.progression.subtitle")
-            : t("campaign-settings.general.subtitle"),
+            : route.name === "campaign-settings-data"
+              ? t("campaign-settings.data.subtitle")
+              : t("campaign-settings.general.subtitle"),
 );
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },

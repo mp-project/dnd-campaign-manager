@@ -336,7 +336,13 @@ export class MediaService {
 
   async attach(
     scope: ActionScope,
-    params: { campaignId: string; assetId: string; onlyUploadedBy?: string | null },
+    params: {
+      campaignId: string;
+      assetId: string;
+      onlyUploadedBy?: string | null;
+      /** An import attaches its files while the virus scan may still run; they show once `READY`. */
+      acceptPending?: boolean;
+    },
     input: AttachMediaDto,
   ): Promise<{ assignment: AssetMediaRow; file: MediaFileRow }> {
     const db = scope.tx;
@@ -363,7 +369,7 @@ export class MediaService {
       throw new NotFoundError("Media not found");
     }
 
-    if (file.status !== "READY") {
+    if (file.status !== "READY" && !(params.acceptPending && file.status === "PENDING")) {
       throw new ConflictError("The file is not ready", { status: file.status });
     }
 

@@ -27,6 +27,7 @@ import { registerMonstersRoutes } from "#src/modules/monsters/http/routes/v1/Mon
 import { monstersPermissionDefinitions } from "#src/modules/monsters/permissions/MonstersPermissions";
 import { purgeCampaignMonsters } from "#src/modules/monsters/purge/purgeCampaignMonsters";
 import { MonstersService } from "#src/modules/monsters/service/MonstersService";
+import { registerMonsterImport } from "#src/modules/monsters/imports/monsterImport";
 import { CreateMonsterUseCase } from "#src/modules/monsters/useCase/CreateMonsterUseCase";
 import { DuplicateMonsterUseCase } from "#src/modules/monsters/useCase/DuplicateMonsterUseCase";
 import { DeleteMonsterUseCase } from "#src/modules/monsters/useCase/DeleteMonsterUseCase";
@@ -88,15 +89,18 @@ async function registerMonstersModule(app: FastifyInstance, container: AppContai
   container.dependencies.set<MonstersModuleDependencies>(MONSTERS_MODULE_DEPENDENCIES, { service });
   campaigns.purge.register({ module: "monsters", purge: purgeCampaignMonsters });
 
+  const createMonsterUseCase = new CreateMonsterUseCase(history, service.writer, service);
+  const updateMonsterUseCase = new UpdateMonsterUseCase(history, service.writer, service);
+
   app.register(async (monstersApp) => {
     registerMonstersRoutes(monstersApp, {
       listMonstersController: new ListMonstersController(new ListMonstersUseCase(service, assetsService)),
       createMonsterController: new CreateMonsterController(
-        new CreateMonsterUseCase(history, service.writer, service),
+        createMonsterUseCase,
       ),
       getMonsterController: new GetMonsterController(new GetMonsterUseCase(service, assetsService)),
       updateMonsterController: new UpdateMonsterController(
-        new UpdateMonsterUseCase(history, service.writer, service),
+        updateMonsterUseCase,
       ),
       deleteMonsterController: new DeleteMonsterController(
         new DeleteMonsterUseCase(history, service.writer, service),
@@ -115,6 +119,7 @@ async function registerMonstersModule(app: FastifyInstance, container: AppContai
 
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   importExport.exports.registerFile(tableFile("monsters", "monsters", monsters, { content: true }));
+  registerMonsterImport(importExport, service, actors.service, { create: createMonsterUseCase, update: updateMonsterUseCase });
 }
 
 export const monstersModule: AppModule = {

@@ -94,7 +94,9 @@
     "FAILED": "Gescheitert",
     "ERROR": "Fehler",
     "PREPARING": "In Vorbereitung",
-    "PAUSED": "Pausiert"
+    "PAUSED": "Pausiert",
+    "RUNNING": "Läuft",
+    "READY": "Bereit"
   },
   "conflict": {
     "title": "Inzwischen geändert",

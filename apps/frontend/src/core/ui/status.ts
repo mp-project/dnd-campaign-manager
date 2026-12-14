@@ -14,10 +14,12 @@ const STATUS = {
   VERIFIED: { tone: "ok", icon: "ui-shield" },
   CONFIRMED: { tone: "ok", icon: "ui-check" },
   CONNECTED: { tone: "ok", icon: "ui-check" },
+  READY: { tone: "ok", icon: "ui-check" },
   DEFEATED: { tone: "ok", icon: "ui-check" },
   // planned / in progress
   PLANNED: { tone: "info", icon: "ui-calendar" },
   IN_PROGRESS: { tone: "info", icon: "aktion-bearbeiten" },
+  RUNNING: { tone: "info", icon: "ui-refresh" },
   IN_PREPARATION: { tone: "info", icon: "aktion-bearbeiten" },
   PREPARING: { tone: "info", icon: "aktion-bearbeiten" },
   // waiting for something

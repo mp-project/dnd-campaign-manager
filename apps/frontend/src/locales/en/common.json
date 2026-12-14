@@ -94,7 +94,9 @@
     "FAILED": "Failed",
     "ERROR": "Error",
     "PREPARING": "In preparation",
-    "PAUSED": "Paused"
+    "PAUSED": "Paused",
+    "RUNNING": "Running",
+    "READY": "Ready"
   },
   "conflict": {
     "title": "Changed in the meantime",

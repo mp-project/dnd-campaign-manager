@@ -96,7 +96,11 @@ export function registerMediaExports(importExport: ImportExportModuleDependencie
   importExport.exports.registerAttachments({
     module: "media",
     async list(context) {
-      return (await exportedFiles(context)).map((row) => ({ path: pathOf(row), storageKey: row.storageKey as string }));
+      return (await exportedFiles(context)).map((row) => ({
+        path: pathOf(row),
+        storageKey: row.storageKey as string,
+        sizeBytes: Number(row.sizeBytes),
+      }));
     },
   });
   importExport.exports.exclude({

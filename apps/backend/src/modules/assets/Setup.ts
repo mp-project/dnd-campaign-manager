@@ -160,10 +160,18 @@ async function registerAssetsModule(
     });
   });
 
-  registerAssetExports(
-    container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES),
-    container.dependencies.require<RulesetModuleDependencies>(RULESET_MODULE_DEPENDENCIES).service,
-  );
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+
+  registerAssetExports(importExport, container.dependencies.require<RulesetModuleDependencies>(RULESET_MODULE_DEPENDENCIES).service);
+  importExport.imports.provide({
+    content: {
+      findMany: (assetIds, db) => service.findMany(assetIds, db),
+      listByNames: (db, campaignId, assetTypes, names) => service.listByNames(db, campaignId, assetTypes, names),
+      assertCanWrite: async (context, campaignId, db) => {
+        await service.assertCanWrite(context, "EDIT", campaignId, db);
+      },
+    },
+  });
 }
 
 export const assetsModule: AppModule = {

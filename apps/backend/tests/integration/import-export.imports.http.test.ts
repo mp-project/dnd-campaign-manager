@@ -1,0 +1,404 @@
+import { Readable } from "node:stream";
+
+import { and, eq, isNull } from "drizzle-orm";
+
+import { createDrizzleDb, createPgPool } from "#core/db/pool";
+import {
+  actors,
+  assetMedia,
+  assetOrigins,
+  assets,
+  assetTags,
+  campaignExports,
+  encounters,
+  eventOutbox,
+  locations,
+  mediaFiles,
+  monsters,
+  tags,
+} from "#core/db/schema";
+import type { DomainEvent } from "#core/events/DomainEvent";
+import { InMemoryStorage } from "#core/storage/inMemoryStorage";
+import { appContainerOf } from "#src/app";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+} from "#src/modules/import-export/index";
+import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
+import { FULL_CAMPAIGN_IDS as ID, seedFullCampaign } from "#test/helpers/fullCampaign";
+
+const TEST_DB_URL =
+  process.env.TEST_DATABASE_URL ??
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
+
+const GM: TestActor = { actorId: ID.gm, systemRole: "USER" };
+const EDITOR: TestActor = { actorId: ID.editor, systemRole: "USER" };
+const PLAYER: TestActor = { actorId: ID.player, systemRole: "USER" };
+const FOREIGN_GM: TestActor = { actorId: ID.foreignGm, systemRole: "USER" };
+
+const importsUrl = (campaignId: string) => `/api/v1/campaigns/${campaignId}/imports`;
+
+/** The smallest PNG there is: one transparent pixel. */
+const PIXEL_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "base64",
+);
+const PICTURE = { media: "f2000000-0000-4000-8000-000000000001", assignment: "f2000000-0000-4000-8000-000000000002" };
+
+type ImportAnswer = {
+  id: string;
+  status: string;
+  partSizeBytes: number;
+  preview: {
+    entries: {
+      key: string;
+      name: string;
+      status: string;
+      match: { assetId: string; by: string } | null;
+      issues: { path: string; code: string }[];
+      invalid: boolean;
+      mediaFiles: number;
+    }[];
+  } | null;
+  result: { entries: { key: string; name: string; outcome: string; assetId: string | null; issues: { path: string; code: string }[] }[]; mediaFiles: number } | null;
+  failure: string | null;
+};
+
+describe("campaign imports", () => {
+  const pool = createPgPool(TEST_DB_URL);
+  const db = createDrizzleDb(pool);
+  const storage = new InMemoryStorage();
+  let session: ReturnType<typeof buildTestApp>;
+
+  /** What the worker does: every recorded event to each of its durable handlers. */
+  async function runDurableHandlers(): Promise<void> {
+    const bus = appContainerOf(session.app).ports.eventBus;
+
+    for (const row of await db.select().from(eventOutbox)) {
+      const event: DomainEvent = {
+        id: row.eventId,
+        name: row.name,
+        occurredAt: row.occurredAt,
+        campaignId: row.campaignId,
+        actorId: row.actorId,
+        payload: row.payload,
+      };
+
+      for (const handler of bus.durableHandlersFor(row.name)) await bus.handleDurable(event, handler);
+    }
+    await db.delete(eventOutbox);
+  }
+
+  /** Announces, sends in parts and completes a file; answers the checked import. */
+  async function upload(actor: TestActor, campaignId: string, file: Buffer, mimeType: string, contentType = "locations") {
+    const created = await session.injectAs(actor, {
+      method: "POST",
+      url: importsUrl(campaignId),
+      payload: { contentType, fileName: mimeType === "application/zip" ? "export.zip" : "orte.json", mimeType, sizeBytes: file.length },
+    });
+
+    expect(created.statusCode).toBe(201);
+    const { id, partSizeBytes } = created.json<ImportAnswer>();
+
+    for (let part = 0; part * partSizeBytes < file.length; part += 1) {
+      const sent = await session.injectAs(actor, {
+        method: "PUT",
+        url: `${importsUrl(campaignId)}/${id}/parts/${part + 1}`,
+        headers: { "content-type": "application/octet-stream" },
+        payload: file.subarray(part * partSizeBytes, (part + 1) * partSizeBytes),
+      });
+
+      expect(sent.statusCode).toBe(200);
+    }
+
+    const completed = await session.injectAs(actor, { method: "POST", url: `${importsUrl(campaignId)}/${id}/complete` });
+
+    expect(completed.statusCode).toBe(202);
+    await runDurableHandlers();
+    return getImport(actor, campaignId, id);
+  }
+
+  async function getImport(actor: TestActor, campaignId: string, id: string): Promise<ImportAnswer> {
+    const response = await session.injectAs(actor, { method: "GET", url: `${importsUrl(campaignId)}/${id}` });
+
+    expect(response.statusCode).toBe(200);
+    return response.json<ImportAnswer>();
+  }
+
+  async function confirm(actor: TestActor, campaignId: string, id: string, options: { strategy: string; actions?: Record<string, string> }) {
+    const response = await session.injectAs(actor, {
+      method: "POST",
+      url: `${importsUrl(campaignId)}/${id}/confirm`,
+      payload: { strategy: options.strategy, actions: options.actions ?? {} },
+    });
+
+    expect(response.statusCode).toBe(202);
+    await runDurableHandlers();
+    return getImport(actor, campaignId, id);
+  }
+
+  const template = (records: Record<string, unknown>[]) =>
+    Buffer.from(JSON.stringify({ format: "questaria.campaign-export", formatVersion: 1, files: { locations: records } }));
+
+  /** A hand-written file: a tower with a cellar (listed first), the harbour again and a planet. */
+  const handWritten = () =>
+    template([
+      { id: "2", parentId: "1", asset: { title: "Cellar" }, locationType: "ROOM", connections: [
+        { key: "to-harbour", targetId: "99", kind: "ROAD", travelMinutes: 10, travelMode: null, danger: null, bidirectional: true, note: null },
+      ] },
+      { id: "1", asset: { title: "Old tower", summary: "Crumbling", status: "ACTIVE" }, tags: ["Ruin", "Night"], locationType: "BUILDING" },
+      { id: "3", asset: { title: "harbour" }, locationType: "CITY" },
+      { id: "4", asset: { title: "Mars" }, locationType: "PLANET" },
+    ]);
+
+  async function exportZip(): Promise<Buffer> {
+    const response = await session.injectAs(GM, {
+      method: "POST",
+      url: `/api/v1/campaigns/${ID.campaign}/exports`,
+      payload: { includeMedia: true },
+    });
+
+    expect(response.statusCode).toBe(202);
+    await runDurableHandlers();
+    const [row] = await db.select().from(campaignExports).where(eq(campaignExports.id, response.json<{ id: string }>().id));
+
+    expect(row).toMatchObject({ status: "READY" });
+    const key = row?.storageKey ?? "";
+    const chunks: Buffer[] = [];
+
+    for await (const chunk of await storage.getStream(key)) chunks.push(chunk as Buffer);
+    return Buffer.concat(chunks);
+  }
+
+  beforeAll(async () => {
+    session = buildTestApp({ publicPorts: { storagePort: storage } });
+    await session.app.ready();
+  });
+
+  beforeEach(async () => {
+    storage.clear();
+    await seedFullCampaign(db);
+    // The seeded campaign's document, so an export with media finds its file.
+    await storage.put({
+      key: `media/${ID.campaign}/${ID.media}.pdf`,
+      stream: Readable.from([Buffer.from("%PDF")]),
+      contentType: "application/pdf",
+      contentLength: 4,
+    });
+  });
+
+  afterAll(async () => {
+    await session.app.close();
+    await pool.end();
+  });
+
+  it("checks a hand-written file: new entries, duplicates by name, missing references, refused values", async () => {
+    const checked = await upload(EDITOR, ID.campaign, handWritten(), "application/json");
+
+    expect(checked.status).toBe("CHECKED");
+    const byName = new Map(checked.preview?.entries.map((entry) => [entry.name, entry]));
+
+    expect(byName.get("Old tower")).toMatchObject({ status: "NEW", match: null, issues: [], invalid: false });
+    expect(byName.get("Cellar")).toMatchObject({
+      status: "NEW",
+      issues: [{ path: "connections.0.targetId", code: "REFERENCE_MISSING" }],
+      invalid: false,
+    });
+    expect(byName.get("harbour")).toMatchObject({ status: "DUPLICATE", match: { assetId: ID.locationAsset, by: "NAME" } });
+    expect(byName.get("Mars")).toMatchObject({ invalid: true, issues: [{ path: "type", code: "INVALID" }] });
+  });
+
+  it("writes the chosen entries: the cellar inside the new tower, tags by name, origins noted, duplicates skipped", async () => {
+    const checked = await upload(GM, ID.campaign, handWritten(), "application/json");
+    const done = await confirm(GM, ID.campaign, checked.id, { strategy: "SKIP" });
+
+    expect(done.status).toBe("DONE");
+    const outcomes = Object.fromEntries(done.result?.entries.map((entry) => [entry.name, entry.outcome]) ?? []);
+
+    expect(outcomes).toEqual({ Cellar: "CREATED", "Old tower": "CREATED", harbour: "SKIPPED", Mars: "SKIPPED" });
+
+    const tower = done.result?.entries.find((entry) => entry.name === "Old tower");
+    const cellar = done.result?.entries.find((entry) => entry.name === "Cellar");
+    const [towerRow] = await db.select().from(locations).where(eq(locations.assetId, tower?.assetId ?? ""));
+    const [cellarRow] = await db.select().from(locations).where(eq(locations.assetId, cellar?.assetId ?? ""));
+
+    expect(cellarRow?.parentId).toBe(towerRow?.id);
+    expect(cellarRow?.connections).toEqual([]);
+    const [towerAsset] = await db.select().from(assets).where(eq(assets.id, tower?.assetId ?? ""));
+
+    expect(towerAsset).toMatchObject({ title: "Old tower", summary: "Crumbling", status: "ACTIVE" });
+    const tagNames = await db
+      .select({ name: tags.name })
+      .from(assetTags)
+      .innerJoin(tags, eq(tags.id, assetTags.tagId))
+      .where(eq(assetTags.assetId, tower?.assetId ?? ""));
+
+    expect(tagNames.map((tag) => tag.name).sort()).toEqual(["Night", "Ruin"]);
+    expect(await db.select().from(assetOrigins).where(eq(assetOrigins.campaignId, ID.campaign))).toHaveLength(2);
+    // The file is gone once written.
+    expect(await storage.exists(`imports/${ID.campaign}/${checked.id}.json`)).toBe(false);
+  });
+
+  it("overwrites a duplicate when chosen for that entry", async () => {
+    const checked = await upload(GM, ID.campaign, handWritten(), "application/json");
+    const harbour = checked.preview?.entries.find((entry) => entry.name === "harbour");
+    const done = await confirm(GM, ID.campaign, checked.id, { strategy: "SKIP", actions: { [harbour?.key ?? ""]: "OVERWRITE" } });
+
+    expect(done.result?.entries.find((entry) => entry.name === "harbour")?.outcome).toBe("UPDATED");
+    const [row] = await db.select().from(locations).where(eq(locations.assetId, ID.locationAsset));
+    const [asset] = await db.select().from(assets).where(eq(assets.id, ID.locationAsset));
+
+    expect(row?.locationType).toBe("CITY");
+    expect(asset?.title).toBe("harbour");
+  });
+
+  it("brings places of an export into another campaign with their pictures, and finds them again by origin", async () => {
+    await db.insert(mediaFiles).values({
+      id: PICTURE.media,
+      campaignId: ID.campaign,
+      scope: "CAMPAIGN",
+      storageKey: `media/${ID.campaign}/${PICTURE.media}.png`,
+      originalName: "harbour.png",
+      mimeType: "image/png",
+      sizeBytes: PIXEL_PNG.length,
+      sha256: "0".repeat(64),
+      uploadedBy: ID.gm,
+      status: "READY",
+    });
+    await storage.put({
+      key: `media/${ID.campaign}/${PICTURE.media}.png`,
+      stream: Readable.from([PIXEL_PNG]),
+      contentType: "image/png",
+      contentLength: PIXEL_PNG.length,
+    });
+    await db.insert(assetMedia).values({
+      id: PICTURE.assignment,
+      campaignId: ID.campaign,
+      assetId: ID.locationAsset,
+      mediaId: PICTURE.media,
+      role: "COVER",
+      altText: "The harbour at dawn",
+      visibility: "WITH_ASSET",
+      isPrimary: true,
+    });
+    const zip = await exportZip();
+
+    const checked = await upload(FOREIGN_GM, ID.foreignCampaign, zip, "application/zip");
+    const harbour = checked.preview?.entries.find((entry) => entry.name === "Harbour");
+
+    expect(harbour).toMatchObject({ status: "NEW", mediaFiles: 1 });
+    // The ambience it names is no place: it stays behind.
+    expect(harbour?.issues).toContainEqual({ path: "ambienceAssetIds.0", code: "REFERENCE_MISSING" });
+
+    const done = await confirm(FOREIGN_GM, ID.foreignCampaign, checked.id, { strategy: "SKIP" });
+    const created = done.result?.entries.find((entry) => entry.name === "Harbour");
+
+    expect(created?.outcome).toBe("CREATED");
+    expect(done.result?.mediaFiles).toBe(1);
+    const pictures = await db
+      .select({ role: assetMedia.role, altText: assetMedia.altText, campaignId: mediaFiles.campaignId })
+      .from(assetMedia)
+      .innerJoin(mediaFiles, eq(mediaFiles.id, assetMedia.mediaId))
+      .where(and(eq(assetMedia.assetId, created?.assetId ?? ""), isNull(assetMedia.deletedAt)));
+
+    expect(pictures).toEqual([{ role: "COVER", altText: "The harbour at dawn", campaignId: ID.foreignCampaign }]);
+
+    // The same file again: now a duplicate by origin, also after the content was renamed.
+    await db.update(assets).set({ title: "Old harbour" }).where(eq(assets.id, created?.assetId ?? ""));
+    const again = await upload(FOREIGN_GM, ID.foreignCampaign, zip, "application/zip");
+
+    expect(again.preview?.entries.find((entry) => entry.name === "Harbour")).toMatchObject({
+      status: "DUPLICATE",
+      match: { assetId: created?.assetId, by: "ORIGIN" },
+    });
+  });
+
+  it("refuses players, a second import under way, and files that aren't ours", async () => {
+    const forPlayer = await session.injectAs(PLAYER, { method: "GET", url: importsUrl(ID.campaign) });
+
+    expect(forPlayer.statusCode).toBe(404);
+    const broken = await upload(GM, ID.campaign, Buffer.from("{ nothing"), "application/json");
+
+    expect(broken).toMatchObject({ status: "FAILED", failure: "format" });
+    const first = await session.injectAs(GM, {
+      method: "POST",
+      url: importsUrl(ID.campaign),
+      payload: { contentType: "locations", fileName: "a.json", mimeType: "application/json", sizeBytes: 10 },
+    });
+    const second = await session.injectAs(GM, {
+      method: "POST",
+      url: importsUrl(ID.campaign),
+      payload: { contentType: "locations", fileName: "b.json", mimeType: "application/json", sizeBytes: 10 },
+    });
+
+    expect(first.statusCode).toBe(201);
+    expect(second.statusCode).toBe(409);
+    expect(second.json()).toMatchObject({ error: { details: { reason: "importRunning" } } });
+
+    const removed = await session.injectAs(GM, { method: "DELETE", url: `${importsUrl(ID.campaign)}/${first.json<{ id: string }>().id}` });
+
+    expect(removed.statusCode).toBe(204);
+    const unknownKind = await session.injectAs(GM, {
+      method: "POST",
+      url: importsUrl(ID.campaign),
+      payload: { contentType: "letters", fileName: "a.json", mimeType: "application/json", sizeBytes: 10 },
+    });
+
+    expect(unknownKind.statusCode).toBe(400);
+  });
+
+  it("hands out a template per kind", async () => {
+    const types = await session.injectAs(GM, { method: "GET", url: `${importsUrl(ID.campaign)}/types` });
+
+    expect(types.json<{ data: { contentType: string }[] }>().data.map((type) => type.contentType)).toContain("locations");
+    const response = await session.injectAs(GM, { method: "GET", url: `${importsUrl(ID.campaign)}/templates/locations` });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ format: "questaria.campaign-export", formatVersion: 1, files: { locations: [{ locationType: "BUILDING" }] } });
+  });
+
+  it("has templates whose example entries every kind accepts", async () => {
+    const { imports } = appContainerOf(session.app).dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+    const refs = {
+      asset: (_path: string, id: unknown) => (typeof id === "string" ? id : null),
+      assets: (_path: string, ids: unknown) => (Array.isArray(ids) ? (ids as string[]) : []),
+      row: (_path: string, id: unknown) => (typeof id === "string" ? id : null),
+      related: () => undefined,
+    };
+
+    expect(imports.types().map((type) => type.file).sort()).toEqual(["encounters", "factions", "locations", "monsters", "npcs", "quests"]);
+    for (const type of imports.types()) {
+      const parsed = type.schema.safeParse(type.toCommand(structuredClone(type.example), refs));
+
+      expect({ file: type.file, issues: parsed.success ? [] : parsed.error.issues }).toEqual({ file: type.file, issues: [] });
+    }
+  });
+
+  it("brings every story kind of an export into another campaign, the later ones naming the earlier", async () => {
+    const zip = await exportZip();
+    const created = new Map<string, string>();
+
+    for (const contentType of ["locations", "npcs", "factions", "monsters", "quests", "encounters"]) {
+      const checked = await upload(FOREIGN_GM, ID.foreignCampaign, zip, "application/zip", contentType);
+
+      expect({ contentType, status: checked.status }).toEqual({ contentType, status: "CHECKED" });
+      const done = await confirm(FOREIGN_GM, ID.foreignCampaign, checked.id, { strategy: "SKIP" });
+
+      for (const entry of done.result?.entries ?? []) {
+        expect({ contentType, name: entry.name, outcome: entry.outcome }).toEqual({ contentType, name: entry.name, outcome: "CREATED" });
+        created.set(entry.name, entry.assetId ?? "");
+      }
+    }
+
+    // The encounter names the monster and the person that came in before it.
+    const [encounter] = await db.select().from(encounters).where(eq(encounters.assetId, created.get("Ambush") ?? ""));
+
+    expect((encounter?.monsters as { monsterAssetId: string }[]).map((monster) => monster.monsterAssetId)).toEqual([created.get("Goblin")]);
+    expect(encounter?.state).toBe("PLANNED");
+    const [monster] = await db.select().from(monsters).where(eq(monsters.assetId, created.get("Goblin") ?? ""));
+    const [statBlock] = await db.select().from(actors).where(eq(actors.id, monster?.actorId ?? ""));
+
+    expect(statBlock?.campaignId).toBe(ID.foreignCampaign);
+  });
+});
+

@@ -45,6 +45,12 @@ export const campaignSettingsModule = defineFrontendModule({
             name: "campaign-settings-progression",
             component: () => import("./views/ProgressionTab.vue"),
           },
+          {
+            // Exports (and later imports) of the whole campaign, also for editors.
+            path: "daten",
+            name: "campaign-settings-data",
+            component: () => import("@/modules/import-export/views/ExportsTab.vue"),
+          },
         ],
       },
     ],

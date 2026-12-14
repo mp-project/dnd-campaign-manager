@@ -117,6 +117,48 @@ export class MediaQuotaService {
       });
     }
 
+    await this.assertTotalsFit(db, upload);
+  }
+
+  /**
+   * Whether several files fit at once (an import): each within its type's limit, all together
+   * within the campaign's and the owner's space. Open uploads don't count against an import.
+   */
+  async assertBatchWithinLimits(
+    db: AppDatabase,
+    batch: {
+      campaignId: string;
+      ownerUserId: string;
+      limits: MediaLimits;
+      files: readonly { mimeType: string; sizeBytes: number }[];
+      /** Bytes besides the files whose types aren't known yet (only the space counts for them). */
+      extraBytes?: number;
+      now: Date;
+      revealLimits: boolean;
+    },
+  ): Promise<void> {
+    for (const file of batch.files) {
+      const category = toMediaCategory(file.mimeType);
+      const maxBytes = batch.limits.maxFileBytes[category];
+
+      if (file.sizeBytes > maxBytes) {
+        throw new StorageError("MAX_UPLOAD_SIZE_EXCEEDED", "A file is too large for this campaign", {
+          statusCode: 413,
+          ...(batch.revealLimits ? { details: { category, maxBytes } } : {}),
+        });
+      }
+    }
+    await this.assertTotalsFit(db, {
+      ...batch,
+      sizeBytes: batch.files.reduce((sum, file) => sum + file.sizeBytes, batch.extraBytes ?? 0),
+    });
+  }
+
+  private async assertTotalsFit(
+    db: AppDatabase,
+    upload: { campaignId: string; ownerUserId: string; limits: MediaLimits; sizeBytes: number; now: Date; revealLimits: boolean },
+  ): Promise<void> {
+    const { limits } = upload;
     const usedBytes = await this.repository.sumCampaignUsage(db, upload.campaignId, upload.now);
 
     if (usedBytes + upload.sizeBytes > limits.totalBytes) {

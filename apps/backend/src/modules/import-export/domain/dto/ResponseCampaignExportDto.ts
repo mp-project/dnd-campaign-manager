@@ -17,6 +17,14 @@ export const ResponseCampaignExportLinkSchema = z.strictObject({
   expiresInSeconds: z.number().int().positive().nullable(),
 });
 
+/** What an export would hold now: records per data file, media files and their size in bytes. */
+export const ResponseCampaignExportPreviewSchema = z.strictObject({
+  counts: z.record(z.string(), z.number().int().min(0)),
+  mediaFiles: z.number().int().min(0),
+  mediaBytes: z.number().int().min(0),
+});
+
+export type ResponseCampaignExportPreviewDto = z.infer<typeof ResponseCampaignExportPreviewSchema>;
 export type ResponseCampaignExportDto = z.infer<typeof ResponseCampaignExportSchema>;
 export type ResponseCampaignExportListDto = z.infer<typeof ResponseCampaignExportListSchema>;
 export type ResponseCampaignExportLinkDto = z.infer<typeof ResponseCampaignExportLinkSchema>;

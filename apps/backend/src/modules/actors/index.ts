@@ -14,3 +14,4 @@ export {
 export type { ActorRow } from "#src/modules/actors/domain/repository/ActorsRepository";
 export type { ActorsService } from "#src/modules/actors/service/ActorsService";
 export { ACTOR_ENTITY_TYPE } from "#src/modules/actors/history/TrackedActor";
+export { statBlockOfRecord } from "#src/modules/actors/domain/statBlockOfRecord";

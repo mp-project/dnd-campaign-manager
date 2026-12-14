@@ -96,6 +96,27 @@ export class CampaignExportsService {
     return row;
   }
 
+  /** What an export would hold now (records per file, media files and their size). */
+  preview(campaignId: string, actorId: string) {
+    return this.builder.preview({ db: this.db, campaignId, actorId, includeMedia: true });
+  }
+
+  /**
+   * Deletes an export and its file before its week is over. One under way can't be deleted
+   * (409 `exportRunning`): the worker would write a file nobody cleans up.
+   */
+  async remove(campaignId: string, exportId: string, now: Date): Promise<void> {
+    const row = await this.require(campaignId, exportId, now);
+
+    if (row.status === "PENDING" || row.status === "RUNNING") {
+      throw new ConflictError("The export is under way", { reason: "exportRunning" });
+    }
+    await this.repository.delete(this.db, [row.id]);
+    if (row.storageKey) await this.removeObject(row.storageKey, campaignId);
+    logEvent(LOG_EVENTS.campaignExport.deleted, { ids: [row.id] }, { campaignId });
+    this.announce(campaignId);
+  }
+
   list(campaignId: string, now: Date): Promise<CampaignExportRow[]> {
     return this.repository.list(this.db, campaignId, now);
   }

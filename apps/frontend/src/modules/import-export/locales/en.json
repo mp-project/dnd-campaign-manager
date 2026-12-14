@@ -1,0 +1,91 @@
+{
+  "search": {
+    "export": "Export campaign",
+    "exportKeywords": "export data backup ZIP download"
+  },
+  "export": {
+    "title": "Export",
+    "intro": "A ZIP package with all of the campaign's content: world, adventure, own compendium, characters without players, sessions, chronicle and the notes of the game master and editors.",
+    "includeMedia": "Include media",
+    "includeMediaHint": "Pictures, maps and music are saved too.",
+    "mediaSize": "{count} file, {size} | {count} files, {size}",
+    "start": "Export campaign",
+    "underWay": "An export is under way; the next one can start once it is done.",
+    "importsHint": "Imports come with the content itself, e.g. Places → Import."
+  },
+  "overview": {
+    "title": "What the export holds",
+    "empty": "Nothing yet",
+    "mediaLeftOut": "Not included",
+    "notIncluded": "Not included: members, invitations, shares, letters, players' private notes and the history."
+  },
+  "areas": {
+    "world": "World",
+    "adventure": "Adventure",
+    "compendium": "Own compendium",
+    "play": "Play",
+    "notes": "Notes",
+    "media": "Media"
+  },
+  "files": {
+    "locations": "{count} place | {count} places",
+    "npcs": "{count} person | {count} persons",
+    "factions": "{count} faction | {count} factions",
+    "monsters": "{count} monster | {count} monsters",
+    "reputation-accounts": "{count} reputation account | {count} reputation accounts",
+    "storylines": "{count} storyline | {count} storylines",
+    "storyline-sections": "{count} scene | {count} scenes",
+    "quests": "{count} quest | {count} quests",
+    "encounters": "{count} encounter | {count} encounters",
+    "flags": "{count} story flag | {count} story flags",
+    "playlists": "{count} playlist | {count} playlists",
+    "sounds": "{count} sound | {count} sounds",
+    "classes": "{count} class | {count} classes",
+    "subclasses": "{count} subclass | {count} subclasses",
+    "species": "{count} species | {count} species",
+    "species-variants": "{count} variant | {count} variants",
+    "backgrounds": "{count} background | {count} backgrounds",
+    "feats": "{count} feat | {count} feats",
+    "features": "{count} feature | {count} features",
+    "spells": "{count} spell | {count} spells",
+    "spell-lists": "{count} spell list | {count} spell lists",
+    "items": "{count} item | {count} items",
+    "characters": "{count} character | {count} characters",
+    "sessions": "{count} session | {count} sessions",
+    "chronicle-entries": "{count} chronicle entry | {count} chronicle entries",
+    "notes": "{count} note | {count} notes"
+  },
+  "list": {
+    "title": "Exports",
+    "subtitle": "Finished exports stay downloadable for 7 days.",
+    "empty": "No export in the last 7 days.",
+    "someone": "Unknown",
+    "withMedia": "with media",
+    "withoutMedia": "without media",
+    "progress": "Progress of the export",
+    "steps": "{done} of {total} steps",
+    "waiting": "Waiting to start …",
+    "until": "Downloadable until {date}",
+    "download": "Download",
+    "retry": "Try again",
+    "actions": "Export actions",
+    "deleted": "Export deleted."
+  },
+  "failure": {
+    "storage": "The file could not be stored.",
+    "unexpected": "Something went wrong while building it.",
+    "stale": "The export didn't finish and was stopped."
+  },
+  "delete": {
+    "title": "Delete export?",
+    "text": "“{name}” is deleted with its file. This can't be undone."
+  },
+  "ready": {
+    "message": "The campaign's export is ready.",
+    "failed": "The campaign's export failed."
+  },
+  "errors": {
+    "exportRunning": "An export of this campaign is under way.",
+    "exportNotReady": "This export isn't ready yet."
+  }
+}

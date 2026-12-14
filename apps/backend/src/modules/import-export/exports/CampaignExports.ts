@@ -51,7 +51,7 @@ type ExportAssetPart = {
 };
 
 /** A stored object that goes into the export as a file of its own (pictures, music). */
-type ExportAttachment = { path: string; storageKey: string };
+type ExportAttachment = { path: string; storageKey: string; sizeBytes: number };
 
 type ExportAttachmentsDefinition = {
   module: string;

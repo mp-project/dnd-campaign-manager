@@ -253,3 +253,8 @@ export {
   campaignExports,
   campaignExportStatusEnum,
 } from "../../../modules/import-export/domain/entities/CampaignExportsTable.js";
+export {
+  assetOrigins,
+  campaignImports,
+  campaignImportStatusEnum,
+} from "../../../modules/import-export/domain/entities/CampaignImportsTable.js";

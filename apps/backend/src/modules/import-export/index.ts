@@ -10,3 +10,12 @@ export {
   type ExportSystemReference,
   tableFile,
 } from "#src/modules/import-export/exports/CampaignExports";
+export {
+  assetFieldsOf,
+  contentImportType,
+  type ImportRecord,
+  type ImportRefs,
+  listOf,
+  rowsNaming,
+  textOf,
+} from "#src/modules/import-export/imports/CampaignImports";

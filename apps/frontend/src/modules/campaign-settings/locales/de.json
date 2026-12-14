@@ -10,7 +10,8 @@
     "playerRights": "Spielerrechte",
     "reputation": "Ruf",
     "party": "Gruppe",
-    "progression": "Fortschritt"
+    "progression": "Fortschritt",
+    "data": "Daten"
   },
   "general": {
     "title": "Allgemein",
@@ -182,5 +183,8 @@
     "rollHitPoints": "Trefferpunkte würfeln",
     "rollHitPointsHint": "Beim Aufstieg darf statt des festen Werts gewürfelt werden – vom Server oder am Tisch und eingetragen.",
     "saved": "Gespeichert."
+  },
+  "data": {
+    "subtitle": "Die Kampagne als ZIP-Paket sichern."
   }
 }

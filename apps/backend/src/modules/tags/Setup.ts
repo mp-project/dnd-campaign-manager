@@ -94,6 +94,7 @@ async function registerTagsModule(
 
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   registerTagExports(importExport);
+  importExport.imports.provide({ tags: { assignByNames: (scope, params) => service.assignByNames(scope, params) } });
 }
 
 export const tagsModule: AppModule = {

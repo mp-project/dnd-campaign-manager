@@ -1,0 +1,501 @@
+import { randomUUID } from "node:crypto";
+import type { Readable } from "node:stream";
+
+import type { AppDatabase, TransactionManager } from "#core/db/pool";
+import { ConflictError, NotFoundError, ValidationError } from "#core/error/http/index";
+import type { EventBus } from "#core/events/EventBus";
+import type { RequestContext } from "#core/http/requestContext";
+import { LOG_EVENTS } from "#core/log/catalog/index";
+import { logEvent } from "#core/log/events/index";
+import { reportErrorInContext } from "#core/log/reportError";
+import type { RealtimeBroker } from "#core/realtime/broker";
+import { StorageError } from "#core/storage/errors";
+import type { StoragePort } from "#core/storage/port";
+import type { CampaignsModuleDependencies } from "#src/modules/campaigns/index";
+import type { ImportOptions, ImportPreview } from "#src/modules/import-export/domain/CampaignImport";
+import type { CampaignImportRow } from "#src/modules/import-export/domain/entities/CampaignImportsTable";
+import type { CampaignImportsRepository } from "#src/modules/import-export/domain/repository/CampaignImportsRepository";
+import {
+  CAMPAIGN_IMPORT_CONFIRMED_EVENT,
+  CAMPAIGN_IMPORT_UPLOADED_EVENT,
+  type CampaignImportConfirmedEvent,
+  type CampaignImportUploadedEvent,
+} from "#src/modules/import-export/events/CampaignImportEvents";
+import type { CampaignImportRunner } from "#src/modules/import-export/imports/CampaignImportRunner";
+import type { CampaignImports } from "#src/modules/import-export/imports/CampaignImports";
+import { IMPORT_FORMAT, IMPORT_FORMAT_VERSION, ImportFileError, openImportArchive } from "#src/modules/import-export/imports/ImportArchive";
+import type { UsersModuleDependencies } from "#src/modules/users/index";
+
+/** S3 needs at least 5 MiB per part except the last; the same size as media uploads. */
+const PART_SIZE_BYTES = 8 * 1024 * 1024;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** An upload or an undecided preview is dropped after a day, a finished import kept a week. */
+const OPEN_KEEP_MS = DAY_MS;
+const DONE_KEEP_MS = 7 * DAY_MS;
+const PROGRESS_INTERVAL_MS = 500;
+
+/** A ZIP of a whole campaign with its media; a JSON file is a template filled in by hand. */
+const IMPORT_FILE_TYPES = {
+  "application/zip": { extension: "zip", maxBytes: 4 * 1024 * 1024 * 1024 },
+  "application/json": { extension: "json", maxBytes: 32 * 1024 * 1024 },
+} as const;
+
+type ImportMimeType = keyof typeof IMPORT_FILE_TYPES;
+
+function isImportMimeType(value: string): value is ImportMimeType {
+  return Object.hasOwn(IMPORT_FILE_TYPES, value);
+}
+
+/**
+ * Imports of one kind of content into a campaign: the file arrives in parts like a media upload,
+ * the worker checks it (preview per entry), the person decides, the worker writes. One import per
+ * campaign at a time; every step tells the campaign's game masters and editors (realtime `imports`).
+ */
+export class CampaignImportsService {
+  constructor(
+    private readonly db: AppDatabase,
+    private readonly transactionManager: TransactionManager,
+    private readonly repository: CampaignImportsRepository,
+    private readonly storage: StoragePort,
+    private readonly realtime: RealtimeBroker,
+    private readonly eventBus: EventBus,
+    private readonly campaigns: CampaignsModuleDependencies["service"],
+    private readonly users: UsersModuleDependencies["service"],
+    private readonly imports: CampaignImports,
+    private readonly runner: CampaignImportRunner,
+  ) {}
+
+  /** The kinds of content an import can bring. */
+  contentTypes(): { contentType: string; assetType: string }[] {
+    return this.imports.types().map((definition) => ({ contentType: definition.file, assetType: definition.assetType }));
+  }
+
+  /** The template of a kind: the file format with one example entry. */
+  template(contentType: string) {
+    const definition = this.imports.find(contentType);
+
+    if (!definition) throw new NotFoundError("No such kind of content");
+
+    return { format: IMPORT_FORMAT, formatVersion: IMPORT_FORMAT_VERSION, files: { [definition.file]: [definition.example] } };
+  }
+
+  /** Announces an import: kind, file and size; answers how to send the parts. */
+  async create(input: {
+    campaignId: string;
+    actorId: string;
+    contentType: string;
+    fileName: string;
+    mimeType: string;
+    sizeBytes: number;
+    now: Date;
+  }): Promise<CampaignImportRow> {
+    if (!this.imports.find(input.contentType)) {
+      throw new ValidationError("No such kind of content", { reason: "contentType" });
+    }
+    const mimeType = input.mimeType === "application/x-zip-compressed" ? "application/zip" : input.mimeType;
+
+    if (!isImportMimeType(mimeType)) {
+      throw new ValidationError("Only ZIP and JSON files can be imported", { reason: "fileType" });
+    }
+    if (input.sizeBytes > IMPORT_FILE_TYPES[mimeType].maxBytes) {
+      throw new StorageError("MAX_UPLOAD_SIZE_EXCEEDED", "The file is too large to import", {
+        statusCode: 413,
+        details: { maxBytes: IMPORT_FILE_TYPES[mimeType].maxBytes },
+      });
+    }
+
+    const id = randomUUID();
+    const key = `imports/${input.campaignId}/${id}.${IMPORT_FILE_TYPES[mimeType].extension}`;
+    const uploadId = await this.storage.createMultipartUpload(key, mimeType);
+
+    try {
+      const row = await this.transactionManager.inTransaction(async (tx) => {
+        await this.campaigns.lockCampaign(tx, input.campaignId);
+        if (await this.repository.findOpen(tx, input.campaignId, input.now)) {
+          throw new ConflictError("An import of this campaign is under way", { reason: "importRunning" });
+        }
+
+        return this.repository.create(tx, {
+          id,
+          campaignId: input.campaignId,
+          requestedBy: input.actorId,
+          contentType: input.contentType,
+          fileName: input.fileName.slice(0, 255) || "import",
+          mimeType,
+          sizeBytes: input.sizeBytes,
+          partSizeBytes: PART_SIZE_BYTES,
+          storageKey: key,
+          storageUploadId: uploadId,
+          createdAt: input.now,
+          expiresAt: new Date(input.now.getTime() + OPEN_KEEP_MS),
+        });
+      });
+
+      logEvent(
+        LOG_EVENTS.campaignImport.requested,
+        { id: row.id, contentType: row.contentType, sizeBytes: row.sizeBytes },
+        { campaignId: input.campaignId },
+      );
+      this.announce(input.campaignId);
+      return row;
+    } catch (error) {
+      await this.storage
+        .abortMultipartUpload(key, uploadId)
+        .catch((cleanupError: unknown) =>
+          reportErrorInContext(cleanupError, "Could not abort the upload of an import", { task: "import-export.import" }),
+        );
+      throw error;
+    }
+  }
+
+  list(campaignId: string): Promise<CampaignImportRow[]> {
+    return this.repository.list(this.db, campaignId);
+  }
+
+  async require(campaignId: string, importId: string, now: Date): Promise<CampaignImportRow> {
+    const row = await this.repository.findById(this.db, campaignId, importId);
+
+    if (!row || row.expiresAt <= now) throw new NotFoundError("Import not found");
+    return row;
+  }
+
+  /** The parts that arrived, so a client that lost its connection sends only the rest. */
+  async uploadedParts(row: CampaignImportRow): Promise<number[] | null> {
+    if (row.status !== "UPLOADING" || !row.storageUploadId) return null;
+
+    return (await this.storage.listParts(row.storageKey, row.storageUploadId)).map((part) => part.partNumber);
+  }
+
+  async uploadPart(row: CampaignImportRow, partNumber: number, contentLength: number | null, stream: Readable) {
+    if (row.status !== "UPLOADING" || !row.storageUploadId) {
+      throw new ConflictError("The file of this import is complete", { reason: "importNotUploading" });
+    }
+    const partCount = Math.ceil(row.sizeBytes / row.partSizeBytes);
+
+    if (partNumber > partCount) throw new ValidationError("This import has no such part", { partCount });
+
+    const expected = partNumber < partCount ? row.partSizeBytes : row.sizeBytes - row.partSizeBytes * (partCount - 1);
+
+    if (contentLength !== expected) throw new ValidationError("The part has the wrong size", { expectedBytes: expected });
+
+    const part = await this.storage.uploadPart({
+      key: row.storageKey,
+      uploadId: row.storageUploadId,
+      partNumber,
+      stream,
+      contentLength,
+    });
+
+    return { partNumber, sizeBytes: part.sizeBytes };
+  }
+
+  /** Joins the parts; the worker checks the file next (`CheckCampaignImportHandler`). */
+  async completeUpload(row: CampaignImportRow, actorId: string, now: Date): Promise<CampaignImportRow> {
+    if (row.status !== "UPLOADING" || !row.storageUploadId) {
+      throw new ConflictError("The file of this import is complete", { reason: "importNotUploading" });
+    }
+    const partCount = Math.ceil(row.sizeBytes / row.partSizeBytes);
+    const parts = await this.storage.listParts(row.storageKey, row.storageUploadId);
+    const missingParts = Array.from({ length: partCount }, (_, index) => index + 1).filter(
+      (number) => !parts.some((part) => part.partNumber === number),
+    );
+
+    if (missingParts.length > 0) throw new ConflictError("Parts of the file are missing", { missingParts });
+    await this.storage.completeMultipartUpload(
+      row.storageKey,
+      row.storageUploadId,
+      parts.sort((first, second) => first.partNumber - second.partNumber),
+    );
+
+    const updated = await this.transactionManager.inTransaction(async (tx) => {
+      const changed = await this.repository.updateFrom(tx, row.id, ["UPLOADING"], {
+        status: "CHECKING",
+        storageUploadId: null,
+        startedAt: now,
+      });
+
+      if (!changed) throw new ConflictError("The file of this import is complete", { reason: "importNotUploading" });
+      const event: CampaignImportUploadedEvent = {
+        id: randomUUID(),
+        name: CAMPAIGN_IMPORT_UPLOADED_EVENT,
+        occurredAt: now,
+        campaignId: row.campaignId,
+        actorId,
+        payload: { importId: row.id },
+      };
+
+      await this.eventBus.record(tx, [event]);
+      return changed;
+    });
+
+    this.announce(row.campaignId);
+    return updated;
+  }
+
+  /**
+   * Confirms a checked import with the strategy and the choices per entry; the worker writes it
+   * (`ApplyCampaignImportHandler`). The files it brings must fit the campaign's space (413 now).
+   */
+  async confirm(row: CampaignImportRow, viewer: RequestContext & { actorId: string }, options: ImportOptions, now: Date) {
+    if (row.status !== "CHECKED" || !row.preview) {
+      throw new ConflictError("The import is not waiting for a decision", { reason: "importNotChecked" });
+    }
+    const keys = new Set(row.preview.entries.map((entry) => entry.key));
+    const unknown = Object.keys(options.actions).filter((key) => !keys.has(key));
+
+    if (unknown.length > 0) throw new ValidationError("Choices for entries the import doesn't have", { keys: unknown });
+
+    const media = this.runner.mediaToStore(row.preview, options);
+
+    await this.imports.parts().media.assertRoomFor({
+      campaignId: row.campaignId,
+      viewer,
+      totalBytes: media.bytes,
+    });
+
+    const updated = await this.transactionManager.inTransaction(async (tx) => {
+      const changed = await this.repository.updateFrom(tx, row.id, ["CHECKED"], {
+        status: "APPLYING",
+        options,
+        requestedBy: viewer.actorId,
+        progressDone: 0,
+        progressTotal: row.preview?.entries.length ?? 0,
+        startedAt: now,
+        expiresAt: new Date(now.getTime() + OPEN_KEEP_MS),
+      });
+
+      if (!changed) throw new ConflictError("The import is not waiting for a decision", { reason: "importNotChecked" });
+      const event: CampaignImportConfirmedEvent = {
+        id: randomUUID(),
+        name: CAMPAIGN_IMPORT_CONFIRMED_EVENT,
+        occurredAt: now,
+        campaignId: row.campaignId,
+        actorId: viewer.actorId,
+        payload: { importId: row.id },
+      };
+
+      await this.eventBus.record(tx, [event]);
+      return changed;
+    });
+
+    this.announce(row.campaignId);
+    return updated;
+  }
+
+  /** Drops an import and its file; one the worker is at can't be dropped (409 `importRunning`). */
+  async remove(row: CampaignImportRow): Promise<void> {
+    if (row.status === "CHECKING" || row.status === "APPLYING") {
+      throw new ConflictError("The import is under way", { reason: "importRunning" });
+    }
+    await this.repository.delete(this.db, [row.id]);
+    await this.removeFile(row);
+    logEvent(LOG_EVENTS.campaignImport.deleted, { ids: [row.id] }, { campaignId: row.campaignId });
+    this.announce(row.campaignId);
+  }
+
+  /** The worker reads the file and writes what it would do; a file that isn't ours fails here. */
+  async check(importId: string): Promise<void> {
+    const row = await this.repository.findAnyById(this.db, importId);
+
+    if (!row || row.status !== "CHECKING") return;
+
+    const startedAt = Date.now();
+
+    try {
+      const archive = await openImportArchive(this.storage, row.storageKey, row.mimeType);
+
+      try {
+        const preview = await this.runner.check({ campaignId: row.campaignId, contentType: row.contentType, archive });
+        const checked = await this.repository.updateFrom(this.db, row.id, ["CHECKING"], {
+          status: "CHECKED",
+          preview,
+          checkedAt: new Date(),
+          expiresAt: new Date(Date.now() + OPEN_KEEP_MS),
+        });
+
+        if (checked) {
+          logEvent(
+            LOG_EVENTS.campaignImport.checked,
+            {
+              id: row.id,
+              entries: preview.entries.length,
+              duplicates: preview.entries.filter((entry) => entry.status === "DUPLICATE").length,
+              invalid: preview.entries.filter((entry) => entry.invalid).length,
+              durationMs: Date.now() - startedAt,
+            },
+            { campaignId: row.campaignId },
+          );
+        }
+      } finally {
+        await archive.close();
+      }
+    } catch (error) {
+      await this.fail(row, error, "Checking a campaign import failed");
+    }
+    this.announce(row.campaignId);
+  }
+
+  /** The worker writes a confirmed import, entry by entry, then drops the file. */
+  async apply(importId: string): Promise<void> {
+    const row = await this.repository.findAnyById(this.db, importId);
+
+    if (!row || row.status !== "APPLYING" || !row.preview || !row.options) return;
+
+    const startedAt = Date.now();
+    const preview: ImportPreview = row.preview;
+
+    try {
+      const user = row.requestedBy ? await this.users.getOneBy({ userId: row.requestedBy }) : null;
+
+      if (!user || user.status !== "ACTIVE") throw new ImportFileError("unexpected", "The person who confirmed is gone");
+
+      const archive = await openImportArchive(this.storage, row.storageKey, row.mimeType);
+      const progress = this.progressWriter(row);
+
+      try {
+        const result = await this.runner.apply({
+          campaignId: row.campaignId,
+          contentType: row.contentType,
+          archive,
+          preview,
+          options: row.options,
+          writer: { context: { actorId: user.id, systemRole: user.systemRole }, campaignId: row.campaignId, db: this.db },
+          progress: progress.report,
+        });
+
+        await progress.flush();
+        const finishedAt = new Date();
+        const count = (outcome: string) => result.entries.filter((entry) => entry.outcome === outcome).length;
+
+        await this.repository.update(this.db, row.id, {
+          status: "DONE",
+          result,
+          progressDone: progress.total(),
+          progressTotal: progress.total(),
+          finishedAt,
+          expiresAt: new Date(finishedAt.getTime() + DONE_KEEP_MS),
+        });
+        logEvent(
+          LOG_EVENTS.campaignImport.completed,
+          {
+            id: row.id,
+            created: count("CREATED") + count("COPIED"),
+            updated: count("UPDATED"),
+            skipped: count("SKIPPED"),
+            failed: count("FAILED"),
+            mediaFiles: result.mediaFiles,
+            durationMs: Date.now() - startedAt,
+          },
+          { campaignId: row.campaignId },
+        );
+      } finally {
+        await archive.close();
+      }
+      await this.removeFile(row);
+    } catch (error) {
+      await this.fail(row, error, "Applying a campaign import failed");
+    }
+    this.announce(row.campaignId);
+  }
+
+  /**
+   * Drops imports whose time is up with their file, and fails checks and writes the worker never
+   * finished within a day (`stale`).
+   */
+  async cleanup(now: Date): Promise<void> {
+    for (const row of await this.repository.listStale(this.db, new Date(now.getTime() - DAY_MS))) {
+      const failed = await this.repository.updateFrom(this.db, row.id, ["CHECKING", "APPLYING"], {
+        status: "FAILED",
+        failure: "stale",
+        finishedAt: now,
+        expiresAt: new Date(now.getTime() + DONE_KEEP_MS),
+      });
+
+      if (failed) {
+        await this.removeFile(row);
+        logEvent(LOG_EVENTS.campaignImport.failed, { id: row.id, failure: "stale" }, { campaignId: row.campaignId });
+        this.announce(row.campaignId);
+      }
+    }
+
+    const expired = await this.repository.listExpired(this.db, now);
+
+    if (expired.length === 0) return;
+    for (const row of expired) await this.removeFile(row);
+    await this.repository.delete(this.db, expired.map((row) => row.id));
+    for (const campaignId of new Set(expired.map((row) => row.campaignId))) {
+      logEvent(
+        LOG_EVENTS.campaignImport.deleted,
+        { ids: expired.filter((row) => row.campaignId === campaignId).map((row) => row.id) },
+        { campaignId },
+      );
+      this.announce(campaignId);
+    }
+  }
+
+  /** Deletes an import's file or aborts its open upload; best effort (the campaign purge too). */
+  async removeFile(row: Pick<CampaignImportRow, "storageKey" | "storageUploadId" | "campaignId">): Promise<void> {
+    try {
+      if (row.storageUploadId) await this.storage.abortMultipartUpload(row.storageKey, row.storageUploadId);
+      else await this.storage.delete(row.storageKey);
+    } catch (error) {
+      // A file left behind costs space only; the next cleanup of the same import tries again.
+      reportErrorInContext(error, "Could not delete the file of a campaign import", {
+        task: "import-export.cleanup",
+        campaignId: row.campaignId,
+      });
+    }
+  }
+
+  private async fail(row: CampaignImportRow, error: unknown, message: string): Promise<void> {
+    const failure = error instanceof ImportFileError ? error.failure : error instanceof StorageError ? "storage" : "unexpected";
+    const now = new Date();
+    const failed = await this.repository.updateFrom(this.db, row.id, ["CHECKING", "APPLYING"], {
+      status: "FAILED",
+      failure,
+      finishedAt: now,
+      expiresAt: new Date(now.getTime() + DONE_KEEP_MS),
+    });
+
+    if (!failed) return;
+    await this.removeFile({ ...row, storageUploadId: null });
+    logEvent(LOG_EVENTS.campaignImport.failed, { id: row.id, failure }, { campaignId: row.campaignId });
+    // A file that isn't ours is the person's mistake, said in the import; everything else is ours.
+    if (!(error instanceof ImportFileError) || failure === "unexpected") {
+      reportErrorInContext(error, message, { task: "import-export.import", campaignId: row.campaignId });
+    }
+  }
+
+  /** Progress is written at most every half second and once more at the end; each write tells the browsers. */
+  private progressWriter(row: CampaignImportRow) {
+    let latest = { done: 0, total: row.progressTotal };
+    let written = 0;
+    let pending: Promise<void> = Promise.resolve();
+
+    return {
+      report: async (done: number, total: number) => {
+        latest = { done, total };
+        if (Date.now() - written < PROGRESS_INTERVAL_MS) return;
+        written = Date.now();
+        pending = pending
+          .then(async () => {
+            await this.repository.update(this.db, row.id, { progressDone: Math.min(latest.done, latest.total), progressTotal: latest.total });
+            this.announce(row.campaignId);
+          })
+          .catch((error: unknown) => {
+            // Progress is a hint; the import goes on and its end writes the final state.
+            reportErrorInContext(error, "Could not note the progress of a campaign import", {
+              task: "import-export.import",
+              campaignId: row.campaignId,
+            });
+          });
+      },
+      flush: () => pending,
+      total: () => latest.total,
+    };
+  }
+
+  private announce(campaignId: string): void {
+    this.realtime.invalidate({ kind: "campaignEditors", campaignId }, { resource: "imports", campaignId });
+  }
+}

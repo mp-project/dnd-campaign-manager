@@ -10,7 +10,8 @@
     "playerRights": "Player rights",
     "reputation": "Reputation",
     "party": "Group",
-    "progression": "Progression"
+    "progression": "Progression",
+    "data": "Data"
   },
   "general": {
     "title": "General",
@@ -182,5 +183,8 @@
     "rollHitPoints": "Roll hit points",
     "rollHitPointsHint": "When levelling up, hit points may be rolled instead of the fixed value – by the server, or at the table and typed in.",
     "saved": "Saved."
+  },
+  "data": {
+    "subtitle": "Save the campaign as a ZIP package."
   }
 }

@@ -64,6 +64,8 @@ export type RealtimeResource =
   | "spells"
   /** The exports of a campaign and how far they got (game master and editors only). */
   | "exports"
+  /** The imports of a campaign: checked, how far the writing got, done (game master and editors only). */
+  | "imports"
   /** The own letters (new, read, archived, deleted); sent to the account only. */
   | "notifications";
 

@@ -24,6 +24,18 @@ export class TagsRepository {
     return row ?? null;
   }
 
+  /** The campaign's tags with one of these normalized names. */
+  async listByNormalizedNames(db: AppDatabase, campaignId: string, names: readonly string[]): Promise<TagRow[]> {
+    if (names.length === 0) {
+      return [];
+    }
+
+    return db
+      .select()
+      .from(tags)
+      .where(and(eq(tags.campaignId, campaignId), inArray(tags.normalizedName, [...names]), isNull(tags.deletedAt)));
+  }
+
   /** Waits for running assignments, so counting afterwards misses none of them. */
   async lockForDelete(db: AppDatabase, tagId: string): Promise<TagRow | null> {
     const [row] = await db

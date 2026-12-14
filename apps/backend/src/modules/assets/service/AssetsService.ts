@@ -278,6 +278,19 @@ export class AssetsService {
   }
 
   /**
+   * The campaign's assets (any status but deleted) of the given types named like one of the names,
+   * regardless of case, oldest first: how an import finds content that is already there.
+   */
+  listByNames(
+    db: AppDatabase,
+    campaignId: string,
+    assetTypes: readonly string[],
+    names: readonly string[],
+  ): Promise<AssetRow[]> {
+    return this.repository.listByTitles(db, campaignId, assetTypes, names);
+  }
+
+  /**
    * Keeps assets from being archived until the transaction ends, for callers that make them depend
    * on each other. Does not block other callers of this method.
    */

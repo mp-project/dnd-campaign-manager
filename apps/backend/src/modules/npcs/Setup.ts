@@ -25,6 +25,7 @@ import { npcsPermissionDefinitions } from "#src/modules/npcs/permissions/NpcsPer
 import { purgeCampaignNpcs } from "#src/modules/npcs/purge/purgeCampaignNpcs";
 import { NpcsService } from "#src/modules/npcs/service/NpcsService";
 import { NPC_RELATIONSHIP } from "#src/modules/npcs/service/npcRelationship";
+import { registerNpcImport } from "#src/modules/npcs/imports/npcImport";
 import { CreateNpcUseCase } from "#src/modules/npcs/useCase/CreateNpcUseCase";
 import { DeleteNpcUseCase } from "#src/modules/npcs/useCase/DeleteNpcUseCase";
 import { GetNpcUsagesUseCase } from "#src/modules/npcs/useCase/GetNpcUsagesUseCase";
@@ -78,12 +79,15 @@ async function registerNpcsModule(app: FastifyInstance, container: AppContainer)
   container.ports.eventBus.register(new PublishNpcChangesHandler(container.ports.realtime));
   campaigns.purge.register({ module: "npcs", purge: purgeCampaignNpcs });
 
+  const createNpcUseCase = new CreateNpcUseCase(history, service.writer, service);
+  const updateNpcUseCase = new UpdateNpcUseCase(history, service.writer, service);
+
   app.register(async (npcsApp) => {
     registerNpcsRoutes(npcsApp, {
       listNpcsController: new ListNpcsController(new ListNpcsUseCase(service, assetsService)),
-      createNpcController: new CreateNpcController(new CreateNpcUseCase(history, service.writer, service)),
+      createNpcController: new CreateNpcController(createNpcUseCase),
       getNpcController: new GetNpcController(new GetNpcUseCase(service, assetsService)),
-      updateNpcController: new UpdateNpcController(new UpdateNpcUseCase(history, service.writer, service)),
+      updateNpcController: new UpdateNpcController(updateNpcUseCase),
       deleteNpcController: new DeleteNpcController(new DeleteNpcUseCase(history, service.writer, service)),
       restoreNpcController: new RestoreNpcController(new RestoreNpcUseCase(history, service.writer, service)),
       getNpcUsagesController: new GetNpcUsagesController(
@@ -94,6 +98,7 @@ async function registerNpcsModule(app: FastifyInstance, container: AppContainer)
 
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   importExport.exports.registerFile(tableFile("npcs", "npcs", npcs, { content: true }));
+  registerNpcImport(importExport, service, actors.service, { create: createNpcUseCase, update: updateNpcUseCase });
 }
 
 export const npcsModule: AppModule = {

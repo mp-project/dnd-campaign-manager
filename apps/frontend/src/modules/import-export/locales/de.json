@@ -1,0 +1,91 @@
+{
+  "search": {
+    "export": "Kampagne exportieren",
+    "exportKeywords": "Export Daten Sicherung Backup ZIP herunterladen"
+  },
+  "export": {
+    "title": "Export",
+    "intro": "Ein ZIP-Paket mit allen Inhalten der Kampagne: Welt, Abenteuer, eigenes Kompendium, Charaktere ohne Spieler, Sessions, Chronik und die Notizen von Spielleitung und Editoren.",
+    "includeMedia": "Medien einschließen",
+    "includeMediaHint": "Bilder, Karten und Musik werden mitgesichert.",
+    "mediaSize": "{count} Datei, {size} | {count} Dateien, {size}",
+    "start": "Kampagne exportieren",
+    "underWay": "Ein Export läuft gerade; der nächste geht, sobald er fertig ist.",
+    "importsHint": "Importe kommen zu den jeweiligen Inhalten, z. B. Orte → Übernehmen."
+  },
+  "overview": {
+    "title": "Was der Export enthält",
+    "empty": "Noch nichts",
+    "mediaLeftOut": "Nicht eingeschlossen",
+    "notIncluded": "Nicht enthalten: Mitglieder, Einladungen, Freigaben, Briefe, private Notizen von Spielern und der Verlauf."
+  },
+  "areas": {
+    "world": "Welt",
+    "adventure": "Abenteuer",
+    "compendium": "Eigenes Kompendium",
+    "play": "Spiel",
+    "notes": "Notizen",
+    "media": "Medien"
+  },
+  "files": {
+    "locations": "{count} Ort | {count} Orte",
+    "npcs": "{count} Person | {count} Personen",
+    "factions": "{count} Fraktion | {count} Fraktionen",
+    "monsters": "{count} Monster | {count} Monster",
+    "reputation-accounts": "{count} Ruf-Konto | {count} Ruf-Konten",
+    "storylines": "{count} Storyline | {count} Storylines",
+    "storyline-sections": "{count} Szene | {count} Szenen",
+    "quests": "{count} Quest | {count} Quests",
+    "encounters": "{count} Encounter | {count} Encounter",
+    "flags": "{count} Story-Merker | {count} Story-Merker",
+    "playlists": "{count} Playlist | {count} Playlists",
+    "sounds": "{count} Sound | {count} Sounds",
+    "classes": "{count} Klasse | {count} Klassen",
+    "subclasses": "{count} Unterklasse | {count} Unterklassen",
+    "species": "{count} Spezies | {count} Spezies",
+    "species-variants": "{count} Variante | {count} Varianten",
+    "backgrounds": "{count} Hintergrund | {count} Hintergründe",
+    "feats": "{count} Talent | {count} Talente",
+    "features": "{count} Merkmal | {count} Merkmale",
+    "spells": "{count} Zauber | {count} Zauber",
+    "spell-lists": "{count} Zauberliste | {count} Zauberlisten",
+    "items": "{count} Gegenstand | {count} Gegenstände",
+    "characters": "{count} Charakter | {count} Charaktere",
+    "sessions": "{count} Session | {count} Sessions",
+    "chronicle-entries": "{count} Chronik-Eintrag | {count} Chronik-Einträge",
+    "notes": "{count} Notiz | {count} Notizen"
+  },
+  "list": {
+    "title": "Exporte",
+    "subtitle": "Fertige Exporte bleiben 7 Tage zum Herunterladen.",
+    "empty": "Noch kein Export in den letzten 7 Tagen.",
+    "someone": "Unbekannt",
+    "withMedia": "mit Medien",
+    "withoutMedia": "ohne Medien",
+    "progress": "Fortschritt des Exports",
+    "steps": "{done} von {total} Schritten",
+    "waiting": "Wartet auf den Start …",
+    "until": "Herunterladbar bis {date}",
+    "download": "Herunterladen",
+    "retry": "Erneut versuchen",
+    "actions": "Aktionen zum Export",
+    "deleted": "Export gelöscht."
+  },
+  "failure": {
+    "storage": "Die Datei konnte nicht gespeichert werden.",
+    "unexpected": "Beim Erstellen ist ein Fehler aufgetreten.",
+    "stale": "Der Export wurde nicht fertig und abgebrochen."
+  },
+  "delete": {
+    "title": "Export löschen?",
+    "text": "„{name}“ wird mit der Datei gelöscht. Das lässt sich nicht rückgängig machen."
+  },
+  "ready": {
+    "message": "Der Export der Kampagne ist fertig.",
+    "failed": "Der Export der Kampagne ist gescheitert."
+  },
+  "errors": {
+    "exportRunning": "Ein Export dieser Kampagne läuft gerade.",
+    "exportNotReady": "Dieser Export ist noch nicht fertig."
+  }
+}

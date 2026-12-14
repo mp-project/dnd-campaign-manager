@@ -43,6 +43,48 @@ const campaignExport = {
   deleted: defineLogEvent({ type: "campaignExport.deleted", category: "change", subject: "campaignExport", schema: z.object({ ids }) }),
 };
 
+/**
+ * Imports of one kind of content: the file uploaded, checked by the worker (a preview per entry),
+ * written after the decision, dropped after a day (undecided) or a week (done).
+ */
+const campaignImport = {
+  requested: defineLogEvent({
+    type: "campaignImport.requested",
+    category: "change",
+    subject: "campaignImport",
+    schema: z.object({ id, contentType: z.string(), sizeBytes: z.number().int() }),
+  }),
+  checked: defineLogEvent({
+    type: "campaignImport.checked",
+    category: "change",
+    subject: "campaignImport",
+    schema: z.object({ id, entries: z.number().int(), duplicates: z.number().int(), invalid: z.number().int(), durationMs: z.number().int() }),
+  }),
+  completed: defineLogEvent({
+    type: "campaignImport.completed",
+    category: "change",
+    subject: "campaignImport",
+    schema: z.object({
+      id,
+      created: z.number().int(),
+      updated: z.number().int(),
+      skipped: z.number().int(),
+      failed: z.number().int(),
+      mediaFiles: z.number().int(),
+      durationMs: z.number().int(),
+    }),
+  }),
+  failed: defineLogEvent({
+    type: "campaignImport.failed",
+    category: "change",
+    subject: "campaignImport",
+    // Mostly a file that isn't one of ours; unexpected failures are reported on their own.
+    level: "warn",
+    schema: z.object({ id, failure: z.string() }),
+  }),
+  deleted: defineLogEvent({ type: "campaignImport.deleted", category: "change", subject: "campaignImport", schema: z.object({ ids }) }),
+};
+
 /** A campaign deleted for good: with its history gone, this line is what remains of it. */
 const campaign = {
   deleted: defineLogEvent({
@@ -459,6 +501,7 @@ export const LOG_EVENTS = {
   account,
   campaign,
   campaignExport,
+  campaignImport,
   character,
   chronicle,
   campaignInvitation,

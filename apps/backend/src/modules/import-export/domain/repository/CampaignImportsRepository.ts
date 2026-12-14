@@ -1,0 +1,137 @@
+import { and, desc, eq, inArray, lt, notInArray } from "drizzle-orm";
+
+import type { AppDatabase } from "#core/db/pool";
+import {
+  assetOrigins,
+  type CampaignImportRow,
+  campaignImports,
+} from "#src/modules/import-export/domain/entities/CampaignImportsTable";
+
+type NewCampaignImport = typeof campaignImports.$inferInsert;
+type CampaignImportChange = Partial<Omit<NewCampaignImport, "id" | "campaignId">>;
+
+/** The newest imports a campaign shows; finished ones are gone within a week anyway. */
+const LIST_LIMIT = 10;
+
+/** States in which an import holds the campaign: one at a time. */
+const OPEN_STATUSES = ["UPLOADING", "CHECKING", "CHECKED", "APPLYING"] as const;
+
+export class CampaignImportsRepository {
+  async create(db: AppDatabase, values: NewCampaignImport): Promise<CampaignImportRow> {
+    const [row] = await db.insert(campaignImports).values(values).returning();
+
+    if (!row) throw new Error("Insert of a campaign import returned no row");
+    return row;
+  }
+
+  async update(db: AppDatabase, id: string, change: CampaignImportChange): Promise<CampaignImportRow | null> {
+    const [row] = await db.update(campaignImports).set(change).where(eq(campaignImports.id, id)).returning();
+
+    return row ?? null;
+  }
+
+  /** Changes the row only while it is in one of the states (two workers or requests never both win). */
+  async updateFrom(
+    db: AppDatabase,
+    id: string,
+    from: readonly CampaignImportRow["status"][],
+    change: CampaignImportChange,
+  ): Promise<CampaignImportRow | null> {
+    const [row] = await db
+      .update(campaignImports)
+      .set(change)
+      .where(and(eq(campaignImports.id, id), inArray(campaignImports.status, [...from])))
+      .returning();
+
+    return row ?? null;
+  }
+
+  async findById(db: AppDatabase, campaignId: string, id: string): Promise<CampaignImportRow | null> {
+    const [row] = await db
+      .select()
+      .from(campaignImports)
+      .where(and(eq(campaignImports.campaignId, campaignId), eq(campaignImports.id, id)));
+
+    return row ?? null;
+  }
+
+  async findAnyById(db: AppDatabase, id: string): Promise<CampaignImportRow | null> {
+    const [row] = await db.select().from(campaignImports).where(eq(campaignImports.id, id));
+
+    return row ?? null;
+  }
+
+  /** The campaign's imports that aren't finished, locked, so two requests wait for each other. */
+  async findOpen(db: AppDatabase, campaignId: string, now: Date): Promise<CampaignImportRow | null> {
+    const rows = await db
+      .select()
+      .from(campaignImports)
+      .where(and(eq(campaignImports.campaignId, campaignId), inArray(campaignImports.status, [...OPEN_STATUSES])))
+      .for("update");
+
+    // An abandoned upload or preview past its day no longer holds the campaign; the worker's own
+    // steps do until they end (or the stale check ends them).
+    return rows.find((row) => row.status === "CHECKING" || row.status === "APPLYING" || row.expiresAt > now) ?? null;
+  }
+
+  /** Imports not yet dropped, newest first. */
+  async list(db: AppDatabase, campaignId: string): Promise<CampaignImportRow[]> {
+    return db
+      .select()
+      .from(campaignImports)
+      .where(eq(campaignImports.campaignId, campaignId))
+      .orderBy(desc(campaignImports.createdAt), desc(campaignImports.id))
+      .limit(LIST_LIMIT);
+  }
+
+  /** Imports whose time is up: their file and row go. */
+  /** Imports past their time; the worker's own steps are left to the stale check. */
+  async listExpired(db: AppDatabase, now: Date): Promise<CampaignImportRow[]> {
+    return db
+      .select()
+      .from(campaignImports)
+      .where(and(lt(campaignImports.expiresAt, now), notInArray(campaignImports.status, ["CHECKING", "APPLYING"])))
+      .limit(200);
+  }
+
+  /** Checks and writes the worker began before `before` and never finished (by when the step began). */
+  async listStale(db: AppDatabase, before: Date): Promise<CampaignImportRow[]> {
+    return db
+      .select()
+      .from(campaignImports)
+      .where(and(inArray(campaignImports.status, ["CHECKING", "APPLYING"]), lt(campaignImports.startedAt, before)))
+      .limit(200);
+  }
+
+  async delete(db: AppDatabase, ids: readonly string[]): Promise<void> {
+    if (ids.length === 0) return;
+    await db.delete(campaignImports).where(inArray(campaignImports.id, [...ids]));
+  }
+
+  // Origins
+
+  /** The campaign's assets that came from one of these origins (asset id → origin). */
+  async findByOrigins(db: AppDatabase, campaignId: string, originIds: readonly string[]): Promise<{ assetId: string; originAssetId: string }[]> {
+    if (originIds.length === 0) return [];
+
+    return db
+      .select({ assetId: assetOrigins.assetId, originAssetId: assetOrigins.originAssetId })
+      .from(assetOrigins)
+      .where(and(eq(assetOrigins.campaignId, campaignId), inArray(assetOrigins.originAssetId, [...new Set(originIds)])));
+  }
+
+  /** The origins of assets (asset id → origin). */
+  async findOriginsOf(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, string>> {
+    if (assetIds.length === 0) return new Map();
+    const rows = await db
+      .select({ assetId: assetOrigins.assetId, originAssetId: assetOrigins.originAssetId })
+      .from(assetOrigins)
+      .where(inArray(assetOrigins.assetId, [...assetIds]));
+
+    return new Map(rows.map((row) => [row.assetId, row.originAssetId]));
+  }
+
+  async createOrigin(db: AppDatabase, values: { assetId: string; campaignId: string; originAssetId: string }): Promise<void> {
+    await db.insert(assetOrigins).values(values).onConflictDoNothing();
+  }
+}

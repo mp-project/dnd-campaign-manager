@@ -97,6 +97,31 @@ export class AssetsRepository {
       .where(and(inArray(assets.id, [...assetIds]), isNull(assets.deletedAt)));
   }
 
+  /** The campaign's assets of these types whose title matches one of the names regardless of case. */
+  async listByTitles(
+    db: AppDatabase,
+    campaignId: string,
+    assetTypes: readonly string[],
+    names: readonly string[],
+  ): Promise<AssetRow[]> {
+    if (assetTypes.length === 0 || names.length === 0) {
+      return [];
+    }
+
+    return db
+      .select()
+      .from(assets)
+      .where(
+        and(
+          eq(assets.campaignId, campaignId),
+          inArray(assets.assetType, [...assetTypes] as AssetRow["assetType"][]),
+          inArray(sql`lower(${assets.title})`, [...new Set(names.map((name) => name.toLowerCase()))]),
+          isNull(assets.deletedAt),
+        ),
+      )
+      .orderBy(asc(assets.createdAt), asc(assets.id));
+  }
+
   /** Sorted, so parallel callers lock rows in the same order. */
   /** Existing assets among the ids, locked for update in id order (the order every action uses). */
   async findByIdsForUpdate(db: AppDatabase, assetIds: readonly string[]): Promise<AssetRow[]> {

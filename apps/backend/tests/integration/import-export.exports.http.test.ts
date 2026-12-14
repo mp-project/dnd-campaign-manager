@@ -258,6 +258,38 @@ describe("campaign exports", () => {
     ]);
   });
 
+  it("previews what an export would hold, with the actor's own private notes and the files' size", async () => {
+    const preview = await session.injectAs(GM, { method: "GET", url: `${exportsUrl}/preview` });
+
+    expect(preview.statusCode).toBe(200);
+    expect(preview.json()).toMatchObject({ mediaFiles: 1, mediaBytes: 4 });
+    // The seeded note, the game master's private one and the one shared with chosen players.
+    expect(preview.json().counts).toMatchObject({ notes: 3, characters: 1 });
+
+    const byEditor = await session.injectAs(EDITOR, { method: "GET", url: `${exportsUrl}/preview` });
+
+    expect(byEditor.json().counts.notes).toBe(3);
+    expect((await session.injectAs(PLAYER, { method: "GET", url: `${exportsUrl}/preview` })).statusCode).toBe(404);
+    expect(await db.select().from(campaignExports)).toEqual([]);
+  });
+
+  it("deletes a finished export with its file, but not one under way", async () => {
+    const id = await exportAs(GM, false);
+    const key = `exports/${ID.campaign}/${id}.zip`;
+
+    expect(await storage.exists(key)).toBe(true);
+    expect((await session.injectAs(PLAYER, { method: "DELETE", url: `${exportsUrl}/${id}` })).statusCode).toBe(404);
+    expect((await session.injectAs(EDITOR, { method: "DELETE", url: `${exportsUrl}/${id}` })).statusCode).toBe(204);
+    expect(await storage.exists(key)).toBe(false);
+    expect((await session.injectAs(GM, { method: "GET", url: `${exportsUrl}/${id}` })).statusCode).toBe(404);
+
+    const running = await session.injectAs(GM, { method: "POST", url: exportsUrl, payload: { includeMedia: false } });
+    const refused = await session.injectAs(GM, { method: "DELETE", url: `${exportsUrl}/${running.json().id}` });
+
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().error.details).toMatchObject({ reason: "exportRunning" });
+  });
+
   it("runs one export of a campaign at a time and hides exports from players", async () => {
     const first = await session.injectAs(GM, { method: "POST", url: exportsUrl, payload: { includeMedia: false } });
 

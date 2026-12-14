@@ -31,6 +31,7 @@ import { encountersPermissionDefinitions } from "#src/modules/encounters/permiss
 import { purgeCampaignEncounters } from "#src/modules/encounters/purge/purgeCampaignEncounters";
 import { EncountersService } from "#src/modules/encounters/service/EncountersService";
 import { ChangeEncounterStateUseCase } from "#src/modules/encounters/useCase/ChangeEncounterStateUseCase";
+import { registerEncounterImport } from "#src/modules/encounters/imports/encounterImport";
 import { CreateEncounterUseCase } from "#src/modules/encounters/useCase/CreateEncounterUseCase";
 import { DeleteEncounterUseCase } from "#src/modules/encounters/useCase/DeleteEncounterUseCase";
 import { DuplicateEncounterUseCase } from "#src/modules/encounters/useCase/DuplicateEncounterUseCase";
@@ -98,12 +99,15 @@ async function registerEncountersModule(app: FastifyInstance, container: AppCont
   container.ports.eventBus.register(new PublishEncounterChangesHandler(container.ports.realtime));
   campaigns.purge.register({ module: "encounters", purge: purgeCampaignEncounters });
 
+  const createEncounterUseCase = new CreateEncounterUseCase(history, service.writer, service);
+  const updateEncounterUseCase = new UpdateEncounterUseCase(history, service.writer, service);
+
   app.register(async (encountersApp) => {
     registerEncountersRoutes(encountersApp, {
       listEncountersController: new ListEncountersController(new ListEncountersUseCase(service, assetsService)),
-      createEncounterController: new CreateEncounterController(new CreateEncounterUseCase(history, service.writer, service)),
+      createEncounterController: new CreateEncounterController(createEncounterUseCase),
       getEncounterController: new GetEncounterController(new GetEncounterUseCase(service, assetsService)),
-      updateEncounterController: new UpdateEncounterController(new UpdateEncounterUseCase(history, service.writer, service)),
+      updateEncounterController: new UpdateEncounterController(updateEncounterUseCase),
       deleteEncounterController: new DeleteEncounterController(new DeleteEncounterUseCase(history, service.writer, service)),
       restoreEncounterController: new RestoreEncounterController(new RestoreEncounterUseCase(history, service.writer, service)),
       getEncounterUsagesController: new GetEncounterUsagesController(
@@ -118,6 +122,7 @@ async function registerEncountersModule(app: FastifyInstance, container: AppCont
 
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   importExport.exports.registerFile(tableFile("encounters", "encounters", encounters, { content: true }));
+  registerEncounterImport(importExport, service, { create: createEncounterUseCase, update: updateEncounterUseCase });
 }
 
 export const encountersModule: AppModule = {

@@ -34,6 +34,7 @@ import { MediaWriteRules } from "#src/modules/media/service/MediaWriteRules";
 import { registerMediaRoutes } from "#src/modules/media/http/routes/v1/MediaRoutes";
 import { mediaPermissionDefinitions } from "#src/modules/media/permissions/MediaPermissions";
 import { MediaCleanupService } from "#src/modules/media/service/MediaCleanupService";
+import { MediaImportService } from "#src/modules/media/service/MediaImportService";
 import { MediaQuotaService } from "#src/modules/media/service/MediaQuotaService";
 import { MediaService } from "#src/modules/media/service/MediaService";
 import { MediaUploadService } from "#src/modules/media/service/MediaUploadService";
@@ -56,6 +57,7 @@ import { UpdateAssetMediaUseCase } from "#src/modules/media/useCase/UpdateAssetM
 import { UploadMediaPartUseCase } from "#src/modules/media/useCase/UploadMediaPartUseCase";
 import { campaignMediaPurge } from "#src/modules/media/purge/purgeCampaignMedia";
 import { registerMediaExports } from "#src/modules/media/export/mediaExports";
+import { AttachMediaSchema } from "#src/modules/media/domain/dto/RequestMediaDto";
 import {
   IMPORT_EXPORT_MODULE_DEPENDENCIES,
   type ImportExportModuleDependencies,
@@ -117,8 +119,11 @@ async function registerMediaModule(
 
   history.register(service.trackedAssignment);
 
-  container.dependencies.set<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES, {
-    service,
+  container.dependencies.set<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES, { service });
+
+  const mediaImports = new MediaImportService(container.db, container.transactionManager, repository, storage, quota, {
+    allowedMimeTypes: parseMimeAllowlist(container.config.STORAGE_ALLOWED_MIME_TYPES),
+    scanUploads: Boolean(container.config.CLAMAV_HOST),
   });
 
   campaignsDependencies.purge.register({ module: "media", purge: campaignMediaPurge(storage) });
@@ -185,6 +190,19 @@ async function registerMediaModule(
 
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   registerMediaExports(importExport);
+  importExport.imports.provide({
+    media: {
+      assertRoomFor: (params) => mediaImports.assertRoomFor(params),
+      store: (params) => mediaImports.store(params),
+      attach: async (scope, { campaignId, assetId, assignment }) => {
+        const parsed = AttachMediaSchema.safeParse(assignment);
+
+        if (!parsed.success) return false;
+        await service.attach(scope, { campaignId, assetId, acceptPending: true }, parsed.data);
+        return true;
+      },
+    },
+  });
 }
 
 export const mediaModule: AppModule = {

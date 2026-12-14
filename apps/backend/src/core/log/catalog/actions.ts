@@ -140,6 +140,8 @@ const asset = {
   archive: defineActionEvent({ type: "asset.archived", action: "asset.archive", subject: "asset" }),
   restore: defineActionEvent({ type: "asset.restored", action: "asset.restore", subject: "asset" }),
   updateTags: defineActionEvent({ type: "asset.tagsChanged", action: "asset.updateTags", subject: "asset" }),
+  /** An import gives content it created the tags and pictures the file brought. */
+  completeImport: defineActionEvent({ type: "asset.importCompleted", action: "asset.completeImport", subject: "asset" }),
 };
 
 const assetLink = {

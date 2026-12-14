@@ -1,0 +1,623 @@
+import { ZodError } from "zod";
+
+import type { AppDatabase } from "#core/db/pool";
+import { AppError } from "#core/error/AppError";
+import { reportErrorInContext } from "#core/log/reportError";
+import { nameBasedUuid, UUID_PATTERN } from "#core/uuid";
+import type {
+  ImportEntryAction,
+  ImportIssue,
+  ImportOptions,
+  ImportPreview,
+  ImportPreviewEntry,
+  ImportResult,
+  ImportResultEntry,
+} from "#src/modules/import-export/domain/CampaignImport";
+import type { CampaignImportsRepository } from "#src/modules/import-export/domain/repository/CampaignImportsRepository";
+import type {
+  CampaignImports,
+  ImportMediaAssignment,
+  ImportRecord,
+  ImportRefs,
+  ImportTypeDefinition,
+  ImportWriter,
+} from "#src/modules/import-export/imports/CampaignImports";
+import type { ImportArchive } from "#src/modules/import-export/imports/ImportArchive";
+import { ImportFileError } from "#src/modules/import-export/imports/ImportArchive";
+import type { CompleteImportedContentUseCase } from "#src/modules/import-export/useCase/CompleteImportedContentUseCase";
+
+/** Keys of entries without an asset id of their own (hand-written files): the same on every run. */
+const ENTRY_KEY_NAMESPACE = "3c7e2b1a-5d4f-4e8a-9b6c-1f2e3d4c5b6a";
+
+/** Content of the file, found by its asset id. */
+type Indexed = {
+  file: string;
+  record: ImportRecord;
+  rowId: string | null;
+  assetType: string | null;
+  name: string | null;
+  /** Where it came from first: its origin when it was imported before, else its own id. */
+  originId: string;
+};
+
+type Entry = {
+  key: string;
+  record: ImportRecord;
+  name: string;
+  /** Ids of entries of the same file it names (to create those first). */
+  names: Set<string>;
+};
+
+type Match = { assetId: string; name: string; assetType: string; by: "ORIGIN" | "NAME" | "ID" };
+
+/** What an import found in its file, shared by the check and the writing. */
+type Prepared = {
+  definition: ImportTypeDefinition;
+  entries: Entry[];
+  index: Map<string, Indexed>;
+  rows: Map<string, string>;
+  /** Content of the campaign (or global) that ids of the file name, by those ids. */
+  matches: Map<string, Match>;
+  mediaFiles: Map<string, { path: string; mimeType: string; sizeBytes: number; record: ImportRecord }>;
+  files: ReadonlyMap<string, ImportRecord[]>;
+  /** Whether the ZIP holds media at all (an export without media brings none, without a word). */
+  hasMedia: boolean;
+};
+
+/**
+ * Where an entry's content is (or will be) in the campaign: placed, `pending` (written later in
+ * this run), or undefined (not brought along: then it is looked for like content outside the file).
+ */
+type Placement = (key: string) => { assetId: string; rowId: string | null } | "pending" | undefined;
+
+type ImportProgress = (done: number, total: number) => Promise<void>;
+
+/**
+ * Reads an import file for one kind of content and either describes what it would do (`check`: a
+ * preview per entry) or does it (`apply`). Entries are written through the module's use cases one
+ * at a time, each its own action: a refused entry fails alone, with the module's error.
+ */
+export class CampaignImportRunner {
+  constructor(
+    private readonly db: AppDatabase,
+    private readonly imports: CampaignImports,
+    private readonly repository: CampaignImportsRepository,
+    private readonly complete: CompleteImportedContentUseCase,
+  ) {}
+
+  private get assets() {
+    return this.imports.parts().content;
+  }
+
+  private get media() {
+    return this.imports.parts().media;
+  }
+
+  async check(params: { campaignId: string; contentType: string; archive: ImportArchive }): Promise<ImportPreview> {
+    const prepared = await this.prepare(params.campaignId, params.contentType, params.archive);
+    const keys = new Set(prepared.entries.map((entry) => entry.key));
+    let mediaFiles = 0;
+    let mediaBytes = 0;
+
+    const entries = prepared.entries.map((entry): ImportPreviewEntry => {
+      const issues: ImportIssue[] = [];
+      // In the preview every entry counts as brought along, so names among them hold.
+      const refs = this.refs(prepared, issues, (key) => (keys.has(key) ? { assetId: key, rowId: key } : undefined));
+      const parsed = prepared.definition.schema.safeParse(prepared.definition.toCommand(entry.record, refs));
+
+      if (!parsed.success) {
+        for (const issue of parsed.error.issues) issues.push({ path: issue.path.join("."), code: "INVALID" });
+      }
+
+      const media = this.mediaOf(prepared, entry.record, params.archive, issues);
+      const duplicate = prepared.matches.get(entry.key);
+
+      mediaFiles += media.length;
+      mediaBytes += media.reduce((sum, file) => sum + file.sizeBytes, 0);
+
+      return {
+        key: entry.key,
+        name: entry.name,
+        status: duplicate ? "DUPLICATE" : "NEW",
+        match: duplicate ? { assetId: duplicate.assetId, name: duplicate.name, by: duplicate.by === "NAME" ? "NAME" : "ORIGIN" } : null,
+        issues,
+        invalid: issues.some((issue) => issue.code === "INVALID"),
+        mediaFiles: media.length,
+        mediaBytes: media.reduce((sum, file) => sum + file.sizeBytes, 0),
+      };
+    });
+
+    return { entries, mediaFiles, mediaBytes };
+  }
+
+  /** The files the entries that will be created bring (for the space check before writing). */
+  mediaToStore(preview: ImportPreview, options: ImportOptions): { files: number; bytes: number } {
+    const chosen = preview.entries.filter((entry) => createsContent(actionOf(entry, options)));
+
+    return {
+      files: chosen.reduce((sum, entry) => sum + entry.mediaFiles, 0),
+      bytes: chosen.reduce((sum, entry) => sum + entry.mediaBytes, 0),
+    };
+  }
+
+  async apply(params: {
+    campaignId: string;
+    contentType: string;
+    archive: ImportArchive;
+    preview: ImportPreview;
+    options: ImportOptions;
+    writer: ImportWriter;
+    progress: ImportProgress;
+  }): Promise<ImportResult> {
+    const { archive, options, writer } = params;
+    const prepared = await this.prepare(params.campaignId, params.contentType, archive);
+    const { definition } = prepared;
+    const previewOf = new Map(params.preview.entries.map((entry) => [entry.key, entry]));
+    /** Where each entry's content is in the campaign once it was written or matched. */
+    const placed = new Map<string, { assetId: string; rowId: string | null }>();
+    const pending = new Set<string>();
+    const actions = new Map<string, ImportEntryAction>();
+
+    for (const entry of prepared.entries) {
+      const action = actionOf(previewOf.get(entry.key), options);
+      const match = prepared.matches.get(entry.key);
+
+      actions.set(entry.key, action);
+      if ((action === "SKIP" || action === "OVERWRITE") && match) {
+        placed.set(entry.key, { assetId: match.assetId, rowId: null });
+      } else if (createsContent(action)) {
+        pending.add(entry.key);
+      }
+    }
+    // Rows of content already in the campaign, for references to rows (a place's parent).
+    const matchRows = definition.rowIdsOf
+      ? await definition.rowIdsOf(
+          this.db,
+          [...prepared.matches.values()].filter((match) => match.assetType === definition.assetType).map((match) => match.assetId),
+        )
+      : new Map<string, string>();
+
+    for (const place of placed.values()) place.rowId = matchRows.get(place.assetId) ?? null;
+
+    const results = new Map<string, ImportResultEntry>();
+    const later: Entry[] = [];
+    const storedMedia = new Map<string, string>();
+    const order = ordered(prepared.entries);
+    const total = order.length;
+    let done = 0;
+    let mediaStored = 0;
+
+    const placement: Placement = (key) => placed.get(key) ?? (pending.has(key) ? "pending" : undefined);
+
+    for (const entry of order) {
+      const action = actions.get(entry.key) as ImportEntryAction;
+      const preview = previewOf.get(entry.key);
+      const match = prepared.matches.get(entry.key);
+      const issues: ImportIssue[] = [];
+      const result: ImportResultEntry = { key: entry.key, name: entry.name, outcome: "SKIPPED", assetId: match?.assetId ?? null, error: null, issues };
+
+      results.set(entry.key, result);
+      try {
+        if (action === "SKIP" || preview?.invalid || (action === "OVERWRITE" && !match)) {
+          if (preview?.invalid) result.issues.push(...preview.issues);
+        } else {
+          let deferred = false;
+          const refs = this.refs(prepared, issues, placement, matchRows, () => {
+            deferred = true;
+          });
+          const command = definition.schema.parse(definition.toCommand(entry.record, refs));
+
+          if (action === "OVERWRITE" && match) {
+            await definition.update(writer, match.assetId, command);
+            result.outcome = "UPDATED";
+          } else {
+            const created = await definition.create(writer, command);
+
+            placed.set(entry.key, { assetId: created.assetId, rowId: created.id });
+            pending.delete(entry.key);
+            result.assetId = created.assetId;
+            result.outcome = action === "COPY" ? "COPIED" : "CREATED";
+            if (action === "CREATE") {
+              const origin = prepared.index.get(entry.key)?.originId ?? entry.key;
+
+              await this.repository.createOrigin(this.db, { assetId: created.assetId, campaignId: writer.campaignId, originAssetId: origin });
+            }
+            try {
+              mediaStored += await this.completeEntry(prepared, archive, writer, entry, created.assetId, storedMedia, issues);
+            } catch (error) {
+              // The entry exists; only its tags or pictures are missing, said with the reason.
+              result.error = errorOf(error, writer.campaignId);
+              issues.push({ path: "media", code: "MEDIA_MISSING" });
+            }
+          }
+          if (deferred) later.push(entry);
+        }
+      } catch (error) {
+        result.outcome = "FAILED";
+        result.error = errorOf(error, writer.campaignId);
+        pending.delete(entry.key);
+      }
+      done += 1;
+      await params.progress(done, total + later.length);
+    }
+
+    // Entries naming entries written after them: written again now that every name holds.
+    for (const entry of later) {
+      const result = results.get(entry.key) as ImportResultEntry;
+      const assetId = result.assetId;
+
+      if (!assetId) continue;
+      try {
+        const issues: ImportIssue[] = [];
+        const refs = this.refs(prepared, issues, placement, matchRows);
+
+        await definition.update(writer, assetId, definition.schema.parse(definition.toCommand(entry.record, refs)));
+        result.issues = mergeIssues(result.issues, issues);
+      } catch (error) {
+        result.error = errorOf(error, writer.campaignId);
+      }
+      done += 1;
+      await params.progress(done, total + later.length);
+    }
+
+    return { entries: prepared.entries.map((entry) => results.get(entry.key) as ImportResultEntry), mediaFiles: mediaStored };
+  }
+
+  /** Tags and pictures of a created entry; answers how many files it stored. */
+  private async completeEntry(
+    prepared: Prepared,
+    archive: ImportArchive,
+    writer: ImportWriter,
+    entry: Entry,
+    assetId: string,
+    stored: Map<string, string>,
+    issues: ImportIssue[],
+  ): Promise<number> {
+    const tagNames = Array.isArray(entry.record.tags) ? entry.record.tags.filter((name): name is string => typeof name === "string") : [];
+    const media: ImportMediaAssignment[] = [];
+    let count = 0;
+
+    for (const file of this.mediaOf(prepared, entry.record, archive, issues)) {
+      let mediaId = stored.get(file.mediaId);
+
+      if (!mediaId) {
+        mediaId = await this.media.store({
+          campaignId: writer.campaignId,
+          viewer: writer.context,
+          file: {
+            originalName: typeof file.record.originalName === "string" ? file.record.originalName : file.path.split("/").at(-1) ?? "file",
+            mimeType: file.mimeType,
+            sizeBytes: file.sizeBytes,
+            title: typeof file.record.title === "string" ? file.record.title : null,
+            altText: typeof file.record.altText === "string" ? file.record.altText : null,
+            durationSeconds: typeof file.record.durationSeconds === "number" ? file.record.durationSeconds : null,
+            open: file.open,
+          },
+        });
+        stored.set(file.mediaId, mediaId);
+        count += 1;
+      }
+
+      media.push({ ...file.assignment, mediaId });
+    }
+    if (tagNames.length > 0 || media.length > 0) {
+      const refused = await this.complete.execute(writer.context, { campaignId: writer.campaignId, assetId, tagNames, media });
+
+      if (refused > 0) issues.push({ path: "media", code: "MEDIA_MISSING" });
+    }
+
+    return count;
+  }
+
+  /** The entry's pictures whose files the ZIP holds (the others noted as missing). */
+  private mediaOf(prepared: Prepared, record: ImportRecord, archive: ImportArchive, issues: ImportIssue[]) {
+    const assignments = Array.isArray(record.media) ? (record.media as ImportMediaAssignment[]) : [];
+    const files = [];
+
+    for (const assignment of assignments) {
+      const file = typeof assignment?.mediaId === "string" ? prepared.mediaFiles.get(assignment.mediaId) : undefined;
+      const content = file ? archive.media(file.path) : null;
+
+      if (!file || !content) {
+        // An export without media has none: the pictures stay out without a word for each.
+        if (prepared.hasMedia) issues.push({ path: "media", code: "MEDIA_MISSING" });
+        continue;
+      }
+      files.push({ mediaId: assignment.mediaId, assignment, ...file, sizeBytes: content.sizeBytes, open: content.open });
+    }
+
+    return files;
+  }
+
+  private refs(
+    prepared: Prepared,
+    issues: ImportIssue[],
+    placement: Placement,
+    matchRows: ReadonlyMap<string, string> = new Map(),
+    onPending: () => void = () => {},
+  ): ImportRefs {
+    const keys = new Set(prepared.entries.map((entry) => entry.key));
+    const missing = (path: string) => {
+      issues.push({ path, code: "REFERENCE_MISSING" });
+      return null;
+    };
+    /** Where content an asset id names is: an entry placed or pending, else what the campaign has. */
+    const find = (assetId: string): { assetId: string; rowId: string | null; assetType: string } | "pending" | undefined => {
+      if (keys.has(assetId)) {
+        const place = placement(assetId);
+
+        if (place === "pending") return place;
+        if (place) return { ...place, assetType: prepared.definition.assetType };
+      }
+      const match = prepared.matches.get(assetId);
+
+      return match ? { assetId: match.assetId, rowId: matchRows.get(match.assetId) ?? null, assetType: match.assetType } : undefined;
+    };
+    const asset = (path: string, assetId: unknown, types: readonly string[]): string | null => {
+      if (assetId == null) return null;
+      if (typeof assetId !== "string" || !UUID_PATTERN.test(assetId)) return missing(path);
+      const found = find(assetId);
+
+      if (found === "pending") {
+        onPending();
+        return null;
+      }
+
+      return found && types.includes(found.assetType) ? found.assetId : missing(path);
+    };
+
+    return {
+      asset,
+      assets: (path, ids, types) =>
+        (Array.isArray(ids) ? ids : [])
+          .map((id, index) => asset(`${path}.${index}`, id, types))
+          .filter((id): id is string => id !== null),
+      row: (path, rowId) => {
+        if (rowId == null) return null;
+        const assetId = typeof rowId === "string" ? prepared.rows.get(`${prepared.definition.file}:${rowId}`) : undefined;
+        const found = assetId ? find(assetId) : undefined;
+
+        if (found === "pending") {
+          onPending();
+          return null;
+        }
+
+        return found?.rowId ?? missing(path);
+      },
+      related: (file, match) => (prepared.files.get(file) ?? []).find(match),
+    };
+  }
+
+  /** Reads the file's records, finds the entries and what they name in the campaign. */
+  private async prepare(campaignId: string, contentType: string, archive: ImportArchive): Promise<Prepared> {
+    const definition = this.imports.find(contentType);
+
+    if (!definition) throw new ImportFileError("empty", "Unknown kind of content");
+
+    const index = new Map<string, Indexed>();
+    const rows = new Map<string, string>();
+
+    for (const [file, records] of archive.files) {
+      for (const record of records) {
+        const assetId = typeof record.assetId === "string" && UUID_PATTERN.test(record.assetId) ? record.assetId : null;
+        const asset = typeof record.asset === "object" && record.asset !== null ? (record.asset as Record<string, unknown>) : null;
+
+        if (!assetId || !asset) continue;
+        const rowId = typeof record.id === "string" ? record.id : null;
+
+        index.set(assetId, {
+          file,
+          record,
+          rowId,
+          assetType: typeof asset.type === "string" ? asset.type : null,
+          name: typeof asset.title === "string" ? asset.title : null,
+          originId: typeof record.origin === "string" && UUID_PATTERN.test(record.origin) ? record.origin : assetId,
+        });
+        if (rowId) rows.set(`${file}:${rowId}`, assetId);
+      }
+    }
+
+    const records = archive.files.get(definition.file) ?? [];
+
+    if (records.length === 0) throw new ImportFileError("empty", "The file holds no entries of this kind");
+
+    const entries: Entry[] = records.map((record, position) => {
+      const own = typeof record.assetId === "string" && UUID_PATTERN.test(record.assetId) ? record.assetId : null;
+      const key = own ?? nameBasedUuid(ENTRY_KEY_NAMESPACE, `${definition.file}:${position}`);
+      const asset = (record.asset ?? {}) as Record<string, unknown>;
+
+      if (!own) {
+        // A hand-written entry: known by its position, typed as what is imported.
+        record.assetId = key;
+        index.set(key, {
+          file: definition.file,
+          record,
+          rowId: typeof record.id === "string" ? record.id : null,
+          assetType: definition.assetType,
+          name: typeof asset.title === "string" ? asset.title : null,
+          originId: key,
+        });
+        if (typeof record.id === "string") rows.set(`${definition.file}:${record.id}`, key);
+      }
+
+      return { key, record, name: typeof asset.title === "string" ? asset.title : "", names: new Set<string>() };
+    });
+
+    const mediaFiles = new Map<string, Prepared["mediaFiles"] extends Map<string, infer V> ? V : never>();
+
+    for (const record of archive.files.get("media-files") ?? []) {
+      if (typeof record.id === "string" && typeof record.file === "string" && typeof record.mimeType === "string") {
+        mediaFiles.set(record.id, {
+          path: record.file,
+          mimeType: record.mimeType,
+          sizeBytes: typeof record.sizeBytes === "number" ? record.sizeBytes : 0,
+          record,
+        });
+      }
+    }
+
+    const hasMedia = [...mediaFiles.values()].some((file) => archive.media(file.path) !== null);
+    const prepared: Prepared = { definition, entries, index, rows, matches: new Map(), mediaFiles, files: archive.files, hasMedia };
+
+    // Every id the entries name (and the entries themselves) looked up once in the campaign.
+    const named = new Set<string>(entries.map((entry) => entry.key));
+    const keys = new Set(named);
+
+    for (const entry of entries) {
+      const spy: ImportRefs = {
+        asset: (_path, id) => {
+          if (typeof id === "string" && UUID_PATTERN.test(id)) {
+            named.add(id);
+            if (keys.has(id) && id !== entry.key) entry.names.add(id);
+          }
+          return null;
+        },
+        assets: (_path, ids) => {
+          for (const id of Array.isArray(ids) ? ids : []) spy.asset("", id, []);
+          return [];
+        },
+        row: (_path, rowId) => {
+          const assetId = typeof rowId === "string" ? rows.get(`${definition.file}:${rowId}`) : undefined;
+
+          if (assetId) spy.asset("", assetId, []);
+          return null;
+        },
+        related: (file, match) => (archive.files.get(file) ?? []).find(match),
+      };
+
+      try {
+        definition.toCommand(entry.record, spy);
+      } catch {
+        // A record the module can't read at all is reported by the check, with the real refs.
+      }
+    }
+    prepared.matches = await this.match(campaignId, [...named], index, keys, definition.assetType);
+
+    return prepared;
+  }
+
+  /**
+   * Content of the campaign for ids of the file: the same content (its id, or an origin it came
+   * from), else content of the same kind and name; for ids that aren't entries also global content.
+   */
+  private async match(
+    campaignId: string,
+    ids: string[],
+    index: Map<string, Indexed>,
+    keys: Set<string>,
+    entryType: string,
+  ): Promise<Map<string, Match>> {
+    const matches = new Map<string, Match>();
+    const typeOf = (id: string) => (keys.has(id) ? entryType : index.get(id)?.assetType ?? null);
+    const byId = await this.assets.findMany(ids, this.db);
+
+    for (const id of ids) {
+      const asset = byId.get(id);
+      const expected = typeOf(id);
+
+      if (!asset || (expected && asset.assetType !== expected)) continue;
+      // The same content still in this campaign, or global content (never an entry's duplicate).
+      if (asset.campaignId === campaignId) matches.set(id, { assetId: asset.id, name: asset.title, assetType: asset.assetType, by: "ORIGIN" });
+      else if (asset.scope === "SYSTEM" && !keys.has(id)) matches.set(id, { assetId: asset.id, name: asset.title, assetType: asset.assetType, by: "ID" });
+    }
+
+    const open = ids.filter((id) => !matches.has(id));
+    const originOf = (id: string) => index.get(id)?.originId ?? id;
+    const origins = await this.repository.findByOrigins(this.db, campaignId, open.flatMap((id) => [id, originOf(id)]));
+    const byOrigin = await this.assets.findMany(origins.map((origin) => origin.assetId), this.db);
+    const originAssets = new Map<string, string>();
+
+    for (const origin of origins) {
+      const asset = byOrigin.get(origin.assetId);
+
+      if (asset && asset.campaignId === campaignId) originAssets.set(origin.originAssetId, asset.id);
+    }
+    // The content an origin itself names, when it was exported from this campaign before.
+    const originRows = await this.assets.findMany(open.map(originOf).filter((origin) => !originAssets.has(origin)), this.db);
+
+    for (const id of open) {
+      const origin = originOf(id);
+      const assetId = originAssets.get(origin) ?? originAssets.get(id) ?? (originRows.get(origin)?.campaignId === campaignId ? origin : undefined);
+      const asset = assetId ? (byOrigin.get(assetId) ?? originRows.get(assetId)) : undefined;
+      const expected = typeOf(id);
+
+      if (asset && (!expected || asset.assetType === expected)) {
+        matches.set(id, { assetId: asset.id, name: asset.title, assetType: asset.assetType, by: "ORIGIN" });
+      }
+    }
+
+    const byName = ids.filter((id) => !matches.has(id) && typeOf(id) && index.get(id)?.name);
+    const types = [...new Set(byName.map((id) => typeOf(id) as string))];
+    const named = await this.assets.listByNames(this.db, campaignId, types, byName.map((id) => index.get(id)?.name as string));
+
+    for (const id of byName) {
+      const name = (index.get(id)?.name as string).toLowerCase();
+      const asset = named.find((candidate) => candidate.assetType === typeOf(id) && candidate.title.toLowerCase() === name);
+
+      if (asset) matches.set(id, { assetId: asset.id, name: asset.title, assetType: asset.assetType, by: "NAME" });
+    }
+
+    return matches;
+  }
+}
+
+/** The action for an entry: its own choice, else new ones created and duplicates by the strategy. */
+function actionOf(entry: Pick<ImportPreviewEntry, "key" | "status"> | undefined, options: ImportOptions): ImportEntryAction {
+  if (!entry) return "SKIP";
+  const chosen = options.actions[entry.key];
+
+  if (entry.status === "NEW") return chosen === "SKIP" ? "SKIP" : "CREATE";
+
+  return chosen && chosen !== "CREATE" ? chosen : options.strategy;
+}
+
+function createsContent(action: ImportEntryAction): boolean {
+  return action === "CREATE" || action === "COPY";
+}
+
+/** Entries after the entries they name, where the names don't go round in circles. */
+function ordered(entries: Entry[]): Entry[] {
+  const byKey = new Map(entries.map((entry) => [entry.key, entry]));
+  const done = new Set<string>();
+  const visiting = new Set<string>();
+  const result: Entry[] = [];
+  const visit = (entry: Entry) => {
+    if (done.has(entry.key) || visiting.has(entry.key)) return;
+    visiting.add(entry.key);
+    for (const key of entry.names) {
+      const named = byKey.get(key);
+
+      if (named) visit(named);
+    }
+    visiting.delete(entry.key);
+    done.add(entry.key);
+    result.push(entry);
+  };
+
+  for (const entry of entries) visit(entry);
+
+  return result;
+}
+
+function mergeIssues(first: ImportIssue[], second: ImportIssue[]): ImportIssue[] {
+  const seen = new Set(first.map((issue) => `${issue.code}:${issue.path}`));
+
+  return [...first, ...second.filter((issue) => !seen.has(`${issue.code}:${issue.path}`))];
+}
+
+/**
+ * What an entry's failure says: the module's error code and reason. The entry fails alone (the
+ * others go on), so an unexpected error is reported here rather than thrown.
+ */
+function errorOf(error: unknown, campaignId: string): { code: string; reason: string | null } {
+  if (error instanceof AppError) {
+    const details = (error as { details?: unknown }).details;
+    const reason = typeof details === "object" && details !== null ? (details as { reason?: unknown }).reason : undefined;
+
+    return { code: error.code, reason: typeof reason === "string" ? reason : null };
+  }
+  if (error instanceof ZodError) return { code: "VALIDATION_ERROR", reason: null };
+  reportErrorInContext(error, "Importing an entry failed", { task: "import-export.import", campaignId });
+
+  return { code: "INTERNAL_ERROR", reason: null };
+}

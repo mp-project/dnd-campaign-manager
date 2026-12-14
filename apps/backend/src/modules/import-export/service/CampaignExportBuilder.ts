@@ -63,13 +63,37 @@ export class CampaignExportBuilder {
     private readonly storage: StoragePort,
   ) {}
 
+  /**
+   * What an export would hold now, without building it: records per data file (the same rows and
+   * rules as the export) and the media files with their size.
+   */
+  async preview(request: ExportRequest): Promise<{ counts: Record<string, number>; mediaFiles: number; mediaBytes: number }> {
+    const context = await this.contextOf({ ...request, includeMedia: true });
+    const counts: Record<string, number> = {};
+
+    for (const file of this.exports.files()) counts[file.name] = (await file.rows(context)).length;
+
+    const attachments = (await Promise.all(this.exports.attachments().map((definition) => definition.list(context)))).flat();
+
+    return {
+      counts,
+      mediaFiles: attachments.length,
+      mediaBytes: attachments.reduce((sum, attachment) => sum + attachment.sizeBytes, 0),
+    };
+  }
+
+  private async contextOf(request: ExportRequest): Promise<ExportContext> {
+    const hidden = await Promise.all(this.exports.hiddenAssets().map((definition) => definition.of(request)));
+
+    return { ...request, hiddenAssetIds: new Set(hidden.flat()) };
+  }
+
   async build(
     request: ExportRequest,
     input: { key: string; campaign: ExportedCampaign; exportedAt: Date },
     onProgress: Progress,
   ): Promise<BuiltCampaignExport> {
-    const hidden = await Promise.all(this.exports.hiddenAssets().map((definition) => definition.of(request)));
-    const context: ExportContext = { ...request, hiddenAssetIds: new Set(hidden.flat()) };
+    const context = await this.contextOf(request);
     const files = this.exports.files();
     const attachments = context.includeMedia
       ? (await Promise.all(this.exports.attachments().map((definition) => definition.list(context)))).flat()

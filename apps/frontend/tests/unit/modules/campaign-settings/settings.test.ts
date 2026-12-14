@@ -34,7 +34,7 @@ import ArchivedCampaignsCard from "@/modules/campaigns/components/ArchivedCampai
 import DistanceInput from "@/modules/campaign-settings/components/DistanceInput.vue";
 import GeneralTab from "@/modules/campaign-settings/views/GeneralTab.vue";
 import TableRulesTab from "@/modules/campaign-settings/views/TableRulesTab.vue";
-import TableRulesView from "@/modules/campaign-settings/views/TableRulesView.vue";
+import RulebookView from "@/modules/ruleset/views/RulebookView.vue";
 
 import { mountWithApp } from "../../helpers/mount";
 
@@ -256,7 +256,7 @@ describe("campaign settings", () => {
       status: 200,
       body: { campaignId: CAMPAIGN_ID, version: 2, tableRules: RULES },
     };
-    const { wrapper } = await open(TableRulesView, `/k/${SEGMENT}/spiel/tischregeln`);
+    const { wrapper } = await open(RulebookView, `/k/${SEGMENT}/spiel/regelwerk?kapitel=tischregeln`);
 
     expect(wrapper.find("strong").text()).toBe("verdoppeln");
     expect(wrapper.text()).toContain("Gewalt gegen Kinder");

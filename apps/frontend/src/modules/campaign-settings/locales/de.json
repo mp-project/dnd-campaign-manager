@@ -1,7 +1,6 @@
 {
   "nav": {
-    "settings": "Einstellungen",
-    "tableRules": "Tischregeln"
+    "settings": "Einstellungen"
   },
   "title": "Einstellungen",
   "tabs": {
@@ -50,9 +49,7 @@
     "action": "Kampagne endgültig löschen"
   },
   "tableRules": {
-    "title": "Tischregeln",
     "subtitle": "Hausregeln, Grenzen und Sicherheitswerkzeuge eurer Runde",
-    "playerSubtitle": "Worauf sich eure Runde geeinigt hat",
     "intro": "Was am Tisch gilt: eigene Regeln, Absprachen und alles, was neue Mitspieler wissen sollten. Alle Mitglieder können es lesen.",
     "houseRules": "Hausregeln",
     "houseRulesHint": "Formatiere mit der Werkzeugleiste: fett, kursiv, Überschriften, Listen.",

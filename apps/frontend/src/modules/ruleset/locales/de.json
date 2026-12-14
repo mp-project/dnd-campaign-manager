@@ -1,0 +1,189 @@
+{
+  "nav": {
+    "rulebook": "Regelwerk"
+  },
+  "title": "Regelwerk",
+  "subtitle": "Regeln der Edition {edition} nachschlagen",
+  "subtitleNoEdition": "Regeln nachschlagen",
+  "chapter": "Kapitel",
+  "chaptersNav": "Kapitel",
+  "summaryNote": "Kurz in eigenen Worten zusammengefasst; im Zweifel gilt das Regelbuch und das Wort der Spielleitung.",
+  "search": {
+    "label": "Regeln durchsuchen",
+    "placeholder": "Regeln durchsuchen, z. B. Konzentration, Vorteil, Rast …",
+    "title": "Suchergebnisse",
+    "hits": "{count} Treffer für „{term}“ | {count} Treffer für „{term}“",
+    "none": "Nichts gefunden. Versuche ein anderes Wort.",
+    "page": "Regelwerk",
+    "pageKeywords": "Regeln Nachschlagen Zustände Kampf Zauber Rast",
+    "ruleKeywords": "Regel Regelwerk",
+    "conditionKeywords": "Zustand Regel Regelwerk"
+  },
+  "tableRules": {
+    "edit": "Tischregeln bearbeiten"
+  },
+  "conditionsIntro": "Zustände verändern, was eine Kreatur tun kann. Sie halten an, bis ihre Dauer endet oder etwas sie aufhebt; mehrere können gleichzeitig wirken, derselbe Zustand aber nicht doppelt (außer Erschöpfung, die Stufen hat).",
+  "chapters": {
+    "basics": "Spielgrundlagen",
+    "abilities": "Attribute & Fertigkeiten",
+    "combat": "Kampf",
+    "spellcasting": "Zauberwirken",
+    "resting": "Rasten",
+    "conditions": "Zustände",
+    "tableRules": "Tischregeln"
+  },
+  "sections": {
+    "d20Test": {
+      "title": "Der W20-Test",
+      "text": "Ist der Ausgang einer Handlung ungewiss, würfelst du einen W20, addierst den passenden Modifikator und vergleichst das Ergebnis mit einem Zielwert. Es gibt drei Arten: Attributswürfe (Proben), Rettungswürfe und Angriffswürfe.\n\nErreichst oder übertriffst du den Zielwert, gelingt der Test. Bei Angriffen ist der Zielwert die Rüstungsklasse des Ziels, sonst ein Schwierigkeitsgrad (SG)."
+    },
+    "advantage": {
+      "title": "Vorteil und Nachteil",
+      "text": "Mit Vorteil würfelst du zwei W20 und nimmst das höhere Ergebnis, mit Nachteil das niedrigere.\n\nMehrere Vorteile zählen nur einmal, ebenso mehrere Nachteile. Hast du gleichzeitig Vorteil und Nachteil, heben sie sich auf – egal wie viele es von beidem sind."
+    },
+    "proficiency": {
+      "title": "Übungsbonus",
+      "text": "Der Übungsbonus hängt von der Stufe ab: +2 auf Stufe 1–4, +3 auf 5–8, +4 auf 9–12, +5 auf 13–16 und +6 auf 17–20.\n\nDu addierst ihn zu Würfen, in denen du geübt bist: Fertigkeiten, Rettungswürfe, Angriffe mit vertrauten Waffen und Zauberangriffe. Er zählt je Wurf höchstens einmal; Expertise verdoppelt ihn."
+    },
+    "difficulty": {
+      "title": "Schwierigkeitsgrade",
+      "text": "Typische Zielwerte für Proben:\n\n- Sehr leicht: 5\n- Leicht: 10\n- Mittel: 15\n- Schwer: 20\n- Sehr schwer: 25\n- Nahezu unmöglich: 30"
+    },
+    "inspiration": {
+      "title": "Heldenhafte Inspiration",
+      "text": "Die Spielleitung vergibt Heldenhafte Inspiration für besonderes Spiel, manche Herkünfte geben sie auch nach einer langen Rast. Du hast sie oder nicht – mehrfach sammeln geht nicht.\n\nDu kannst sie ausgeben, um einen gerade geworfenen Würfel erneut zu werfen; das neue Ergebnis gilt. Du kannst sie auch an eine andere Spielfigur weitergeben."
+    },
+    "modifiers": {
+      "title": "Attributsmodifikatoren",
+      "text": "Jedes der sechs Attribute (Stärke, Geschicklichkeit, Konstitution, Intelligenz, Weisheit, Charisma) hat einen Wert. Der Modifikator ist der Wert minus 10, halbiert und abgerundet: 10–11 ergibt +0, 14 ergibt +2, 8 ergibt −1."
+    },
+    "skills": {
+      "title": "Fertigkeiten",
+      "text": "Jede Fertigkeit gehört zu einem Attribut, etwa Athletik zu Stärke, Heimlichkeit zu Geschicklichkeit oder Wahrnehmung zu Weisheit. Bist du in ihr geübt, addierst du deinen Übungsbonus.\n\nDie Spielleitung kann je nach Lage ein anderes Attribut verlangen, zum Beispiel Einschüchtern mit Stärke."
+    },
+    "passive": {
+      "title": "Passive Werte",
+      "text": "Ein passiver Wert ist 10 plus alle Modifikatoren, die sonst auf den Wurf kämen. Er gilt, wenn nicht gewürfelt wird – am häufigsten die passive Wahrnehmung.\n\nVorteil gibt +5, Nachteil −5."
+    },
+    "hiding": {
+      "title": "Verstecken",
+      "text": "Zum Verstecken brauchst du Deckung oder starke Verdunkelung und darfst nicht gesehen werden. Du legst eine Probe auf Heimlichkeit (Geschicklichkeit) gegen SG 15 ab; gelingt sie, bist du unsichtbar, bis du ein Geräusch machst, angreifst, einen Zauber mit verbaler Komponente wirkst oder jemand dich findet.\n\nDas Ergebnis deiner Probe ist der SG, um dich mit Weisheit (Wahrnehmung) zu entdecken."
+    },
+    "initiative": {
+      "title": "Initiative",
+      "text": "Zu Beginn eines Kampfes würfeln alle Beteiligten Initiative: ein Geschicklichkeitswurf. Die Reihenfolge gilt für alle Runden; eine Runde dauert etwa sechs Sekunden.\n\nWer überrascht wird, würfelt Initiative mit Nachteil."
+    },
+    "turn": {
+      "title": "Dein Zug",
+      "text": "In deinem Zug kannst du dich bis zu deiner Bewegungsrate bewegen und eine Aktion ausführen. Die Bewegung darfst du vor, nach und zwischen Teilen der Aktion aufteilen.\n\nDazu kommt höchstens eine Bonusaktion, wenn ein Merkmal oder Zauber sie gewährt, und eine Reaktion je Runde, auch außerhalb deines Zuges. Kleinigkeiten wie eine Tür öffnen oder ein paar Worte sprechen gehören einfach dazu."
+    },
+    "actions": {
+      "title": "Aktionen",
+      "text": "Die üblichen Aktionen im Kampf:\n\n- Angreifen: ein Angriff mit Waffe oder waffenloser Schlag\n- Ausweichen: Angriffe gegen dich haben Nachteil, deine Geschicklichkeitsrettungen Vorteil\n- Beeinflussen: eine Kreatur überreden, täuschen oder einschüchtern\n- Bereitmachen: eine Handlung auf einen Auslöser vorbereiten (kostet die Reaktion)\n- Helfen: einem Verbündeten Vorteil auf eine Probe oder einen Angriff verschaffen\n- Magie: einen Zauber wirken oder einen magischen Gegenstand nutzen\n- Rückzug: deine Bewegung löst in diesem Zug keine Gelegenheitsangriffe aus\n- Spurt: zusätzliche Bewegung in Höhe deiner Bewegungsrate\n- Suchen und Studieren: etwas bemerken oder etwas ergründen\n- Verstecken: siehe Verstecken\n- Gegenstand verwenden: einen Gegenstand benutzen, der eine Aktion braucht"
+    },
+    "attack": {
+      "title": "Angriffswurf",
+      "text": "Ein Angriff trifft, wenn W20 plus Angriffsbonus die Rüstungsklasse des Ziels erreicht. Eine gewürfelte 20 trifft immer und ist ein kritischer Treffer: Du würfelst die Schadenswürfel doppelt. Eine gewürfelte 1 verfehlt immer.\n\nFernkampf hat Nachteil, wenn eine feindliche Kreatur in 1,5 m dich sieht, und über die normale Reichweite hinaus."
+    },
+    "cover": {
+      "title": "Deckung",
+      "text": "Halbe Deckung (etwa ein niedriger Mauerrest) gibt +2 auf Rüstungsklasse und Geschicklichkeitsrettungen, Dreivierteldeckung +5. Vollständige Deckung verhindert, dass du direkt angegriffen oder als Ziel eines Zaubers gewählt wirst."
+    },
+    "opportunity": {
+      "title": "Gelegenheitsangriff",
+      "text": "Verlässt eine feindliche Kreatur, die du siehst, deine Reichweite, kannst du mit deiner Reaktion einen Nahkampfangriff gegen sie ausführen. Wer die Aktion Rückzug nutzt, teleportiert wird oder unfreiwillig bewegt wird, löst ihn nicht aus."
+    },
+    "damage": {
+      "title": "Schaden und Heilung",
+      "text": "Schaden senkt die Trefferpunkte, temporäre Trefferpunkte gehen zuerst verloren. Resistenz halbiert Schaden einer Art, Anfälligkeit verdoppelt ihn, Immunität hebt ihn auf.\n\nHeilung stellt Trefferpunkte bis zum Maximum wieder her. Temporäre Trefferpunkte addieren sich nicht: Du behältst den höheren Wert."
+    },
+    "zeroHitPoints": {
+      "title": "Bei 0 Trefferpunkten",
+      "text": "Bleibt nach Schaden, der dich auf 0 bringt, noch so viel übrig wie dein Trefferpunktmaximum, stirbst du sofort. Sonst wirst du bewusstlos und legst zu Beginn jedes Zuges einen Rettungswurf gegen den Tod ab (W20 ohne Modifikator).\n\n- 10 oder mehr: ein Erfolg, darunter ein Fehlschlag\n- Drei Erfolge: du bist stabil, drei Fehlschläge: du stirbst\n- Eine gewürfelte 20 bringt dich mit 1 Trefferpunkt zurück, eine 1 zählt als zwei Fehlschläge\n- Schaden bei 0 Trefferpunkten ist ein Fehlschlag, ein kritischer Treffer zwei\n\nHeilung beendet das Ganze sofort. Mit einer Probe auf Heilkunde (SG 10) kann jemand dich stabilisieren."
+    },
+    "spellSlots": {
+      "title": "Zauberplätze",
+      "text": "Zauber ab Grad 1 verbrauchen einen Zauberplatz ihres Grades oder höher; mit einem höheren Platz wirken viele stärker. Zaubertricks kosten keinen Platz und werden mit der Stufe stärker.\n\nVerbrauchte Plätze kehren nach einer langen Rast zurück (Paktmagie schon nach einer kurzen)."
+    },
+    "casting": {
+      "title": "Zauber wirken",
+      "text": "Jeder Zauber nennt Wirkzeit, Reichweite, Komponenten und Wirkungsdauer. Komponenten sind verbal (sprechen), gestisch (eine freie Hand) und materiell (Bestandteile oder ein Zauberfokus).\n\nIn einem Zug kannst du nur einen Zauber wirken, der einen Zauberplatz verbraucht."
+    },
+    "concentration": {
+      "title": "Konzentration",
+      "text": "Manche Zauber halten nur, solange du dich auf sie konzentrierst – immer nur auf einen. Die Konzentration endet, wenn du einen anderen Konzentrationszauber wirkst, kampfunfähig wirst oder stirbst.\n\nErleidest du Schaden, legst du einen Konstitutionsrettungswurf ab: SG 10 oder die Hälfte des Schadens, wenn das mehr ist, höchstens 30. Misslingt er, endet der Zauber."
+    },
+    "rituals": {
+      "title": "Rituale",
+      "text": "Zauber mit dem Merkmal Ritual kannst du ohne Zauberplatz wirken, wenn du sie als Ritual wirken kannst; das dauert zehn Minuten länger."
+    },
+    "shortRest": {
+      "title": "Kurze Rast",
+      "text": "Eine kurze Rast dauert mindestens eine Stunde, in der du nichts Anstrengendes tust. Am Ende kannst du Trefferwürfel ausgeben: Je Würfel würfelst du ihn, addierst deinen Konstitutionsmodifikator und erhältst so viele Trefferpunkte zurück.\n\nManche Merkmale und die Paktmagie erholen sich ebenfalls."
+    },
+    "longRest": {
+      "title": "Lange Rast",
+      "text": "Eine lange Rast dauert mindestens acht Stunden, davon höchstens zwei mit leichter Tätigkeit. Danach hast du alle Trefferpunkte und alle Trefferwürfel zurück, deine Zauberplätze sind wieder voll und die Erschöpfung sinkt um eine Stufe.\n\nZwischen zwei langen Rasten liegen mindestens 16 Stunden; wird sie für mindestens eine Stunde unterbrochen, beginnt sie neu."
+    }
+  },
+  "conditions": {
+    "BLINDED": "Du siehst nichts; Proben, die Sicht brauchen, misslingen. Angriffe gegen dich haben Vorteil, deine Angriffe Nachteil.",
+    "CHARMED": "Du greifst die bezaubernde Kreatur nicht an und wählst sie nicht als Ziel schädlicher Wirkungen. Sie hat Vorteil auf Proben, um mit dir umzugehen.",
+    "DEAFENED": "Du hörst nichts; Proben, die Gehör brauchen, misslingen.",
+    "EXHAUSTION": "Erschöpfung hat Stufen von 1 bis 6. Je Stufe erhältst du −2 auf alle W20-Tests und deine Bewegungsrate sinkt um 1,5 m. Eine lange Rast senkt die Stufe um 1; auf Stufe 6 stirbst du.",
+    "FRIGHTENED": "Nachteil auf Proben und Angriffe, solange du die Quelle deiner Angst siehst. Du kannst dich ihr nicht freiwillig nähern.",
+    "GRAPPLED": "Deine Bewegungsrate ist 0. Angriffe gegen andere als den Packenden haben Nachteil. Der Packende kann dich mitnehmen, wenn er sich bewegt (das kostet ihn zusätzliche Bewegung).",
+    "INCAPACITATED": "Keine Aktionen, Bonusaktionen oder Reaktionen; deine Konzentration endet, du kannst nicht sprechen. Wirst du so überrascht, würfelst du Initiative mit Nachteil.",
+    "INVISIBLE": "Niemand sieht dich ohne besondere Sinne. Angriffe gegen dich haben Nachteil, deine Angriffe Vorteil, außer die Kreatur kann dich doch sehen. Initiative würfelst du mit Vorteil.",
+    "PARALYZED": "Du bist kampfunfähig und kannst dich nicht bewegen oder sprechen. Stärke- und Geschicklichkeitsrettungen misslingen, Angriffe gegen dich haben Vorteil, und Treffer aus 1,5 m sind kritisch.",
+    "PETRIFIED": "Du bist zu Stein verwandelt: kampfunfähig, unbeweglich, nimmst nichts wahr. Dein Gewicht verzehnfacht sich, du hast Resistenz gegen allen Schaden und bist immun gegen Gift. Angriffe gegen dich haben Vorteil, Stärke- und Geschicklichkeitsrettungen misslingen.",
+    "POISONED": "Nachteil auf Angriffswürfe und Proben.",
+    "PRONE": "Du kannst nur kriechen oder mit der halben Bewegung aufstehen. Deine Angriffe haben Nachteil; Nahkampfangriffe gegen dich aus 1,5 m haben Vorteil, andere Angriffe Nachteil.",
+    "RESTRAINED": "Deine Bewegungsrate ist 0. Angriffe gegen dich haben Vorteil, deine Angriffe Nachteil, ebenso deine Geschicklichkeitsrettungen.",
+    "STUNNED": "Du bist kampfunfähig. Stärke- und Geschicklichkeitsrettungen misslingen, Angriffe gegen dich haben Vorteil.",
+    "UNCONSCIOUS": "Du bist kampfunfähig, liegst und lässt fallen, was du hältst; du nimmst nichts wahr. Stärke- und Geschicklichkeitsrettungen misslingen, Angriffe gegen dich haben Vorteil, Treffer aus 1,5 m sind kritisch."
+  },
+  "editions": {
+    "2014": {
+      "sections": {
+        "inspiration": {
+          "title": "Inspiration",
+          "text": "Die Spielleitung vergibt Inspiration, etwa für gutes Ausspielen von Eigenschaften, Idealen, Bindungen oder Makeln. Du hast sie oder nicht.\n\nDu kannst sie ausgeben, um Vorteil auf einen Angriffswurf, Rettungswurf oder eine Probe zu erhalten, und sie an eine andere Spielfigur weitergeben."
+        },
+        "hiding": {
+          "title": "Verstecken",
+          "text": "Zum Verstecken brauchst du Deckung oder Verdunkelung und darfst nicht klar gesehen werden. Deine Probe auf Geschicklichkeit (Heimlichkeit) wird mit der Weisheit (Wahrnehmung) der Suchenden verglichen, oft mit ihrer passiven Wahrnehmung.\n\nSolange du versteckt bist, haben deine Angriffe gegen Kreaturen, die dich nicht sehen, Vorteil; ein Angriff verrät dich."
+        },
+        "initiative": {
+          "title": "Initiative",
+          "text": "Zu Beginn eines Kampfes würfeln alle Beteiligten Initiative: ein Geschicklichkeitswurf. Die Reihenfolge gilt für alle Runden; eine Runde dauert etwa sechs Sekunden.\n\nWer überrascht wird, kann sich in seinem ersten Zug nicht bewegen, keine Aktion ausführen und bis zum Ende dieses Zuges keine Reaktion nutzen."
+        },
+        "actions": {
+          "title": "Aktionen",
+          "text": "Die üblichen Aktionen im Kampf:\n\n- Angreifen: ein Nah- oder Fernkampfangriff\n- Ausweichen: Angriffe gegen dich haben Nachteil, deine Geschicklichkeitsrettungen Vorteil\n- Bereitmachen: eine Handlung auf einen Auslöser vorbereiten (kostet die Reaktion)\n- Helfen: einem Verbündeten Vorteil auf eine Probe oder seinen nächsten Angriff verschaffen\n- Rückzug: deine Bewegung löst in diesem Zug keine Gelegenheitsangriffe aus\n- Spurt: zusätzliche Bewegung in Höhe deiner Bewegungsrate\n- Suchen: etwas mit Wahrnehmung oder Nachforschungen finden\n- Verstecken: siehe Verstecken\n- Zauber wirken: einen Zauber mit der Wirkzeit einer Aktion\n- Gegenstand benutzen: einen Gegenstand nutzen, der eine Aktion braucht"
+        },
+        "casting": {
+          "title": "Zauber wirken",
+          "text": "Jeder Zauber nennt Wirkzeit, Reichweite, Komponenten und Wirkungsdauer. Komponenten sind verbal (sprechen), gestisch (eine freie Hand) und materiell (Bestandteile oder ein Zauberfokus).\n\nWirkst du einen Zauber als Bonusaktion, kannst du im selben Zug nur noch einen Zaubertrick mit der Wirkzeit einer Aktion wirken."
+        },
+        "concentration": {
+          "title": "Konzentration",
+          "text": "Manche Zauber halten nur, solange du dich auf sie konzentrierst – immer nur auf einen. Die Konzentration endet, wenn du einen anderen Konzentrationszauber wirkst, kampfunfähig wirst oder stirbst.\n\nErleidest du Schaden, legst du einen Konstitutionsrettungswurf ab: SG 10 oder die Hälfte des Schadens, wenn das mehr ist. Misslingt er, endet der Zauber."
+        },
+        "longRest": {
+          "title": "Lange Rast",
+          "text": "Eine lange Rast dauert mindestens acht Stunden, davon höchstens zwei mit leichter Tätigkeit. Danach hast du alle Trefferpunkte zurück und bis zur Hälfte deiner Trefferwürfel (mindestens einen), deine Zauberplätze sind wieder voll; mit Essen und Trinken sinkt die Erschöpfung um eine Stufe.\n\nMehr als eine lange Rast in 24 Stunden geht nicht; wird sie für mindestens eine Stunde anstrengend unterbrochen, beginnt sie neu."
+        }
+      },
+      "conditions": {
+        "EXHAUSTION": "Erschöpfung hat sechs Stufen, die sich addieren: 1 Nachteil auf Proben, 2 halbe Bewegungsrate, 3 Nachteil auf Angriffe und Rettungswürfe, 4 halbes Trefferpunktmaximum, 5 Bewegungsrate 0, 6 Tod. Eine lange Rast mit Essen und Trinken senkt die Stufe um 1.",
+        "GRAPPLED": "Deine Bewegungsrate ist 0. Der Zustand endet, wenn der Packende kampfunfähig wird oder du aus seiner Reichweite gebracht wirst.",
+        "INCAPACITATED": "Du kannst keine Aktionen und keine Reaktionen ausführen.",
+        "INVISIBLE": "Ohne Magie oder besondere Sinne kann dich niemand sehen; zum Verstecken giltst du als stark verdunkelt. Angriffe gegen dich haben Nachteil, deine Angriffe Vorteil.",
+        "STUNNED": "Du bist kampfunfähig, kannst dich nicht bewegen und nur stockend sprechen. Stärke- und Geschicklichkeitsrettungen misslingen, Angriffe gegen dich haben Vorteil."
+      }
+    }
+  },
+  "conditionInfo": "Was „{condition}“ bewirkt",
+  "openInRulebook": "Im Regelwerk öffnen"
+}

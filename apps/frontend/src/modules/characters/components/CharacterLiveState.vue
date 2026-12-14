@@ -22,6 +22,7 @@ import { CONDITIONS } from "@/core/rules/vocabulary";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
 import { useToast } from "@/core/ui/toast";
 import { editValues } from "@/core/ui/valueEditor";
+import ConditionInfo from "@/modules/ruleset/components/ConditionInfo.vue";
 
 import type { CharacterState, FullCharacter, StateCommand } from "../api";
 import { hitPointsBack, type useCharacterState } from "../stateEditing";
@@ -274,7 +275,7 @@ const marks = (count: number) => Array.from({ length: 3 }, (_, index) => index <
         :key="condition"
         tone="warn"
       >
-        {{ rules.condition(condition) }}
+        <ConditionInfo :condition="condition" />
         <IconButton
           v-if="canChange"
           icon="aktion-schliessen"
@@ -332,7 +333,9 @@ const marks = (count: number) => Array.from({ length: 3 }, (_, index) => index <
             :disabled="busy || state.exhaustion === 0"
             @click="run({ action: 'EXHAUSTION', level: state.exhaustion - 1 })"
           />
-          <Badge :tone="state.exhaustion ? 'danger' : 'neutral'">{{ exhaustionLabel }}</Badge>
+          <Badge :tone="state.exhaustion ? 'danger' : 'neutral'">
+            <ConditionInfo condition="EXHAUSTION">{{ exhaustionLabel }}</ConditionInfo>
+          </Badge>
           <IconButton
             v-if="canChange"
             icon="ui-plus"

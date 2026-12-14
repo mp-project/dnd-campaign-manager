@@ -1,0 +1,189 @@
+{
+  "nav": {
+    "rulebook": "Rules"
+  },
+  "title": "Rules",
+  "subtitle": "Look up the rules of {edition}",
+  "subtitleNoEdition": "Look up the rules",
+  "chapter": "Chapter",
+  "chaptersNav": "Chapters",
+  "summaryNote": "Summed up briefly in our own words; when in doubt the rulebook and the game master decide.",
+  "search": {
+    "label": "Search the rules",
+    "placeholder": "Search the rules, e.g. concentration, advantage, rest …",
+    "title": "Search results",
+    "hits": "{count} hit for “{term}” | {count} hits for “{term}”",
+    "none": "Nothing found. Try another word.",
+    "page": "Rules",
+    "pageKeywords": "rules rulebook look up conditions combat spells rest",
+    "ruleKeywords": "rule rules",
+    "conditionKeywords": "condition rule rules"
+  },
+  "tableRules": {
+    "edit": "Edit table rules"
+  },
+  "conditionsIntro": "Conditions change what a creature can do. They last until their duration ends or something removes them; several can apply at once, but the same condition doesn't stack (except exhaustion, which has levels).",
+  "chapters": {
+    "basics": "Basics",
+    "abilities": "Abilities & skills",
+    "combat": "Combat",
+    "spellcasting": "Spellcasting",
+    "resting": "Resting",
+    "conditions": "Conditions",
+    "tableRules": "Table rules"
+  },
+  "sections": {
+    "d20Test": {
+      "title": "The d20 test",
+      "text": "When the outcome of an action is uncertain, you roll a d20, add the relevant modifier and compare the total with a target number. There are three kinds: ability checks, saving throws and attack rolls.\n\nIf you meet or beat the target, the test succeeds. For attacks the target is the target's Armor Class, otherwise a Difficulty Class (DC)."
+    },
+    "advantage": {
+      "title": "Advantage and disadvantage",
+      "text": "With advantage you roll two d20s and use the higher result, with disadvantage the lower one.\n\nSeveral sources of advantage count only once, as do several of disadvantage. If you have both, they cancel out, however many of each there are."
+    },
+    "proficiency": {
+      "title": "Proficiency bonus",
+      "text": "The proficiency bonus depends on level: +2 at levels 1–4, +3 at 5–8, +4 at 9–12, +5 at 13–16 and +6 at 17–20.\n\nYou add it to rolls you are proficient in: skills, saving throws, attacks with weapons you know and spell attacks. It applies at most once per roll; expertise doubles it."
+    },
+    "difficulty": {
+      "title": "Difficulty classes",
+      "text": "Typical targets for checks:\n\n- Very easy: 5\n- Easy: 10\n- Medium: 15\n- Hard: 20\n- Very hard: 25\n- Nearly impossible: 30"
+    },
+    "inspiration": {
+      "title": "Heroic Inspiration",
+      "text": "The game master awards Heroic Inspiration for remarkable play, and some origins grant it after a long rest. You either have it or you don't; it doesn't stack.\n\nYou can spend it to reroll a die you just rolled and use the new result, or give it to another player character."
+    },
+    "modifiers": {
+      "title": "Ability modifiers",
+      "text": "Each of the six abilities (Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma) has a score. The modifier is the score minus 10, halved and rounded down: 10–11 gives +0, 14 gives +2, 8 gives −1."
+    },
+    "skills": {
+      "title": "Skills",
+      "text": "Every skill belongs to an ability, such as Athletics to Strength, Stealth to Dexterity or Perception to Wisdom. If you are proficient in it, you add your proficiency bonus.\n\nThe game master may call for another ability when the situation suits it, for example Intimidation with Strength."
+    },
+    "passive": {
+      "title": "Passive scores",
+      "text": "A passive score is 10 plus every modifier that would apply to the roll. It is used when nobody rolls, most often for passive Perception.\n\nAdvantage adds 5, disadvantage subtracts 5."
+    },
+    "hiding": {
+      "title": "Hiding",
+      "text": "To hide you need cover or heavy obscurement and must be out of sight. You make a Dexterity (Stealth) check against DC 15; on a success you have the Invisible condition until you make a noise, attack, cast a spell with a verbal component or someone finds you.\n\nYour check total is the DC to find you with Wisdom (Perception)."
+    },
+    "initiative": {
+      "title": "Initiative",
+      "text": "At the start of a fight everyone involved rolls initiative, a Dexterity check. The order holds for every round; a round lasts about six seconds.\n\nA surprised creature rolls initiative with disadvantage."
+    },
+    "turn": {
+      "title": "Your turn",
+      "text": "On your turn you can move up to your speed and take one action. You can split the movement before, after and between parts of the action.\n\nOn top of that you get at most one bonus action, if a feature or spell grants one, and one reaction per round, also outside your turn. Small things like opening a door or saying a few words simply come along."
+    },
+    "actions": {
+      "title": "Actions",
+      "text": "The common actions in combat:\n\n- Attack: one attack with a weapon or an unarmed strike\n- Dodge: attacks against you have disadvantage, your Dexterity saves advantage\n- Influence: persuade, deceive or intimidate a creature\n- Ready: prepare an action for a trigger (uses your reaction)\n- Help: give an ally advantage on a check or an attack\n- Magic: cast a spell or use a magic item\n- Disengage: your movement provokes no opportunity attacks this turn\n- Dash: extra movement equal to your speed\n- Search and Study: notice something or work something out\n- Hide: see Hiding\n- Utilize: use an object that takes an action"
+    },
+    "attack": {
+      "title": "Attack roll",
+      "text": "An attack hits if d20 plus the attack bonus meets the target's Armor Class. A natural 20 always hits and is a critical hit: you roll the damage dice twice. A natural 1 always misses.\n\nRanged attacks have disadvantage while an enemy within 5 feet can see you, and beyond normal range."
+    },
+    "cover": {
+      "title": "Cover",
+      "text": "Half cover (such as a low wall) gives +2 to Armor Class and Dexterity saves, three-quarters cover +5. Total cover means you can't be targeted directly by an attack or a spell."
+    },
+    "opportunity": {
+      "title": "Opportunity attack",
+      "text": "When an enemy you can see leaves your reach, you can use your reaction to make a melee attack against it. Taking the Disengage action, teleporting or being moved against your will doesn't provoke one."
+    },
+    "damage": {
+      "title": "Damage and healing",
+      "text": "Damage reduces hit points; temporary hit points are lost first. Resistance halves damage of a type, vulnerability doubles it, immunity prevents it.\n\nHealing restores hit points up to the maximum. Temporary hit points don't add up: you keep the higher amount."
+    },
+    "zeroHitPoints": {
+      "title": "At 0 hit points",
+      "text": "If damage takes you to 0 and the rest still equals your hit point maximum, you die at once. Otherwise you fall unconscious and make a death saving throw at the start of each of your turns (a d20 without modifier).\n\n- 10 or higher is a success, lower a failure\n- Three successes: you are stable; three failures: you die\n- A natural 20 brings you back with 1 hit point, a natural 1 counts as two failures\n- Damage at 0 hit points is a failure, a critical hit two\n\nAny healing ends it at once. Someone can stabilize you with a Wisdom (Medicine) check, DC 10."
+    },
+    "spellSlots": {
+      "title": "Spell slots",
+      "text": "Spells of level 1 or higher use a spell slot of their level or higher; many grow stronger in a higher slot. Cantrips cost no slot and grow stronger with level.\n\nUsed slots return after a long rest (pact magic after a short one)."
+    },
+    "casting": {
+      "title": "Casting a spell",
+      "text": "Every spell names its casting time, range, components and duration. Components are verbal (speaking), somatic (a free hand) and material (ingredients or a spellcasting focus).\n\nYou can cast only one spell that uses a spell slot per turn."
+    },
+    "concentration": {
+      "title": "Concentration",
+      "text": "Some spells last only while you concentrate on them, and only on one at a time. Concentration ends when you cast another concentration spell, become incapacitated or die.\n\nWhen you take damage you make a Constitution saving throw: DC 10 or half the damage if that is higher, at most 30. On a failure the spell ends."
+    },
+    "rituals": {
+      "title": "Rituals",
+      "text": "A spell with the ritual tag can be cast without a spell slot if you can cast it as a ritual; that takes ten minutes longer."
+    },
+    "shortRest": {
+      "title": "Short rest",
+      "text": "A short rest lasts at least an hour in which you do nothing strenuous. At its end you can spend Hit Dice: roll each, add your Constitution modifier and regain that many hit points.\n\nSome features and pact magic recover as well."
+    },
+    "longRest": {
+      "title": "Long rest",
+      "text": "A long rest lasts at least eight hours, at most two of them with light activity. Afterwards you regain all hit points and all Hit Dice, your spell slots are full again and exhaustion drops by one level.\n\nAt least 16 hours lie between two long rests; if one is interrupted for an hour or more, it starts over."
+    }
+  },
+  "conditions": {
+    "BLINDED": "You can't see; checks that need sight fail. Attacks against you have advantage, your attacks disadvantage.",
+    "CHARMED": "You can't attack the charmer or target it with harmful effects. It has advantage on checks to interact with you socially.",
+    "DEAFENED": "You can't hear; checks that need hearing fail.",
+    "EXHAUSTION": "Exhaustion has levels 1 to 6. Each level gives −2 to every d20 test and reduces your speed by 5 feet. A long rest lowers it by one level; at level 6 you die.",
+    "FRIGHTENED": "Disadvantage on checks and attacks while you can see the source of your fear. You can't willingly move closer to it.",
+    "GRAPPLED": "Your speed is 0. Attacks against anyone but the grappler have disadvantage. The grappler can drag you along when it moves (at extra movement cost).",
+    "INCAPACITATED": "No actions, bonus actions or reactions; your concentration ends and you can't speak. If you are surprised like this, you roll initiative with disadvantage.",
+    "INVISIBLE": "Nobody sees you without special senses. Attacks against you have disadvantage, your attacks advantage, unless the creature can see you after all. You roll initiative with advantage.",
+    "PARALYZED": "You are incapacitated and can't move or speak. Strength and Dexterity saves fail, attacks against you have advantage, and hits from within 5 feet are critical.",
+    "PETRIFIED": "You are turned to stone: incapacitated, unmoving and unaware. Your weight is multiplied by ten, you resist all damage and are immune to poison. Attacks against you have advantage, Strength and Dexterity saves fail.",
+    "POISONED": "Disadvantage on attack rolls and ability checks.",
+    "PRONE": "You can only crawl or stand up with half your movement. Your attacks have disadvantage; melee attacks against you from within 5 feet have advantage, other attacks disadvantage.",
+    "RESTRAINED": "Your speed is 0. Attacks against you have advantage, your attacks disadvantage, as do your Dexterity saves.",
+    "STUNNED": "You are incapacitated. Strength and Dexterity saves fail, attacks against you have advantage.",
+    "UNCONSCIOUS": "You are incapacitated, prone and drop what you hold; you are unaware of your surroundings. Strength and Dexterity saves fail, attacks against you have advantage, hits from within 5 feet are critical."
+  },
+  "editions": {
+    "2014": {
+      "sections": {
+        "inspiration": {
+          "title": "Inspiration",
+          "text": "The game master awards inspiration, for example for playing out your traits, ideals, bonds or flaws. You either have it or you don't.\n\nYou can spend it to gain advantage on one attack roll, saving throw or ability check, or give it to another player character."
+        },
+        "hiding": {
+          "title": "Hiding",
+          "text": "To hide you need cover or obscurement and must not be clearly seen. Your Dexterity (Stealth) check is compared with the Wisdom (Perception) of those searching, often their passive Perception.\n\nWhile hidden, your attacks against creatures that can't see you have advantage; attacking gives you away."
+        },
+        "initiative": {
+          "title": "Initiative",
+          "text": "At the start of a fight everyone involved rolls initiative, a Dexterity check. The order holds for every round; a round lasts about six seconds.\n\nA surprised creature can't move or take an action on its first turn and can't take a reaction until that turn ends."
+        },
+        "actions": {
+          "title": "Actions",
+          "text": "The common actions in combat:\n\n- Attack: a melee or ranged attack\n- Dodge: attacks against you have disadvantage, your Dexterity saves advantage\n- Ready: prepare an action for a trigger (uses your reaction)\n- Help: give an ally advantage on a check or their next attack\n- Disengage: your movement provokes no opportunity attacks this turn\n- Dash: extra movement equal to your speed\n- Search: find something with Perception or Investigation\n- Hide: see Hiding\n- Cast a Spell: a spell with a casting time of one action\n- Use an Object: use an object that takes an action"
+        },
+        "casting": {
+          "title": "Casting a spell",
+          "text": "Every spell names its casting time, range, components and duration. Components are verbal (speaking), somatic (a free hand) and material (ingredients or a spellcasting focus).\n\nIf you cast a spell as a bonus action, the only other spell you can cast that turn is a cantrip with a casting time of one action."
+        },
+        "concentration": {
+          "title": "Concentration",
+          "text": "Some spells last only while you concentrate on them, and only on one at a time. Concentration ends when you cast another concentration spell, become incapacitated or die.\n\nWhen you take damage you make a Constitution saving throw: DC 10 or half the damage if that is higher. On a failure the spell ends."
+        },
+        "longRest": {
+          "title": "Long rest",
+          "text": "A long rest lasts at least eight hours, at most two of them with light activity. Afterwards you regain all hit points and up to half your Hit Dice (at least one), your spell slots are full again, and with food and drink exhaustion drops by one level.\n\nYou can't benefit from more than one long rest in 24 hours; if one is interrupted by an hour of strenuous activity, it starts over."
+        }
+      },
+      "conditions": {
+        "EXHAUSTION": "Exhaustion has six cumulative levels: 1 disadvantage on ability checks, 2 speed halved, 3 disadvantage on attacks and saves, 4 hit point maximum halved, 5 speed 0, 6 death. A long rest with food and drink lowers it by one level.",
+        "GRAPPLED": "Your speed is 0. The condition ends if the grappler is incapacitated or you are moved out of its reach.",
+        "INCAPACITATED": "You can't take actions or reactions.",
+        "INVISIBLE": "Without magic or special senses nobody can see you; for hiding you count as heavily obscured. Attacks against you have disadvantage, your attacks advantage.",
+        "STUNNED": "You are incapacitated, can't move and can speak only falteringly. Strength and Dexterity saves fail, attacks against you have advantage."
+      }
+    }
+  },
+  "conditionInfo": "What “{condition}” does",
+  "openInRulebook": "Open in the rules"
+}

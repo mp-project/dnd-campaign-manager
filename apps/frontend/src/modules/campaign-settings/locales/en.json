@@ -1,7 +1,6 @@
 {
   "nav": {
-    "settings": "Settings",
-    "tableRules": "Table rules"
+    "settings": "Settings"
   },
   "title": "Settings",
   "tabs": {
@@ -50,9 +49,7 @@
     "action": "Delete campaign for good"
   },
   "tableRules": {
-    "title": "Table rules",
     "subtitle": "House rules, limits and safety tools of your group",
-    "playerSubtitle": "What your group agreed on",
     "intro": "What applies at the table: your own rules, agreements and everything new players should know. All members can read it.",
     "houseRules": "House rules",
     "houseRulesHint": "Format with the toolbar: bold, italic, headings, lists.",

@@ -50,10 +50,10 @@ export const campaignSettingsModule = defineFrontendModule({
     ],
     player: [
       {
+        // The table rules are a chapter of the rules lookup now; the old address leads there.
         path: "tischregeln",
         name: "player-table-rules",
-        component: () => import("./views/TableRulesView.vue"),
-        meta: { nav: "player-table-rules" },
+        redirect: (to) => ({ name: "player-rulebook", params: to.params, query: { kapitel: "tischregeln" } }),
       },
     ],
   },
@@ -128,14 +128,6 @@ export const campaignSettingsModule = defineFrontendModule({
       route: "campaign-settings",
       order: 20,
       permission: "campaignSettings.update",
-    },
-    {
-      id: "player-table-rules",
-      area: "player",
-      label: "campaign-settings.nav.tableRules",
-      icon: "orig-buch",
-      route: "player-table-rules",
-      order: 80,
     },
   ],
   features: [

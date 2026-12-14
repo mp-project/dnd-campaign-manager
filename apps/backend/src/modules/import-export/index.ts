@@ -16,6 +16,8 @@ export {
   type ImportRecord,
   type ImportRefs,
   listOf,
+  RULE_ASSET_TYPES,
+  ruleImportType,
   rowsNaming,
   textOf,
 } from "#src/modules/import-export/imports/CampaignImports";

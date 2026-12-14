@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { registerBackgroundImport } from "#src/modules/backgrounds/imports/backgroundImport";
 
 import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
@@ -150,6 +151,8 @@ async function registerBackgroundsModule(app: FastifyInstance, container: AppCon
 
   campaigns.purge.register({ module: "backgrounds", purge: purgeCampaignBackgrounds });
 
+  const createBackgroundUseCase = new CreateBackgroundUseCase(history, service.writer);
+  const updateBackgroundUseCase = new UpdateBackgroundUseCase(history, service.writer);
   app.register(async (backgroundsApp) => {
     registerBackgroundsRoutes(backgroundsApp, {
       listCampaignBackgroundsController: new ListCampaignBackgroundsController(
@@ -183,8 +186,8 @@ async function registerBackgroundsModule(app: FastifyInstance, container: AppCon
       getBackgroundFeatOptionsController: new GetBackgroundFeatOptionsController(
         new GetBackgroundFeatOptionsUseCase(reader, selection),
       ),
-      createBackgroundController: new CreateBackgroundController(new CreateBackgroundUseCase(history, service.writer)),
-      updateBackgroundController: new UpdateBackgroundController(new UpdateBackgroundUseCase(history, service.writer)),
+      createBackgroundController: new CreateBackgroundController(createBackgroundUseCase),
+      updateBackgroundController: new UpdateBackgroundController(updateBackgroundUseCase),
       deleteBackgroundController: new DeleteBackgroundController(new DeleteBackgroundUseCase(history, service.writer)),
       restoreBackgroundController: new RestoreBackgroundController(new RestoreBackgroundUseCase(history, service.writer)),
       validateBackgroundController: new ValidateBackgroundController(new ValidateBackgroundUseCase(service)),
@@ -196,6 +199,7 @@ async function registerBackgroundsModule(app: FastifyInstance, container: AppCon
 
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   importExport.exports.registerFile(tableFile("backgrounds", "backgrounds", backgrounds, { content: true }));
+  registerBackgroundImport(importExport, service, { create: createBackgroundUseCase, update: updateBackgroundUseCase });
 }
 
 export const backgroundsModule: AppModule = {

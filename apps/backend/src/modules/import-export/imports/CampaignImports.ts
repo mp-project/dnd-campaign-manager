@@ -2,6 +2,7 @@ import type { z } from "zod";
 
 import type { Readable } from "node:stream";
 
+import { nextFreeCode } from "#core/content/freeCode";
 import type { AppDatabase } from "#core/db/pool";
 import { NotFoundError } from "#core/error/http/index";
 import type { ActionScope } from "#core/history/types";
@@ -72,6 +73,9 @@ export type ImportTypeDefinition<Command = unknown> = {
 };
 
 /** Content of the campaign (or global) as the import looks it up. */
+/** Global content a file names, as the export describes it (manifest `systemReferences`). */
+export type SystemReference = { assetId: string; assetType: string; slug: string; family: string | null };
+
 type ImportedAsset = { id: string; campaignId: string | null; assetType: string; title: string; scope: string };
 
 /**
@@ -83,6 +87,12 @@ type ImportParts = {
     findMany(assetIds: readonly string[], db: AppDatabase): Promise<Map<string, ImportedAsset>>;
     /** Non-deleted content of these kinds with one of these names (ignoring case), oldest first. */
     listByNames(db: AppDatabase, campaignId: string, assetTypes: readonly string[], names: readonly string[]): Promise<ImportedAsset[]>;
+    /** Global content fitting the campaign's ruleset for global content another campaign named, by that id. */
+    findSystemCounterparts(
+      db: AppDatabase,
+      campaignId: string,
+      named: readonly SystemReference[],
+    ): Promise<Map<string, string>>;
     /** Refuses unless the context may write the campaign's content. */
     assertCanWrite(context: RequestContext, campaignId: string, db: AppDatabase): Promise<void>;
   };
@@ -232,4 +242,109 @@ class ImportTargetGoneError extends NotFoundError {
   constructor() {
     super("The content to overwrite is gone", { reason: "importTargetGone" });
   }
+}
+
+/** Asset fields a rule record carries in `asset`, never among its own fields. */
+const ASSET_COMMAND_FIELDS = new Set(["name", "summary", "status", "releasedToPlayers", "sourceReference", "rulesetPolicy", "rulesetIds", "assetFamilyId"]);
+
+/** Content kinds an `assetId` inside a rule definition may name (prerequisites, choice options). */
+export const RULE_ASSET_TYPES = ["CLASS", "SUBCLASS", "SPECIES", "SPECIES_VARIANT", "FEAT", "SPELL", "SPELL_LIST", "ITEM", "BACKGROUND", "FEATURE"] as const;
+
+const DROP = Symbol("drop");
+
+/** The longest code of rule content (every rule table's `code`). */
+const RULE_CODE_MAX_LENGTH = 100;
+
+/**
+ * A value of a rule definition with every id under one of the `ids` keys remapped: a list of ids
+ * keeps the ones found, a single id that isn't found takes the list entry holding it along (a grant,
+ * an option, a condition), or becomes null outside a list.
+ */
+function remapIds(refs: ImportRefs, path: string, value: unknown, ids: Readonly<Record<string, readonly string[]>>): unknown {
+  const at = (key: string | number) => (path ? `${path}.${key}` : String(key));
+
+  if (Array.isArray(value)) {
+    return value.flatMap((item, index) => {
+      const remapped = remapIds(refs, at(index), item, ids);
+
+      return remapped === DROP ? [] : [remapped];
+    });
+  }
+  if (typeof value !== "object" || value === null) return value;
+  const result: Record<string, unknown> = {};
+
+  for (const [key, item] of Object.entries(value)) {
+    const types = ids[key];
+
+    if (types && Array.isArray(item)) {
+      result[key] = refs.assets(at(key), item, types);
+    } else if (types && typeof item === "string") {
+      const found = refs.asset(at(key), item, types);
+
+      if (found === null) return DROP;
+      result[key] = found;
+    } else {
+      const remapped = remapIds(refs, at(key), item, ids);
+
+      result[key] = remapped === DROP ? null : remapped;
+    }
+  }
+
+  return result;
+}
+
+/**
+ * A kind of rule content (items, spells, feats, backgrounds): the record's own fields the module's
+ * create schema takes (`fields`), ids remapped under the `ids` keys, the asset part from `asset`.
+ * Never released: what players see is the game master's choice here. A copy (or code taken)
+ * gets the next free code; overwriting keeps the code the content has.
+ */
+export function ruleImportType<Command extends { status?: unknown; code?: unknown }, Found extends { asset: { version: number } }>(definition: {
+  module: string;
+  file: string;
+  assetType: string;
+  schema: z.ZodType<Command>;
+  example: ImportRecord;
+  fields(record: ImportRecord): readonly string[];
+  ids: Readonly<Record<string, readonly string[]>>;
+  takenCodes(db: AppDatabase, campaignId: string, base: string): Promise<string[]>;
+  create: { execute(context: RequestContext, input: { campaignId: string; command: Command }): Promise<{ assetId: string; id: string }> };
+  find(db: AppDatabase, assetId: string): Promise<Found | undefined>;
+  update(writer: ImportWriter, found: Found, fields: Omit<Command, "status" | "code">): Promise<unknown>;
+}): ImportTypeDefinition<Command> {
+  const { fields, ids, takenCodes, create, update, ...rest } = definition;
+  const type = contentImportType<Command, Found>({
+    ...rest,
+    toCommand(record, refs) {
+      const command: Record<string, unknown> = { ...assetFieldsOf(record) };
+
+      for (const key of fields(record)) {
+        if (ASSET_COMMAND_FIELDS.has(key) || !(key in record)) continue;
+        // Through its parent, so a field that is itself an id (or a list of ids) is remapped too.
+        const remapped = remapIds(refs, "", { [key]: record[key] }, ids);
+
+        command[key] = remapped === DROP ? null : (remapped as Record<string, unknown>)[key];
+      }
+
+      return command;
+    },
+    create,
+    update(writer, found, fieldsWithoutStatus) {
+      const changed: Record<string, unknown> = { ...fieldsWithoutStatus };
+
+      delete changed.code;
+
+      return update(writer, found, changed as Omit<Command, "status" | "code">);
+    },
+  });
+
+  return {
+    ...type,
+    async create(writer, command) {
+      const code = command.code;
+      const free = typeof code === "string" ? nextFreeCode(code, await takenCodes(writer.db, writer.campaignId, code), RULE_CODE_MAX_LENGTH) : code;
+
+      return type.create(writer, { ...command, code: free });
+    },
+  };
 }

@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { registerFeatImport } from "#src/modules/feats/imports/featImport";
 
 import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
@@ -138,6 +139,8 @@ async function registerFeatsModule(app: FastifyInstance, container: AppContainer
 
   campaigns.purge.register({ module: "feats", purge: purgeCampaignFeats });
 
+  const createFeatUseCase = new CreateFeatUseCase(history, service.writer);
+  const updateFeatUseCase = new UpdateFeatUseCase(history, service.writer);
   app.register(async (featsApp) => {
     registerFeatsRoutes(featsApp, {
       listCampaignFeatsController: new ListCampaignFeatsController(new ListCampaignFeatsUseCase(listing)),
@@ -163,8 +166,8 @@ async function registerFeatsModule(app: FastifyInstance, container: AppContainer
       ),
       resolveFeatController: new ResolveFeatController(new ResolveFeatUseCase(reader, selection)),
       forkFeatController: new ForkFeatController(new ForkFeatUseCase(history, service.writer, service, assetsService, media.service)),
-      createFeatController: new CreateFeatController(new CreateFeatUseCase(history, service.writer)),
-      updateFeatController: new UpdateFeatController(new UpdateFeatUseCase(history, service.writer)),
+      createFeatController: new CreateFeatController(createFeatUseCase),
+      updateFeatController: new UpdateFeatController(updateFeatUseCase),
       deleteFeatController: new DeleteFeatController(new DeleteFeatUseCase(history, service.writer)),
       restoreFeatController: new RestoreFeatController(new RestoreFeatUseCase(history, service.writer)),
       validateFeatController: new ValidateFeatController(new ValidateFeatUseCase(service)),
@@ -173,6 +176,7 @@ async function registerFeatsModule(app: FastifyInstance, container: AppContainer
 
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   importExport.exports.registerFile(tableFile("feats", "feats", feats, { content: true }));
+  registerFeatImport(importExport, service, { create: createFeatUseCase, update: updateFeatUseCase });
 }
 
 export const featsModule: AppModule = {

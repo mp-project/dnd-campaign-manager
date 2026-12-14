@@ -21,6 +21,7 @@ import type {
   ImportRefs,
   ImportTypeDefinition,
   ImportWriter,
+  SystemReference,
 } from "#src/modules/import-export/imports/CampaignImports";
 import type { ImportArchive } from "#src/modules/import-export/imports/ImportArchive";
 import { ImportFileError } from "#src/modules/import-export/imports/ImportArchive";
@@ -491,7 +492,7 @@ export class CampaignImportRunner {
         // A record the module can't read at all is reported by the check, with the real refs.
       }
     }
-    prepared.matches = await this.match(campaignId, [...named], index, keys, definition.assetType);
+    prepared.matches = await this.match(campaignId, [...named], index, keys, definition.assetType, archive.systemReferences);
 
     return prepared;
   }
@@ -506,12 +507,28 @@ export class CampaignImportRunner {
     index: Map<string, Indexed>,
     keys: Set<string>,
     entryType: string,
+    systemReferences: readonly SystemReference[],
   ): Promise<Map<string, Match>> {
     const matches = new Map<string, Match>();
     const typeOf = (id: string) => (keys.has(id) ? entryType : index.get(id)?.assetType ?? null);
+    // Global content the file describes: its counterpart in the campaign's ruleset (another
+    // edition's copy, or the same content of another installation), never an entry.
+    const wanted = new Set(ids);
+    const described = systemReferences.filter((reference) => wanted.has(reference.assetId) && !keys.has(reference.assetId));
+    const counterparts = await this.assets.findSystemCounterparts(this.db, campaignId, described);
+    const counterpartRows = await this.assets.findMany([...new Set(counterparts.values())], this.db);
+
+    for (const reference of described) {
+      const asset = counterpartRows.get(counterparts.get(reference.assetId) ?? "");
+
+      if (asset) matches.set(reference.assetId, { assetId: asset.id, name: asset.title, assetType: asset.assetType, by: "ID" });
+    }
+    const describedIds = new Set(described.map((reference) => reference.assetId));
     const byId = await this.assets.findMany(ids, this.db);
 
     for (const id of ids) {
+      // Described global content without a counterpart here is missing, even if the id exists.
+      if (describedIds.has(id)) continue;
       const asset = byId.get(id);
       const expected = typeOf(id);
 
@@ -521,7 +538,7 @@ export class CampaignImportRunner {
       else if (asset.scope === "SYSTEM" && !keys.has(id)) matches.set(id, { assetId: asset.id, name: asset.title, assetType: asset.assetType, by: "ID" });
     }
 
-    const open = ids.filter((id) => !matches.has(id));
+    const open = ids.filter((id) => !matches.has(id) && !describedIds.has(id));
     const originOf = (id: string) => index.get(id)?.originId ?? id;
     const origins = await this.repository.findByOrigins(this.db, campaignId, open.flatMap((id) => [id, originOf(id)]));
     const byOrigin = await this.assets.findMany(origins.map((origin) => origin.assetId), this.db);

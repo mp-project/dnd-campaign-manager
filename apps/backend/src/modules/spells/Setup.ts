@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { registerSpellImports } from "#src/modules/spells/imports/spellImport";
 
 import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
@@ -162,11 +163,15 @@ async function registerSpellsModule(app: FastifyInstance, container: AppContaine
     return typeof spellcasting?.spellListAssetId === "string" ? spellcasting.spellListAssetId : null;
   });
   const reader = new SpellReader(service, assetsService);
+  const createSpellUseCase = new CreateSpellUseCase(history, service.writer);
+  const updateSpellUseCase = new UpdateSpellUseCase(history, service.writer);
+  const createSpellListUseCase = new CreateSpellListUseCase(history, service.listWriter);
+  const updateSpellListUseCase = new UpdateSpellListUseCase(history, service.listWriter);
   const controllers: SpellsRouteControllers = {
     listCampaignSpells: new ListCampaignSpellsController(new ListCampaignSpellsUseCase(listing)),
-    createCampaignSpell: new CreateSpellController(new CreateSpellUseCase(history, service.writer)),
+    createCampaignSpell: new CreateSpellController(createSpellUseCase),
     getCampaignSpell: new GetSpellController(new GetSpellUseCase(service, reader, "campaign")),
-    updateCampaignSpell: new UpdateSpellController(new UpdateSpellUseCase(history, service.writer)),
+    updateCampaignSpell: new UpdateSpellController(updateSpellUseCase),
     deleteCampaignSpell: new DeleteSpellController(new DeleteSpellUseCase(history, service.writer)),
     restoreCampaignSpell: new RestoreSpellController(new RestoreSpellUseCase(history, service.writer)),
     validateCampaignSpell: new ValidateSpellController(new ValidateSpellUseCase(service)),
@@ -187,9 +192,9 @@ async function registerSpellsModule(app: FastifyInstance, container: AppContaine
     validateSystemSpell: new ValidateSpellController(new ValidateSpellUseCase(service)),
 
     listCampaignSpellLists: new ListCampaignSpellListsController(new ListCampaignSpellListsUseCase(listing)),
-    createCampaignSpellList: new CreateSpellListController(new CreateSpellListUseCase(history, service.listWriter)),
+    createCampaignSpellList: new CreateSpellListController(createSpellListUseCase),
     getCampaignSpellList: new GetSpellListController(new GetSpellListUseCase(service, reader, "campaign")),
-    updateCampaignSpellList: new UpdateSpellListController(new UpdateSpellListUseCase(history, service.listWriter)),
+    updateCampaignSpellList: new UpdateSpellListController(updateSpellListUseCase),
     deleteCampaignSpellList: new DeleteSpellListController(new DeleteSpellListUseCase(history, service.listWriter)),
     restoreCampaignSpellList: new RestoreSpellListController(new RestoreSpellListUseCase(history, service.listWriter)),
     validateCampaignSpellList: new ValidateSpellListController(new ValidateSpellListUseCase(service)),
@@ -220,6 +225,12 @@ async function registerSpellsModule(app: FastifyInstance, container: AppContaine
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   importExport.exports.registerFile(tableFile("spells", "spells", spells, { content: true }));
   importExport.exports.registerFile(tableFile("spells", "spell-lists", spellLists, { content: true }));
+  registerSpellImports(importExport, service, {
+    create: createSpellUseCase,
+    update: updateSpellUseCase,
+    createList: createSpellListUseCase,
+    updateList: updateSpellListUseCase,
+  });
 }
 
 export const spellsModule: AppModule = {

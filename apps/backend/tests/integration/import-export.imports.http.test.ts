@@ -5,16 +5,21 @@ import { and, eq, isNull } from "drizzle-orm";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import {
   actors,
+  assetFamilies,
   assetMedia,
   assetOrigins,
+  assetRulesets,
   assets,
   assetTags,
   campaignExports,
   encounters,
   eventOutbox,
+  items,
   locations,
   mediaFiles,
   monsters,
+  spellLists,
+  spells,
   tags,
 } from "#core/db/schema";
 import type { DomainEvent } from "#core/events/DomainEvent";
@@ -35,6 +40,9 @@ const GM: TestActor = { actorId: ID.gm, systemRole: "USER" };
 const EDITOR: TestActor = { actorId: ID.editor, systemRole: "USER" };
 const PLAYER: TestActor = { actorId: ID.player, systemRole: "USER" };
 const FOREIGN_GM: TestActor = { actorId: ID.foreignGm, systemRole: "USER" };
+
+/** Tests running several imports in a row: each one uploads, checks and writes. */
+const SEVERAL_IMPORTS_MS = 30_000;
 
 const importsUrl = (campaignId: string) => `/api/v1/campaigns/${campaignId}/imports`;
 
@@ -366,7 +374,19 @@ describe("campaign imports", () => {
       related: () => undefined,
     };
 
-    expect(imports.types().map((type) => type.file).sort()).toEqual(["encounters", "factions", "locations", "monsters", "npcs", "quests"]);
+    expect(imports.types().map((type) => type.file).sort()).toEqual([
+      "backgrounds",
+      "encounters",
+      "factions",
+      "feats",
+      "items",
+      "locations",
+      "monsters",
+      "npcs",
+      "quests",
+      "spell-lists",
+      "spells",
+    ]);
     for (const type of imports.types()) {
       const parsed = type.schema.safeParse(type.toCommand(structuredClone(type.example), refs));
 
@@ -399,6 +419,92 @@ describe("campaign imports", () => {
     const [statBlock] = await db.select().from(actors).where(eq(actors.id, monster?.actorId ?? ""));
 
     expect(statBlock?.campaignId).toBe(ID.foreignCampaign);
+  }, SEVERAL_IMPORTS_MS);
+
+  it("brings every rule kind of an export into another campaign, never released, copies with a free code", async () => {
+    const zip = await exportZip();
+    const created = new Map<string, string>();
+
+    for (const contentType of ["spell-lists", "spells", "items", "feats", "backgrounds"]) {
+      const checked = await upload(FOREIGN_GM, ID.foreignCampaign, zip, "application/zip", contentType);
+
+      expect({ contentType, status: checked.status }).toEqual({ contentType, status: "CHECKED" });
+      const done = await confirm(FOREIGN_GM, ID.foreignCampaign, checked.id, { strategy: "SKIP" });
+
+      for (const entry of done.result?.entries ?? []) {
+        expect({ contentType, name: entry.name, outcome: entry.outcome }).toEqual({ contentType, name: entry.name, outcome: "CREATED" });
+        created.set(entry.name, entry.assetId ?? "");
+      }
+    }
+    const [rope] = await db.select().from(assets).where(eq(assets.id, created.get("Rope") ?? ""));
+
+    expect(rope).toMatchObject({ campaignId: ID.foreignCampaign, releasedToPlayers: false, assetType: "ITEM" });
+
+    // Again, as a copy: the code it had is taken now.
+    const again = await upload(FOREIGN_GM, ID.foreignCampaign, zip, "application/zip", "items");
+
+    expect(again.preview?.entries).toEqual([expect.objectContaining({ name: "Rope", status: "DUPLICATE", match: expect.objectContaining({ by: "ORIGIN" }) })]);
+    const copied = await confirm(FOREIGN_GM, ID.foreignCampaign, again.id, { strategy: "COPY" });
+    const copy = copied.result?.entries[0];
+
+    expect(copy?.outcome).toBe("COPIED");
+    const [copiedItem] = await db.select().from(items).where(eq(items.assetId, copy?.assetId ?? ""));
+
+    expect(copiedItem?.code).toBe("rope-2");
+  }, SEVERAL_IMPORTS_MS);
+
+  it("finds global content a file names in the campaign's edition, and empties what has none", async () => {
+    const family = "f3000000-0000-4000-8000-000000000001";
+    const lists = {
+      old: { asset: "f3000000-0000-4000-8000-000000000002", row: "f3000000-0000-4000-8000-000000000003", ruleset: ID.otherRuleset, code: "wizard-2014" },
+      current: { asset: "f3000000-0000-4000-8000-000000000004", row: "f3000000-0000-4000-8000-000000000005", ruleset: ID.ruleset, code: "wizard-2024" },
+    };
+
+    await db.insert(assetFamilies).values({ id: family, assetType: "SPELL_LIST", code: "wizard-list", name: "Wizard" });
+    for (const list of Object.values(lists)) {
+      await db.insert(assets).values({
+        id: list.asset,
+        assetType: "SPELL_LIST",
+        title: "Wizard spells",
+        slug: list.code,
+        scope: "SYSTEM",
+        origin: "DEFAULT",
+        status: "ACTIVE",
+        assetFamilyId: family,
+        rulesetPolicy: "RESTRICTED",
+      });
+      await db.insert(assetRulesets).values({ assetId: list.asset, rulesetId: list.ruleset });
+      await db.insert(spellLists).values({ id: list.row, assetId: list.asset, code: list.code });
+    }
+    const missing = "f3000000-0000-4000-8000-0000000000ff";
+    const file = Buffer.from(
+      JSON.stringify({
+        format: "questaria.campaign-export",
+        formatVersion: 1,
+        systemReferences: [{ assetId: lists.old.asset, assetType: "SPELL_LIST", slug: lists.old.code, family: "wizard-list", rulesets: [] }],
+        files: {
+          spells: [
+            {
+              asset: { title: "Spark", status: "ACTIVE" },
+              code: "spark",
+              level: 0,
+              school: "EVOCATION",
+              castingTimeType: "ACTION",
+              rangeType: "TOUCH",
+              durationType: "INSTANTANEOUS",
+              description: "A spark.",
+              spellListIds: [lists.old.asset, missing],
+            },
+          ],
+        },
+      }),
+    );
+    const checked = await upload(FOREIGN_GM, ID.foreignCampaign, file, "application/json", "spells");
+
+    expect(checked.preview?.entries[0]?.issues).toEqual([{ path: "spellListIds.1", code: "REFERENCE_MISSING" }]);
+    const done = await confirm(FOREIGN_GM, ID.foreignCampaign, checked.id, { strategy: "SKIP" });
+    const [spark] = await db.select().from(spells).where(eq(spells.assetId, done.result?.entries[0]?.assetId ?? ""));
+
+    expect(spark?.spellListIds).toEqual([lists.current.asset]);
   });
 });
-

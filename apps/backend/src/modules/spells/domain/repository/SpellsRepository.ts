@@ -230,6 +230,22 @@ export class SpellsRepository {
 
 /** Spell list rows only change through the history; reads join the asset they belong to. */
 export class SpellListsRepository {
+  /** Codes of the campaign's spell lists that are `base` or `base-<n>`; for the next free code. */
+  async listCampaignCodesLike(db: AppDatabase, input: { campaignId: string; base: string }): Promise<string[]> {
+    const rows = await db
+      .select({ code: spellLists.code })
+      .from(spellLists)
+      .where(
+        and(
+          isNull(spellLists.deletedAt),
+          eq(spellLists.campaignId, input.campaignId),
+          or(eq(spellLists.code, input.base), ilike(spellLists.code, `${escapeLike(input.base)}-%`)),
+        ),
+      );
+
+    return rows.map((row) => row.code);
+  }
+
   async findById(db: AppDatabase, spellListId: string): Promise<SpellListWithAsset | null> {
     const [row] = await this.selectWithAsset(db).where(
       and(eq(spellLists.id, spellListId), isNull(spellLists.deletedAt)),

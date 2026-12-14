@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { registerItemImport } from "#src/modules/items/imports/itemImport";
 
 import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
@@ -167,11 +168,13 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
   const listing = new ItemListing(service, assetsService);
   const presenter = new ItemInstancePresenter(instances, service, assetsService);
   const listInstances = new ListItemInstancesUseCase(instances, assetsService, presenter);
+  const createItemUseCase = new CreateItemUseCase(history, service.writer);
+  const updateItemUseCase = new UpdateItemUseCase(history, service.writer);
   const controllers: ItemsRouteControllers = {
     listCampaignItems: new ListCampaignItemsController(new ListCampaignItemsUseCase(listing)),
-    createCampaignItem: new CreateItemController(new CreateItemUseCase(history, service.writer)),
+    createCampaignItem: new CreateItemController(createItemUseCase),
     getCampaignItem: new GetItemController(new GetItemUseCase(service, reader, "campaign")),
-    updateCampaignItem: new UpdateItemController(new UpdateItemUseCase(history, service.writer)),
+    updateCampaignItem: new UpdateItemController(updateItemUseCase),
     deleteCampaignItem: new DeleteItemController(new DeleteItemUseCase(history, service.writer)),
     restoreCampaignItem: new RestoreItemController(new RestoreItemUseCase(history, service.writer)),
     validateCampaignItem: new ValidateItemController(new ValidateItemUseCase(service)),
@@ -226,6 +229,7 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   importExport.exports.registerFile(tableFile("items", "items", items, { content: true }));
   importExport.exports.registerFile(tableFile("items", "item-instances", itemInstances));
+  registerItemImport(importExport, service, { create: createItemUseCase, update: updateItemUseCase });
   importExport.exports.exclude(
     { module: "items", tables: ["item_instance_knowledge"], reason: "What each player knows of an item; players stay with the campaign" },
   );

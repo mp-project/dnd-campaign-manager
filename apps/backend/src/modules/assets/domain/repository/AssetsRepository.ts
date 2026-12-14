@@ -9,6 +9,7 @@ import {
   inArray,
   isNull,
   ne,
+  notExists,
   notInArray,
   or,
   sql,
@@ -95,6 +96,47 @@ export class AssetsRepository {
       .select()
       .from(assets)
       .where(and(inArray(assets.id, [...assetIds]), isNull(assets.deletedAt)));
+  }
+
+  /**
+   * Global content of these types with one of the family codes or slugs that fits the ruleset (named
+   * by it, or by no ruleset at all): how an import finds the global content another campaign named.
+   */
+  async listSystemFitting(
+    db: AppDatabase,
+    rulesetId: string,
+    assetTypes: readonly string[],
+    keys: { families: readonly string[]; slugs: readonly string[] },
+  ): Promise<{ id: string; assetType: string; slug: string; family: string | null }[]> {
+    if (assetTypes.length === 0 || (keys.families.length === 0 && keys.slugs.length === 0)) {
+      return [];
+    }
+    const anyRuleset = db
+      .select({ id: assetRulesets.id })
+      .from(assetRulesets)
+      .where(and(eq(assetRulesets.assetId, assets.id), isNull(assetRulesets.deletedAt)));
+    const thisRuleset = db
+      .select({ id: assetRulesets.id })
+      .from(assetRulesets)
+      .where(and(eq(assetRulesets.assetId, assets.id), eq(assetRulesets.rulesetId, rulesetId), isNull(assetRulesets.deletedAt)));
+
+    return db
+      .select({ id: assets.id, assetType: assets.assetType, slug: assets.slug, family: assetFamilies.code })
+      .from(assets)
+      .leftJoin(assetFamilies, eq(assetFamilies.id, assets.assetFamilyId))
+      .where(
+        and(
+          eq(assets.scope, "SYSTEM"),
+          isNull(assets.deletedAt),
+          inArray(assets.assetType, [...assetTypes] as AssetRow["assetType"][]),
+          or(
+            keys.families.length > 0 ? inArray(assetFamilies.code, [...keys.families]) : undefined,
+            keys.slugs.length > 0 ? inArray(assets.slug, [...keys.slugs]) : undefined,
+          ),
+          or(exists(thisRuleset), notExists(anyRuleset)),
+        ),
+      )
+      .orderBy(asc(assets.createdAt), asc(assets.id));
   }
 
   /** The campaign's assets of these types whose title matches one of the names regardless of case. */

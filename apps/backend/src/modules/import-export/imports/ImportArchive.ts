@@ -9,7 +9,7 @@ import yauzl, { type Entry, type ZipFile } from "yauzl";
 
 import type { StoragePort } from "#core/storage/index";
 import type { ImportFailure } from "#src/modules/import-export/domain/CampaignImport";
-import type { ImportRecord } from "#src/modules/import-export/imports/CampaignImports";
+import type { ImportRecord, SystemReference } from "#src/modules/import-export/imports/CampaignImports";
 
 export const IMPORT_FORMAT = "questaria.campaign-export";
 export const IMPORT_FORMAT_VERSION = 1;
@@ -36,6 +36,8 @@ type ArchiveMedia = { sizeBytes: number; open(): Promise<Readable> };
  */
 export type ImportArchive = {
   files: ReadonlyMap<string, ImportRecord[]>;
+  /** Global content the file names (an export's manifest, or a template's own list). */
+  systemReferences: readonly SystemReference[];
   media(path: string): ArchiveMedia | null;
   close(): Promise<void>;
 };
@@ -49,7 +51,9 @@ export async function openImportArchive(storage: StoragePort, key: string, mimeT
   if (mimeType === "application/json") {
     const text = await readText(await storage.getStream(key), MAX_DATA_FILE_BYTES);
 
-    return { files: dataFilesOfJson(parseJson(text)), media: () => null, close: async () => {} };
+    const value = assertFormat(parseJson(text));
+
+    return { files: dataFilesOfJson(value), systemReferences: systemReferencesOf(value), media: () => null, close: async () => {} };
   }
 
   const directory = await mkdtemp(join(tmpdir(), "questaria-import-"));
@@ -91,7 +95,7 @@ async function readZip(zip: ZipFile, close: () => Promise<void>): Promise<Import
   const manifest = byName.get("manifest.json");
 
   if (!manifest) throw new ImportFileError("format", "The ZIP file has no manifest");
-  assertFormat(parseJson(await readEntry(zip, manifest)));
+  const systemReferences = systemReferencesOf(assertFormat(parseJson(await readEntry(zip, manifest))));
 
   const files = new Map<string, ImportRecord[]>();
 
@@ -103,6 +107,7 @@ async function readZip(zip: ZipFile, close: () => Promise<void>): Promise<Import
 
   return {
     files,
+    systemReferences,
     media: (path) => {
       const entry = byName.get(path);
 
@@ -174,14 +179,28 @@ function assertFormat(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-function dataFilesOfJson(value: unknown): Map<string, ImportRecord[]> {
-  const files = assertFormat(value).files;
+function dataFilesOfJson(value: Record<string, unknown>): Map<string, ImportRecord[]> {
+  const files = value.files;
 
   if (typeof files !== "object" || files === null || Array.isArray(files)) {
     throw new ImportFileError("format", "The file holds no data files");
   }
 
   return new Map(Object.entries(files).map(([name, records]) => [name, recordsOf(records)]));
+}
+
+/** The described global content; entries that don't say what they are stay out. */
+function systemReferencesOf(value: Record<string, unknown>): SystemReference[] {
+  const list = Array.isArray(value.systemReferences) ? (value.systemReferences as unknown[]) : [];
+
+  return list.flatMap((entry) => {
+    if (typeof entry !== "object" || entry === null) return [];
+    const { assetId, assetType, slug, family } = entry as Record<string, unknown>;
+
+    return typeof assetId === "string" && typeof assetType === "string" && typeof slug === "string"
+      ? [{ assetId, assetType, slug, family: typeof family === "string" ? family : null }]
+      : [];
+  });
 }
 
 function recordsOf(value: unknown): ImportRecord[] {

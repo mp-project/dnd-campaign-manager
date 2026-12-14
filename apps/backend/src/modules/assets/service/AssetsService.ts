@@ -291,6 +291,38 @@ export class AssetsService {
   }
 
   /**
+   * Global content the campaign may use for content another campaign named (by type, then family
+   * code, else slug): the one fitting the campaign's ruleset, so 2014 content finds its 2024 copy.
+   * Answers by the named id; what has no counterpart is missing.
+   */
+  async findSystemCounterparts(
+    db: AppDatabase,
+    campaignId: string,
+    named: readonly { assetId: string; assetType: string; slug: string; family: string | null }[],
+  ): Promise<Map<string, string>> {
+    const result = new Map<string, string>();
+    const rulesetId = named.length > 0 ? await this.campaignAccess.findRulesetId(campaignId, db) : null;
+
+    if (!rulesetId) return result;
+    const candidates = await this.repository.listSystemFitting(db, rulesetId, [...new Set(named.map((entry) => entry.assetType))], {
+      families: [...new Set(named.flatMap((entry) => (entry.family ? [entry.family] : [])))],
+      slugs: [...new Set(named.map((entry) => entry.slug))],
+    });
+
+    for (const entry of named) {
+      const sameType = candidates.filter((candidate) => candidate.assetType === entry.assetType);
+      const found =
+        sameType.find((candidate) => candidate.id === entry.assetId) ??
+        (entry.family ? sameType.find((candidate) => candidate.family === entry.family) : undefined) ??
+        sameType.find((candidate) => candidate.slug === entry.slug);
+
+      if (found) result.set(entry.assetId, found.id);
+    }
+
+    return result;
+  }
+
+  /**
    * Keeps assets from being archived until the transaction ends, for callers that make them depend
    * on each other. Does not block other callers of this method.
    */

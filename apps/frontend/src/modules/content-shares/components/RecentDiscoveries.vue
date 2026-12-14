@@ -6,20 +6,20 @@
  * "Zuletzt freigegeben" instead: the campaign's shares, newest first.
  */
 import { computed } from "vue";
+import { useRoute } from "vue-router";
 
+import BaseButton from "@/components/base/BaseButton.vue";
 import Icon from "@/components/base/Icon.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import ListSkeleton from "@/components/data/ListSkeleton.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import SectionCard from "@/components/page/SectionCard.vue";
 import { errorMessageKey } from "@/core/api/errors";
-import { useCurrentCampaign } from "@/core/campaign/campaign";
-import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 
-import { contentSharesQuery, revealedSharesQuery } from "../queries";
+import { useDiscoveries } from "../discoveries";
 
 const props = defineProps<{ campaignId: string }>();
 
@@ -29,26 +29,16 @@ const SHOWN = 6;
 const { t } = useAppI18n();
 const { relative } = useFormat();
 const opener = useContentOpener();
-const { role } = useCurrentCampaign();
-/** A player learns what reached them; game master and editors see what they revealed. */
-const player = computed(() => role.value === "PLAYER");
-const revealed = useCampaignQuery(() => props.campaignId, revealedSharesQuery, () => player.value);
-const all = useCampaignQuery(() => props.campaignId, contentSharesQuery, () => !player.value);
-const shares = computed(() => (player.value ? revealed : all));
-const pending = computed(() => shares.value.isPending.value);
-const failed = computed(() => (shares.value.isError.value ? shares.value.error.value : null));
+const route = useRoute();
+const { player, discoveries, pending, failure: failed } = useDiscoveries(() => props.campaignId);
+const allRoute = computed(() => ({ name: "player-discoveries", params: { campaign: route.params.campaign as string } }));
 
-const rows = computed(() => {
-  const list = player.value
-    ? (revealed.data.value ?? []).map((share) => ({ id: share.id, asset: share.asset, at: share.revealedAt }))
-    : [...(all.data.value?.values() ?? [])]
-        .map((share) => ({ id: share.id, asset: share.asset, at: share.createdAt }))
-        .sort((left, right) => right.at.localeCompare(left.at));
-  return list.slice(0, SHOWN).map((share) => {
+const rows = computed(() =>
+  discoveries.value.slice(0, SHOWN).map((share) => {
     const asset = { id: share.asset.id, assetType: share.asset.assetType };
     return { id: share.id, asset, title: share.asset.title, kind: opener.kindOf(asset), at: share.at, opens: opener.canOpen(asset) };
-  });
-});
+  }),
+);
 </script>
 
 <template>
@@ -56,6 +46,15 @@ const rows = computed(() => {
     :title="player ? t('content-shares.recent.title') : t('content-shares.recent.titleGameMaster')"
     icon="nav-entdeckungen"
   >
+    <template #header-actions>
+      <BaseButton
+        variant="ghost"
+        size="sm"
+        :to="allRoute"
+      >
+        {{ t("content-shares.recent.all") }}
+      </BaseButton>
+    </template>
     <SkeletonSwitch
       v-if="pending"
       loading

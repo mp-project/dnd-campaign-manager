@@ -20,6 +20,48 @@
     "title": "Newly discovered",
     "empty": "The game master hasn’t revealed anything to you yet.",
     "titleGameMaster": "Recently revealed",
-    "emptyGameMaster": "Nothing revealed to players yet."
+    "emptyGameMaster": "Nothing revealed to players yet.",
+    "all": "All discoveries"
+  },
+  "nav": {
+    "discovered": "Discovered"
+  },
+  "discoveries": {
+    "title": "Discoveries",
+    "subtitle": "What the game master has shown you.",
+    "subtitleGameMaster": "What the game master has shown the players.",
+    "search": "Search discoveries …",
+    "kinds": "Filter by kind",
+    "all": "All",
+    "tab": "{label} · {count}",
+    "caption": "Discoveries",
+    "columns": {
+      "name": "Name",
+      "kind": "Kind",
+      "when": "Discovered"
+    },
+    "count": "{count} discovery | {count} discoveries",
+    "sort": {
+      "newest": "Latest first",
+      "oldest": "Earliest first"
+    },
+    "empty": "The game master hasn't shown you anything yet.",
+    "emptyGameMaster": "Nothing revealed to players yet.",
+    "emptyFilter": "No discovery matches the search.",
+    "when": "{session} · {date}",
+    "between": "Between sessions",
+    "open": "View",
+    "openNamed": "View {name}",
+    "preview": "Selected discovery",
+    "gone": "This is no longer visible to you.",
+    "atlas": "Show in atlas",
+    "kind": {
+      "LOCATION": "Place",
+      "NPC": "Person",
+      "FACTION": "Faction",
+      "QUEST": "Quest",
+      "ENCOUNTER": "Encounter",
+      "MONSTER": "Monster"
+    }
   }
 }

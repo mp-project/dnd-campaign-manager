@@ -25,10 +25,10 @@ export type RouteArea = "account" | "campaign" | "player" | "bare";
  */
 export type CampaignNavSection = "start" | "world" | "adventure" | "compendium" | "play" | "manage";
 /**
- * Sections of the player view: `start` stands at the top, the others are groups that collapse
- * (`discoveries` the story content shared with the player, `play` sessions, chronicle and rules).
+ * Sections of the player view: `start` stands at the top (overview, discoveries, characters,
+ * notes), the others are groups that collapse (`play` sessions, chronicle and rules; `compendium`).
  */
-export type PlayerNavSection = "start" | "discoveries" | "play" | "compendium";
+export type PlayerNavSection = "start" | "play" | "compendium";
 
 export type NavItem = {
   /** Unique; routes set `meta.nav` to it to mark the entry active. */

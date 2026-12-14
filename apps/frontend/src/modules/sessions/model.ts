@@ -101,3 +101,30 @@ export function instantOfZonedInput(value: string, timeZone: string): string | n
   }
   return Number.isNaN(guess) ? null : new Date(guess).toISOString();
 }
+
+const HOUR = 3_600_000;
+
+/**
+ * The session an instant belongs to, by the chronicle's rule (`SessionsRepository.findAt`): not
+ * called off, from an hour before its start to two hours after its end (start + 4 h without one),
+ * the nearest start winning; null between sessions. Only sessions the reader sees count.
+ */
+export function sessionAt<S extends Pick<SessionListItem, "state" | "startsAt" | "endsAt">>(
+  sessions: readonly S[],
+  instant: string,
+): S | null {
+  const at = new Date(instant).getTime();
+  let best: S | null = null;
+  let distance = Infinity;
+  for (const session of sessions) {
+    if (session.state === "CANCELLED") continue;
+    const start = new Date(session.startsAt).getTime();
+    const end = session.endsAt ? new Date(session.endsAt).getTime() : start + 4 * HOUR;
+    if (at < start - HOUR || at > end + 2 * HOUR) continue;
+    if (Math.abs(start - at) < distance) {
+      best = session;
+      distance = Math.abs(start - at);
+    }
+  }
+  return best;
+}

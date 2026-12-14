@@ -11,6 +11,8 @@
  *   table's shape (same rule as `SkeletonSwitch`), the header stays.
  * - `rowTo(row)` makes the row clickable as a shortcut; keep a real link in the row (e.g. the
  *   name) for the keyboard. Clicks on buttons, links and fields inside stay theirs.
+ * - `selectable` instead: a click on the row emits `select` (a preview beside the table shows it),
+ *   `selectedId` marks the chosen row; the row's own link or button opens it for the keyboard.
  */
 import { type RouteLocationRaw, useRouter } from "vue-router";
 
@@ -28,13 +30,16 @@ const props = withDefaults(
     columns: TableColumn[];
     rows: Row[];
     rowTo?: (row: Row) => RouteLocationRaw;
+    selectable?: boolean;
+    selectedId?: string | null;
     caption?: string;
     emptyText?: string;
     loading?: boolean;
     skeletonRows?: number;
   }>(),
-  { rowTo: undefined, caption: undefined, emptyText: undefined, skeletonRows: 5 },
+  { rowTo: undefined, selectedId: null, caption: undefined, emptyText: undefined, skeletonRows: 5 },
 );
+const emit = defineEmits<{ select: [row: Row] }>();
 defineSlots<
   { [key: `cell-${string}`]: (props: { row: Row }) => unknown } & {
     mobile?(props: { row: Row }): unknown;
@@ -52,8 +57,9 @@ function valueOf(row: Row, key: string): unknown {
 }
 
 function open(row: Row, event: MouseEvent): void {
-  if (!props.rowTo || (event.target as HTMLElement).closest("button, a, input, select, textarea, label")) return;
-  void router.push(props.rowTo(row));
+  if ((event.target as HTMLElement).closest("button, a, input, select, textarea, label")) return;
+  if (props.selectable) emit("select", row);
+  else if (props.rowTo) void router.push(props.rowTo(row));
 }
 
 function sortBy(column: TableColumn): void {
@@ -187,7 +193,8 @@ function ariaSort(column: TableColumn): "ascending" | "descending" | "none" | un
             <tr
               v-for="row in rows"
               :key="row.id"
-              :class="rowTo && 'cursor-pointer'"
+              :class="[(rowTo || selectable) && 'cursor-pointer', selectable && row.id === selectedId && '!bg-parchment-sunk']"
+              :aria-selected="selectable ? row.id === selectedId : undefined"
               @click="open(row, $event)"
             >
               <td

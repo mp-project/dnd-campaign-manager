@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { answerCounts, canAnswer, instantOfZonedInput, zonedInputOf } from "@/modules/sessions/model";
+import { answerCounts, canAnswer, instantOfZonedInput, sessionAt, zonedInputOf } from "@/modules/sessions/model";
 import { blankSessionForm, changesOf, checkSession, movesSchedule } from "@/modules/sessions/sessionEditing";
 
 describe("session times in the account's time zone", () => {
@@ -41,6 +41,23 @@ describe("answers", () => {
     expect(canAnswer(future, "a", true)).toBe(false);
     expect(canAnswer({ ...future, state: "DRAFT" }, "a")).toBe(false);
     expect(canAnswer({ ...future, startsAt: new Date(Date.now() - 3600_000).toISOString() }, "a")).toBe(false);
+  });
+});
+
+describe("the session of an instant", () => {
+  const evening = { id: "a", state: "PLAYED" as const, startsAt: "2026-12-10T18:00:00Z", endsAt: "2026-12-10T22:00:00Z" };
+  const open = { id: "b", state: "INVITED" as const, startsAt: "2026-12-12T18:00:00Z", endsAt: null };
+  const off = { id: "c", state: "CANCELLED" as const, startsAt: "2026-12-14T18:00:00Z", endsAt: null };
+
+  it("takes the session from an hour before its start to two hours after its end", () => {
+    expect(sessionAt([evening, open], "2026-12-10T17:00:00Z")?.id).toBe("a");
+    expect(sessionAt([evening, open], "2026-12-11T00:00:00Z")?.id).toBe("a");
+    expect(sessionAt([evening, open], "2026-12-11T00:01:00Z")).toBeNull();
+  });
+
+  it("counts four hours without an end, never a called-off session", () => {
+    expect(sessionAt([open], "2026-12-13T00:00:00Z")?.id).toBe("b");
+    expect(sessionAt([off], "2026-12-14T18:00:00Z")).toBeNull();
   });
 });
 

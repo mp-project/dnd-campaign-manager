@@ -32,6 +32,7 @@ import type { Campaign } from "@/core/campaign/campaign";
 import { authModule } from "@/modules/auth";
 import { campaignsModule } from "@/modules/campaigns";
 import { charactersModule } from "@/modules/characters";
+import { contentSharesModule } from "@/modules/content-shares";
 import { questsModule } from "@/modules/quests";
 import { sessionsModule } from "@/modules/sessions";
 import CampaignOverviewView from "@/modules/campaigns/views/CampaignOverviewView.vue";
@@ -99,7 +100,7 @@ function session(id: string, number: number, name: string, state: string, days: 
 }
 
 async function open(component: Component, url: string, permissions: string[] = ["campaigns.create"]) {
-  const router = createRouter({ history: createMemoryHistory(), routes: buildRoutes([authModule, campaignsModule, questsModule, sessionsModule, charactersModule]) });
+  const router = createRouter({ history: createMemoryHistory(), routes: buildRoutes([authModule, campaignsModule, questsModule, sessionsModule, charactersModule, contentSharesModule]) });
   await router.push(url);
   for (const id of [ELARIA.id, NORDMARK.id]) {
     server.answers[`GET /api/v1/campaigns/${id}/sessions`] ??= { status: 200, body: { data: [] } };

@@ -47,6 +47,7 @@ const columns = [
   { key: "documents", label: "Dokumente", class: "text-right" },
   { key: "updated", label: "Geändert", sortable: true },
 ];
+const selectedPlace = ref<string | null>("1");
 const sort = ref<TableSort>({ key: "name", direction: "asc" });
 const sorted = computed(() => {
   if (!sort.value) return places;
@@ -162,6 +163,19 @@ async function saveField(markdown: string): Promise<void> {
             />
           </template>
         </DataTable>
+      </ShowcaseVariant>
+      <ShowcaseVariant
+        label="Auswählbar (Vorschau daneben)"
+        wide
+      >
+        <DataTable
+          class="w-full"
+          :columns="columns"
+          :rows="sorted"
+          selectable
+          :selected-id="selectedPlace"
+          @select="selectedPlace = $event.id"
+        />
       </ShowcaseVariant>
       <ShowcaseVariant
         label="Leer"

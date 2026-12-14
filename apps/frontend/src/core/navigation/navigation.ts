@@ -19,8 +19,8 @@ import { useCan } from "@/core/permissions/useCan";
 export const NAV_ITEMS: InjectionKey<readonly NavItem[]> = Symbol("navItems");
 
 export type NavLink = { id: string; label: string; icon: IconName; to: RouteLocationRaw };
-/** Groups that collapse: the campaign's content sections, and in the player view discoveries, play and compendium. */
-export type NavGroupId = "world" | "adventure" | "compendium" | "discoveries" | "game";
+/** Groups that collapse: the campaign's content sections, and in the player view play and compendium. */
+export type NavGroupId = "world" | "adventure" | "compendium" | "game";
 export type NavEntry =
   | { kind: "link"; link: NavLink }
   | { kind: "group"; id: NavGroupId; label: string; icon: IconName; links: NavLink[] }
@@ -33,7 +33,6 @@ const GROUPS: Record<NavGroupId, { label: MessageKey; icon: IconName }> = {
   world: { label: "common.nav.world", icon: "nav-welt" },
   adventure: { label: "common.nav.adventure", icon: "nav-abenteuer" },
   compendium: { label: "common.nav.compendium", icon: "nav-kompendium" },
-  discoveries: { label: "common.nav.discoveries", icon: "nav-entdeckungen" },
   game: { label: "common.nav.game", icon: "orig-wuerfel" },
 };
 
@@ -42,7 +41,6 @@ const CAMPAIGN_GROUPS: readonly CampaignGroupId[] = ["world", "adventure", "comp
 /** The player view's sections in their order, and the group each collapses into (`start` stays open). */
 const PLAYER_SECTIONS: readonly { section: PlayerNavSection; group: NavGroupId | null }[] = [
   { section: "start", group: null },
-  { section: "discoveries", group: "discoveries" },
   { section: "play", group: "game" },
   { section: "compendium", group: "compendium" },
 ];

@@ -49,7 +49,7 @@ export const rulesetModule = defineFrontendModule({
   },
   nav: [
     { id: "campaign-rulebook", area: "campaign", section: "play", label: "ruleset.nav.rulebook", icon: "nav-regelwerk", route: "campaign-rulebook", order: 45 },
-    { id: "player-rulebook", area: "player", label: "ruleset.nav.rulebook", icon: "nav-regelwerk", route: "player-rulebook", order: 80 },
+    { id: "player-rulebook", area: "player", section: "play", label: "ruleset.nav.rulebook", icon: "nav-regelwerk", route: "player-rulebook", order: 80 },
   ],
   search: [
     { id: "campaign-rulebook", kind: "page", label: "ruleset.search.page", keywords: "ruleset.search.pageKeywords", icon: "nav-regelwerk", route: "campaign-rulebook", area: "campaign" },

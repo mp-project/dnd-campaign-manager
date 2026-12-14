@@ -41,7 +41,7 @@ const query = useQuery(
 );
 const session = computed(() => query.data.value ?? null);
 const campaign = computed(() => campaigns.data.value?.data.find((entry) => entry.id === campaignId.value) ?? null);
-const answerable = computed(() => !!session.value && canAnswer(session.value, me.data.value?.id ?? null));
+const answerable = computed(() => !!session.value && canAnswer(session.value, me.data.value?.id ?? null, !!campaign.value?.readOnly));
 const link = computed(() =>
   campaign.value && session.value
     ? `${campaignHomePath(campaign.value)}/sessions/${toRefSegment(session.value.id)}`

@@ -15,5 +15,11 @@
   },
   "recipients": "Spieler",
   "noPlayers": "Die Kampagne hat noch keine Spieler.",
-  "draft": "Ein Entwurf ist nur für Spielleitung und Mitleitende sichtbar und wird nicht freigegeben. Eine bestehende Freigabe endet beim Speichern als Entwurf; sobald der Inhalt wieder aktiv ist, lässt sie sich hier neu setzen."
+  "draft": "Ein Entwurf ist nur für Spielleitung und Mitleitende sichtbar und wird nicht freigegeben. Eine bestehende Freigabe endet beim Speichern als Entwurf; sobald der Inhalt wieder aktiv ist, lässt sie sich hier neu setzen.",
+  "recent": {
+    "title": "Neu entdeckt",
+    "empty": "Die Spielleitung hat dir noch nichts freigegeben.",
+    "titleGameMaster": "Zuletzt freigegeben",
+    "emptyGameMaster": "Noch nichts für Spieler freigegeben."
+  }
 }

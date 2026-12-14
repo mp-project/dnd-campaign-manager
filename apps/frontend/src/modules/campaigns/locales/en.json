@@ -52,8 +52,6 @@
     "noDescription": "No description yet.",
     "group": "Party",
     "groupEmpty": "No members besides the game master yet.",
-    "nextSession": "Next session",
-    "nextSessionEmpty": "No session planned yet. Session planning is coming.",
     "state": "Campaign state",
     "gameDay": "Game day",
     "longRests": "Long rests",

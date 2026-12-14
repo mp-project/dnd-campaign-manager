@@ -29,6 +29,7 @@ export const chronicleModule = defineFrontendModule({
     {
       id: "player-chronicle",
       area: "player",
+      section: "play",
       label: "chronicle.nav.chronicle",
       icon: "ui-hourglass",
       route: "player-chronicle",

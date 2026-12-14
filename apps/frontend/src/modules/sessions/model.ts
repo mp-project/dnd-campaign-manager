@@ -46,9 +46,16 @@ export function answerCounts(session: Pick<SessionListItem, "participantIds" | "
 /** Whether the session's start lies ahead (a session that started counts as past). */
 export const isUpcoming = (session: Pick<SessionListItem, "startsAt">, now = Date.now()) => new Date(session.startsAt).getTime() > now;
 
-/** Whether the reader may still answer: invited, not started, and invited themselves. */
-export function canAnswer(session: Pick<SessionListItem, "state" | "startsAt" | "participantIds">, userId: string | null): boolean {
-  return !!userId && session.state === "INVITED" && isUpcoming(session) && session.participantIds.includes(userId);
+/**
+ * Whether the reader may still answer: invited, not started, invited themselves, and the campaign
+ * takes writes (a read-only one refuses answers like every other change).
+ */
+export function canAnswer(
+  session: Pick<SessionListItem, "state" | "startsAt" | "participantIds">,
+  userId: string | null,
+  readOnly = false,
+): boolean {
+  return !readOnly && !!userId && session.state === "INVITED" && isUpcoming(session) && session.participantIds.includes(userId);
 }
 
 const pad = (value: number) => String(value).padStart(2, "0");

@@ -65,6 +65,7 @@ export const classesModule = defineFrontendModule({
     {
       id: "player-classes",
       area: "player",
+      section: "compendium",
       label: "classes.nav.classes",
       icon: "nav-klassen",
       route: "player-classes",

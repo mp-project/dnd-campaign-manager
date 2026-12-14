@@ -73,12 +73,9 @@ const pageItems = computed<Item[]>(() => {
   const area = route.meta.area;
   const links: NavLink[] = [
     ...nav.account.value,
-    ...(area === "campaign"
-      ? nav.campaignEntries.value.flatMap((entry) =>
-          entry.kind === "link" ? [entry.link] : entry.kind === "group" ? entry.links : [],
-        )
-      : []),
-    ...(area === "player" ? nav.playerLinks.value : []),
+    ...(area === "campaign" ? nav.campaignEntries.value : area === "player" ? nav.playerEntries.value : []).flatMap((entry) =>
+      entry.kind === "link" ? [entry.link] : entry.kind === "group" ? entry.links : [],
+    ),
   ];
   const fromNav = links.map<Item & { words: string }>((link) => ({
     key: `nav:${link.id}`,

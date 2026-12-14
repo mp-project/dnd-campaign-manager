@@ -63,7 +63,7 @@ const names = useParticipantNames(() => props.campaignId);
 
 const answers = computed(() => (session.value ? answersOf(session.value) : []));
 const counts = computed(() => (session.value ? answerCounts(session.value) : null));
-const answerable = computed(() => !!session.value && canAnswer(session.value, me.data.value?.id ?? null));
+const answerable = computed(() => !!session.value && canAnswer(session.value, me.data.value?.id ?? null, !!campaign.value?.readOnly));
 
 /** Named content of the full view, opening where the viewer may. */
 const refOf = (assetId: string | null) => (assetId ? (full.value?.references.find((entry) => entry.assetId === assetId) ?? null) : null);

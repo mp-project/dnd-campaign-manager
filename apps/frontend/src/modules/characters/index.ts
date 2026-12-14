@@ -35,7 +35,9 @@ export const charactersModule = defineFrontendModule({
     {
       id: "player-characters",
       area: "player",
+      section: "start",
       label: "characters.nav.characters",
+      mobileLabel: "characters.nav.characters",
       icon: "nav-mein-charakter",
       route: "player-characters",
       order: 20,

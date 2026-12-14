@@ -237,5 +237,16 @@
     "notDraft": "Die Einladung ist schon verschickt.",
     "cancelled": "Die Session wurde abgesagt.",
     "notMember": "Nicht alle Genannten gehören zur Kampagne."
+  },
+  "next": {
+    "title": "Nächste Session",
+    "all": "Alle Sessions",
+    "empty": "Noch keine Session geplant.",
+    "emptyPlayer": "Noch keine Einladung zur nächsten Session.",
+    "plan": "Session planen"
+  },
+  "last": {
+    "title": "Zuletzt gespielt",
+    "open": "Session ansehen"
   }
 }

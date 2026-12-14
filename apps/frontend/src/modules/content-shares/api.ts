@@ -21,6 +21,25 @@ export async function listAllContentShares(campaignId: string): Promise<ContentS
   return shares;
 }
 
+/** What a player learns of a share: the content and since when they see it. */
+export type RevealedShare = Extract<ApiData<"listContentShares">["data"][number], { view: "PLAYER" }>;
+
+/** The shares that reach the signed-in player, newest reveal first (the server's own order is by share). */
+export async function listRevealedShares(campaignId: string): Promise<RevealedShare[]> {
+  const shares: RevealedShare[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await unwrap(
+      api.GET("/api/v1/campaigns/{campaignId}/shares", {
+        params: { path: { campaignId }, query: { limit: PAGE_SIZE, ...(cursor ? { cursor } : {}) } },
+      }),
+    );
+    shares.push(...page.data.filter((share): share is RevealedShare => share.view === "PLAYER"));
+    cursor = page.pageInfo.nextCursor ?? undefined;
+  } while (cursor);
+  return shares.sort((left, right) => right.revealedAt.localeCompare(left.revealedAt));
+}
+
 /** Who a share reaches: every active player, or the chosen ones (membership ids). */
 export type ShareAudience = { audience: ContentShare["audience"]; recipientMemberIds: string[] };
 

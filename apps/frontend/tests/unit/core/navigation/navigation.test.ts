@@ -8,7 +8,7 @@ import {
   campaignEntries,
   groupOf,
   playerBottomTargets,
-  playerLinks,
+  playerEntries,
 } from "@/core/navigation/navigation";
 
 const t = (key: MessageKey) => `t:${key}`;
@@ -90,16 +90,26 @@ describe("navigation from module entries", () => {
     expect(campaignBottomTargets(withoutContent, all, t, "seg").map((target) => target.id)).not.toContain("content");
   });
 
-  it("shows player entries in order; the bottom bar only those with a short label", () => {
+  it("groups the player entries by section and fills the bottom bar section by section", () => {
     const player: NavItem[] = [
-      { id: "notes", area: "player", order: 30, label, icon: "nav-notizen", route: "notes" },
-      { id: "board", area: "player", order: 20, label, mobileLabel: "common.nav.content", icon: "nav-spielbrett", route: "board" },
-      { id: "overview", area: "player", order: 10, label, mobileLabel: "common.nav.world", icon: "nav-uebersicht", route: "overview" },
+      { id: "sessions", area: "player", section: "play", order: 5, label, mobileLabel: "common.nav.game", icon: "nav-sessions", route: "sessions" },
+      { id: "notes", area: "player", section: "start", order: 30, label, mobileLabel: "common.nav.content", icon: "nav-notizen", route: "notes" },
+      { id: "places", area: "player", section: "discoveries", order: 10, label, icon: "nav-orte", route: "places" },
+      { id: "spells", area: "player", section: "compendium", order: 1, label, icon: "nav-zauber", route: "spells" },
+      { id: "overview", area: "player", section: "start", order: 10, label, mobileLabel: "common.nav.world", icon: "nav-uebersicht", route: "overview" },
     ];
-    expect(playerLinks(player, all, t, "seg").map((link) => link.id)).toEqual(["overview", "board", "notes"]);
+    expect(
+      playerEntries(player, all, t, "seg").map((entry) =>
+        entry.kind === "group" ? [entry.id, entry.links.map((link) => link.id)] : entry.kind === "link" ? entry.link.id : entry.id,
+      ),
+    ).toEqual(["overview", "notes", ["discoveries", ["places"]], ["game", ["sessions"]], ["compendium", ["spells"]]]);
+    // Sessions come after notes although their own order is lower: start entries go first.
     expect(playerBottomTargets(player, all, t, "seg").map((link) => [link.id, link.label])).toEqual([
       ["overview", "t:common.nav.world"],
-      ["board", "t:common.nav.content"],
+      ["notes", "t:common.nav.content"],
+      ["sessions", "t:common.nav.game"],
     ]);
+    expect(groupOf(player, "sessions")).toBe("game");
+    expect(groupOf(player, "overview")).toBeNull();
   });
 });

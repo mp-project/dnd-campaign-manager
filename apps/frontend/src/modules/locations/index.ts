@@ -66,6 +66,7 @@ export const locationsModule = defineFrontendModule({
     {
       id: "player-locations",
       area: "player",
+      section: "discoveries",
       label: "locations.nav.locations",
       icon: "nav-orte",
       route: "player-locations",

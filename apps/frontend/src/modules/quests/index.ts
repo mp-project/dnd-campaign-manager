@@ -64,6 +64,7 @@ export const questsModule = defineFrontendModule({
     {
       id: "player-quests",
       area: "player",
+      section: "discoveries",
       label: "quests.nav.quests",
       icon: "nav-quests",
       route: "player-quests",

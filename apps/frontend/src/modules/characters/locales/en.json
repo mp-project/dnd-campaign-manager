@@ -471,7 +471,9 @@
     "collapse": "Collapse characters of {name}",
     "expand": "Expand characters of {name}",
     "invite": "Invite player",
-    "empty": "Nobody has joined the campaign yet. Invite players, also for a prepared character."
+    "empty": "Nobody has joined the campaign yet. Invite players, also for a prepared character.",
+    "open": "To the group",
+    "noCharacter": "No character yet"
   },
   "assign": {
     "title": "Assign character",
@@ -488,5 +490,10 @@
     "change": "Change portrait",
     "title": "Portrait",
     "hint": "The picture shows the character in the group, in lists and on the sheet."
+  },
+  "own": {
+    "title": "My characters",
+    "empty": "No character is assigned to you in this campaign yet.",
+    "level": "Level {level}"
   }
 }

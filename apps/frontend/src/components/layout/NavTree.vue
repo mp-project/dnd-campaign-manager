@@ -2,7 +2,7 @@
 /**
  * The navigation tree of sidebar and mobile menu: the account's entries, then the campaign's.
  * Active entry: burgundy surface, golden marker, aria-current="page". Groups (world, adventure,
- * compendium) collapse; the group of the current page is always open. `compact` shows symbols
+ * compendium; in the player view discoveries, play, compendium) collapse; the group of the current page is always open. `compact` shows symbols
  * only (collapsed sidebar), the labels stay for screen readers.
  */
 import { reactive, watch } from "vue";
@@ -27,7 +27,13 @@ defineSlots<{
 }>();
 
 const { t } = useAppI18n();
-const open = reactive<Record<NavGroupId, boolean>>({ world: false, adventure: false, compendium: false });
+const open = reactive<Record<NavGroupId, boolean>>({
+  world: false,
+  adventure: false,
+  compendium: false,
+  discoveries: false,
+  game: false,
+});
 
 watch(
   () => props.activeGroup,

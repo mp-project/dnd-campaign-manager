@@ -64,6 +64,7 @@ export const speciesModule = defineFrontendModule({
     {
       id: "player-species",
       area: "player",
+      section: "compendium",
       label: "species.nav.species",
       icon: "nav-spezies",
       route: "player-species",

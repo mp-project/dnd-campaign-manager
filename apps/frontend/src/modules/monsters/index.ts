@@ -70,6 +70,7 @@ export const monstersModule = defineFrontendModule({
     {
       id: "player-monsters",
       area: "player",
+      section: "discoveries",
       label: "monsters.nav.monsters",
       icon: "nav-monster",
       route: "player-monsters",

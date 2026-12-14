@@ -38,6 +38,7 @@ describe("answers", () => {
     const future = { ...session, state: "INVITED" as const, startsAt: new Date(Date.now() + 3600_000).toISOString() };
     expect(canAnswer(future, "a")).toBe(true);
     expect(canAnswer(future, "x")).toBe(false);
+    expect(canAnswer(future, "a", true)).toBe(false);
     expect(canAnswer({ ...future, state: "DRAFT" }, "a")).toBe(false);
     expect(canAnswer({ ...future, startsAt: new Date(Date.now() - 3600_000).toISOString() }, "a")).toBe(false);
   });

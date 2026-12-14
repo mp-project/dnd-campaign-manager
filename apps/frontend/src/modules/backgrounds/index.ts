@@ -60,6 +60,7 @@ export const backgroundsModule = defineFrontendModule({
     {
       id: "player-backgrounds",
       area: "player",
+      section: "compendium",
       label: "backgrounds.nav.backgrounds",
       icon: "nav-hintergruende",
       route: "player-backgrounds",

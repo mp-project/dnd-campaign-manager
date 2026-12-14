@@ -80,7 +80,9 @@ export const sessionsModule = defineFrontendModule({
     {
       id: "player-sessions",
       area: "player",
+      section: "play",
       label: "sessions.nav.sessions",
+      mobileLabel: "sessions.nav.sessions",
       icon: "nav-sessions",
       route: "player-sessions",
       order: 25,

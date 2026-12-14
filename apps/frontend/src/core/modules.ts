@@ -24,6 +24,11 @@ export type RouteArea = "account" | "campaign" | "player" | "bare";
  * collapsible groups; a divider separates the content from `play` and `play` from `manage`.
  */
 export type CampaignNavSection = "start" | "world" | "adventure" | "compendium" | "play" | "manage";
+/**
+ * Sections of the player view: `start` stands at the top, the others are groups that collapse
+ * (`discoveries` the story content shared with the player, `play` sessions, chronicle and rules).
+ */
+export type PlayerNavSection = "start" | "discoveries" | "play" | "compendium";
 
 export type NavItem = {
   /** Unique; routes set `meta.nav` to it to mark the entry active. */
@@ -41,7 +46,12 @@ export type NavItem = {
 } & (
   | { area: "account" }
   | { area: "campaign"; section: CampaignNavSection; /** One of the few targets in the mobile bottom bar. */ mobile?: boolean }
-  | { area: "player"; /** Short label for the mobile bottom bar; entries without it stay in the menu. */ mobileLabel?: MessageKey }
+  | {
+      area: "player";
+      section: PlayerNavSection;
+      /** Short label for the mobile bottom bar; entries without it stay in the menu. */
+      mobileLabel?: MessageKey;
+    }
   /** Header of the public pages; `route` is the base name of a page made with `localizedRoutes`. */
   | { area: "public" }
 );

@@ -31,9 +31,12 @@ import { buildRoutes } from "@/app/router";
 import type { Campaign } from "@/core/campaign/campaign";
 import { authModule } from "@/modules/auth";
 import { campaignsModule } from "@/modules/campaigns";
+import { charactersModule } from "@/modules/characters";
 import { questsModule } from "@/modules/quests";
+import { sessionsModule } from "@/modules/sessions";
 import CampaignOverviewView from "@/modules/campaigns/views/CampaignOverviewView.vue";
 import DashboardView from "@/modules/campaigns/views/DashboardView.vue";
+import PlayerOverviewView from "@/modules/campaigns/views/PlayerOverviewView.vue";
 
 import { mountWithApp } from "../../helpers/mount";
 
@@ -72,9 +75,35 @@ function quest(id: string, name: string, state: string, progress: { done: number
 const ELARIA = campaign("3f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f", "Die Schatten von Elaria", "OWNER");
 const NORDMARK = campaign("4a1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f", "Nordmark", "PLAYER");
 
+/** A session in the list's player or full view; `days` from now. */
+function session(id: string, number: number, name: string, state: string, days: number, extra: object = {}) {
+  const startsAt = new Date(Date.now() + days * 86_400_000).toISOString();
+  return {
+    view: "PLAYER",
+    id,
+    assetId: id,
+    number,
+    name,
+    summary: null,
+    state,
+    startsAt,
+    endsAt: null,
+    mode: "IN_PERSON",
+    place: "Taverne",
+    participantIds: ["u1"],
+    answers: [],
+    ownResponse: null,
+    played: null,
+    ...extra,
+  };
+}
+
 async function open(component: Component, url: string, permissions: string[] = ["campaigns.create"]) {
-  const router = createRouter({ history: createMemoryHistory(), routes: buildRoutes([authModule, campaignsModule, questsModule]) });
+  const router = createRouter({ history: createMemoryHistory(), routes: buildRoutes([authModule, campaignsModule, questsModule, sessionsModule, charactersModule]) });
   await router.push(url);
+  for (const id of [ELARIA.id, NORDMARK.id]) {
+    server.answers[`GET /api/v1/campaigns/${id}/sessions`] ??= { status: 200, body: { data: [] } };
+  }
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   queryClient.setQueryData(["me", "profile"], { id: "u1", displayName: "Ada", effectiveGlobalPermissions: permissions });
   // In the app the page sits below its shells, so its own RouterView shows its child routes.
@@ -217,9 +246,16 @@ describe("campaign overview", () => {
         ],
       },
     };
+    server.answers[`GET /api/v1/campaigns/${ELARIA.id}/sessions`] = {
+      status: 200,
+      body: { data: [session("6a1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e61", 3, "Der Weg nach Norden", "INVITED", 2)] },
+    };
     const { wrapper } = await open(CampaignOverviewView, `/k/${segment}`);
 
     expect(wrapper.find("h1").text()).toBe("Die Schatten von Elaria");
+    // The next session with the participants' answers.
+    await vi.waitFor(() => expect(wrapper.text()).toContain("Der Weg nach Norden"));
+    expect(wrapper.text()).toContain("Session 3");
     // Running quests: accepted before offered, finished ones left out.
     await vi.waitFor(() => expect(wrapper.text()).toContain("Kräuter für Mara"));
     const running = wrapper.findAll("a.name-link").map((link) => link.text());
@@ -276,5 +312,82 @@ describe("campaign overview", () => {
 
     const invite = wrapper.findAll("a").find((link) => link.text() === "Spieler einladen");
     expect(invite?.attributes("href")).toBe(`/k/${segment}/einladen`);
+  });
+});
+
+describe("player overview", () => {
+  it("shows the next session to answer, the last one played, own characters, discoveries and the group", async () => {
+    const segment = toRefSegment(NORDMARK.id, NORDMARK.slug);
+    server.answers[`GET /api/v1/campaigns/${NORDMARK.id}`] = { status: 200, body: NORDMARK };
+    server.answers["GET /api/v1/ruleset"] = { status: 200, body: { data: [RULESET], limit: 20, nextCursor: null, total: 1 } };
+    server.answers[`GET /api/v1/campaigns/${NORDMARK.id}/sessions`] = {
+      status: 200,
+      body: {
+        data: [
+          session("6a1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e71", 5, "Das Tor im Eis", "INVITED", 3),
+          session("6a1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e72", 4, "Ankunft in Nordmark", "PLAYED", -4, {
+            played: { minutes: 200, attendeeIds: ["u1"], recapHtml: "<p>Die Gruppe erreichte die Mauer.</p>" },
+          }),
+        ],
+      },
+    };
+    server.answers[`GET /api/v1/campaigns/${NORDMARK.id}/quests`] = { status: 200, body: { data: [] } };
+    server.answers[`GET /api/v1/campaigns/${NORDMARK.id}/members`] = {
+      status: 200,
+      body: {
+        data: [
+          { id: "m0", userId: "u9", displayName: "Sera", role: "EDITOR", isOwner: true },
+          { id: "m1", userId: "u1", displayName: "Ada", role: "PLAYER", isOwner: false },
+        ],
+      },
+    };
+    server.answers[`GET /api/v1/campaigns/${NORDMARK.id}/characters`] = {
+      status: 200,
+      body: {
+        data: [
+          {
+            view: "FULL",
+            id: "7a1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e81",
+            assetId: "7a1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e82",
+            name: "Brannoc",
+            status: "ACTIVE",
+            playerId: "u1",
+            level: 3,
+            species: { assetId: "s", name: "Zwerg" },
+            classes: [{ class: { assetId: "c", name: "Kämpfer" }, subclass: null, level: 3 }],
+          },
+        ],
+      },
+    };
+    server.answers[`GET /api/v1/campaigns/${NORDMARK.id}/shares`] = {
+      status: 200,
+      body: {
+        data: [
+          {
+            view: "PLAYER",
+            id: "8a1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e91",
+            assetId: "8a1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e92",
+            expiresAt: null,
+            revealedAt: new Date(Date.now() - 3_600_000).toISOString(),
+            asset: { id: "8a1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e92", assetType: "LOCATION", title: "Die Eismauer" },
+          },
+        ],
+        pageInfo: { nextCursor: null },
+      },
+    };
+    const { wrapper } = await open(PlayerOverviewView, `/k/${segment}/spiel`);
+
+    expect(wrapper.find("h1").text()).toBe(NORDMARK.name);
+    await vi.waitFor(() => expect(wrapper.text()).toContain("Das Tor im Eis"));
+    // Invited and not answered yet: the answer buttons stand right there.
+    expect(wrapper.text()).toContain("Bin dabei");
+    expect(wrapper.text()).toContain("Ankunft in Nordmark");
+    expect(wrapper.text()).toContain("Die Gruppe erreichte die Mauer.");
+    await vi.waitFor(() => expect(wrapper.text()).toContain("Brannoc"));
+    expect(wrapper.text()).toContain("Zwerg · Kämpfer 3");
+    await vi.waitFor(() => expect(wrapper.text()).toContain("Die Eismauer"));
+    // The game master first, then the others with their characters.
+    expect(wrapper.text()).toContain("Spielleitung");
+    expect(wrapper.text()).toMatch(/Ada\s*\(du\)/);
   });
 });

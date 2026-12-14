@@ -64,6 +64,7 @@ export const encountersModule = defineFrontendModule({
     {
       id: "player-encounters",
       area: "player",
+      section: "discoveries",
       label: "encounters.nav.encounters",
       icon: "nav-encounter",
       route: "player-encounters",

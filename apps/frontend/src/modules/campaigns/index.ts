@@ -36,7 +36,7 @@ export const campaignsModule = defineFrontendModule({
       {
         path: "",
         name: "player-overview",
-        component: () => import("./views/CampaignOverviewView.vue"),
+        component: () => import("./views/PlayerOverviewView.vue"),
         meta: { nav: "player-overview" },
       },
     ],
@@ -68,6 +68,7 @@ export const campaignsModule = defineFrontendModule({
     {
       id: "player-overview",
       area: "player",
+      section: "start",
       label: "campaigns.nav.overview",
       mobileLabel: "campaigns.nav.overview",
       icon: "nav-uebersicht",

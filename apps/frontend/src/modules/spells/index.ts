@@ -82,6 +82,7 @@ export const spellsModule = defineFrontendModule({
     {
       id: "player-spells",
       area: "player",
+      section: "compendium",
       label: "spells.nav.spells",
       icon: "nav-zauber",
       route: "player-spells",

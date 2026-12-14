@@ -237,5 +237,16 @@
     "notDraft": "The invitation has already been sent.",
     "cancelled": "The session was called off.",
     "notMember": "Not everyone named belongs to the campaign."
+  },
+  "next": {
+    "title": "Next session",
+    "all": "All sessions",
+    "empty": "No session planned yet.",
+    "emptyPlayer": "No invitation to the next session yet.",
+    "plan": "Plan a session"
+  },
+  "last": {
+    "title": "Last played",
+    "open": "View session"
   }
 }

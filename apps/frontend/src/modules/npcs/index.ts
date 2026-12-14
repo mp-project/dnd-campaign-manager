@@ -64,6 +64,7 @@ export const npcsModule = defineFrontendModule({
     {
       id: "player-npcs",
       area: "player",
+      section: "discoveries",
       label: "npcs.nav.npcs",
       icon: "nav-personen",
       route: "player-npcs",

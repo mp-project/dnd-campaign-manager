@@ -103,7 +103,7 @@ const breadcrumb = computed(() => [
 
 const menu = (session: SessionListItem) =>
   actions.menu(session, { view: viewRoute(session), edit: editRoute(session), writable: writable.value });
-const answerable = (session: SessionListItem) => canAnswer(session, me.data.value?.id ?? null);
+const answerable = (session: SessionListItem) => canAnswer(session, me.data.value?.id ?? null, !!campaign.value?.readOnly);
 </script>
 
 <template>

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * Start page of a campaign, for the game master and in the player view: banner with ruleset,
- * name and role, what it's about, the party (members), the campaign's state (game day, long
- * rests) and the next session (empty until sessions exist). Campaigns have no picture yet, so
- * the banner is the navy band with the compass rose. Below the next session the running quests. The game master changes name and game state
- * in the value editor and the description in place (`RichTextField`), not in the player view and
- * not while the campaign is read-only (archived, or over its owner's plan, which a note explains).
+ * Start page of a campaign for game master and editors (players have `PlayerOverviewView`): banner
+ * with ruleset, name and role, what it's about, the next session, the running quests, the party
+ * (members) and the campaign's state (game day, long rests). Campaigns have no picture yet, so the
+ * banner is the navy band with the compass rose. The game master changes name and game state in
+ * the value editor and the description in place (`RichTextField`), not while the campaign is
+ * read-only (archived, or over its owner's plan, which a note explains).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed } from "vue";
@@ -15,10 +15,7 @@ import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import ListSkeleton from "@/components/data/ListSkeleton.vue";
 import Avatar from "@/components/base/Avatar.vue";
 import { initialsOf } from "@/core/ui/initials";
-import EditableValue from "@/components/base/EditableValue.vue";
-import StatusBadge from "@/components/base/StatusBadge.vue";
 import RichTextField from "@/components/editor/RichTextField.vue";
-import WingSeal from "@/components/layout/WingSeal.vue";
 import AppBreadcrumb from "@/components/page/AppBreadcrumb.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import SectionCard from "@/components/page/SectionCard.vue";
@@ -33,14 +30,16 @@ import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
 import ActiveQuests from "@/modules/quests/components/ActiveQuests.vue";
+import NextSession from "@/modules/sessions/components/NextSession.vue";
 
+import CampaignBanner from "../components/CampaignBanner.vue";
 import CampaignReadOnlyNote from "../components/CampaignReadOnlyNote.vue";
 import RoleBadge from "../components/RoleBadge.vue";
 import { type CampaignStatus, updateCampaign } from "../api";
 import { rulesetsQuery } from "../queries";
 
 const { t } = useAppI18n();
-const { date, number } = useFormat();
+const { number } = useFormat();
 const { campaign } = useCurrentCampaign();
 const route = useRoute();
 const { can } = useCan();
@@ -129,52 +128,13 @@ const breadcrumb = computed(() => [
 <template>
   <template v-if="campaign">
     <AppBreadcrumb :items="breadcrumb" />
-    <section class="relative mb-5 overflow-hidden rounded-card border border-gold bg-navy-950 text-parchment">
-      <WingSeal
-        :size="220"
-        tone="navy"
-        class="pointer-events-none absolute -top-10 -right-10 opacity-40"
-      />
-      <div class="relative flex flex-col gap-2 p-4 md:p-6">
-        <p
-          v-if="rulesetName"
-          class="eyebrow text-gold-light"
-        >
-          {{ t("campaigns.overview.eyebrow", { ruleset: rulesetName }) }}
-        </p>
-        <h1 class="page-title text-parchment-card! min-w-0 break-words">
-          <EditableValue
-            :editable="canEdit"
-            :label="t('campaigns.overview.edit.name')"
-            @edit="editName"
-          >
-            {{ campaign.name }}
-          </EditableValue>
-        </h1>
-        <div class="flex flex-wrap items-center gap-2">
-          <RoleBadge
-            v-if="campaign.role"
-            :role="campaign.role"
-          />
-          <EditableValue
-            v-if="canEdit"
-            :label="t('campaigns.overview.edit.status')"
-            @edit="editStatus"
-          >
-            <StatusBadge :status="campaign.status" />
-          </EditableValue>
-          <StatusBadge
-            v-else-if="campaign.status !== 'ACTIVE'"
-            :status="campaign.status"
-          />
-          <StatusBadge
-            v-if="campaign.archivedAt"
-            status="ARCHIVED"
-          />
-          <span class="text-[0.9375rem] text-parchment/80">{{ t("campaigns.overview.createdAt", { date: date(campaign.createdAt) }) }}</span>
-        </div>
-      </div>
-    </section>
+    <CampaignBanner
+      :campaign="campaign"
+      :ruleset-name="rulesetName"
+      :editable="canEdit"
+      @edit-name="editName"
+      @edit-status="editStatus"
+    />
     <CampaignReadOnlyNote class="mb-5" />
 
     <div class="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -195,14 +155,10 @@ const breadcrumb = computed(() => [
           />
         </SectionCard>
 
-        <SectionCard
-          :title="t('campaigns.overview.nextSession')"
-          icon="nav-sessions"
-        >
-          <p class="text-ink-2">
-            {{ t("campaigns.overview.nextSessionEmpty") }}
-          </p>
-        </SectionCard>
+        <NextSession
+          :campaign-id="campaign.id"
+          :can-plan="can('sessions.create') && !campaign.readOnly"
+        />
 
         <ActiveQuests :campaign-id="campaign.id" />
       </div>

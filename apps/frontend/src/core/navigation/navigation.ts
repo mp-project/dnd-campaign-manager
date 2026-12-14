@@ -6,7 +6,7 @@ import { useCampaignEdition, useCurrentCampaign } from "@/core/campaign/campaign
 import { useCampaignFeatures } from "@/core/campaign/campaignFeatures";
 import { useEditionI18n } from "@/core/i18n";
 import type { MessageKey } from "@/core/i18n/keys";
-import type { CampaignNavSection, NavItem } from "@/core/modules";
+import type { CampaignNavSection, NavItem, PlayerNavSection } from "@/core/modules";
 import { useCan } from "@/core/permissions/useCan";
 
 /**
@@ -19,18 +19,33 @@ import { useCan } from "@/core/permissions/useCan";
 export const NAV_ITEMS: InjectionKey<readonly NavItem[]> = Symbol("navItems");
 
 export type NavLink = { id: string; label: string; icon: IconName; to: RouteLocationRaw };
-export type NavGroupId = Extract<CampaignNavSection, "world" | "adventure" | "compendium">;
+/** Groups that collapse: the campaign's content sections, and in the player view discoveries, play and compendium. */
+export type NavGroupId = "world" | "adventure" | "compendium" | "discoveries" | "game";
 export type NavEntry =
   | { kind: "link"; link: NavLink }
   | { kind: "group"; id: NavGroupId; label: string; icon: IconName; links: NavLink[] }
   | { kind: "divider"; id: string };
 export type BottomNavTarget = NavLink | { id: "content" | "more"; label: string; icon: IconName; panel: "content" | "more" };
 
+type CampaignGroupId = Extract<CampaignNavSection, "world" | "adventure" | "compendium">;
+
 const GROUPS: Record<NavGroupId, { label: MessageKey; icon: IconName }> = {
   world: { label: "common.nav.world", icon: "nav-welt" },
   adventure: { label: "common.nav.adventure", icon: "nav-abenteuer" },
   compendium: { label: "common.nav.compendium", icon: "nav-kompendium" },
+  discoveries: { label: "common.nav.discoveries", icon: "nav-entdeckungen" },
+  game: { label: "common.nav.game", icon: "orig-wuerfel" },
 };
+
+const CAMPAIGN_GROUPS: readonly CampaignGroupId[] = ["world", "adventure", "compendium"];
+
+/** The player view's sections in their order, and the group each collapses into (`start` stays open). */
+const PLAYER_SECTIONS: readonly { section: PlayerNavSection; group: NavGroupId | null }[] = [
+  { section: "start", group: null },
+  { section: "discoveries", group: "discoveries" },
+  { section: "play", group: "game" },
+  { section: "compendium", group: "compendium" },
+];
 
 /** Blocks of the campaign navigation; a divider separates non-empty blocks. */
 const CAMPAIGN_BLOCKS: CampaignNavSection[][] = [["start", "world", "adventure", "compendium"], ["play"], ["manage"]];
@@ -73,9 +88,9 @@ export function campaignEntries(items: readonly NavItem[], visible: Visible, t: 
     sections.flatMap((section): NavEntry[] => {
       const links = campaignItems(items, visible, section).map((item) => link(item, t, segment));
       if (links.length === 0) return [];
-      if (section in GROUPS) {
-        const group = GROUPS[section as NavGroupId];
-        return [{ kind: "group", id: section as NavGroupId, label: t(group.label), icon: group.icon, links }];
+      if ((CAMPAIGN_GROUPS as readonly string[]).includes(section)) {
+        const group = GROUPS[section as CampaignGroupId];
+        return [{ kind: "group", id: section as CampaignGroupId, label: t(group.label), icon: group.icon, links }];
       }
       return links.map((navLink) => ({ kind: "link", link: navLink }));
     }),
@@ -84,10 +99,12 @@ export function campaignEntries(items: readonly NavItem[], visible: Visible, t: 
   return blocks.flatMap((block, index) => (index === 0 ? block : [{ kind: "divider", id: `divider-${index}` }, ...block]));
 }
 
-/** Group of the campaign navigation that holds an entry, to open it when the entry is active. */
+/** Group of the navigation that holds an entry, to open it when the entry is active. */
 export function groupOf(items: readonly NavItem[], id: string | undefined): NavGroupId | null {
   const item = items.find((entry) => entry.id === id);
-  return item?.area === "campaign" && item.section in GROUPS ? (item.section as NavGroupId) : null;
+  if (item?.area === "campaign") return (CAMPAIGN_GROUPS as readonly string[]).includes(item.section) ? (item.section as CampaignGroupId) : null;
+  if (item?.area === "player") return PLAYER_SECTIONS.find((entry) => entry.section === item.section)?.group ?? null;
+  return null;
 }
 
 /** Overview, content (opens the panel at the groups), the entries marked `mobile`, more. */
@@ -98,7 +115,7 @@ export function campaignBottomTargets(
   segment: string,
 ): BottomNavTarget[] {
   const [overview] = campaignItems(items, visible, "start");
-  const hasContent = (Object.keys(GROUPS) as NavGroupId[]).some((group) => campaignItems(items, visible, group).length > 0);
+  const hasContent = CAMPAIGN_GROUPS.some((group) => campaignItems(items, visible, group).length > 0);
   const marked = (["play", "manage"] as const)
     .flatMap((section) => campaignItems(items, visible, section))
     .filter((item) => item.mobile)
@@ -112,18 +129,29 @@ export function campaignBottomTargets(
   ];
 }
 
-export function playerLinks(items: readonly NavItem[], visible: Visible, t: Translate, segment: string): NavLink[] {
-  return items
-    .filter((item): item is PlayerItem => item.area === "player" && visible(item))
-    .sort(byOrder)
-    .map((item) => link(item, t, segment));
+const sectionIndex = (section: PlayerNavSection) => PLAYER_SECTIONS.findIndex((entry) => entry.section === section);
+/** Player entries in the order of their sections, then their own. */
+const byPlayerOrder = (a: PlayerItem, b: PlayerItem) => sectionIndex(a.section) - sectionIndex(b.section) || a.order - b.order;
+
+/** The player view's entries: those of `start` at the top, then one collapsing group per other section. */
+export function playerEntries(items: readonly NavItem[], visible: Visible, t: Translate, segment: string): NavEntry[] {
+  const shown = items.filter((item): item is PlayerItem => item.area === "player" && visible(item));
+  return PLAYER_SECTIONS.flatMap(({ section, group }): NavEntry[] => {
+    const links = shown
+      .filter((item) => item.section === section)
+      .sort(byOrder)
+      .map((item) => link(item, t, segment));
+    if (links.length === 0) return [];
+    if (!group) return links.map((navLink) => ({ kind: "link", link: navLink }));
+    return [{ kind: "group", id: group, label: t(GROUPS[group].label), icon: GROUPS[group].icon, links }];
+  });
 }
 
-/** Player entries with a short label, for the bottom bar (at most five). */
+/** Player entries with a short label, for the bottom bar (at most five), in the order of their sections. */
 export function playerBottomTargets(items: readonly NavItem[], visible: Visible, t: Translate, segment: string): NavLink[] {
   return items
     .filter((item): item is PlayerItem & { mobileLabel: MessageKey } => item.area === "player" && !!item.mobileLabel && visible(item))
-    .sort(byOrder)
+    .sort(byPlayerOrder)
     .slice(0, 5)
     .map((item) => ({ ...link(item, t, segment), label: t(item.mobileLabel) }));
 }
@@ -159,7 +187,7 @@ export function useNavigation() {
     activeGroup: computed(() => groupOf(items, route.meta.nav)),
     account: computed(() => accountLinks(items, visible, t)),
     campaignEntries: computed(() => (segment.value ? campaignEntries(items, visible, t, segment.value) : [])),
-    playerLinks: computed(() => (segment.value ? playerLinks(items, visible, t, segment.value) : [])),
+    playerEntries: computed(() => (segment.value ? playerEntries(items, visible, t, segment.value) : [])),
     campaignBottom: computed(() => (segment.value ? campaignBottomTargets(items, visible, t, segment.value) : [])),
     playerBottom: computed(() => (segment.value ? playerBottomTargets(items, visible, t, segment.value) : [])),
     /** Game master, editors and administrators switch between the campaign area and the player view. */

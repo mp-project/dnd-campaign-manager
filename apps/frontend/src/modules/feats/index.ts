@@ -59,6 +59,7 @@ export const featsModule = defineFrontendModule({
     {
       id: "player-feats",
       area: "player",
+      section: "compendium",
       label: "feats.nav.feats",
       icon: "nav-talente",
       route: "player-feats",

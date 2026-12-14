@@ -59,6 +59,7 @@ export const itemsModule = defineFrontendModule({
     {
       id: "player-items",
       area: "player",
+      section: "compendium",
       label: "items.nav.items",
       icon: "nav-gegenstaende",
       route: "player-items",

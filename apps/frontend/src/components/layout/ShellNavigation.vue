@@ -27,9 +27,7 @@ const nav = useNavigation();
 const tree = ref<InstanceType<typeof NavTree>>();
 
 const campaignEntries = computed<NavEntry[]>(() =>
-  nav.campaignMode.value === "player"
-    ? nav.playerLinks.value.map((link) => ({ kind: "link", link }))
-    : nav.campaignEntries.value,
+  nav.campaignMode.value === "player" ? nav.playerEntries.value : nav.campaignEntries.value,
 );
 const showCard = computed(
   () => props.campaignCard || nav.campaignMode.value === "player" || route.meta.area !== "campaign",

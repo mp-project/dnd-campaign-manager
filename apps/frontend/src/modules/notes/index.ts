@@ -73,6 +73,7 @@ export const notesModule = defineFrontendModule({
     {
       id: "player-notes",
       area: "player",
+      section: "start",
       label: "notes.nav.notes",
       mobileLabel: "notes.nav.notes",
       icon: "nav-notizen",

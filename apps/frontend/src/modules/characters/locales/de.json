@@ -471,7 +471,9 @@
     "collapse": "Charaktere von {name} einklappen",
     "expand": "Charaktere von {name} ausklappen",
     "invite": "Spieler einladen",
-    "empty": "Noch niemand ist der Kampagne beigetreten. Lade Spieler ein, auch für einen vorbereiteten Charakter."
+    "empty": "Noch niemand ist der Kampagne beigetreten. Lade Spieler ein, auch für einen vorbereiteten Charakter.",
+    "open": "Zur Gruppe",
+    "noCharacter": "Noch ohne Charakter"
   },
   "assign": {
     "title": "Charakter zuweisen",
@@ -488,5 +490,10 @@
     "change": "Porträt ändern",
     "title": "Porträt",
     "hint": "Das Bild zeigt den Charakter in der Gruppe, in Listen und auf dem Bogen."
+  },
+  "own": {
+    "title": "Meine Charaktere",
+    "empty": "Dir ist in dieser Kampagne noch kein Charakter zugeordnet.",
+    "level": "Stufe {level}"
   }
 }

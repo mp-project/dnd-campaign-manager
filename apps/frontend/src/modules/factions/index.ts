@@ -69,6 +69,7 @@ export const factionsModule = defineFrontendModule({
     {
       id: "player-factions",
       area: "player",
+      section: "discoveries",
       label: "factions.nav.factions",
       icon: "nav-fraktionen",
       route: "player-factions",

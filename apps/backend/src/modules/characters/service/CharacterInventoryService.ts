@@ -1,6 +1,7 @@
 import type { SQL } from "drizzle-orm";
 import type { AppDatabase } from "#core/db/pool";
 import { ConflictError, ForbiddenError, NotFoundError } from "#core/error/http/index";
+import { CHRONICLED_EVENTS, chronicledEvent } from "#core/chronicle/events";
 import type { ActionScope } from "#core/history/types";
 import type { ContentAccess } from "#src/modules/assets/index";
 import type { CampaignSettingsModuleDependencies } from "#src/modules/campaign-settings/index";
@@ -235,6 +236,21 @@ export class CharacterInventoryService {
           quantity: command.quantity,
           expectedVersion: command.expectedVersion,
         });
+        scope.emit(
+          chronicledEvent(
+            CHRONICLED_EVENTS.itemGiven,
+            found.character.campaignId,
+            {
+              kind: "ITEM",
+              code: "item.given",
+              // The item's name comes from its asset as far as the reader knows it; unknown otherwise.
+              params: { itemAssetId: row.itemAssetId, quantity: command.quantity ?? row.quantity, toAssetId: target.asset.id },
+              subjectAssetId: found.asset.id,
+              visibility: "PLAYERS",
+            },
+            { instanceId },
+          ),
+        );
         return;
       }
       case "IDENTIFY": {

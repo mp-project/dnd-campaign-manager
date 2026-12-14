@@ -7,6 +7,8 @@ import { randomUUID } from "node:crypto";
 
 import type { ContentViewer } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
+import { CHRONICLED_EVENTS, chronicledDomainEvent, chronicledEvent } from "#core/chronicle/events";
+import type { ChronicleEntryKind } from "#core/chronicle/fact";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import type { EventBus } from "#core/events/EventBus";
 import {
@@ -52,6 +54,15 @@ type ShareMembershipPort = {
     campaignId: string,
     db: AppDatabase,
   ): Promise<{ id: string; userId: string; role: "EDITOR" | "PLAYER" }[]>;
+};
+
+/** The chronicle's kind of what a share reveals; the rest is story. */
+const CHRONICLE_KIND_OF_TYPE: Partial<Record<AssetType, ChronicleEntryKind>> = {
+  NPC: "NPC",
+  LOCATION: "LOCATION",
+  ITEM: "ITEM",
+  QUEST: "QUEST",
+  NOTE: "NOTE",
 };
 
 type SharePath = { campaignId: string; shareId: string };
@@ -320,8 +331,44 @@ export class ContentSharesService {
       memberIds: recipients,
       actorId: params.actorId,
     });
+    await this.chronicleReveal(tx, params, share, asset.assetType, recipients);
 
     return share;
+  }
+
+  /**
+   * The reveal for the chronicle, in the outbox of the share's transaction: the players it reaches
+   * read it (all, or those chosen).
+   */
+  private async chronicleReveal(
+    tx: AppDatabase,
+    params: { actorId: string; campaignId: string },
+    share: ContentShareRow,
+    assetType: AssetType,
+    recipientMemberIds: readonly string[],
+  ): Promise<void> {
+    const chosen = new Set(recipientMemberIds);
+    const visibleTo =
+      share.audience === "ALL_PLAYERS"
+        ? null
+        : (await this.memberships.listActiveByCampaign(params.campaignId, tx))
+            .filter((member) => chosen.has(member.id))
+            .map((member) => member.userId);
+    const event = chronicledEvent(
+      CHRONICLED_EVENTS.contentShared,
+      params.campaignId,
+      {
+        kind: CHRONICLE_KIND_OF_TYPE[assetType] ?? "STORY",
+        code: "content.shared",
+        params: { assetType, temporary: share.expiresAt !== null },
+        subjectAssetId: share.assetId,
+        visibility: "PLAYERS",
+        visibleTo,
+      },
+      { shareId: share.id },
+    );
+
+    await this.eventBus.record(tx, [chronicledDomainEvent(event, params.actorId)]);
   }
 
   /**

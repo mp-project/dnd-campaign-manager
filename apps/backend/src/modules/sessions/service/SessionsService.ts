@@ -114,6 +114,18 @@ export class SessionsService {
     return this.repository.invitedAssetIdsQuery(input.campaignId, input.actorId);
   }
 
+  /** For the chronicle: the session a moment belongs to (`SessionsRepository.findAt`), its id or null. */
+  async sessionIdAt(campaignId: string, at: Date, db: AppDatabase = this.db): Promise<string | null> {
+    return (await this.repository.findAt(db, campaignId, at))?.id ?? null;
+  }
+
+  /** For the chronicle: whether the session is one of the campaign's (not deleted). */
+  async existsInCampaign(campaignId: string, sessionId: string, db: AppDatabase = this.db): Promise<boolean> {
+    const found = await this.repository.findById(db, sessionId);
+
+    return found?.session.campaignId === campaignId;
+  }
+
   // ---------------------------------------------------------------------------
   // Reading
   // ---------------------------------------------------------------------------

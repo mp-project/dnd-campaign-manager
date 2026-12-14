@@ -1,0 +1,168 @@
+{
+  "nav": {
+    "chronicle": "Chronicle"
+  },
+  "title": "Chronicle",
+  "subtitle": "What happened in the campaign, by session",
+  "playerSubtitle": "What your group went through",
+  "create": "Write entry",
+  "search": {
+    "page": "Chronicle",
+    "pageKeywords": "history events journal log threads happenings",
+    "placeholder": "Search the chronicle …"
+  },
+  "kinds": {
+    "STORY": "Story",
+    "NPC": "People",
+    "LOCATION": "Places",
+    "ITEM": "Items",
+    "QUEST": "Quests",
+    "COMBAT": "Fights",
+    "REWARD": "Rewards",
+    "REPUTATION": "Reputation",
+    "NOTE": "Notes",
+    "CHARACTER": "Character values",
+    "OTHER": "Other"
+  },
+  "filter": {
+    "kind": "Kind",
+    "show": "Show",
+    "threads": "Open threads only",
+    "characterValues": "Show character values"
+  },
+  "characterValuesHidden": "Character values (damage, healing, rests …) are hidden.",
+  "showCharacterValues": "Show",
+  "session": "Session {number}: {name}",
+  "sessionUnknown": "A session",
+  "betweenSessions": "Between sessions",
+  "entries": "{count} entry | {count} entries",
+  "loadMore": "Load older entries",
+  "empty": "No entries yet. What happens in the campaign lands here, and you can write your own entries at any time.",
+  "emptyPlayer": "No entries you can see yet.",
+  "emptyFilter": "No entries for this search or filters.",
+  "badges": {
+    "gmOnly": "GM only",
+    "chosen": "Chosen players",
+    "openThread": "Open thread",
+    "resolved": "Resolved"
+  },
+  "actions": {
+    "menu": "Actions for the entry",
+    "edit": "Edit",
+    "resolve": "Mark as resolved",
+    "reopen": "Reopen",
+    "delete": "Delete"
+  },
+  "toast": {
+    "created": "Entry written.",
+    "saved": "Entry saved.",
+    "resolved": "Thread resolved.",
+    "reopened": "Thread open again.",
+    "deleted": "Entry deleted."
+  },
+  "dialog": {
+    "newTitle": "Write entry",
+    "editTitle": "Edit entry",
+    "recordedTitle": "Recorded entry",
+    "recordedHint": "This entry came from the game. You can move it to another session, change who sees it or keep it as a thread.",
+    "text": "Text",
+    "textHint": "Markdown; mention content and fellow players with {'@'}.",
+    "kind": "Kind",
+    "session": "Session",
+    "sessionByTime": "Assign by time",
+    "sessionHint": "Without a choice the entry goes to the session running now or just ended.",
+    "subject": "What it is about",
+    "subjectHint": "Players see the entry only if they may see this content.",
+    "visibility": "Visible to",
+    "gmOnly": "GM only",
+    "players": "All players",
+    "chosen": "Chosen",
+    "readers": "Players",
+    "readersRequired": "Choose at least one player.",
+    "thread": "Open thread",
+    "threadHint": "Something not settled yet; you can mark it as resolved later.",
+    "resolved": "Resolved",
+    "textRequired": "Write what happened.",
+    "tooLong": "At most {max} characters."
+  },
+  "deleteTitle": "Delete entry?",
+  "deleteText": "The entry will be deleted for good.",
+  "deleteConfirm": "Delete for good",
+  "errors": {
+    "sessionMissing": "This session isn't (or is no longer) part of the campaign.",
+    "subjectMissing": "This content no longer exists or you may not see it.",
+    "notMember": "A chosen player is no longer in the campaign.",
+    "recorded": "A recorded entry keeps what happened.",
+    "notThread": "Only open threads can be resolved."
+  },
+  "sessionSection": {
+    "title": "Chronicle of this session",
+    "empty": "No entries for this session yet.",
+    "all": "Whole chronicle"
+  },
+  "codes": {
+    "unknown": "An event",
+    "quest": {
+      "PLANNED": "Quest {name} back to planning",
+      "OFFERED": "Quest {name} offered",
+      "ACCEPTED": "Quest {name} accepted",
+      "COMPLETED": "Quest {name} completed",
+      "FAILED": "Quest {name} failed"
+    },
+    "encounter": {
+      "PLANNED": "Encounter {name} back to planning",
+      "ACTIVE": "Encounter {name} begins",
+      "COMPLETED": "Encounter {name} ended",
+      "DISCARDED": "Encounter {name} discarded",
+      "outcome": {
+        "VICTORY": "Victory: {name}",
+        "DEFEAT": "Defeat: {name}",
+        "ESCAPE": "Escape: {name}",
+        "OTHER": "Encounter {name} ended"
+      }
+    },
+    "character": {
+      "experience": "{name} gains {amount} XP (now {total})",
+      "experienceLost": "{name} loses {amount} XP (now {total})",
+      "milestone": "{name} reaches level {level} by milestone",
+      "level": "{name} rises to level {level} ({className} {classLevel})",
+      "DAMAGE": "{name} takes {amount} damage ({hitPoints}/{maxHitPoints} HP)",
+      "HEAL": "{name} is healed by {amount} HP ({hitPoints}/{maxHitPoints} HP)",
+      "STABILIZE": "{name} is stabilized",
+      "SHORT_REST": "{name} takes a short rest ({hitPoints}/{maxHitPoints} HP)",
+      "LONG_REST": "{name} takes a long rest ({hitPoints}/{maxHitPoints} HP)",
+      "dead": "{name} is dead",
+      "deathSave": {
+        "SUCCESS": "{name} succeeds on a death saving throw",
+        "FAILURE": "{name} fails a death saving throw",
+        "CRITICAL_SUCCESS": "{name} comes back with a natural 20",
+        "CRITICAL_FAILURE": "{name} fails twice with a natural 1"
+      },
+      "conditionOn": "{name} is now {condition}",
+      "conditionOff": "{name} is no longer {condition}",
+      "EXHAUSTION": "Exhaustion of {name}: level {level}",
+      "castSpell": "{name} casts {spell}",
+      "castSpellSlot": "{name} casts {spell} (level {slot})",
+      "pactSlot": "pact magic"
+    },
+    "item": {
+      "given": "{name} gives {quantity} × {item} to {to}"
+    },
+    "reputation": {
+      "entry": "Reputation with {name}: {delta} (now {points}, {tier})",
+      "reversal": "Reputation with {name} taken back: {delta} (now {points}, {tier})"
+    },
+    "content": {
+      "shared": "{name} shared",
+      "sharedTemporary": "{name} shared for a while",
+      "secretRevealed": "Secret of {name} revealed"
+    },
+    "npc": {
+      "attitude": "Attitude of {name}: {from} → {to}"
+    }
+  },
+  "protocolDraft": {
+    "button": "Draft from the chronicle",
+    "hint": "Adds {count} entry of this session as a point. | Adds {count} entries of this session as points."
+  }
+}

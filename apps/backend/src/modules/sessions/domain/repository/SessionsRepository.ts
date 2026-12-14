@@ -98,6 +98,29 @@ export class SessionsRepository {
           or (${sessions.state} = 'PLAYED' and ${sessions.attendeeIds} @> array[${userId}]::uuid[]))`;
   }
 
+  /**
+   * The session a moment belongs to: not called off, from an hour before its start until two hours
+   * after its end (four hours after the start without an end); the one starting nearest if several.
+   */
+  async findAt(db: AppDatabase, campaignId: string, at: Date): Promise<SessionRow | null> {
+    const [row] = await db
+      .select()
+      .from(sessions)
+      .where(
+        and(
+          eq(sessions.campaignId, campaignId),
+          isNull(sessions.deletedAt),
+          sql`${sessions.state} <> 'CANCELLED'`,
+          sql`${sessions.startsAt} - interval '1 hour' <= ${at}`,
+          sql`coalesce(${sessions.endsAt}, ${sessions.startsAt} + interval '4 hours') + interval '2 hours' >= ${at}`,
+        ),
+      )
+      .orderBy(sql`abs(extract(epoch from ${sessions.startsAt} - ${at}::timestamptz))`)
+      .limit(1);
+
+    return row ?? null;
+  }
+
   /** Locks the session row for a change, so what it is compared with is the state it changes. */
   async lockForUpdate(db: AppDatabase, sessionId: string): Promise<SessionRow | null> {
     const [row] = await db

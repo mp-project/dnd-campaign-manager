@@ -110,7 +110,7 @@ async function registerCharactersModule(app: FastifyInstance, container: AppCont
     campaigns.access,
     sheets,
     new CharacterChoicesService(rules),
-    new CharacterStateService(stateRepository, settings),
+    new CharacterStateService(stateRepository, settings, container.ports.eventBus),
     new CharacterInventoryService(rules.items, settings, repository, stateRepository, rules.classes.service),
     new CharacterProgressService(settings),
   );

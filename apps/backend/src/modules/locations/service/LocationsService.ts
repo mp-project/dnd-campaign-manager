@@ -5,6 +5,7 @@ import { campaignRoleOf } from "#core/content/viewer";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError } from "#core/error/http/index";
 import { withBaseGroup } from "#core/history/baseGroup";
+import { CHRONICLED_EVENTS, chronicledEvent } from "#core/chronicle/events";
 import type { ActionScope } from "#core/history/types";
 import {
   assetContentWriter,
@@ -477,6 +478,17 @@ export class LocationsService {
       });
 
       merged.push(...result.merged.map((field) => ROW_FIELD_NAMES[field] ?? field));
+      if (location.secretRevealedAt === null && result.row.secretRevealedAt !== null) {
+        // The chronicle: the players who read the location learn its secret now.
+        scope.emit(
+          chronicledEvent(
+            CHRONICLED_EVENTS.secretRevealed,
+            location.campaignId,
+            { kind: "LOCATION", code: "content.secretRevealed", params: { assetType: asset.assetType }, subjectAssetId: asset.id, visibility: "PLAYERS" },
+            { locationId: location.id },
+          ),
+        );
+      }
     }
 
     return { record: await this.requireLocation(scope.tx, location.id), merged };

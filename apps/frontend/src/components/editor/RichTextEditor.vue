@@ -36,6 +36,8 @@ const props = withDefaults(
     mentions?: MentionSource | null;
     /** Names the field for screen readers when no label points at `id`. */
     ariaLabel?: string;
+    /** Takes the focus once the editor exists (a dialog's first field: the dialog focuses before it is there). */
+    autofocus?: boolean;
   }>(),
   { id: undefined, placeholder: "", mentions: null, ariaLabel: undefined },
 );
@@ -48,6 +50,7 @@ let written = model.value;
 
 const editor = useEditor({
   content: model.value,
+  autofocus: props.autofocus ? "end" : false,
   contentType: "markdown",
   extensions: [
     StarterKit.configure({

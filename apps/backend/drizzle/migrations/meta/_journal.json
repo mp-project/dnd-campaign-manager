@@ -554,6 +554,13 @@
       "when": 1797249135376,
       "tag": "0078_overrated_the_initiative",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1797261964908,
+      "tag": "0079_colorful_clea",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,9 @@
 import { randomInt } from "node:crypto";
 
+import { CHRONICLED_EVENTS, chronicledDomainEvent, chronicledEvent } from "#core/chronicle/events";
+import type { ChronicleFact } from "#core/chronicle/fact";
 import type { AppDatabase } from "#core/db/pool";
+import type { EventBus } from "#core/events/EventBus";
 import { ConflictError, ForbiddenError } from "#core/error/http/index";
 import type { ContentAccess } from "#src/modules/assets/index";
 import type { CampaignSettingsModuleDependencies } from "#src/modules/campaign-settings/index";
@@ -8,6 +11,7 @@ import {
   applyStateCommand,
   dieFaces,
   type StateCommand,
+  type StoredCharacterState,
   type StateLimits,
   type StateResult,
 } from "#src/modules/characters/domain/CharacterState";
@@ -63,6 +67,39 @@ export function stateLimitsOf(resolved: ResolvedCharacter): StateLimits {
   };
 }
 
+/**
+ * What the chronicle keeps of a live state change: what happens at the table (damage, healing,
+ * conditions, exhaustion, death saves, rests, cast spells) with the hit points after it. Bookkeeping
+ * (resources, slots, hit dice, preparing, coins, corrections) is left out.
+ */
+function stateFactOf(command: StateCommand, state: StoredCharacterState, limits: StateLimits): ChronicleFact["params"] | null {
+  const after = {
+    hitPoints: Math.max(0, limits.maxHitPoints - state.hitPointLoss),
+    maxHitPoints: limits.maxHitPoints,
+    dead: state.deathSaves.failures >= 3,
+  };
+
+  switch (command.action) {
+    case "DAMAGE":
+    case "HEAL":
+      return { action: command.action, amount: command.amount, ...after };
+    case "DEATH_SAVE":
+      return { action: command.action, result: command.result, ...after };
+    case "STABILIZE":
+    case "LONG_REST":
+    case "SHORT_REST":
+      return { action: command.action, ...after };
+    case "CONDITION":
+      return { action: command.action, condition: command.condition, active: command.active };
+    case "EXHAUSTION":
+      return { action: command.action, level: command.level };
+    case "CAST_SPELL":
+      return { action: command.action, spellAssetId: command.spell.spellAssetId, slot: command.slot };
+    default:
+      return null;
+  }
+}
+
 const archivedConflict = () => new ConflictError("Archived characters have no live state to change", { reason: "characterArchived" });
 
 /**
@@ -75,6 +112,7 @@ export class CharacterStateService {
   constructor(
     public readonly repository: CharacterStateRepository,
     private readonly settings: CampaignSettingsModuleDependencies["service"],
+    private readonly events: Pick<EventBus, "record">,
     private readonly roll: DieRoller = rollDie,
   ) {}
 
@@ -127,6 +165,8 @@ export class CharacterStateService {
     const locked = await this.repository.lockForChange(tx, { characterId: found.character.id, campaignId: found.character.campaignId });
     const { state, result } = applyStateCommand(locked.state, limits, command);
     const row = await this.repository.update(tx, { characterId: found.character.id, state, actorId });
+    const fact = stateFactOf(command, state, limits);
+    if (fact) await this.chronicle(tx, found, fact, actorId);
 
     return { row, result };
   }
@@ -158,9 +198,27 @@ export class CharacterStateService {
       }
       const { state } = applyStateCommand(locked.state, limits, command);
       await this.repository.update(tx, { characterId: found.character.id, state, actorId });
+      const fact = stateFactOf(command, state, limits);
+      if (fact) await this.chronicle(tx, found, fact, actorId);
       rested.push(found.character.id);
     }
 
     return { rested, skipped };
+  }
+
+  /** The change for the chronicle, in the outbox of its transaction (the state has no history). */
+  private async chronicle(
+    tx: AppDatabase,
+    found: CharacterWithAsset,
+    params: ChronicleFact["params"],
+    actorId: string,
+  ): Promise<void> {
+    const event = chronicledEvent(
+      CHRONICLED_EVENTS.characterStateChanged,
+      found.character.campaignId,
+      { kind: "CHARACTER", code: "character.state", params, subjectAssetId: found.asset.id, visibility: "PLAYERS" },
+      { characterId: found.character.id },
+    );
+    await this.events.record(tx, [chronicledDomainEvent(event, actorId)]);
   }
 }

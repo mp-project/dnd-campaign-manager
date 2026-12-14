@@ -8,6 +8,7 @@ import { editRoutePrefix } from "#core/content/editRoutes";
 import { campaignRoleOf, contentViewOf, type ContentViewer } from "#core/content/viewer";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, ForbiddenError, NotFoundError } from "#core/error/http/index";
+import { CHRONICLED_EVENTS, chronicledEvent } from "#core/chronicle/events";
 import type { ActionScope } from "#core/history/types";
 import type { CampaignRole, RequestContext } from "#core/http/requestContext";
 import { isSysAdminRole } from "#core/permissions/roles";
@@ -564,6 +565,22 @@ export class CharactersService {
       levelUp: true,
     });
 
+    const classAssetId = classes[grown.index]?.classAssetId ?? null;
+    scope.emit(
+      chronicledEvent(
+        CHRONICLED_EVENTS.levelRaised,
+        character.campaignId,
+        {
+          kind: "CHARACTER",
+          code: "character.level",
+          params: { level: classes.reduce((sum, row) => sum + row.level, 0), classAssetId, classLevel: grown.level },
+          subjectAssetId: params.found.asset.id,
+          visibility: "PLAYERS",
+        },
+        { characterId: character.id },
+      ),
+    );
+
     return { record, gained: firstLevel ? 0 : gained, classKey: grown.key };
   }
 
@@ -576,9 +593,27 @@ export class CharactersService {
 
     for (const award of command.awards) {
       const found = await this.requireActiveForProgress(scope.tx, campaignId, award.characterId);
-      const { row } = await scope.change(this.trackedCharacter, found.character.id, (current) => ({
-        inc: { experience: Math.min(CHARACTER_EXPERIENCE_MAX - current.experience, Math.max(-current.experience, award.amount)) },
-      }));
+      let gained = 0;
+      const { row } = await scope.change(this.trackedCharacter, found.character.id, (current) => {
+        gained = Math.min(CHARACTER_EXPERIENCE_MAX - current.experience, Math.max(-current.experience, award.amount));
+        return { inc: { experience: gained } };
+      });
+      if (gained !== 0) {
+        scope.emit(
+          chronicledEvent(
+            CHRONICLED_EVENTS.experienceAwarded,
+            campaignId,
+            {
+              kind: "REWARD",
+              code: "character.experience",
+              params: { amount: gained, total: row.experience },
+              subjectAssetId: found.asset.id,
+              visibility: "PLAYERS",
+            },
+            { characterId: row.id },
+          ),
+        );
+      }
       characters.push({ characterId: row.id, experience: row.experience, milestoneLevel: row.milestoneLevel });
     }
 
@@ -626,6 +661,22 @@ export class CharactersService {
     for (const characterId of ids) {
       const found = await this.requireActiveForProgress(scope.tx, campaignId, characterId);
       const { row } = await scope.change(this.trackedCharacter, found.character.id, () => ({ set: { milestoneLevel: command.level } }));
+      if (found.character.milestoneLevel !== command.level) {
+        scope.emit(
+          chronicledEvent(
+            CHRONICLED_EVENTS.milestoneReached,
+            campaignId,
+            {
+              kind: "REWARD",
+              code: "character.milestone",
+              params: { level: command.level },
+              subjectAssetId: found.asset.id,
+              visibility: "PLAYERS",
+            },
+            { characterId: row.id },
+          ),
+        );
+      }
       characters.push({ characterId: row.id, experience: row.experience, milestoneLevel: row.milestoneLevel });
     }
 

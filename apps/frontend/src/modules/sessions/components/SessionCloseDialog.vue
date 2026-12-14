@@ -27,6 +27,7 @@ import { useToast } from "@/core/ui/toast";
 import { settingsQuery } from "@/modules/campaign-settings/queries";
 import GroupProgressDialog from "@/modules/characters/components/GroupProgressDialog.vue";
 import { charactersQuery } from "@/modules/characters/queries";
+import ProtocolDraftButton from "@/modules/chronicle/components/ProtocolDraftButton.vue";
 
 import { closeSession, type SessionListItem } from "../api";
 import { useSessionErrorText } from "../errors";
@@ -231,6 +232,11 @@ function dismiss(value: boolean): void {
           :invalid="f.invalid"
         />
       </FormField>
+      <ProtocolDraftButton
+        :campaign-id="campaignId"
+        :session-id="session.id"
+        @draft="(markdown) => (form.protocol = form.protocol.trim() ? `${form.protocol.trimEnd()}\n\n${markdown}` : markdown)"
+      />
       <ToggleSwitch
         v-model="form.protocolShared"
         :label="t('sessions.close.share')"

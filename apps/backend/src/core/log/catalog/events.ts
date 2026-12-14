@@ -107,6 +107,28 @@ const session = {
   }),
 };
 
+/** Chronicle entries have no history: these lines are the record of written ones (recorded ones aren't logged). */
+const chronicle = {
+  entryCreated: defineLogEvent({
+    type: "chronicle.entryCreated",
+    category: "change",
+    subject: "chronicleEntry",
+    schema: z.object({ id, kind: z.string() }),
+  }),
+  entryChanged: defineLogEvent({
+    type: "chronicle.entryChanged",
+    category: "change",
+    subject: "chronicleEntry",
+    schema: z.object({ id, fields: z.array(z.string()) }),
+  }),
+  entryDeleted: defineLogEvent({
+    type: "chronicle.entryDeleted",
+    category: "change",
+    subject: "chronicleEntry",
+    schema: z.object({ id }),
+  }),
+};
+
 const LETTER = z.object({ id, kind: z.string().optional() });
 
 /** Letters (in-app messages) belong to their recipient; these lines are their whole record. */
@@ -406,6 +428,7 @@ export const LOG_EVENTS = {
   account,
   campaign,
   character,
+  chronicle,
   campaignInvitation,
   contentShare,
   error,

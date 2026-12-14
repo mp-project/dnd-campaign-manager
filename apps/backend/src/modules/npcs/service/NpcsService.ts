@@ -5,6 +5,7 @@ import { campaignRoleOf } from "#core/content/viewer";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError, VersionConflictError } from "#core/error/http/index";
 import { withBaseGroup } from "#core/history/baseGroup";
+import { CHRONICLED_EVENTS, chronicledEvent } from "#core/chronicle/events";
 import type { ActionScope } from "#core/history/types";
 import type { ActorRow, ActorsService, ResponseStatBlockDto } from "#src/modules/actors/index";
 import type { AssetLinksService } from "#src/modules/asset-links/index";
@@ -458,6 +459,28 @@ export class NpcsService {
       });
 
       merged.push(...result.merged.map((field) => ROW_FIELD_NAMES[field] ?? field));
+      if (npc.secretRevealedAt === null && result.row.secretRevealedAt !== null) {
+        // The chronicle: the players who read the npc learn its secret now.
+        scope.emit(
+          chronicledEvent(
+            CHRONICLED_EVENTS.secretRevealed,
+            npc.campaignId,
+            { kind: "NPC", code: "content.secretRevealed", params: { assetType: asset.assetType }, subjectAssetId: asset.id, visibility: "PLAYERS" },
+            { npcId: npc.id },
+          ),
+        );
+      }
+      if (result.row.attitude !== npc.attitude) {
+        // Players never see a person's attitude towards the group.
+        scope.emit(
+          chronicledEvent(
+            CHRONICLED_EVENTS.attitudeChanged,
+            npc.campaignId,
+            { kind: "NPC", code: "npc.attitude", params: { from: npc.attitude, to: result.row.attitude }, subjectAssetId: asset.id, visibility: "GM_ONLY" },
+            { npcId: npc.id },
+          ),
+        );
+      }
     }
 
     if (statBlock !== undefined) {

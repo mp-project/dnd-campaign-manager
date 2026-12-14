@@ -27,6 +27,8 @@ import { useFormat } from "@/core/i18n/format";
 import { useCan } from "@/core/permissions/useCan";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
 
+import SessionChronicle from "@/modules/chronicle/components/SessionChronicle.vue";
+
 import { useSessionActions } from "../actions";
 import { useSessionFormat } from "../format";
 import { ANSWER_LOOK, answerCounts, answersOf, canAnswer, canClose, isUpcoming, STATE_LOOK } from "../model";
@@ -205,6 +207,11 @@ const prepared = computed(() => (full.value?.preparedAssetIds ?? []).map(refOf).
             {{ t("sessions.dialog.noProtocol") }}
           </p>
         </section>
+        <SessionChronicle
+          v-if="session.state !== 'CANCELLED' && !isUpcoming(session)"
+          :campaign-id="campaignId"
+          :session-id="session.id"
+        />
         <div
           v-if="closable"
           class="flex flex-wrap items-center gap-3 rounded-control bg-parchment-sunk p-3"

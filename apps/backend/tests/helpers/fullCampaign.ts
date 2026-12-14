@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
-import { actors, assetLinks, assetMedia, assets, playlists, sounds, characters, characterStates, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSectionPositions, storylineSections, reputationAccounts, reputationEntries, rulesets, sessionReminders, sessionResponses, sessions, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { actors, assetLinks, assetMedia, assets, playlists, sounds, characters, characterStates, chronicleEntries, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSectionPositions, storylineSections, reputationAccounts, reputationEntries, rulesets, sessionReminders, sessionResponses, sessions, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 
 /**
  * A campaign with one row of every tracked kind (and a foreign campaign beside it): members of
@@ -782,6 +782,14 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
     campaignId: ID.campaign,
     kind: "ANSWER",
     dueFor: new Date(Date.now() + 6 * 24 * 60 * 60 * 1000),
+  });
+  await db.insert(chronicleEntries).values({
+    campaignId: ID.campaign,
+    sessionId: ID.session,
+    kind: "NOTE",
+    occurredAt: new Date(),
+    text: "The group reached the gate.",
+    createdBy: ID.gm,
   });
   // The player's character.
   await db.insert(assets).values({

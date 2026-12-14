@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import type { AppContainer } from "#core/app/container";
 import type { AppModule } from "#core/app/moduleSystem";
+import type { PublicService } from "#core/app/publicService";
 import { ConflictError } from "#core/error/http/index";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
@@ -53,6 +54,13 @@ import { RespondSessionUseCase } from "#src/modules/sessions/useCase/RespondSess
 import { RestoreSessionUseCase } from "#src/modules/sessions/useCase/RestoreSessionUseCase";
 import { UpdateSessionUseCase } from "#src/modules/sessions/useCase/UpdateSessionUseCase";
 import { USERS_MODULE_DEPENDENCIES, type UsersModuleDependencies } from "#src/modules/users/index";
+
+export const SESSIONS_MODULE_DEPENDENCIES = "sessions.module.dependencies";
+
+/** For the chronicle: which session a moment belongs to, and whether a session is the campaign's. */
+export type SessionsModuleDependencies = {
+  service: PublicService<SessionsService>;
+};
 
 async function registerSessionsModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("sessions", sessionsPermissionDefinitions);
@@ -108,6 +116,7 @@ async function registerSessionsModule(app: FastifyInstance, container: AppContai
     ),
   );
   campaigns.purge.register({ module: "sessions", purge: purgeCampaignSessions });
+  container.dependencies.set<SessionsModuleDependencies>(SESSIONS_MODULE_DEPENDENCIES, { service });
   // Reminders before the start and before the answers are due (run by the worker).
   container.schedules.register({
     name: "sessions.reminders",

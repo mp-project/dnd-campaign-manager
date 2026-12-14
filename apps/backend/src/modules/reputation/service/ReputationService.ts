@@ -4,6 +4,7 @@ import { campaignRoleOf } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase } from "#core/db/pool";
 import { ConflictError, NotFoundError } from "#core/error/http/index";
+import { CHRONICLED_EVENTS, chronicledEvent } from "#core/chronicle/events";
 import type { ActionScope } from "#core/history/types";
 import type { AssetsService } from "#src/modules/assets/index";
 import type { CampaignSettingsModuleDependencies } from "#src/modules/campaign-settings/index";
@@ -280,6 +281,29 @@ export class ReputationService {
         }
         throw error;
       });
+
+    // The chronicle: the group's reputation is the game master's.
+    scope.emit(
+      chronicledEvent(
+        CHRONICLED_EVENTS.reputationBooked,
+        account.campaignId,
+        {
+          kind: "REPUTATION",
+          code: "reputation.entry",
+          params: {
+            delta: entry.delta,
+            pointsAfter: entry.pointsAfter,
+            tier: tierOf(entry.pointsAfter),
+            source: entry.source,
+            reversal: entry.reversesEntryId !== null,
+            sourceAssetId: entry.sourceAssetId,
+          },
+          subjectAssetId: account.subjectAssetId,
+          visibility: "GM_ONLY",
+        },
+        { accountId: account.id, entryId: entry.id },
+      ),
+    );
 
     // Taking back passes its shares back one by one (`reverse`), never as a new share.
     if (!booking.reversesEntryId && booking.source !== "START") {

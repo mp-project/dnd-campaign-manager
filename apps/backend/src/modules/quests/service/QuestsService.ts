@@ -1,5 +1,6 @@
 import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
+import { CHRONICLED_EVENTS, chronicledEvent } from "#core/chronicle/events";
 import { editRoutePrefix } from "#core/content/editRoutes";
 import { campaignRoleOf } from "#core/content/viewer";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
@@ -372,6 +373,7 @@ export class QuestsService {
       set: { state: command.state },
       baseVersion: command.expectedVersion,
     }));
+    this.chronicleState(scope, quest, command.state, quest.run);
 
     return this.settleReputation(scope, quest, quest.state, command.state);
   }
@@ -402,6 +404,28 @@ export class QuestsService {
       set: { run: quest.run + 1, state: "OFFERED", goals },
       baseVersion: expectedVersion,
     }));
+    this.chronicleState(scope, quest, "OFFERED", quest.run + 1);
+  }
+
+  /**
+   * Tells the chronicle about the quest's new state. Players read it while they read the quest;
+   * a quest put back to planning is the game master's.
+   */
+  private chronicleState(scope: ActionScope, quest: QuestRow, state: string, run: number): void {
+    scope.emit(
+      chronicledEvent(
+        CHRONICLED_EVENTS.questStateChanged,
+        quest.campaignId,
+        {
+          kind: "QUEST",
+          code: "quest.state",
+          params: { state, run },
+          subjectAssetId: quest.assetId,
+          visibility: state === "PLANNED" ? "GM_ONLY" : "PLAYERS",
+        },
+        { questId: quest.id },
+      ),
+    );
   }
 
   private async settleReputation(

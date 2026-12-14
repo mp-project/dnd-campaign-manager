@@ -5,6 +5,7 @@ import { campaignRoleOf } from "#core/content/viewer";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError } from "#core/error/http/index";
 import { withBaseGroup } from "#core/history/baseGroup";
+import { CHRONICLED_EVENTS, chronicledEvent } from "#core/chronicle/events";
 import type { ActionScope } from "#core/history/types";
 import type { AssetLinkRow, AssetLinksService } from "#src/modules/asset-links/index";
 import {
@@ -472,6 +473,17 @@ export class FactionsService {
       }));
 
       merged.push(...result.merged.map((field) => ROW_FIELD_NAMES[field] ?? field));
+      if (faction.secretRevealedAt === null && result.row.secretRevealedAt !== null) {
+        // The chronicle: the players who read the faction learn its secret now.
+        scope.emit(
+          chronicledEvent(
+            CHRONICLED_EVENTS.secretRevealed,
+            faction.campaignId,
+            { kind: "STORY", code: "content.secretRevealed", params: { assetType: asset.assetType }, subjectAssetId: asset.id, visibility: "PLAYERS" },
+            { factionId: faction.id },
+          ),
+        );
+      }
     }
 
     return { record: await this.requireFaction(scope.tx, faction.id), merged };

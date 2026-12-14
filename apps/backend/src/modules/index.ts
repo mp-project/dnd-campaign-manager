@@ -33,6 +33,7 @@ import { actorsModule } from "#src/modules/actors/index";
 import { monstersModule } from "#src/modules/monsters/index";
 import { audioModule } from "#src/modules/audio/index";
 import { sessionsModule } from "#src/modules/sessions/index";
+import { chronicleModule } from "#src/modules/chronicle/index";
 import { featuresModule } from "#src/modules/features/index";
 import { classesModule } from "#src/modules/classes/index";
 import { speciesModule } from "#src/modules/species/index";
@@ -95,6 +96,7 @@ export const defaultAppModules: readonly AppModule[] = [
   backgroundsModule,
   charactersModule,
   sessionsModule,
+  chronicleModule,
 ];
 
 export async function registerAppModules(

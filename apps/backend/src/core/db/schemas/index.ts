@@ -156,6 +156,11 @@ export {
   sessionStateEnum,
 } from "../../../modules/sessions/domain/entities/SessionsTable.js";
 export {
+  chronicleEntries,
+  chronicleEntryKindEnum,
+  chronicleEntryVisibilityEnum,
+} from "../../../modules/chronicle/domain/entities/ChronicleEntriesTable.js";
+export {
   locationMapViewEnum,
   locationMarkers,
   locationMarkerVisibilityEnum,

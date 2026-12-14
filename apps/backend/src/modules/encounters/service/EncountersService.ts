@@ -4,6 +4,7 @@ import { editRoutePrefix } from "#core/content/editRoutes";
 import { campaignRoleOf } from "#core/content/viewer";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError, VersionConflictError } from "#core/error/http/index";
+import { CHRONICLED_EVENTS, chronicledEvent } from "#core/chronicle/events";
 import type { ActionScope } from "#core/history/types";
 import type { RulesetEditionPort } from "#core/ruleset/rulesetEditions";
 import { difficultyMethodOf, type EncounterDifficultyMethod, rateEncounter } from "#core/rules/encounterDifficulty";
@@ -489,6 +490,21 @@ export class EncountersService {
       set: { state: command.state, outcome },
       baseVersion: command.expectedVersion,
     }));
+    // The chronicle: players read it while they read the encounter; planning stays the game master's.
+    scope.emit(
+      chronicledEvent(
+        CHRONICLED_EVENTS.encounterStateChanged,
+        encounter.campaignId,
+        {
+          kind: encounter.type === "COMBAT" ? "COMBAT" : "STORY",
+          code: "encounter.state",
+          params: { state: command.state, outcome },
+          subjectAssetId: encounter.assetId,
+          visibility: command.state === "PLANNED" || command.state === "DISCARDED" ? "GM_ONLY" : "PLAYERS",
+        },
+        { encounterId: encounter.id },
+      ),
+    );
 
     return this.settleReputation(scope, encounter, encounter.outcome, outcome);
   }

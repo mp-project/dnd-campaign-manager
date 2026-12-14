@@ -12,6 +12,26 @@
       "title": "“{campaign}” was deleted",
       "body": "{name} has deleted the campaign “{campaign}”. It can no longer be played.",
       "bodyUnknown": "The campaign “{campaign}” was deleted. It can no longer be played."
+    },
+    "sessionInvitation": {
+      "title": "Invitation to session {number}: {session}",
+      "body": "{name} invites you to the table of “{campaign}” on {when}. Let them know whether you'll be there."
+    },
+    "sessionRescheduled": {
+      "title": "Session {number} has moved",
+      "body": "“{session}” in “{campaign}” now takes place on {when}. Check whether it still suits you."
+    },
+    "sessionCancelled": {
+      "title": "Session {number} is cancelled",
+      "body": "“{session}” in “{campaign}” on {when} has been called off."
+    },
+    "sessionReminder": {
+      "title": "Tomorrow: session {number}",
+      "body": "Reminder: “{session}” in “{campaign}” starts on {when}. The dice are ready."
+    },
+    "sessionAnswerReminder": {
+      "title": "Will you join session {number}?",
+      "body": "Your answer for “{session}” in “{campaign}” on {when} is still missing."
     }
   },
   "letter": {

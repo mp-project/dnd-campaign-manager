@@ -27,6 +27,8 @@ const props = defineProps<{
   characters: { id: string; name: string }[];
   /** Experience to start with, e.g. the reward of an encounter or quest. */
   initialAmount?: number | null;
+  /** The characters chosen at first (e.g. those at the table of a session); all when not given. */
+  initialChosen?: string[] | null;
 }>();
 const emit = defineEmits<{ close: [] }>();
 
@@ -37,7 +39,9 @@ const group = useGroupProgress(computed(() => props.campaignId));
 const open = ref(true);
 const failure = ref<string | null>(null);
 
-const chosen = ref<string[]>(props.characters.map((row) => row.id));
+const chosen = ref<string[]>(
+  props.initialChosen ? props.characters.map((row) => row.id).filter((id) => props.initialChosen?.includes(id)) : props.characters.map((row) => row.id),
+);
 const amount = ref<string | number>(props.initialAmount ? String(props.initialAmount) : "");
 const split = ref<"SPLIT" | "EACH">("SPLIT");
 const level = ref(2);

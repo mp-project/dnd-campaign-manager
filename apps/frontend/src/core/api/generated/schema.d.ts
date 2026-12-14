@@ -5947,6 +5947,169 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listSessions"];
+        put?: never;
+        post: operations["createSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/sessions/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSession"];
+        put?: never;
+        post?: never;
+        delete: operations["deleteSession"];
+        options?: never;
+        head?: never;
+        patch: operations["updateSession"];
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/sessions/{sessionId}/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["inviteSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/sessions/{sessionId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/sessions/{sessionId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Closes a session that took place: duration, who came, recap, protocol and whether the participants read it. */
+        post: operations["closeSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/sessions/{sessionId}/remind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Reminds the participants who haven't answered (letter, push and mail as they chose). */
+        post: operations["remindSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/sessions/{sessionId}/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The session as iCalendar file (text/calendar) for every reader. */
+        get: operations["getSessionCalendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/sessions/{sessionId}/response": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["respondSession"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/sessions/{sessionId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restoreSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/sessions/{sessionId}/usages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSessionUsages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6685,6 +6848,10 @@ export interface operations {
                                     email: boolean;
                                     push: boolean;
                                 };
+                                sessions: {
+                                    email: boolean;
+                                    push: boolean;
+                                };
                                 reputationTierChanged: {
                                     push: boolean;
                                 };
@@ -6759,6 +6926,10 @@ export interface operations {
                                     push: boolean;
                                 };
                                 campaignDeleted: {
+                                    email: boolean;
+                                    push: boolean;
+                                };
+                                sessions: {
                                     email: boolean;
                                     push: boolean;
                                 };
@@ -6845,6 +7016,10 @@ export interface operations {
                             email: boolean;
                             push: boolean;
                         };
+                        sessions?: {
+                            email: boolean;
+                            push: boolean;
+                        };
                         reputationTierChanged?: {
                             push: boolean;
                         };
@@ -6885,6 +7060,10 @@ export interface operations {
                                     push: boolean;
                                 };
                                 campaignDeleted: {
+                                    email: boolean;
+                                    push: boolean;
+                                };
+                                sessions: {
                                     email: boolean;
                                     push: boolean;
                                 };
@@ -8208,7 +8387,7 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED";
+                            kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER";
                             /** Format: uuid */
                             campaignId: string | null;
                             messageKey: string;
@@ -8507,7 +8686,7 @@ export interface operations {
                         /** Format: uuid */
                         id: string;
                         /** @enum {string} */
-                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED";
+                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER";
                         /** Format: uuid */
                         campaignId: string | null;
                         messageKey: string;
@@ -8612,7 +8791,7 @@ export interface operations {
                         /** Format: uuid */
                         id: string;
                         /** @enum {string} */
-                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED";
+                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER";
                         /** Format: uuid */
                         campaignId: string | null;
                         messageKey: string;
@@ -8717,7 +8896,7 @@ export interface operations {
                         /** Format: uuid */
                         id: string;
                         /** @enum {string} */
-                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED";
+                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER";
                         /** Format: uuid */
                         campaignId: string | null;
                         messageKey: string;
@@ -118464,6 +118643,2339 @@ export interface operations {
             path: {
                 campaignId: string;
                 characterId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        assetId: string;
+                        /** @enum {string} */
+                        view: "FULL" | "PLAYER";
+                        incoming: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
+                            editRoute: string | null;
+                        }[];
+                        outgoing: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
+                            editRoute: string | null;
+                        }[];
+                        outlinePlacements: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
+                            editRoute: string | null;
+                        }[];
+                        shares: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
+                            editRoute: string | null;
+                        }[];
+                        typedUsages: {
+                            id: string;
+                            type: string;
+                            label: string | null;
+                            /** Format: uuid */
+                            assetId: string | null;
+                            /** @enum {string|null} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND" | null;
+                            editRoute: string | null;
+                        }[];
+                        unavailableProviders: string[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    listSessions: {
+        parameters: {
+            query?: {
+                archived?: boolean | ("true" | "false");
+                assetId?: string;
+            };
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: ({
+                            /** @enum {string} */
+                            view: "FULL";
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            assetVersion: number;
+                            /** @enum {string} */
+                            status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                            /** Format: uuid */
+                            startSectionAssetId: string | null;
+                            preparedAssetIds: string[];
+                            references: {
+                                /** Format: uuid */
+                                assetId: string;
+                                assetType: string;
+                                name: string;
+                            }[];
+                            protocolShared: boolean;
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                            summary: string | null;
+                            number: number;
+                            /** @enum {string} */
+                            state: "DRAFT" | "INVITED" | "CANCELLED" | "PLAYED";
+                            /** Format: date-time */
+                            startsAt: string;
+                            /** Format: date-time */
+                            endsAt: string | null;
+                            /** @enum {string} */
+                            mode: "ONLINE" | "IN_PERSON";
+                            place: string | null;
+                            participantIds: string[];
+                            /** Format: date-time */
+                            replyBy: string | null;
+                            /** Format: date-time */
+                            invitedAt: string | null;
+                            /** Format: date-time */
+                            cancelledAt: string | null;
+                            /** Format: date-time */
+                            playedAt: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            answers: {
+                                /** Format: uuid */
+                                userId: string;
+                                /** @enum {string} */
+                                response: "YES" | "MAYBE" | "NO";
+                                /** Format: date-time */
+                                respondedAt: string;
+                            }[];
+                            /** @enum {string|null} */
+                            ownResponse: "YES" | "MAYBE" | "NO" | null;
+                            played: {
+                                minutes: number | null;
+                                attendeeIds: string[];
+                                recapHtml: string;
+                            } | null;
+                        } | {
+                            /** @enum {string} */
+                            view: "PLAYER";
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                            summary: string | null;
+                            number: number;
+                            /** @enum {string} */
+                            state: "DRAFT" | "INVITED" | "CANCELLED" | "PLAYED";
+                            /** Format: date-time */
+                            startsAt: string;
+                            /** Format: date-time */
+                            endsAt: string | null;
+                            /** @enum {string} */
+                            mode: "ONLINE" | "IN_PERSON";
+                            place: string | null;
+                            participantIds: string[];
+                            /** Format: date-time */
+                            replyBy: string | null;
+                            /** Format: date-time */
+                            invitedAt: string | null;
+                            /** Format: date-time */
+                            cancelledAt: string | null;
+                            /** Format: date-time */
+                            playedAt: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            answers: {
+                                /** Format: uuid */
+                                userId: string;
+                                /** @enum {string} */
+                                response: "YES" | "MAYBE" | "NO";
+                                /** Format: date-time */
+                                respondedAt: string;
+                            }[];
+                            /** @enum {string|null} */
+                            ownResponse: "YES" | "MAYBE" | "NO" | null;
+                            played: {
+                                minutes: number | null;
+                                attendeeIds: string[];
+                                recapHtml: string;
+                            } | null;
+                        })[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    createSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** Format: date-time */
+                    startsAt: string;
+                    summary?: string | null;
+                    /**
+                     * Format: date-time
+                     * @default null
+                     */
+                    endsAt?: string | null;
+                    /**
+                     * @default ONLINE
+                     * @enum {string}
+                     */
+                    mode?: "ONLINE" | "IN_PERSON";
+                    /** @default null */
+                    place?: string | null;
+                    /** @default  */
+                    announcement?: string;
+                    /** @default  */
+                    agenda?: string;
+                    /**
+                     * Format: uuid
+                     * @default null
+                     */
+                    startSectionAssetId?: string | null;
+                    /** @default [] */
+                    preparedAssetIds?: string[];
+                    /** @default [] */
+                    participantIds?: string[];
+                    /**
+                     * Format: date-time
+                     * @default null
+                     */
+                    replyBy?: string | null;
+                    /** @default null */
+                    invitationMessage?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        name: string;
+                        summary: string | null;
+                        number: number;
+                        /** @enum {string} */
+                        state: "DRAFT" | "INVITED" | "CANCELLED" | "PLAYED";
+                        /** Format: date-time */
+                        startsAt: string;
+                        /** Format: date-time */
+                        endsAt: string | null;
+                        /** @enum {string} */
+                        mode: "ONLINE" | "IN_PERSON";
+                        place: string | null;
+                        participantIds: string[];
+                        /** Format: date-time */
+                        replyBy: string | null;
+                        /** Format: date-time */
+                        invitedAt: string | null;
+                        /** Format: date-time */
+                        cancelledAt: string | null;
+                        /** Format: date-time */
+                        playedAt: string | null;
+                        answers: {
+                            /** Format: uuid */
+                            userId: string;
+                            /** @enum {string} */
+                            response: "YES" | "MAYBE" | "NO";
+                            /** Format: date-time */
+                            respondedAt: string;
+                        }[];
+                        /** @enum {string|null} */
+                        ownResponse: "YES" | "MAYBE" | "NO" | null;
+                        /** Format: uuid */
+                        campaignId: string;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        announcement: string;
+                        agenda: string;
+                        /** Format: uuid */
+                        startSectionAssetId: string | null;
+                        invitationMessage: string | null;
+                        playedMinutes: number | null;
+                        attendeeIds: string[];
+                        recap: string;
+                        protocol: string;
+                        protocolShared: boolean;
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        announcementHtml: string;
+                        agendaHtml: string;
+                        preparedAssetIds: string[];
+                        references: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                        }[];
+                        played: {
+                            minutes: number | null;
+                            attendeeIds: string[];
+                            recapHtml: string;
+                            protocolHtml: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        name: string;
+                        summary: string | null;
+                        number: number;
+                        /** @enum {string} */
+                        state: "DRAFT" | "INVITED" | "CANCELLED" | "PLAYED";
+                        /** Format: date-time */
+                        startsAt: string;
+                        /** Format: date-time */
+                        endsAt: string | null;
+                        /** @enum {string} */
+                        mode: "ONLINE" | "IN_PERSON";
+                        place: string | null;
+                        participantIds: string[];
+                        /** Format: date-time */
+                        replyBy: string | null;
+                        /** Format: date-time */
+                        invitedAt: string | null;
+                        /** Format: date-time */
+                        cancelledAt: string | null;
+                        /** Format: date-time */
+                        playedAt: string | null;
+                        answers: {
+                            /** Format: uuid */
+                            userId: string;
+                            /** @enum {string} */
+                            response: "YES" | "MAYBE" | "NO";
+                            /** Format: date-time */
+                            respondedAt: string;
+                        }[];
+                        /** @enum {string|null} */
+                        ownResponse: "YES" | "MAYBE" | "NO" | null;
+                        /** Format: uuid */
+                        campaignId: string;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        announcement: string;
+                        agenda: string;
+                        /** Format: uuid */
+                        startSectionAssetId: string | null;
+                        invitationMessage: string | null;
+                        playedMinutes: number | null;
+                        attendeeIds: string[];
+                        recap: string;
+                        protocol: string;
+                        protocolShared: boolean;
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        announcementHtml: string;
+                        agendaHtml: string;
+                        preparedAssetIds: string[];
+                        references: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                        }[];
+                        played: {
+                            minutes: number | null;
+                            attendeeIds: string[];
+                            recapHtml: string;
+                            protocolHtml: string;
+                        } | null;
+                    } | {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        assetId: string;
+                        name: string;
+                        summary: string | null;
+                        number: number;
+                        /** @enum {string} */
+                        state: "DRAFT" | "INVITED" | "CANCELLED" | "PLAYED";
+                        /** Format: date-time */
+                        startsAt: string;
+                        /** Format: date-time */
+                        endsAt: string | null;
+                        /** @enum {string} */
+                        mode: "ONLINE" | "IN_PERSON";
+                        place: string | null;
+                        participantIds: string[];
+                        /** Format: date-time */
+                        replyBy: string | null;
+                        /** Format: date-time */
+                        invitedAt: string | null;
+                        /** Format: date-time */
+                        cancelledAt: string | null;
+                        /** Format: date-time */
+                        playedAt: string | null;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        answers: {
+                            /** Format: uuid */
+                            userId: string;
+                            /** @enum {string} */
+                            response: "YES" | "MAYBE" | "NO";
+                            /** Format: date-time */
+                            respondedAt: string;
+                        }[];
+                        /** @enum {string|null} */
+                        ownResponse: "YES" | "MAYBE" | "NO" | null;
+                        invitationMessage: string | null;
+                        /** @enum {string} */
+                        view: "PLAYER";
+                        announcementHtml: string;
+                        played: {
+                            minutes: number | null;
+                            attendeeIds: string[];
+                            recapHtml: string;
+                            protocolHtml: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    deleteSession: {
+        parameters: {
+            query: {
+                expectedAssetVersion: number;
+            };
+            header?: never;
+            path: {
+                campaignId: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        name: string;
+                        summary: string | null;
+                        number: number;
+                        /** @enum {string} */
+                        state: "DRAFT" | "INVITED" | "CANCELLED" | "PLAYED";
+                        /** Format: date-time */
+                        startsAt: string;
+                        /** Format: date-time */
+                        endsAt: string | null;
+                        /** @enum {string} */
+                        mode: "ONLINE" | "IN_PERSON";
+                        place: string | null;
+                        participantIds: string[];
+                        /** Format: date-time */
+                        replyBy: string | null;
+                        /** Format: date-time */
+                        invitedAt: string | null;
+                        /** Format: date-time */
+                        cancelledAt: string | null;
+                        /** Format: date-time */
+                        playedAt: string | null;
+                        answers: {
+                            /** Format: uuid */
+                            userId: string;
+                            /** @enum {string} */
+                            response: "YES" | "MAYBE" | "NO";
+                            /** Format: date-time */
+                            respondedAt: string;
+                        }[];
+                        /** @enum {string|null} */
+                        ownResponse: "YES" | "MAYBE" | "NO" | null;
+                        /** Format: uuid */
+                        campaignId: string;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        announcement: string;
+                        agenda: string;
+                        /** Format: uuid */
+                        startSectionAssetId: string | null;
+                        invitationMessage: string | null;
+                        playedMinutes: number | null;
+                        attendeeIds: string[];
+                        recap: string;
+                        protocol: string;
+                        protocolShared: boolean;
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        announcementHtml: string;
+                        agendaHtml: string;
+                        preparedAssetIds: string[];
+                        references: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                        }[];
+                        played: {
+                            minutes: number | null;
+                            attendeeIds: string[];
+                            recapHtml: string;
+                            protocolHtml: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    updateSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    summary?: string | null;
+                    /** Format: date-time */
+                    startsAt?: string;
+                    /** Format: date-time */
+                    endsAt?: string | null;
+                    /** @enum {string} */
+                    mode?: "ONLINE" | "IN_PERSON";
+                    place?: string | null;
+                    announcement?: string;
+                    agenda?: string;
+                    /** Format: uuid */
+                    startSectionAssetId?: string | null;
+                    preparedAssetIds?: string[];
+                    participantIds?: string[];
+                    /** Format: date-time */
+                    replyBy?: string | null;
+                    invitationMessage?: string | null;
+                    playedMinutes?: number | null;
+                    attendeeIds?: string[];
+                    recap?: string;
+                    protocol?: string;
+                    protocolShared?: boolean;
+                    notice?: {
+                        inform: boolean;
+                        resetResponses: boolean;
+                    };
+                    expectedVersion: number;
+                    expectedAssetVersion: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        name: string;
+                        summary: string | null;
+                        number: number;
+                        /** @enum {string} */
+                        state: "DRAFT" | "INVITED" | "CANCELLED" | "PLAYED";
+                        /** Format: date-time */
+                        startsAt: string;
+                        /** Format: date-time */
+                        endsAt: string | null;
+                        /** @enum {string} */
+                        mode: "ONLINE" | "IN_PERSON";
+                        place: string | null;
+                        participantIds: string[];
+                        /** Format: date-time */
+                        replyBy: string | null;
+                        /** Format: date-time */
+                        invitedAt: string | null;
+                        /** Format: date-time */
+                        cancelledAt: string | null;
+                        /** Format: date-time */
+                        playedAt: string | null;
+                        answers: {
+                            /** Format: uuid */
+                            userId: string;
+                            /** @enum {string} */
+                            response: "YES" | "MAYBE" | "NO";
+                            /** Format: date-time */
+                            respondedAt: string;
+                        }[];
+                        /** @enum {string|null} */
+                        ownResponse: "YES" | "MAYBE" | "NO" | null;
+                        /** Format: uuid */
+                        campaignId: string;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        announcement: string;
+                        agenda: string;
+                        /** Format: uuid */
+                        startSectionAssetId: string | null;
+                        invitationMessage: string | null;
+                        playedMinutes: number | null;
+                        attendeeIds: string[];
+                        recap: string;
+                        protocol: string;
+                        protocolShared: boolean;
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        announcementHtml: string;
+                        agendaHtml: string;
+                        preparedAssetIds: string[];
+                        references: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                        }[];
+                        played: {
+                            minutes: number | null;
+                            attendeeIds: string[];
+                            recapHtml: string;
+                            protocolHtml: string;
+                        } | null;
+                        merged: string[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    inviteSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedVersion: number;
+                    invitationMessage?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        name: string;
+                        summary: string | null;
+                        number: number;
+                        /** @enum {string} */
+                        state: "DRAFT" | "INVITED" | "CANCELLED" | "PLAYED";
+                        /** Format: date-time */
+                        startsAt: string;
+                        /** Format: date-time */
+                        endsAt: string | null;
+                        /** @enum {string} */
+                        mode: "ONLINE" | "IN_PERSON";
+                        place: string | null;
+                        participantIds: string[];
+                        /** Format: date-time */
+                        replyBy: string | null;
+                        /** Format: date-time */
+                        invitedAt: string | null;
+                        /** Format: date-time */
+                        cancelledAt: string | null;
+                        /** Format: date-time */
+                        playedAt: string | null;
+                        answers: {
+                            /** Format: uuid */
+                            userId: string;
+                            /** @enum {string} */
+                            response: "YES" | "MAYBE" | "NO";
+                            /** Format: date-time */
+                            respondedAt: string;
+                        }[];
+                        /** @enum {string|null} */
+                        ownResponse: "YES" | "MAYBE" | "NO" | null;
+                        /** Format: uuid */
+                        campaignId: string;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        announcement: string;
+                        agenda: string;
+                        /** Format: uuid */
+                        startSectionAssetId: string | null;
+                        invitationMessage: string | null;
+                        playedMinutes: number | null;
+                        attendeeIds: string[];
+                        recap: string;
+                        protocol: string;
+                        protocolShared: boolean;
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        announcementHtml: string;
+                        agendaHtml: string;
+                        preparedAssetIds: string[];
+                        references: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                        }[];
+                        played: {
+                            minutes: number | null;
+                            attendeeIds: string[];
+                            recapHtml: string;
+                            protocolHtml: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    cancelSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedVersion: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        name: string;
+                        summary: string | null;
+                        number: number;
+                        /** @enum {string} */
+                        state: "DRAFT" | "INVITED" | "CANCELLED" | "PLAYED";
+                        /** Format: date-time */
+                        startsAt: string;
+                        /** Format: date-time */
+                        endsAt: string | null;
+                        /** @enum {string} */
+                        mode: "ONLINE" | "IN_PERSON";
+                        place: string | null;
+                        participantIds: string[];
+                        /** Format: date-time */
+                        replyBy: string | null;
+                        /** Format: date-time */
+                        invitedAt: string | null;
+                        /** Format: date-time */
+                        cancelledAt: string | null;
+                        /** Format: date-time */
+                        playedAt: string | null;
+                        answers: {
+                            /** Format: uuid */
+                            userId: string;
+                            /** @enum {string} */
+                            response: "YES" | "MAYBE" | "NO";
+                            /** Format: date-time */
+                            respondedAt: string;
+                        }[];
+                        /** @enum {string|null} */
+                        ownResponse: "YES" | "MAYBE" | "NO" | null;
+                        /** Format: uuid */
+                        campaignId: string;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        announcement: string;
+                        agenda: string;
+                        /** Format: uuid */
+                        startSectionAssetId: string | null;
+                        invitationMessage: string | null;
+                        playedMinutes: number | null;
+                        attendeeIds: string[];
+                        recap: string;
+                        protocol: string;
+                        protocolShared: boolean;
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        announcementHtml: string;
+                        agendaHtml: string;
+                        preparedAssetIds: string[];
+                        references: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                        }[];
+                        played: {
+                            minutes: number | null;
+                            attendeeIds: string[];
+                            recapHtml: string;
+                            protocolHtml: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    closeSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedVersion: number;
+                    /** @default null */
+                    playedMinutes?: number | null;
+                    attendeeIds: string[];
+                    /** @default  */
+                    recap?: string;
+                    /** @default  */
+                    protocol?: string;
+                    /** @default false */
+                    protocolShared?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        name: string;
+                        summary: string | null;
+                        number: number;
+                        /** @enum {string} */
+                        state: "DRAFT" | "INVITED" | "CANCELLED" | "PLAYED";
+                        /** Format: date-time */
+                        startsAt: string;
+                        /** Format: date-time */
+                        endsAt: string | null;
+                        /** @enum {string} */
+                        mode: "ONLINE" | "IN_PERSON";
+                        place: string | null;
+                        participantIds: string[];
+                        /** Format: date-time */
+                        replyBy: string | null;
+                        /** Format: date-time */
+                        invitedAt: string | null;
+                        /** Format: date-time */
+                        cancelledAt: string | null;
+                        /** Format: date-time */
+                        playedAt: string | null;
+                        answers: {
+                            /** Format: uuid */
+                            userId: string;
+                            /** @enum {string} */
+                            response: "YES" | "MAYBE" | "NO";
+                            /** Format: date-time */
+                            respondedAt: string;
+                        }[];
+                        /** @enum {string|null} */
+                        ownResponse: "YES" | "MAYBE" | "NO" | null;
+                        /** Format: uuid */
+                        campaignId: string;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        announcement: string;
+                        agenda: string;
+                        /** Format: uuid */
+                        startSectionAssetId: string | null;
+                        invitationMessage: string | null;
+                        playedMinutes: number | null;
+                        attendeeIds: string[];
+                        recap: string;
+                        protocol: string;
+                        protocolShared: boolean;
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        announcementHtml: string;
+                        agendaHtml: string;
+                        preparedAssetIds: string[];
+                        references: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                        }[];
+                        played: {
+                            minutes: number | null;
+                            attendeeIds: string[];
+                            recapHtml: string;
+                            protocolHtml: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    remindSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        userIds: string[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getSessionCalendar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    respondSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    response: "YES" | "MAYBE" | "NO";
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        userId: string;
+                        /** @enum {string} */
+                        response: "YES" | "MAYBE" | "NO";
+                        /** Format: date-time */
+                        respondedAt: string;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    restoreSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedAssetVersion: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** Format: date-time */
+                        deletedAt: string | null;
+                        /** Format: uuid */
+                        createdBy: string;
+                        /** Format: uuid */
+                        updatedBy: string | null;
+                        /** Format: uuid */
+                        assetId: string;
+                        name: string;
+                        summary: string | null;
+                        number: number;
+                        /** @enum {string} */
+                        state: "DRAFT" | "INVITED" | "CANCELLED" | "PLAYED";
+                        /** Format: date-time */
+                        startsAt: string;
+                        /** Format: date-time */
+                        endsAt: string | null;
+                        /** @enum {string} */
+                        mode: "ONLINE" | "IN_PERSON";
+                        place: string | null;
+                        participantIds: string[];
+                        /** Format: date-time */
+                        replyBy: string | null;
+                        /** Format: date-time */
+                        invitedAt: string | null;
+                        /** Format: date-time */
+                        cancelledAt: string | null;
+                        /** Format: date-time */
+                        playedAt: string | null;
+                        answers: {
+                            /** Format: uuid */
+                            userId: string;
+                            /** @enum {string} */
+                            response: "YES" | "MAYBE" | "NO";
+                            /** Format: date-time */
+                            respondedAt: string;
+                        }[];
+                        /** @enum {string|null} */
+                        ownResponse: "YES" | "MAYBE" | "NO" | null;
+                        /** Format: uuid */
+                        campaignId: string;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        announcement: string;
+                        agenda: string;
+                        /** Format: uuid */
+                        startSectionAssetId: string | null;
+                        invitationMessage: string | null;
+                        playedMinutes: number | null;
+                        attendeeIds: string[];
+                        recap: string;
+                        protocol: string;
+                        protocolShared: boolean;
+                        /** @enum {string} */
+                        view: "FULL";
+                        assetVersion: number;
+                        announcementHtml: string;
+                        agendaHtml: string;
+                        preparedAssetIds: string[];
+                        references: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                        }[];
+                        played: {
+                            minutes: number | null;
+                            attendeeIds: string[];
+                            recapHtml: string;
+                            protocolHtml: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getSessionUsages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                sessionId: string;
             };
             cookie?: never;
         };

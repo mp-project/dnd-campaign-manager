@@ -1,5 +1,6 @@
 import { roleMessageKey } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
+import { useFormat } from "@/core/i18n/format";
 
 import type { Letter } from "./api";
 
@@ -13,6 +14,16 @@ const text = (value: Letter["params"][string] | undefined): string => (typeof va
  */
 export function useLetterText() {
   const { t } = useAppI18n();
+  const { date } = useFormat();
+
+  /** The parameters every session letter carries; the start in the reader's time zone. */
+  const sessionParams = (letter: Letter) => ({
+    campaign: text(letter.params.campaignName),
+    session: text(letter.params.sessionName),
+    number: typeof letter.params.number === "number" ? letter.params.number : 0,
+    when: date(text(letter.params.startsAt), "dateTime"),
+    name: text(letter.params.senderName),
+  });
 
   return (letter: Letter): LetterText => {
     switch (letter.kind) {
@@ -38,6 +49,29 @@ export function useLetterText() {
             ? t("notifications.letters.campaignDeleted.body", { name, campaign })
             : t("notifications.letters.campaignDeleted.bodyUnknown", { campaign }),
           from: t("notifications.letter.fromQuestaria"),
+        };
+      }
+      case "SESSION_INVITATION":
+      case "SESSION_RESCHEDULED":
+      case "SESSION_CANCELLED": {
+        const params = sessionParams(letter);
+        const key = { SESSION_INVITATION: "sessionInvitation", SESSION_RESCHEDULED: "sessionRescheduled", SESSION_CANCELLED: "sessionCancelled" } as const;
+        // i18n-dynamic: notifications.letters.sessionInvitation.*, notifications.letters.sessionRescheduled.*, notifications.letters.sessionCancelled.*
+        const base = `notifications.letters.${key[letter.kind]}` as const;
+        return {
+          title: t(`${base}.title`, params),
+          body: t(`${base}.body`, params),
+          from: params.name || params.campaign,
+        };
+      }
+      case "SESSION_REMINDER": {
+        const params = sessionParams(letter);
+        // Reminders come in two kinds: before the start (to those who said yes) and before the reply date.
+        const answer = letter.messageKey === "notifications.letters.sessionAnswerReminder";
+        return {
+          title: t(answer ? "notifications.letters.sessionAnswerReminder.title" : "notifications.letters.sessionReminder.title", params),
+          body: t(answer ? "notifications.letters.sessionAnswerReminder.body" : "notifications.letters.sessionReminder.body", params),
+          from: params.campaign,
         };
       }
       default:

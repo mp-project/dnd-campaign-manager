@@ -51,6 +51,7 @@ import { REPUTATION_PERMISSION_KEYS } from "#src/modules/reputation/permissions/
 import { CAMPAIGN_STATE_PERMISSION_KEYS } from "#src/modules/campaign-state/permissions/CampaignStatePermissions";
 import { MONSTERS_PERMISSION_KEYS } from "#src/modules/monsters/permissions/MonstersPermissions";
 import { AUDIO_PERMISSION_KEYS } from "#src/modules/audio/permissions/AudioPermissions";
+import { SESSIONS_PERMISSION_KEYS } from "#src/modules/sessions/permissions/SessionsPermissions";
 import {
   FEATURES_PERMISSION_KEYS,
   FEATURES_USER_PERMISSION_KEYS,
@@ -121,6 +122,7 @@ export const APPLICATION_USER_PERMISSIONS: readonly Permission[] = [
   ...CAMPAIGN_STATE_PERMISSION_KEYS,
   ...MONSTERS_PERMISSION_KEYS,
   ...AUDIO_PERMISSION_KEYS,
+  ...SESSIONS_PERMISSION_KEYS,
   ...FEATURES_USER_PERMISSION_KEYS,
   ...CLASSES_USER_PERMISSION_KEYS,
   ...SUBCLASSES_USER_PERMISSION_KEYS,
@@ -158,6 +160,7 @@ export const ALL_PERMISSIONS = [
   ...CAMPAIGN_STATE_PERMISSION_KEYS,
   ...MONSTERS_PERMISSION_KEYS,
   ...AUDIO_PERMISSION_KEYS,
+  ...SESSIONS_PERMISSION_KEYS,
   ...FEATURES_PERMISSION_KEYS,
   ...CLASSES_PERMISSION_KEYS,
   ...SUBCLASSES_PERMISSION_KEYS,

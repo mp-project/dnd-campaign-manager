@@ -5,10 +5,17 @@ import { campaigns } from "../../../campaigns/domain/entities/CampaignsTable.js"
 import { users } from "../../../users/domain/entities/UsersTable.js";
 
 /**
- * What a letter is about. Only kinds with a source today; system messages, marketplace and session
- * invitations come with their modules.
+ * What a letter is about. Only kinds with a source today; system messages and the marketplace come
+ * with their modules.
  */
-export const notificationKinds = ["CAMPAIGN_INVITATION", "CAMPAIGN_DELETED"] as const;
+export const notificationKinds = [
+  "CAMPAIGN_INVITATION",
+  "CAMPAIGN_DELETED",
+  "SESSION_INVITATION",
+  "SESSION_RESCHEDULED",
+  "SESSION_CANCELLED",
+  "SESSION_REMINDER",
+] as const;
 
 export const notificationKindEnum = pgEnum("notification_kind", notificationKinds);
 

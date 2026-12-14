@@ -58,6 +58,8 @@
       "campaignInvitationHint": "When someone invites you to their table by your user tag. Invitations to your email address always come by email.",
       "campaignDeleted": "Deleted campaigns",
       "campaignDeletedHint": "When a campaign you play in is deleted for good. The letter in your inbox always comes.",
+      "sessions": "Sessions",
+      "sessionsHint": "When the game master invites you to a session, changes its date or place, or calls it off. The letter in your inbox always comes.",
       "reputationTierChanged": "Reputation tiers",
       "reputationTierChangedHint": "Only as game master: when someone else moves the group's reputation into another tier. You also see it under World › Reputation; no letter comes for it."
     },

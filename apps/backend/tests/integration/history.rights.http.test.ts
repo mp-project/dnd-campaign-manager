@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { actors, assetLinks, assetMedia, assets, playlists, sounds, characters, backgrounds, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSections, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { actors, assetLinks, assetMedia, assets, playlists, sounds, characters, backgrounds, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSections, rulesets, sessions, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { FULL_CAMPAIGN_IDS, seedFullCampaign } from "#test/helpers/fullCampaign";
 import { loadRegisteredEntities } from "#test/helpers/registeredEntities";
@@ -42,6 +42,7 @@ const factionUrl = `/api/v1/campaigns/${ID.campaign}/factions/${ID.faction}`;
 const playlistUrl = `/api/v1/campaigns/${ID.campaign}/playlists/${ID.playlist}`;
 const soundUrl = `/api/v1/campaigns/${ID.campaign}/sounds/${ID.sound}`;
 const questUrl = `/api/v1/campaigns/${ID.campaign}/quests/${ID.quest}`;
+const sessionUrl = `/api/v1/campaigns/${ID.campaign}/sessions/${ID.session}`;
 const encounterUrl = `/api/v1/campaigns/${ID.campaign}/encounters/${ID.encounter}`;
 const storylineUrl = `/api/v1/campaigns/${ID.campaign}/storylines/${ID.storyline}`;
 const sectionUrl = `${storylineUrl}/sections/${ID.startSection}`;
@@ -93,7 +94,7 @@ describe("history rights of every tracked entity", () => {
       headers: { ...request.headers, ...HEADERS[role] },
     });
 
-  const rowVersion = async (table: typeof assetLinks | typeof assetMedia | typeof assets | typeof playlists | typeof sounds | typeof backgrounds | typeof classes | typeof features | typeof feats | typeof spells | typeof spellLists | typeof items | typeof itemInstances | typeof itemInstanceKnowledge | typeof species | typeof speciesVariants | typeof subclasses | typeof notes | typeof locations | typeof locationPositions | typeof locationMarkers | typeof npcs | typeof characters | typeof factions | typeof quests | typeof encounters | typeof storylines | typeof storylineSections | typeof monsters | typeof actors | typeof tags | typeof campaigns | typeof campaignMemberships | typeof campaignSettings | typeof campaignFlags | typeof rulesets | typeof users, id: string) => {
+  const rowVersion = async (table: typeof assetLinks | typeof assetMedia | typeof assets | typeof playlists | typeof sounds | typeof backgrounds | typeof classes | typeof features | typeof feats | typeof spells | typeof spellLists | typeof items | typeof itemInstances | typeof itemInstanceKnowledge | typeof species | typeof speciesVariants | typeof subclasses | typeof notes | typeof locations | typeof locationPositions | typeof locationMarkers | typeof npcs | typeof characters | typeof factions | typeof quests | typeof encounters | typeof storylines | typeof storylineSections | typeof monsters | typeof sessions | typeof actors | typeof tags | typeof campaigns | typeof campaignMemberships | typeof campaignSettings | typeof campaignFlags | typeof rulesets | typeof users, id: string) => {
     const [row] = await db
       .select({ version: table.version })
       .from(table as typeof campaigns)
@@ -543,6 +544,28 @@ describe("history rights of every tracked entity", () => {
           description: "Taken over",
           expectedVersion: await rowVersion(quests, ID.quest),
           expectedAssetVersion: await rowVersion(assets, ID.questAsset),
+        }),
+    },
+    session: {
+      id: ID.session,
+      readers: ["editor", "gm", "admin"],
+      revert: { editor: 200, gm: 200, admin: 200 },
+      restore: { editor: 403, gm: 200, admin: 200 },
+      changers: ["editor", "gm", "admin"],
+      change: async () => {
+        expectOk(
+          await patchAs("gm", sessionUrl, {
+            agenda: unique(),
+            expectedVersion: await rowVersion(sessions, ID.session),
+            expectedAssetVersion: await rowVersion(assets, ID.sessionAsset),
+          }),
+        );
+      },
+      attempt: async (role) =>
+        patchAs(role, sessionUrl, {
+          agenda: "Taken over",
+          expectedVersion: await rowVersion(sessions, ID.session),
+          expectedAssetVersion: await rowVersion(assets, ID.sessionAsset),
         }),
     },
     monster: {

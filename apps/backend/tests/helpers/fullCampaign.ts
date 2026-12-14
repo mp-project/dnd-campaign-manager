@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
-import { actors, assetLinks, assetMedia, assets, playlists, sounds, characters, characterStates, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSectionPositions, storylineSections, reputationAccounts, reputationEntries, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { actors, assetLinks, assetMedia, assets, playlists, sounds, characters, characterStates, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSectionPositions, storylineSections, reputationAccounts, reputationEntries, rulesets, sessionReminders, sessionResponses, sessions, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 
 /**
  * A campaign with one row of every tracked kind (and a foreign campaign beside it): members of
- * every role, rule content of each module, a note, a place, a person, a faction with a reputation account, a quest that booked reputation, a playlist and a sound the place suggests, a monster with its stat block, an encounter with it that booked reputation, a storyline with two connected scenes (a route, a condition and an effect naming a story flag, a place on the board), file, tag and link. Used where a test must
+ * every role, rule content of each module, a note, a place, a person, a faction with a reputation account, a quest that booked reputation, a playlist and a sound the place suggests, a session the player is invited to and answered, a monster with its stat block, an encounter with it that booked reputation, a storyline with two connected scenes (a route, a condition and an effect naming a story flag, a place on the board), file, tag and link. Used where a test must
  * cover every module at once (history rights, deleting a campaign for good).
  */
 export const FULL_CAMPAIGN_IDS = {
@@ -88,6 +88,8 @@ export const FULL_CAMPAIGN_IDS = {
   sound: "f0000000-0000-4000-8000-000000000031",
   characterAsset: "d0000000-0000-4000-8000-000000000022",
   character: "f0000000-0000-4000-8000-000000000032",
+  sessionAsset: "d0000000-0000-4000-8000-000000000023",
+  session: "f0000000-0000-4000-8000-000000000033",
 } as const;
 
 export async function seedFullCampaign(db: AppDatabase): Promise<void> {
@@ -747,6 +749,40 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
   await db.insert(playlists).values({ id: ID.playlist, campaignId: ID.campaign, assetId: ID.playlistAsset, mood: "FESTIVE" });
   await db.insert(sounds).values({ id: ID.sound, campaignId: ID.campaign, assetId: ID.soundAsset, kind: "AMBIENCE", loop: true });
   await db.update(locations).set({ ambienceAssetIds: [ID.soundAsset] }).where(eq(locations.id, ID.location));
+  // A session the player is invited to and answered.
+  await db.insert(assets).values({
+    id: ID.sessionAsset,
+    title: "Game night",
+    slug: "game-night",
+    scope: "CAMPAIGN",
+    origin: "CUSTOM",
+    campaignId: ID.campaign,
+    assetType: "SESSION",
+    status: "ACTIVE",
+  });
+  await db.insert(sessions).values({
+    id: ID.session,
+    campaignId: ID.campaign,
+    assetId: ID.sessionAsset,
+    number: 1,
+    state: "INVITED",
+    startsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    participantIds: [ID.player],
+    startSectionAssetId: ID.startSectionAsset,
+    invitedAt: new Date(),
+  });
+  await db.insert(sessionResponses).values({
+    sessionId: ID.session,
+    campaignId: ID.campaign,
+    userId: ID.player,
+    response: "YES",
+  });
+  await db.insert(sessionReminders).values({
+    sessionId: ID.session,
+    campaignId: ID.campaign,
+    kind: "ANSWER",
+    dueFor: new Date(Date.now() + 6 * 24 * 60 * 60 * 1000),
+  });
   // The player's character.
   await db.insert(assets).values({
     id: ID.characterAsset,

@@ -119,8 +119,16 @@ async function startDurableEvents(
     return (await relayOutbox(container.db, bus, queue)) > 0;
   });
 
+  // The modules' regular work (reminders …), each in its own loop.
+  const scheduled = container.schedules.list().map((task) =>
+    poll(logger, task.name, signal, task.intervalMs, async () => {
+      await task.run(new Date());
+      return false;
+    }),
+  );
+
   return {
-    loop,
+    loop: Promise.all([loop, ...scheduled]).then(() => undefined),
     close: async () => {
       stopMetrics();
       await outboxSignal.close();

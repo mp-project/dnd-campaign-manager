@@ -31,6 +31,8 @@ export type RealtimeResource =
   | "encounters"
   /** The storylines of a campaign and their scenes (game masters and editors only, no ids). */
   | "storylines"
+  /** The sessions of a campaign and the answers to them (without ids: what a player reads depends on being invited). */
+  | "sessions"
   /** The group's reputation in a campaign (game master and editors only). */
   | "reputation"
   | "locations"

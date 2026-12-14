@@ -34,6 +34,7 @@ export type MessageSchema = {
   "quests": typeof import("../../../modules/quests/locales/de.json");
   "reputation": typeof import("../../../modules/reputation/locales/de.json");
   "search": typeof import("../../../modules/search/locales/de.json");
+  "sessions": typeof import("../../../modules/sessions/locales/de.json");
   "species": typeof import("../../../modules/species/locales/de.json");
   "spells": typeof import("../../../modules/spells/locales/de.json");
   "storylines": typeof import("../../../modules/storylines/locales/de.json");

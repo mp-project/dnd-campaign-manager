@@ -1,0 +1,241 @@
+{
+  "nav": {
+    "sessions": "Sessions"
+  },
+  "title": "Sessions",
+  "subtitle": "Plan game nights, invite the group and keep track of who's coming",
+  "playerSubtitle": "The game nights you are invited to",
+  "label": "Session {number}",
+  "create": "Plan session",
+  "search": {
+    "page": "Sessions",
+    "pageKeywords": "game night date invitation answer calendar schedule",
+    "createKeywords": "game night date plan invite"
+  },
+  "upcoming": "Upcoming",
+  "past": "Past and cancelled",
+  "archivedTitle": "Archived sessions",
+  "archivedNote": "Only the game master sees archived sessions; restored, they show again for everyone invited.",
+  "showArchived": "Show archived",
+  "showActive": "Back to the sessions",
+  "empty": "No session planned yet. Create the next game night and invite the group.",
+  "emptyPlayer": "There's no upcoming session you are invited to.",
+  "emptyArchived": "No archived sessions.",
+  "formerMember": "Former member",
+  "counts": "{YES} yes · {MAYBE} maybe · {NO} no · {OPEN} open",
+  "states": {
+    "DRAFT": "Draft",
+    "INVITED": "Invited",
+    "CANCELLED": "Cancelled",
+    "PLAYED": "Played"
+  },
+  "modes": {
+    "ONLINE": "Online",
+    "IN_PERSON": "In person"
+  },
+  "answer": {
+    "label": "Your answer",
+    "YES": "I'm in",
+    "MAYBE": "Maybe",
+    "NO": "Can't make it",
+    "OPEN": "Open"
+  },
+  "format": {
+    "from": "{day} · from {start}",
+    "range": "{day} · {start} – {end}",
+    "rangeDays": "{day} · {start} to {end}",
+    "played": "Played",
+    "playedFor": "Played {hours} h {minutes} min"
+  },
+  "actions": {
+    "menu": "Actions for {name}",
+    "view": "View",
+    "edit": "Edit",
+    "invite": "Send invitation",
+    "remind": "Remind open ones ({count})",
+    "calendar": "Add to calendar",
+    "cancel": "Cancel session",
+    "archive": "Archive",
+    "restore": "Restore",
+    "close": "Close session"
+  },
+  "confirm": {
+    "invite": {
+      "title": "Send invitation?",
+      "text": "“{name}” goes to {count} invitees. They get a letter and, depending on their settings, a push or an email.",
+      "message": "Message with the invitation",
+      "messageHint": "Optional. Shown in the letter and the email.",
+      "confirm": "Send invitation"
+    },
+    "cancel": {
+      "title": "Cancel session?",
+      "text": "“{name}” will be cancelled and can't be changed afterwards.",
+      "textTold": "“{name}” will be cancelled. Everyone invited hears of it by letter. It can't be changed afterwards.",
+      "confirm": "Cancel session"
+    },
+    "archive": {
+      "title": "Archive session?",
+      "text": "“{name}” leaves the list and the invitees' view. You can restore it under “Show archived”.",
+      "confirm": "Archive"
+    }
+  },
+  "toast": {
+    "created": "“{name}” is saved as a draft. Send the invitation when everything is set.",
+    "createdNobody": "“{name}” is saved as a draft. Choose invitees to send the invitation.",
+    "saved": "“{name}” is saved.",
+    "invited": "Invitation sent to {count} invitees.",
+    "cancelled": "“{name}” is cancelled.",
+    "cancelledTold": "“{name}” is cancelled. The invitees are being told.",
+    "archived": "“{name}” is archived.",
+    "restored": "“{name}” is restored.",
+    "reminded": "Nobody open any more. | One reminder sent. | {count} reminders sent.",
+    "answered": {
+      "YES": "You're in for session {number}.",
+      "MAYBE": "Maybe for session {number}.",
+      "NO": "You declined session {number}."
+    },
+    "closed": "“{name}” is closed.",
+    "closedShared": "“{name}” is closed; the invitees can read the protocol."
+  },
+  "dialog": {
+    "title": "Session",
+    "replyBy": "Please answer by {date}",
+    "cancelled": "This session was cancelled.",
+    "draft": "Draft: the invitees only see the session once you send the invitation.",
+    "draftNobody": "Draft: nobody is invited yet. Choose invitees, then you can send the invitation.",
+    "askAnswer": "Are you in?",
+    "yourAnswer": "Your answer: {answer}",
+    "message": "Message from the game master",
+    "announcement": "Announcement",
+    "participants": "Invited",
+    "noParticipants": "Nobody invited yet.",
+    "preparation": "Preparation",
+    "startScene": "Starts at:",
+    "agenda": "Agenda (game master only)",
+    "noAgenda": "No agenda noted yet.",
+    "played": "Review",
+    "protocolPrivate": "Only game master and co-authors see the review. Share it with the group in the editor under “Review”.",
+    "noProtocol": "No protocol written yet.",
+    "closeHint": "The session took place. Note who was there and what happened.",
+    "inviteHint": "Still a draft. Send the invitation so the invitees can answer."
+  },
+  "letter": {
+    "open": "Open session",
+    "gone": "You can't view this session any more: you are no longer invited or it was archived."
+  },
+  "editor": {
+    "titleNew": "Plan session",
+    "titleEdit": "Edit session",
+    "save": "Save",
+    "saveNew": "Save as draft",
+    "sections": {
+      "basics": "Basics",
+      "basicsHint": "Name, date and place",
+      "participants": "Invitees",
+      "participantsHint": "Who should be there that night",
+      "texts": "Texts",
+      "textsHint": "Announcement, invitation and agenda",
+      "preparation": "Preparation",
+      "preparationHint": "Start scene and prepared content",
+      "links": "Links",
+      "linksHint": "Related content of the campaign",
+      "played": "Review",
+      "playedHint": "Who was there, duration, protocol"
+    },
+    "name": "Name",
+    "namePlaceholder": "e.g. The crypt beneath Elaria",
+    "summary": "Short description",
+    "summaryHint": "One sentence shown in the list.",
+    "startsAt": "Start",
+    "endsAt": "End",
+    "endsAtHint": "Leave empty for an open end.",
+    "timeZone": "Times in your time zone ({zone}).",
+    "mode": "Kind",
+    "placeOnline": "Channel or link",
+    "placeOnlineHint": "Where you meet, e.g. the voice channel. Shown in invitation and calendar.",
+    "placeInPerson": "Place",
+    "placeInPersonHint": "An address or “At Tom's”. Shown in invitation and calendar.",
+    "replyBy": "Answer by",
+    "replyByHint": "Optional. Whoever hasn't answered by then is reminded a day before.",
+    "participants": "Invitees",
+    "participantsHint": "Members of the campaign invited to this session.",
+    "everybody": "All members",
+    "removeFormer": "Remove former member",
+    "participantsInvited": "The invitation has been sent: whoever is added now is invited when you save. Whoever is removed loses their answer.",
+    "announcement": "Announcement",
+    "announcementHint": "For the invitees: what it's about, what to bring.",
+    "invitationMessage": "Message with the invitation",
+    "invitationMessageHint": "A short text shown in the letter and the email.",
+    "agenda": "Agenda",
+    "agendaHint": "Only for game master and co-authors: the plan for the night.",
+    "preparationNote": "Only game master and co-authors see the preparation.",
+    "startScene": "Start scene",
+    "startSceneHint": "Search a scene of a storyline …",
+    "prepared": "Prepared content",
+    "preparedHint": "Places, persons, encounters and more you need that night.",
+    "addPrepared": "Add content …",
+    "removePrepared": "Remove prepared content {n}",
+    "linksAfterSave": "You can add links once the session is saved.",
+    "notice": {
+      "title": "Date or place change",
+      "inform": "Tell the invitees",
+      "informHint": "Everyone gets a letter with the new date.",
+      "resetResponses": "Reset answers",
+      "resetResponsesHint": "Everyone is asked again whether they can come."
+    },
+    "errors": {
+      "nameRequired": "Give the session a name.",
+      "required": "Please fill in.",
+      "time": "Not a valid time.",
+      "tooLong": "At most {max} characters.",
+      "tooMany": "At most {max} entries.",
+      "endBeforeStart": "The end must be after the start.",
+      "replyAfterStart": "The answer date must be before the start.",
+      "notMember": "Only members of the campaign can be invited.",
+      "REFERENCE_MISSING": "This content doesn't exist in the campaign (any more).",
+      "REFERENCE_ARCHIVED": "This content is archived.",
+      "rule": "This value was refused.",
+      "refused": "The session wasn't saved. Check the marked fields.",
+      "duration": "A duration between 1 minute and 24 hours (minutes below 60)."
+    }
+  },
+  "attended": "Present: {names}",
+  "protocolShared": "Protocol shared",
+  "protocolPrivate": "Game master only",
+  "close": {
+    "title": "Close “{name}”",
+    "attendees": "Who was there",
+    "attendeesHint": "Who sat at the table. Preselected: everyone who said yes.",
+    "duration": "Played",
+    "durationHint": "Optional. Prefilled with the planned duration.",
+    "hours": "Hours",
+    "minutes": "Minutes",
+    "hoursUnit": "h",
+    "minutesUnit": "min",
+    "recap": "Recap",
+    "recapHint": "What happened, in a few sentences. Shown in the chronicle.",
+    "protocol": "Protocol",
+    "protocolHint": "The night in detail. Mention campaign content with {'@'}.",
+    "share": "Share with the group",
+    "shareHint": "The invitees read the recap, the protocol and who was there.",
+    "experience": "Award experience afterwards",
+    "experienceHint": "Opens the award for the characters of those present.",
+    "confirm": "Close session",
+    "errors": {
+      "duration": "A duration between 1 minute and 24 hours (minutes below 60)."
+    }
+  },
+  "errors": {
+    "noParticipants": "Nobody is invited. Choose participants first.",
+    "started": "The session has already started.",
+    "notStarted": "The session hasn't started yet and can only be closed afterwards.",
+    "noneOpen": "Everyone invited has already answered.",
+    "played": "The session has already been closed.",
+    "notPlayed": "A review only exists once the session is closed.",
+    "notParticipant": "You aren't invited to this session.",
+    "notInvited": "The session no longer takes answers.",
+    "notDraft": "The invitation has already been sent.",
+    "cancelled": "The session was called off.",
+    "notMember": "Not everyone named belongs to the campaign."
+  }
+}

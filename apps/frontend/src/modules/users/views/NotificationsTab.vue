@@ -65,6 +65,14 @@ const KINDS: ReadonlyArray<{
     letter: true,
   },
   {
+    kind: "sessions",
+    icon: "nav-sessions",
+    label: "users.notifications.kinds.sessions",
+    description: "users.notifications.kinds.sessionsHint",
+    channels: ["email", "push"],
+    letter: true,
+  },
+  {
     kind: "reputationTierChanged",
     icon: "ui-scale",
     label: "users.notifications.kinds.reputationTierChanged",

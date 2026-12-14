@@ -87,6 +87,26 @@ const character = {
   }),
 };
 
+/** A participant answered the invitation to a session; answers have no history, this line is their record. */
+const session = {
+  responded: defineLogEvent({
+    type: "session.responded",
+    category: "change",
+    subject: "session",
+    schema: z.object({ id, response: z.enum(["YES", "MAYBE", "NO"]) }),
+  }),
+  /**
+   * A reminder to participants was recorded: `START` before the session to those who said yes,
+   * `ANSWER` to those without an answer; `manual` when the game master asked for it.
+   */
+  reminded: defineLogEvent({
+    type: "session.reminded",
+    category: "change",
+    subject: "session",
+    schema: z.object({ id, reminder: z.enum(["START", "ANSWER"]), count: z.number().int(), manual: z.boolean() }),
+  }),
+};
+
 const LETTER = z.object({ id, kind: z.string().optional() });
 
 /** Letters (in-app messages) belong to their recipient; these lines are their whole record. */
@@ -396,6 +416,7 @@ export const LOG_EVENTS = {
   realtime,
   request,
   security,
+  session,
   storyline,
   subscription,
   system,

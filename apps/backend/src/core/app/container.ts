@@ -1,3 +1,4 @@
+import { createScheduledTasks, type ScheduledTasks } from "#core/app/scheduledTasks";
 import type { HistoryPort } from "#core/history/types";
 import type { CampaignRole } from "#core/http/requestContext";
 import type { AccountPort, IdentityPort } from "#core/auth/identity";
@@ -116,6 +117,8 @@ export type AppContainer = {
   dependencies: DependencyRegistry;
   /** In-process shortcuts beyond the cache store, which tests forget between cases. */
   memory: ProcessMemory;
+  /** Regular work of the modules, run by the worker only. */
+  schedules: ScheduledTasks;
 };
 
 type CreateAppContainerParams = {
@@ -201,6 +204,7 @@ export function createAppContainer(params: CreateAppContainerParams): AppContain
     transactionManager: createTransactionManager(db),
     dependencies: createDependencyRegistry(),
     memory: createProcessMemory(),
+    schedules: createScheduledTasks(),
     ports,
     requirePort: (name) => {
       const port = ports[name];

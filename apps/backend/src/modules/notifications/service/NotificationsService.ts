@@ -24,6 +24,10 @@ import type { NotificationRow } from "#src/modules/notifications/domain/entities
 const PREFERENCE_OF_KIND: Record<NotificationKind, NotificationPreferenceKind> = {
   CAMPAIGN_INVITATION: "campaignInvitation",
   CAMPAIGN_DELETED: "campaignDeleted",
+  SESSION_INVITATION: "sessions",
+  SESSION_RESCHEDULED: "sessions",
+  SESSION_CANCELLED: "sessions",
+  SESSION_REMINDER: "sessions",
 };
 
 /** Where a push message leads: the letters of the account. */

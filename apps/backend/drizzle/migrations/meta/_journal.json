@@ -533,6 +533,27 @@
       "when": 1797199576440,
       "tag": "0075_military_toro",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1797237750807,
+      "tag": "0076_busy_genesis",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1797247776905,
+      "tag": "0077_slim_doorman",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1797249135376,
+      "tag": "0078_overrated_the_initiative",
+      "breakpoints": true
     }
   ]
 }

@@ -12,6 +12,26 @@
       "title": "„{campaign}“ wurde gelöscht",
       "body": "{name} hat die Kampagne „{campaign}“ gelöscht. Sie ist nicht mehr spielbar.",
       "bodyUnknown": "Die Kampagne „{campaign}“ wurde gelöscht. Sie ist nicht mehr spielbar."
+    },
+    "sessionInvitation": {
+      "title": "Einladung zu Session {number}: {session}",
+      "body": "{name} lädt dich am {when} an den Spieltisch von „{campaign}“. Sag Bescheid, ob du dabei bist."
+    },
+    "sessionRescheduled": {
+      "title": "Session {number} wurde verschoben",
+      "body": "„{session}“ in „{campaign}“ findet jetzt am {when} statt. Schau nach, ob es dir noch passt."
+    },
+    "sessionCancelled": {
+      "title": "Session {number} fällt aus",
+      "body": "„{session}“ in „{campaign}“ am {when} wurde abgesagt."
+    },
+    "sessionReminder": {
+      "title": "Morgen: Session {number}",
+      "body": "Erinnerung: „{session}“ in „{campaign}“ beginnt am {when}. Die Würfel liegen bereit."
+    },
+    "sessionAnswerReminder": {
+      "title": "Bist du bei Session {number} dabei?",
+      "body": "Für „{session}“ in „{campaign}“ am {when} fehlt noch deine Antwort."
     }
   },
   "letter": {

@@ -147,6 +147,15 @@ export {
   sounds,
 } from "../../../modules/audio/domain/entities/AudioTables.js";
 export {
+  sessionModeEnum,
+  sessionReminderKindEnum,
+  sessionReminders,
+  sessionResponseEnum,
+  sessionResponses,
+  sessions,
+  sessionStateEnum,
+} from "../../../modules/sessions/domain/entities/SessionsTable.js";
+export {
   locationMapViewEnum,
   locationMarkers,
   locationMarkerVisibilityEnum,

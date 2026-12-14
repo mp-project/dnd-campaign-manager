@@ -225,10 +225,12 @@ export class CampaignsService {
   async messageFactsOf(
     campaignId: string,
     db: AppDatabase = this.db,
-  ): Promise<{ ownerUserId: string; name: string; slug: string } | null> {
+  ): Promise<{ ownerUserId: string; name: string; slug: string; archived: boolean } | null> {
     const campaign = await this.repository.findById(db, campaignId);
 
-    return campaign ? { ownerUserId: campaign.ownerUserId, name: campaign.name, slug: campaign.slug } : null;
+    return campaign
+      ? { ownerUserId: campaign.ownerUserId, name: campaign.name, slug: campaign.slug, archived: campaign.archivedAt !== null }
+      : null;
   }
 
   /**

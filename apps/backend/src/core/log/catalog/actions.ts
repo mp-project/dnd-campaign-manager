@@ -59,6 +59,13 @@ const storyline = {
   restoreSection: defineActionEvent({ type: "storylineSection.restored", action: "storyline.section.restore", subject: "storylineSection" }),
   purgeSection: defineActionEvent({ type: "storylineSection.deleted", action: "storyline.section.purge", subject: "storylineSection" }),
 };
+/** Game sessions: their planning, the invitation of the participants, calling them off and closing played ones. */
+const session = {
+  ...contentActions("session"),
+  invite: defineActionEvent({ type: "session.invited", action: "session.invite", subject: "session" }),
+  cancel: defineActionEvent({ type: "session.cancelled", action: "session.cancel", subject: "session" }),
+  close: defineActionEvent({ type: "session.closed", action: "session.close", subject: "session" }),
+};
 const monster = {
   ...contentActions("monster"),
   duplicate: defineActionEvent({ type: "monster.duplicated", action: "monster.duplicate", subject: "monster" }),
@@ -284,6 +291,7 @@ export const ACTION_EVENTS = {
   storyline,
   reputation,
   ruleset,
+  session,
   sound,
   species,
   spell,

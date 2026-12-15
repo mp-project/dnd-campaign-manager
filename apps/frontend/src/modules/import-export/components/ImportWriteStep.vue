@@ -25,7 +25,7 @@ const props = defineProps<{ row: CampaignImport }>();
 const { t } = useAppI18n();
 const importErrorText = useImportErrorText();
 
-const FAILURES = ["format", "version", "empty", "storage", "unexpected", "stale"] as const;
+const FAILURES = ["format", "version", "empty", "ids", "tooLarge", "storage", "unexpected", "stale", "interrupted"] as const;
 const OUTCOMES: { key: "CREATED" | "UPDATED" | "COPIED" | "SKIPPED" | "FAILED"; icon: IconName; tone: string }[] = [
   { key: "CREATED", icon: "ui-check-circle", tone: "text-ok" },
   { key: "UPDATED", icon: "aktion-bearbeiten", tone: "text-warn" },

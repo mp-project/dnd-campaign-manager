@@ -67,7 +67,22 @@ export class CampaignImportsService {
     private readonly imports: CampaignImports,
     private readonly runner: CampaignImportRunner,
     private readonly lifecycle: Pick<CampaignsModuleDependencies, "create" | "discard">,
+    /** Whether a data file is one an export writes (read lazily: modules register after this one). */
+    private readonly isDataFile: (name: string) => boolean,
   ) {}
+
+  /**
+   * Checks and writes run one at a time in this process: each holds its file's data parsed in
+   * memory, and two at once could take the worker's memory. The others wait their turn.
+   */
+  private turn: Promise<unknown> = Promise.resolve();
+
+  private oneAtATime(work: () => Promise<void>): Promise<void> {
+    const run = this.turn.then(work, work);
+
+    this.turn = run.catch(() => undefined);
+    return run;
+  }
 
   /** Of these campaigns, those an import is still building (read-only `IMPORTING`). */
   building(campaignIds: readonly string[]): Promise<ReadonlySet<string>> {
@@ -373,7 +388,9 @@ export class CampaignImportsService {
       this.announce(updated);
       return updated;
     } catch (error) {
-      // Nothing was built yet: the empty campaign goes again, its place is free.
+      // Nothing was built yet: the empty campaign goes again, its place is free. A confirm that lost
+      // to another one at the same moment deletes only its own campaign (`releaseCampaign` keeps
+      // the winner's).
       await this.discardBuilt({ ...row, campaignId: campaign.id, options }, viewer);
       throw error;
     }
@@ -381,10 +398,10 @@ export class CampaignImportsService {
 
   /** Drops an import and its file; one the worker is at can't be dropped (409 `importRunning`). */
   async remove(row: CampaignImportRow): Promise<void> {
-    if (row.status === "CHECKING" || row.status === "APPLYING") {
+    // Judged again in the delete itself: a confirm at the same moment may have started it.
+    if (row.status === "CHECKING" || row.status === "APPLYING" || !(await this.repository.deleteUnlessRunning(this.db, row.id))) {
       throw new ConflictError("The import is under way", { reason: "importRunning" });
     }
-    await this.repository.delete(this.db, [row.id]);
     await this.removeFile(row);
     logEvent(LOG_EVENTS.campaignImport.deleted, { ids: [row.id] }, { campaignId: row.campaignId });
     this.announce(row);
@@ -392,6 +409,10 @@ export class CampaignImportsService {
 
   /** The worker reads the file and writes what it would do; a file that isn't ours fails here. */
   async check(importId: string): Promise<void> {
+    await this.oneAtATime(() => this.checkNow(importId));
+  }
+
+  private async checkNow(importId: string): Promise<void> {
     const row = await this.repository.findAnyById(this.db, importId);
 
     if (!row || row.status !== "CHECKING") return;
@@ -399,7 +420,7 @@ export class CampaignImportsService {
     const startedAt = Date.now();
 
     try {
-      const archive = await openImportArchive(this.storage, row.storageKey, row.mimeType);
+      const archive = await openImportArchive(this.storage, row.storageKey, row.mimeType, this.isDataFile);
 
       try {
         const preview =
@@ -439,20 +460,35 @@ export class CampaignImportsService {
 
   /** The worker writes a confirmed import, entry by entry, then drops the file. */
   async apply(importId: string): Promise<void> {
-    const row = await this.repository.findAnyById(this.db, importId);
+    await this.oneAtATime(() => this.applyNow(importId));
+  }
 
-    if (!row || row.status !== "APPLYING" || !row.preview || !row.options || !row.campaignId) return;
-    const campaignId = row.campaignId;
+  private async applyNow(importId: string): Promise<void> {
+    const found = await this.repository.findAnyById(this.db, importId);
+
+    if (!found || found.status !== "APPLYING" || !found.preview || !found.options || !found.campaignId) return;
+
+    // Writing isn't repeatable (entries would be created twice): a run that finds another one began
+    // before (the job run again after a worker died) ends the import as interrupted.
+    const row = await this.repository.claimWrite(this.db, found.id, new Date());
+
+    if (!row) {
+      await this.fail(found, new ImportFileError("interrupted", "Writing the import began before and was interrupted"), "A campaign import was interrupted");
+      this.announce(found);
+      return;
+    }
+    const campaignId = found.campaignId;
 
     const startedAt = Date.now();
-    const preview: ImportPreview = row.preview;
+    const preview: ImportPreview = found.preview;
+    const options = found.options;
 
     try {
       const user = row.requestedBy ? await this.users.getOneBy({ userId: row.requestedBy }) : null;
 
       if (!user || user.status !== "ACTIVE") throw new ImportFileError("unexpected", "The person who confirmed is gone");
 
-      const archive = await openImportArchive(this.storage, row.storageKey, row.mimeType);
+      const archive = await openImportArchive(this.storage, row.storageKey, row.mimeType, this.isDataFile);
       const progress = this.progressWriter(row);
 
       try {
@@ -461,13 +497,13 @@ export class CampaignImportsService {
           row.contentType === CAMPAIGN_IMPORT_TYPE
             ? await this.runner.applyCampaign({ archive, writer, progress: progress.report })
             : row.contentType === MIXED_IMPORT_TYPE
-              ? await this.runner.applyMixed({ archive, preview, options: row.options, writer, progress: progress.report })
+              ? await this.runner.applyMixed({ archive, preview, options, writer, progress: progress.report })
               : await this.runner.apply({
                 campaignId,
                 contentType: row.contentType,
                 archive,
                 preview,
-                options: row.options,
+                options,
                 writer,
                 progress: progress.report,
               });
@@ -479,7 +515,8 @@ export class CampaignImportsService {
             ? result.files.reduce((sum, file) => sum + (outcome === "CREATED" ? file.written : outcome === "SKIPPED" ? file.skipped : outcome === "FAILED" ? file.failed : 0), 0)
             : result.entries.filter((entry) => entry.outcome === outcome).length;
 
-        await this.repository.update(this.db, row.id, {
+        // Only while still writing: a run judged interrupted meanwhile stays failed.
+        await this.repository.updateFrom(this.db, row.id, ["APPLYING"], {
           status: "DONE",
           result,
           progressDone: progress.total(),
@@ -626,7 +663,7 @@ export class CampaignImportsService {
       const context = viewer ?? (user ? { actorId: user.id, systemRole: user.systemRole } : null);
 
       if (!context) throw new Error("The account that imported the campaign is gone");
-      await this.repository.update(this.db, row.id, { campaignId: null });
+      await this.repository.releaseCampaign(this.db, row.id, campaignId);
       await this.lifecycle.discard.execute(context, { campaignId, confirmName: row.options.campaign.name });
     } catch (error) {
       reportErrorInContext(error, "Could not delete the campaign of a failed campaign import", {

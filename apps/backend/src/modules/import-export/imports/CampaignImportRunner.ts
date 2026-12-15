@@ -3,7 +3,7 @@ import { ZodError } from "zod";
 import type { AppDatabase } from "#core/db/pool";
 import { AppError } from "#core/error/AppError";
 import { reportErrorInContext } from "#core/log/reportError";
-import { nameBasedUuid, UUID_PATTERN } from "#core/uuid";
+import { nameBasedUuid } from "#core/uuid";
 import type {
   ImportEntryAction,
   ImportIssue,
@@ -26,7 +26,7 @@ import type {
   SystemReference,
 } from "#src/modules/import-export/imports/CampaignImports";
 import type { ImportArchive } from "#src/modules/import-export/imports/ImportArchive";
-import { ImportFileError, referenceKey } from "#src/modules/import-export/imports/ImportArchive";
+import { ImportFileError, isExportId, referenceKey } from "#src/modules/import-export/imports/ImportArchive";
 import type { CompleteImportedContentUseCase } from "#src/modules/import-export/useCase/CompleteImportedContentUseCase";
 
 /** Keys of entries without an asset id of their own (hand-written files): the same on every run. */
@@ -216,7 +216,7 @@ export class CampaignImportRunner {
 
     for (const step of steps) {
       for (const record of archive.files.get(step.file) ?? []) {
-        if (typeof record.assetId !== "string" || !UUID_PATTERN.test(record.assetId)) continue;
+        if (!isExportId(record.assetId)) continue;
         run.built.set(record.assetId, { assetId: record.assetId, rowId: record.assetId, assetType: step.definition?.assetType ?? "" });
         if (typeof record.id === "string") run.rows.set(`${step.file}:${record.id}`, record.assetId);
       }
@@ -874,7 +874,7 @@ export class CampaignImportRunner {
 
     for (const [file, records] of archive.files) {
       for (const record of records) {
-        const assetId = typeof record.assetId === "string" && UUID_PATTERN.test(record.assetId) ? record.assetId : null;
+        const assetId = isExportId(record.assetId) ? record.assetId : null;
         const asset = typeof record.asset === "object" && record.asset !== null ? (record.asset as Record<string, unknown>) : null;
 
         if (!assetId || !asset) continue;
@@ -887,7 +887,7 @@ export class CampaignImportRunner {
           // A hand-written entry says what it is by the file it stands in.
           assetType: typeof asset.type === "string" ? asset.type : (this.imports.find(file)?.assetType ?? null),
           name: typeof asset.title === "string" ? asset.title : null,
-          originId: typeof record.origin === "string" && UUID_PATTERN.test(record.origin) ? record.origin : assetId,
+          originId: isExportId(record.origin) ? record.origin : assetId,
         });
         if (rowId) rows.set(`${file}:${rowId}`, assetId);
       }
@@ -898,7 +898,7 @@ export class CampaignImportRunner {
     if (records.length === 0) throw new ImportFileError("empty", "The file holds no entries of this kind");
 
     const entries: Entry[] = records.map((record, position) => {
-      const own = typeof record.assetId === "string" && UUID_PATTERN.test(record.assetId) ? record.assetId : null;
+      const own = isExportId(record.assetId) ? record.assetId : null;
       const key = own ?? nameBasedUuid(ENTRY_KEY_NAMESPACE, `${definition.file}:${position}`);
       const asset = (record.asset ?? {}) as Record<string, unknown>;
 

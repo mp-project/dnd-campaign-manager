@@ -38,7 +38,7 @@ export function registerFeatImport(
       schema: CreateFeatSchema,
       example,
       fields: () => FIELDS,
-      ids: { featureAssetId: ["FEATURE"], assetId: RULE_ASSET_TYPES },
+      ids: { featureAssetId: ["FEATURE"], targetFeatureAssetId: ["FEATURE"], linkedAssetId: RULE_ASSET_TYPES, assetId: RULE_ASSET_TYPES },
       takenCodes: (db, campaignId, base) => service.repository.listCampaignCodesLike(db, { campaignId, base }),
       create: useCases.create,
       find: async (db, assetId) => (await service.repository.findByAssetIds(db, [assetId])).get(assetId),

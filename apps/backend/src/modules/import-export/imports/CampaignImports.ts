@@ -7,6 +7,7 @@ import type { AppDatabase } from "#core/db/pool";
 import { NotFoundError } from "#core/error/http/index";
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
+import { isExportId } from "#src/modules/import-export/imports/ImportArchive";
 
 /** A picture or file assigned to an entry in the file (`media` part of the export). */
 export type ImportMediaAssignment = {
@@ -301,6 +302,12 @@ export const RULE_ASSET_TYPES = ["CLASS", "SUBCLASS", "SPECIES", "SPECIES_VARIAN
 
 const DROP = Symbol("drop");
 
+/**
+ * The fixed value of a parameter binding (feats, classes, species): any value, an asset id when the
+ * parameter names content. Only a value shaped like an export's id is taken as one.
+ */
+const STATIC_BINDING_KEY = "staticValue";
+
 /** The longest code of rule content (every rule table's `code`). */
 const RULE_CODE_MAX_LENGTH = 100;
 
@@ -325,7 +332,13 @@ function remapIds(refs: ImportRefs, path: string, value: unknown, ids: Readonly<
   for (const [key, item] of Object.entries(value)) {
     const types = ids[key];
 
-    if (types && Array.isArray(item)) {
+    if (key === STATIC_BINDING_KEY && isExportId(item)) {
+      // A feature's parameter bound to fixed content (`ASSET_REF`): the content it names moves too.
+      const found = refs.asset(at(key), item, RULE_ASSET_TYPES);
+
+      if (found === null) return DROP;
+      result[key] = found;
+    } else if (types && Array.isArray(item)) {
       result[key] = refs.assets(at(key), item, types);
     } else if (types && typeof item === "string") {
       const found = refs.asset(at(key), item, types);

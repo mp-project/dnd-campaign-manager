@@ -8,7 +8,7 @@ import { pipeline } from "node:stream/promises";
 import yauzl, { type Entry, type ZipFile } from "yauzl";
 
 import type { StoragePort } from "#core/storage/index";
-import { nameBasedUuid, UUID_PATTERN } from "#core/uuid";
+import { nameBasedUuid, RFC_UUID_PATTERN } from "#core/uuid";
 import type { ImportFailure } from "#src/modules/import-export/domain/CampaignImport";
 import type { ImportRecord, SystemReference } from "#src/modules/import-export/imports/CampaignImports";
 
@@ -21,9 +21,16 @@ const REFERENCE_NAMESPACE = "8f3d2c1b-4a5e-4b7c-9d8e-2a1b3c4d5e6f";
 /**
  * The asset id a file means by an id: an export's uuid as it is, a hand-written id (any other
  * text, unique in the file) as a uuid derived from it, so an entry and every reference to it agree.
+ * Only an RFC uuid counts as an export's: a uuid-shaped id an AI made up (`1111…`) is no id this
+ * app hands out, and would fail every answer naming it.
  */
 export function referenceKey(value: string): string {
-  return UUID_PATTERN.test(value) ? value : nameBasedUuid(REFERENCE_NAMESPACE, `ref:${value}`);
+  return isExportId(value) ? value : nameBasedUuid(REFERENCE_NAMESPACE, `ref:${value}`);
+}
+
+/** Whether a value is an id as this app writes it into an export (an RFC uuid). */
+export function isExportId(value: unknown): value is string {
+  return typeof value === "string" && RFC_UUID_PATTERN.test(value);
 }
 
 /**
@@ -37,7 +44,7 @@ function keyHandWrittenEntries(files: ReadonlyMap<string, ImportRecord[]>): void
   for (const records of files.values()) {
     for (const record of records) {
       if (typeof record.asset !== "object" || record.asset === null) continue;
-      if (typeof record.assetId === "string" && UUID_PATTERN.test(record.assetId)) continue;
+      if (isExportId(record.assetId)) continue;
       const alias = typeof record.assetId === "string" && record.assetId ? record.assetId : typeof record.id === "string" && record.id ? record.id : null;
 
       if (!alias) continue;
@@ -50,8 +57,17 @@ function keyHandWrittenEntries(files: ReadonlyMap<string, ImportRecord[]>): void
   }
 }
 
-/** A data file of more than this is no campaign of this app. */
-const MAX_DATA_FILE_BYTES = 64 * 1024 * 1024;
+/**
+ * What one import reads of data at most, every data file together (pictures don't count): the
+ * worker holds it parsed in memory while it writes, a few times its size. More is `tooLarge`.
+ */
+const MAX_IMPORT_DATA_BYTES = 24 * 1024 * 1024;
+
+/**
+ * Objects and lists the data may hold together, counted before parsing: many small ones (`[{},{},…]`)
+ * cost far more memory parsed than their bytes. More is `tooLarge`.
+ */
+const MAX_IMPORT_DATA_STRUCTURES = 250_000;
 
 /** The import file could not be read as what it should be; its code becomes the import's failure. */
 export class ImportFileError extends Error {
@@ -90,12 +106,18 @@ export type ImportArchive = {
  * `formatVersion`, `files` with records per data file); a ZIP is an export (`manifest.json`,
  * `data/<file>.json`, `media/…`), copied to a temporary file first, since a ZIP is read from its end.
  */
-export async function openImportArchive(storage: StoragePort, key: string, mimeType: string): Promise<ImportArchive> {
+export async function openImportArchive(
+  storage: StoragePort,
+  key: string,
+  mimeType: string,
+  isDataFile: (name: string) => boolean,
+): Promise<ImportArchive> {
   if (mimeType === "application/json") {
-    const text = await readText(await storage.getStream(key), MAX_DATA_FILE_BYTES);
+    const budget = new DataBudget();
+    const text = await readText(await storage.getStream(key), budget);
 
-    const value = assertFormat(parseJson(text));
-    const files = dataFilesOfJson(value);
+    const value = assertFormat(parseJson(text, budget));
+    const files = dataFilesOfJson(value, isDataFile);
 
     keyHandWrittenEntries(files);
 
@@ -119,7 +141,7 @@ export async function openImportArchive(storage: StoragePort, key: string, mimeT
     const zip = await openZip(path);
 
     try {
-      return await readZip(zip, async () => {
+      return await readZip(zip, isDataFile, async () => {
         zip.close();
         await rm(directory, { recursive: true, force: true });
       });
@@ -142,22 +164,29 @@ function openZip(path: string): Promise<ZipFile> {
   });
 }
 
-async function readZip(zip: ZipFile, close: () => Promise<void>): Promise<ImportArchive> {
+async function readZip(zip: ZipFile, isDataFile: (name: string) => boolean, close: () => Promise<void>): Promise<ImportArchive> {
   const entries = await listEntries(zip);
   const byName = new Map(entries.map((entry) => [entry.fileName, entry]));
   const manifest = byName.get("manifest.json");
+  const budget = new DataBudget();
 
   if (!manifest) throw new ImportFileError("format", "The ZIP file has no manifest");
-  const manifestValue = assertFormat(parseJson(await readEntry(zip, manifest)));
+  const manifestValue = assertFormat(parseJson(await readEntry(zip, manifest, budget), budget));
   const systemReferences = systemReferencesOf(manifestValue);
+
+  // Only data files an import knows are read (an unknown one would only cost memory); the sizes
+  // the ZIP states are checked before anything is opened, what is read is counted again.
+  const dataEntries = entries.flatMap((entry) => {
+    const name = /^data\/([a-z0-9-]+)\.json$/.exec(entry.fileName)?.[1];
+
+    return name && isDataFile(name) ? [{ name, entry }] : [];
+  });
+
+  budget.expect(dataEntries.reduce((sum, { entry }) => sum + entry.uncompressedSize, 0));
 
   const files = new Map<string, ImportRecord[]>();
 
-  for (const entry of entries) {
-    const match = /^data\/([a-z0-9-]+)\.json$/.exec(entry.fileName);
-
-    if (match?.[1]) files.set(match[1], recordsOf(parseJson(await readEntry(zip, entry))));
-  }
+  for (const { name, entry } of dataEntries) files.set(name, recordsOf(parseJson(await readEntry(zip, entry, budget), budget)));
 
   keyHandWrittenEntries(files);
 
@@ -191,25 +220,64 @@ function listEntries(zip: ZipFile): Promise<Entry[]> {
   });
 }
 
-async function readEntry(zip: ZipFile, entry: Entry): Promise<string> {
-  if (entry.uncompressedSize > MAX_DATA_FILE_BYTES) {
-    throw new ImportFileError("format", "A data file is too large");
-  }
+async function readEntry(zip: ZipFile, entry: Entry, budget: DataBudget): Promise<string> {
+  budget.expect(entry.uncompressedSize);
 
-  return readText(await zip.openReadStreamPromise(entry), MAX_DATA_FILE_BYTES);
+  return readText(await zip.openReadStreamPromise(entry), budget);
 }
 
-async function readText(stream: Readable, maxBytes: number): Promise<string> {
+/**
+ * The data one import may read: bytes of every data file together and the objects and lists they
+ * hold. Exceeding either is `tooLarge`, before the worker parses (and holds) what it can't afford.
+ */
+class DataBudget {
+  private bytes = 0;
+  private structures = 0;
+
+  /** A size known before reading (the ZIP's stated size); refused at once when it can't fit. */
+  expect(bytes: number): void {
+    if (this.bytes + bytes > MAX_IMPORT_DATA_BYTES) throw tooLarge();
+  }
+
+  read(bytes: number): void {
+    this.bytes += bytes;
+    if (this.bytes > MAX_IMPORT_DATA_BYTES) throw tooLarge();
+  }
+
+  /** Counts `{` and `[` outside strings: what parsing would make objects and lists of. */
+  count(text: string): void {
+    let inString = false;
+
+    for (let index = 0; index < text.length; index += 1) {
+      const code = text.charCodeAt(index);
+
+      if (inString) {
+        if (code === 92) index += 1; // backslash: skip what it escapes
+        else if (code === 34) inString = false;
+      } else if (code === 34) inString = true;
+      else if (code === 123 || code === 91) {
+        this.structures += 1;
+        if (this.structures > MAX_IMPORT_DATA_STRUCTURES) throw tooLarge();
+      }
+    }
+  }
+}
+
+function tooLarge(): ImportFileError {
+  return new ImportFileError("tooLarge", "The import holds more data than one import may read");
+}
+
+async function readText(stream: Readable, budget: DataBudget): Promise<string> {
   const chunks: Buffer[] = [];
-  let size = 0;
 
   for await (const chunk of stream) {
     const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as string);
 
-    size += buffer.length;
-    if (size > maxBytes) {
+    try {
+      budget.read(buffer.length);
+    } catch (error) {
       stream.destroy();
-      throw new ImportFileError("format", "A data file is too large");
+      throw error;
     }
     chunks.push(buffer);
   }
@@ -217,7 +285,8 @@ async function readText(stream: Readable, maxBytes: number): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-function parseJson(text: string): unknown {
+function parseJson(text: string, budget: DataBudget): unknown {
+  budget.count(text);
   try {
     return JSON.parse(text) as unknown;
   } catch {
@@ -237,14 +306,14 @@ function assertFormat(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-function dataFilesOfJson(value: Record<string, unknown>): Map<string, ImportRecord[]> {
+function dataFilesOfJson(value: Record<string, unknown>, isDataFile: (name: string) => boolean): Map<string, ImportRecord[]> {
   const files = value.files;
 
   if (typeof files !== "object" || files === null || Array.isArray(files)) {
     throw new ImportFileError("format", "The file holds no data files");
   }
 
-  return new Map(Object.entries(files).map(([name, records]) => [name, recordsOf(records)]));
+  return new Map(Object.entries(files).flatMap(([name, records]) => (isDataFile(name) ? [[name, recordsOf(records)] as const] : [])));
 }
 
 /** The described global content; entries that don't say what they are stay out. */

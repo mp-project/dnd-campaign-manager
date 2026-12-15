@@ -58,7 +58,7 @@ export function registerSpellImports(
       schema: CreateSpellSchema,
       example: spellExample,
       fields: () => SPELL_FIELDS,
-      ids: { spellListIds: ["SPELL_LIST"], assetId: RULE_ASSET_TYPES },
+      ids: { spellListIds: ["SPELL_LIST"], linkedAssetId: RULE_ASSET_TYPES, assetId: RULE_ASSET_TYPES },
       takenCodes: (db, campaignId, base) => service.repository.listCampaignCodesLike(db, { campaignId, base }),
       create: useCases.create,
       find: async (db, assetId) => (await service.repository.findByAssetIds(db, [assetId])).get(assetId),

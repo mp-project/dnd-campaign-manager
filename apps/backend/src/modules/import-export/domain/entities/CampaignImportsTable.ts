@@ -63,11 +63,17 @@ export const campaignImports = pgTable(
     preview: jsonb("preview").$type<ImportPreview>(),
     options: jsonb("options").$type<ImportOptions>(),
     result: jsonb("result").$type<ImportResult>(),
-    /** Why it failed, as a code the frontend explains (`format`, `version`, `empty`, `storage`, `unexpected`, `stale`). */
+    /** Why it failed, as a code the frontend explains (`format`, `version`, `empty`, `ids`, `tooLarge`, `storage`, `unexpected`, `stale`, `interrupted`). */
     failure: varchar("failure", { length: 60 }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     checkedAt: timestamp("checked_at", { withTimezone: true }),
     startedAt: timestamp("started_at", { withTimezone: true }),
+    /**
+     * When the worker began writing a confirmed import, set once (atomically): a job run again
+     * (a worker that died, a deployment) finds it set and fails the import as `interrupted`
+     * instead of writing every entry a second time.
+     */
+    writeStartedAt: timestamp("write_started_at", { withTimezone: true }),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
     /** An unfinished upload or an undecided preview is dropped after a day, a finished import after a week. */
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),

@@ -150,6 +150,7 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
       new CompleteImportedContentUseCase(container.requirePort("history"), imports),
     ),
     campaigns,
+    (name) => exports.files().some((file) => file.name === name),
   );
   // Campaigns an import is building are read-only until it is done.
   campaigns.registerImporting((campaignIds) => importsService.building(campaignIds));

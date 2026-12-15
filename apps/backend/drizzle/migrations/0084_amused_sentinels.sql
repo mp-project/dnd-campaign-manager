@@ -1,0 +1,1 @@
+ALTER TABLE "campaign_imports" ADD COLUMN "write_started_at" timestamp with time zone;

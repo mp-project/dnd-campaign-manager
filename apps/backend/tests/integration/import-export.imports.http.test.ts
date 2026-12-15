@@ -13,7 +13,9 @@ import {
   assetTags,
   campaignExports,
   encounters,
+  campaignImports,
   eventOutbox,
+  feats,
   items,
   locations,
   mediaFiles,
@@ -353,6 +355,90 @@ describe("campaign imports", () => {
     });
 
     expect(unknownKind.statusCode).toBe(400);
+  });
+
+  it("takes ids an AI made up in the shape of a uuid as hand-written ids", async () => {
+    const tower = "11111111-1111-1111-1111-111111111111";
+    const checked = await upload(
+      GM,
+      ID.campaign,
+      template([
+        { id: "00000000-0000-0000-0000-000000000002", parentId: tower, asset: { title: "Made-up cellar" }, locationType: "ROOM" },
+        { id: tower, asset: { title: "Made-up tower" }, locationType: "BUILDING" },
+      ]),
+      "application/json",
+    );
+
+    expect(checked.status).toBe("CHECKED");
+    expect(checked.preview?.entries.map((entry) => entry.key)).not.toContain(tower);
+    const listed = await session.injectAs(GM, { method: "GET", url: importsUrl(ID.campaign) });
+
+    expect(listed.statusCode).toBe(200);
+    const done = await confirm(GM, ID.campaign, checked.id, { strategy: "SKIP" });
+    const byName = new Map(done.result?.entries.map((entry) => [entry.name, entry.assetId]));
+    const [cellar] = await db.select().from(locations).where(eq(locations.assetId, byName.get("Made-up cellar") ?? ""));
+    const [towerRow] = await db.select().from(locations).where(eq(locations.assetId, byName.get("Made-up tower") ?? ""));
+
+    expect(cellar?.parentId).toBe(towerRow?.id);
+  });
+
+  it("refuses a file with more data than one import may read, before parsing it", async () => {
+    const many = Buffer.from(
+      JSON.stringify({ format: "questaria.campaign-export", formatVersion: 1, files: { locations: [], filler: Array.from({ length: 250_001 }, () => ({})) } }),
+    );
+    const refused = await upload(GM, ID.campaign, many, "application/json");
+
+    expect(refused).toMatchObject({ status: "FAILED", failure: "tooLarge" });
+  });
+
+  it("ends an import whose writing began before as interrupted instead of writing it twice", async () => {
+    const checked = await upload(GM, ID.campaign, handWritten(), "application/json");
+    const confirmed = await session.injectAs(GM, {
+      method: "POST",
+      url: `${importsUrl(ID.campaign)}/${checked.id}/confirm`,
+      payload: { strategy: "SKIP", actions: {} },
+    });
+
+    expect(confirmed.statusCode).toBe(202);
+    // A worker began, died, and the job runs again.
+    await db.update(campaignImports).set({ writeStartedAt: new Date() }).where(eq(campaignImports.id, checked.id));
+    await runDurableHandlers();
+
+    expect(await getImport(GM, ID.campaign, checked.id)).toMatchObject({ status: "FAILED", failure: "interrupted" });
+    expect(await db.select().from(assets).where(eq(assets.title, "Old tower"))).toEqual([]);
+  });
+
+  it("empties a feat's link to content the other campaign lacks instead of refusing the feat", async () => {
+    await db
+      .update(feats)
+      .set({
+        choices: [
+          {
+            key: "pick",
+            label: "Pick",
+            choiceType: "FEATURE_OPTION",
+            minimumSelections: 1,
+            maximumSelections: 1,
+            dependsOnChoiceKey: null,
+            optionFilter: null,
+            displayOrder: 0,
+            options: [
+              { code: "linked", label: "Linked", linkedAssetId: ID.featureAsset },
+              { code: "plain", label: "Plain", linkedAssetId: null },
+            ],
+          },
+        ],
+      })
+      .where(eq(feats.id, ID.feat));
+    const zip = await exportZip();
+    const checked = await upload(FOREIGN_GM, ID.foreignCampaign, zip, "application/zip", "feats");
+    const done = await confirm(FOREIGN_GM, ID.foreignCampaign, checked.id, { strategy: "SKIP" });
+    const entry = done.result?.entries.find((candidate) => candidate.name === "Alert");
+
+    expect(entry).toMatchObject({ outcome: "CREATED", issues: [expect.objectContaining({ code: "REFERENCE_MISSING" })] });
+    const [copy] = await db.select().from(feats).where(eq(feats.assetId, entry?.assetId ?? ""));
+
+    expect((copy?.choices as { options: { code: string }[] }[])[0]?.options.map((option) => option.code)).toEqual(["plain"]);
   });
 
   it("hands out a template per kind", async () => {

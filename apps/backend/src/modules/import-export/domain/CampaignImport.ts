@@ -105,4 +105,4 @@ export type ImportResult = z.infer<typeof ImportResultSchema>;
 
 /** Why a whole import failed, as a code the frontend explains. */
 /** Why an import failed; `ids`: two entries of a hand-written file share one `id`. */
-export type ImportFailure = "format" | "version" | "empty" | "ids" | "storage" | "unexpected" | "stale";
+export type ImportFailure = "format" | "version" | "empty" | "ids" | "tooLarge" | "storage" | "unexpected" | "stale" | "interrupted";

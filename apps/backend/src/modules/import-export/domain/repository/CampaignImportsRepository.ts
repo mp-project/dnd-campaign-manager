@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, lt, notInArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, notInArray } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
 import {
@@ -162,6 +162,38 @@ export class CampaignImportsRepository {
       .from(campaignImports)
       .where(and(inArray(campaignImports.status, ["CHECKING", "APPLYING"]), lt(campaignImports.startedAt, before)))
       .limit(200);
+  }
+
+  /**
+   * Marks a confirmed import as being written; null when it is no longer `APPLYING` or a run
+   * began before (the caller fails it as interrupted).
+   */
+  async claimWrite(db: AppDatabase, id: string, now: Date): Promise<CampaignImportRow | null> {
+    const [row] = await db
+      .update(campaignImports)
+      .set({ writeStartedAt: now })
+      .where(and(eq(campaignImports.id, id), eq(campaignImports.status, "APPLYING"), isNull(campaignImports.writeStartedAt)))
+      .returning();
+
+    return row ?? null;
+  }
+
+  /** Lets go of the campaign an import was tied to, only while it is still that campaign. */
+  async releaseCampaign(db: AppDatabase, id: string, campaignId: string): Promise<void> {
+    await db
+      .update(campaignImports)
+      .set({ campaignId: null })
+      .where(and(eq(campaignImports.id, id), eq(campaignImports.campaignId, campaignId)));
+  }
+
+  /** Deletes an import unless the worker is at it (checked in the same statement); false if it is. */
+  async deleteUnlessRunning(db: AppDatabase, id: string): Promise<boolean> {
+    const deleted = await db
+      .delete(campaignImports)
+      .where(and(eq(campaignImports.id, id), notInArray(campaignImports.status, ["CHECKING", "APPLYING"])))
+      .returning({ id: campaignImports.id });
+
+    return deleted.length > 0;
   }
 
   async delete(db: AppDatabase, ids: readonly string[]): Promise<void> {

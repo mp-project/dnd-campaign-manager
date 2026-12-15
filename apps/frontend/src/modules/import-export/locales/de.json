@@ -206,7 +206,10 @@
       "empty": "Die Datei enthält keine Einträge dieser Art.",
       "storage": "Die Datei konnte nicht gelesen werden, der Speicher war nicht erreichbar. Versuche es später noch einmal.",
       "unexpected": "Beim Import ist ein unerwarteter Fehler aufgetreten.",
-      "stale": "Der Import wurde abgebrochen, weil er zu lange gedauert hat."
+      "stale": "Der Import wurde abgebrochen, weil er zu lange gedauert hat.",
+      "ids": "Zwei Einträge der Datei haben dieselbe id. Jede id darf nur einmal vorkommen.",
+      "tooLarge": "Die Datei enthält zu viele Daten für einen Import. Teile sie in mehrere Dateien auf (Bilder zählen nicht mit).",
+      "interrupted": "Der Import wurde unterbrochen, etwa durch einen Neustart des Servers. Starte ihn erneut; bei einem Import in eine bestehende Kampagne bleibt, was schon übernommen war (doppelte Einträge erkennt die Prüfung)."
     },
     "otherFile": "Andere Datei",
     "toList": "{kind} ansehen",

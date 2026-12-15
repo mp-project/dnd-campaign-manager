@@ -206,7 +206,10 @@
       "empty": "The file holds no entries of this kind.",
       "storage": "The file could not be read, storage was unreachable. Try again later.",
       "unexpected": "An unexpected error occurred during the import.",
-      "stale": "The import was stopped because it took too long."
+      "stale": "The import was stopped because it took too long.",
+      "ids": "Two entries of the file share an id. Every id may occur only once.",
+      "tooLarge": "The file holds too much data for one import. Split it into several files (pictures don't count).",
+      "interrupted": "The import was interrupted, for example by a server restart. Start it again; an import into an existing campaign keeps what was taken over already (the check recognises duplicates)."
     },
     "otherFile": "Another file",
     "toList": "View {kind}",

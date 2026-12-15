@@ -71,6 +71,9 @@ worker:
   resources:
     requests: {cpu: 25m, memory: 128Mi}
     limits: {memory: 384Mi}
+  # /tmp holds the copy of an import's ZIP while it is read (imports up to 4 GiB); the kubelet
+  # evicts the pod beyond this instead of filling the node's disk.
+  tmpSizeLimit: 5Gi
 # Realtime gateway (dist/realtime/server.js): small, it only holds connections and passes on
 # references. Limits leave room for the media-cleanup run within the namespace's 2 GiB.
 realtime:

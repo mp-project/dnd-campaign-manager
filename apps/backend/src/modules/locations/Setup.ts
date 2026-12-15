@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 
+import { registerMapParts } from "#src/modules/locations/imports/mapParts";
 import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
@@ -157,6 +158,10 @@ async function registerLocationsModule(app: FastifyInstance, container: AppConta
   importExport.exports.registerFile(tableFile("locations", "location-positions", locationPositions));
   importExport.exports.registerFile(tableFile("locations", "location-markers", locationMarkers));
   registerLocationImport(importExport, service, { create: createLocationUseCase, update: updateLocationUseCase });
+  registerMapParts(importExport, {
+    savePositions: new SaveLocationPositionsUseCase(history, map, service, assetsService),
+    createMarker: new CreateLocationMarkerUseCase(history, map, service, assetsService),
+  });
 }
 
 export const locationsModule: AppModule = {

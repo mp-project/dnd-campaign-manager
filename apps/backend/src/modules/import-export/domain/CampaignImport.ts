@@ -47,8 +47,22 @@ const ImportPreviewEntrySchema = z.strictObject({
 });
 export type ImportPreviewEntry = z.infer<typeof ImportPreviewEntrySchema>;
 
+/**
+ * What an export of a whole campaign holds, as its manifest names it: the campaign, its ruleset
+ * (by code and edition, to preselect the one here) and the records per data file.
+ */
+const ImportCampaignSchema = z.strictObject({
+  name: z.string(),
+  description: z.string().nullable(),
+  ruleset: z.strictObject({ code: z.string(), editionYear: z.number().int() }).nullable(),
+  files: z.array(z.strictObject({ file: z.string(), records: z.number().int().min(0) })),
+});
+
 export const ImportPreviewSchema = z.strictObject({
+  /** Per entry; empty for a whole campaign (everything in it is new). */
   entries: z.array(ImportPreviewEntrySchema),
+  /** For a whole campaign: what the export holds. */
+  campaign: ImportCampaignSchema.optional(),
   /** Files that would come with the entries (only of entries that are created). */
   mediaFiles: z.number().int().min(0),
   mediaBytes: z.number().int().min(0),
@@ -59,12 +73,16 @@ export const ImportOptionsSchema = z.strictObject({
   strategy: ImportStrategySchema,
   /** Choices per entry (`key`), over the strategy; new entries take `CREATE` or `SKIP`. */
   actions: z.record(z.uuid(), ImportEntryActionSchema),
+  /** For a whole campaign: the name and ruleset it was created with. */
+  campaign: z.strictObject({ name: z.string(), rulesetId: z.uuid() }).optional(),
 });
 export type ImportOptions = z.infer<typeof ImportOptionsSchema>;
 
 const IMPORT_OUTCOMES = ["CREATED", "UPDATED", "COPIED", "SKIPPED", "FAILED"] as const;
 const ImportResultEntrySchema = z.strictObject({
   key: z.uuid(),
+  /** For a whole campaign: the data file (kind) the entry came from. */
+  file: z.string().optional(),
   name: z.string(),
   outcome: z.enum(IMPORT_OUTCOMES),
   assetId: z.uuid().nullable(),
@@ -75,7 +93,10 @@ const ImportResultEntrySchema = z.strictObject({
 export type ImportResultEntry = z.infer<typeof ImportResultEntrySchema>;
 
 export const ImportResultSchema = z.strictObject({
+  /** Per entry; for a whole campaign only those that failed or came with notes. */
   entries: z.array(ImportResultEntrySchema),
+  /** For a whole campaign: per data file how its entries went. */
+  files: z.array(z.strictObject({ file: z.string(), written: z.number().int().min(0), skipped: z.number().int().min(0), failed: z.number().int().min(0) })).optional(),
   mediaFiles: z.number().int().min(0),
 });
 export type ImportResult = z.infer<typeof ImportResultSchema>;

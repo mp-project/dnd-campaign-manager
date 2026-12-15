@@ -14,7 +14,9 @@ import { CAMPAIGN_IMPORT_STATUSES } from "#src/modules/import-export/domain/enti
  */
 export const CampaignImportBaseSchema = z.strictObject({
   id: uuidDto,
-  /** The kind of content, named like the export's data file (`locations`, `npcs` …). */
+  /** The campaign it brings content into; for a whole campaign the one it built, null before. */
+  campaignId: uuidDto.nullable(),
+  /** The kind of content, named like the export's data file (`locations`, `npcs` …), or `campaign`. */
   contentType: z.string().min(1).max(60),
   fileName: z.string().min(1).max(255),
   /** `application/zip` (an export) or `application/json` (a template filled in). */

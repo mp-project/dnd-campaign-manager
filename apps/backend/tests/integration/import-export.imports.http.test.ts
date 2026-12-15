@@ -371,10 +371,11 @@ describe("campaign imports", () => {
       asset: (_path: string, id: unknown) => (typeof id === "string" ? id : null),
       assets: (_path: string, ids: unknown) => (Array.isArray(ids) ? (ids as string[]) : []),
       row: (_path: string, id: unknown) => (typeof id === "string" ? id : null),
+      rowIn: (_file: string, _path: string, id: unknown) => (typeof id === "string" ? id : null),
       related: () => undefined,
     };
 
-    expect(imports.types().map((type) => type.file).sort()).toEqual([
+    expect(imports.ownTypes().map((type) => type.file).sort()).toEqual([
       "backgrounds",
       "encounters",
       "factions",

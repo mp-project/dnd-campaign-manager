@@ -2,7 +2,7 @@ import { ref } from "vue";
 
 import type { IconName } from "@/components/base/iconNames";
 
-import type { CampaignExport, CampaignImport } from "./api";
+import type { CampaignExport, CampaignImport, OwnCampaignImport } from "./api";
 
 /**
  * The areas the overview groups an export's data files into, each with the files it counts (rows
@@ -145,3 +145,44 @@ export function forgetPendingImport(importId: string): void {
 
 /** Bumped by realtime `imports` of any campaign, so the watcher looks again. */
 export const importsChanged = ref(0);
+
+/** What an import of a whole campaign is about: building the campaign, waiting for a decision … */
+export function campaignImportStage(row: Pick<OwnCampaignImport, "status">): "upload" | "check" | "decide" | "build" | "done" | "failed" {
+  switch (row.status) {
+    case "UPLOADING":
+      return "upload";
+    case "CHECKING":
+      return "check";
+    case "CHECKED":
+      return "decide";
+    case "APPLYING":
+      return "build";
+    case "DONE":
+      return "done";
+    default:
+      return "failed";
+  }
+}
+
+/** Share of a running import's work done, 0..1. */
+export function importProgressShare(row: Pick<OwnCampaignImport, "progress">): number {
+  return row.progress.total > 0 ? Math.min(1, row.progress.done / row.progress.total) : 0;
+}
+
+/**
+ * The ruleset a campaign from this export starts with: the export's (by code and edition), else
+ * one of the same edition, else none (the person chooses).
+ */
+export function rulesetFor<R extends { id: string; code: string; editionYear: number }>(
+  holds: { ruleset: { code: string; editionYear: number } | null } | undefined,
+  rulesets: readonly R[],
+): string {
+  const wanted = holds?.ruleset;
+
+  if (!wanted) return rulesets.length === 1 ? rulesets[0]!.id : "";
+  return (
+    rulesets.find((ruleset) => ruleset.code === wanted.code && ruleset.editionYear === wanted.editionYear)?.id ??
+    rulesets.find((ruleset) => ruleset.editionYear === wanted.editionYear)?.id ??
+    ""
+  );
+}

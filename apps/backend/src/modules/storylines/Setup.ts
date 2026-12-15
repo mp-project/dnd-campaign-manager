@@ -1,4 +1,6 @@
 import type { FastifyInstance } from "fastify";
+import { registerStorylinePositionPart } from "#src/modules/storylines/imports/positionPart";
+import { registerStorylineImport } from "#src/modules/storylines/imports/storylineImport";
 import { z } from "zod";
 
 import type { AppContainer } from "#core/app/container";
@@ -177,6 +179,13 @@ async function registerStorylinesModule(app: FastifyInstance, container: AppCont
     tableFile("storylines", "storyline-sections", storylineSections, { content: true }),
   );
   importExport.exports.registerFile(tableFile("storylines", "storyline-section-positions", storylineSectionPositions));
+  registerStorylineImport(importExport, service, {
+    create: new CreateStorylineUseCase(history, storylineWriter, service),
+    update: new UpdateStorylineUseCase(history, storylineWriter, service),
+    createSection: new CreateStorylineSectionUseCase(history, sectionWriter, service),
+    updateSection: new UpdateStorylineSectionUseCase(history, sectionWriter, service),
+  });
+  registerStorylinePositionPart(importExport, new SaveStorylinePositionsUseCase(service, container.ports.realtime));
 }
 
 export const storylinesModule: AppModule = {

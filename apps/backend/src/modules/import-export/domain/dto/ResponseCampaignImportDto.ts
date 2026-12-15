@@ -35,6 +35,7 @@ export type ResponseCampaignImportTemplateDto = z.infer<typeof ResponseCampaignI
 export function toCampaignImportResponse(row: CampaignImportRow, uploadedParts: number[] | null = null): ResponseCampaignImportDto {
   return {
     id: row.id,
+    campaignId: row.campaignId,
     contentType: row.contentType,
     fileName: row.fileName,
     mimeType: row.mimeType,

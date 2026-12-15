@@ -61,6 +61,11 @@ const { t } = useAppI18n();
           v-if="campaign.readOnly === 'PLAN_LIMIT'"
           status="READ_ONLY"
         />
+        <!-- Still being built from an export (how far: the imports above the campaigns). -->
+        <StatusBadge
+          v-else-if="campaign.readOnly === 'IMPORTING'"
+          status="IMPORTING"
+        />
         <span
           v-if="campaign.memberCount !== undefined"
           class="num inline-flex items-center gap-1.5 text-[0.875rem] text-ink-2 md:hidden"

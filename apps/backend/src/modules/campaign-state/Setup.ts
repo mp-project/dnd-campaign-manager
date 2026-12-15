@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 
+import { registerFlagPart } from "#src/modules/campaign-state/imports/flagPart";
 import type { AppContainer } from "#core/app/container";
 import type { AppModule } from "#core/app/moduleSystem";
 import type { PublicService } from "#core/app/publicService";
@@ -55,6 +56,7 @@ async function registerCampaignStateModule(app: FastifyInstance, container: AppC
 
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   importExport.exports.registerFile(tableFile("campaign-state", "flags", campaignFlags));
+  registerFlagPart(importExport, new CreateCampaignFlagUseCase(history, service));
 }
 
 /**

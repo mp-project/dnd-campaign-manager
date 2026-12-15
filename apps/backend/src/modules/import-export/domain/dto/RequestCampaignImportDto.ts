@@ -27,5 +27,19 @@ export const CreateCampaignImportSchema = CampaignImportBaseSchema.pick({
 /** The decision after the check: a strategy for duplicates and choices per entry. */
 export const ConfirmCampaignImportSchema = ImportOptionsSchema;
 
+export const RequestOwnCampaignImportParamsSchema = z.strictObject({ importId: uuidDto });
+
+export const RequestOwnCampaignImportPartParamsSchema = RequestOwnCampaignImportParamsSchema.extend({
+  partNumber: RequestCampaignImportPartParamsSchema.shape.partNumber,
+});
+
+/** Announces the ZIP of an export to build a new campaign from. */
+export const CreateOwnCampaignImportSchema = CampaignImportBaseSchema.pick({ fileName: true, mimeType: true, sizeBytes: true });
+
+/** The new campaign's name and ruleset (the export's preselected in the client). */
+export const ConfirmOwnCampaignImportSchema = z.strictObject({ name: z.string().trim().min(1).max(160), rulesetId: uuidDto });
+
+export type CreateOwnCampaignImportDto = z.infer<typeof CreateOwnCampaignImportSchema>;
+export type ConfirmOwnCampaignImportDto = z.infer<typeof ConfirmOwnCampaignImportSchema>;
 export type CreateCampaignImportDto = z.infer<typeof CreateCampaignImportSchema>;
 export type ConfirmCampaignImportDto = z.infer<typeof ConfirmCampaignImportSchema>;

@@ -225,5 +225,36 @@
     "deleteOpen": "Der Import von „{name}“ wird verworfen; nichts davon wird geschrieben.",
     "deleteDone": "„{name}“ verschwindet aus der Liste. Übernommene Inhalte bleiben.",
     "deleted": "Import gelöscht"
+  },
+  "campaignImport": {
+    "action": "Aus Export importieren",
+    "title": "Kampagne aus Export importieren",
+    "intro": "Lege eine neue Kampagne aus dem ZIP-Paket eines Exports an. Alle Inhalte werden übernommen, du wirst ihre Spielleitung.",
+    "formats": "Ein ZIP-Paket aus „Kampagne exportieren“",
+    "wrongType": "Nur das ZIP-Paket eines Exports lässt sich als Kampagne importieren.",
+    "checkedFirst": "Die Datei wird zuerst geprüft. Erst danach legst du Name und Regelwerk fest und startest den Import.",
+    "holds": "Was der Export enthält",
+    "leftOut": "Mitglieder, Einladungen, Freigaben und der Verlauf kommen nicht mit.",
+    "rulesetOfExport": "Edition {year} · Regelwerk des Exports",
+    "rulesetHint": "Das Regelwerk lässt sich später nicht mehr ändern.",
+    "otherRuleset": "Ein anderes Regelwerk als im Export: Inhalte des Regelwerks werden durch passende ersetzt, was fehlt, bleibt leer und wird beim Import vermerkt.",
+    "confirm": "Kampagne importieren",
+    "later": "Später",
+    "alreadyStarted": "Dieser Import läuft schon. Das Dashboard zeigt, wie weit er ist.",
+    "started": "„{name}“ wird aufgebaut. Du kannst weiterarbeiten, eine Meldung sagt dir, wenn alles übernommen ist.",
+    "cardTitle": "Kampagnen-Importe",
+    "stages": {
+      "upload": "Wird hochgeladen …",
+      "check": "Die Datei wird geprüft …",
+      "decide": "Geprüft, wartet auf deine Entscheidung",
+      "build": "Die Kampagne wird aufgebaut …",
+      "done": "Fertig",
+      "failed": "Gescheitert"
+    },
+    "resume": "Weiter",
+    "done": "„{name}“ ist importiert.",
+    "donePartly": "„{name}“ ist importiert, {failed} Einträge konnten nicht übernommen werden.",
+    "failed": "Der Import von „{name}“ ist gescheitert, die Kampagne wurde wieder gelöscht.",
+    "open": "Öffnen"
   }
 }

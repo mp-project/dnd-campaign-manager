@@ -225,5 +225,36 @@
     "deleteOpen": "The import of “{name}” is discarded; nothing of it is written.",
     "deleteDone": "“{name}” leaves the list. Content taken over stays.",
     "deleted": "Import deleted"
+  },
+  "campaignImport": {
+    "action": "Import from export",
+    "title": "Import a campaign from an export",
+    "intro": "Create a new campaign from the ZIP package of an export. All content comes along and you become its game master.",
+    "formats": "A ZIP package from “Export campaign”",
+    "wrongType": "Only an export's ZIP package can be imported as a campaign.",
+    "checkedFirst": "The file is checked first. Only then do you choose name and ruleset and start the import.",
+    "holds": "What the export holds",
+    "leftOut": "Members, invitations, shares and the history don't come along.",
+    "rulesetOfExport": "Edition {year} · ruleset of the export",
+    "rulesetHint": "The ruleset can't be changed later.",
+    "otherRuleset": "A ruleset other than the export's: content of the ruleset is replaced by matching content, what is missing stays empty and is noted in the import.",
+    "confirm": "Import campaign",
+    "later": "Later",
+    "alreadyStarted": "This import is already running. The dashboard shows how far it got.",
+    "started": "“{name}” is being built. You can keep working; a message tells you once everything is in.",
+    "cardTitle": "Campaign imports",
+    "stages": {
+      "upload": "Uploading …",
+      "check": "The file is being checked …",
+      "decide": "Checked, waiting for your decision",
+      "build": "The campaign is being built …",
+      "done": "Done",
+      "failed": "Failed"
+    },
+    "resume": "Continue",
+    "done": "“{name}” has been imported.",
+    "donePartly": "“{name}” has been imported; {failed} entries could not be taken over.",
+    "failed": "Importing “{name}” failed; the campaign was deleted again.",
+    "open": "Open"
   }
 }

@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 
+import { registerSpeciesImport } from "#src/modules/species/imports/speciesImport";
 import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
@@ -256,6 +257,12 @@ async function registerSpeciesModule(app: FastifyInstance, container: AppContain
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   importExport.exports.registerFile(tableFile("species", "species", species, { content: true }));
   importExport.exports.registerFile(tableFile("species", "species-variants", speciesVariants, { content: true }));
+  registerSpeciesImport(importExport, service, {
+    create: new CreateSpeciesUseCase(history, service.writer),
+    update: new UpdateSpeciesUseCase(history, service.writer),
+    createVariant: new CreateSpeciesVariantUseCase(history, service, variants),
+    updateVariant: new UpdateSpeciesVariantUseCase(history, service, variants),
+  });
 }
 
 export const speciesModule: AppModule = {

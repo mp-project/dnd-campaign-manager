@@ -162,3 +162,62 @@ export async function downloadImportTemplate(campaignId: string, contentType: st
   // Firefox and Safari read the address only after the click returned: it goes a moment later.
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** An import of a whole campaign into a new one of the account: checked, being built, done or failed. */
+export type OwnCampaignImport = ApiData<"getOwnCampaignImport">;
+
+/** The account's imports of whole campaigns of the last week, newest first. */
+export async function listOwnCampaignImports(): Promise<OwnCampaignImport[]> {
+  return (await unwrap(api.GET("/api/v1/me/campaign-imports"))).data;
+}
+
+export function getOwnCampaignImport(importId: string): Promise<OwnCampaignImport> {
+  return unwrap(api.GET("/api/v1/me/campaign-imports/{importId}", { params: { path: { importId } } }));
+}
+
+/**
+ * Uploads an export's ZIP to build a new campaign from: announce, the parts, complete; the worker
+ * checks what it holds. A failure drops the import again and is thrown as it came.
+ */
+export async function uploadOwnCampaignImport(file: File, onProgress?: (sentBytes: number, totalBytes: number) => void): Promise<OwnCampaignImport> {
+  const created = await unwrap(
+    api.POST("/api/v1/me/campaign-imports", { body: { fileName: file.name, mimeType: "application/zip", sizeBytes: file.size } }),
+  );
+
+  try {
+    const parts = Math.max(1, Math.ceil(file.size / created.partSizeBytes));
+
+    for (let part = 1; part <= parts; part += 1) {
+      const start = (part - 1) * created.partSizeBytes;
+      const end = Math.min(start + created.partSizeBytes, file.size);
+
+      await unwrap(
+        api.PUT("/api/v1/me/campaign-imports/{importId}/parts/{partNumber}", {
+          params: { path: { importId: created.id, partNumber: part } },
+          // The route takes the bytes as they are; the document describes no body for it.
+          body: file.slice(start, end) as never,
+          bodySerializer: (body: unknown) => body as Blob,
+          headers: { "Content-Type": "application/octet-stream" },
+        }),
+      );
+      onProgress?.(end, file.size);
+    }
+    return await unwrap(api.POST("/api/v1/me/campaign-imports/{importId}/complete", { params: { path: { importId: created.id } } }));
+  } catch (error) {
+    // Best effort: an import left open is dropped after a day; the original failure is what counts.
+    await deleteOwnCampaignImport(created.id).catch((deleteError: unknown) => {
+      logger.warn("import.uploadAbortFailed", { error: deleteError });
+    });
+    throw error;
+  }
+}
+
+/** Creates the campaign (read-only while it is built) and hands the checked file to the worker. */
+export function confirmOwnCampaignImport(importId: string, body: { name: string; rulesetId: string }): Promise<OwnCampaignImport> {
+  return unwrap(api.POST("/api/v1/me/campaign-imports/{importId}/confirm", { params: { path: { importId } }, body }));
+}
+
+/** Drops an import of a whole campaign that isn't being checked or built. */
+export async function deleteOwnCampaignImport(importId: string): Promise<void> {
+  await unwrap(api.DELETE("/api/v1/me/campaign-imports/{importId}", { params: { path: { importId } } }));
+}

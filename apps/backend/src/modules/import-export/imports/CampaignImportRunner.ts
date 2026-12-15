@@ -15,6 +15,8 @@ import type {
 } from "#src/modules/import-export/domain/CampaignImport";
 import type { CampaignImportsRepository } from "#src/modules/import-export/domain/repository/CampaignImportsRepository";
 import type {
+  CampaignPartDefinition,
+  CampaignPartRefs,
   CampaignImports,
   ImportMediaAssignment,
   ImportRecord,
@@ -63,7 +65,60 @@ type Prepared = {
   files: ReadonlyMap<string, ImportRecord[]>;
   /** Whether the ZIP holds media at all (an export without media brings none, without a word). */
   hasMedia: boolean;
+  /** While a whole campaign is built: what other kinds are still to come and their rows so far. */
+  run: CampaignRun | null;
 };
+
+/**
+ * A whole campaign being built kind after kind: data files not written yet (content they name is
+ * written later, so an entry naming it is written again at the end) and the rows written so far
+ * (`<file>:<row id in the file>` → row id here), for references to rows of other files.
+ */
+/** A campaign being built: kinds still to come, rows and content built so far (by the export's ids). */
+type CampaignRun = {
+  pendingFiles: Set<string>;
+  rows: Map<string, string>;
+  built: Map<string, { assetId: string; rowId: string | null; assetType: string }>;
+};
+
+/**
+ * The order in which a whole campaign is built: what content names comes before it where it can
+ * (references to later kinds are written again at the end). Kinds not listed follow at the end.
+ */
+const CAMPAIGN_ORDER = [
+  "features",
+  "spell-lists",
+  "spells",
+  "items",
+  "classes",
+  "subclasses",
+  "species",
+  "species-variants",
+  "feats",
+  "backgrounds",
+  "sounds",
+  "playlists",
+  "locations",
+  "npcs",
+  "factions",
+  "monsters",
+  "quests",
+  "encounters",
+  "flags",
+  "storylines",
+  "storyline-sections",
+  "notes",
+  "asset-links",
+  "location-positions",
+  "location-markers",
+  "storyline-section-positions",
+] as const;
+
+/** One step of building a whole campaign: a kind of content, or rows without content of their own. */
+type CampaignStep = { file: string; records: number } & (
+  | { definition: ImportTypeDefinition; part?: undefined }
+  | { definition?: undefined; part: CampaignPartDefinition }
+);
 
 /**
  * Where an entry's content is (or will be) in the campaign: placed, `pending` (written later in
@@ -152,15 +207,325 @@ export class CampaignImportRunner {
   }): Promise<ImportResult> {
     const { archive, options, writer } = params;
     const prepared = await this.prepare(params.campaignId, params.contentType, archive);
-    const { definition } = prepared;
     const previewOf = new Map(params.preview.entries.map((entry) => [entry.key, entry]));
+    const total = prepared.entries.length;
+    let done = 0;
+    let extra = 0;
+    const written = await this.write(prepared, archive, writer, {
+      actionOf: (entry) => actionOf(previewOf.get(entry.key), options),
+      previewOf: (entry) => previewOf.get(entry.key),
+      storedMedia: new Map(),
+      progress: async (deferred) => {
+        done += 1;
+        extra = deferred;
+        await params.progress(done, total + extra);
+      },
+    });
+
+    // Entries naming entries written after them: written again now that every name holds.
+    for (const entry of written.later) {
+      const result = written.results.get(entry.key) as ImportResultEntry;
+
+      if (result.assetId) await this.rewrite(prepared, writer, entry, result, written.placement, written.matchRows);
+      done += 1;
+      await params.progress(done, total + written.later.length);
+    }
+
+    return {
+      entries: prepared.entries.map((entry) => written.results.get(entry.key) as ImportResultEntry),
+      mediaFiles: written.mediaStored,
+    };
+  }
+
+  /**
+   * What an export of a whole campaign holds: its campaign, the records of every kind an import
+   * can write, and the media files. Nothing is matched: a new campaign has nothing yet.
+   */
+  checkCampaign(archive: ImportArchive): ImportPreview {
+    const kinds = this.campaignSteps(archive);
+
+    if (!kinds.some((kind) => kind.definition)) throw new ImportFileError("empty", "The file holds no content an import can bring");
+    const media = this.campaignMedia(archive);
+
+    return {
+      entries: [],
+      mediaFiles: media.length,
+      mediaBytes: media.reduce((sum, file) => sum + file.sizeBytes, 0),
+      campaign: {
+        name: archive.campaign?.name ?? "",
+        description: archive.campaign?.description ?? null,
+        ruleset: archive.campaign?.ruleset ?? null,
+        files: kinds.map((kind) => ({ file: kind.file, records: kind.records })),
+      },
+    };
+  }
+
+  /** Bytes of the media files a whole campaign brings (for the space check before it is built). */
+  campaignMediaBytes(preview: ImportPreview): number {
+    return preview.mediaBytes;
+  }
+
+  /**
+   * Builds a whole campaign from an export, kind after kind in `CAMPAIGN_ORDER`, every entry
+   * created through its module's use case. An entry naming content of a kind written later is
+   * written again at the end, once everything is there (one its rules refuse without that content
+   * waits and is created as soon as it is there); media files no content uses are stored
+   * too. The result keeps only entries that failed or came with notes, and counts per kind.
+   */
+  async applyCampaign(params: { archive: ImportArchive; writer: ImportWriter; progress: ImportProgress }): Promise<ImportResult> {
+    const { archive, writer } = params;
+    const steps = this.campaignSteps(archive);
+    const run: CampaignRun = { pendingFiles: new Set(steps.map((step) => step.file)), rows: new Map(), built: new Map() };
+    /** Asset ids of the export → assets built here (or global content found for it). */
+    const assets = new Map(
+      await this.imports.parts().content.findSystemCounterparts(writer.db, writer.campaignId, archive.systemReferences),
+    );
+    const storedMedia = new Map<string, string>();
+    const reported: ImportResultEntry[] = [];
+    const files: NonNullable<ImportResult["files"]> = [];
+    const later: { file: string; entry: Entry; result: ImportResultEntry }[] = [];
+    const total = steps.reduce((sum, step) => sum + step.records, 0);
+    let done = 0;
+    let deferred = 0;
+    let mediaStored = 0;
+
+    const partRefs: CampaignPartRefs = {
+      asset: (assetId) => (typeof assetId === "string" ? (assets.get(assetId) ?? null) : null),
+      row: (file, rowId) => (typeof rowId === "string" ? (run.rows.get(`${file}:${rowId}`) ?? null) : null),
+      record: (file, rowId) => (archive.files.get(file) ?? []).find((record) => record.id === rowId),
+      remember: (file, rowId, newRowId) => {
+        if (typeof rowId === "string") run.rows.set(`${file}:${rowId}`, newRowId);
+      },
+    };
+
+    /** Entries refused for want of content of a kind written later, with their result and file summary. */
+    const waiting: { file: string; entry: Entry; result: ImportResultEntry; summary: NonNullable<ImportResult["files"]>[number] }[] = [];
+    /** Creates the waiting entries whose content is there now; at the end, every one (or it fails). */
+    const createWaiting = async (final: boolean) => {
+      for (const file of new Set(waiting.map((item) => item.file))) {
+        const items = waiting.filter((item) => item.file === file);
+        const keys = new Set(items.map((item) => item.entry.key));
+        const base = await this.prepare(writer.campaignId, file, archive, run);
+        const prepared = { ...base, entries: base.entries.filter((entry) => keys.has(entry.key)) };
+        const written = await this.write(prepared, archive, writer, {
+          actionOf: () => "CREATE",
+          previewOf: () => undefined,
+          storedMedia,
+          progress: async () => {},
+          mayWait: !final,
+        });
+        const stillWaiting = new Set(written.waiting.map((entry) => entry.key));
+
+        mediaStored += written.mediaStored;
+        for (const item of items) {
+          if (stillWaiting.has(item.entry.key)) continue;
+          waiting.splice(waiting.indexOf(item), 1);
+          Object.assign(item.result, written.results.get(item.entry.key), { file });
+          const place = written.placement(item.entry.key);
+
+          if (place && place !== "pending") {
+            assets.set(item.entry.key, place.assetId);
+            run.built.set(item.entry.key, { ...place, assetType: prepared.definition.assetType });
+            if (typeof item.entry.record.id === "string" && place.rowId) run.rows.set(`${file}:${item.entry.record.id}`, place.rowId);
+          }
+          item.summary.skipped -= 1;
+          if (item.result.outcome === "FAILED") {
+            item.summary.failed += 1;
+            reported.push(item.result);
+          } else item.summary.written += 1;
+        }
+        for (const entry of written.later) later.push({ file, entry, result: written.results.get(entry.key) as ImportResultEntry });
+      }
+    };
+
+    for (const step of steps) {
+      await createWaiting(false);
+      if (step.part) {
+        const records = archive.files.get(step.file) ?? [];
+        let outcome = { written: 0, failed: records.length };
+
+        try {
+          outcome = await step.part.write(writer, records, partRefs);
+        } catch (error) {
+          // The rows of this part are missing; the campaign stands without them.
+          reportErrorInContext(error, "Writing a part of a campaign import failed", {
+            task: "import-export.import",
+            campaignId: writer.campaignId,
+          });
+        }
+        run.pendingFiles.delete(step.file);
+        files.push({ file: step.file, written: outcome.written, skipped: records.length - outcome.written - outcome.failed, failed: outcome.failed });
+        done += records.length;
+        await params.progress(done, total + deferred);
+        continue;
+      }
+
+      const prepared = await this.prepare(writer.campaignId, step.file, archive, run);
+      const written = await this.write(prepared, archive, writer, {
+        actionOf: () => "CREATE",
+        previewOf: () => undefined,
+        storedMedia,
+        mayWait: true,
+        progress: async (laterCount) => {
+          done += 1;
+          await params.progress(done, total + deferred + laterCount);
+        },
+      });
+      const results = [...written.results.values()];
+
+      run.pendingFiles.delete(step.file);
+      deferred += written.later.length;
+      mediaStored += written.mediaStored;
+      for (const entry of prepared.entries) {
+        const result = written.results.get(entry.key) as ImportResultEntry;
+        const place = written.placement(entry.key);
+
+        if (place && place !== "pending") {
+          assets.set(entry.key, place.assetId);
+          run.built.set(entry.key, { ...place, assetType: prepared.definition.assetType });
+          if (typeof entry.record.id === "string" && place.rowId) run.rows.set(`${step.file}:${entry.record.id}`, place.rowId);
+        }
+        result.file = step.file;
+      }
+      for (const entry of written.later) later.push({ file: step.file, entry, result: written.results.get(entry.key) as ImportResultEntry });
+      const summary = {
+        file: step.file,
+        written: results.filter((result) => result.outcome === "CREATED").length,
+        skipped: results.filter((result) => result.outcome === "SKIPPED").length,
+        failed: results.filter((result) => result.outcome === "FAILED").length,
+      };
+
+      files.push(summary);
+      for (const entry of written.waiting) waiting.push({ file: step.file, entry, result: written.results.get(entry.key) as ImportResultEntry, summary });
+      reported.push(...results.filter((result) => result.outcome === "FAILED"));
+    }
+
+    await createWaiting(true);
+    // Everything is there now: entries that named later kinds get those names.
+    for (const file of new Set(later.map((item) => item.file))) {
+      const prepared = await this.prepare(writer.campaignId, file, archive, run);
+      const matchRows = await this.matchRowsOf(prepared);
+
+      for (const item of later.filter((candidate) => candidate.file === file)) {
+        if (item.result.assetId) await this.rewrite(prepared, writer, item.entry, item.result, () => undefined, matchRows);
+        done += 1;
+        await params.progress(done, total + deferred);
+      }
+    }
+    reported.push(
+      ...later.map((item) => item.result).filter((result) => result.outcome !== "FAILED" && (result.issues.length > 0 || result.error)),
+    );
+
+    mediaStored += await this.storeUnusedMedia(archive, writer, storedMedia);
+
+    return { entries: reported, files, mediaFiles: mediaStored };
+  }
+
+  /** The kinds and parts the archive holds records of, in the order a campaign is built. */
+  private campaignSteps(archive: ImportArchive): CampaignStep[] {
+    const rank = (file: string) => {
+      const index = (CAMPAIGN_ORDER as readonly string[]).indexOf(file);
+
+      return index === -1 ? CAMPAIGN_ORDER.length : index;
+    };
+    const steps: CampaignStep[] = [
+      ...this.imports.types().map((definition) => ({ file: definition.file, definition, records: archive.files.get(definition.file)?.length ?? 0 })),
+      ...this.imports.campaignParts().map((part) => ({ file: part.file, part, records: archive.files.get(part.file)?.length ?? 0 })),
+    ];
+
+    return steps.filter((step) => step.records > 0).sort((first, second) => rank(first.file) - rank(second.file));
+  }
+
+  /** The media files the archive holds (described in `media-files` and present in the ZIP). */
+  private campaignMedia(archive: ImportArchive) {
+    return (archive.files.get("media-files") ?? []).flatMap((record) => {
+      const content = typeof record.id === "string" && typeof record.file === "string" && typeof record.mimeType === "string" ? archive.media(record.file) : null;
+
+      return content ? [{ record, id: record.id as string, mimeType: record.mimeType as string, ...content }] : [];
+    });
+  }
+
+  /** Media files of the export no content uses (a music library): stored as files of the campaign. */
+  private async storeUnusedMedia(archive: ImportArchive, writer: ImportWriter, stored: Map<string, string>): Promise<number> {
+    let count = 0;
+
+    for (const file of this.campaignMedia(archive)) {
+      if (stored.has(file.id)) continue;
+      try {
+        stored.set(file.id, await this.media.store({ campaignId: writer.campaignId, viewer: writer.context, file: mediaFileOf(file.record, file) }));
+        count += 1;
+      } catch (error) {
+        // A file that can't be stored is missing in the library; the campaign stands without it.
+        reportErrorInContext(error, "Storing an unused media file of an import failed", {
+          task: "import-export.import",
+          campaignId: writer.campaignId,
+        });
+      }
+    }
+
+    return count;
+  }
+
+  /** Rows of content the prepared kind matched (references to rows of the same kind). */
+  private async matchRowsOf(prepared: Prepared): Promise<Map<string, string>> {
+    const { definition } = prepared;
+
+    return definition.rowIdsOf
+      ? definition.rowIdsOf(
+          this.db,
+          [...prepared.matches.values()].filter((match) => match.assetType === definition.assetType).map((match) => match.assetId),
+        )
+      : new Map<string, string>();
+  }
+
+  /** Writes an entry again with every name it holds now (after the entries it named were written). */
+  private async rewrite(
+    prepared: Prepared,
+    writer: ImportWriter,
+    entry: Entry,
+    result: ImportResultEntry,
+    placement: Placement,
+    matchRows: ReadonlyMap<string, string>,
+  ): Promise<void> {
+    try {
+      const issues: ImportIssue[] = [];
+      const refs = this.refs(prepared, issues, placement, matchRows);
+
+      await prepared.definition.update(writer, result.assetId as string, prepared.definition.schema.parse(prepared.definition.toCommand(entry.record, refs)));
+      result.issues = mergeIssues(
+        result.issues.filter((issue) => issue.code !== "REFERENCE_MISSING"),
+        issues,
+      );
+    } catch (error) {
+      result.error = errorOf(error, writer.campaignId);
+    }
+  }
+
+  /**
+   * Writes the prepared entries in reference order, each through the module's use case as its own
+   * action; answers how each went, where each one is now, and the entries to write again.
+   */
+  private async write(
+    prepared: Prepared,
+    archive: ImportArchive,
+    writer: ImportWriter,
+    how: {
+      actionOf(entry: Entry): ImportEntryAction;
+      previewOf(entry: Entry): ImportPreviewEntry | undefined;
+      storedMedia: Map<string, string>;
+      progress(deferred: number): Promise<void>;
+      /** Building a whole campaign: an entry refused for want of later content waits for the end. */
+      mayWait?: boolean;
+    },
+  ) {
+    const { definition } = prepared;
     /** Where each entry's content is in the campaign once it was written or matched. */
     const placed = new Map<string, { assetId: string; rowId: string | null }>();
     const pending = new Set<string>();
     const actions = new Map<string, ImportEntryAction>();
 
     for (const entry of prepared.entries) {
-      const action = actionOf(previewOf.get(entry.key), options);
+      const action = how.actionOf(entry);
       const match = prepared.matches.get(entry.key);
 
       actions.set(entry.key, action);
@@ -171,28 +536,20 @@ export class CampaignImportRunner {
       }
     }
     // Rows of content already in the campaign, for references to rows (a place's parent).
-    const matchRows = definition.rowIdsOf
-      ? await definition.rowIdsOf(
-          this.db,
-          [...prepared.matches.values()].filter((match) => match.assetType === definition.assetType).map((match) => match.assetId),
-        )
-      : new Map<string, string>();
+    const matchRows = await this.matchRowsOf(prepared);
 
     for (const place of placed.values()) place.rowId = matchRows.get(place.assetId) ?? null;
 
     const results = new Map<string, ImportResultEntry>();
     const later: Entry[] = [];
-    const storedMedia = new Map<string, string>();
-    const order = ordered(prepared.entries);
-    const total = order.length;
-    let done = 0;
+    const waiting: Entry[] = [];
     let mediaStored = 0;
 
     const placement: Placement = (key) => placed.get(key) ?? (pending.has(key) ? "pending" : undefined);
 
-    for (const entry of order) {
+    for (const entry of ordered(prepared.entries)) {
       const action = actions.get(entry.key) as ImportEntryAction;
-      const preview = previewOf.get(entry.key);
+      const preview = how.previewOf(entry);
       const match = prepared.matches.get(entry.key);
       const issues: ImportIssue[] = [];
       const result: ImportResultEntry = { key: entry.key, name: entry.name, outcome: "SKIPPED", assetId: match?.assetId ?? null, error: null, issues };
@@ -206,7 +563,21 @@ export class CampaignImportRunner {
           const refs = this.refs(prepared, issues, placement, matchRows, () => {
             deferred = true;
           });
-          const command = definition.schema.parse(definition.toCommand(entry.record, refs));
+          const parsed = definition.schema.safeParse(definition.toCommand(entry.record, refs));
+
+          if (!parsed.success && deferred && how.mayWait) {
+            // Refused only for want of content written later (a required list entry): created at the end.
+            waiting.push(entry);
+            issues.length = 0;
+            await how.progress(later.length);
+            continue;
+          }
+          if (!parsed.success) {
+            // Without a check before (a whole campaign): the content's rules refuse the record.
+            for (const issue of parsed.error.issues) issues.push({ path: issue.path.join("."), code: "INVALID" });
+            throw parsed.error;
+          }
+          const command = parsed.data;
 
           if (action === "OVERWRITE" && match) {
             await definition.update(writer, match.assetId, command);
@@ -224,7 +595,7 @@ export class CampaignImportRunner {
               await this.repository.createOrigin(this.db, { assetId: created.assetId, campaignId: writer.campaignId, originAssetId: origin });
             }
             try {
-              mediaStored += await this.completeEntry(prepared, archive, writer, entry, created.assetId, storedMedia, issues);
+              mediaStored += await this.completeEntry(prepared, archive, writer, entry, created.assetId, how.storedMedia, issues);
             } catch (error) {
               // The entry exists; only its tags or pictures are missing, said with the reason.
               result.error = errorOf(error, writer.campaignId);
@@ -238,30 +609,10 @@ export class CampaignImportRunner {
         result.error = errorOf(error, writer.campaignId);
         pending.delete(entry.key);
       }
-      done += 1;
-      await params.progress(done, total + later.length);
+      await how.progress(later.length);
     }
 
-    // Entries naming entries written after them: written again now that every name holds.
-    for (const entry of later) {
-      const result = results.get(entry.key) as ImportResultEntry;
-      const assetId = result.assetId;
-
-      if (!assetId) continue;
-      try {
-        const issues: ImportIssue[] = [];
-        const refs = this.refs(prepared, issues, placement, matchRows);
-
-        await definition.update(writer, assetId, definition.schema.parse(definition.toCommand(entry.record, refs)));
-        result.issues = mergeIssues(result.issues, issues);
-      } catch (error) {
-        result.error = errorOf(error, writer.campaignId);
-      }
-      done += 1;
-      await params.progress(done, total + later.length);
-    }
-
-    return { entries: prepared.entries.map((entry) => results.get(entry.key) as ImportResultEntry), mediaFiles: mediaStored };
+    return { results, later, waiting, placement, matchRows, mediaStored };
   }
 
   /** Tags and pictures of a created entry; answers how many files it stored. */
@@ -285,15 +636,7 @@ export class CampaignImportRunner {
         mediaId = await this.media.store({
           campaignId: writer.campaignId,
           viewer: writer.context,
-          file: {
-            originalName: typeof file.record.originalName === "string" ? file.record.originalName : file.path.split("/").at(-1) ?? "file",
-            mimeType: file.mimeType,
-            sizeBytes: file.sizeBytes,
-            title: typeof file.record.title === "string" ? file.record.title : null,
-            altText: typeof file.record.altText === "string" ? file.record.altText : null,
-            durationSeconds: typeof file.record.durationSeconds === "number" ? file.record.durationSeconds : null,
-            open: file.open,
-          },
+          file: mediaFileOf(file.record, { mimeType: file.mimeType, sizeBytes: file.sizeBytes, open: file.open, path: file.path }),
         });
         stored.set(file.mediaId, mediaId);
         count += 1;
@@ -349,6 +692,14 @@ export class CampaignImportRunner {
 
         if (place === "pending") return place;
         if (place) return { ...place, assetType: prepared.definition.assetType };
+      } else if (prepared.run) {
+        const file = prepared.index.get(assetId)?.file;
+
+        // Content of a kind written later in this campaign: this entry is written again then.
+        if (file && prepared.run.pendingFiles.has(file)) return "pending";
+        const built = prepared.run.built.get(assetId);
+
+        if (built) return built;
       }
       const match = prepared.matches.get(assetId);
 
@@ -367,30 +718,45 @@ export class CampaignImportRunner {
       return found && types.includes(found.assetType) ? found.assetId : missing(path);
     };
 
+    const ownRow = (path: string, rowId: unknown): string | null => {
+      if (rowId == null) return null;
+      const assetId = typeof rowId === "string" ? prepared.rows.get(`${prepared.definition.file}:${rowId}`) : undefined;
+      const found = assetId ? find(assetId) : undefined;
+
+      if (found === "pending") {
+        onPending();
+        return null;
+      }
+
+      return found?.rowId ?? missing(path);
+    };
+
     return {
       asset,
       assets: (path, ids, types) =>
         (Array.isArray(ids) ? ids : [])
           .map((id, index) => asset(`${path}.${index}`, id, types))
           .filter((id): id is string => id !== null),
-      row: (path, rowId) => {
+      row: (path, rowId) => ownRow(path, rowId),
+      rowIn: (file, path, rowId) => {
         if (rowId == null) return null;
-        const assetId = typeof rowId === "string" ? prepared.rows.get(`${prepared.definition.file}:${rowId}`) : undefined;
-        const found = assetId ? find(assetId) : undefined;
+        if (file === prepared.definition.file) return ownRow(path, rowId);
+        const written = typeof rowId === "string" ? prepared.run?.rows.get(`${file}:${rowId}`) : undefined;
 
-        if (found === "pending") {
+        if (written) return written;
+        if (prepared.run?.pendingFiles.has(file)) {
           onPending();
           return null;
         }
 
-        return found?.rowId ?? missing(path);
+        return missing(path);
       },
       related: (file, match) => (prepared.files.get(file) ?? []).find(match),
     };
   }
 
   /** Reads the file's records, finds the entries and what they name in the campaign. */
-  private async prepare(campaignId: string, contentType: string, archive: ImportArchive): Promise<Prepared> {
+  private async prepare(campaignId: string, contentType: string, archive: ImportArchive, run: CampaignRun | null = null): Promise<Prepared> {
     const definition = this.imports.find(contentType);
 
     if (!definition) throw new ImportFileError("empty", "Unknown kind of content");
@@ -458,7 +824,7 @@ export class CampaignImportRunner {
     }
 
     const hasMedia = [...mediaFiles.values()].some((file) => archive.media(file.path) !== null);
-    const prepared: Prepared = { definition, entries, index, rows, matches: new Map(), mediaFiles, files: archive.files, hasMedia };
+    const prepared: Prepared = { definition, entries, index, rows, matches: new Map(), mediaFiles, files: archive.files, hasMedia, run };
 
     // Every id the entries name (and the entries themselves) looked up once in the campaign.
     const named = new Set<string>(entries.map((entry) => entry.key));
@@ -479,6 +845,12 @@ export class CampaignImportRunner {
         },
         row: (_path, rowId) => {
           const assetId = typeof rowId === "string" ? rows.get(`${definition.file}:${rowId}`) : undefined;
+
+          if (assetId) spy.asset("", assetId, []);
+          return null;
+        },
+        rowIn: (file, _path, rowId) => {
+          const assetId = typeof rowId === "string" ? rows.get(`${file}:${rowId}`) : undefined;
 
           if (assetId) spy.asset("", assetId, []);
           return null;
@@ -576,6 +948,24 @@ export class CampaignImportRunner {
 
     return matches;
   }
+}
+
+/** A media file of the export as the media module stores it. */
+function mediaFileOf(
+  record: ImportRecord,
+  file: { mimeType: string; sizeBytes: number; open: () => Promise<import("node:stream").Readable>; path?: string; file?: unknown },
+) {
+  const path = typeof file.path === "string" ? file.path : typeof record.file === "string" ? record.file : "file";
+
+  return {
+    originalName: typeof record.originalName === "string" ? record.originalName : (path.split("/").at(-1) ?? "file"),
+    mimeType: file.mimeType,
+    sizeBytes: file.sizeBytes,
+    title: typeof record.title === "string" ? record.title : null,
+    altText: typeof record.altText === "string" ? record.altText : null,
+    durationSeconds: typeof record.durationSeconds === "number" ? record.durationSeconds : null,
+    open: file.open,
+  };
 }
 
 /** The action for an entry: its own choice, else new ones created and duplicates by the strategy. */

@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 
+import { registerClassImport } from "#src/modules/classes/imports/classImport";
 import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
@@ -175,6 +176,10 @@ async function registerClassesModule(
 
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   importExport.exports.registerFile(tableFile("classes", "classes", classes, { content: true }));
+  registerClassImport(importExport, service, {
+    create: new CreateClassUseCase(history, service.writer),
+    update: new UpdateClassUseCase(history, service.writer),
+  });
 }
 
 export const classesModule: AppModule = {

@@ -1,9 +1,9 @@
 import { queryOptions } from "@tanstack/vue-query";
 
 import { cachePolicy } from "@/core/api/cachePolicy";
-import { campaignKey } from "@/core/api/queryClient";
+import { campaignKey, meKey } from "@/core/api/queryClient";
 
-import { getCampaignImport, listCampaignExports, listCampaignImports, previewCampaignExport } from "./api";
+import { getCampaignImport, getOwnCampaignImport, listCampaignExports, listCampaignImports, listOwnCampaignImports, previewCampaignExport } from "./api";
 
 /** The campaign's exports, newest first; realtime `exports` reloads them while the worker builds. */
 export function campaignExportsQuery(campaignId: string) {
@@ -37,6 +37,22 @@ export function campaignImportQuery(campaignId: string, importId: string) {
   return queryOptions({
     queryKey: campaignKey(campaignId, "imports", importId),
     queryFn: () => getCampaignImport(campaignId, importId),
+    ...cachePolicy("live"),
+  });
+}
+
+/** The account's imports of whole campaigns; realtime `imports` to the account reloads them. */
+export const ownCampaignImportsQuery = queryOptions({
+  queryKey: meKey("campaign-imports", "list"),
+  queryFn: listOwnCampaignImports,
+  ...cachePolicy("live"),
+});
+
+/** One import of a whole campaign with what it holds or how far it got. */
+export function ownCampaignImportQuery(importId: string) {
+  return queryOptions({
+    queryKey: meKey("campaign-imports", importId),
+    queryFn: () => getOwnCampaignImport(importId),
     ...cachePolicy("live"),
   });
 }

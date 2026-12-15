@@ -139,10 +139,14 @@ export function isVersionConflict(
 
 /**
  * Reasons (`details.reason` of a 409) any write may meet, whatever module it belongs to: the
- * campaign is read-only (archived, or over its owner's plan), or the plan has no place for another
+ * campaign is read-only (archived, over its owner's plan, or still being built from an export), or the plan has no place for another
  * active campaign.
  */
-type GeneralReasonKey = "errors.reasons.campaignArchived" | "errors.reasons.campaignOverPlan" | "errors.reasons.campaignLimit";
+type GeneralReasonKey =
+  | "errors.reasons.campaignArchived"
+  | "errors.reasons.campaignOverPlan"
+  | "errors.reasons.campaignImporting"
+  | "errors.reasons.campaignLimit";
 
 function generalReasonKey(error: ApiError): GeneralReasonKey | null {
   if (error.status !== 409) return null;
@@ -150,7 +154,8 @@ function generalReasonKey(error: ApiError): GeneralReasonKey | null {
 
   if (details?.reason === "campaignLimit") return "errors.reasons.campaignLimit";
   if (details?.reason === "campaignReadOnly") {
-    return details.readOnly === "ARCHIVED" ? "errors.reasons.campaignArchived" : "errors.reasons.campaignOverPlan";
+    if (details.readOnly === "ARCHIVED") return "errors.reasons.campaignArchived";
+    return details.readOnly === "IMPORTING" ? "errors.reasons.campaignImporting" : "errors.reasons.campaignOverPlan";
   }
 
   return null;

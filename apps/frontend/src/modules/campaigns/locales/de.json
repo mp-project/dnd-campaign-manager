@@ -104,6 +104,7 @@
   },
   "readOnly": {
     "archivedOwner": "Diese Kampagne ist archiviert und lässt sich nicht ändern. Im Dashboard holst du sie zurück.",
-    "archivedMember": "Diese Kampagne ist archiviert und lässt sich nicht mehr ändern."
+    "archivedMember": "Diese Kampagne ist archiviert und lässt sich nicht mehr ändern.",
+    "importing": "Diese Kampagne wird gerade aus einem Export aufgebaut. Sobald alles übernommen ist, lässt sie sich ändern."
   }
 }

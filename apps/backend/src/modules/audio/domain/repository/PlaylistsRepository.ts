@@ -17,6 +17,14 @@ export class PlaylistsRepository {
     return row ?? null;
   }
 
+  async findByAssetIds(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, PlaylistWithAsset>> {
+    if (assetIds.length === 0) return new Map();
+
+    const rows = await this.selectWithAsset(db).where(and(inArray(playlists.assetId, [...assetIds]), isNull(playlists.deletedAt)));
+
+    return new Map(rows.map((row) => [row.asset.id, row]));
+  }
+
   /** The playlists of a campaign `where` (a condition on their asset) lets through, by name. */
   async list(
     db: AppDatabase,

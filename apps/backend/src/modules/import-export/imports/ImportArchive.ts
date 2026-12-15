@@ -27,6 +27,9 @@ export class ImportFileError extends Error {
   }
 }
 
+/** The campaign as an export's manifest names it. */
+type ArchiveCampaign = { name: string; description: string | null; ruleset: { code: string; editionYear: number } | null };
+
 /** A file the ZIP holds besides the data (a picture), with its size before it is opened. */
 type ArchiveMedia = { sizeBytes: number; open(): Promise<Readable> };
 
@@ -36,9 +39,13 @@ type ArchiveMedia = { sizeBytes: number; open(): Promise<Readable> };
  */
 export type ImportArchive = {
   files: ReadonlyMap<string, ImportRecord[]>;
+  /** The campaign an export names (manifest `campaign`); null when the file doesn't say. */
+  campaign: ArchiveCampaign | null;
   /** Global content the file names (an export's manifest, or a template's own list). */
   systemReferences: readonly SystemReference[];
   media(path: string): ArchiveMedia | null;
+  /** Paths of every media file the ZIP holds. */
+  mediaPaths(): string[];
   close(): Promise<void>;
 };
 
@@ -53,7 +60,14 @@ export async function openImportArchive(storage: StoragePort, key: string, mimeT
 
     const value = assertFormat(parseJson(text));
 
-    return { files: dataFilesOfJson(value), systemReferences: systemReferencesOf(value), media: () => null, close: async () => {} };
+    return {
+      files: dataFilesOfJson(value),
+      campaign: campaignOf(value),
+      systemReferences: systemReferencesOf(value),
+      media: () => null,
+      mediaPaths: () => [],
+      close: async () => {},
+    };
   }
 
   const directory = await mkdtemp(join(tmpdir(), "questaria-import-"));
@@ -95,7 +109,8 @@ async function readZip(zip: ZipFile, close: () => Promise<void>): Promise<Import
   const manifest = byName.get("manifest.json");
 
   if (!manifest) throw new ImportFileError("format", "The ZIP file has no manifest");
-  const systemReferences = systemReferencesOf(assertFormat(parseJson(await readEntry(zip, manifest))));
+  const manifestValue = assertFormat(parseJson(await readEntry(zip, manifest)));
+  const systemReferences = systemReferencesOf(manifestValue);
 
   const files = new Map<string, ImportRecord[]>();
 
@@ -107,7 +122,9 @@ async function readZip(zip: ZipFile, close: () => Promise<void>): Promise<Import
 
   return {
     files,
+    campaign: campaignOf(manifestValue),
     systemReferences,
+    mediaPaths: () => entries.filter((entry) => entry.fileName.startsWith("media/") && !entry.fileName.endsWith("/")).map((entry) => entry.fileName),
     media: (path) => {
       const entry = byName.get(path);
 
@@ -207,4 +224,21 @@ function recordsOf(value: unknown): ImportRecord[] {
   if (!Array.isArray(value)) throw new ImportFileError("format", "A data file holds no list");
 
   return value.filter((record): record is ImportRecord => typeof record === "object" && record !== null && !Array.isArray(record));
+}
+
+/** The campaign the file names; a name is required, the rest may be missing. */
+function campaignOf(value: Record<string, unknown>): ArchiveCampaign | null {
+  const campaign = value.campaign;
+
+  if (typeof campaign !== "object" || campaign === null) return null;
+  const { name, description, ruleset } = campaign as Record<string, unknown>;
+
+  if (typeof name !== "string" || name.trim() === "") return null;
+  const { code, editionYear } = (typeof ruleset === "object" && ruleset !== null ? ruleset : {}) as Record<string, unknown>;
+
+  return {
+    name,
+    description: typeof description === "string" ? description : null,
+    ruleset: typeof code === "string" && typeof editionYear === "number" ? { code, editionYear } : null,
+  };
 }

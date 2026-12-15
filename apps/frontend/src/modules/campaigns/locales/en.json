@@ -104,6 +104,7 @@
   },
   "readOnly": {
     "archivedOwner": "This campaign is archived and can't be changed. Bring it back from the dashboard.",
-    "archivedMember": "This campaign is archived and can't be changed any more."
+    "archivedMember": "This campaign is archived and can't be changed any more.",
+    "importing": "This campaign is being built from an export. Once everything is in, it can be changed."
   }
 }

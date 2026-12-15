@@ -1,4 +1,5 @@
 import { ConflictError } from "#core/error/http/index";
+import { registerAudioImport } from "#src/modules/audio/imports/audioImport";
 import type { PublicService } from "#core/app/publicService";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -140,6 +141,12 @@ async function registerAudioModule(app: FastifyInstance, container: AppContainer
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   importExport.exports.registerFile(tableFile("audio", "playlists", playlists, { content: true }));
   importExport.exports.registerFile(tableFile("audio", "sounds", sounds, { content: true }));
+  registerAudioImport(importExport, service.repository, {
+    createPlaylist: new CreatePlaylistUseCase(history, playlistWriter, service),
+    updatePlaylist: new UpdatePlaylistUseCase(history, playlistWriter, service),
+    createSound: new CreateSoundUseCase(history, soundWriter, service),
+    updateSound: new UpdateSoundUseCase(history, soundWriter, service),
+  });
 }
 
 export const AUDIO_MODULE_DEPENDENCIES = "audio.module.dependencies";

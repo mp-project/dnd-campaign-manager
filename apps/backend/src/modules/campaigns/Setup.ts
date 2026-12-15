@@ -58,6 +58,12 @@ export type CampaignsModuleDependencies = {
   service: PublicService<CampaignsService>;
   /** Every module with rows of a campaign registers how to delete them for good. */
   purge: CampaignPurge;
+  /** Creating a campaign as the owner would (plan limit, slug), for a campaign built from an export. */
+  create: Pick<CreateCampaignUseCase, "execute">;
+  /** Deleting one for good as its game master would (a campaign whose import failed). */
+  discard: Pick<PurgeCampaignUseCase, "execute">;
+  /** Campaigns being built from an export are read-only (`IMPORTING`); import-export says which. */
+  registerImporting: CampaignPlanLimits["registerImporting"];
 };
 
 async function registerCampaignsModule(
@@ -126,10 +132,16 @@ async function registerCampaignsModule(
     };
   }
 
+  const createCampaign = new CreateCampaignUseCase(history, service, planLimits);
+  const purgeCampaign = new PurgeCampaignUseCase(service, purge, history, container.ports.eventBus, notifications.service);
+
   container.dependencies.set<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES, {
     access,
     service,
     purge,
+    create: createCampaign,
+    discard: purgeCampaign,
+    registerImporting: (source) => planLimits.registerImporting(source),
   });
 
   app.register(async (campaignsApp) => {
@@ -138,9 +150,7 @@ async function registerCampaignsModule(
       getCampaignByIdController: new GetCampaignByIdController(
         new GetCampaignByIdUseCase(service, planLimits),
       ),
-      createCampaignController: new CreateCampaignController(
-        new CreateCampaignUseCase(history, service, planLimits),
-      ),
+      createCampaignController: new CreateCampaignController(createCampaign),
       updateCampaignController: new UpdateCampaignController(
         new UpdateCampaignUseCase(history, service),
       ),
@@ -150,9 +160,7 @@ async function registerCampaignsModule(
       deleteCampaignController: new DeleteCampaignController(
         new DeleteCampaignUseCase(history, service),
       ),
-      purgeCampaignController: new PurgeCampaignController(
-        new PurgeCampaignUseCase(service, purge, history, container.ports.eventBus, notifications.service),
-      ),
+      purgeCampaignController: new PurgeCampaignController(purgeCampaign),
       advanceCampaignTimeController: new AdvanceCampaignTimeController(
         new AdvanceCampaignTimeUseCase(history, service),
       ),

@@ -27,6 +27,21 @@ import { GetCampaignImportTemplateController } from "#src/modules/import-export/
 import { ListCampaignImportsController } from "#src/modules/import-export/http/controller/ListCampaignImportsController";
 import { ListCampaignImportTypesController } from "#src/modules/import-export/http/controller/ListCampaignImportTypesController";
 import { UploadCampaignImportPartController } from "#src/modules/import-export/http/controller/UploadCampaignImportPartController";
+import { CreateOwnCampaignImportController } from "#src/modules/import-export/http/controller/CreateOwnCampaignImportController";
+import { CreateOwnCampaignImportUseCase } from "#src/modules/import-export/useCase/CreateOwnCampaignImportUseCase";
+import { ListOwnCampaignImportsController } from "#src/modules/import-export/http/controller/ListOwnCampaignImportsController";
+import { ListOwnCampaignImportsUseCase } from "#src/modules/import-export/useCase/ListOwnCampaignImportsUseCase";
+import { GetOwnCampaignImportController } from "#src/modules/import-export/http/controller/GetOwnCampaignImportController";
+import { GetOwnCampaignImportUseCase } from "#src/modules/import-export/useCase/GetOwnCampaignImportUseCase";
+import { UploadOwnCampaignImportPartController } from "#src/modules/import-export/http/controller/UploadOwnCampaignImportPartController";
+import { UploadOwnCampaignImportPartUseCase } from "#src/modules/import-export/useCase/UploadOwnCampaignImportPartUseCase";
+import { CompleteOwnCampaignImportUploadController } from "#src/modules/import-export/http/controller/CompleteOwnCampaignImportUploadController";
+import { CompleteOwnCampaignImportUploadUseCase } from "#src/modules/import-export/useCase/CompleteOwnCampaignImportUploadUseCase";
+import { ConfirmOwnCampaignImportController } from "#src/modules/import-export/http/controller/ConfirmOwnCampaignImportController";
+import { ConfirmOwnCampaignImportUseCase } from "#src/modules/import-export/useCase/ConfirmOwnCampaignImportUseCase";
+import { DeleteOwnCampaignImportController } from "#src/modules/import-export/http/controller/DeleteOwnCampaignImportController";
+import { DeleteOwnCampaignImportUseCase } from "#src/modules/import-export/useCase/DeleteOwnCampaignImportUseCase";
+import { registerOwnCampaignImportsRoutes } from "#src/modules/import-export/http/routes/v1/OwnCampaignImportsRoutes";
 import { registerCampaignImportsRoutes } from "#src/modules/import-export/http/routes/v1/CampaignImportsRoutes";
 import { CampaignImportRunner } from "#src/modules/import-export/imports/CampaignImportRunner";
 import { CampaignImports } from "#src/modules/import-export/imports/CampaignImports";
@@ -134,7 +149,10 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
       importsRepository,
       new CompleteImportedContentUseCase(container.requirePort("history"), imports),
     ),
+    campaigns,
   );
+  // Campaigns an import is building are read-only until it is done.
+  campaigns.registerImporting((campaignIds) => importsService.building(campaignIds));
 
   // Re-exports keep where content came from first, so importing it again finds it.
   exports.registerAssetPart({
@@ -198,6 +216,15 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
         new ConfirmCampaignImportUseCase(importsService, campaigns.service),
       ),
       deleteCampaignImportController: new DeleteCampaignImportController(new DeleteCampaignImportUseCase(importsService)),
+    });
+    registerOwnCampaignImportsRoutes(importApp, {
+      createOwnCampaignImportController: new CreateOwnCampaignImportController(new CreateOwnCampaignImportUseCase(importsService, campaigns.service)),
+      listOwnCampaignImportsController: new ListOwnCampaignImportsController(new ListOwnCampaignImportsUseCase(importsService, campaigns.service)),
+      getOwnCampaignImportController: new GetOwnCampaignImportController(new GetOwnCampaignImportUseCase(importsService, campaigns.service)),
+      uploadOwnCampaignImportPartController: new UploadOwnCampaignImportPartController(new UploadOwnCampaignImportPartUseCase(importsService, campaigns.service)),
+      completeOwnCampaignImportUploadController: new CompleteOwnCampaignImportUploadController(new CompleteOwnCampaignImportUploadUseCase(importsService, campaigns.service)),
+      confirmOwnCampaignImportController: new ConfirmOwnCampaignImportController(new ConfirmOwnCampaignImportUseCase(importsService, campaigns.service)),
+      deleteOwnCampaignImportController: new DeleteOwnCampaignImportController(new DeleteOwnCampaignImportUseCase(importsService, campaigns.service)),
     });
   });
 }

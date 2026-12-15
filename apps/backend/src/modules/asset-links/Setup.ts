@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 
+import { registerLinkPart } from "#src/modules/asset-links/imports/linkPart";
 import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
@@ -113,6 +114,7 @@ async function registerAssetLinksModule(
 
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   registerLinkExports(importExport);
+  registerLinkPart(importExport, createAssetLinkUseCase);
 }
 
 export const assetLinksModule: AppModule = {

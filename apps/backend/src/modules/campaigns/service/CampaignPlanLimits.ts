@@ -25,6 +25,9 @@ const ACTIVE = "campaigns.active";
  * nothing is deleted, and an upgrade or archiving one makes the others writable again.
  */
 export class CampaignPlanLimits implements CampaignWritesPort {
+  /** Campaigns being built from an export, as the import-export module knows them. */
+  private importing: (campaignIds: readonly string[]) => Promise<ReadonlySet<string>> = async () => new Set();
+
   constructor(
     private readonly db: AppDatabase,
     private readonly transactionManager: TransactionManager,
@@ -33,6 +36,14 @@ export class CampaignPlanLimits implements CampaignWritesPort {
     private readonly realtime: RealtimeBroker,
     private readonly eventBus: EventBus,
   ) {}
+
+  /**
+   * The source of campaigns being built from an export (import-export registers it): read-only
+   * `IMPORTING` until the worker is done. Such a campaign counts as active like any other.
+   */
+  registerImporting(source: (campaignIds: readonly string[]) => Promise<ReadonlySet<string>>): void {
+    this.importing = source;
+  }
 
   /** Tells the plan page how many active campaigns the account owns. */
   registerUsage(): void {
@@ -89,10 +100,13 @@ export class CampaignPlanLimits implements CampaignWritesPort {
     const states = new Map<string, CampaignReadOnly>();
     const owners = [...new Set(campaigns.filter((campaign) => !campaign.archivedAt).map((c) => c.ownerUserId))];
     const writable = await this.writableIdsOf(owners);
+    const importing = await this.importing(campaigns.filter((campaign) => !campaign.archivedAt).map((campaign) => campaign.id));
 
     for (const campaign of campaigns) {
       if (campaign.archivedAt) {
         states.set(campaign.id, "ARCHIVED");
+      } else if (importing.has(campaign.id)) {
+        states.set(campaign.id, "IMPORTING");
       } else if (!writable.has(campaign.id)) {
         states.set(campaign.id, "PLAN_LIMIT");
       }

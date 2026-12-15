@@ -6,7 +6,9 @@
  * invitations show in the side column (`MyInvitationsCard` of `campaign-invitations`; below `lg` first
  * while any wait, and the welcome text points to them), archived
  * campaigns at the end to restore them (`ArchivedCampaignsCard`). Cards (as in the clickdummy) or a
- * list (`CampaignTable`); the choice is remembered in this browser.
+ * list (`CampaignTable`); the choice is remembered in this browser. „Aus Export importieren“ builds a
+ * new campaign from an export (`ImportCampaignDialog`); such imports show above the campaigns until
+ * built (`CampaignImportsCard`), the campaign meanwhile as „Wird importiert“.
  */
 import { keepPreviousData, useQuery } from "@tanstack/vue-query";
 import { computed, ref, watch } from "vue";
@@ -32,6 +34,8 @@ import { useCan } from "@/core/permissions/useCan";
 import { logger } from "@/core/log";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import MyInvitationsCard from "@/modules/campaign-invitations/components/MyInvitationsCard.vue";
+import CampaignImportsCard from "@/modules/import-export/components/CampaignImportsCard.vue";
+import ImportCampaignDialog from "@/modules/import-export/components/ImportCampaignDialog.vue";
 
 import ArchivedCampaignsCard from "../components/ArchivedCampaignsCard.vue";
 import CampaignCardSkeleton from "../components/CampaignCardSkeleton.vue";
@@ -54,6 +58,15 @@ const createOpen = ref(false);
 /** Pending invitations (reported by `MyInvitationsCard`): they come first on narrow screens. */
 const pendingInvitations = ref(0);
 const canCreate = computed(() => canGlobally("campaigns.create"));
+const canImport = computed(() => canCreate.value && canGlobally("importExport.importCampaign"));
+/** „Aus Export importieren“: open, and the import it goes on with (null: a new file). */
+const importOpen = ref(false);
+const importId = ref<string | null>(null);
+
+function openImport(id: string | null = null): void {
+  importId.value = id;
+  importOpen.value = true;
+}
 
 // `?neu=1` (the action "Kampagne erstellen" of the general search) opens the dialog once, decided
 // when the profile (and with it the right to create) has loaded.
@@ -144,6 +157,14 @@ function reset(): void {
       #actions
     >
       <BaseButton
+        v-if="canImport"
+        icon="aktion-import"
+        data-track="campaigns.dashboard.importCampaign"
+        @click="openImport()"
+      >
+        {{ t("import-export.campaignImport.action") }}
+      </BaseButton>
+      <BaseButton
         variant="primary"
         icon="aktion-hinzufuegen"
         @click="createOpen = true"
@@ -156,6 +177,13 @@ function reset(): void {
       #mobile-actions
     >
       <BaseButton
+        v-if="canImport"
+        icon="aktion-import"
+        icon-only
+        :label="t('import-export.campaignImport.action')"
+        @click="openImport()"
+      />
+      <BaseButton
         variant="primary"
         icon="aktion-hinzufuegen"
         icon-only
@@ -167,6 +195,7 @@ function reset(): void {
 
   <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21.25rem]">
     <div class="min-w-0">
+      <CampaignImportsCard @resume="openImport" />
       <SkeletonSwitch :loading="campaigns.isPending.value">
         <template #skeleton>
           <CampaignCardSkeleton />
@@ -206,13 +235,22 @@ function reset(): void {
             v-if="canCreate"
             #action
           >
-            <BaseButton
-              variant="primary"
-              icon="aktion-hinzufuegen"
-              @click="createOpen = true"
-            >
-              {{ t("campaigns.create.action") }}
-            </BaseButton>
+            <div class="flex flex-wrap justify-center gap-2">
+              <BaseButton
+                v-if="canImport"
+                icon="aktion-import"
+                @click="openImport()"
+              >
+                {{ t("import-export.campaignImport.action") }}
+              </BaseButton>
+              <BaseButton
+                variant="primary"
+                icon="aktion-hinzufuegen"
+                @click="createOpen = true"
+              >
+                {{ t("campaigns.create.action") }}
+              </BaseButton>
+            </div>
           </template>
         </EmptyState>
 
@@ -370,6 +408,11 @@ function reset(): void {
     </aside>
   </div>
 
+  <ImportCampaignDialog
+    v-if="canImport"
+    v-model="importOpen"
+    :resume-id="importId"
+  />
   <CreateCampaignDialog
     v-if="canCreate"
     v-model="createOpen"

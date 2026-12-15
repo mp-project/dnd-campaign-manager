@@ -3,12 +3,13 @@ import { and, desc, eq, inArray, lt, notInArray } from "drizzle-orm";
 import type { AppDatabase } from "#core/db/pool";
 import {
   assetOrigins,
+  CAMPAIGN_IMPORT_TYPE,
   type CampaignImportRow,
   campaignImports,
 } from "#src/modules/import-export/domain/entities/CampaignImportsTable";
 
 type NewCampaignImport = typeof campaignImports.$inferInsert;
-type CampaignImportChange = Partial<Omit<NewCampaignImport, "id" | "campaignId">>;
+type CampaignImportChange = Partial<Omit<NewCampaignImport, "id">>;
 
 /** The newest imports a campaign shows; finished ones are gone within a week anyway. */
 const LIST_LIMIT = 10;
@@ -50,7 +51,7 @@ export class CampaignImportsRepository {
     const [row] = await db
       .select()
       .from(campaignImports)
-      .where(and(eq(campaignImports.campaignId, campaignId), eq(campaignImports.id, id)));
+      .where(and(eq(campaignImports.campaignId, campaignId), eq(campaignImports.id, id), notInArray(campaignImports.contentType, [CAMPAIGN_IMPORT_TYPE])));
 
     return row ?? null;
   }
@@ -66,7 +67,13 @@ export class CampaignImportsRepository {
     const rows = await db
       .select()
       .from(campaignImports)
-      .where(and(eq(campaignImports.campaignId, campaignId), inArray(campaignImports.status, [...OPEN_STATUSES])))
+      .where(
+        and(
+          eq(campaignImports.campaignId, campaignId),
+          notInArray(campaignImports.contentType, [CAMPAIGN_IMPORT_TYPE]),
+          inArray(campaignImports.status, [...OPEN_STATUSES]),
+        ),
+      )
       .for("update");
 
     // An abandoned upload or preview past its day no longer holds the campaign; the worker's own
@@ -74,12 +81,66 @@ export class CampaignImportsRepository {
     return rows.find((row) => row.status === "CHECKING" || row.status === "APPLYING" || row.expiresAt > now) ?? null;
   }
 
+  /** An account's import of a whole campaign. */
+  async findOwnCampaignImport(db: AppDatabase, actorId: string, id: string): Promise<CampaignImportRow | null> {
+    const [row] = await db
+      .select()
+      .from(campaignImports)
+      .where(and(eq(campaignImports.id, id), eq(campaignImports.requestedBy, actorId), eq(campaignImports.contentType, CAMPAIGN_IMPORT_TYPE)));
+
+    return row ?? null;
+  }
+
+  /** The account's imports of whole campaigns that aren't finished, locked (one at a time). */
+  async findOpenCampaignImport(db: AppDatabase, actorId: string, now: Date): Promise<CampaignImportRow | null> {
+    const rows = await db
+      .select()
+      .from(campaignImports)
+      .where(
+        and(
+          eq(campaignImports.requestedBy, actorId),
+          eq(campaignImports.contentType, CAMPAIGN_IMPORT_TYPE),
+          inArray(campaignImports.status, [...OPEN_STATUSES]),
+        ),
+      )
+      .for("update");
+
+    return rows.find((row) => row.status === "CHECKING" || row.status === "APPLYING" || row.expiresAt > now) ?? null;
+  }
+
+  /** The account's imports of whole campaigns, newest first. */
+  async listCampaignImports(db: AppDatabase, actorId: string): Promise<CampaignImportRow[]> {
+    return db
+      .select()
+      .from(campaignImports)
+      .where(and(eq(campaignImports.requestedBy, actorId), eq(campaignImports.contentType, CAMPAIGN_IMPORT_TYPE)))
+      .orderBy(desc(campaignImports.createdAt), desc(campaignImports.id))
+      .limit(LIST_LIMIT);
+  }
+
+  /** Of these campaigns, those an import is still building. */
+  async listBuilding(db: AppDatabase, campaignIds: readonly string[]): Promise<Set<string>> {
+    if (campaignIds.length === 0) return new Set();
+    const rows = await db
+      .select({ campaignId: campaignImports.campaignId })
+      .from(campaignImports)
+      .where(
+        and(
+          eq(campaignImports.contentType, CAMPAIGN_IMPORT_TYPE),
+          eq(campaignImports.status, "APPLYING"),
+          inArray(campaignImports.campaignId, [...new Set(campaignIds)]),
+        ),
+      );
+
+    return new Set(rows.flatMap((row) => (row.campaignId ? [row.campaignId] : [])));
+  }
+
   /** Imports not yet dropped, newest first. */
   async list(db: AppDatabase, campaignId: string): Promise<CampaignImportRow[]> {
     return db
       .select()
       .from(campaignImports)
-      .where(eq(campaignImports.campaignId, campaignId))
+      .where(and(eq(campaignImports.campaignId, campaignId), notInArray(campaignImports.contentType, [CAMPAIGN_IMPORT_TYPE])))
       .orderBy(desc(campaignImports.createdAt), desc(campaignImports.id))
       .limit(LIST_LIMIT);
   }

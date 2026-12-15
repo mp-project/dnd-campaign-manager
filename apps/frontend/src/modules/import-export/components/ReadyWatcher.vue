@@ -4,16 +4,20 @@
  * with "Herunterladen") or failed, and that an import it started is written (toast with "Ansehen",
  * opening its result) or failed. Listens to realtime `exports`/`imports` of the campaigns it waits
  * for; the tab remembers what it started in its session (`pendingExports`, `pendingImports`). An
- * import whose drawer is open needs no toast: the drawer shows its end.
+ * import whose drawer is open needs no toast: the drawer shows its end. A whole campaign built from
+ * an export says so with „Öffnen“ (or that it failed and was deleted again).
  */
 import { onMounted, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
+import { useQueryClient } from "@tanstack/vue-query";
+
 import { toRefSegment } from "@dnd/contracts";
+import { campaignHomePath, myCampaignsQuery } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { useToast } from "@/core/ui/toast";
 
-import { downloadCampaignExport, listCampaignExports, listCampaignImports } from "../api";
+import { downloadCampaignExport, listCampaignExports, listCampaignImports, listOwnCampaignImports } from "../api";
 import { useExportErrorText } from "../errors";
 import {
   exportsChanged,
@@ -32,6 +36,7 @@ const toast = useToast();
 const route = useRoute();
 const router = useRouter();
 const exportErrorText = useExportErrorText();
+const queryClient = useQueryClient();
 
 let checkingExports = false;
 let checkingImports = false;
@@ -72,13 +77,55 @@ async function checkExports(): Promise<void> {
   }
 }
 
+/** The content type of an import that builds a whole campaign. */
+const CAMPAIGN_IMPORT = "campaign";
+
+/** Imports of whole campaigns this tab confirmed: a toast once the campaign is built (or deleted again). */
+async function checkCampaignImports(pending: ReturnType<typeof pendingImports>): Promise<void> {
+  if (pending.length === 0) return;
+  const rows = await listOwnCampaignImports().catch(() => null);
+  // Unreachable: forget nothing yet, the next change asks again.
+  if (!rows) return;
+  for (const entry of pending) {
+    const row = rows.find((candidate) => candidate.id === entry.importId);
+
+    if (!row) {
+      forgetPendingImport(entry.importId);
+      continue;
+    }
+    if (row.status !== "DONE" && row.status !== "FAILED") continue;
+    forgetPendingImport(entry.importId);
+    await queryClient.invalidateQueries({ queryKey: myCampaignsQuery.queryKey });
+    const name = row.options?.campaign?.name ?? row.fileName;
+
+    if (row.status === "FAILED") {
+      toast.show(t("import-export.campaignImport.failed", { name }), { tone: "danger" });
+      continue;
+    }
+    const failed = (row.result?.files ?? []).reduce((sum, file) => sum + file.failed, 0);
+
+    toast.show(
+      failed > 0 ? t("import-export.campaignImport.donePartly", { name, failed }) : t("import-export.campaignImport.done", { name }),
+      {
+        tone: failed > 0 ? "danger" : "ok",
+        action: {
+          label: t("import-export.campaignImport.open"),
+          // Without the slug: the guard puts the campaign's own in place.
+          run: () => router.push(campaignHomePath({ id: entry.campaignId, slug: "", role: "OWNER" })),
+        },
+      },
+    );
+  }
+}
+
 /** Looks at the campaigns with a pending import once their imports change (and on start). */
 async function checkImports(): Promise<void> {
   const pending = pendingImports();
   if (checkingImports || pending.length === 0) return;
   checkingImports = true;
   try {
-    for (const campaignId of new Set(pending.map((entry) => entry.campaignId))) {
+    await checkCampaignImports(pending.filter((entry) => entry.contentType === CAMPAIGN_IMPORT));
+    for (const campaignId of new Set(pending.filter((entry) => entry.contentType !== CAMPAIGN_IMPORT).map((entry) => entry.campaignId))) {
       const rows = await listCampaignImports(campaignId).catch(() => null);
       // Unreachable or no longer allowed: forget nothing yet, the next change asks again.
       if (!rows) continue;

@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { registerNoteImport } from "#src/modules/notes/imports/noteImport";
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
@@ -141,6 +142,10 @@ async function registerNotesModule(app: FastifyInstance, container: AppContainer
 
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   registerNoteExports(importExport, campaigns.access);
+  registerNoteImport(importExport, service, {
+    create: new CreateNoteUseCase(history, service),
+    update: new UpdateNoteUseCase(history, service),
+  });
 }
 
 export const notesModule: AppModule = {

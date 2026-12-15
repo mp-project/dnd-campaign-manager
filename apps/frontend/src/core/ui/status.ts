@@ -41,6 +41,7 @@ const STATUS = {
   DISCOVERED: { tone: "neutral", icon: "ui-eye" },
   ARCHIVED: { tone: "neutral", icon: "ui-database" },
   READ_ONLY: { tone: "warn", icon: "ui-lock" },
+  IMPORTING: { tone: "warn", icon: "aktion-import" },
   // problems
   BLOCKED: { tone: "danger", icon: "aktion-gesperrt" },
   REJECTED: { tone: "danger", icon: "aktion-schliessen" },

@@ -2,10 +2,11 @@ import type { AppDatabase } from "#core/db/pool";
 import { ConflictError } from "#core/error/http/index";
 
 /**
- * Why nothing in a campaign may change: it is archived, or its owner's plan allows fewer active
- * campaigns than the owner has and this one isn't among those that stay writable.
+ * Why nothing in a campaign may change: it is archived, its owner's plan allows fewer active
+ * campaigns than the owner has and this one isn't among those that stay writable, or it is being
+ * built from an export (the worker writes it; nobody else until it is done).
  */
-export const CAMPAIGN_READ_ONLY_REASONS = ["ARCHIVED", "PLAN_LIMIT"] as const;
+export const CAMPAIGN_READ_ONLY_REASONS = ["ARCHIVED", "PLAN_LIMIT", "IMPORTING"] as const;
 
 export type CampaignReadOnly = (typeof CAMPAIGN_READ_ONLY_REASONS)[number];
 

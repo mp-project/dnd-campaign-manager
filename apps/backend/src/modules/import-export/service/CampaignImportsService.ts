@@ -13,7 +13,9 @@ import { StorageError } from "#core/storage/errors";
 import type { StoragePort } from "#core/storage/port";
 import type { CampaignsModuleDependencies } from "#src/modules/campaigns/index";
 import type { ImportOptions, ImportPreview } from "#src/modules/import-export/domain/CampaignImport";
-import type { CampaignImportRow } from "#src/modules/import-export/domain/entities/CampaignImportsTable";
+import { lockForKey } from "#core/db/advisoryLock";
+import { CreateCampaignSchema } from "#src/modules/campaigns/domain/dto/CreateCampaignDto";
+import { CAMPAIGN_IMPORT_TYPE, type CampaignImportRow } from "#src/modules/import-export/domain/entities/CampaignImportsTable";
 import type { CampaignImportsRepository } from "#src/modules/import-export/domain/repository/CampaignImportsRepository";
 import {
   CAMPAIGN_IMPORT_CONFIRMED_EVENT,
@@ -63,25 +65,34 @@ export class CampaignImportsService {
     private readonly users: UsersModuleDependencies["service"],
     private readonly imports: CampaignImports,
     private readonly runner: CampaignImportRunner,
+    private readonly lifecycle: Pick<CampaignsModuleDependencies, "create" | "discard">,
   ) {}
+
+  /** Of these campaigns, those an import is still building (read-only `IMPORTING`). */
+  building(campaignIds: readonly string[]): Promise<ReadonlySet<string>> {
+    return this.repository.listBuilding(this.db, campaignIds);
+  }
 
   /** The kinds of content an import can bring. */
   contentTypes(): { contentType: string; assetType: string }[] {
-    return this.imports.types().map((definition) => ({ contentType: definition.file, assetType: definition.assetType }));
+    return this.imports.ownTypes().map((definition) => ({ contentType: definition.file, assetType: definition.assetType }));
   }
 
   /** The template of a kind: the file format with one example entry. */
   template(contentType: string) {
     const definition = this.imports.find(contentType);
 
-    if (!definition) throw new NotFoundError("No such kind of content");
+    if (!definition || definition.campaignOnly) throw new NotFoundError("No such kind of content");
 
     return { format: IMPORT_FORMAT, formatVersion: IMPORT_FORMAT_VERSION, files: { [definition.file]: [definition.example] } };
   }
 
-  /** Announces an import: kind, file and size; answers how to send the parts. */
+  /**
+   * Announces an import: kind, file and size; answers how to send the parts. Without a campaign it
+   * is an import of a whole campaign (an export's ZIP), one per account at a time.
+   */
   async create(input: {
-    campaignId: string;
+    campaignId: string | null;
     actorId: string;
     contentType: string;
     fileName: string;
@@ -89,12 +100,14 @@ export class CampaignImportsService {
     sizeBytes: number;
     now: Date;
   }): Promise<CampaignImportRow> {
-    if (!this.imports.find(input.contentType)) {
+    const wholeCampaign = input.campaignId === null;
+
+    if (wholeCampaign ? input.contentType !== CAMPAIGN_IMPORT_TYPE : !this.imports.find(input.contentType) || this.imports.find(input.contentType)?.campaignOnly) {
       throw new ValidationError("No such kind of content", { reason: "contentType" });
     }
     const mimeType = input.mimeType === "application/x-zip-compressed" ? "application/zip" : input.mimeType;
 
-    if (!isImportMimeType(mimeType)) {
+    if (!isImportMimeType(mimeType) || (wholeCampaign && mimeType !== "application/zip")) {
       throw new ValidationError("Only ZIP and JSON files can be imported", { reason: "fileType" });
     }
     if (input.sizeBytes > IMPORT_FILE_TYPES[mimeType].maxBytes) {
@@ -105,14 +118,21 @@ export class CampaignImportsService {
     }
 
     const id = randomUUID();
-    const key = `imports/${input.campaignId}/${id}.${IMPORT_FILE_TYPES[mimeType].extension}`;
+    const key = `imports/${input.campaignId ?? `accounts/${input.actorId}`}/${id}.${IMPORT_FILE_TYPES[mimeType].extension}`;
     const uploadId = await this.storage.createMultipartUpload(key, mimeType);
 
     try {
       const row = await this.transactionManager.inTransaction(async (tx) => {
-        await this.campaigns.lockCampaign(tx, input.campaignId);
-        if (await this.repository.findOpen(tx, input.campaignId, input.now)) {
-          throw new ConflictError("An import of this campaign is under way", { reason: "importRunning" });
+        if (input.campaignId) {
+          await this.campaigns.lockCampaign(tx, input.campaignId);
+          if (await this.repository.findOpen(tx, input.campaignId, input.now)) {
+            throw new ConflictError("An import of this campaign is under way", { reason: "importRunning" });
+          }
+        } else {
+          await lockForKey(tx, `campaign-imports:${input.actorId}`);
+          if (await this.repository.findOpenCampaignImport(tx, input.actorId, input.now)) {
+            throw new ConflictError("An import of a campaign is under way", { reason: "importRunning" });
+          }
         }
 
         return this.repository.create(tx, {
@@ -136,7 +156,7 @@ export class CampaignImportsService {
         { id: row.id, contentType: row.contentType, sizeBytes: row.sizeBytes },
         { campaignId: input.campaignId },
       );
-      this.announce(input.campaignId);
+      this.announce(row);
       return row;
     } catch (error) {
       await this.storage
@@ -150,6 +170,19 @@ export class CampaignImportsService {
 
   list(campaignId: string): Promise<CampaignImportRow[]> {
     return this.repository.list(this.db, campaignId);
+  }
+
+  /** The account's imports of whole campaigns. */
+  listOwnCampaignImports(actorId: string): Promise<CampaignImportRow[]> {
+    return this.repository.listCampaignImports(this.db, actorId);
+  }
+
+  /** One of the account's imports of a whole campaign (others' are 404). */
+  async requireOwnCampaignImport(actorId: string, importId: string, now: Date): Promise<CampaignImportRow> {
+    const row = await this.repository.findOwnCampaignImport(this.db, actorId, importId);
+
+    if (!row || row.expiresAt <= now) throw new NotFoundError("Import not found");
+    return row;
   }
 
   async require(campaignId: string, importId: string, now: Date): Promise<CampaignImportRow> {
@@ -228,7 +261,7 @@ export class CampaignImportsService {
       return changed;
     });
 
-    this.announce(row.campaignId);
+    this.announce(row);
     return updated;
   }
 
@@ -237,7 +270,7 @@ export class CampaignImportsService {
    * (`ApplyCampaignImportHandler`). The files it brings must fit the campaign's space (413 now).
    */
   async confirm(row: CampaignImportRow, viewer: RequestContext & { actorId: string }, options: ImportOptions, now: Date) {
-    if (row.status !== "CHECKED" || !row.preview) {
+    if (row.status !== "CHECKED" || !row.preview || !row.campaignId) {
       throw new ConflictError("The import is not waiting for a decision", { reason: "importNotChecked" });
     }
     const keys = new Set(row.preview.entries.map((entry) => entry.key));
@@ -278,8 +311,64 @@ export class CampaignImportsService {
       return changed;
     });
 
-    this.announce(row.campaignId);
+    this.announce(row);
     return updated;
+  }
+
+  /**
+   * Confirms a checked import of a whole campaign: creates the campaign (name and ruleset chosen,
+   * the owner's plan limit as when creating one), checks the space its files need (413, the
+   * campaign goes again), and hands it to the worker, which builds it (read-only `IMPORTING`).
+   */
+  async confirmCampaign(row: CampaignImportRow, viewer: RequestContext & { actorId: string }, choice: { name: string; rulesetId: string }, now: Date) {
+    const campaignPreview = row.preview?.campaign;
+
+    if (row.status !== "CHECKED" || !row.preview || !campaignPreview) {
+      throw new ConflictError("The import is not waiting for a decision", { reason: "importNotChecked" });
+    }
+    const input = CreateCampaignSchema.parse({
+      name: choice.name,
+      rulesetId: choice.rulesetId,
+      description: campaignPreview.description?.slice(0, 2000) || undefined,
+    });
+    const campaign = await this.lifecycle.create.execute(viewer, input);
+    const options: ImportOptions = { strategy: "SKIP", actions: {}, campaign: { name: campaign.name, rulesetId: campaign.rulesetId } };
+
+    try {
+      await this.imports.parts().media.assertRoomFor({ campaignId: campaign.id, viewer, totalBytes: row.preview.mediaBytes });
+
+      const updated = await this.transactionManager.inTransaction(async (tx) => {
+        const changed = await this.repository.updateFrom(tx, row.id, ["CHECKED"], {
+          status: "APPLYING",
+          campaignId: campaign.id,
+          options,
+          progressDone: 0,
+          progressTotal: campaignPreview.files.reduce((sum, file) => sum + file.records, 0),
+          startedAt: now,
+          expiresAt: new Date(now.getTime() + OPEN_KEEP_MS),
+        });
+
+        if (!changed) throw new ConflictError("The import is not waiting for a decision", { reason: "importNotChecked" });
+        const event: CampaignImportConfirmedEvent = {
+          id: randomUUID(),
+          name: CAMPAIGN_IMPORT_CONFIRMED_EVENT,
+          occurredAt: now,
+          campaignId: campaign.id,
+          actorId: viewer.actorId,
+          payload: { importId: row.id },
+        };
+
+        await this.eventBus.record(tx, [event]);
+        return changed;
+      });
+
+      this.announce(updated);
+      return updated;
+    } catch (error) {
+      // Nothing was built yet: the empty campaign goes again, its place is free.
+      await this.discardBuilt({ ...row, campaignId: campaign.id, options }, viewer);
+      throw error;
+    }
   }
 
   /** Drops an import and its file; one the worker is at can't be dropped (409 `importRunning`). */
@@ -290,7 +379,7 @@ export class CampaignImportsService {
     await this.repository.delete(this.db, [row.id]);
     await this.removeFile(row);
     logEvent(LOG_EVENTS.campaignImport.deleted, { ids: [row.id] }, { campaignId: row.campaignId });
-    this.announce(row.campaignId);
+    this.announce(row);
   }
 
   /** The worker reads the file and writes what it would do; a file that isn't ours fails here. */
@@ -305,7 +394,10 @@ export class CampaignImportsService {
       const archive = await openImportArchive(this.storage, row.storageKey, row.mimeType);
 
       try {
-        const preview = await this.runner.check({ campaignId: row.campaignId, contentType: row.contentType, archive });
+        const preview =
+          row.contentType === CAMPAIGN_IMPORT_TYPE
+            ? this.runner.checkCampaign(archive)
+            : await this.runner.check({ campaignId: row.campaignId as string, contentType: row.contentType, archive });
         const checked = await this.repository.updateFrom(this.db, row.id, ["CHECKING"], {
           status: "CHECKED",
           preview,
@@ -318,7 +410,7 @@ export class CampaignImportsService {
             LOG_EVENTS.campaignImport.checked,
             {
               id: row.id,
-              entries: preview.entries.length,
+              entries: preview.campaign ? preview.campaign.files.reduce((sum, file) => sum + file.records, 0) : preview.entries.length,
               duplicates: preview.entries.filter((entry) => entry.status === "DUPLICATE").length,
               invalid: preview.entries.filter((entry) => entry.invalid).length,
               durationMs: Date.now() - startedAt,
@@ -332,14 +424,15 @@ export class CampaignImportsService {
     } catch (error) {
       await this.fail(row, error, "Checking a campaign import failed");
     }
-    this.announce(row.campaignId);
+    this.announce(row);
   }
 
   /** The worker writes a confirmed import, entry by entry, then drops the file. */
   async apply(importId: string): Promise<void> {
     const row = await this.repository.findAnyById(this.db, importId);
 
-    if (!row || row.status !== "APPLYING" || !row.preview || !row.options) return;
+    if (!row || row.status !== "APPLYING" || !row.preview || !row.options || !row.campaignId) return;
+    const campaignId = row.campaignId;
 
     const startedAt = Date.now();
     const preview: ImportPreview = row.preview;
@@ -353,19 +446,26 @@ export class CampaignImportsService {
       const progress = this.progressWriter(row);
 
       try {
-        const result = await this.runner.apply({
-          campaignId: row.campaignId,
-          contentType: row.contentType,
-          archive,
-          preview,
-          options: row.options,
-          writer: { context: { actorId: user.id, systemRole: user.systemRole }, campaignId: row.campaignId, db: this.db },
-          progress: progress.report,
-        });
+        const writer = { context: { actorId: user.id, systemRole: user.systemRole }, campaignId, db: this.db };
+        const result =
+          row.contentType === CAMPAIGN_IMPORT_TYPE
+            ? await this.runner.applyCampaign({ archive, writer, progress: progress.report })
+            : await this.runner.apply({
+                campaignId,
+                contentType: row.contentType,
+                archive,
+                preview,
+                options: row.options,
+                writer,
+                progress: progress.report,
+              });
 
         await progress.flush();
         const finishedAt = new Date();
-        const count = (outcome: string) => result.entries.filter((entry) => entry.outcome === outcome).length;
+        const count = (outcome: string) =>
+          result.files
+            ? result.files.reduce((sum, file) => sum + (outcome === "CREATED" ? file.written : outcome === "SKIPPED" ? file.skipped : outcome === "FAILED" ? file.failed : 0), 0)
+            : result.entries.filter((entry) => entry.outcome === outcome).length;
 
         await this.repository.update(this.db, row.id, {
           status: "DONE",
@@ -395,7 +495,7 @@ export class CampaignImportsService {
     } catch (error) {
       await this.fail(row, error, "Applying a campaign import failed");
     }
-    this.announce(row.campaignId);
+    this.announce(row);
   }
 
   /**
@@ -414,7 +514,8 @@ export class CampaignImportsService {
       if (failed) {
         await this.removeFile(row);
         logEvent(LOG_EVENTS.campaignImport.failed, { id: row.id, failure: "stale" }, { campaignId: row.campaignId });
-        this.announce(row.campaignId);
+        await this.discardBuilt(row);
+        this.announce(failed);
       }
     }
 
@@ -429,8 +530,8 @@ export class CampaignImportsService {
         { ids: expired.filter((row) => row.campaignId === campaignId).map((row) => row.id) },
         { campaignId },
       );
-      this.announce(campaignId);
     }
+    for (const row of expired) this.announce(row);
   }
 
   /** Deletes an import's file or aborts its open upload; best effort (the campaign purge too). */
@@ -460,6 +561,7 @@ export class CampaignImportsService {
     if (!failed) return;
     await this.removeFile({ ...row, storageUploadId: null });
     logEvent(LOG_EVENTS.campaignImport.failed, { id: row.id, failure }, { campaignId: row.campaignId });
+    if (row.status === "APPLYING") await this.discardBuilt(row);
     // A file that isn't ours is the person's mistake, said in the import; everything else is ours.
     if (!(error instanceof ImportFileError) || failure === "unexpected") {
       reportErrorInContext(error, message, { task: "import-export.import", campaignId: row.campaignId });
@@ -480,7 +582,7 @@ export class CampaignImportsService {
         pending = pending
           .then(async () => {
             await this.repository.update(this.db, row.id, { progressDone: Math.min(latest.done, latest.total), progressTotal: latest.total });
-            this.announce(row.campaignId);
+            this.announce(row);
           })
           .catch((error: unknown) => {
             // Progress is a hint; the import goes on and its end writes the final state.
@@ -495,7 +597,44 @@ export class CampaignImportsService {
     };
   }
 
-  private announce(campaignId: string): void {
-    this.realtime.invalidate({ kind: "campaignEditors", campaignId }, { resource: "imports", campaignId });
+  /**
+   * A campaign an import of a whole campaign began to build goes again when the import fails: the
+   * import lets go of it first (the purge deletes the campaign's imports), then the campaign is
+   * deleted for good as its owner would. Best effort: what fails is reported, the import stays failed.
+   */
+  private async discardBuilt(
+    row: Pick<CampaignImportRow, "id" | "contentType" | "campaignId" | "options" | "requestedBy">,
+    viewer?: RequestContext & { actorId: string },
+  ): Promise<void> {
+    if (row.contentType !== CAMPAIGN_IMPORT_TYPE || !row.campaignId || !row.options?.campaign) return;
+    const campaignId = row.campaignId;
+
+    try {
+      const user = viewer ? null : row.requestedBy ? await this.users.getOneBy({ userId: row.requestedBy }) : null;
+      const context = viewer ?? (user ? { actorId: user.id, systemRole: user.systemRole } : null);
+
+      if (!context) throw new Error("The account that imported the campaign is gone");
+      await this.repository.update(this.db, row.id, { campaignId: null });
+      await this.lifecycle.discard.execute(context, { campaignId, confirmName: row.options.campaign.name });
+    } catch (error) {
+      reportErrorInContext(error, "Could not delete the campaign of a failed campaign import", {
+        task: "import-export.import",
+        campaignId,
+      });
+    }
+  }
+
+  /**
+   * Tells who follows the import: a campaign's game masters and editors, and for a whole campaign
+   * the account that imports it (the dashboard).
+   */
+  private announce(row: Pick<CampaignImportRow, "contentType" | "campaignId" | "requestedBy">): void {
+    if (row.contentType === CAMPAIGN_IMPORT_TYPE) {
+      if (row.requestedBy) this.realtime.invalidate({ kind: "user", userId: row.requestedBy }, { resource: "imports", campaignId: row.campaignId });
+      return;
+    }
+    if (row.campaignId) {
+      this.realtime.invalidate({ kind: "campaignEditors", campaignId: row.campaignId }, { resource: "imports", campaignId: row.campaignId });
+    }
   }
 }

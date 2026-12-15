@@ -26,19 +26,24 @@ export const CAMPAIGN_IMPORT_STATUSES = ["UPLOADING", "CHECKING", "CHECKED", "AP
 
 export const campaignImportStatusEnum = pgEnum("campaign_import_status", CAMPAIGN_IMPORT_STATUSES);
 
+/** `content_type` of an import that builds a new campaign from a whole export. */
+export const CAMPAIGN_IMPORT_TYPE = "campaign";
+
 /**
  * Imports of one kind of content into a campaign: the file is uploaded in parts, checked by the
  * worker (a preview per entry), and after the decision written by the worker through the modules'
  * use cases, each entry its own action with its own history. Job state, no history; the file is
  * deleted once the import is done, the row a week later.
+ *
+ * An import of a whole campaign (`content_type` `campaign`) belongs to the account that uploads it:
+ * it has no campaign until it is confirmed, which creates the campaign it then fills.
  */
 export const campaignImports = pgTable(
   "campaign_imports",
   {
     id: uuid("id").defaultRandom().primaryKey().notNull(),
-    campaignId: uuid("campaign_id")
-      .notNull()
-      .references(() => campaigns.id, { onDelete: "restrict" }),
+    /** The campaign it brings content into; for a whole campaign the one it built, once confirmed. */
+    campaignId: uuid("campaign_id").references(() => campaigns.id, { onDelete: "restrict" }),
     requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
     /** The data file the import takes its entries from (`locations`, `npcs` …). */
     contentType: varchar("content_type", { length: 60 }).notNull(),
@@ -67,6 +72,8 @@ export const campaignImports = pgTable(
   (table) => [
     index("campaign_imports_campaign_created_idx").on(table.campaignId, table.createdAt),
     index("campaign_imports_expires_idx").on(table.expiresAt),
+    index("campaign_imports_requested_created_idx").on(table.requestedBy, table.createdAt),
+    check("campaign_imports_campaign_check", sql`${table.campaignId} is not null or ${table.contentType} = 'campaign'`),
     check("campaign_imports_progress_check", sql`${table.progressDone} >= 0 and ${table.progressDone} <= ${table.progressTotal}`),
     check("campaign_imports_size_check", sql`${table.sizeBytes} > 0 and ${table.partSizeBytes} > 0`),
   ],

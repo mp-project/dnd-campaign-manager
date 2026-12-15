@@ -89,6 +89,7 @@
     "DISCOVERED": "Discovered",
     "ARCHIVED": "Archived",
     "READ_ONLY": "Read-only",
+    "IMPORTING": "Being imported",
     "BLOCKED": "Blocked",
     "REJECTED": "Rejected",
     "FAILED": "Failed",

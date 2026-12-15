@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 
+import { registerSubclassImport } from "#src/modules/subclasses/imports/subclassImport";
 import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
@@ -213,6 +214,10 @@ async function registerSubclassesModule(
 
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   importExport.exports.registerFile(tableFile("subclasses", "subclasses", subclasses, { content: true }));
+  registerSubclassImport(importExport, service, {
+    create: new CreateSubclassUseCase(history, service.writer),
+    update: new UpdateSubclassUseCase(history, service.writer),
+  });
 }
 
 export const subclassesModule: AppModule = {

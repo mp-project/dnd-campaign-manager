@@ -45,6 +45,11 @@ export type ImportRefs = {
   assets(path: string, assetIds: unknown, types: readonly string[]): string[];
   /** A row id of this file's content (a place's parent), through the asset of that row. */
   row(path: string, rowId: unknown): string | null;
+  /**
+   * A row id of another data file (a scene's storyline): the row written for it while a whole
+   * campaign is built, else null (and noted at `path`).
+   */
+  rowIn(file: string, path: string, rowId: unknown): string | null;
   /** A record of another data file of the import that belongs to this one (a stat block). */
   related(file: string, match: (record: ImportRecord) => boolean): ImportRecord | undefined;
 };
@@ -70,9 +75,34 @@ export type ImportTypeDefinition<Command = unknown> = {
   rowIdsOf?(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, string>>;
   /** The record of the downloadable template: one entry with every field the import reads. */
   example: ImportRecord;
+  /** Only part of a whole campaign (needs other kinds of the same export): no import of its own. */
+  campaignOnly?: boolean;
 };
 
-/** Content of the campaign (or global) as the import looks it up. */
+/** How a part of a whole campaign names what was built before it. */
+export type CampaignPartRefs = {
+  /** The asset in the new campaign for an asset id of the export (or global content); else null. */
+  asset(assetId: unknown): string | null;
+  /** The row written for a row id of a data file (a place, a scene, a flag); else null. */
+  row(file: string, rowId: unknown): string | null;
+  /** The record of a data file with this row id. */
+  record(file: string, rowId: unknown): ImportRecord | undefined;
+  /** Notes the row a part wrote for a row of its file, for parts and kinds written later. */
+  remember(file: string, rowId: unknown, newRowId: string): void;
+};
+
+/**
+ * Rows of a whole campaign that aren't content of their own (story flags, links, places on maps):
+ * written through the module's use cases once what they name is there. Only part of a whole campaign.
+ */
+export type CampaignPartDefinition = {
+  module: string;
+  file: string;
+  /** Writes the records; a record that can't be written is counted, not thrown. */
+  write(writer: ImportWriter, records: readonly ImportRecord[], refs: CampaignPartRefs): Promise<{ written: number; failed: number }>;
+};
+
+
 /** Global content a file names, as the export describes it (manifest `systemReferences`). */
 export type SystemReference = { assetId: string; assetType: string; slug: string; family: string | null };
 
@@ -127,6 +157,7 @@ type ImportParts = {
  */
 export class CampaignImports {
   private readonly typeList: ImportTypeDefinition[] = [];
+  private readonly partList: CampaignPartDefinition[] = [];
   private readonly provided: Partial<ImportParts> = {};
 
   /** For the content kernel, tags and media: their part of every import. */
@@ -148,8 +179,26 @@ export class CampaignImports {
     this.typeList.push(definition as unknown as ImportTypeDefinition);
   }
 
+  /** Rows of a whole campaign without content of their own (flags, links, map positions). */
+  registerCampaignPart(definition: CampaignPartDefinition): void {
+    if (this.partList.some((existing) => existing.file === definition.file) || this.find(definition.file)) {
+      throw new Error(`Import of "${definition.file}" is already registered`);
+    }
+    this.partList.push(definition);
+  }
+
+  campaignParts(): readonly CampaignPartDefinition[] {
+    return this.partList;
+  }
+
+  /** Every kind, those only part of a whole campaign included. */
   types(): readonly ImportTypeDefinition[] {
     return this.typeList;
+  }
+
+  /** The kinds an import of its own can bring. */
+  ownTypes(): readonly ImportTypeDefinition[] {
+    return this.typeList.filter((definition) => !definition.campaignOnly);
   }
 
   find(file: string): ImportTypeDefinition | undefined {

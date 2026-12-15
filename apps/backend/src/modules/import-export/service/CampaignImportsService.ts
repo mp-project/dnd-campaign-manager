@@ -674,16 +674,14 @@ export class CampaignImportsService {
   }
 
   /**
-   * Tells who follows the import: a campaign's game masters and editors, and for a whole campaign
-   * the account that imports it (the dashboard).
+   * Tells who follows the import: the account that imports (its "done" note shows on any page;
+   * for a whole campaign the dashboard), and for an import into a campaign its game masters and editors.
    */
   private announce(row: Pick<CampaignImportRow, "contentType" | "campaignId" | "requestedBy">): void {
-    if (row.contentType === CAMPAIGN_IMPORT_TYPE) {
-      if (row.requestedBy) this.realtime.invalidate({ kind: "user", userId: row.requestedBy }, { resource: "imports", campaignId: row.campaignId });
-      return;
-    }
-    if (row.campaignId) {
-      this.realtime.invalidate({ kind: "campaignEditors", campaignId: row.campaignId }, { resource: "imports", campaignId: row.campaignId });
+    const message = { resource: "imports", campaignId: row.campaignId } as const;
+    if (row.requestedBy) this.realtime.invalidate({ kind: "user", userId: row.requestedBy }, message);
+    if (row.contentType !== CAMPAIGN_IMPORT_TYPE && row.campaignId) {
+      this.realtime.invalidate({ kind: "campaignEditors", campaignId: row.campaignId }, message);
     }
   }
 }

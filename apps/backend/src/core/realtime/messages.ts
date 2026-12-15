@@ -18,6 +18,7 @@ export type RealtimeResource =
   | "content-shares"
   | "media"
   | "feats"
+  | "features"
   | "items"
   /** The places of a campaign (without ids: what a player reads depends on shares). */
   /** The factions of a campaign (without ids: what a player reads depends on shares). */

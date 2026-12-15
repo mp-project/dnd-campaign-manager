@@ -92,7 +92,7 @@ export class CampaignExportsService {
       { id: row.id, includeMedia: row.includeMedia },
       { campaignId: input.campaignId },
     );
-    this.announce(input.campaignId);
+    this.announce(row);
     return row;
   }
 
@@ -114,7 +114,7 @@ export class CampaignExportsService {
     await this.repository.delete(this.db, [row.id]);
     if (row.storageKey) await this.removeObject(row.storageKey, campaignId);
     logEvent(LOG_EVENTS.campaignExport.deleted, { ids: [row.id] }, { campaignId });
-    this.announce(campaignId);
+    this.announce(row);
   }
 
   list(campaignId: string, now: Date): Promise<CampaignExportRow[]> {
@@ -233,7 +233,7 @@ export class CampaignExportsService {
       });
     }
 
-    this.announce(started.campaignId);
+    this.announce(started);
   }
 
   /**
@@ -250,7 +250,7 @@ export class CampaignExportsService {
     for (const row of due.stale) {
       await this.repository.update(this.db, row.id, { status: "FAILED", failure: "stale", finishedAt: now });
       logEvent(LOG_EVENTS.campaignExport.failed, { id: row.id, failure: "stale" }, { campaignId: row.campaignId });
-      this.announce(row.campaignId);
+      this.announce(row);
     }
 
     if (due.expired.length === 0) return;
@@ -263,7 +263,7 @@ export class CampaignExportsService {
       due.expired.map((row) => row.id),
     );
     logEvent(LOG_EVENTS.campaignExport.deleted, { ids: due.expired.map((row) => row.id) });
-    for (const campaignId of new Set(due.expired.map((row) => row.campaignId))) this.announce(campaignId);
+    for (const row of due.expired) this.announce(row);
   }
 
   private async requireReady(campaignId: string, exportId: string, now: Date): Promise<CampaignExportRow> {
@@ -301,7 +301,7 @@ export class CampaignExportsService {
       pending = pending
         .then(async () => {
           await this.repository.update(this.db, row.id, { progressDone: Math.min(done, total), progressTotal: total });
-          this.announce(row.campaignId);
+          this.announce(row);
         })
         .catch((error: unknown) => {
           // Progress is a hint; the build goes on and its end writes the final state.
@@ -334,8 +334,14 @@ export class CampaignExportsService {
     }
   }
 
-  private announce(campaignId: string): void {
-    this.realtime.invalidate({ kind: "campaignEditors", campaignId }, { resource: "exports", campaignId });
+  /**
+   * Tells the campaign's game masters and editors, and the account that asked for the export
+   * wherever it is in the app (its "ready" note shows on any page, not only the campaign's).
+   */
+  private announce(row: Pick<CampaignExportRow, "campaignId" | "requestedBy">): void {
+    const message = { resource: "exports", campaignId: row.campaignId } as const;
+    this.realtime.invalidate({ kind: "campaignEditors", campaignId: row.campaignId }, message);
+    if (row.requestedBy) this.realtime.invalidate({ kind: "user", userId: row.requestedBy }, message);
   }
 }
 

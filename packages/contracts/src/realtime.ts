@@ -36,6 +36,8 @@ export type RealtimeResource =
   | "items"
   /** The campaign's feats (without ids: what a player sees depends on releases). */
   | "feats"
+  /** The campaign's features (without ids: what a player sees depends on what reveals them). */
+  | "features"
   /** The places of a campaign (without ids: what a player reads depends on shares). */
   /** The factions of a campaign (without ids: what a player reads depends on shares). */
   | "factions"

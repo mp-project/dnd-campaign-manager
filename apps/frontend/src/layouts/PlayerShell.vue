@@ -71,7 +71,7 @@ useScrollToTopOnNewPage(scroller);
             >{{ t(roleMessageKey(campaign.role)) }}</span>
           </template>
           <div class="ml-auto flex items-center gap-1">
-            <ConnectionStatus compact />
+            <ConnectionStatus compact="mobile" />
             <ShellParts place="header" />
             <UserMenu
               compact

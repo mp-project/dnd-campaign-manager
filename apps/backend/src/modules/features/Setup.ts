@@ -5,6 +5,7 @@ import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { InvalidateFeatureResolutionsHandler } from "#src/modules/features/events/InvalidateFeatureResolutionsHandler";
+import { PublishFeatureChangesHandler } from "#src/modules/features/events/PublishFeatureChangesHandler";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
   type AssetLinksModuleDependencies,
@@ -90,6 +91,7 @@ async function registerFeaturesModule(
 
   history.register(service.trackedFeature);
   container.ports.eventBus.register(new InvalidateFeatureResolutionsHandler(service.cache));
+  container.ports.eventBus.register(new PublishFeatureChangesHandler(container.ports.realtime));
   container.memory.register(() => service.cache.clear());
   // Custom features reach players through a release, not through content shares.
   assetsService.registerContentType({

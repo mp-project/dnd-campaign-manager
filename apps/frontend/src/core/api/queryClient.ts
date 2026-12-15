@@ -66,6 +66,17 @@ export function clearSessionCache(queryClient: QueryClient): void {
 }
 
 /**
+ * The Clerk session changed while pages may stay open (signed out or in as somebody else in
+ * another tab): every query is reset rather than removed, so an open page drops the last
+ * account's data and loads again for the new session (a refused one leads to the sign-in) instead
+ * of holding removed queries that never refresh.
+ */
+export function resetSessionCache(queryClient: QueryClient): void {
+  queryClient.getMutationCache().clear();
+  void queryClient.resetQueries();
+}
+
+/**
  * Leaving a campaign, or a changed role in it: its data was loaded with other rights (GM fields,
  * drafts, shares), so it is dropped instead of refetched in place.
  */

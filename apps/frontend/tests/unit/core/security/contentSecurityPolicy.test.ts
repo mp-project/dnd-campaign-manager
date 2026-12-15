@@ -9,8 +9,8 @@ import {
   sentryReportUri,
 } from "@/core/security/contentSecurityPolicy";
 
-/** A publishable key as Clerk writes it: base64 of "<host>$". */
-const clerkKey = (host: string) => `pk_live_${btoa(`${host}$`)}`;
+/** A publishable key as Clerk writes it: base64 of "<host>$", without the padding. */
+const clerkKey = (host: string) => `pk_live_${btoa(`${host}$`).replace(/=+$/, "")}`;
 
 describe("content security policy", () => {
   it("allows only the own origin without any service", () => {
@@ -44,13 +44,14 @@ describe("content security policy", () => {
     expect(directives["script-src"]).toEqual(
       expect.arrayContaining([
         "https://clerk.questaria.de",
+        "https://cdn.protect.clerk.com",
         "https://consent.cookiebot.com",
         "https://www.googletagmanager.com",
         "https://js.pusher.com",
       ]),
     );
     expect(directives["connect-src"]).toEqual(
-      expect.arrayContaining(["https://faro.example.net", "https://o1.ingest.de.sentry.io", "https://*.pushnotifications.pusher.com"]),
+      expect.arrayContaining(["https://clerk.questaria.de", "https://*.client.protect.clerk.com:*", "https://faro.example.net", "https://o1.ingest.de.sentry.io", "https://*.pushnotifications.pusher.com"]),
     );
     // PostHog without its own host talks through the relay on the own origin.
     expect(directives["connect-src"].some((source) => source.includes("posthog"))).toBe(false);
@@ -63,6 +64,10 @@ describe("content security policy", () => {
 
   it("reads Clerk's host from the publishable key and ignores broken keys", () => {
     expect(clerkFrontendApi(clerkKey("clerk.questaria.de"))).toBe("https://clerk.questaria.de");
+    // Keys of every length, as Clerk writes them (unpadded) or padded.
+    expect(clerkFrontendApi(clerkKey("a.clerk.accounts.dev"))).toBe("https://a.clerk.accounts.dev");
+    expect(clerkFrontendApi(clerkKey("ab.clerk.accounts.dev"))).toBe("https://ab.clerk.accounts.dev");
+    expect(clerkFrontendApi(`pk_test_${btoa("ab.clerk.accounts.dev$")}`)).toBe("https://ab.clerk.accounts.dev");
     expect(clerkFrontendApi("pk_live_not*base64")).toBeNull();
     expect(clerkFrontendApi(undefined)).toBeNull();
   });

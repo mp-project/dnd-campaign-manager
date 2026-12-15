@@ -18,7 +18,7 @@ import { watchPushDevice } from "./app/pushDevice";
 import { saveSidebarPreference } from "./app/sidebarPreference";
 import { router } from "./app/router";
 import { onSessionExpired } from "./core/api/client";
-import { clearSessionCache } from "./core/api/queryClient";
+import { resetSessionCache } from "./core/api/queryClient";
 import { installClerk, onClerkSessionChange } from "./core/auth/clerk";
 import { forgetRecentMentions } from "./core/content/recentMentions";
 import { startConsent } from "./core/consent/consent";
@@ -49,8 +49,11 @@ onSessionExpired(() => handleSessionExpired(router, queryClient));
 // Clerk loads only on the sign-in pages and in the app; a new or ended session clears the cache
 // and what the last account left in this browser.
 installClerk(app, router, () => i18n.global.locale.value);
-onClerkSessionChange(() => {
-  clearSessionCache(queryClient);
+onClerkSessionChange((sessionId) => {
+  // Signed in (or as somebody else, also from another tab): open pages load again for this
+  // session. Signed out: app pages go to the sign-in, nothing of the account stays.
+  if (sessionId) resetSessionCache(queryClient);
+  else handleSessionExpired(router, queryClient);
   forgetRecentMentions();
 });
 

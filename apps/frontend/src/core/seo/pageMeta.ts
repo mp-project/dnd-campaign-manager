@@ -40,6 +40,14 @@ export function jsonLd(value: unknown): string {
 }
 
 /**
+ * The title app pages carry (they set none themselves): the brand. Not the title the document had
+ * when the page started, since a prerendered page starts with its own saved title.
+ */
+function appTitle(t: ReturnType<typeof useAppI18n>["t"]): string {
+  return t("common.app.name");
+}
+
+/**
  * The head of a public page (listed in `PUBLIC_PAGES`) for search engines and link previews:
  * `<title>` (`<title> – <brand>`, the start page's title as it is), description, robots,
  * `canonical`, `hreflang` alternates (only for pages in more than one language, `x-default`
@@ -53,7 +61,6 @@ export function usePageMeta(options: {
 }): void {
   const route = useRoute();
   const { t } = useAppI18n();
-  const appTitle = document.title;
 
   watchEffect(() => {
     const page = publicPageOf(route);
@@ -116,7 +123,7 @@ export function usePageMeta(options: {
 
   onBeforeUnmount(() => {
     document.head.querySelectorAll(`[${MARK}]`).forEach((node) => node.remove());
-    document.title = appTitle;
+    document.title = appTitle(t);
   });
 }
 
@@ -145,13 +152,12 @@ function usePrerenderReady(): void {
  */
 export function useErrorPageHead(title: () => string): void {
   const { t } = useAppI18n();
-  const appTitle = document.title;
 
   watchEffect(() => {
     document.title = `${title()} – ${t("common.app.name")}`;
   });
   usePrerenderReady();
   onBeforeUnmount(() => {
-    document.title = appTitle;
+    document.title = appTitle(t);
   });
 }

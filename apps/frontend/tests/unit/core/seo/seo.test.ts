@@ -69,6 +69,14 @@ describe("usePageMeta", () => {
     expect(document.head.querySelector("[data-page-meta]")).toBeNull();
   });
 
+  it("leaves app pages with the brand as title, also when the page started as prerendered HTML", async () => {
+    // A prerendered page's document starts with that page's own title.
+    document.title = "Impressum – Questaria";
+    const { wrapper } = await openPage("/impressum");
+    wrapper.unmount();
+    expect(document.title).toBe("Questaria");
+  });
+
   it("says when the page is ready for prerendering, and takes it back when it is left", async () => {
     const { wrapper } = await openPage("/impressum");
     await vi.waitFor(() => expect(document.documentElement.dataset.prerendered).toBe("ready"));

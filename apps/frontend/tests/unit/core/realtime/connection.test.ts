@@ -334,4 +334,39 @@ describe("realtime connection", () => {
     await flushPromises();
     expect(sockets).toHaveLength(2);
   });
+
+  it("loads a campaign's data again when the page comes back to it after leaving it", async () => {
+    const { router, queryClient } = await setup();
+    const refetch = vi.spyOn(queryClient, "invalidateQueries");
+
+    await router.push(campaignPath(CAMPAIGN_ID));
+    await flushPromises();
+    sockets[0]!.serverConnects();
+    await flushPromises();
+    // The first join loads nothing again: the page just loaded it.
+    expect(refetch).not.toHaveBeenCalledWith({ queryKey: campaignKey(CAMPAIGN_ID) });
+
+    await router.push("/dashboard");
+    await flushPromises();
+    await router.push(campaignPath(CAMPAIGN_ID));
+    await flushPromises();
+    expect(refetch).toHaveBeenCalledWith({ queryKey: campaignKey(CAMPAIGN_ID) });
+  });
+
+  it("opens no connection when the session ends while Socket.IO still loads", async () => {
+    let release: () => void = () => undefined;
+    const queryClient = new QueryClient();
+    const router = createRouter({ history: createMemoryHistory(), routes: buildRoutes([authModule, testModule]) });
+    const slowClient = () => new Promise<typeof import("socket.io-client")>((resolve) => {
+      release = () => void loadClient().then(resolve);
+    });
+    stop = startRealtime({ router, queryClient, handlers: [], loadClient: slowClient, random: () => 0 });
+
+    await router.push("/dashboard");
+    await flushPromises();
+    clerk.listeners.forEach((listener) => listener(null));
+    release();
+    await flushPromises();
+    expect(sockets).toHaveLength(0);
+  });
 });

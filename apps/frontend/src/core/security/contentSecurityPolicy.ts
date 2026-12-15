@@ -51,11 +51,14 @@ export function originOf(address: string | undefined): string | null {
   return url.protocol === "http:" || url.protocol === "https:" ? url.origin : null;
 }
 
-/** Clerk's Frontend API host, encoded in the publishable key (`pk_live_<base64 of "host$">`). */
+/**
+ * Clerk's Frontend API host, encoded in the publishable key (`pk_live_<base64 of "host$">`; Clerk
+ * leaves the base64 padding off, so it is put back before decoding).
+ */
 export function clerkFrontendApi(publishableKey: string | undefined): string | null {
-  const encoded = /^pk_(?:test|live)_([A-Za-z0-9+/]+={0,2})$/.exec(publishableKey?.trim() ?? "")?.[1];
-  if (!encoded || encoded.length % 4 !== 0) return null;
-  const host = atob(encoded).replace(/\$$/, "");
+  const encoded = /^pk_(?:test|live)_([A-Za-z0-9+/]+)={0,2}$/.exec(publishableKey?.trim() ?? "")?.[1];
+  if (!encoded || encoded.length % 4 === 1) return null;
+  const host = atob(encoded.padEnd(Math.ceil(encoded.length / 4) * 4, "=")).replace(/\$$/, "");
   return /^[a-z0-9.-]+$/i.test(host) ? `https://${host}` : null;
 }
 
@@ -108,8 +111,9 @@ export function cspDirectives(settings: CspSettings): Record<Directive, string[]
 
   const clerk = clerkFrontendApi(settings.VITE_CLERK_PUBLISHABLE_KEY);
   if (clerk) {
-    add("script-src", clerk, "https://challenges.cloudflare.com");
-    add("connect-src", clerk);
+    // Its bot protection loads from Clerk's CDN and probes its client hosts on several ports.
+    add("script-src", clerk, "https://challenges.cloudflare.com", "https://cdn.protect.clerk.com");
+    add("connect-src", clerk, "https://*.client.protect.clerk.com:*");
     add("frame-src", "https://challenges.cloudflare.com");
   }
   if (set(settings.VITE_COOKIEBOT_ID)) {

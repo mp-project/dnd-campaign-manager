@@ -40,11 +40,18 @@ const queryClient = useQueryClient();
 
 let checkingExports = false;
 let checkingImports = false;
+// A change reported while a check runs may come after what that check read: it checks once more.
+let exportsAgain = false;
+let importsAgain = false;
 
 /** Looks at the campaigns with a pending export once their exports change (and on start). */
 async function checkExports(): Promise<void> {
   const pending = pendingExports();
-  if (checkingExports || pending.length === 0) return;
+  if (pending.length === 0) return;
+  if (checkingExports) {
+    exportsAgain = true;
+    return;
+  }
   checkingExports = true;
   try {
     for (const campaignId of new Set(pending.map((entry) => entry.campaignId))) {
@@ -74,6 +81,10 @@ async function checkExports(): Promise<void> {
     }
   } finally {
     checkingExports = false;
+    if (exportsAgain) {
+      exportsAgain = false;
+      void checkExports();
+    }
   }
 }
 
@@ -121,7 +132,11 @@ async function checkCampaignImports(pending: ReturnType<typeof pendingImports>):
 /** Looks at the campaigns with a pending import once their imports change (and on start). */
 async function checkImports(): Promise<void> {
   const pending = pendingImports();
-  if (checkingImports || pending.length === 0) return;
+  if (pending.length === 0) return;
+  if (checkingImports) {
+    importsAgain = true;
+    return;
+  }
   checkingImports = true;
   try {
     await checkCampaignImports(pending.filter((entry) => entry.contentType === CAMPAIGN_IMPORT));
@@ -165,6 +180,10 @@ async function checkImports(): Promise<void> {
     }
   } finally {
     checkingImports = false;
+    if (importsAgain) {
+      importsAgain = false;
+      void checkImports();
+    }
   }
 }
 

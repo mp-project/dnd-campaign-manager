@@ -98,7 +98,13 @@ export function useCurrentCampaign() {
     // While the realtime channel has joined this campaign, it reports changes instead.
     refetchInterval: fromUrl.value && realtimeCampaign.value !== fromUrl.value ? CAMPAIGN_ACCESS_CHECK_MS : (false as const),
   }));
-  const loaded = computed(() => (campaignId.value && !query.isError.value ? (query.data.value ?? null) : null));
+  // Only lost access (403/404) drops the campaign; a failed refetch (5xx, network) keeps what was
+  // loaded, so rights, the read-only flag and forms don't flicker to "no campaign".
+  const gone = computed(() => {
+    const error = query.error.value;
+    return isApiError(error) && (error.status === 403 || error.status === 404);
+  });
+  const loaded = computed(() => (campaignId.value && !gone.value ? (query.data.value ?? null) : null));
   // An archived campaign is only current where its address is open; the remembered one is dropped.
   const campaign = computed(() => (loaded.value?.archivedAt && !fromUrl.value ? null : loaded.value));
 

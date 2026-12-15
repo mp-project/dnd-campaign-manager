@@ -9,6 +9,7 @@ import { PublishShareChangesHandler } from "#src/modules/content-shares/events/P
 import { PublishFeatChangesHandler } from "#src/modules/feats/events/PublishFeatChangesHandler";
 import { eventNamesOf } from "#core/events/EventHandler";
 import { PublishCharacterChangesHandler } from "#src/modules/characters/events/PublishCharacterChangesHandler";
+import { PublishFeatureChangesHandler } from "#src/modules/features/events/PublishFeatureChangesHandler";
 import { PublishItemChangesHandler } from "#src/modules/items/events/PublishItemChangesHandler";
 import { PublishSpellChangesHandler } from "#src/modules/spells/events/PublishSpellChangesHandler";
 
@@ -188,6 +189,26 @@ describe("realtime handlers", () => {
     expect(broker.invalidate).toHaveBeenCalledWith(
       { kind: "campaignMembers", campaignId: CAMPAIGN },
       { resource: "items", campaignId: CAMPAIGN },
+    );
+  });
+
+  it("tell the campaign about changed features without naming them", async () => {
+    const broker = recordingBroker();
+    const handler = new PublishFeatureChangesHandler(broker);
+    const assetOf = (kind: string) => {
+      const event = historyEvent("asset", ["status"], CAMPAIGN);
+      return { ...event, payload: { ...event.payload, kind } };
+    };
+
+    await handler.handle(historyEvent("feature", ["effects"], CAMPAIGN));
+    await handler.handle(assetOf("FEATURE"));
+    await handler.handle(assetOf("FEAT"));
+    await handler.handle(historyEvent("feature", ["effects"], null));
+
+    expect(broker.invalidate).toHaveBeenCalledTimes(2);
+    expect(broker.invalidate).toHaveBeenCalledWith(
+      { kind: "campaignMembers", campaignId: CAMPAIGN },
+      { resource: "features", campaignId: CAMPAIGN },
     );
   });
 

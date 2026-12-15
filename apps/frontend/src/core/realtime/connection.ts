@@ -74,6 +74,11 @@ export function startRealtime(options: RealtimeOptions): () => void {
   let joinedCampaign: string | null = null;
   // Left while disconnected: a recovered connection gets the old rooms back, so they are left again.
   const leftWhileAway = new Set<string>();
+  // Campaigns left on this connection: their messages went elsewhere meanwhile, so joining again
+  // loads their data again (cached pages would otherwise show the state from before).
+  const leftCampaigns = new Set<string>();
+  // Whether a channel is wanted now: a close while Socket.IO still loads must not open one after.
+  let wanted = false;
   let connectedBefore = false;
   let retryMs = RETRY_MIN_MS;
   let retryTimer: number | undefined;
@@ -148,6 +153,9 @@ export function startRealtime(options: RealtimeOptions): () => void {
 
     if (joinedCampaign !== campaignId) return;
     setRealtimeCampaign(result.ok ? campaignId : null);
+    if (result.ok && leftCampaigns.delete(campaignId)) {
+      void queryClient.invalidateQueries({ queryKey: campaignKey(campaignId) });
+    }
     // Refused for the open campaign: the rights changed, which the campaign check sorts out.
     if (!result.ok && result.reason === "notFound") {
       void queryClient.invalidateQueries({ queryKey: campaignKey(campaignId, "detail") });
@@ -159,6 +167,7 @@ export function startRealtime(options: RealtimeOptions): () => void {
     if (next === joinedCampaign) return;
 
     if (joinedCampaign) {
+      leftCampaigns.add(joinedCampaign);
       if (socket?.connected) socket.emit("campaign:leave", joinedCampaign);
       else leftWhileAway.add(joinedCampaign);
     }
@@ -182,7 +191,7 @@ export function startRealtime(options: RealtimeOptions): () => void {
 
   async function open(): Promise<void> {
     const { io } = await loadClient();
-    if (stopped || socket) return;
+    if (stopped || socket || !wanted) return;
 
     const created: RealtimeSocket = io(realtimeUrl(), {
       path: REALTIME_PATH,
@@ -229,6 +238,7 @@ export function startRealtime(options: RealtimeOptions): () => void {
   }
 
   function ensureOpen(): void {
+    wanted = true;
     if (stopped || socket || opening) return;
     opening = open()
       .catch((error: unknown) => {
@@ -241,12 +251,14 @@ export function startRealtime(options: RealtimeOptions): () => void {
   }
 
   function close(): void {
+    wanted = false;
     clearTimers();
     socket?.disconnect();
     socket?.removeAllListeners();
     socket = null;
     joinedCampaign = null;
     leftWhileAway.clear();
+    leftCampaigns.clear();
     connectedBefore = false;
     setRealtimeClosed();
   }

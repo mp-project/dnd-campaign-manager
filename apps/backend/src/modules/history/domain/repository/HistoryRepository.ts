@@ -333,6 +333,8 @@ export class HistoryRepository {
       field?: string;
       limit: number;
       before?: number;
+      /** Only the rows of the event with this `seq` (the rest of an event cut at a page end). */
+      atSeq?: number;
       includeChildren?: boolean;
     },
   ) {
@@ -359,6 +361,7 @@ export class HistoryRepository {
           scope,
           params.field ? eq(entityChangeFields.field, params.field) : undefined,
           params.before !== undefined ? lt(entityChangeEvents.seq, params.before) : undefined,
+          params.atSeq !== undefined ? eq(entityChangeEvents.seq, params.atSeq) : undefined,
         ),
       )
       .orderBy(desc(entityChangeEvents.seq), entityChangeFields.field)

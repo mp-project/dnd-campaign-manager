@@ -457,6 +457,41 @@ describe("accounts behind Clerk identities", () => {
       expect((await me("user_bye_again")).statusCode).toBe(401);
     });
 
+    it("links an account deleted at Clerk before its address was confirmed, and keeps it disabled", async () => {
+      identity.addUser({ externalUserId: "user_gone", email: "gone@example.test" });
+      await me("user_gone");
+      await db.update(users).set({ emailVerifiedAt: null }).where(eq(users.email, "gone@example.test"));
+      identity.users.delete("user_gone");
+      await app.inject(
+        signedWebhook({ type: "user.deleted", object: "event", data: { id: "user_gone", deleted: true, object: "user" } }),
+      );
+
+      identity.addUser({ externalUserId: "user_gone_again", email: "gone@example.test" });
+      expect((await me("user_gone_again")).statusCode).toBe(401);
+
+      const rows = await db.select().from(users).where(eq(users.email, "gone@example.test"));
+
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ status: "DISABLED", clerkUserId: "user_gone_again", deletedAt: null });
+    });
+
+    it("notes a sign-in without raising the version an administrator's change is locked on", async () => {
+      identity.addUser({ externalUserId: "user_signin", email: "signin@example.test" });
+      const created = { type: "user.created", object: "event", data: clerkUser("user_signin", "signin@example.test") };
+
+      expect((await app.inject(signedWebhook(created))).statusCode).toBe(200);
+
+      const before = await findByClerkId("user_signin");
+      const session = { type: "session.created", object: "event", data: { id: "sess_1", user_id: "user_signin" } };
+
+      expect((await app.inject(signedWebhook(session))).statusCode).toBe(200);
+
+      const after = await findByClerkId("user_signin");
+
+      expect(after?.lastLoginAt).not.toBeNull();
+      expect(after?.version).toBe(before?.version);
+    });
+
     it("ignores events the app doesn't use", async () => {
       const response = await app.inject(
         signedWebhook({ type: "email.created", object: "event", data: { id: "ema_1" } }),

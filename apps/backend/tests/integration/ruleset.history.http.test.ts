@@ -201,6 +201,37 @@ describe("ruleset history", () => {
     expect((await revert(change.eventId)).statusCode).toBe(404);
   });
 
+  it("refuses to delete a ruleset a campaign uses, archived campaigns too, and new campaigns with an archived one", async () => {
+    const { id, version } = await create("IN_USE_TEST");
+    const campaign = await injectAs(USER, {
+      method: "POST",
+      url: "/api/v1/campaigns",
+      payload: { name: "Test Campaign", rulesetId: id },
+    });
+
+    expect(campaign.statusCode).toBe(201);
+    expect(
+      (await injectAs(USER, { method: "DELETE", url: `/api/v1/campaigns/${campaign.json().id}` })).statusCode,
+    ).toBe(204);
+
+    const refused = await injectAs(ADMIN, { method: "DELETE", url: `/api/v1/ruleset/${id}` });
+
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().error.details).toEqual({ reason: "rulesetInUse", campaigns: 1, content: 0 });
+    expect((await find(id)).deletedAt).toBeNull();
+
+    expect((await patch(id, { status: "ARCHIVED", expectedVersion: version })).statusCode).toBe(200);
+
+    const archived = await injectAs(ADMIN, {
+      method: "POST",
+      url: "/api/v1/campaigns",
+      payload: { name: "Test Late Campaign", rulesetId: id },
+    });
+
+    expect(archived.statusCode).toBe(409);
+    expect(archived.json().error.details).toEqual({ reason: "rulesetArchived" });
+  });
+
   it("answers 404 with the ruleset message for an unknown id", async () => {
     const response = await patch("b0000000-0000-4000-8000-000000000001", {
       name: "Nope",

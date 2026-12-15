@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull, or } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
 import {
@@ -40,8 +40,33 @@ export class SubscriptionsRepository {
       .values({ ...values, createdAt: now, updatedAt: now })
       .onConflictDoUpdate({
         target: subscriptions.userId,
-        set: { plan: values.plan, source: values.source, expiresAt: values.expiresAt, updatedAt: now },
+        set: {
+          plan: values.plan,
+          source: values.source,
+          expiresAt: values.expiresAt,
+          expiryAnnouncedAt: null,
+          updatedAt: now,
+        },
       });
+  }
+
+  /**
+   * Plans that ran out and were not announced yet, marked as announced in the same statement, so
+   * two workers never announce one twice.
+   */
+  async claimExpired(db: AppDatabase, now: Date, limit: number): Promise<SubscriptionRow[]> {
+    const due = db
+      .select({ userId: subscriptions.userId })
+      .from(subscriptions)
+      .where(and(lte(subscriptions.expiresAt, now), isNull(subscriptions.expiryAnnouncedAt)))
+      .limit(limit)
+      .for("update", { skipLocked: true });
+
+    return db
+      .update(subscriptions)
+      .set({ expiryAnnouncedAt: now })
+      .where(inArray(subscriptions.userId, due))
+      .returning();
   }
 
   async delete(db: AppDatabase, userId: string): Promise<void> {

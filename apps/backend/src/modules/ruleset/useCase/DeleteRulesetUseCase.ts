@@ -31,7 +31,7 @@ export class DeleteRulesetUseCase extends MutationUseCase<DeleteRulesetInput, vo
     _context: RequestContext,
     input: DeleteRulesetInput,
   ): Promise<void> {
-    await this.rulesetService.loadAggregate(scope.tx, input.rulesetId);
+    await this.rulesetService.assertDeletable(scope.tx, input.rulesetId);
     await scope.softDelete(trackedRuleset, input.rulesetId);
   }
 }

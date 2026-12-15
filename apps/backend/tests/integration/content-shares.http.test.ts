@@ -742,6 +742,29 @@ describe("content shares", () => {
       expect(all.data.find((item) => item.id === created.id)).toMatchObject({ recipientMemberIds: [] });
     });
 
+    it("changes only the end of a share although a chosen player left the campaign", async () => {
+      const created = await shareTo([ID.playerMember, ID.otherPlayerMember]);
+
+      await db
+        .update(campaignMemberships)
+        .set({ status: "REVOKED", revokedAt: new Date(), revokedBy: ID.gm })
+        .where(eq(campaignMemberships.id, ID.otherPlayerMember));
+
+      const expiresAt = new Date(Date.now() + 86_400_000).toISOString();
+      const changed = await patch(created.id, { expiresAt, expectedVersion: created.version });
+
+      expect(changed.statusCode).toBe(200);
+      // Naming the player who left anew is still refused.
+      expect(
+        (
+          await patch(created.id, {
+            recipientMemberIds: [ID.playerMember, ID.otherPlayerMember],
+            expectedVersion: changed.json().version,
+          })
+        ).statusCode,
+      ).toBe(409);
+    });
+
     it("tells players about shares in the usages only when the share reaches them", async () => {
       await shareTo([ID.otherPlayerMember]);
 

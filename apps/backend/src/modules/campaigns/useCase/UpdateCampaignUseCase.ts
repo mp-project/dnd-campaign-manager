@@ -51,19 +51,18 @@ export class UpdateCampaignUseCase extends MutationUseCase<
     const { expectedVersion, slug, ...fields } = input.command;
     const patch: Record<string, unknown> = {
       ...fields,
-      ...(slug ? { slug: this.campaignsService.slugify(slug) } : {}),
+      // The address follows the name unless a slug of its own is sent.
+      ...(slug || fields.name ? { slug: this.campaignsService.slugify(slug ?? fields.name ?? "") } : {}),
     };
     const set = Object.fromEntries(
       Object.entries(patch).filter(([, value]) => value !== undefined),
     );
 
-    const { row, merged } = await this.campaignsService.withSlugConflict(() =>
-      scope.change(this.campaignsService.trackedCampaign, input.campaignId, (current) => {
-        this.campaignsService.assertNotArchived(current);
+    const { row, merged } = await scope.change(this.campaignsService.trackedCampaign, input.campaignId, (current) => {
+      this.campaignsService.assertNotArchived(current);
 
-        return { set, baseVersion: expectedVersion };
-      }),
-    );
+      return { set, baseVersion: expectedVersion };
+    });
 
     return toUpdateCampaignResponse(
       await this.campaignsService.toAggregate(scope.tx, context, row),

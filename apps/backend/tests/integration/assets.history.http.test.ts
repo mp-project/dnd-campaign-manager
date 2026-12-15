@@ -186,6 +186,7 @@ describe("assets history", () => {
         value: "Ember II",
         actorId: ID.admin,
         isBaseline: false,
+        actionRevertible: true,
       });
       expect(entries.find((item) => item.field === "title" && item.version === 1)).toMatchObject({
         action: "history.baseline",
@@ -193,6 +194,32 @@ describe("assets history", () => {
         actorId: null,
         isBaseline: true,
       });
+    });
+
+    it("never cuts an event's fields at a page end", async () => {
+      await patch(ID.sharedSpell, { expectedVersion: 1, title: "Ember II", summary: "Hot", slug: "ember-ii" });
+
+      const all = await items(ID.sharedSpell);
+      const changed = all.filter((item) => item.version === 2).length;
+      const paged: HistoryItem[] = [];
+      let before: number | null = null;
+
+      expect(changed).toBe(3);
+
+      do {
+        const page = await injectAs(ADMIN, {
+          method: "GET",
+          url: `/api/v1/history/asset/${ID.sharedSpell}?limit=2${before === null ? "" : `&before=${before}`}`,
+        });
+        const body = page.json() as { data: HistoryItem[]; nextBefore: number | null };
+
+        paged.push(...body.data);
+        before = body.nextBefore;
+      } while (before !== null);
+
+      expect(paged.map((item) => `${item.version}:${item.field}`).sort()).toEqual(
+        all.map((item) => `${item.version}:${item.field}`).sort(),
+      );
     });
 
     it("records nothing when no value changes", async () => {

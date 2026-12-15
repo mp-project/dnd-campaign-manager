@@ -19,6 +19,7 @@ export function toHistoryChangedEvent(event: HistoryEvent, occurredAt: Date): Hi
     occurredAt,
     campaignId: event.campaignId,
     actorId: event.actorId,
+    actionId: event.actionId,
     payload: event,
   };
 }

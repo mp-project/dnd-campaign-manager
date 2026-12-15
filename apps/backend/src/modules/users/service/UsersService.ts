@@ -8,6 +8,7 @@ import {
 import { authorized } from "#core/history/authorization";
 import type { HistoryPort } from "#core/history/types";
 import type { CampaignContext, RequestContext, SystemRole } from "#core/http/requestContext";
+import { lockForKey } from "#core/db/advisoryLock";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { isAdminRole, isSysAdminRole, SYSTEM_ROLE } from "#core/permissions/roles";
 import type { PermissionService } from "#core/permissions/service";
@@ -274,25 +275,35 @@ export class UsersService {
     }
   }
 
+  /**
+   * The last active administrator and the last active system maintainer stay: nobody else could
+   * bring the role back (the bootstrap address only helps while no maintainer exists). Changes of
+   * elevated accounts run one after the other, so two of them can't remove each other.
+   */
   private async assertLastActiveAdminNotRemoved(
     db: AppDatabase,
     current: UserRow,
     nextRole: UserRow["systemRole"],
     nextStatus: UserRow["status"],
   ): Promise<void> {
-    const currentlyActiveAdmin =
-      current.systemRole === SYSTEM_ROLE.ADMIN && current.status === "ACTIVE";
-    const staysActiveAdmin =
-      nextRole === SYSTEM_ROLE.ADMIN && nextStatus === "ACTIVE";
+    const role = current.systemRole;
 
-    if (!currentlyActiveAdmin || staysActiveAdmin) {
+    if (role === SYSTEM_ROLE.USER || current.status !== "ACTIVE") {
       return;
     }
 
-    const activeAdminCount = await this.repository.countActiveAdmins(db);
+    if (nextRole === role && nextStatus === "ACTIVE") {
+      return;
+    }
 
-    if (activeAdminCount <= 1) {
-      throw new ConflictError("Cannot demote or disable the last active admin");
+    await lockForKey(db, "users.elevatedRoles");
+
+    if ((await this.repository.countActiveWithRole(db, role)) <= 1) {
+      throw new ConflictError(
+        role === SYSTEM_ROLE.ADMIN
+          ? "Cannot demote or disable the last active admin"
+          : "Cannot demote or disable the last active system maintainer",
+      );
     }
   }
 }

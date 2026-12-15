@@ -133,6 +133,7 @@ describe("history configuration", () => {
         occurredAt: expect.any(Date),
         campaignId: "c",
         actorId: "u",
+        actionId: "a",
         payload: event,
       },
     ]);

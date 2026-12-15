@@ -98,6 +98,7 @@ export class InProcessEventBus implements EventBus {
           name: event.name,
           campaignId: event.campaignId,
           actorId: event.actorId,
+          actionId: event.actionId ?? null,
           occurredAt: event.occurredAt,
           payload: event.payload ?? null,
         })),

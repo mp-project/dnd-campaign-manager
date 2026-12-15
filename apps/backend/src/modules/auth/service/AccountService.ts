@@ -349,8 +349,14 @@ export class AccountService implements AccountPort {
     return { account: created, change: "created", ...(retiredUserId ? { retiredUserId } : {}) };
   }
 
+  /**
+   * Only an active one: an account the provider deleted (`markDeleted`) is disabled and unlinked
+   * the same way, and must come back linked and disabled until an administrator decides, not be
+   * replaced by a fresh active account.
+   */
   private isUnprovenLegacy(holder: AccountRow, user: ExternalUser): boolean {
     return (
+      holder.status === "ACTIVE" &&
       holder.clerkUserId === null &&
       holder.emailVerifiedAt === null &&
       user.emailVerified &&

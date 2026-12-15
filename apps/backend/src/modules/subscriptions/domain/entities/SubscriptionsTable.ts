@@ -25,6 +25,11 @@ export const subscriptions = pgTable("subscriptions", {
   source: subscriptionSourceEnum("source").notNull(),
   /** Null: runs until changed. */
   expiresAt: timestamp("expires_at", { withTimezone: true }),
+  /**
+   * When the worker announced that the plan ran out (`subscriptions.expiry`), so it happens once;
+   * cleared whenever the plan is set again.
+   */
+  expiryAnnouncedAt: timestamp("expiry_announced_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

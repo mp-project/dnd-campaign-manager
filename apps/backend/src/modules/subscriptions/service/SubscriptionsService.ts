@@ -13,6 +13,10 @@ import type { SubscriptionRow } from "#src/modules/subscriptions/domain/entities
 import type { SubscriptionsRepository } from "#src/modules/subscriptions/domain/repository/SubscriptionsRepository";
 import { PLAN_CHANGED_EVENT, type PlanChangedEvent } from "#src/modules/subscriptions/events/PlanChangedEvent";
 
+/** How often the worker looks for plans that ran out (`subscriptions.expiry`). */
+export const PLAN_EXPIRY_INTERVAL_MS = 5 * 60 * 1000;
+const EXPIRY_BATCH = 100;
+
 /** Short: a plan grants rights, and an invalidation that misses (Redis away) ends with the entry. */
 const PLAN_CACHE_TTL_SECONDS = 30;
 
@@ -74,6 +78,43 @@ export class SubscriptionsService {
       await this.repository.updateOrCreate(this.db, { userId, plan, source: "MANUAL", expiresAt });
     }
 
+    await this.announceChange(userId);
+    logEvent(LOG_EVENTS.subscription.changed, {
+      id: userId,
+      plan,
+      previous: before?.plan ?? DEFAULT_PLAN,
+      expiresAt: plan === DEFAULT_PLAN ? null : (expiresAt?.toISOString() ?? null),
+      source: "MANUAL",
+    });
+  }
+
+  /**
+   * A plan that runs out by its date changes nothing in the database, so the worker announces it
+   * like a change (`subscriptions.expiry`): campaigns over the limit turn read-only, their
+   * invitations close, open pages reload. Each expiry once.
+   */
+  async announceExpired(now: Date): Promise<void> {
+    for (;;) {
+      const expired = await this.repository.claimExpired(this.db, now, EXPIRY_BATCH);
+
+      for (const row of expired) {
+        await this.announceChange(row.userId);
+        logEvent(LOG_EVENTS.subscription.changed, {
+          id: row.userId,
+          plan: DEFAULT_PLAN,
+          previous: row.plan,
+          expiresAt: row.expiresAt?.toISOString() ?? null,
+          source: "EXPIRED",
+        });
+      }
+
+      if (expired.length < EXPIRY_BATCH) {
+        return;
+      }
+    }
+  }
+
+  private async announceChange(userId: string): Promise<void> {
     await this.cache.invalidateTags(tagOf(userId));
     this.realtime.invalidate({ kind: "user", userId }, { resource: "account", campaignId: null });
     // Live updates only (campaigns that became read-only or writable): best effort, no outbox.
@@ -86,12 +127,5 @@ export class SubscriptionsService {
       payload: { accountId: userId },
     };
     await this.eventBus.publish([event]);
-    logEvent(LOG_EVENTS.subscription.changed, {
-      id: userId,
-      plan,
-      previous: before?.plan ?? DEFAULT_PLAN,
-      expiresAt: plan === DEFAULT_PLAN ? null : (expiresAt?.toISOString() ?? null),
-      source: "MANUAL",
-    });
   }
 }

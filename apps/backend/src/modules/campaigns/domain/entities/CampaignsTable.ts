@@ -57,9 +57,6 @@ export const campaigns = pgTable(
     longRestCount: integer("long_rest_count").notNull().default(0),
   },
   (table) => [
-    uniqueIndex("campaigns_owner_slug_active_unique_idx")
-      .on(table.ownerUserId, table.slug)
-      .where(sql`${table.deletedAt} is null and ${table.archivedAt} is null`),
     index("campaigns_owner_user_id_idx").on(table.ownerUserId),
     index("campaigns_ruleset_id_idx").on(table.rulesetId),
     check("campaigns_current_game_day_check", sql`${table.currentGameDay} >= 0`),

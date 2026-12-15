@@ -253,7 +253,7 @@ describe("campaign settings and archive over HTTP", () => {
     expect((await read(GM)).json()).toEqual(settingsRow);
   });
 
-  it("names the slug when an archived campaign can't come back because its slug is taken", async () => {
+  it("restores an archived campaign although another one took its slug: addresses count only the id", async () => {
     expect((await injectAs(GM, { method: "DELETE", url: `/api/v1/campaigns/${ID.campaign}` })).statusCode).toBe(204);
     const again = await injectAs(GM, {
       method: "POST",
@@ -263,8 +263,7 @@ describe("campaign settings and archive over HTTP", () => {
     expect(again.statusCode).toBe(201);
 
     const restored = await injectAs(GM, { method: "POST", url: `/api/v1/campaigns/${ID.campaign}/restore` });
-    expect(restored.statusCode).toBe(409);
-    expect(restored.json().error.message).toBe("Campaign slug is already in use for this owner");
+    expect(restored.statusCode).toBe(204);
   });
 
   it("changes the game state with the status values", async () => {

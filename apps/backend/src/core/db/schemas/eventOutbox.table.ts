@@ -21,6 +21,8 @@ export const eventOutbox = pgTable(
     name: text("name").notNull(),
     campaignId: uuid("campaign_id"),
     actorId: uuid("actor_id"),
+    /** The action that emitted the event, so the job names it as its `cause`. */
+    actionId: uuid("action_id"),
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
     payload: jsonb("payload").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

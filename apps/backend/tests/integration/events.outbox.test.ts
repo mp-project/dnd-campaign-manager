@@ -102,6 +102,8 @@ describe("durable events through the outbox", () => {
       completedAt: null,
     });
     expect(rows[0]?.actorId).toBe(ADMIN.actorId);
+    // The action that caused it, so the job's lines name it as their cause.
+    expect(rows[0]?.actionId).toEqual(expect.any(String));
     // Durable handlers don't run right after the commit.
     expect(handled).toEqual([]);
   });
@@ -206,6 +208,8 @@ describe("durable events through the outbox", () => {
       expect(await completedAt()).toBeInstanceOf(Date);
       expect(handled.map((event) => event.id)).toEqual([row?.eventId]);
       expect(handled[0]?.occurredAt).toBeInstanceOf(Date);
+      expect(handled[0]?.actionId).toBe(row?.actionId);
+      expect(handled[0]?.actionId).toEqual(expect.any(String));
 
       // A finished row is never relayed again, and goes after the retention.
       expect(await relayOutbox(db, bus, queue, later(60))).toBe(0);

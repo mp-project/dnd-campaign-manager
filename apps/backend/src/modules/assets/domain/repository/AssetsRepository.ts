@@ -77,6 +77,17 @@ export type StoredAssetReference = {
 };
 
 export class AssetsRepository {
+  /** Content (archived too) that names a ruleset as one it fits. */
+  async countByRuleset(db: AppDatabase, rulesetId: string): Promise<number> {
+    const [row] = await db
+      .select({ count: sql<number>`count(distinct ${assetRulesets.assetId})::int` })
+      .from(assetRulesets)
+      .innerJoin(assets, eq(assets.id, assetRulesets.assetId))
+      .where(and(eq(assetRulesets.rulesetId, rulesetId), isNull(assetRulesets.deletedAt), isNull(assets.deletedAt)));
+
+    return row?.count ?? 0;
+  }
+
   async findById(db: AppDatabase, assetId: string): Promise<AssetRow | null> {
     const [row] = await db
       .select()

@@ -111,7 +111,7 @@ describe("log lines of committed actions", () => {
     });
 
     expect(renamed.statusCode).toBe(200);
-    expect(line("campaign.updated")).toMatchObject({ campaign: { id: created.id, version: 2, fields: ["name"] } });
+    expect(line("campaign.updated")).toMatchObject({ campaign: { id: created.id, version: 2, fields: ["name", "slug"] } });
 
     const history = await session.injectAs(OWNER, {
       method: "GET",
@@ -129,7 +129,7 @@ describe("log lines of committed actions", () => {
     });
 
     expect(undone.statusCode).toBeLessThan(300);
-    expect(line("history.reverted")).toMatchObject({ campaign: { id: created.id, fields: ["name"] } });
+    expect(line("history.reverted")).toMatchObject({ campaign: { id: created.id, fields: ["name", "slug"] } });
     expect(JSON.stringify(line("history.reverted"))).not.toContain("Elaria");
   });
 

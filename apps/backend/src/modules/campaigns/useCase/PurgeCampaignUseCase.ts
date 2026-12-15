@@ -89,7 +89,12 @@ export class PurgeCampaignUseCase {
           occurredAt: new Date(),
           campaignId,
           actorId,
-          payload: { memberIds, letterIds: letters.map((letter) => letter.id), lostLetterRecipientIds },
+          payload: {
+            ownerUserId: campaign.ownerUserId,
+            memberIds,
+            letterIds: letters.map((letter) => letter.id),
+            lostLetterRecipientIds,
+          },
         };
 
         // After the campaign's open events were removed, so this one stays.

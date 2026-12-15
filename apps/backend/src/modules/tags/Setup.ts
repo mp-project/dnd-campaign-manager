@@ -1,5 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
+import { toAuditActorId } from "#core/db/auditActor";
+
 import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
@@ -66,6 +68,10 @@ async function registerTagsModule(
   );
 
   history.register(service.trackedTag);
+  assetsService.registerDeleteHook({
+    name: "tags",
+    onDelete: (scope, asset) => service.dropAssignmentsOfDeleted(scope.tx, asset.id, toAuditActorId(scope.context.actorId)),
+  });
 
   container.dependencies.set<TagsModuleDependencies>(TAGS_MODULE_DEPENDENCIES, { service });
 

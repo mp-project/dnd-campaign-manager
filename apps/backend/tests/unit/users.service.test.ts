@@ -32,7 +32,8 @@ function buildHistory(repository: Partial<UsersRepository>, tx: TransactionManag
 
 function buildServiceWithRepository(repository: Partial<UsersRepository>) {
   const tx: TransactionManager = {
-    inTransaction: async (work) => work({} as AppDatabase),
+    // `execute` takes the advisory lock of elevated accounts.
+    inTransaction: async (work) => work({ execute: async () => undefined } as unknown as AppDatabase),
   };
 
   return new UsersService(
@@ -61,7 +62,7 @@ describe("users use cases", () => {
         emailVerifiedAt: null,
         lastLoginAt: null,
       }),
-      countActiveAdmins: jest.fn().mockResolvedValue(1),
+      countActiveWithRole: jest.fn().mockResolvedValue(1),
     };
 
     const service = buildServiceWithRepository(repository);

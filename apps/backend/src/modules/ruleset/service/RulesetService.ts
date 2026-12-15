@@ -11,12 +11,62 @@ import {
   RulesetRepository,
 } from "#src/modules/ruleset/domain/repository/RulesetRepository";
 
+/** Counts what of a module still names a ruleset (campaigns, global content), deleted rows not. */
+type RulesetUsage = {
+  kind: "campaigns" | "content";
+  count: (db: AppDatabase, rulesetId: string) => Promise<number>;
+};
+
 export class RulesetService implements RulesetEditionPort {
+  private readonly usages: RulesetUsage[] = [];
+
   constructor(
     public readonly db: AppDatabase,
     public readonly transactionManager: TransactionManager,
     public readonly repository: RulesetRepository,
   ) {}
+
+  /** Modules naming rulesets register what they count, so a ruleset in use is never deleted. */
+  registerUsage(usage: RulesetUsage): void {
+    this.usages.push(usage);
+  }
+
+  /**
+   * The ruleset a new campaign is made with: it must exist and be active (archived rulesets are
+   * offered to nobody, and a campaign's ruleset never changes). Share-locked until commit, so a
+   * deletion waits and then sees the campaign.
+   */
+  async requireUsableForCampaign(db: AppDatabase, rulesetId: string): Promise<void> {
+    const ruleset = await this.repository.lockById(db, rulesetId, "share");
+
+    if (!ruleset) {
+      throw new NotFoundError("Ruleset not found");
+    }
+
+    if (ruleset.status !== "ACTIVE") {
+      throw new ConflictError("Ruleset is archived", { reason: "rulesetArchived" });
+    }
+  }
+
+  /**
+   * Refuses to delete a ruleset that campaigns (archived ones too) or global content still name:
+   * their sheets, exports and edition rules read it, and a deletion can't be undone.
+   */
+  async assertDeletable(db: AppDatabase, rulesetId: string): Promise<void> {
+    if (!(await this.repository.lockById(db, rulesetId, "update"))) {
+      throw new NotFoundError("Ruleset not found");
+    }
+
+    const counts = { campaigns: 0, content: 0 };
+
+    for (const usage of this.usages) {
+      counts[usage.kind] += await usage.count(db, rulesetId);
+    }
+
+    if (counts.campaigns > 0 || counts.content > 0) {
+      throw new ConflictError("Ruleset is still in use", { reason: "rulesetInUse", ...counts });
+    }
+  }
 
   /**
    * Loads a ruleset with its progressions; also used by other modules to check that it exists.

@@ -302,6 +302,10 @@ export class ContentSharesService {
     params: { actorId: string; campaignId: string; rulesetId: string },
     input: CreateContentShareDto,
   ): Promise<ContentShareRow> {
+    // Archiving takes a stronger lock on the row and ends the asset's shares, so it either sees
+    // this share or the share sees the archived asset (like links).
+    await this.assets.lockForUse([input.assetId], tx);
+
     // Own content of the campaign, or global content that fits its ruleset. Players see global
     // content anyway; sharing it draws their attention to it.
     const { asset } = await this.assets.assertAvailable(
@@ -393,7 +397,14 @@ export class ContentSharesService {
     }
 
     this.assertFuture(patch.expiresAt);
-    await this.assertRecipients(tx, params.campaignId, recipients);
+
+    // Only recipients named anew are checked: a stored one who left the campaign meanwhile (no
+    // longer shown, no longer reading) must not block changing the end of the share.
+    if (patch.recipientMemberIds !== undefined) {
+      await this.assertRecipients(tx, params.campaignId, recipients);
+    }
+
+    await this.assets.lockForUse([current.assetId], tx);
 
     const asset = await this.assets.requireAsset(tx, current.assetId);
 

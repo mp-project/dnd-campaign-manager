@@ -357,7 +357,8 @@ export class SessionsService {
    * Sends the invitation of a draft (the version must match: it tells people). Only for a session
    * with participants that hasn't started yet.
    */
-  async invite(scope: ActionScope, found: SessionWithAsset, command: InviteSessionDto, now: Date): Promise<void> {
+  async invite(scope: ActionScope, read: SessionWithAsset, command: InviteSessionDto, now: Date): Promise<void> {
+    const found = await this.lockRead(scope.tx, read);
     const { session } = found;
 
     this.assertChangeableNow(found, command.expectedVersion);
@@ -390,7 +391,8 @@ export class SessionsService {
    * Closes a session that took place (its start lies behind): who came, how long, what happened.
    * Nobody is told; the participants read it once `protocolShared` is set.
    */
-  async close(scope: ActionScope, found: SessionWithAsset, command: CloseSessionDto, now: Date): Promise<void> {
+  async close(scope: ActionScope, read: SessionWithAsset, command: CloseSessionDto, now: Date): Promise<void> {
+    const found = await this.lockRead(scope.tx, read);
     const { session } = found;
 
     if (session.state === "CANCELLED") {
@@ -420,7 +422,8 @@ export class SessionsService {
   }
 
   /** Calls the session off for good; the participants of an invited one are told. */
-  async cancel(scope: ActionScope, found: SessionWithAsset, command: CancelSessionDto, now: Date): Promise<void> {
+  async cancel(scope: ActionScope, read: SessionWithAsset, command: CancelSessionDto, now: Date): Promise<void> {
+    const found = await this.lockRead(scope.tx, read);
     const { session } = found;
 
     if (session.state === "CANCELLED") {
@@ -495,6 +498,21 @@ export class SessionsService {
       session.campaignId,
       attendeeIds.filter((id) => !known.has(id)),
     );
+  }
+
+  /**
+   * The session row locked until commit: a command that tells people checks its exact version and
+   * decides (participants told, started or not) on the row as it is, not on a read a concurrent
+   * change has passed meanwhile.
+   */
+  private async lockRead(tx: AppDatabase, found: SessionWithAsset): Promise<SessionWithAsset> {
+    const session = await this.repository.lockForUpdate(tx, found.session.id);
+
+    if (!session) {
+      throw new NotFoundError(NOT_FOUND);
+    }
+
+    return { ...found, session };
   }
 
   /** Commands that tell people decide on the state they saw: the version must match exactly. */

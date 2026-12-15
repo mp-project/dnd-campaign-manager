@@ -42,7 +42,8 @@ export const notifications = pgTable(
     subjectId: uuid("subject_id"),
     /** The event the letter came from: handling it twice gives one letter. */
     sourceEventId: uuid("source_event_id").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    // Milliseconds, like the paging cursor: finer times would hide letters of the same millisecond.
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
     readAt: timestamp("read_at", { withTimezone: true }),
     /**
      * When a letter written inside another action (`writeLetters`) was announced (realtime, push,

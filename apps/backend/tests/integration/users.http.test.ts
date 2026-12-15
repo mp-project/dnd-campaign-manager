@@ -373,6 +373,30 @@ describe("users HTTP routes", () => {
     expect(adminSelfDemotion.statusCode).toBe(409);
   });
 
+  it("keeps the last active system maintainer: neither disabling nor deleting the own account", async () => {
+    const maintainer = "12121212-1212-4121-8121-121212121212";
+
+    await seedUser({
+      id: maintainer,
+      email: "maintainer@example.test",
+      displayName: "Maintainer",
+      systemRole: "SYSTEM_MAINTAINER",
+    });
+
+    const actor = { actorId: maintainer, systemRole: "SYSTEM_MAINTAINER" } as const;
+    const [row] = await db.select().from(users).where(eq(users.id, maintainer));
+    const disabled = await injectAs(actor, {
+      method: "PATCH",
+      url: `/api/v1/users/${maintainer}`,
+      payload: { expectedVersion: row?.version ?? 1, status: "DISABLED" },
+    });
+    const deleted = await injectAs(actor, { method: "DELETE", url: `/api/v1/users/${maintainer}` });
+
+    expect(disabled.statusCode).toBe(409);
+    expect(deleted.statusCode).toBe(409);
+    expect((await db.select().from(users).where(eq(users.id, maintainer)))[0]?.status).toBe("ACTIVE");
+  });
+
   it("BE-01: lists only active accounts, and only for a search, to everybody but system admins", async () => {
     const searcher = "a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1";
     const locked = "b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2";

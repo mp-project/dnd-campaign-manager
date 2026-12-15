@@ -1,3 +1,4 @@
+import { ValidationError } from "#core/error/http/index";
 import { and, count, desc, eq, inArray, isNotNull, isNull, lt, or, type SQL } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
@@ -138,6 +139,10 @@ export class NotificationsRepository {
 
     const { value, id } = decodeStringCursor(cursor);
     const createdAt = new Date(value);
+
+    if (Number.isNaN(createdAt.getTime())) {
+      throw new ValidationError("Invalid pagination cursor");
+    }
 
     return or(
       lt(notifications.createdAt, createdAt),

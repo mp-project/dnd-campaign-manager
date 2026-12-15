@@ -9,5 +9,5 @@ export const CAMPAIGN_DELETED_EVENT = "campaigns.campaign.deleted";
  */
 export type CampaignDeletedEvent = DomainEvent<
   typeof CAMPAIGN_DELETED_EVENT,
-  { memberIds: string[]; letterIds: string[]; lostLetterRecipientIds: string[] }
+  { ownerUserId: string; memberIds: string[]; letterIds: string[]; lostLetterRecipientIds: string[] }
 >;

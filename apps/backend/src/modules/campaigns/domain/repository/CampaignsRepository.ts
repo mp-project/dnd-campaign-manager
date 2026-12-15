@@ -45,6 +45,16 @@ export type CampaignAggregate = {
 };
 
 export class CampaignsRepository {
+  /** Campaigns made with a ruleset, archived ones too. */
+  async countByRuleset(db: AppDatabase, rulesetId: string): Promise<number> {
+    const [row] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(campaigns)
+      .where(and(eq(campaigns.rulesetId, rulesetId), isNull(campaigns.deletedAt)));
+
+    return row?.count ?? 0;
+  }
+
   async findMembershipCampaign(db: AppDatabase, campaignId: string) {
     const [campaign] = await db
       .select({

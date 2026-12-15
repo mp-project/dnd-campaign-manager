@@ -2,7 +2,6 @@ import { and, asc, eq, ilike, inArray, isNull, ne, or, type SQL, sql } from "dri
 import { escapeLike } from "#core/db/escapeLike";
 
 import type { AppDatabase } from "#core/db/pool";
-import { SYSTEM_ROLE } from "#core/permissions/roles";
 import { users, userSettings } from "#src/modules/users/domain/entities/UsersTable";
 import type { UpdateMeDto } from "#src/modules/users/domain/dto/UpdateMeDto";
 import type { UpdateSettingsDto } from "#src/modules/users/domain/dto/UpdateSettingsDto";
@@ -96,13 +95,13 @@ export class UsersRepository {
     return row?.total ?? 0;
   }
 
-  async countActiveAdmins(db: AppDatabase): Promise<number> {
+  async countActiveWithRole(db: AppDatabase, systemRole: UserRow["systemRole"]): Promise<number> {
     const [row] = await db
       .select({ total: sql<number>`count(*)::int` })
       .from(users)
       .where(
         and(
-          eq(users.systemRole, SYSTEM_ROLE.ADMIN),
+          eq(users.systemRole, systemRole),
           eq(users.status, "ACTIVE"),
           isNull(users.deletedAt),
         ),

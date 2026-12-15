@@ -1,3 +1,4 @@
+import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import type { PublicService } from "#core/app/publicService";
@@ -761,7 +762,8 @@ export class CampaignInvitationsService {
   }
 
   isUniqueViolation(error: unknown): boolean {
-    return typeof error === "object" && error !== null && "code" in error && error.code === "23505";
+    // drizzle wraps the driver's error: the code sits on its `cause`.
+    return findPgErrorCode(error) === "23505";
   }
 
   private requireEmailPort(): EmailPort {

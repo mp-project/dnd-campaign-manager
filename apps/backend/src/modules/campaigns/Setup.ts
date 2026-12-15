@@ -48,6 +48,7 @@ import { ChooseWritableCampaignsController } from "#src/modules/campaigns/http/c
 import { ListWritableCampaignsUseCase } from "#src/modules/campaigns/useCase/ListWritableCampaignsUseCase";
 import { ChooseWritableCampaignsUseCase } from "#src/modules/campaigns/useCase/ChooseWritableCampaignsUseCase";
 import { CampaignPlanLimits } from "#src/modules/campaigns/service/CampaignPlanLimits";
+import { AnnounceFreedPlacesHandler } from "#src/modules/campaigns/events/AnnounceFreedPlacesHandler";
 import { PublishPlanChangesHandler } from "#src/modules/campaigns/events/PublishPlanChangesHandler";
 
 export const CAMPAIGNS_MODULE_DEPENDENCIES = "campaigns.module.dependencies";
@@ -89,6 +90,11 @@ async function registerCampaignsModule(
     container.ports.permissionService,
   );
 
+  service.rulesetDependencies.service.registerUsage({
+    kind: "campaigns",
+    count: (db, rulesetId) => repository.countByRuleset(db, rulesetId),
+  });
+
   const planLimits = new CampaignPlanLimits(
     container.db,
     container.transactionManager,
@@ -106,6 +112,7 @@ async function registerCampaignsModule(
   container.ports.eventBus.register(new PublishCampaignChangesHandler(container.ports.realtime));
   container.ports.eventBus.register(new PublishCampaignDeletedHandler(container.ports.realtime));
   container.ports.eventBus.register(new PublishPlanChangesHandler(planLimits));
+  container.ports.eventBus.register(new AnnounceFreedPlacesHandler(container.db, repository, planLimits));
 
   const notifications = container.dependencies.require<NotificationsModuleDependencies>(
     NOTIFICATIONS_MODULE_DEPENDENCIES,

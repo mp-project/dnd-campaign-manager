@@ -1,4 +1,4 @@
-import { ConflictError, UnauthenticatedError } from "#core/error/http/index";
+import { UnauthenticatedError } from "#core/error/http/index";
 import { authorized, type Authorization } from "#core/history/authorization";
 import { MutationUseCase } from "#core/history/MutationUseCase";
 import type { ActionScope, HistoryPort } from "#core/history/types";
@@ -64,16 +64,12 @@ export class CreateCampaignUseCase extends MutationUseCase<CreateCampaignDto, Re
     const { ownerUserId: requestedOwnerUserId, ...campaignInput } = input;
     const actorId = context.actorId as string;
     const ownerUserId = requestedOwnerUserId ?? actorId;
-    const slug = campaignInput.slug ?? this.campaignsService.slugify(campaignInput.name);
+    const slug = this.campaignsService.slugify(campaignInput.slug ?? campaignInput.name);
 
-    if (!slug) {
-      throw new ConflictError("Campaign slug cannot be derived from name");
-    }
-
+    await this.campaignsService.rulesetDependencies.service.requireUsableForCampaign(scope.tx, campaignInput.rulesetId);
     await this.planLimits.assertPlaceFree(scope.tx, ownerUserId, activeLimit);
 
-    const campaign = await this.campaignsService.withSlugConflict(() =>
-      scope.create(trackedCampaign, {
+    const campaign = await scope.create(trackedCampaign, {
         ownerUserId,
         rulesetId: campaignInput.rulesetId,
         name: campaignInput.name,
@@ -83,8 +79,7 @@ export class CreateCampaignUseCase extends MutationUseCase<CreateCampaignDto, Re
         archivedAt: null,
         currentGameDay: 0,
         longRestCount: 0,
-      }),
-    );
+      });
 
     await scope.create(trackedMembership, {
       campaignId: campaign.id,

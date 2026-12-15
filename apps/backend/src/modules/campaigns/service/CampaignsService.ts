@@ -1,7 +1,6 @@
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import { campaignRoleOf } from "#core/content/viewer";
 import { RFC_UUID_PATTERN } from "#core/uuid";
-import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import {
   ConflictError,
   NotFoundError,
@@ -46,13 +45,23 @@ function toCampaignContext(context: RequestContext, campaign: CampaignRow): Camp
   };
 }
 
+/**
+ * The readable part of a campaign's address. Only the id in front of it counts, so it needs no
+ * uniqueness: two campaigns may share it, and a name without Latin letters gets the fallback.
+ */
 function slugify(input: string): string {
-  return input
+  const slug = input
     .trim()
     .toLowerCase()
+    .replace(/ß/g, "ss")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 180);
+    .slice(0, 180)
+    .replace(/-+$/, "");
+
+  return slug || "kampagne";
 }
 
 export class CampaignsService {
@@ -219,18 +228,6 @@ export class CampaignsService {
     return this.buildAggregate(context, campaign, membership);
   }
 
-  async withSlugConflict<T>(work: () => Promise<T>): Promise<T> {
-    try {
-      return await work();
-    } catch (error) {
-      if (this.isUniqueViolation(error)) {
-        throw new ConflictError("Campaign slug is already in use for this owner");
-      }
-
-      throw error;
-    }
-  }
-
   /** Owner, name and slug of a campaign, for messages to its game master (links, push texts); null when gone. */
   async messageFactsOf(
     campaignId: string,
@@ -308,10 +305,6 @@ export class CampaignsService {
 
   slugify(input: string): string {
     return slugify(input);
-  }
-
-  isUniqueViolation(error: unknown): boolean {
-    return findPgErrorCode(error) === "23505";
   }
 
   private async loadCampaign(actorId: string, campaignId: string): Promise<LoadedCampaign> {

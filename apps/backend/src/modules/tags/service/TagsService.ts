@@ -242,6 +242,14 @@ export class TagsService {
   }
 
   /**
+   * Content deleted for good (`AssetsService.deleteBase`) keeps no tags: its history is gone, so the
+   * assignments would only count it forever and block deleting the tag.
+   */
+  async dropAssignmentsOfDeleted(db: AppDatabase, assetId: string, actorId: string): Promise<void> {
+    await this.repository.deleteAssetTagsExcept(db, { assetId, keep: [], actorId });
+  }
+
+  /**
    * Also the way back for undoing and restoring: an old list can name tags that were deleted since,
    * and a deleted tag does not come back.
    */

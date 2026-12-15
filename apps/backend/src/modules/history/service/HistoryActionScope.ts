@@ -191,10 +191,12 @@ export class HistoryActionScope implements ActionScope {
 
     const root = entity.root?.(state) ?? null;
 
+    // Its own action: sharing the change's id would make that action one with a part that can't
+    // be undone, so the first change could only be undone field by field.
     await this.repository.createEvent(
       this.tx,
       {
-        actionId: this.actionId,
+        actionId: randomUUID(),
         action: BASELINE_ACTION,
         entityType: entity.type,
         entityId: state.id,

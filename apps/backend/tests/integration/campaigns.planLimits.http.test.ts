@@ -1,8 +1,12 @@
 import { randomUUID } from "node:crypto";
 
-import { rulesets, users } from "#core/db/schema";
+import { eq } from "drizzle-orm";
+
+import { campaignInvitations, rulesets, subscriptions, users } from "#core/db/schema";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import type { Plan } from "#core/entitlements/index";
+import type { RealtimeBroker } from "#core/realtime/index";
+import type { InvalidateMessage } from "#core/realtime/messages";
 import { appContainerOf } from "#src/app";
 import {
   SUBSCRIPTIONS_MODULE_DEPENDENCIES,
@@ -29,7 +33,19 @@ type Writable = { limit: number; campaigns: Array<{ campaignId: string; kept: bo
 describe("campaign limits of the plan over HTTP", () => {
   const pool = createPgPool(TEST_DB_URL);
   const db = createDrizzleDb(pool);
-  const { app, injectAs } = buildTestApp();
+  const sent: Array<{ audience: unknown; message: InvalidateMessage }> = [];
+  const { app, injectAs } = buildTestApp({
+    publicPorts: {
+      realtime: {
+        invalidate: (audience, message) => {
+          sent.push({ audience, message });
+        },
+        disconnectUser: () => undefined,
+        leaveCampaign: () => undefined,
+        close: async () => undefined,
+      } as RealtimeBroker,
+    },
+  });
 
   const setPlan = (userId: string, plan: Plan) =>
     appContainerOf(app)
@@ -186,6 +202,55 @@ describe("campaign limits of the plan over HTTP", () => {
     await setPlan(ID.gm, "PLUS");
     expect((await get(a.id)).readOnly).toBeNull();
     expect((await rename(a.id, "Alpha II")).statusCode).toBe(200);
+  });
+
+  it("tells the members of a campaign that became writable because another one was archived", async () => {
+    await setPlan(ID.gm, "PRO");
+    const a = await createOk("Alpha");
+    const b = await createOk("Beta");
+
+    await setPlan(ID.gm, "FREE");
+    expect((await get(b.id)).readOnly).toBe("PLAN_LIMIT");
+
+    sent.length = 0;
+    expect((await archive(a.id)).statusCode).toBe(204);
+    expect((await get(b.id)).readOnly).toBeNull();
+    expect(sent).toContainEqual({
+      audience: { kind: "campaignMembers", campaignId: b.id },
+      message: { resource: "campaign", campaignId: b.id, ids: [b.id] },
+    });
+  });
+
+  it("treats a plan that ran out by its date like a downgrade once the worker notices it", async () => {
+    await appContainerOf(app)
+      .dependencies.require<SubscriptionsModuleDependencies>(SUBSCRIPTIONS_MODULE_DEPENDENCIES)
+      .service.setPlan({ userId: ID.gm, plan: "PRO", expiresAt: new Date(Date.now() + 60_000) });
+    await createOk("Alpha");
+    const b = await createOk("Beta");
+    const invited = await injectAs(GM, {
+      method: "POST",
+      url: `/api/v1/campaigns/${b.id}/invitations`,
+      payload: { userTag: "tom#000102", role: "PLAYER" },
+    });
+
+    expect(invited.statusCode).toBe(201);
+
+    await db.update(subscriptions).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(subscriptions.userId, ID.gm));
+
+    const expiry = appContainerOf(app).schedules.list().find((task) => task.name === "subscriptions.expiry");
+
+    await expiry?.run(new Date());
+    expect((await get(b.id)).readOnly).toBe("PLAN_LIMIT");
+    expect((await db.select().from(campaignInvitations).where(eq(campaignInvitations.campaignId, b.id)))[0]?.status).toBe(
+      "REVOKED",
+    );
+
+    // Announced once: a second run finds nothing to do.
+    const [row] = await db.select().from(subscriptions).where(eq(subscriptions.userId, ID.gm));
+    await expiry?.run(new Date());
+    expect((await db.select().from(subscriptions).where(eq(subscriptions.userId, ID.gm)))[0]?.expiryAnnouncedAt).toEqual(
+      row?.expiryAnnouncedAt,
+    );
   });
 
   it("keeps archived campaigns read-only for every module and refuses undoing changes in them", async () => {

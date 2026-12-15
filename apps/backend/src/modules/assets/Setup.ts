@@ -162,7 +162,10 @@ async function registerAssetsModule(
 
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
 
-  registerAssetExports(importExport, container.dependencies.require<RulesetModuleDependencies>(RULESET_MODULE_DEPENDENCIES).service);
+  const rulesets = container.dependencies.require<RulesetModuleDependencies>(RULESET_MODULE_DEPENDENCIES).service;
+
+  rulesets.registerUsage({ kind: "content", count: (db, rulesetId) => repository.countByRuleset(db, rulesetId) });
+  registerAssetExports(importExport, rulesets);
   importExport.imports.provide({
     content: {
       findMany: (assetIds, db) => service.findMany(assetIds, db),

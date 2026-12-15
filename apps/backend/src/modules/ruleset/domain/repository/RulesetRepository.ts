@@ -62,6 +62,20 @@ export class RulesetRepository {
     return rows[0] ?? null;
   }
 
+  /**
+   * Locks an existing ruleset row: `share` while something starts to use it, `update` while it
+   * is deleted, so neither happens unseen by the other.
+   */
+  async lockById(db: AppDatabase, rulesetId: string, mode: "share" | "update"): Promise<RulesetRow | null> {
+    const rows = await db
+      .select()
+      .from(rulesets)
+      .where(and(eq(rulesets.id, rulesetId), isNull(rulesets.deletedAt)))
+      .for(mode);
+
+    return rows[0] ?? null;
+  }
+
   /** Edition years of the rulesets in one query; unknown and deleted ids are missing. */
   async listEditionYears(db: AppDatabase, rulesetIds: readonly string[]): Promise<Map<string, number>> {
     if (rulesetIds.length === 0) {

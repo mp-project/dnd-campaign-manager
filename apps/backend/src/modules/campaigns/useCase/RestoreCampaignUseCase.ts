@@ -66,15 +66,12 @@ export class RestoreCampaignUseCase extends MutationUseCase<
       await this.planLimits.assertPlaceFree(scope.tx, owner.ownerUserId, owner.activeLimit);
     }
 
-    // Its slug may have gone to another campaign of the owner meanwhile (409 naming the slug).
-    await this.campaignsService.withSlugConflict(() =>
-      scope.change(this.campaignsService.trackedCampaign, input.campaignId, (current) => {
-        if (!current.archivedAt) {
-          throw new ConflictError("Campaign is not archived");
-        }
+    await scope.change(this.campaignsService.trackedCampaign, input.campaignId, (current) => {
+      if (!current.archivedAt) {
+        throw new ConflictError("Campaign is not archived");
+      }
 
-        return { set: { archivedAt: null } };
-      }),
-    );
+      return { set: { archivedAt: null } };
+    });
   }
 }

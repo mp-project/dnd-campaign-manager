@@ -113,7 +113,7 @@ describe("subclasses", () => {
     `/api/v1/campaigns/${campaignId}/catalog/classes/${classId}/subclasses`;
   const systemUrl = "/api/v1/subclasses";
 
-  const inject = (as: TestActor, method: "GET" | "POST" | "PATCH" | "DELETE", url: string, payload?: unknown) =>
+  const inject = (as: TestActor, method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", url: string, payload?: unknown) =>
     session.injectAs(as, { method, url, ...(payload !== undefined ? { payload: payload as Record<string, unknown> } : {}) });
 
   const expectStatus = async <T>(response: Awaited<ReturnType<typeof inject>>, status: number): Promise<T> => {
@@ -627,6 +627,33 @@ describe("subclasses", () => {
 
       expect((await inject(GM, "DELETE", `/api/v1/campaigns/${ID.campaign}/assets/${base.assetId}/links/${created.id}`)).statusCode).toBe(204);
       expect((await purge(archivedZealot)).statusCode).toBe(204);
+    });
+
+    it("drops the tags of a deleted subclass, so the tag counts it no more and can be deleted", async () => {
+      const base = await createClass();
+      const berserker = await createOk({ classId: base.id });
+      const tag = await expectStatus<{ id: string }>(
+        await inject(GM, "POST", `/api/v1/campaigns/${ID.campaign}/tags`, { name: "Test Wild" }),
+        201,
+      );
+      const tagged = await inject(GM, "PUT", `/api/v1/campaigns/${ID.campaign}/assets/${berserker.assetId}/tags`, {
+        tagIds: [tag.id],
+        expectedVersion: berserker.assetVersion,
+      });
+
+      expect(tagged.statusCode).toBe(200);
+
+      const current = await expectStatus<Body>(await inject(GM, "GET", itemUrl(berserker)), 200);
+
+      expect((await inject(GM, "POST", `${itemUrl(current)}/purge`, { expectedAssetVersion: current.assetVersion })).statusCode).toBe(204);
+
+      const listed = await expectStatus<{ data: Array<{ id: string; usageCount: number }> }>(
+        await inject(GM, "GET", `/api/v1/campaigns/${ID.campaign}/tags`),
+        200,
+      );
+
+      expect(listed.data.find((entry) => entry.id === tag.id)?.usageCount).toBe(0);
+      expect((await inject(GM, "DELETE", `/api/v1/campaigns/${ID.campaign}/tags/${tag.id}`)).statusCode).toBe(204);
     });
 
     it("ends the picture assignments of a deleted subclass, the file stays", async () => {

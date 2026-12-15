@@ -334,15 +334,31 @@ export class HistoryService implements HistoryPort {
       throw new NotFoundError(NOT_FOUND_MESSAGE);
     }
 
-    const rows = await this.repository.listFieldChanges(this.db, {
+    const scope = {
       entityType: params.entityType,
       entityId: params.entityId,
-      limit: params.limit + 1,
       ...(params.field ? { field: params.field } : {}),
-      ...(params.before !== undefined ? { before: params.before } : {}),
       ...(params.includeChildren ? { includeChildren: true } : {}),
+    };
+    const rows = await this.repository.listFieldChanges(this.db, {
+      ...scope,
+      limit: params.limit + 1,
+      ...(params.before !== undefined ? { before: params.before } : {}),
     });
-    const page = rows.slice(0, params.limit);
+    let page = rows.slice(0, params.limit);
+    const boundarySeq = page.at(-1)?.event.seq;
+
+    // The cursor is an event's `seq`, so a page never ends inside an event: the next page starts
+    // below it, and the rest of the event's fields would be lost. The page takes them all.
+    if (boundarySeq !== undefined && rows[params.limit]?.event.seq === boundarySeq) {
+      const boundary = await this.repository.listFieldChanges(this.db, {
+        ...scope,
+        limit: Number.MAX_SAFE_INTEGER,
+        atSeq: boundarySeq,
+      });
+      page = [...page.filter(({ event }) => event.seq !== boundarySeq), ...boundary];
+    }
+
     const revertible = await this.revertibleActions(page.map(({ event }) => event.actionId));
     const data: FieldChangeItem[] = [];
     const visibleRows = new Map<string, { entity: TrackedEntity; row: TrackedRow } | null>();

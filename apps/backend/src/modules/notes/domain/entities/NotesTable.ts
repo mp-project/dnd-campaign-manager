@@ -51,6 +51,12 @@ export const notes = pgTable(
     /** Only for GMs and editors; never part of the player view. */
     gmNotes: text("gm_notes"),
     sortOrder: integer("sort_order").notNull().default(0),
+    /**
+     * The one account that reads the note's history, fixed when it is written: a player writing it,
+     * or the author once it is private. It stays when the author leaves, is removed or promoted, so
+     * game master and editors never read how it came about. Null: the usual rights.
+     */
+    historyOwnerId: uuid("history_owner_id"),
   },
   (table) => [
     foreignKey({

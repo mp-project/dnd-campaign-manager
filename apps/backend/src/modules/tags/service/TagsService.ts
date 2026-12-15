@@ -111,11 +111,13 @@ export class TagsService {
 
   /**
    * A tag in use is refused unless `forceDetach` removes it from all assets first. That is a change
-   * of each asset, so archived assets refuse it and the whole deletion is rolled back.
+   * of each asset, so archived assets refuse it and the whole deletion is rolled back. Only assets
+   * the actor may see count (`hiddenAssetIds`: content private to somebody else): the tag leaves
+   * those without asking, so the refusal tells nothing about them and no stale tag stays behind.
    */
   async deleteTag(
     scope: ActionScope,
-    params: { campaignId: string; tagId: string; forceDetach: boolean },
+    params: { campaignId: string; tagId: string; forceDetach: boolean; hiddenAssetIds: readonly string[] },
   ): Promise<void> {
     const tag = await this.repository.lockForDelete(scope.tx, params.tagId);
 
@@ -126,9 +128,11 @@ export class TagsService {
     this.assertTagOfCampaign(tag, params.campaignId);
 
     const assetIds = await this.repository.listAssetIdsOfTag(scope.tx, tag.id);
+    const hidden = new Set(params.hiddenAssetIds);
+    const usageCount = assetIds.filter((assetId) => !hidden.has(assetId)).length;
 
-    if (assetIds.length > 0 && !params.forceDetach) {
-      throw new ConflictError("The tag is still in use", { usageCount: assetIds.length });
+    if (usageCount > 0 && !params.forceDetach) {
+      throw new ConflictError("The tag is still in use", { usageCount });
     }
 
     for (const assetId of assetIds) {

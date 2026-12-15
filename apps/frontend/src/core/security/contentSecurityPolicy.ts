@@ -150,6 +150,11 @@ export function cspNginxSnippet(settings: CspSettings): string {
   return [
     "# Written by the build (scripts/csp-header.ts) from the frontend's build settings; don't edit.",
     `add_header Content-Security-Policy-Report-Only "${value}" always;`,
+    // Enforced now, unlike the policy above: no page in a frame of another site (clickjacking), no guessed types, addresses
+    // to other sites without path.
+    'add_header X-Frame-Options "DENY" always;',
+    'add_header X-Content-Type-Options "nosniff" always;',
+    'add_header Referrer-Policy "strict-origin-when-cross-origin" always;',
     "",
   ].join("\n");
 }

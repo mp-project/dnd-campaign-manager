@@ -5,13 +5,14 @@ const { init } = vi.hoisted(() => ({ init: vi.fn() }));
 vi.mock("@sentry/vue", () => ({
   init,
   addBreadcrumb: vi.fn(),
+  breadcrumbsIntegration: vi.fn(() => ({ name: "Breadcrumbs", own: true })),
   captureException: vi.fn(),
   setUser: vi.fn(),
   withScope: vi.fn(),
   logger: {},
 }));
 
-import { startSentryClient } from "@/core/telemetry/sentryClient";
+import { scrubSentryBreadcrumb, startSentryClient } from "@/core/telemetry/sentryClient";
 
 describe("Sentry client", () => {
   it("leaves out the integrations whose errors reach Sentry through reportError", () => {
@@ -28,6 +29,23 @@ describe("Sentry client", () => {
     };
     const names = ["GlobalHandlers", "Console", "Vue", "Breadcrumbs", "Dedupe"].map((name) => ({ name }));
 
-    expect(integrations(names).map(({ name }) => name)).toEqual(["Breadcrumbs", "Dedupe"]);
+    const kept = integrations(names);
+    expect(kept.map(({ name }) => name)).toEqual(["Dedupe", "Breadcrumbs"]);
+    // Sentry's own breadcrumbs are replaced by ones naming clicked elements by `data-track`.
+    expect(kept[1]).toMatchObject({ own: true });
+  });
+
+  it("drops labels, titles, alt texts and names from click breadcrumbs, and slugs from addresses", () => {
+    const click = scrubSentryBreadcrumb({
+      category: "ui.click",
+      message: 'div.pinned > button.icon[data-track="pin.open"][aria-label="Fenster „Graf Varen“ öffnen"][type="button"][title="Graf Varen"]',
+    });
+    expect(click.message).toBe('div.pinned > button.icon[data-track="pin.open"][type="button"]');
+
+    const navigation = scrubSentryBreadcrumb({
+      category: "navigation",
+      data: { to: "/k/2FpyDRzgdfhdJBMSuezPgH-elaria/welt?x=1" },
+    } as { category: string; data: { to: string } });
+    expect(navigation.data.to).toBe("/k/2FpyDRzgdfhdJBMSuezPgH/welt");
   });
 });

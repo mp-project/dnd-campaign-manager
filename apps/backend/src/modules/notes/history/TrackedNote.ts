@@ -67,6 +67,8 @@ export function createTrackedNote(deps: TrackedNoteDeps) {
       content: field.value({ history: "low" }),
       gmNotes: field.value({ history: "low" }),
       sortOrder: field.position(),
+      // Who alone reads the history: set by the service when written, never undone.
+      historyOwnerId: field.ignore(),
       // Set once when the note is created.
       campaignId: field.ignore(),
       assetId: field.ignore(),

@@ -186,8 +186,10 @@ describe("campaign exports", () => {
 
     const noteIds = json<Records>(files, "data/notes.json").map((note) => note.id);
 
-    expect(noteIds).toEqual(expect.arrayContaining([ID.note, GM_PRIVATE_NOTE.note, SELECTED_NOTE.note]));
+    expect(noteIds).toEqual(expect.arrayContaining([ID.note, SELECTED_NOTE.note]));
     expect(noteIds).not.toContain(PLAYER_NOTE.note);
+    // Private notes never come along, the exporting game master's own included: every game master and editor can download it.
+    expect(noteIds).not.toContain(GM_PRIVATE_NOTE.note);
     expect(noteIds).not.toContain(EDITOR_PRIVATE_NOTE.note);
     expect(json<Records>(files, "data/notes.json").find((note) => note.id === SELECTED_NOTE.note)).toMatchObject({
       visibility: "GM_ONLY",
@@ -211,14 +213,15 @@ describe("campaign exports", () => {
     expect(file.rawPayload.length).toBeGreaterThan(0);
   });
 
-  it("leaves the files out unless asked and keeps another editor's private notes out", async () => {
+  it("leaves the files out unless asked and keeps every private note out", async () => {
     const id = await exportAs(EDITOR, false);
     const files = await readZip(`exports/${ID.campaign}/${id}.zip`);
     const noteIds = json<Records>(files, "data/notes.json").map((note) => note.id);
 
     expect(Object.keys(files).some((path) => path.startsWith("media/"))).toBe(false);
     expect(json<Records>(files, "data/media-files.json")[0]).toMatchObject({ file: null });
-    expect(noteIds).toContain(EDITOR_PRIVATE_NOTE.note);
+    expect(noteIds).toContain(ID.note);
+    expect(noteIds).not.toContain(EDITOR_PRIVATE_NOTE.note);
     expect(noteIds).not.toContain(GM_PRIVATE_NOTE.note);
   });
 
@@ -258,17 +261,17 @@ describe("campaign exports", () => {
     ]);
   });
 
-  it("previews what an export would hold, with the actor's own private notes and the files' size", async () => {
+  it("previews what an export would hold, without private notes, and the files' size", async () => {
     const preview = await session.injectAs(GM, { method: "GET", url: `${exportsUrl}/preview` });
 
     expect(preview.statusCode).toBe(200);
     expect(preview.json()).toMatchObject({ mediaFiles: 1, mediaBytes: 4 });
-    // The seeded note, the game master's private one and the one shared with chosen players.
-    expect(preview.json().counts).toMatchObject({ notes: 3, characters: 1 });
+    // The seeded note and the one shared with chosen players.
+    expect(preview.json().counts).toMatchObject({ notes: 2, characters: 1 });
 
     const byEditor = await session.injectAs(EDITOR, { method: "GET", url: `${exportsUrl}/preview` });
 
-    expect(byEditor.json().counts.notes).toBe(3);
+    expect(byEditor.json().counts.notes).toBe(2);
     expect((await session.injectAs(PLAYER, { method: "GET", url: `${exportsUrl}/preview` })).statusCode).toBe(404);
     expect(await db.select().from(campaignExports)).toEqual([]);
   });

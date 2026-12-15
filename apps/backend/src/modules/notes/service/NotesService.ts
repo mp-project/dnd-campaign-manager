@@ -125,14 +125,16 @@ export class NotesService {
   }
 
   /**
-   * Who reads the history of a note alone: its author while it is private, and a player author
-   * always (the game master sees what was shared, not how it came about); null for notes of game
-   * master and editors, whose history follows the usual rights.
+   * Who reads the history of a note alone: the owner fixed when it was written (`historyOwnerId`: a
+   * player author, or the author once it was private), else its author while it is private, and a
+   * player author (rows written before the column); null for notes of game master and editors,
+   * whose history follows the usual rights.
    */
   async historyOwnerOf(
-    note: { campaignId: string; createdBy: string | null; visibility: NoteVisibility },
+    note: { campaignId: string; createdBy: string | null; visibility: NoteVisibility; historyOwnerId?: string | null },
     db: AppDatabase,
   ): Promise<string | null> {
+    if (note.historyOwnerId) return note.historyOwnerId;
     if (!note.createdBy) return null;
     if (note.visibility === "PRIVATE") return note.createdBy;
     const author = await this.campaignAccess.findCampaignRole(note.campaignId, note.createdBy, db);
@@ -283,6 +285,7 @@ export class NotesService {
         content: input.content,
         gmNotes: input.gmNotes ?? null,
         sortOrder: input.sortOrder ?? 0,
+        historyOwnerId: isPlayer || visibility === "PRIVATE" ? params.actorId : null,
       }),
     );
 
@@ -389,9 +392,14 @@ export class NotesService {
       merged.push(...result.merged.map((field) => ASSET_FIELD_NAMES[field] ?? field));
     }
 
-    const set = Object.fromEntries(
+    const set: Record<string, unknown> = Object.fromEntries(
       Object.entries(noteFields).filter(([, value]) => value !== undefined),
     );
+
+    // Made private: from now on its history is the author's alone, whatever becomes of their role.
+    if (noteFields.visibility === "PRIVATE" && !note.historyOwnerId) {
+      set.historyOwnerId = asset.createdBy;
+    }
 
     if (Object.keys(set).length > 0) {
       const result = await scope.change(this.trackedNote, note.id, () => ({

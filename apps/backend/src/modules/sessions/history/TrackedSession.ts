@@ -55,7 +55,8 @@ export function createTrackedSession(deps: TrackedSessionDeps) {
       // Sharing decides what the participants read.
       protocolShared: field.value({ revertible: false }),
       playedMinutes: field.value(),
-      attendeeIds: field.value(),
+      // Attendees read the played session (visibility provider), so undoing never grants or takes that silently.
+      attendeeIds: field.value({ revertible: false }),
       recap: field.value({ history: "low" }),
       protocol: field.value({ history: "low" }),
       participantIds: field.value({ revertible: false }),

@@ -20,6 +20,8 @@ export class GetAssetByIdUseCase {
     const record = await this.assetsService.toRecord(this.assetsService.db, asset);
 
     if (isSysAdminRole(context.systemRole)) {
+      // Content private to somebody else doesn't exist for administrators either.
+      await this.assetsService.assertNotPrivateToOther(context.actorId, asset, this.assetsService.db);
       return toAssetFullResponse(record);
     }
 

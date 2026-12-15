@@ -78,6 +78,9 @@ describe("content security policy", () => {
   it("writes an nginx line that only reports", () => {
     const snippet = cspNginxSnippet({ VITE_SENTRY_DSN: "https://pub@o1.ingest.de.sentry.io/42" });
     expect(snippet).toMatch(/^add_header Content-Security-Policy-Report-Only "default-src 'self'; .*report-uri https:\/\/o1\.ingest\.de\.sentry\.io\/api\/42\/security\/\?sentry_key=pub" always;$/m);
+    expect(snippet).toContain('add_header X-Frame-Options "DENY" always;');
+    expect(snippet).toContain('add_header X-Content-Type-Options "nosniff" always;');
+    expect(snippet).toContain('add_header Referrer-Policy "strict-origin-when-cross-origin" always;');
   });
 
   it("takes only web addresses as origins", () => {

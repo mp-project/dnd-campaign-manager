@@ -460,11 +460,18 @@ export class CharactersService {
       delete fields.playerId;
     }
 
-    // Rolled hit points come only through the level-up; a player's build keeps the stored ones.
+    // Rolled hit points come only through the level-up; a player's build keeps the stored ones, cut back only as far as a lowered
+    // level needs (rolls stand for the row's levels after the starting class's first).
     if (isPlayer && !params.levelUp && fields.classes !== undefined) {
-      for (const next of fields.classes) {
+      for (const [index, next] of fields.classes.entries()) {
         const stored = character.classes.find((row) => row.key === next.key)?.hitPointRolls ?? [];
-        if (next.hitPointRolls.length > stored.length || next.hitPointRolls.some((roll, index) => roll !== stored[index])) {
+        const slots = Math.max(0, index === 0 ? next.level - 1 : next.level);
+        const kept = Math.min(stored.length, slots);
+        if (
+          next.hitPointRolls.length > stored.length ||
+          next.hitPointRolls.length < kept ||
+          next.hitPointRolls.some((roll, rollIndex) => roll !== stored[rollIndex])
+        ) {
           throw new ForbiddenError("Hit points of a level are rolled through the level-up", { reason: "hitPointRolls" });
         }
       }
@@ -525,7 +532,12 @@ export class CharactersService {
     params: { found: CharacterWithAsset; actorId: string; command: LevelUpDto },
   ): Promise<{ record: CharacterWithAsset; gained: number; classKey: string }> {
     const { character } = params.found;
-    const { hitPoints, classes, expectedVersion, expectedAssetVersion } = params.command;
+    const { hitPoints, expectedVersion, expectedAssetVersion } = params.command;
+    // Hit points of earlier levels are the stored ones, whatever the request carries; a new class starts without any.
+    const classes = params.command.classes.map((row) => ({
+      ...row,
+      hitPointRolls: character.classes.find((stored) => stored.key === row.key)?.hitPointRolls ?? [],
+    }));
     const grown = grownClassOf(character.classes, classes);
 
     if (!grown) {

@@ -377,6 +377,32 @@ describe("characters: experience, milestones and level-up", () => {
     status(await patch({ classes: hero.classes.map((row) => ({ ...row, level: 1 })) }), 200);
   });
 
+  it("keeps the stored hit points of earlier levels through a level-up and a player's build", async () => {
+    let hero = await createHero();
+    status(await award([{ characterId: hero.id, amount: 6500 }]), 200);
+    hero = (await levelUp(await read(hero), { mode: "FIXED" })).json() as Character;
+    expect(hero.classes[0]?.hitPointRolls).toEqual([6]);
+
+    // Rolls sent along with a level-up are ignored: the earlier level keeps its fixed 6.
+    const forged = hero.classes.map((row) => ({ ...row, level: row.level + 1, hitPointRolls: [10, 10] }));
+    const response = await levelUp(hero, { mode: "FIXED" }, PLAYER, forged);
+    status(response, 200);
+    hero = response.json() as Character;
+    expect(hero.classes[0]?.hitPointRolls).toEqual([6, 6]);
+
+    // Dropping stored rolls without lowering the level is refused; lowering cuts them back.
+    const patch = (classes: ClassRow[]) =>
+      session.injectAs(PLAYER, {
+        method: "PATCH",
+        url: `${url}/${hero.id}`,
+        payload: { classes, expectedVersion: hero.version, expectedAssetVersion: hero.assetVersion },
+      });
+    const dropped = await patch(hero.classes.map((row) => ({ ...row, hitPointRolls: [] })));
+    status(dropped, 403);
+    expect(dropped.json()).toMatchObject({ error: { details: { reason: "hitPointRolls" } } });
+    status(await patch(hero.classes.map((row) => ({ ...row, level: 2, hitPointRolls: [6] }))), 200);
+  });
+
   it("refuses a level-up that isn't one level of one class", async () => {
     const hero = await createHero();
     status(await award([{ characterId: hero.id, amount: 6500 }]), 200);

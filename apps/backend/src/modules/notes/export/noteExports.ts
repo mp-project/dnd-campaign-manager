@@ -10,8 +10,9 @@ import {
 import { notes } from "#src/modules/notes/domain/entities/NotesTable";
 
 /**
- * Notes that stay out: those of players (and of people no longer in the campaign; the system counts as the game master), and private
- * notes of someone other than the actor exporting (nobody else reads them, the game master included).
+ * Notes that stay out: those of players (and of people no longer in the campaign; the system counts as the game master), and every
+ * private note, the exporting actor's own included: an export is a campaign object every game master and editor can download, and a
+ * private note is read by its author alone.
  */
 async function hiddenNotes(context: Omit<ExportContext, "hiddenAssetIds">, access: CampaignAccessPort): Promise<string[]> {
   const authors = new Map(
@@ -33,16 +34,15 @@ async function hiddenNotes(context: Omit<ExportContext, "hiddenAssetIds">, acces
   for (const note of await campaignRows(context.db, notes, context.campaignId)) {
     const assetId = note.assetId as string;
     const author = authors.get(assetId) ?? null;
-    const privateToOther = note.visibility === "PRIVATE" && author !== context.actorId;
 
-    if (privateToOther || !(await writesForTheTable(author))) hidden.push(assetId);
+    if (note.visibility === "PRIVATE" || !(await writesForTheTable(author))) hidden.push(assetId);
   }
   return hidden;
 }
 
 /**
  * The notes of the game master and editors. Readers chosen by name don't come along, so such a
- * note becomes one for the game master; a private note stays the exporting actor's own.
+ * note becomes one for the game master; private notes never come along.
  */
 export function registerNoteExports(importExport: ImportExportModuleDependencies, access: CampaignAccessPort): void {
   importExport.exports.registerHiddenAssets({ module: "notes", of: (context) => hiddenNotes(context, access) });

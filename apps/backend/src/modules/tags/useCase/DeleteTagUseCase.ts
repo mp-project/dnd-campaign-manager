@@ -34,9 +34,11 @@ export class DeleteTagUseCase extends MutationUseCase<DeleteTagInput, void> {
 
   protected async perform(
     scope: ActionScope,
-    _context: RequestContext,
+    context: RequestContext,
     input: DeleteTagInput,
   ): Promise<void> {
-    await this.tagsService.deleteTag(scope, input);
+    const hiddenAssetIds = await this.assetsService.listHiddenAssetIdsFor(context.actorId, input.campaignId, scope.tx);
+
+    await this.tagsService.deleteTag(scope, { ...input, hiddenAssetIds });
   }
 }

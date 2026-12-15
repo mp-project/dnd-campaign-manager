@@ -117261,6 +117261,11 @@ export interface operations {
                     current: number;
                 } | {
                     /** @enum {string} */
+                    action: "ADJUST_HIT_POINTS";
+                    current: number;
+                    temp: number;
+                } | {
+                    /** @enum {string} */
                     action: "DEATH_SAVE";
                     /** @enum {string} */
                     result: "SUCCESS" | "FAILURE" | "CRITICAL_SUCCESS" | "CRITICAL_FAILURE";
@@ -117415,6 +117420,10 @@ export interface operations {
                                 total: number;
                             }[];
                         } | null;
+                        hitPointChange: {
+                            current: number;
+                            temp: number;
+                        };
                     };
                 };
             };

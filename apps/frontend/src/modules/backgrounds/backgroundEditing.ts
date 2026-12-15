@@ -339,8 +339,11 @@ export function useBackgroundEditing(options: {
           : null;
     if (Array.isArray(issues) && issues.length > 0) {
       for (const issue of issues as Array<{ instancePath?: unknown; path?: unknown; code?: unknown }>) {
-        const path =
+        const apiPath =
           typeof issue.instancePath === "string" ? issue.instancePath.split("/").slice(1) : Array.isArray(issue.path) ? issue.path.map(String) : [];
+        // The form keeps a feat choice's filter on the row itself (`featGrants.0.featAssetIds`),
+        // the API under `optionFilter`.
+        const path = apiPath[0] === "featGrants" && apiPath[2] === "optionFilter" ? [...apiPath.slice(0, 2), ...apiPath.slice(3)] : apiPath;
         const field = fieldOf(path.join("."));
         const rule = forbiddenRuleOf(issue.code);
         // i18n-dynamic: backgrounds.editor.errors.forbidden.*

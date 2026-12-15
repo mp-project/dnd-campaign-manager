@@ -230,7 +230,8 @@
       "codeTaken": "Eine Spezies mit diesem Namen gibt es in der Kampagne schon.",
       "variantNameRequired": "Gib der Variante einen Namen.",
       "variantGroupRequired": "Wähle die Gruppe der Variante.",
-      "targetNotGrantedVariant": "Wähle ein Merkmal, das die Spezies oder diese Variante gewährt."
+      "targetNotGrantedVariant": "Wähle ein Merkmal, das die Spezies oder diese Variante gewährt.",
+      "variantsNoLongerFit": "Varianten passen nicht mehr zur Spezies: {names}. Sie verbessern oder ersetzen Merkmale, die hier fehlen oder erst später kommen. Passe zuerst die Varianten an oder behalte die Merkmale."
     },
     "groupEmpty": "Noch keine Varianten: Charaktere können aus dieser Gruppe nichts wählen."
   },

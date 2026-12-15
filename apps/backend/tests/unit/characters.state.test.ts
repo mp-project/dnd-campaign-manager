@@ -33,6 +33,24 @@ const run = (commands: Parameters<typeof applyStateCommand>[2][], limits = LIMIT
   commands.reduce((state, command) => applyStateCommand(state, limits, command).state, EMPTY_CHARACTER_STATE);
 
 describe("character state", () => {
+  it("takes back damage and healing by amounts, on top of what others changed, keeping death saves", () => {
+    // 30 max: 8 temp, then 12 damage (8 temp + 4), somebody else 5 more; undo the 12.
+    const hit = run([{ action: "SET_TEMP_HIT_POINTS", amount: 8 }, { action: "DAMAGE", amount: 12 }, { action: "DAMAGE", amount: 5 }]);
+    const undone = applyStateCommand(hit, LIMITS, { action: "ADJUST_HIT_POINTS", current: 4, temp: 8 }).state;
+    expect(stateViewOf(undone, LIMITS).hitPoints).toMatchObject({ current: 25, temp: 8 });
+
+    // Dying with a failed save: taking back temp hit points leaves the saves alone.
+    const dying = run([{ action: "DAMAGE", amount: 30 }, { action: "SET_TEMP_HIT_POINTS", amount: 3 }, { action: "DAMAGE", amount: 3 }, { action: "DAMAGE", amount: 1 }]);
+    const back = applyStateCommand(dying, LIMITS, { action: "ADJUST_HIT_POINTS", current: 0, temp: 3 }).state;
+    expect(back.deathSaves).toEqual(dying.deathSaves);
+    expect(back.deathSaves.failures).toBe(1);
+
+    // Back above 0 like healing; a dead character isn't brought back.
+    expect(applyStateCommand(dying, LIMITS, { action: "ADJUST_HIT_POINTS", current: 2, temp: 0 }).state.deathSaves.failures).toBe(0);
+    const dead = run([{ action: "DAMAGE", amount: 60 }]);
+    expect(() => applyStateCommand(dead, LIMITS, { action: "ADJUST_HIT_POINTS", current: 5, temp: 0 })).toThrow();
+  });
+
   it("refills resources by their recovery", () => {
     const used = run([
       { action: "USE_RESOURCE", resourceId: "f:rage", amount: 2 },

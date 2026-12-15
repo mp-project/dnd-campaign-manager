@@ -23,11 +23,13 @@ import BaseButton from "@/components/base/BaseButton.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import ModalDialog from "@/components/content/ModalDialog.vue";
 import UnsavedChangesDialog from "@/components/content/UnsavedChangesDialog.vue";
 import EmptyState from "@/components/page/EmptyState.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import PageHeader from "@/components/page/PageHeader.vue";
 import TabNav, { type TabItem } from "@/components/page/TabNav.vue";
+import { isVersionConflict } from "@/core/api/errors";
 import { useErrorText } from "@/core/api/errorText";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
@@ -105,7 +107,10 @@ onBeforeUnmount(() => wide?.removeEventListener("change", onWidth));
 const mayMove = computed(
   () => !!storyline.value && storyline.value.status !== "ARCHIVED" && !campaign.value?.readOnly && can("storylines.update"),
 );
-const movable = computed(() => mayMove.value && desktop.value);
+/** While a save runs the canvas takes no changes: they would fall between what is sent and what is cleared. */
+const saving = ref(false);
+const editable = computed(() => mayMove.value && !saving.value);
+const movable = computed(() => editable.value && desktop.value);
 
 // Grid or free placement, remembered in this browser; the grid unless switched off (phones place by
 // tapping the grid's places anyway).
@@ -183,17 +188,35 @@ const markedIds = computed(() => new Set([...movedIds.value, ...actChanges.value
 /** The ways of the draft (null: none changed) and the versions they were changed from. */
 const draftWays = ref<Way[] | null>(null);
 let draftBase: { version: number; assetVersion: number } | null = null;
-const ways = computed<Way[]>(() => draftWays.value ?? storyline.value?.connections ?? []);
+/** The draft's ways without those to or from a scene archived meanwhile (only ways drawn here can). */
+const draftWaysActive = computed<Way[] | null>(() => {
+  if (!draftWays.value || !storyline.value) return draftWays.value;
+  const active = new Set(activeSections(storyline.value).map((section) => section.id));
+  return draftWays.value.filter((way) => active.has(way.fromSectionId) && active.has(way.toSectionId));
+});
+const ways = computed<Way[]>(() => draftWaysActive.value ?? storyline.value?.connections ?? []);
 const wayDraft = computed(() =>
-  draftWays.value && storyline.value ? wayChanges(storyline.value.connections, draftWays.value) : { changed: new Set<string>(), count: 0 },
+  draftWaysActive.value && storyline.value ? wayChanges(storyline.value.connections, draftWaysActive.value) : { changed: new Set<string>(), count: 0 },
+);
+// A way draft that is back to what is stored is no draft: newer ways of others show again.
+watch(
+  () => wayDraft.value.count,
+  (count) => {
+    if (count === 0 && draftWays.value && !saving.value) {
+      draftWays.value = null;
+      draftBase = null;
+    }
+  },
 );
 /** Scenes the draft moves into another act (null: into none), only those that differ from what is stored. */
 const draftActs = reactive(new Map<string, string | null>());
-const actChanges = computed(() =>
-  [...draftActs]
-    .filter(([sectionId, actKey]) => (storyline.value?.sections.find((section) => section.id === sectionId)?.actKey ?? null) !== actKey)
-    .map(([sectionId, actKey]) => ({ sectionId, actKey })),
-);
+const actChanges = computed(() => {
+  // Scenes archived meanwhile leave the draft: they are no longer on the canvas to change.
+  const active = new Map((storyline.value ? activeSections(storyline.value) : []).map((section) => [section.id, section]));
+  return [...draftActs]
+    .filter(([sectionId, actKey]) => active.has(sectionId) && (active.get(sectionId)?.actKey ?? null) !== actKey)
+    .map(([sectionId, actKey]) => ({ sectionId, actKey }));
+});
 /** The bands that receive a scene by the draft, lit on the canvas. */
 const changedActs = computed(() => new Set(actChanges.value.map((change) => change.actKey ?? LOOSE_ACT)));
 const changeCount = computed(() => changes.value.length + wayDraft.value.count + actChanges.value.length);
@@ -299,6 +322,20 @@ function arrange(): void {
   toast.show(t("storylines.canvas.arranged"), { tone: "info" });
 }
 
+/** Ways changed by somebody else while the draft had its own: drop ours, or lay ours over theirs. */
+const wayConflict = ref(false);
+
+async function resolveWayConflict(keep: boolean): Promise<void> {
+  const current = storyline.value;
+  if (keep && current) draftBase = { version: current.version, assetVersion: current.assetVersion };
+  else {
+    draftWays.value = null;
+    draftBase = null;
+  }
+  wayConflict.value = false;
+  await save();
+}
+
 function discard(): void {
   draft.clear();
   draftActs.clear();
@@ -313,7 +350,6 @@ function refusal(error: unknown): string {
   return code ? t(`storylines.editor.errors.${code}` as "storylines.editor.errors.rule") : errorText(error);
 }
 
-const saving = ref(false);
 async function save(): Promise<void> {
   const id = campaignId.value;
   const current = storyline.value;
@@ -334,13 +370,21 @@ async function save(): Promise<void> {
     }
     if (actChanges.value.length === 0) draftActs.clear();
     await queryClient.invalidateQueries({ queryKey: key });
-    if (draftWays.value && wayDraft.value.count > 0 && draftBase) {
-      const saved = await updateStoryline(id, current.id, {
-        connections: connectionsBody(draftWays.value),
-        expectedVersion: draftBase.version,
-        expectedAssetVersion: draftBase.assetVersion,
-      });
-      queryClient.setQueryData(key, (old: Storyline | undefined) => (old ? { ...old, ...saved } : old));
+    if (draftWaysActive.value && wayDraft.value.count > 0 && draftBase) {
+      try {
+        const saved = await updateStoryline(id, current.id, {
+          connections: connectionsBody(draftWaysActive.value),
+          expectedVersion: draftBase.version,
+          expectedAssetVersion: draftBase.assetVersion,
+        });
+        queryClient.setQueryData(key, (old: Storyline | undefined) => (old ? { ...old, ...saved } : old));
+      } catch (error) {
+        if (!isVersionConflict(error)) throw error;
+        // Somebody changed the ways meanwhile: the person decides (reload or keep theirs).
+        await queryClient.invalidateQueries({ queryKey: key });
+        wayConflict.value = true;
+        return;
+      }
     }
     draftWays.value = null;
     draftBase = null;
@@ -532,7 +576,7 @@ watch(
             v-model:selection="selection"
             :storyline="shown ?? storyline"
             :flags="flags"
-            :editable="mayMove"
+            :editable="editable"
             :rooms="actRooms.rooms.value"
             class="xl:max-h-[clamp(28rem,calc(100dvh-22rem),54rem)] xl:overflow-y-auto"
             @open="open"
@@ -608,6 +652,28 @@ watch(
       </template>
     </SkeletonSwitch>
     <UnsavedChangesDialog :guard="leaveGuard" />
+    <ModalDialog
+      v-model="wayConflict"
+      :title="t('storylines.canvas.wayConflict.title')"
+      :busy="saving"
+    >
+      <p>{{ t("storylines.canvas.wayConflict.text") }}</p>
+      <template #footer>
+        <BaseButton
+          :disabled="saving"
+          @click="resolveWayConflict(false)"
+        >
+          {{ t("storylines.canvas.wayConflict.reload") }}
+        </BaseButton>
+        <BaseButton
+          variant="primary"
+          :loading="saving"
+          @click="resolveWayConflict(true)"
+        >
+          {{ t("storylines.canvas.wayConflict.keep") }}
+        </BaseButton>
+      </template>
+    </ModalDialog>
     <RouterView />
     <ConditionEditorDialog
       v-if="storyline && campaignId"

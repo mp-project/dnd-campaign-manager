@@ -418,7 +418,13 @@
     "grid": "On the grid",
     "moveHintGrid": "Drag scenes: they land on the next free place of their act's grid, the new place shows ahead and the old one stays dashed; let go on a scene to put it at its nearest edge (before, after, above, below), what is in the way moves on; the same in the gap before or above a scene; near another act the scene changes act; arrow keys move by one place; Escape cancels. Click a scene: pull a way from its +, or use “Move”/“Add way” on the right and tap a target. Nothing is stored until “Save changes”.",
     "sideLane": "Side scenes",
-    "continuesIn": "Continues in {name}"
+    "continuesIn": "Continues in {name}",
+    "wayConflict": {
+      "title": "Ways were changed meanwhile",
+      "text": "Somebody changed this storyline's ways while you changed your own. Reloading drops your changes to the ways; moved scenes and acts are saved anyway. Keeping yours replaces the others' ways.",
+      "reload": "Reload",
+      "keep": "Keep mine"
+    }
   },
   "conditions": {
     "label": "Condition",

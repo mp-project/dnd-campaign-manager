@@ -59,6 +59,11 @@ export const ResponseCharacterStateChangeSchema = z.strictObject({
       rolls: z.array(z.strictObject({ die: z.string(), roll: z.number().int(), total: z.number().int() })),
     })
     .nullable(),
+  /**
+   * What the change did to hit points and temporary hit points (after − before, under the row's
+   * lock), so an undo takes back exactly that with `ADJUST_HIT_POINTS`.
+   */
+  hitPointChange: z.strictObject({ current: z.number().int(), temp: z.number().int() }),
 });
 
 export type ResponseCharacterStateChangeDto = z.infer<typeof ResponseCharacterStateChangeSchema>;
@@ -85,7 +90,8 @@ export function toCharacterStateChangeResponse(
   row: CharacterStateRow,
   limits: StateLimits,
   result: StateResult,
+  hitPointChange: { current: number; temp: number },
 ): ResponseCharacterStateChangeDto {
-  return { characterId, state: toCharacterStateResponse(row, limits), result };
+  return { characterId, state: toCharacterStateResponse(row, limits), result, hitPointChange };
 }
 

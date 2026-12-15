@@ -79,6 +79,7 @@ export type StateCommand =
   | { action: "HEAL"; amount: number }
   | { action: "SET_TEMP_HIT_POINTS"; amount: number }
   | { action: "SET_HIT_POINTS"; current: number }
+  | { action: "ADJUST_HIT_POINTS"; current: number; temp: number }
   | { action: "DEATH_SAVE"; result: (typeof DEATH_SAVE_RESULTS)[number] }
   | { action: "STABILIZE" }
   | { action: "CONDITION"; condition: string; active: boolean }
@@ -351,6 +352,17 @@ export function applyStateCommand(
       const current = clamp(command.current, 0, limits.maxHitPoints);
       // Set by hand (a revival, a correction): death saves start over.
       return done({ ...state, hitPointLoss: limits.maxHitPoints - current, deathSaves: NO_DEATH_SAVES });
+    }
+    case "ADJUST_HIT_POINTS": {
+      const before = currentOf(state, limits);
+      const current = clamp(before + command.current, 0, limits.maxHitPoints);
+
+      if (current > before && deadOf(state)) refused("dead", "A dead character is not healed; set the hit points instead");
+      const tempHitPoints = clamp(state.tempHitPoints + command.temp, 0, 9_999);
+      // Back above 0: conscious again, as through healing. Otherwise the death saves stay.
+      const deathSaves = before === 0 && current > 0 ? NO_DEATH_SAVES : state.deathSaves;
+
+      return done({ ...state, hitPointLoss: limits.maxHitPoints - current, tempHitPoints, deathSaves });
     }
     case "DEATH_SAVE": {
       if (currentOf(state, limits) > 0 || deadOf(state) || state.deathSaves.stable) {

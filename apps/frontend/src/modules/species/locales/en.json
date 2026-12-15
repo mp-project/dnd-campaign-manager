@@ -230,7 +230,8 @@
       "codeTaken": "The campaign already has a species with this name.",
       "variantNameRequired": "Give the variant a name.",
       "variantGroupRequired": "Choose the variant’s group.",
-      "targetNotGrantedVariant": "Choose a feature the species or this variant grants."
+      "targetNotGrantedVariant": "Choose a feature the species or this variant grants.",
+      "variantsNoLongerFit": "Variants no longer fit the species: {names}. They upgrade or replace features that are missing here or come later. Change the variants first or keep the features."
     },
     "groupEmpty": "No variants yet: characters can choose nothing from this group."
   },

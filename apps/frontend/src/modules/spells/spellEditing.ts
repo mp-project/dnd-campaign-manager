@@ -358,7 +358,8 @@ export function checkSpell(form: SpellForm): Map<string, Issue> {
   const types = new Set<string>();
   form.requirements.forEach((row, index) => {
     const path = `requirements.${index}`;
-    if (types.has(row.type)) set(`${path}.type`, { key: "duplicate" });
+    // Only a focus or a free hand is needed once; special requirements may be several.
+    if (row.type !== "SPECIAL" && types.has(row.type)) set(`${path}.type`, { key: "duplicate" });
     types.add(row.type);
     set(`${path}.details`, row.type === "SPECIAL" && !row.details.trim() ? required : tooLong(row.details.trim(), DETAIL_MAX));
   });

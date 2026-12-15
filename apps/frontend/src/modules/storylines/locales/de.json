@@ -418,7 +418,13 @@
     "grid": "Am Raster",
     "moveHintGrid": "Szenen ziehen: sie landen auf dem nächsten freien Platz im Raster ihres Akts, der neue Platz zeigt sich vorab, der alte bleibt gestrichelt sichtbar; auf einer Szene losgelassen, geht sie an deren nächsten Rand (davor, dahinter, darüber, darunter) und was im Weg ist, rückt nach; ebenso in der Lücke vor oder über einer Szene; nahe einem anderen Akt wechselt die Szene den Akt; Pfeiltasten rücken um einen Platz; Escape bricht ab. Eine Szene anklicken: am + einen Weg ziehen, oder rechts „Verschieben“/„Weg hinzufügen“ und ein Ziel antippen. Gespeichert wird erst mit „Änderungen speichern“.",
     "sideLane": "Nebenschauplätze",
-    "continuesIn": "Weiter in {name}"
+    "continuesIn": "Weiter in {name}",
+    "wayConflict": {
+      "title": "Wege wurden inzwischen geändert",
+      "text": "Jemand hat die Wege dieser Storyline geändert, während du deine eigenen geändert hast. Lädst du neu, fallen deine Wege-Änderungen weg; verschobene Szenen und Akte werden trotzdem gespeichert. Behältst du deine, ersetzen sie die Wege der anderen.",
+      "reload": "Neu laden",
+      "keep": "Meine behalten"
+    }
   },
   "conditions": {
     "label": "Bedingung",

@@ -573,6 +573,27 @@ export function checkParts(parts: FeatureParts, add: Add): void {
   if (parts.supersedes.length > SUPERSEDES_MAX) add("supersedes", { key: "tooMany", params: { max: SUPERSEDES_MAX } });
 }
 
+/**
+ * Renaming a row's key as it is typed, carrying the references along. References follow only to a
+ * key no other row has: while the typed key collides with another row's (`uses2` → `uses` on the
+ * way to `uses3`), they stay on the key they named, so the other row's references are never taken
+ * over; they follow once the key is free again.
+ */
+export function keyRenamer<Row extends { key: string }>(rows: () => readonly Row[], carry: (from: string, to: string) => void) {
+  const referenced = new WeakMap<Row, string>();
+
+  return (row: Row, key: string): void => {
+    const from = referenced.get(row) ?? row.key;
+    row.key = key;
+    if (!key || rows().some((other) => other !== row && other.key === key)) {
+      referenced.set(row, from);
+      return;
+    }
+    carry(from, key);
+    referenced.set(row, key);
+  };
+}
+
 /** Keys of other parts a key change carries along: formulas and references naming the old key. */
 export function renameVariable(parts: FeatureParts, from: string, to: string): void {
   if (from === to) return;

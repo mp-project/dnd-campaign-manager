@@ -51,17 +51,20 @@ export function useCharacterState(campaignId: Ref<string | null>, character: Ref
 }
 
 /**
- * Commands that bring hit points back to what they were (an undo of damage or healing), or null
- * when the change did more than move hit points: death saves, stability or concentration can't be
- * set back, so such a change offers no undo.
+ * The command that takes back what a damage or healing did to hit points, or null when it changed
+ * nothing there or did more than move hit points (death saves, stability, concentration can't be
+ * set back). It moves hit points by the amounts the server reports for that change, so changes
+ * others made meanwhile stay, and death saves are left alone.
  */
-export function hitPointsBack(before: CharacterState, after: CharacterState): StateCommand[] | null {
+export function hitPointsBack(
+  before: CharacterState,
+  answer: { state: CharacterState; hitPointChange: { current: number; temp: number } },
+): StateCommand | null {
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-  if (!same(before.deathSaves, after.deathSaves) || !same(before.concentration, after.concentration)) return null;
-  return [
-    { action: "SET_HIT_POINTS", current: before.hitPoints.current },
-    { action: "SET_TEMP_HIT_POINTS", amount: before.hitPoints.temp },
-  ];
+  const { current, temp } = answer.hitPointChange;
+  if (current === 0 && temp === 0) return null;
+  if (!same(before.deathSaves, answer.state.deathSaves) || !same(before.concentration, answer.state.concentration)) return null;
+  return { action: "ADJUST_HIT_POINTS", current: -current, temp: -temp };
 }
 
 /** Dice as the API names them (`D10`) to their faces. */

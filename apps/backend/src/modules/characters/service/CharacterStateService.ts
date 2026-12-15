@@ -160,15 +160,20 @@ export class CharacterStateService {
     limits: StateLimits,
     command: StateCommand,
     actorId: string,
-  ): Promise<{ row: CharacterStateRow; result: StateResult }> {
+  ): Promise<{ row: CharacterStateRow; result: StateResult; hitPointChange: { current: number; temp: number } }> {
     if (await this.repository.isArchived(tx, found.asset.id)) throw archivedConflict();
     const locked = await this.repository.lockForChange(tx, { characterId: found.character.id, campaignId: found.character.campaignId });
     const { state, result } = applyStateCommand(locked.state, limits, command);
     const row = await this.repository.update(tx, { characterId: found.character.id, state, actorId });
     const fact = stateFactOf(command, state, limits);
     if (fact) await this.chronicle(tx, found, fact, actorId);
+    const currentOf = (stored: StoredCharacterState) => Math.max(0, limits.maxHitPoints - stored.hitPointLoss);
+    const hitPointChange = {
+      current: currentOf(state) - currentOf(locked.state),
+      temp: state.tempHitPoints - locked.state.tempHitPoints,
+    };
 
-    return { row, result };
+    return { row, result, hitPointChange };
   }
 
   /**

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { FullFeat } from "@/modules/feats/api";
 import { blankChoice, blankForm, changesOf, checkFeat, type FeatForm } from "@/modules/feats/featEditing";
 import { blankGrant } from "@/modules/features/grants";
-import { blankRow, groupOf, prerequisitesOf } from "@/modules/feats/featPrerequisites";
+import { blankRow, checkPrerequisites, type GroupForm, groupOf, prerequisitesOf } from "@/modules/feats/featPrerequisites";
 
 type PrerequisiteNode = NonNullable<FullFeat["prerequisites"]>;
 
@@ -97,5 +97,22 @@ describe("feat editing", () => {
     expect(changes.repeatability).toEqual({ mode: "ONCE", maximumOccurrences: null, repeatabilityChoiceKey: null });
     expect(changes).toHaveProperty("prerequisites", null);
     expect(changes).not.toHaveProperty("name", undefined);
+  });
+});
+
+describe("prerequisite limits", () => {
+  const leaf = (id: string) => blankRow(id, []);
+  const group = (id: string, rows: ReturnType<typeof blankRow>[], negated = false) => ({ ...blankRow(id, [], "GROUP"), negated, group: { mode: "ANY" as const, rows } });
+
+  it("counts negations as levels, as the API does", () => {
+    // ALL 1 › NOT 2 › ANY 3 › NOT 4 › ANY 5 › NOT 6 › leaf 7
+    const deep: GroupForm = { mode: "ALL", rows: [leaf("a"), group("g", [group("h", [{ ...leaf("x"), negated: true }], true)], true)] };
+    expect(checkPrerequisites(deep, null).get("prerequisites")).toEqual({ key: "tooDeep" });
+  });
+
+  it("counts the group around several rows", () => {
+    const fifty: GroupForm = { mode: "ALL", rows: Array.from({ length: 50 }, (_, index) => leaf(`r${index}`)) };
+    expect(checkPrerequisites(fifty, null).get("prerequisites")).toEqual({ key: "rowsMax", params: { max: 50 } });
+    expect(checkPrerequisites({ mode: "ALL", rows: fifty.rows.slice(0, 49) }, null).get("prerequisites")).toBeUndefined();
   });
 });

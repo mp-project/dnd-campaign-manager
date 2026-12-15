@@ -177,7 +177,8 @@ export function useVersionedForm<F extends Record<string, unknown>>(options: {
     if (open.length === 0) conflict.value = false;
   }
 
-  watch(() => options.key?.(), discard);
+  // Compared by value: a key built anew on every evaluation (an array) must not start the form over.
+  watch(() => JSON.stringify(options.key?.() ?? null), discard);
   watch(() => options.stored(), follow);
   watch(() => conflictFields.value.map((name) => JSON.stringify(form[name as keyof F])), settle);
   // Pages clear the marks themselves after saving; the start values go with them.

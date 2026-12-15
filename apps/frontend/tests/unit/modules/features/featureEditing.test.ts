@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { FullFeature } from "@/modules/features/api";
 import { blankFeatureForm, checkFeature, featureChangesOf, formOf } from "@/modules/features/featureEditing";
-import { blankEffect, blankResource, graphOf, partsOf, renameVariable } from "@/modules/features/featureParts";
+import { blankEffect, blankResource, graphOf, keyRenamer, partsOf, renameVariable } from "@/modules/features/featureParts";
 
 const c = (value: number) => ({ type: "CONST" as const, value });
 
@@ -89,6 +89,23 @@ describe("feature editor form", () => {
     renameVariable(form, "scale.die", "scale.martial");
     expect(form.effects[1]!.amount).toBe("1 + param.extra");
     expect(form.effects[0]!.diceRef).toBe("scale.martial");
+  });
+
+  it("never carries formulas into a key another row has while a key is typed", () => {
+    const rows = [{ key: "uses" }, { key: "uses2" }];
+    const formulas = ["param.uses + 1", "param.uses2 * 2"];
+    const rename = keyRenamer(
+      () => rows,
+      (from, to) => formulas.forEach((formula, index) => (formulas[index] = formula.replace(new RegExp(`param\\.${from}\\b`, "g"), `param.${to}`))),
+    );
+
+    // "uses2" → "uses" (taken) → "uses3": the other row's formula keeps its key.
+    rename(rows[1]!, "uses");
+    rename(rows[1]!, "uses3");
+    expect(formulas).toEqual(["param.uses + 1", "param.uses3 * 2"]);
+    rename(rows[1]!, "");
+    rename(rows[1]!, "x");
+    expect(formulas).toEqual(["param.uses + 1", "param.x * 2"]);
   });
 
   it("starts empty before the feature has loaded", () => {

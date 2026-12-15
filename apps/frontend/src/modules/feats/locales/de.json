@@ -271,7 +271,8 @@
       "selfTarget": "Ein Merkmal kann sich nicht selbst verbessern oder ersetzen.",
       "groupEmpty": "Eine Gruppe braucht mindestens eine Bedingung.",
       "selfPrerequisite": "Ein Talent kann nicht seine eigene Voraussetzung sein.",
-      "key": "Kleinbuchstaben, Ziffern und _, beginnend mit einem Buchstaben."
+      "key": "Kleinbuchstaben, Ziffern und _, beginnend mit einem Buchstaben.",
+      "tooDeep": "Die Voraussetzungen sind zu tief verschachtelt: höchstens sechs Ebenen, jedes „nicht“ zählt als eigene Ebene."
     }
   },
   "create": "Talent erstellen"

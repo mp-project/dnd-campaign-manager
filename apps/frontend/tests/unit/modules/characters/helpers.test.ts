@@ -14,18 +14,19 @@ const state = (patch: Partial<CharacterState> = {}): CharacterState =>
   }) as CharacterState;
 
 describe("hitPointsBack", () => {
-  it("sets current and temporary hit points back when only they changed", () => {
-    expect(hitPointsBack(state(), state({ hitPoints: { current: 4, max: 20, temp: 0 } }) as CharacterState)).toEqual([
-      { action: "SET_HIT_POINTS", current: 10 },
-      { action: "SET_TEMP_HIT_POINTS", amount: 3 },
-    ]);
+  const answer = (after: CharacterState, current: number, temp: number) => ({ state: after, hitPointChange: { current, temp } });
+
+  it("takes back by the amounts the change made", () => {
+    const after = state({ hitPoints: { current: 4, max: 20, temp: 0 } } as Partial<CharacterState>);
+    expect(hitPointsBack(state(), answer(after, -6, -3))).toEqual({ action: "ADJUST_HIT_POINTS", current: 6, temp: 3 });
   });
 
-  it("offers no undo when death saves or concentration changed too", () => {
+  it("offers no undo when nothing changed or death saves or concentration changed too", () => {
+    expect(hitPointsBack(state(), answer(state(), 0, 0))).toBeNull();
     const dying = state({ deathSaves: { successes: 0, failures: 1, stable: false, dying: true, dead: false } } as Partial<CharacterState>);
-    expect(hitPointsBack(state(), dying)).toBeNull();
+    expect(hitPointsBack(state(), answer(dying, -10, 0))).toBeNull();
     const concentrating = state({ concentration: { spellAssetId: "s", level: 1 } } as Partial<CharacterState>);
-    expect(hitPointsBack(concentrating, state())).toBeNull();
+    expect(hitPointsBack(concentrating, answer(state(), -3, 0))).toBeNull();
   });
 });
 

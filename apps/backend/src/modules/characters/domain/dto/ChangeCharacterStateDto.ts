@@ -18,6 +18,12 @@ export const ChangeCharacterStateSchema = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("HEAL"), amount: amountDto }),
   z.strictObject({ action: z.literal("SET_TEMP_HIT_POINTS"), amount: z.number().int().min(0).max(9_999) }),
   z.strictObject({ action: z.literal("SET_HIT_POINTS"), current: z.number().int().min(0).max(9_999) }),
+  /**
+   * Moves hit points and temporary hit points by the given amounts (an undo of damage or healing:
+   * what that change did, taken back on the state as it is now). Death saves stay, unless the
+   * character comes back above 0 like through healing; a dead character isn't brought back.
+   */
+  z.strictObject({ action: z.literal("ADJUST_HIT_POINTS"), current: z.number().int().min(-9_999).max(9_999), temp: z.number().int().min(-9_999).max(9_999) }),
   z.strictObject({ action: z.literal("DEATH_SAVE"), result: z.enum(DEATH_SAVE_RESULTS) }),
   z.strictObject({ action: z.literal("STABILIZE") }),
   z.strictObject({ action: z.literal("CONDITION"), condition: z.enum(CONDITIONS).exclude(["EXHAUSTION"]), active: z.boolean() }),

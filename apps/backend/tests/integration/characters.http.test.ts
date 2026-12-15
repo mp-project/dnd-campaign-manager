@@ -516,14 +516,21 @@ describe("characters", () => {
       await changeOk(character.id, { action: "SET_TEMP_HIT_POINTS", amount: 5 });
       const hit = await changeOk(character.id, { action: "DAMAGE", amount: 8 });
       expect(hit.state.hitPoints).toEqual({ current: 22, max: 25, temp: 0 });
+      expect((hit as unknown as { hitPointChange: unknown }).hitPointChange).toEqual({ current: -3, temp: -5 });
+
+      // Undone as amounts: what the hit did, on top of the state as it is now.
+      await changeOk(character.id, { action: "DAMAGE", amount: 2 });
+      const undone = await changeOk(character.id, { action: "ADJUST_HIT_POINTS", current: 3, temp: 5 });
+      expect(undone.state.hitPoints).toEqual({ current: 23, max: 25, temp: 5 });
+      await changeOk(character.id, { action: "SET_TEMP_HIT_POINTS", amount: 0 });
 
       const healed = await changeOk(character.id, { action: "HEAL", amount: 50 });
       expect(healed.state.hitPoints.current).toBe(25);
-      expect(healed.state.version).toBe(3);
+      expect(healed.state.version).toBe(6);
 
       // The sheet carries the state too.
       const read = (await get(character.id, PLAYER)) as unknown as { state: State };
-      expect(read.state.version).toBe(3);
+      expect(read.state.version).toBe(6);
     });
 
     it("counts death saves at 0 and kills on massive damage", async () => {

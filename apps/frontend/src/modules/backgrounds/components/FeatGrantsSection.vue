@@ -150,6 +150,7 @@ const otherFeats = (index: number) =>
             <FormField
               v-slot="f"
               :label="t('backgrounds.editor.optionN', { n: featIndex + 1 })"
+              :error="error(`featGrants.${index}.featAssetIds.${featIndex}`)"
               class="min-w-0 flex-1"
             >
               <ContentReferenceInput

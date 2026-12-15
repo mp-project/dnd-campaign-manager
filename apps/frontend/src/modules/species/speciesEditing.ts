@@ -260,7 +260,7 @@ export function changesOf(form: SpeciesForm, base: SpeciesForm): Partial<Values>
  */
 export function refusalOf(
   error: unknown,
-): { codeTaken: true } | { fields: SpeciesErrorField[]; parts: string[]; forbidden: Record<string, ForbiddenRule> } | null {
+): { codeTaken: true } | { fields: SpeciesErrorField[]; parts: string[]; forbidden: Record<string, ForbiddenRule>; variants: string[] } | null {
   if (!isApiError(error)) return null;
   const details = error.details as { reason?: unknown; issues?: unknown } | unknown[] | null | undefined;
   if (error.status === 409 && !Array.isArray(details) && details?.reason === "codeTaken") return { codeTaken: true };
@@ -269,8 +269,11 @@ export function refusalOf(
   const fields: SpeciesErrorField[] = [];
   const parts: string[] = [];
   const forbidden: Record<string, ForbiddenRule> = {};
+  const variants: string[] = [];
   for (const issue of issues as Array<{ instancePath?: unknown; path?: unknown; code?: unknown }>) {
     const path = typeof issue.instancePath === "string" ? issue.instancePath.split("/").slice(1) : Array.isArray(issue.path) ? issue.path.map(String) : [];
+    // A variant the change no longer fits (a feature it upgrades gone or granted later): `variants.<code>.…`.
+    if (path[0] === "variants" && path[1] && !variants.includes(path[1])) variants.push(path[1]);
     const field = fieldOf(path.join("."));
     if (field && !fields.includes(field)) fields.push(field);
     if (field === "featureGrants" && path.length > 2) {
@@ -280,7 +283,7 @@ export function refusalOf(
       if (rule) forbidden[part] = rule;
     }
   }
-  return { fields, parts, forbidden };
+  return { fields, parts, forbidden, variants };
 }
 
 // i18n-dynamic: species.editor.errors.forbidden.*
@@ -292,7 +295,7 @@ export const ruleText = (t: ReturnType<typeof useSpeciesI18n>["t"], rule: Forbid
 export type Issue = { key: string; params?: Record<string, number> };
 
 /** What the variants of the species hold that binds the editor: their groups and grant keys. */
-export type VariantBinding = { variantGroupCode: string; featureGrants: readonly { key: string }[] };
+export type VariantBinding = { variantGroupCode: string; featureGrants: readonly { key: string }[]; code?: string; name?: string };
 
 /**
  * The API's rules, as issues by path: the form's fields (`name`, `walk` …) and the rows' fields
@@ -474,6 +477,13 @@ export function useSpeciesEditing(options: {
     }
     for (const field of refusal.fields) if (!errors[field]) errors[field] = t("species.editor.errors.rule");
     for (const part of refusal.parts) partErrors[part] = ruleText(t, refusal.forbidden[part]);
+    if (refusal.variants.length > 0) {
+      // Variants upgrade or replace the species' features: said at the features, naming them.
+      const names = refusal.variants.map((code) => options.variants.value.find((variant) => variant.code === code)?.name ?? code).join(", ");
+      const message = t("species.editor.errors.variantsNoLongerFit", { names });
+      if (!errors.featureGrants) errors.featureGrants = message;
+      if (refusal.fields.length === 0) return message;
+    }
     return t("species.editor.errors.refused");
   }
 

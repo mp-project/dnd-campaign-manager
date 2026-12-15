@@ -55,23 +55,30 @@ async function run(command: StateCommand): Promise<CharacterState | null> {
   }
 }
 
-/** Damage or healing by the typed amount; the toast takes it back by setting the values before. */
+/** Damage or healing by the typed amount; the toast takes back what it did to hit points. */
 async function hit(action: "DAMAGE" | "HEAL"): Promise<void> {
   const value = amountValue.value;
   if (value === null) return;
   const before = state.value;
-  const after = await run({ action, amount: value });
-  if (!after) return;
+  let answer: Awaited<ReturnType<typeof props.editing.send>>;
+  try {
+    answer = await props.editing.send({ action, amount: value });
+  } catch (error) {
+    toast.show(t(errorMessageKey(error)), { tone: "danger" });
+    return;
+  }
+  if (!answer) return;
+  const after = answer.state;
   amount.value = "";
   const key = action === "DAMAGE" ? "characters.state.damaged" : "characters.state.healed";
-  const back = hitPointsBack(before, after);
+  const back = hitPointsBack(before, answer);
   toast.show(t(key, { amount: value, current: after.hitPoints.current, max: after.hitPoints.max }), {
     ...(back
       ? {
           action: {
             label: t("common.actions.undo"),
             run: async () => {
-              for (const command of back) await run(command);
+              await run(back);
             },
           },
         }
@@ -164,7 +171,7 @@ const marks = (count: number) => Array.from({ length: 3 }, (_, index) => index <
           :height="12"
         />
         <form
-          v-if="canChange"
+          v-if="canChange && !deathSaves.dead"
           class="mt-1 flex flex-wrap items-center gap-2"
           novalidate
           @submit.prevent="hit('DAMAGE')"

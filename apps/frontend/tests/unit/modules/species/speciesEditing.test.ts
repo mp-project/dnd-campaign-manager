@@ -93,12 +93,19 @@ describe("refusalOf", () => {
       fields: ["featureGrants", "name"],
       parts: ["featureGrants.1.level"],
       forbidden: {},
+      variants: [],
     });
     expect(refusalOf(refused(409, { issues: [{ path: ["featureGrants", 0, "featureAssetId"] }] }))).toEqual({
       fields: ["featureGrants"],
       parts: ["featureGrants.0.featureAssetId"],
       forbidden: {},
+      variants: [],
     });
+  });
+
+  it("names the variants that no longer fit", () => {
+    const refusal = refusalOf(refused(409, { issues: [{ path: ["variants", "drow", "featureGrants", 0, "targetFeatureAssetId"] }] }));
+    expect(refusal).toMatchObject({ fields: [], variants: ["drow"] });
   });
 
   it("names the rule a forbidden feature breaks at its row", () => {
@@ -116,6 +123,7 @@ describe("refusalOf", () => {
       fields: ["featureGrants"],
       parts: ["featureGrants.0.featureAssetId", "featureGrants.2.featureAssetId", "featureGrants.3.featureAssetId"],
       forbidden: { "featureGrants.0.featureAssetId": "USES_CLASS_LEVEL", "featureGrants.2.featureAssetId": "RAISES_ABILITY_SCORE" },
+      variants: [],
     });
   });
 

@@ -66,12 +66,14 @@ import {
   BOARD_WORLD,
   clampCard,
   clampPoint,
+  type DraftBases,
   mapContextOf,
   placesInside,
   type Point,
   pointOf,
   type PositionDraft,
   positionChangesOf,
+  setDraftPoint,
   storedPositionsOf,
 } from "../mapEditing";
 import { LOCATION_TYPE_LOOK, toTree } from "../model";
@@ -169,7 +171,9 @@ function onMapLoaded(size: { width: number; height: number }): void {
 
 const stored = computed(() => storedPositionsOf(positions.data.value));
 const draft: PositionDraft = reactive(new Map());
-const changes = computed(() => positionChangesOf(stored.value, draft));
+const bases: DraftBases = reactive(new Map());
+const changes = computed(() => positionChangesOf(stored.value, draft, bases));
+const setPoint = (id: string, point: Point | null) => setDraftPoint(stored.value, draft, bases, id, point);
 const changedIds = computed(() => new Set(changes.value.map((item) => item.locationId)));
 const pointFor = (id: string) => pointOf(stored.value, draft, id);
 const clamp = (point: Point) => (board.value ? clampCard(point) : clampPoint(point));
@@ -194,7 +198,7 @@ const surface = ref<InstanceType<typeof PanZoomCanvas> | null>(null);
 
 function moveBy(id: string, dx: number, dy: number): void {
   const point = pointFor(id);
-  if (point) draft.set(id, clamp({ x: point.x + dx / WIDTH, y: point.y + dy / height.value }));
+  if (point) setPoint(id, clamp({ x: point.x + dx / WIDTH, y: point.y + dy / height.value }));
 }
 
 function nudge(id: string, dx: number, dy: number): void {
@@ -208,12 +212,12 @@ function put(place: LocationListItem): void {
   const corner = board.value
     ? { x: middle.x - BOARD_CARD.width / WIDTH / 2, y: middle.y - BOARD_CARD.height / height.value / 2 }
     : middle;
-  draft.set(place.id, clamp(corner));
+  setPoint(place.id, clamp(corner));
   selected.value = place.id;
 }
 
 function takeOff(place: LocationListItem): void {
-  draft.set(place.id, null);
+  setPoint(place.id, null);
   if (selected.value === place.id) selected.value = null;
 }
 
@@ -298,7 +302,16 @@ async function storeMarker(marker: Marker): Promise<void> {
 }
 
 const markerDialog = ref(false);
-const markerToEdit = ref<FullLocationMarker | null>(null);
+/**
+ * The marker in the dialog, read from the markers as they are reloaded (so the form follows newer
+ * values and saves with the newest version); the last one seen while it is gone meanwhile.
+ */
+const markerToEditId = ref<string | null>(null);
+const markerSeen = ref<FullLocationMarker | null>(null);
+const markerToEdit = computed<FullLocationMarker | null>(() => {
+  if (markerToEditId.value === null) return null;
+  return fullOf(markers.value.find((marker) => marker.id === markerToEditId.value) ?? null) ?? markerSeen.value;
+});
 const newMarkerAt = ref<Point>({ x: 0.5, y: 0.5 });
 
 function middleOfView(): Point {
@@ -309,14 +322,16 @@ function middleOfView(): Point {
 }
 
 function addMarker(): void {
-  markerToEdit.value = null;
+  markerToEditId.value = null;
+  markerSeen.value = null;
   newMarkerAt.value = middleOfView();
   markerDialog.value = true;
 }
 
 function editMarker(marker: Marker): void {
-  markerToEdit.value = fullOf(marker);
-  markerDialog.value = markerToEdit.value !== null;
+  markerSeen.value = fullOf(marker);
+  markerToEditId.value = markerSeen.value?.id ?? null;
+  markerDialog.value = markerSeen.value !== null;
 }
 
 const busy = ref(false);
@@ -329,8 +344,12 @@ async function save(): Promise<void> {
   try {
     await saveLocationPositions(campaignId.value, { view: props.view, positions: changes.value });
     draft.clear();
+    bases.clear();
     toast.show(t("locations.map.saved"));
   } catch (error) {
+    // After a conflict, saving again is meant to overwrite (the text says so): the draft rebases
+    // on the versions reloaded below.
+    if (isVersionConflict(error)) bases.clear();
     failure.value = isVersionConflict(error) ? t("locations.map.conflict") : t(errorMessageKey(error));
   } finally {
     busy.value = false;
@@ -340,6 +359,7 @@ async function save(): Promise<void> {
 
 function discard(): void {
   draft.clear();
+  bases.clear();
   failure.value = "";
 }
 

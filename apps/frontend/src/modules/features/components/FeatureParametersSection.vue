@@ -15,7 +15,7 @@ import TextInput from "@/components/base/TextInput.vue";
 import { useAppI18n } from "@/core/i18n";
 
 import type { FeatureForm } from "../featureEditing";
-import { blankParameter, blankValue, PARAMETER_TYPES, type ParameterRow, type ParameterType, renameVariable } from "../featureParts";
+import { blankParameter, blankValue, PARAMETER_TYPES, type ParameterRow, type ParameterType, keyRenamer, renameVariable } from "../featureParts";
 import TypedValueInput from "./TypedValueInput.vue";
 
 const form = defineModel<FeatureForm>("form", { required: true });
@@ -26,10 +26,10 @@ const error = (path: string) => props.partErrors[path] ?? "";
 // i18n-dynamic: features.editor.valueTypes.*
 const typeOptions = computed(() => PARAMETER_TYPES.map((value) => ({ value, label: t(`features.editor.valueTypes.${value}`) })));
 
-function rename(row: ParameterRow, key: string): void {
-  renameVariable(form.value, `param.${row.key}`, `param.${key}`);
-  row.key = key;
-}
+const rename = keyRenamer<ParameterRow>(
+  () => form.value.parameters,
+  (from, to) => renameVariable(form.value, `param.${from}`, `param.${to}`),
+);
 
 function changeType(row: ParameterRow, type: ParameterType): void {
   row.valueType = type;

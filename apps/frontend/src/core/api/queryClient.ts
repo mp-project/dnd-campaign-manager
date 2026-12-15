@@ -21,7 +21,7 @@ export function shouldRetry(failureCount: number, error: unknown): boolean {
 }
 
 export function createAppQueryClient(): QueryClient {
-  return new QueryClient({
+  const queryClient = new QueryClient({
     // Pages show their own reaction to a failed request; the caches only report what was
     // unexpected (5xx, unknown errors), once per failure after the retries.
     queryCache: new QueryCache({
@@ -35,6 +35,28 @@ export function createAppQueryClient(): QueryClient {
       // Writes are never repeated on their own: the history would record them twice.
       mutations: { retry: false },
     },
+  });
+  followHistory(queryClient);
+  return queryClient;
+}
+
+/**
+ * An open history (the editors' "Verlauf") follows the campaign's other data: whenever anything of
+ * a campaign is invalidated (a save, a picture, a link, a realtime message), its history reloads
+ * too, once per tick. Only open histories refetch; closed ones are just marked stale.
+ */
+export function followHistory(queryClient: QueryClient): () => void {
+  const pending = new Set<string>();
+
+  return queryClient.getQueryCache().subscribe((event) => {
+    if (event.type !== "updated" || event.action.type !== "invalidate") return;
+    const [scope, campaignId, area] = event.query.queryKey as readonly unknown[];
+    if (scope !== "campaign" || typeof campaignId !== "string" || area === "history" || pending.has(campaignId)) return;
+    pending.add(campaignId);
+    queueMicrotask(() => {
+      pending.delete(campaignId);
+      void queryClient.invalidateQueries({ queryKey: campaignKey(campaignId, "history") });
+    });
   });
 }
 

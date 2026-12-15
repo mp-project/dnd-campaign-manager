@@ -271,7 +271,8 @@
       "selfTarget": "A feature can't upgrade or replace itself.",
       "groupEmpty": "A group needs at least one condition.",
       "selfPrerequisite": "A feat can't be its own prerequisite.",
-      "key": "Lower-case letters, digits and _, starting with a letter."
+      "key": "Lower-case letters, digits and _, starting with a letter.",
+      "tooDeep": "The prerequisites are nested too deep: at most six levels, each \"not\" counts as a level of its own."
     }
   },
   "create": "Create feat"

@@ -6,11 +6,13 @@ import {
   BOARD_WORLD,
   clampCard,
   clampPoint,
+  type DraftBases,
   mapContextOf,
   placesInside,
   pointOf,
   type PositionDraft,
   positionChangesOf,
+  setDraftPoint,
   storedPositionsOf,
 } from "@/modules/locations/mapEditing";
 
@@ -47,6 +49,20 @@ describe("positions on a map", () => {
       { locationId: "c", position: { x: 0.1, y: 0.1 }, expectedVersion: 4 },
       { locationId: "d", position: { x: 0.4, y: 0.4 }, expectedVersion: null },
     ]);
+  });
+
+  it("sends the version a place had when it was first moved, also after the positions reloaded", () => {
+    const draft: PositionDraft = new Map();
+    const bases: DraftBases = new Map();
+    setDraftPoint(stored, draft, bases, "a", { x: 0.6, y: 0.6 });
+    setDraftPoint(stored, draft, bases, "a", { x: 0.7, y: 0.7 });
+    // Somebody else moved it meanwhile: version 3 now.
+    const reloaded = storedPositionsOf({ data: [{ locationId: "a", view: "ATLAS", x: 0.9, y: 0.9, version: 3 }], removed: [] } as never);
+
+    expect(positionChangesOf(reloaded, draft, bases)).toEqual([{ locationId: "a", position: { x: 0.7, y: 0.7 }, expectedVersion: 2 }]);
+    // Saving again after the conflict overwrites.
+    bases.clear();
+    expect(positionChangesOf(reloaded, draft, bases)[0]?.expectedVersion).toBe(3);
   });
 
   it("keeps points inside the picture", () => {

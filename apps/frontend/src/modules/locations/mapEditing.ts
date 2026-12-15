@@ -15,6 +15,18 @@ export type StoredPositions = {
 };
 /** What was changed and not saved: a new point, or `null` for taken off the view. */
 export type PositionDraft = Map<string, Point | null>;
+/**
+ * The version each place of the draft had when it was first moved (null: never on the view). Saving
+ * sends these, so a place somebody else moved meanwhile is a 412, even after the page reloaded the
+ * positions.
+ */
+export type DraftBases = Map<string, number | null>;
+
+/** Puts a place's new point into the draft, noting the version it starts from the first time. */
+export function setDraftPoint(stored: StoredPositions, draft: PositionDraft, bases: DraftBases, id: string, point: Point | null): void {
+  if (!bases.has(id)) bases.set(id, stored.versions.get(id) ?? null);
+  draft.set(id, point);
+}
 
 export function storedPositionsOf(answer: LocationPositions | undefined): StoredPositions {
   const at = new Map<string, Point>();
@@ -53,11 +65,18 @@ export function clampCard(point: Point): Point {
   return clampPoint({ x: Math.min(inner.x, maxX), y: Math.min(inner.y, maxY) });
 }
 
-/** The request for what differs from the stored state, each with the version it was based on. */
-export function positionChangesOf(stored: StoredPositions, draft: PositionDraft): SaveLocationPositionsBody["positions"] {
+/**
+ * The request for what differs from the stored state, each with the version the draft started from
+ * (`bases`; without one, the stored version: saving again after a conflict means overwriting).
+ */
+export function positionChangesOf(stored: StoredPositions, draft: PositionDraft, bases: DraftBases = new Map()): SaveLocationPositionsBody["positions"] {
   return [...draft.entries()]
     .filter(([id, point]) => !same(point, stored.at.get(id) ?? null))
-    .map(([id, point]) => ({ locationId: id, position: point, expectedVersion: stored.versions.get(id) ?? null }));
+    .map(([id, point]) => ({
+      locationId: id,
+      position: point,
+      expectedVersion: bases.has(id) ? (bases.get(id) ?? null) : (stored.versions.get(id) ?? null),
+    }));
 }
 
 /**

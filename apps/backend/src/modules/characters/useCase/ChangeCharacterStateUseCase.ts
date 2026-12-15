@@ -41,14 +41,14 @@ export class ChangeCharacterStateUseCase {
     const resolved = await this.service.resolveSheet(found, access);
     const limits = stateLimitsOf(resolved);
     const command = await this.commandOf(input.command, resolved, access);
-    const { row, result } = await this.service.transactionManager.inTransaction((tx) =>
+    const { row, result, hitPointChange } = await this.service.transactionManager.inTransaction((tx) =>
       states.apply(tx, found, limits, command, this.service.actorIdOf(context)),
     );
 
     logEvent(LOG_EVENTS.character.stateChanged, { id: found.character.id, action: input.command.action }, { campaignId: input.campaignId });
     this.realtime.invalidate({ kind: "campaignMembers", campaignId: input.campaignId }, { resource: "characters", campaignId: input.campaignId });
 
-    return toCharacterStateChangeResponse(found.character.id, row, limits, result);
+    return toCharacterStateChangeResponse(found.character.id, row, limits, result, hitPointChange);
   }
 
   /**

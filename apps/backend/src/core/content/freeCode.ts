@@ -15,3 +15,12 @@ export function nextFreeCode(base: string, taken: Iterable<string>, maxLength: n
     if (!used.has(code)) return code;
   }
 }
+
+/**
+ * What every code `nextFreeCode` may hand out for `base` starts with: `base` shortened as far as a
+ * long suffix shortens it. Callers read the taken codes as those starting with it, so a copy of a
+ * code close to the maximum length sees the shortened copies made before.
+ */
+export function freeCodePrefix(base: string, maxLength = 100): string {
+  return base.slice(0, Math.max(1, maxLength - 12)).replace(/-+$/, "");
+}

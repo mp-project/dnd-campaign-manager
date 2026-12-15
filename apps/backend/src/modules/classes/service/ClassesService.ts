@@ -1,6 +1,7 @@
-import type { SQL } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 
 import type { PublicService } from "#core/app/publicService";
+import { type BindableChoice, choiceBindingProblems } from "#src/modules/classes/domain/ClassProgression";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentReadPurpose } from "#core/content/access";
 import { campaignRoleOf } from "#core/content/viewer";
@@ -108,6 +109,7 @@ export class ClassesService {
   /** Loading and writing for the shared write use cases. */
   public readonly writer: ContentWriter<ClassContent>;
   private readonly forkSteps: ClassForkStep[] = [];
+  private readonly spellListSources: ((campaignId: string) => SQL)[] = [];
 
   constructor(
     public readonly db: AppDatabase,
@@ -274,17 +276,21 @@ export class ClassesService {
   }
 
   /**
-   * Custom features a released class grants, upgrades to or offers as options. Players of the
-   * campaign may see them through the class; global features are visible anyway. Read without
-   * parsing the definitions: this runs for every player request in every module, so one stored
-   * definition that no longer parses must not break it.
+   * Custom features a released class grants, upgrades to or offers as options, content its grants
+   * bind by hand and the spell list it casts from, as a select of `id` (visibility provider).
+   * Players of the campaign may see them through the class; global content is visible anyway. Read without parsing the definitions: this
+   * runs for every player request in every module, so one stored definition that no longer parses
+   * must not break it.
    */
-  /** Custom features released content of the campaign grants, as a select of `id` (visibility provider). */
-  releasedFeatureIds(input: { campaignId: string }): SQL {
-    return this.assets.campaignAssetsAmong(this.repository.releasedReferencedIdsQuery(input.campaignId), {
+  releasedContentIds(input: { campaignId: string }): SQL {
+    const granted = this.assets.campaignAssetsAmong(this.repository.releasedReferencedIdsQuery(input.campaignId), {
       campaignId: input.campaignId,
       types: ["FEATURE"],
     });
+    const bound = this.assets.campaignAssetsAmong(this.repository.releasedBoundIdsQuery(input.campaignId), {
+      campaignId: input.campaignId,
+    });
+    return sql`${granted} union ${bound}`;
   }
 
   /** Edit routes for asset-links, for all custom classes of one request in one query. */
@@ -322,6 +328,25 @@ export class ClassesService {
     path: { campaignId: string | null; classId: string },
   ): Promise<ClassWithAsset> {
     return this.content.requireIn(db, path.campaignId, path.classId);
+  }
+
+  /**
+   * Registers more custom spell lists released content casts from (subclasses with their own
+   * spellcasting), as a select of text `id` per campaign; at module setup.
+   */
+  registerSpellListSource(source: (campaignId: string) => SQL): void {
+    this.spellListSources.push(source);
+  }
+
+  /**
+   * Custom spell lists active released classes of the campaign (and registered sources) cast from,
+   * as a select of text `id`: their spells reach players with them, as if the list were released.
+   */
+  castingSpellListIdsQuery(campaignId: string): SQL {
+    return sql.join(
+      [this.repository.releasedSpellListIdsQuery(campaignId), ...this.spellListSources.map((source) => source(campaignId))],
+      sql` union `,
+    );
   }
 
   /** Registers what a module copies along with a class (see `ClassForkStep`); at module setup. */
@@ -651,6 +676,7 @@ export class ClassesService {
         path: ["levels", levelIndex, "featureGrants", grantIndex],
       })),
       definition.progressionTracks,
+      definition.choices,
     );
     const campaignRulesetId =
       row.campaignId === null ? null : await this.campaignAccess.findRulesetId(row.campaignId, db);
@@ -673,6 +699,7 @@ export class ClassesService {
     db: AppDatabase,
     grants: readonly { grant: FeatureGrant; path: (string | number)[] }[],
     progressionTracks: readonly Pick<ProgressionTrack, "key" | "valueType">[],
+    choices: readonly BindableChoice[],
   ): Promise<{ issues: DefinitionIssue[]; references: AssetReference[] }> {
     const bindingIssues: DefinitionIssue[] = [];
     const references: AssetReference[] = [];
@@ -681,6 +708,7 @@ export class ClassesService {
       grants.map(({ grant }) => grant.featureAssetId),
     );
     const tracks = new Map(progressionTracks.map((track) => [track.key, track]));
+    const choicesByKey = new Map(choices.map((choice) => [choice.key, choice]));
 
     for (const { grant, path } of grants) {
       const featureParameters = parameters.get(grant.featureAssetId);
@@ -733,12 +761,18 @@ export class ClassesService {
 
             break;
           }
-          case "CLASS_CHOICE":
+          case "CLASS_CHOICE": {
             if (parameter.valueType !== "TEXT" && parameter.valueType !== "ASSET_REF") {
               report(`A choice cannot fill a ${parameter.valueType} parameter`);
+              break;
             }
 
+            const choice = choicesByKey.get(binding.choiceKey ?? "");
+
+            // A missing choice is the definition's own issue.
+            if (choice) choiceBindingProblems(choice, parameter.valueType).forEach(report);
             break;
+          }
           case "CONTEXT":
             if (parameter.valueType !== "INTEGER" && parameter.valueType !== "DECIMAL") {
               report(`A context value cannot fill a ${parameter.valueType} parameter`);
@@ -767,7 +801,7 @@ export class ClassesService {
       const code = findPgErrorCode(error);
 
       if (code === "23505") {
-        throw new ConflictError("Class code is already in use");
+        throw new ConflictError("Class code is already in use", { reason: "codeTaken" }, { cause: error });
       }
 
       if (code === "23503") {

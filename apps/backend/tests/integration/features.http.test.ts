@@ -382,6 +382,7 @@ describe("features", () => {
       const response = await create({ name: "Rage again", featureType: "ACTIVE", code: "rage" });
 
       expect(response.statusCode).toBe(409);
+      expect(response.json().error.details).toEqual({ reason: "codeTaken" });
       expect(await featureAssetCount()).toBe(1);
 
       await createOk({ code: "rage" }, FOREIGN_GM, campaignUrl(ID.foreignCampaign));

@@ -153,6 +153,11 @@ export class CharacterSheetService {
     const instances: FeatureInstance[] = [];
     const collect = (instance: FeatureInstance) => instances.push(instance);
     const features: SheetFeature[] = [];
+    /**
+     * Features replaced by an applied replacement of any source (a background or feat may replace
+     * what the species or a class gives): they don't count, wherever they come from.
+     */
+    const replacing = new Set<string>();
     const featSpells: { spellAssetId: string; sourceAssetId: string }[] = [];
     const proficiencies: SheetProficiency[] = [];
     const abilityIncreases: Partial<Record<Ability, number>> = {};
@@ -299,6 +304,7 @@ export class CharacterSheetService {
               source: found.asset.id,
             })),
           );
+          noteReplacements(replacing, result.features);
           features.push(
             ...result.features.map((grant) => ({
               source: "BACKGROUND" as const,
@@ -315,7 +321,7 @@ export class CharacterSheetService {
             await this.resolveFeat(
               { featAssetId: feat.featAssetId, choices: stored.featFeatChoices[feat.grantKey] ?? {}, featureChoices: [] },
               ["background", "featFeatChoices", feat.grantKey],
-              { part: "background", guarded, characterLevel, actor, access, db, collect, features, strict, issues, featSpells },
+              { part: "background", guarded, characterLevel, actor, access, db, collect, features, replacing, strict, issues, featSpells },
             );
           }
         }
@@ -400,6 +406,7 @@ export class CharacterSheetService {
           source: found.asset.id,
         })),
       );
+      noteReplacements(replacing, resolved.features);
       features.push(
         ...resolved.features.map((feature) => ({
           source: feature.source,
@@ -449,10 +456,19 @@ export class CharacterSheetService {
         db,
         collect,
         features,
+        replacing,
         strict,
         issues,
         featSpells,
       });
+    }
+
+    // Replacements across sources: the replaced features neither show as applied nor work.
+    if (replacing.size > 0) {
+      for (const [index, feature] of features.entries()) {
+        if (feature.status === "APPLIED" && replacing.has(feature.featureAssetId)) features[index] = { ...feature, status: "REPLACED", resolved: null };
+      }
+      instances.splice(0, instances.length, ...instances.filter((instance) => !replacing.has(instance.found.asset.id)));
     }
 
     // The sheet without items first: its ability scores and proficiencies are what the items are
@@ -707,6 +723,7 @@ export class CharacterSheetService {
       db: AppDatabase;
       collect: (instance: FeatureInstance) => void;
       features: SheetFeature[];
+      replacing: Set<string>;
       strict: ReadonlySet<CharacterPart>;
       issues: SheetIssue[];
       featSpells: { spellAssetId: string; sourceAssetId: string }[];
@@ -750,6 +767,7 @@ export class CharacterSheetService {
       }
     }
 
+    noteReplacements(run.replacing, result?.grants ?? []);
     run.features.push(
       ...(result?.grants ?? []).map((grant) => ({
         source: "FEAT" as const,
@@ -939,4 +957,16 @@ function issuesOf(error: unknown): SheetIssue[] | null {
       message: typeof issue.message === "string" ? issue.message : error.message,
     };
   });
+}
+
+/** Notes the targets of replacements that apply (resolved); one that can't be resolved replaces nothing. */
+function noteReplacements(
+  replacing: Set<string>,
+  grants: readonly { operation: string; targetFeatureAssetId: string | null; status: string; resolved: unknown }[],
+): void {
+  for (const grant of grants) {
+    if (grant.operation === "REPLACE" && grant.targetFeatureAssetId !== null && grant.status === "APPLIED" && grant.resolved !== null) {
+      replacing.add(grant.targetFeatureAssetId);
+    }
+  }
 }

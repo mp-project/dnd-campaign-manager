@@ -453,6 +453,15 @@ describe("feats", () => {
       expect(taken.statusCode).toBe(409);
       expect(taken.json().error.details).toEqual({ reason: "codeTaken" });
     });
+
+    it("numbers copies of a code of the maximum length one after another", async () => {
+      const long = await createSystem({ ...ELEMENTAL_ADEPT, code: "a".repeat(100) });
+      const first = await expectStatus<FeatBody>(await inject(GM, "POST", `${catalogUrl()}/${long.id}/fork`, {}), 201);
+      const second = await expectStatus<FeatBody>(await inject(GM, "POST", `${catalogUrl()}/${long.id}/fork`, {}), 201);
+      const third = await expectStatus<FeatBody>(await inject(GM, "POST", `${catalogUrl()}/${long.id}/fork`, {}), 201);
+
+      expect([first.code, second.code, third.code]).toEqual(["a".repeat(100), `${"a".repeat(98)}-2`, `${"a".repeat(98)}-3`]);
+    });
   });
 
   describe("global feats", () => {
@@ -636,6 +645,27 @@ describe("feats", () => {
       expect((await resolve({ choices: { element: ["lightning"] } })).statusCode).toBe(409);
       expect((await resolve({ choices: {} })).statusCode).toBe(409);
       expect((await resolve({ choices: { other: ["x"], element: ["fire"] } })).statusCode).toBe(409);
+    });
+
+    it("lets players resolve a released feat whose grant binds content of the campaign by hand", async () => {
+      const relic = await createFeature({ name: "Test Hidden Relic" });
+      const feature = await createFeature({ parameters: [{ key: "relic", valueType: "ASSET_REF", required: true }] });
+      const item = await createOk({
+        ...ELEMENTAL_ADEPT,
+        status: "ACTIVE",
+        releasedToPlayers: true,
+        featureGrants: [
+          {
+            key: "relic",
+            featureAssetId: feature.assetId,
+            bindings: [{ parameterKey: "relic", bindingSource: "STATIC", staticValue: relic.assetId }],
+          },
+        ],
+      });
+
+      const resolved = await inject(PLAYER, "POST", `${catalogUrl()}/${item.id}/resolve`, { characterLevel: 4, choices: { element: ["fire"] } });
+      expect(resolved.statusCode).toBe(200);
+      expect(JSON.stringify((await inject(PLAYER, "GET", `${catalogUrl()}/${item.id}`)).json())).toContain(relic.assetId);
     });
   });
 

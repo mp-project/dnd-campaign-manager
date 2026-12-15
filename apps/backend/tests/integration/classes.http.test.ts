@@ -399,7 +399,8 @@ describe("classes", () => {
     it("keeps codes unique per campaign and rolls the asset back", async () => {
       await createOk();
 
-      expect((await create({ ...BARBARIAN, name: "Other", code: "barbarian" })).statusCode).toBe(409);
+      const taken = await create({ ...BARBARIAN, name: "Other", code: "barbarian" });
+      expect({ status: taken.statusCode, reason: taken.json().error.details?.reason }).toEqual({ status: 409, reason: "codeTaken" });
       expect(await classAssetCount()).toBe(1);
 
       await createOk({}, FOREIGN_GM, campaignUrl(ID.foreignCampaign));
@@ -777,6 +778,28 @@ describe("classes", () => {
       const body = released.json() as ClassBody;
 
       expect((await update(body, { hitDie: "D10" })).statusCode).toBe(404);
+    });
+
+    it("refuses choices bound to a feature's parameter that can never fill it", async () => {
+      const totem = await createFeature(GM, undefined, { name: "Totem Spirit" });
+      const feature = await createFeature(GM, undefined, {
+        parameters: [
+          { key: "uses", valueType: "INTEGER", required: true },
+          { key: "label", valueType: "TEXT", required: false },
+          { key: "spirit", valueType: "ASSET_REF", required: false },
+        ],
+      });
+      const bound = (parameterKey: string) => ({
+        progressionTracks: [rages],
+        choices: [subclassChoice, totemChoice(totem.assetId)],
+        levels: levelsWith({ 3: [rageGrant(feature.assetId, [usesBinding, { parameterKey, bindingSource: "CLASS_CHOICE", choiceKey: "totem" }])] }),
+      });
+
+      // The option links content: it fills a content parameter, never a text one.
+      expect((await create({ ...BARBARIAN, ...bound("spirit") })).statusCode).toBe(201);
+      const text = await create({ ...BARBARIAN, code: "texted", name: "Texted", ...bound("label") });
+      expect(text.statusCode).toBe(409);
+      expect(JSON.stringify(text.json())).toContain("can't fill a TEXT parameter");
     });
 
     it("counts bound values as usages only for asset parameters", async () => {

@@ -71,6 +71,8 @@ type ResolvedClassFeature = {
   level: number;
   featureAssetId: string;
   operation: "GRANT" | "UPGRADE" | "REPLACE";
+  /** What an upgrade or replacement is of; null for a plain grant. */
+  targetFeatureAssetId: string | null;
   status: "APPLIED" | "REPLACED" | "UNAVAILABLE";
   resolved: ResponseResolvedFeatureDto | null;
 };
@@ -189,7 +191,8 @@ export class ClassSelectionService {
   /**
    * Resolves the due grants: a replacement takes the place of the grant of its target (which is
    * then `REPLACED`), an upgrade applies beside it; a feature that no longer exists is
-   * `UNAVAILABLE`, one whose stored answers no longer fit it is left out with an issue.
+   * `UNAVAILABLE`, one whose stored answers no longer fit it is left out with an issue. Replacements
+   * resolve first, so a target stays applied when its replacement can't be resolved.
    */
   private async resolveGrants(
     due: readonly (DueGrant & { source: "CLASS" | "SUBCLASS"; sourceAssetId: string })[],
@@ -201,14 +204,14 @@ export class ClassSelectionService {
     },
     actor: ActorSnapshot,
   ): Promise<{ resolved: ResolvedClassFeature[]; issues: ProgressionIssue[] }> {
-    const replaced = new Set(
-      due.filter((item) => item.grant.grantOperation === "REPLACE").map((item) => item.grant.targetFeatureAssetId),
-    );
+    const replaced = new Set<string>();
     const rows = await this.features.findByAssetIds(input.db, due.map((item) => item.grant.featureAssetId));
     const issues: ProgressionIssue[] = [];
-    const resolved: ResolvedClassFeature[] = [];
+    const resolvedAt = new Map<number, ResolvedClassFeature>();
+    const isReplacement = (item: (typeof due)[number]) => item.grant.grantOperation === "REPLACE";
+    const order = [...due.entries()].sort(([, a], [, b]) => Number(isReplacement(b)) - Number(isReplacement(a)));
 
-    for (const item of due) {
+    for (const [index, item] of order) {
       const base = {
         source: item.source,
         sourceAssetId: item.sourceAssetId,
@@ -216,7 +219,9 @@ export class ClassSelectionService {
         level: item.level,
         featureAssetId: item.grant.featureAssetId,
         operation: item.grant.grantOperation,
+        targetFeatureAssetId: item.grant.grantOperation === "GRANT" ? null : item.grant.targetFeatureAssetId,
       };
+      const resolved = { push: (feature: ResolvedClassFeature) => resolvedAt.set(index, feature) };
       const row = rows.get(item.grant.featureAssetId);
 
       if (!row) {
@@ -239,6 +244,7 @@ export class ClassSelectionService {
         });
         input.collect?.({ found: row, resolved: graph });
         resolved.push({ ...base, status: "APPLIED", resolved: toResolvedFeatureResponse(row, input.access.viewer.rulesetId, graph) });
+        if (isReplacement(item) && item.grant.targetFeatureAssetId !== null) replaced.add(item.grant.targetFeatureAssetId);
       } catch (error) {
         if (!(error instanceof ValidationError)) throw error;
         // Stored answers that no longer fit the feature (it changed since): the character stays
@@ -253,7 +259,7 @@ export class ClassSelectionService {
       }
     }
 
-    return { resolved, issues };
+    return { resolved: due.map((_, index) => resolvedAt.get(index) as ResolvedClassFeature), issues };
   }
 
   /** Checks a newly named class can be chosen in the campaign (active, readable); for writes. */

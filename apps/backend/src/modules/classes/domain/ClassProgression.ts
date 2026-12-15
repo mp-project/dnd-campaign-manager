@@ -25,6 +25,33 @@ export type ClassAnswers = {
 
 export type ProgressionIssue = { path: (string | number)[]; code: string; message: string };
 
+/** What a choice must be to fill one parameter of a granted feature (`choiceBindingProblems`). */
+export type BindableChoice = Pick<ClassChoice, "key" | "maximumSelections" | "optionFilter" | "options">;
+
+/**
+ * Why a choice can never fill a parameter of this type, else nothing: it gives one value, so at
+ * most one selection; an `ASSET_REF` takes content, so every option must link some (or the choice
+ * offers the compendium only); a `TEXT` takes the option's code, so no option links content and
+ * there is no compendium filter (its answers would be ids).
+ */
+export function choiceBindingProblems(choice: BindableChoice, valueType: "TEXT" | "ASSET_REF"): string[] {
+  const problems: string[] = [];
+
+  if (choice.maximumSelections > 1) {
+    problems.push(`Choice '${choice.key}' allows several selections, but a parameter takes one value`);
+  }
+
+  if (valueType === "ASSET_REF" && choice.options.some((option) => option.linkedAssetId === null)) {
+    problems.push(`Every option of choice '${choice.key}' must link content to fill an ASSET_REF parameter`);
+  }
+
+  if (valueType === "TEXT" && (choice.optionFilter !== null || choice.options.some((option) => option.linkedAssetId !== null))) {
+    problems.push(`Choice '${choice.key}' offers content, which can't fill a TEXT parameter`);
+  }
+
+  return problems;
+}
+
 /** A grant that applies at the class level, with the parameter values and feature choices it gets. */
 export type DueGrant = {
   grant: FeatureGrant;
@@ -116,7 +143,11 @@ export function grantsDueAt(
             parameters[binding.parameterKey] = binding.staticValue;
             break;
           case "CLASS_CHOICE": {
-            const values = answers.choices[binding.choiceKey ?? ""] ?? [];
+            // An option linking content stands for that content; compendium answers are ids already.
+            const choice = choices.get(binding.choiceKey ?? "");
+            const values = (answers.choices[binding.choiceKey ?? ""] ?? []).map(
+              (value) => choice?.options.find((option) => option.code === value)?.linkedAssetId ?? value,
+            );
             if (values.length > 0) parameters[binding.parameterKey] = values.length === 1 ? values[0] : [...values];
             break;
           }

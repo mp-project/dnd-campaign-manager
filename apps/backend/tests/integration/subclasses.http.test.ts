@@ -294,7 +294,8 @@ describe("subclasses", () => {
 
       await createOk({ classId: base.id, code: "zealot" });
 
-      expect((await create({ classId: base.id, code: "zealot" })).statusCode).toBe(409);
+      const taken = await create({ classId: base.id, code: "zealot" });
+      expect({ status: taken.statusCode, reason: taken.json().error.details?.reason }).toEqual({ status: 409, reason: "codeTaken" });
       // Neither the asset nor the subclass of the refused request stays.
       expect(await subclassAssetCount()).toBe(1);
       expect(await subclassCount()).toBe(1);

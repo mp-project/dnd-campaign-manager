@@ -118,11 +118,15 @@ function damage(state: StoredCharacterState, limits: StateLimits, amount: number
 
   if (rest === 0) return next;
   if (deadOf(state)) return next;
+  // No hit points yet (a character without a class): nothing to lose, and no massive damage.
+  if (limits.maxHitPoints <= 0) return next;
 
   if (current === 0) {
-    // Damage while down: a failed death save, or death when it reaches the maximum.
-    const failures = rest >= limits.maxHitPoints ? 3 : state.deathSaves.failures + 1;
-    return { ...next, deathSaves: { successes: state.deathSaves.successes, failures: Math.min(3, failures), stable: false } };
+    // Damage while down: a failed death save, or death when it reaches the maximum. A stable
+    // character starts its death saves over with this failure.
+    const before = state.deathSaves.stable ? NO_DEATH_SAVES : state.deathSaves;
+    const failures = rest >= limits.maxHitPoints ? 3 : before.failures + 1;
+    return { ...next, deathSaves: { successes: before.successes, failures: Math.min(3, failures), stable: false } };
   }
 
   if (rest < current) return { ...next, hitPointLoss: state.hitPointLoss + rest };
@@ -374,7 +378,11 @@ export function applyStateCommand(
         return done({ ...state, hitPointLoss: Math.max(0, limits.maxHitPoints - 1), deathSaves: NO_DEATH_SAVES });
       }
       if (command.result === "SUCCESS") {
-        return done({ ...state, deathSaves: { successes: successes + 1, failures, stable: successes + 1 >= 3 } });
+        // The third success stabilizes: the counts start over, as when stabilized by someone else.
+        return done({
+          ...state,
+          deathSaves: successes + 1 >= 3 ? { successes: 0, failures: 0, stable: true } : { successes: successes + 1, failures, stable: false },
+        });
       }
       // A natural 1 counts twice.
       const added = command.result === "CRITICAL_FAILURE" ? 2 : 1;

@@ -243,9 +243,16 @@ export class CharactersService {
       ...sheet,
       computed,
       inventory,
-      state: await this.states.stateOf(found, stateLimitsOf(sheet.computed), db),
+      // Measured against the sheet as the reader sees it: resources of features granted by items the
+      // reader hasn't identified stay unnamed.
+      state: await this.states.stateOf(found, stateLimitsOf(computed), db),
       progress: await this.progress.progressOf(found.character, sheet.computed.levelThresholds, db),
     };
+  }
+
+  /** The live state's limits as the reader sees them (no resources of unidentified items' features). */
+  async shownStateLimits(access: ContentAccess, resolved: ResolvedCharacter, db: AppDatabase = this.db) {
+    return stateLimitsOf((await this.inventory.present(access, resolved, db)).computed);
   }
 
   /** The computed sheet of a stored character alone, for what is measured against it (the live state). */

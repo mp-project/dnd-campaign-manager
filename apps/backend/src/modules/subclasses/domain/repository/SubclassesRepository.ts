@@ -97,6 +97,30 @@ export class SubclassesRepository {
    * straight from the stored json, so a definition that no longer parses cannot break what
    * players see elsewhere.
    */
+  /**
+   * Custom spell lists released subclasses cast from (with their own spellcasting), as a select of
+   * text `id`; only while players may choose the class too, like `releasedReferencedIdsQuery`.
+   */
+  releasedSpellListIdsQuery(campaignId: string): SQL {
+    return sql`
+      select ${subclasses.spellcasting} ->> 'spellListAssetId'
+      from ${subclasses}
+      join ${assets} on ${assets.id} = ${subclasses.assetId} and ${assets.deletedAt} is null
+      join ${classes} on ${classes.id} = ${subclasses.classId}
+      join ${assets} as class_asset on class_asset.id = ${classes.assetId}
+        and class_asset.deleted_at is null
+        and (
+          class_asset.campaign_id is null
+          or (class_asset.status = 'ACTIVE' and class_asset.released_to_players = true)
+        )
+      where ${subclasses.deletedAt} is null
+        and ${subclasses.campaignId} = ${campaignId}
+        and ${assets.status} = 'ACTIVE'
+        and ${assets.releasedToPlayers} = true
+        and ${subclasses.spellcasting} ->> 'spellListAssetId' is not null
+    `;
+  }
+
   /** Released content's references as a select of text `id` (for `AssetsService.campaignAssetsAmong`). */
   releasedReferencedIdsQuery(campaignId: string): SQL {
     return sql`

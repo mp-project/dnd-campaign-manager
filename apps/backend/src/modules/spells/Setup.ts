@@ -131,10 +131,11 @@ async function registerSpellsModule(app: FastifyInstance, container: AppContaine
   history.register(service.trackedSpell);
   history.register(service.trackedSpellList);
   container.ports.eventBus.register(new PublishSpellChangesHandler(container.ports.realtime));
-  // Custom spells of a released list become visible with it.
+  // Custom spells of a released list become visible with it, as do those of a list a released class
+  // or subclass casts from.
   assetsService.registerVisibilityProvider({
     name: "spell-list-entries",
-    visibleIds: (input) => service.releasedEntryIds(input),
+    visibleIds: (input) => service.releasedEntryIds(input, classes.service.castingSpellListIdsQuery(input.campaignId)),
   });
   // Custom spells and lists reach players through a release, not through content shares.
   assetsService.registerContentType({

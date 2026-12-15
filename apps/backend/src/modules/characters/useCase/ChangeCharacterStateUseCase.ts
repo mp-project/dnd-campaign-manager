@@ -48,7 +48,9 @@ export class ChangeCharacterStateUseCase {
     logEvent(LOG_EVENTS.character.stateChanged, { id: found.character.id, action: input.command.action }, { campaignId: input.campaignId });
     this.realtime.invalidate({ kind: "campaignMembers", campaignId: input.campaignId }, { resource: "characters", campaignId: input.campaignId });
 
-    return toCharacterStateChangeResponse(found.character.id, row, limits, result, hitPointChange);
+    const shown = await this.service.shownStateLimits(access, resolved);
+
+    return toCharacterStateChangeResponse(found.character.id, row, shown, result, hitPointChange);
   }
 
   /**

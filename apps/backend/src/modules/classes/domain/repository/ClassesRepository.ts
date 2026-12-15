@@ -1,3 +1,4 @@
+import { freeCodePrefix } from "#core/content/freeCode";
 import { and, asc, eq, ilike, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 
 import { lockForKey } from "#core/db/advisoryLock";
@@ -85,7 +86,7 @@ export class ClassesRepository {
         and(
           isNull(classes.deletedAt),
           eq(classes.campaignId, input.campaignId),
-          or(eq(classes.code, input.base), ilike(classes.code, `${escapeLike(input.base)}-%`)),
+          or(eq(classes.code, input.base), ilike(classes.code, `${escapeLike(freeCodePrefix(input.base))}%`)),
         ),
       );
 
@@ -160,6 +161,46 @@ export class ClassesRepository {
         and ${assets.status} = 'ACTIVE'
         and ${assets.releasedToPlayers} = true
         and ids.id is not null
+    `;
+  }
+
+  /**
+   * What active released custom classes bind by hand (any content) and the spell list they cast
+   * from, as a select of text `id`.
+   */
+  releasedBoundIdsQuery(campaignId: string): SQL {
+    return sql`
+      select distinct ids.id
+      from ${classes}
+      join ${assets} on ${assets.id} = ${classes.assetId} and ${assets.deletedAt} is null
+      cross join lateral (
+        select jsonb_path_query(
+          ${classes.levels},
+          '$[*].featureGrants[*].bindings[*] ? (@.bindingSource == "STATIC" && @.staticValue.type() == "string").staticValue'
+        ) #>> '{}'
+        union all
+        select ${classes.spellcasting} ->> 'spellListAssetId'
+      ) as ids(id)
+      where ${classes.deletedAt} is null
+        and ${classes.campaignId} = ${campaignId}
+        and ${assets.status} = 'ACTIVE'
+        and ${assets.releasedToPlayers} = true
+        -- Bound values may be free text; only ids can be assets.
+        and ids.id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    `;
+  }
+
+  /** Custom spell lists active released classes of the campaign cast from, as a select of text `id`. */
+  releasedSpellListIdsQuery(campaignId: string): SQL {
+    return sql`
+      select ${classes.spellcasting} ->> 'spellListAssetId'
+      from ${classes}
+      join ${assets} on ${assets.id} = ${classes.assetId} and ${assets.deletedAt} is null
+      where ${classes.deletedAt} is null
+        and ${classes.campaignId} = ${campaignId}
+        and ${assets.status} = 'ACTIVE'
+        and ${assets.releasedToPlayers} = true
+        and ${classes.spellcasting} ->> 'spellListAssetId' is not null
     `;
   }
 

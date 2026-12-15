@@ -1,3 +1,4 @@
+import { freeCodePrefix } from "#core/content/freeCode";
 import { and, type AnyColumn, asc, eq, ilike, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
@@ -104,7 +105,7 @@ export class SpeciesRepository {
         and(
           isNull(species.deletedAt),
           eq(species.campaignId, input.campaignId),
-          or(eq(species.code, input.base), ilike(species.code, `${escapeLike(input.base)}-%`)),
+          or(eq(species.code, input.base), ilike(species.code, `${escapeLike(freeCodePrefix(input.base))}%`)),
         ),
       );
 
@@ -197,13 +198,37 @@ export class SpeciesRepository {
    */
   /** Released content's references as a select of text `id` (for `AssetsService.campaignAssetsAmong`). */
   releasedReferencedIdsQuery(campaignId: string): SQL {
-    const referencedIds = (column: AnyColumn) => sql`
-      cross join lateral (
-        select jsonb_path_query(${column}, '$[*].featureAssetId') #>> '{}'
-        union all
-        select jsonb_path_query(${column}, '$[*].targetFeatureAssetId') #>> '{}'
-      ) as ids(id)
-    `;
+    return this.releasedGrantValuesQuery(
+      campaignId,
+      (column) => sql`
+        cross join lateral (
+          select jsonb_path_query(${column}, '$[*].featureAssetId') #>> '{}'
+          union all
+          select jsonb_path_query(${column}, '$[*].targetFeatureAssetId') #>> '{}'
+        ) as ids(id)
+      `,
+    );
+  }
+
+  /** Values released species and variants bind by hand (any content), as a select of text `id`. */
+  releasedBoundIdsQuery(campaignId: string): SQL {
+    return this.releasedGrantValuesQuery(
+      campaignId,
+      (column) => sql`
+        cross join lateral (
+          select jsonb_path_query(
+            ${column},
+            '$[*].bindings[*] ? (@.bindingSource == "STATIC" && @.staticValue.type() == "string").staticValue'
+          ) #>> '{}'
+        ) as ids(id)
+      `,
+      // Bound values may be free text; only ids can be assets.
+      sql`and ids.id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'`,
+    );
+  }
+
+  /** `ids` read from the grants of released species and their released variants. */
+  private releasedGrantValuesQuery(campaignId: string, referencedIds: (column: AnyColumn) => SQL, also: SQL = sql``): SQL {
     const released = (asset: { deletedAt: AnyColumn; status: AnyColumn; releasedToPlayers: AnyColumn }) =>
       sql`${asset.deletedAt} is null and ${asset.status} = 'ACTIVE' and ${asset.releasedToPlayers} = true`;
     const speciesAsset = alias(assets, "species_asset");
@@ -216,6 +241,7 @@ export class SpeciesRepository {
         and ${species.campaignId} = ${campaignId}
         and ${released(assets)}
         and ids.id is not null
+        ${also}
       union
       select ids.id
       from ${speciesVariants}
@@ -228,6 +254,7 @@ export class SpeciesRepository {
         and ${released(assets)}
         and ${released(speciesAsset)}
         and ids.id is not null
+        ${also}
     `;
   }
 

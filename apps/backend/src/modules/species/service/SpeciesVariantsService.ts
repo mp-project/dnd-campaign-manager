@@ -99,6 +99,12 @@ export class SpeciesVariantsService {
   ): Promise<SpeciesVariantRecord> {
     const { species: base, asset: baseAsset } = params.species;
 
+    // The lock order of the species (asset, then row) before the variant's row: its foreign key
+    // locks the species row, and a species write holding the asset would otherwise wait for it
+    // while the variant's check waits for the asset (a deadlock).
+    await this.speciesService.assets.lockForUse([baseAsset.id], scope.tx);
+    await this.speciesService.repository.lockSpecies(scope.tx, base.id);
+
     if (baseAsset.status === "ARCHIVED") {
       throw new ConflictError("Archived species get no new variants", { speciesId: base.id });
     }

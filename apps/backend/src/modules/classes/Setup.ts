@@ -105,7 +105,7 @@ async function registerClassesModule(
   // Custom features of a released class become visible with it.
   assetsService.registerVisibilityProvider({
     name: "class-features",
-    visibleIds: (input) => service.releasedFeatureIds(input),
+    visibleIds: (input) => service.releasedContentIds(input),
   });
   // Custom classes reach players through a release, not through content shares.
   assetsService.registerContentType({

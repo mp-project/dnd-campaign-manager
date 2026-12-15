@@ -147,7 +147,7 @@ async function registerSpeciesModule(app: FastifyInstance, container: AppContain
   // Custom features of a released species or variant become visible with it.
   assetsService.registerVisibilityProvider({
     name: "species-features",
-    visibleIds: (input) => service.releasedFeatureIds(input),
+    visibleIds: (input) => service.releasedContentIds(input),
   });
   // Custom species reach players through a release, not through content shares; variants with it.
   assetsService.registerContentType({

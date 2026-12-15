@@ -132,6 +132,8 @@ async function registerSubclassesModule(
   });
 
   // A copy of a class takes the subclasses the campaign may use, with their pictures.
+  // A released subclass's own spell list reaches players with its spells, like a class's.
+  classes.service.registerSpellListSource((campaignId) => service.repository.releasedSpellListIdsQuery(campaignId));
   classes.service.registerForkStep(async (scope, { access, actorId, campaignId, source, copy }) => {
     const copied = await service.forkForClass(scope, {
       access,

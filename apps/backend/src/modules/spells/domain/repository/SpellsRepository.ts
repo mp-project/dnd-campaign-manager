@@ -1,3 +1,4 @@
+import { freeCodePrefix } from "#core/content/freeCode";
 import { and, asc, eq, gt, ilike, inArray, isNull, lte, ne, or, type SQL, sql } from "drizzle-orm";
 
 import { lockForKey } from "#core/db/advisoryLock";
@@ -100,7 +101,7 @@ export class SpellsRepository {
         and(
           isNull(spells.deletedAt),
           eq(spells.campaignId, input.campaignId),
-          or(eq(spells.code, input.base), ilike(spells.code, `${escapeLike(input.base)}-%`)),
+          or(eq(spells.code, input.base), ilike(spells.code, `${escapeLike(freeCodePrefix(input.base))}%`)),
         ),
       );
 
@@ -158,12 +159,13 @@ export class SpellsRepository {
   }
 
   /**
-   * Custom spells that belong to active released custom lists of the campaign: their own entries
-   * and the spells that name such a list. Read straight from the stored json, so one list that no
-   * longer parses can't break what players see elsewhere.
+   * Custom spells that belong to active released custom lists of the campaign, or to lists released
+   * content casts from (`castingListIds`, a select of text `id`): their own entries and the spells
+   * that name such a list, as a select of text `id` (for `AssetsService.campaignAssetsAmong`). Read
+   * straight from the stored json, so one list that no longer parses can't break what players see
+   * elsewhere.
    */
-  /** Released content's references as a select of text `id` (for `AssetsService.campaignAssetsAmong`). */
-  releasedEntryIdsQuery(campaignId: string): SQL {
+  releasedEntryIdsQuery(campaignId: string, castingListIds: SQL): SQL {
     return sql`
       with released as (
         select ${spellLists.assetId} as asset_id, ${spellLists.spellIds} as spell_ids
@@ -172,7 +174,7 @@ export class SpellsRepository {
         where ${spellLists.deletedAt} is null
           and ${spellLists.campaignId} = ${campaignId}
           and ${assets.status} = 'ACTIVE'
-          and ${assets.releasedToPlayers} = true
+          and (${assets.releasedToPlayers} = true or ${spellLists.assetId}::text in (${castingListIds}))
       )
       select entry.id
       from released
@@ -239,7 +241,7 @@ export class SpellListsRepository {
         and(
           isNull(spellLists.deletedAt),
           eq(spellLists.campaignId, input.campaignId),
-          or(eq(spellLists.code, input.base), ilike(spellLists.code, `${escapeLike(input.base)}-%`)),
+          or(eq(spellLists.code, input.base), ilike(spellLists.code, `${escapeLike(freeCodePrefix(input.base))}%`)),
         ),
       );
 

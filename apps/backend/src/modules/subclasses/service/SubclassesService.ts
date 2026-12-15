@@ -793,6 +793,7 @@ export class SubclassesService {
         path: grantPath(located),
       })),
       definition.progressionTracks,
+      definition.choices,
     );
     const result = await this.assets.collectReferenceIssues(
       db,
@@ -1029,7 +1030,7 @@ export class SubclassesService {
       const code = findPgErrorCode(error);
 
       if (code === "23505") {
-        throw new ConflictError("Subclass code is already in use for this class");
+        throw new ConflictError("Subclass code is already in use for this class", { reason: "codeTaken" }, { cause: error });
       }
 
       if (code === "23503") {

@@ -178,6 +178,7 @@ export class UniqueSystemCodes<Found extends { asset: AssetRow }> {
 
       if (overlaps) {
         throw new ConflictError(this.options.conflictMessage, {
+          reason: "codeTaken",
           code: row.code,
           assetId: asset.id,
         });

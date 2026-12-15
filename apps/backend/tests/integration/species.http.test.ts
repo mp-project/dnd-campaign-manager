@@ -357,6 +357,20 @@ describe("species", () => {
       expect((await createVariant(item, { name: "Elf" }, PLAYER)).statusCode).toBe(403);
     });
 
+    it("creates variants while the species is changed, without a deadlock", async () => {
+      let item = await createOk();
+
+      for (let round = 0; round < 4; round += 1) {
+        const [variant, changed] = await Promise.all([
+          createVariant(item, { name: `Test Variant ${round}` }),
+          update(itemUrl(item), item, { name: `Test Elf ${round}`, description: `Round ${round}` }),
+        ]);
+
+        expect([variant.statusCode, changed.statusCode]).toEqual([201, 200]);
+        item = changed.json() as SpeciesBody;
+      }
+    });
+
     it("keeps the species from being archived while it has variants, and variants from coming back without it", async () => {
       const item = await createOk();
       const drow = await createVariantOk(item);
@@ -466,7 +480,15 @@ describe("species", () => {
         (await update(variantUrl(high), high, { featureGrants: [{ key: "spells", featureAssetId: cantrip.assetId }] }))
           .statusCode,
       ).toBe(409);
-      expect(drow.id).toBeDefined();
+
+      // A deactivated variant keeps its key: characters still name it.
+      expect((await remove(variantUrl(drow), drow)).statusCode).toBe(200);
+      const legacy = await createVariant(item, {
+        name: "Legacy Elf",
+        featureGrants: [{ key: "spells", featureAssetId: cantrip.assetId }],
+      });
+      expect(legacy.statusCode).toBe(409);
+      expect(JSON.stringify(legacy.json())).toContain("already used by variant 'drow'");
     });
 
     it("checks a new variant against the species as it is after a concurrent change", async () => {
@@ -841,6 +863,25 @@ describe("species", () => {
         ["magic", drow.assetId],
       ]);
       expect(darkvision.assetId).toBeDefined();
+    });
+
+    it("lets players resolve a released species whose grant binds content of the campaign by hand", async () => {
+      const relic = await createFeature({ name: "Test Hidden Relic" });
+      const feature = await createFeature({ name: "Heirloom", parameters: [{ key: "relic", valueType: "ASSET_REF", required: true }] });
+      const item = await createOk({
+        variantGroups: [],
+        status: "ACTIVE",
+        releasedToPlayers: true,
+        featureGrants: [
+          {
+            key: "heirloom",
+            featureAssetId: feature.assetId,
+            bindings: [{ parameterKey: "relic", bindingSource: "STATIC", staticValue: relic.assetId }],
+          },
+        ],
+      });
+
+      expect((await inject(PLAYER, "POST", `${catalogUrl()}/${item.id}/resolve`, {})).statusCode).toBe(200);
     });
 
     it("resolves the grants of a selection at the character level", async () => {

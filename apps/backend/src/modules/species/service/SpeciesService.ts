@@ -1,4 +1,4 @@
-import type { SQL } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 
 import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
@@ -269,16 +269,20 @@ export class SpeciesService {
   }
 
   /**
-   * Custom features a released species or variant grants or targets. Players of the campaign may
-   * see them through it; global features are visible anyway. Read without parsing the
-   * definitions, so one stored definition that no longer parses cannot break player reads.
+   * Custom features a released species or variant grants or targets, and content its grants bind by
+   * hand, as a select of `id` (visibility provider). Players of the campaign may see them through
+   * the species; global content is visible anyway. Read without parsing the definitions, so one stored definition that no
+   * longer parses cannot break player reads.
    */
-  /** Custom features released content of the campaign grants, as a select of `id` (visibility provider). */
-  releasedFeatureIds(input: { campaignId: string }): SQL {
-    return this.assets.campaignAssetsAmong(this.repository.releasedReferencedIdsQuery(input.campaignId), {
+  releasedContentIds(input: { campaignId: string }): SQL {
+    const granted = this.assets.campaignAssetsAmong(this.repository.releasedReferencedIdsQuery(input.campaignId), {
       campaignId: input.campaignId,
       types: ["FEATURE"],
     });
+    const bound = this.assets.campaignAssetsAmong(this.repository.releasedBoundIdsQuery(input.campaignId), {
+      campaignId: input.campaignId,
+    });
+    return sql`${granted} union ${bound}`;
   }
 
   /** Edit routes for asset-links, for all custom species of one request in one query. */
@@ -1161,7 +1165,9 @@ function siblingVariants(
   exceptAssetId: string,
 ): SiblingVariant[] {
   return variants.flatMap(({ variant, asset }) => {
-    if (asset.id === exceptAssetId || asset.status === "ARCHIVED") {
+    // Archived ("deactivated") variants keep their keys: characters keep using them, and a
+    // selection names grants by key alone.
+    if (asset.id === exceptAssetId) {
       return [];
     }
 

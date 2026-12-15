@@ -6,7 +6,8 @@ import { COINS_MAX, DEATH_SAVE_RESULTS, EXHAUSTION_MAX } from "#src/modules/char
 
 const amountDto = z.number().int().min(1).max(9_999);
 const deltaDto = z.number().int().min(-100).max(100).refine((value) => value !== 0, { message: "A change can't be 0" });
-const dieDto = z.string().regex(/^[dD]\d{1,2}$/);
+// A die has at least one face (d0 can't be rolled).
+const dieDto = z.string().regex(/^[dD][1-9]\d?$/);
 const slotDto = z.enum(["1", "2", "3", "4", "5", "6", "7", "8", "9", "PACT"]);
 
 /**

@@ -99,6 +99,26 @@ describe("character state", () => {
     expect(stable.deathSaves.stable).toBe(true);
     expect(() => applyStateCommand(stable, LIMITS, { action: "DEATH_SAVE", result: "FAILURE" })).toThrow();
   });
+
+  it("forgets earlier failures once stable, so the next hit is one failure, not death", () => {
+    const stable = run([
+      { action: "DAMAGE", amount: 30 },
+      { action: "DEATH_SAVE", result: "FAILURE" },
+      { action: "DEATH_SAVE", result: "FAILURE" },
+      { action: "DEATH_SAVE", result: "SUCCESS" },
+      { action: "DEATH_SAVE", result: "SUCCESS" },
+      { action: "DEATH_SAVE", result: "SUCCESS" },
+    ]);
+    expect(stable.deathSaves).toEqual({ successes: 0, failures: 0, stable: true });
+    const hit = applyStateCommand(stable, LIMITS, { action: "DAMAGE", amount: 1 }).state;
+    expect(hit.deathSaves).toEqual({ successes: 0, failures: 1, stable: false });
+  });
+
+  it("leaves a character without hit points yet alive when it takes damage", () => {
+    const limits = { ...LIMITS, maxHitPoints: 0 };
+    const hit = applyStateCommand(EMPTY_CHARACTER_STATE, limits, { action: "DAMAGE", amount: 5 }).state;
+    expect(hit.deathSaves.failures).toBe(0);
+  });
 });
 
 const casting = (overrides: Partial<SlotCasting>): SlotCasting => ({

@@ -216,6 +216,47 @@ describe("characters: inventory", () => {
     ]);
   });
 
+  it("names no resource of a feature an unidentified item grants, and refuses a die without faces", async () => {
+    const feature = await session.injectAs(GM, {
+      method: "POST",
+      url: `/api/v1/campaigns/${ID.campaign}/features`,
+      payload: {
+        name: "Test Hidden Charges",
+        featureType: "RESOURCE",
+        resources: [{ key: "charge", name: "Hidden Charge", maximumExpression: { type: "CONST", value: 3 }, recovery: "LONG_REST" }],
+      },
+    });
+    status(feature, 201);
+    const amulet = await createItem(
+      {
+        name: "Test Amulet",
+        category: "MAGIC_ITEM",
+        magicItemType: "WONDROUS_ITEM",
+        rarity: "RARE",
+        attunementMode: "NONE",
+        featureGrants: [{ key: "charges", featureAssetId: (feature.json() as { assetId: string }).assetId, activation: "CARRIED" }],
+      },
+      false,
+    );
+    const hero = await createCharacter();
+    const given = await addOk(hero, amulet.assetId, GM);
+    const entry = given.inventory[0] as Entry;
+    const resources = (character: unknown) => (character as { state: { resources: { name: string }[] } }).state.resources.map((row) => row.name);
+
+    expect(resources(await read(hero, GM))).toEqual(["Hidden Charge"]);
+    expect(resources(await read(hero))).toEqual([]);
+
+    const rested = await session.injectAs(PLAYER, { method: "POST", url: `${url}/${hero.id}/state`, payload: { action: "LONG_REST" } });
+    status(rested, 200);
+    expect((rested.json() as { state: { resources: unknown[] } }).state.resources).toEqual([]);
+
+    const shortRest = { action: "SHORT_REST", hitDice: [{ die: "d0", count: 1 }] };
+    status(await session.injectAs(PLAYER, { method: "POST", url: `${url}/${hero.id}/state`, payload: shortRest }), 400);
+
+    await changeOk(hero, entry, { action: "IDENTIFY" }, GM);
+    expect(resources(await read(hero))).toEqual(["Hidden Charge"]);
+  });
+
   it("lets the player run only their own character's inventory, while the campaign allows it", async () => {
     const arrows = await createItem(ARROWS);
     const hero = await createCharacter();

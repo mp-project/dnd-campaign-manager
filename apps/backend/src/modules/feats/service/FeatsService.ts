@@ -1,4 +1,4 @@
-import type { SQL } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 
 import { nextFreeCode } from "#core/content/freeCode";
 import type { PublicService } from "#core/app/publicService";
@@ -252,16 +252,20 @@ export class FeatsService {
   }
 
   /**
-   * Custom features a released feat grants, upgrades to or offers as options. Players of the
-   * campaign may see them through the feat; global features are visible anyway. Read without
-   * parsing the definitions, so one stored definition that no longer parses cannot break it.
+   * Custom features a released feat grants, upgrades to or offers as options, and content its grants
+   * bind by hand, as a select of `id` (visibility provider). Players of the campaign may see them
+   * through the feat; global content is visible anyway. Read without parsing the definitions, so one stored definition that
+   * no longer parses cannot break it.
    */
-  /** Custom features released content of the campaign grants, as a select of `id` (visibility provider). */
-  releasedFeatureIds(input: { campaignId: string }): SQL {
-    return this.assets.campaignAssetsAmong(this.repository.releasedReferencedIdsQuery(input.campaignId), {
+  releasedContentIds(input: { campaignId: string }): SQL {
+    const granted = this.assets.campaignAssetsAmong(this.repository.releasedReferencedIdsQuery(input.campaignId), {
       campaignId: input.campaignId,
       types: ["FEATURE"],
     });
+    const bound = this.assets.campaignAssetsAmong(this.repository.releasedBoundIdsQuery(input.campaignId), {
+      campaignId: input.campaignId,
+    });
+    return sql`${granted} union ${bound}`;
   }
 
   /**

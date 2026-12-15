@@ -694,7 +694,7 @@ describe("spells", () => {
 
       expect(await names(`${catalogUrl()}?class=${sorcerer.id}`)).toEqual(["Fire Bolt"]);
 
-      // A player may read the released class but not its unreleased list: no spells, no 404.
+      // Releasing the class brings its list along, unreleased as it is: the player sees its spells.
       const released = await expectStatus<{ id: string; version: number; assetVersion: number }>(
         await inject(GM, "GET", `/api/v1/campaigns/${ID.campaign}/classes/${sorcerer.id}`),
         200,
@@ -707,7 +707,7 @@ describe("spells", () => {
         }),
         200,
       );
-      expect(await names(`${catalogUrl()}?class=${sorcerer.id}`, PLAYER)).toEqual([]);
+      expect(await names(`${catalogUrl()}?class=${sorcerer.id}`, PLAYER)).toEqual(["Fire Bolt"]);
       expect((await inject(GM, "GET", `${catalogUrl()}?class=${ID.unknown}`)).statusCode).toBe(404);
       // The class keeps its list from being archived.
       const current = await expectStatus<SpellListBody>(await inject(GM, "GET", listItemUrl(list)), 200);

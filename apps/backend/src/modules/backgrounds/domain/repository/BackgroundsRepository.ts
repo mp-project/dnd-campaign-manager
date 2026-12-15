@@ -1,3 +1,4 @@
+import { freeCodePrefix } from "#core/content/freeCode";
 import { and, asc, eq, ilike, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 
 import { lockForKey } from "#core/db/advisoryLock";
@@ -80,7 +81,7 @@ export class BackgroundsRepository {
         and(
           isNull(backgrounds.deletedAt),
           eq(backgrounds.campaignId, input.campaignId),
-          or(eq(backgrounds.code, input.base), ilike(backgrounds.code, `${escapeLike(input.base)}-%`)),
+          or(eq(backgrounds.code, input.base), ilike(backgrounds.code, `${escapeLike(freeCodePrefix(input.base))}%`)),
         ),
       );
 

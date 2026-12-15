@@ -313,8 +313,8 @@ export class SpellsService {
 
   /** Custom spells that released custom lists of the campaign contain; players see them too. */
   /** Custom spells of released spell lists, as a select of `id` (visibility provider). */
-  releasedEntryIds(input: { campaignId: string }): SQL {
-    return this.assets.campaignAssetsAmong(this.repository.releasedEntryIdsQuery(input.campaignId), {
+  releasedEntryIds(input: { campaignId: string }, castingListIds: SQL): SQL {
+    return this.assets.campaignAssetsAmong(this.repository.releasedEntryIdsQuery(input.campaignId, castingListIds), {
       campaignId: input.campaignId,
       types: ["SPELL"],
     });

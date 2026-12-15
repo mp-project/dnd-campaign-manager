@@ -1,5 +1,7 @@
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { campaignMemberships, campaigns, rulesetLevelProgressions, rulesets, rulesetSpellSlotProgressions, users } from "#core/db/schema";
+import { eq } from "drizzle-orm";
+
+import { campaignMemberships, campaigns, features, rulesetLevelProgressions, rulesets, rulesetSpellSlotProgressions, users } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
@@ -449,6 +451,106 @@ describe("characters", () => {
       expect(body.computed.sheet.abilities.find((row) => row.ability === "int")?.score).toBe(10);
     });
 
+    it("lets a background replace a feature the class gives, and keeps it when the replacement can't apply", async () => {
+      const feature = async (name: string, amount: number) => {
+        const response = await session.injectAs(GM, {
+          method: "POST",
+          url: `/api/v1/campaigns/${ID.campaign}/features`,
+          payload: {
+            name,
+            featureType: "PASSIVE",
+            effects: [{ key: "ac", displayOrder: 0, payload: { type: "MODIFIER", stat: "ac", amount: { type: "CONST", value: amount } } }],
+          },
+        });
+        expect(response.statusCode).toBe(201);
+        return (response.json() as { assetId: string }).assetId;
+      };
+      const guard = await feature("Test Guard", 1);
+      const better = await feature("Test Better Guard", 3);
+      const klass = await session.injectAs(GM, {
+        method: "POST",
+        url: `/api/v1/campaigns/${ID.campaign}/classes`,
+        payload: {
+          ...FIGHTER,
+          name: "Test Guardian",
+          releasedToPlayers: true,
+          levels: Array.from({ length: 20 }, (_, index) => ({
+            level: index + 1,
+            featureGrants: index === 0 ? [{ key: "guard", featureAssetId: guard, grantOperation: "GRANT", displayOrder: 0, bindings: [] }] : [],
+          })),
+        },
+      });
+      expect(klass.statusCode).toBe(201);
+      const background = await session.injectAs(GM, {
+        method: "POST",
+        url: `/api/v1/campaigns/${ID.campaign}/backgrounds`,
+        payload: {
+          name: "Test Veteran",
+          releasedToPlayers: true,
+          abilityRule: { mode: "CHOOSE_2024", allowedAbilities: ["int", "wis", "cha"] },
+          featureGrants: [{ key: "better", featureAssetId: better, operation: "REPLACE", targetFeatureAssetId: guard }],
+        },
+      });
+      expect({ status: background.statusCode, body: background.statusCode === 201 ? null : background.json() }).toEqual({ status: 201, body: null });
+
+      const character = await createOk({
+        name: "Mira",
+        classes: [fighter((klass.json() as { assetId: string }).assetId, 1)],
+        background: { backgroundAssetId: (background.json() as { assetId: string }).assetId },
+      });
+      const computed = (character as unknown as { computed: { sheet: { armorClass: SheetValue }; features: { featureAssetId: string; status: string }[] } })
+        .computed;
+      const statusOf = (assetId: string) => computed.features.find((row) => row.featureAssetId === assetId)?.status;
+
+      // 10 + DEX (14: +2) + 3 from the replacement; the class's +1 no longer counts.
+      expect(computed.sheet.armorClass.value).toBe(15);
+      expect([statusOf(guard), statusOf(better)]).toEqual(["REPLACED", "APPLIED"]);
+
+      // The replacement gone: the class's feature counts again.
+      await db.update(features).set({ deletedAt: new Date() }).where(eq(features.assetId, better));
+      const again = (await get(character.id, PLAYER)) as unknown as { computed: { sheet: { armorClass: SheetValue } } };
+      expect(again.computed.sheet.armorClass.value).toBe(13);
+    });
+
+    it("keeps a class's feature when the class's own replacement of it can't apply", async () => {
+      const feature = async (name: string, amount: number) => {
+        const response = await session.injectAs(GM, {
+          method: "POST",
+          url: `/api/v1/campaigns/${ID.campaign}/features`,
+          payload: {
+            name,
+            featureType: "PASSIVE",
+            effects: [{ key: "ac", displayOrder: 0, payload: { type: "MODIFIER", stat: "ac", amount: { type: "CONST", value: amount } } }],
+          },
+        });
+        expect(response.statusCode).toBe(201);
+        return (response.json() as { assetId: string }).assetId;
+      };
+      const guard = await feature("Test Guard", 1);
+      const better = await feature("Test Better Guard", 3);
+      const grants: Record<number, unknown[]> = {
+        1: [{ key: "guard", featureAssetId: guard, grantOperation: "GRANT", displayOrder: 0, bindings: [] }],
+        2: [{ key: "better", featureAssetId: better, grantOperation: "REPLACE", targetFeatureAssetId: guard, displayOrder: 0, bindings: [] }],
+      };
+      const klass = await session.injectAs(GM, {
+        method: "POST",
+        url: `/api/v1/campaigns/${ID.campaign}/classes`,
+        payload: {
+          ...FIGHTER,
+          name: "Test Guardian",
+          releasedToPlayers: true,
+          levels: Array.from({ length: 20 }, (_, index) => ({ level: index + 1, featureGrants: grants[index + 1] ?? [] })),
+        },
+      });
+      expect({ status: klass.statusCode, body: klass.statusCode === 201 ? null : klass.json() }).toEqual({ status: 201, body: null });
+      const character = await createOk({ name: "Mira", classes: [fighter((klass.json() as { assetId: string }).assetId, 2)] });
+      const armorClass = async () => ((await get(character.id, PLAYER)) as unknown as { computed: { sheet: { armorClass: SheetValue } } }).computed.sheet.armorClass.value;
+
+      expect(await armorClass()).toBe(15);
+      await db.update(features).set({ deletedAt: new Date() }).where(eq(features.assetId, better));
+      expect(await armorClass()).toBe(13);
+    });
+
     it("still refuses answers that aren't options", async () => {
       const background = await createBackground();
       const response = await create({
@@ -658,11 +760,11 @@ describe("characters", () => {
       };
 
       /** A wizard class with a spellbook: 2 cantrips, 2 prepared spells and two 1st-level slots at level 1. */
-      const wizardWith = async (spellIds: string[], preparationMode = "SPELLBOOK") => {
+      const wizardWith = async (spellIds: string[], preparationMode = "SPELLBOOK", listReleased = true) => {
         const list = await session.injectAs(GM, {
           method: "POST",
           url: `/api/v1/campaigns/${ID.campaign}/spell-lists`,
-          payload: { name: "Wizard list", status: "ACTIVE", releasedToPlayers: true, spellIds },
+          payload: { name: "Wizard list", status: "ACTIVE", releasedToPlayers: listReleased, spellIds },
         });
         expect(list.statusCode).toBe(201);
         const response = await session.injectAs(GM, {
@@ -766,6 +868,21 @@ describe("characters", () => {
           (await change(character.id, { action: "PREPARE_SPELL", classKey: "main", spellAssetId: offList, prepared: true })).json().error.details,
         ).toMatchObject({ reason: "notOnList" });
         expect((await changeOk(character.id, { action: "CAST_SPELL", spellAssetId: bless, slot: "1" })).state.spellSlots[0]?.spent).toBe(1);
+      });
+
+      it("lets a released class bring its unreleased spell list and the list's spells to the players", async () => {
+        const bless = await createSpell("Test Hidden Bless", 1, { releasedToPlayers: false });
+        const cleric = await wizardWith([bless], "PREPARED", false);
+        const character = await createOk({ name: "Kael", classes: [{ key: "main", classAssetId: cleric, level: 1 }] });
+
+        await changeOk(character.id, { action: "PREPARE_SPELL", classKey: "main", spellAssetId: bless, prepared: true });
+
+        const lookup = await session.injectAs(PLAYER, {
+          method: "POST",
+          url: `/api/v1/campaigns/${ID.campaign}/assets/lookup`,
+          payload: { ids: [bless] },
+        });
+        expect((lookup.json() as { items: { id: string }[] }).items.map((row) => row.id)).toEqual([bless]);
       });
     });
 

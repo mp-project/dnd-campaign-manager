@@ -1,3 +1,4 @@
+import { freeCodePrefix } from "#core/content/freeCode";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, lt, ne, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
@@ -90,7 +91,7 @@ export class ItemsRepository {
         and(
           isNull(items.deletedAt),
           eq(items.campaignId, input.campaignId),
-          or(eq(items.code, input.base), ilike(items.code, `${escapeLike(input.base)}-%`)),
+          or(eq(items.code, input.base), ilike(items.code, `${escapeLike(freeCodePrefix(input.base))}%`)),
         ),
       );
 

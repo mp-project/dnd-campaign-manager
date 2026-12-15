@@ -58,7 +58,8 @@
   "archive": {
     "title": "Gegenstand archivieren",
     "text": "„{name}“ verschwindet aus dem Katalog. Du kannst ihn unter „Archiviert“ wiederherstellen.",
-    "confirm": "Archivieren"
+    "confirm": "Archivieren",
+    "held": "Von diesem Gegenstand ist noch ein Exemplar im Spiel. Entferne es zuerst. | Von diesem Gegenstand sind noch {count} Exemplare im Spiel. Entferne sie zuerst."
   },
   "dialog": {
     "title": "Gegenstand",

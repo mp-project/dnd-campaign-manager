@@ -745,6 +745,28 @@ describe("items", () => {
       expect((await command(stack, "adjust-quantity", { delta: -5 })).statusCode).toBe(412);
     });
 
+    it("lets a stack the item no longer allows only shrink, and names the upper limit", async () => {
+      const arrows = await createOk(ARROWS);
+      const stack = await createInstance({ itemDefinitionAssetId: arrows.assetId, quantity: 20, ownerType: "ACTOR", ownerAssetId: ID.hero });
+
+      expect((await command(stack, "adjust-quantity", { delta: 1_000_000 })).json().error.details).toMatchObject({
+        reason: "quantityLimit",
+        maximum: 1_000_000,
+      });
+
+      // The game master makes the item no longer stackable: the stack stays, it may get smaller.
+      await db.update(items).set({ isStackable: false }).where(eq(items.assetId, arrows.assetId));
+      const fewer = await expectStatus<InstanceBody>(await command(stack, "adjust-quantity", { delta: -5 }), 200);
+      expect((await command(fewer, "adjust-quantity", { delta: 1 })).statusCode).toBe(409);
+
+      const given = await expectStatus<{ source: InstanceBody; transferred: InstanceBody }>(
+        await command(fewer, "transfer", { ownerType: "ACTOR", ownerAssetId: ID.sidekick, quantity: 1 }),
+        200,
+      );
+      expect([given.source.quantity, given.transferred.quantity]).toEqual([14, 1]);
+      expect((await command(given.source, "transfer", { ownerType: "ACTOR", ownerAssetId: ID.sidekick, quantity: 3 })).statusCode).toBe(409);
+    });
+
     it("transfers whole stacks or a part of them and ends equipment", async () => {
       const arrows = await createOk(ARROWS);
       const stack = await createInstance({
@@ -1074,9 +1096,18 @@ describe("items", () => {
         await inject(GM, "POST", `${instanceUrl(instance)}/identify`, { userId: null, knowledgeLevel: "SEEN" }),
         200,
       );
-      expect(
-        (await inject(GM, "DELETE", `${itemUrl(sword)}?expectedAssetVersion=${sword.assetVersion}`)).statusCode,
-      ).toBe(409);
+      const held = await createInstance({ itemDefinitionAssetId: sword.assetId, ownerType: "ACTOR", ownerAssetId: ID.hero });
+      const refused = await inject(GM, "DELETE", `${itemUrl(sword)}?expectedAssetVersion=${sword.assetVersion}`);
+
+      expect(refused.statusCode).toBe(409);
+      // The holders it names, and how many instances there are (one nobody holds).
+      expect(refused.json().error.details).toMatchObject({
+        reason: "itemHeld",
+        instances: 2,
+        blockingUsages: [expect.objectContaining({ type: "ITEM_INSTANCE", assetId: ID.hero })],
+        hiddenUsages: 0,
+      });
+      await expectStatus(await inject(GM, "DELETE", `${instanceUrl(held)}?expectedVersion=${held.version}`), 204);
 
       const list = await expectStatus<Page<InstanceBody>>(
         await inject(GM, "GET", `${catalogUrl()}/${sword.id}/instances`),
@@ -1087,7 +1118,7 @@ describe("items", () => {
       expect((await inject(GM, "DELETE", `${instanceUrl(instance)}?expectedVersion=99`)).statusCode).toBe(412);
       await expectStatus(await inject(GM, "DELETE", `${instanceUrl(instance)}?expectedVersion=${instance.version}`), 204);
       expect((await inject(GM, "GET", instanceUrl(instance))).statusCode).toBe(404);
-      expect((await db.select().from(itemInstances)).map((row) => row.deletedAt !== null)).toEqual([true]);
+      expect((await db.select().from(itemInstances)).map((row) => row.deletedAt !== null)).toEqual([true, true]);
       expect((await db.select().from(itemInstanceKnowledge)).map((row) => row.deletedAt !== null)).toEqual([true]);
       await expectStatus(
         await inject(GM, "DELETE", `${itemUrl(sword)}?expectedAssetVersion=${sword.assetVersion}`),

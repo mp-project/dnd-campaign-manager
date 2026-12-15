@@ -268,6 +268,17 @@ describe("audio", () => {
       ].sort(),
     );
 
+    // Ambience named by a place and a scene stays ambience; an effect may become ambience.
+    const toEffect = await patch(`sounds/${rain.id}`, rain, { kind: "EFFECT" });
+
+    expect(toEffect.statusCode).toBe(409);
+    expect(toEffect.json().error.details).toMatchObject({ reason: "soundInUse", hiddenUsages: 0 });
+    expect((toEffect.json().error.details.blockingUsages as { type: string }[]).map((usage) => usage.type).sort()).toEqual([
+      "LOCATION_AMBIENCE",
+      "STORYLINE_SECTION_AMBIENCE",
+    ]);
+    expect((await patch(`sounds/${door.id}`, door, { kind: "AMBIENCE" })).statusCode).toBe(200);
+
     // Music stays archivable while named; what is stored keeps naming it, a new mention is refused.
     const archived = await session.injectAs(GM, {
       method: "DELETE",

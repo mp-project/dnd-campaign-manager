@@ -48,6 +48,7 @@ type Link = { key: string; sectionId: string; name: string; outcomeKeys: string[
 
 type SectionBody = {
   id: string;
+  actKey: string | null;
   assetId: string;
   version: number;
   assetVersion: number;
@@ -396,6 +397,14 @@ describe("storylines", () => {
     });
     expectStatus(missing, 409);
     expect(issuesOf(missing)).toEqual(["REFERENCE_MISSING"]);
+
+    // A person archived since stays named when another step changes; naming it anew is refused.
+    expectStatus(await request(GM, "DELETE", `${base}/npcs/${rovan.id}?expectedAssetVersion=${rovan.assetVersion}`), 200);
+    const steps = (await getSection(storyline.id, scene.id)) as unknown as { steps: Record<string, unknown>[] };
+    expectStatus(await patchSection(storyline.id, scene.id, { steps: steps.steps.map((step) => ({ ...step, description: "SG 15" })) }), 200);
+    const anew = await request(GM, "POST", `${url}/${storyline.id}/sections`, { name: "Test Wieder", steps: [steps.steps[0]] });
+    expectStatus(anew, 409);
+    expect(issuesOf(anew)).toEqual(["REFERENCE_ARCHIVED"]);
   });
 
   it("archives a scene only without connections, and a storyline with its scenes", async () => {
@@ -450,6 +459,50 @@ describe("storylines", () => {
       await request(GM, "POST", `${url}/${storyline.id}/sections/${loose.id}/restore`, { expectedAssetVersion: archivedLoose.assetVersion }),
       200,
     );
+  });
+
+  it("lets only one of two starts created at the same time in", async () => {
+    const storyline = await createStoryline();
+    const answers = await Promise.all(
+      ["Test Anfang A", "Test Anfang B"].map((name) => request(GM, "POST", `${url}/${storyline.id}/sections`, { name, kind: "START" })),
+    );
+
+    expect(answers.map((answer) => answer.statusCode).sort()).toEqual([201, 409]);
+  });
+
+  it("keeps archived scenes restorable: a removed act lets them go, a scene their condition names stays", async () => {
+    const storyline = await createStoryline();
+    const target = await createSection(storyline.id, { name: "Test Ziel", actKey: "act-1" });
+    const naming = await createSection(storyline.id, {
+      name: "Test Nebenschauplatz",
+      kind: "SIDE",
+      actKey: "act-2",
+      entryCondition: { type: "SECTION_PLAYED", sectionId: target.id },
+    });
+    const archive = async (section: SectionBody) =>
+      request(GM, "DELETE", `${url}/${storyline.id}/sections/${section.id}?expectedAssetVersion=${(await getSection(storyline.id, section.id)).assetVersion}`);
+    const restore = async (section: SectionBody) =>
+      request(GM, "POST", `${url}/${storyline.id}/sections/${section.id}/restore`, {
+        expectedAssetVersion: (await getSection(storyline.id, section.id)).assetVersion,
+      });
+
+    expectStatus(await archive(naming), 200);
+
+    // The act of the archived scene goes; the scene leaves it.
+    expectStatus(await patchStoryline(storyline.id, { acts: [{ key: "act-1", title: "Akt I", summary: null }] }), 200);
+    expect((await getSection(storyline.id, naming.id)).actKey).toBeNull();
+
+    // The scene its condition names can't be deleted while it could come back.
+    const purge = await request(GM, "POST", `${url}/${storyline.id}/sections/${target.id}/purge`, {
+      expectedAssetVersion: (await getSection(storyline.id, target.id)).assetVersion,
+    });
+    expectStatus(purge, 409);
+    expect((purge.json() as { error: { details: { reason: string; sectionIds: string[] } } }).error.details).toMatchObject({
+      reason: "sectionConnected",
+      sectionIds: [naming.id],
+    });
+
+    expectStatus(await restore(naming), 200);
   });
 
   it("deletes a scene for good only while nothing connects it", async () => {

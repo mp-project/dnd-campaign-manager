@@ -7,6 +7,8 @@ import { PublishCampaignChangesHandler } from "#src/modules/campaigns/events/Pub
 import type { ContentShareChangedEvent } from "#src/modules/content-shares/events/ContentShareChangedEvent";
 import { PublishShareChangesHandler } from "#src/modules/content-shares/events/PublishShareChangesHandler";
 import { PublishFeatChangesHandler } from "#src/modules/feats/events/PublishFeatChangesHandler";
+import { eventNamesOf } from "#core/events/EventHandler";
+import { PublishCharacterChangesHandler } from "#src/modules/characters/events/PublishCharacterChangesHandler";
 import { PublishItemChangesHandler } from "#src/modules/items/events/PublishItemChangesHandler";
 import { PublishSpellChangesHandler } from "#src/modules/spells/events/PublishSpellChangesHandler";
 
@@ -187,6 +189,14 @@ describe("realtime handlers", () => {
       { kind: "campaignMembers", campaignId: CAMPAIGN },
       { resource: "items", campaignId: CAMPAIGN },
     );
+  });
+
+  it("reload characters and items when an item is identified for a player", () => {
+    const broker = recordingBroker();
+
+    for (const handler of [new PublishItemChangesHandler(broker), new PublishCharacterChangesHandler(broker)]) {
+      expect(eventNamesOf(handler)).toContain("history.itemInstanceKnowledge.changed");
+    }
   });
 
   it("tell the campaign about changed species and variants without naming them", async () => {

@@ -16,17 +16,13 @@ import {
   RequestCatalogQuerySchema,
 } from "#src/modules/assets/domain/dto/RequestAssetDto";
 import {
-  ResponseAssetFullSchema,
   ResponseUpdateAssetSchema,
   ResponseAssetListSchema,
   ResponseAssetSchema,
 } from "#src/modules/assets/domain/dto/ResponseAssetDto";
 import {
-  AssetLifecycleCommandSchema,
   UpdateAssetMetadataSchema,
 } from "#src/modules/assets/domain/dto/UpdateAssetDto";
-import { DeleteAssetController } from "#src/modules/assets/http/controller/DeleteAssetController";
-import { RestoreAssetController } from "#src/modules/assets/http/controller/RestoreAssetController";
 import { UpdateAssetController } from "#src/modules/assets/http/controller/UpdateAssetController";
 import { GetAssetByIdController } from "#src/modules/assets/http/controller/GetAssetByIdController";
 import { ListCampaignAssetsController } from "#src/modules/assets/http/controller/ListCampaignAssetsController";
@@ -41,8 +37,6 @@ type AssetsRouteControllers = {
   listCampaignCatalogController: ListCampaignCatalogController;
   listCatalogController: ListCatalogController;
   updateAssetController: UpdateAssetController;
-  deleteAssetController: DeleteAssetController;
-  restoreAssetController: RestoreAssetController;
 };
 
 const security = [{ bearerAuth: [] }] as const;
@@ -205,51 +199,5 @@ export function registerAssetsRoutes(
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.updateAssetController.handle(request)),
-  );
-
-  app.delete(
-    "/assets/:assetId",
-    {
-      config: {
-        permission: {
-          key: ASSETS_PERMISSIONS.archive,
-        },
-      },
-      schema: {
-        tags: ["Assets"],
-        operationId: "deleteAsset",
-        security,
-        params: RequestAssetParamsSchema,
-        querystring: AssetLifecycleCommandSchema,
-        response: {
-          200: ResponseAssetFullSchema,
-          ...writeErrorResponses,
-        },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.deleteAssetController.handle(request)),
-  );
-
-  app.post(
-    "/assets/:assetId/restore",
-    {
-      config: {
-        permission: {
-          key: ASSETS_PERMISSIONS.restore,
-        },
-      },
-      schema: {
-        tags: ["Assets"],
-        operationId: "restoreAsset",
-        security,
-        params: RequestAssetParamsSchema,
-        body: AssetLifecycleCommandSchema,
-        response: {
-          200: ResponseAssetFullSchema,
-          ...writeErrorResponses,
-        },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.restoreAssetController.handle(request)),
   );
 }

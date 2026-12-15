@@ -406,6 +406,31 @@ describe("encounters", () => {
     expect((await request(PLAYER, "POST", `${url}/${resolved.id}/duplicate`, {})).statusCode).toBe(403);
   });
 
+  it("keeps a place and persons archived since named, in a copy and when the persons change", async () => {
+    const gate = await createIn("locations", { name: "Test Nordtor", type: "SITE" });
+    const rovan = await createIn("npcs", { name: "Test Rovan" });
+    const mira = await createIn("npcs", { name: "Test Mira" });
+    const source = await createOk({ name: "Test Hinterhalt", locationAssetId: gate.assetId, npcs: [{ npcAssetId: rovan.assetId, side: "ENEMY" }] });
+
+    expectStatus(await request(GM, "DELETE", `${base}/npcs/${rovan.id}?expectedAssetVersion=${rovan.assetVersion}`), 200);
+    expectStatus(await request(GM, "DELETE", `${base}/locations/${gate.id}?expectedAssetVersion=${gate.assetVersion}`), 200);
+
+    const copied = await request(GM, "POST", `${url}/${source.id}/duplicate`, {});
+    expectStatus(copied, 201);
+    expect(copied.json()).toMatchObject({ locationAssetId: gate.assetId, npcs: [{ npcAssetId: rovan.assetId }] });
+
+    const current = await getOk(source.id);
+    const added = await request(GM, "PATCH", `${url}/${source.id}`, {
+      expectedVersion: current.version,
+      expectedAssetVersion: current.assetVersion,
+      npcs: [
+        { npcAssetId: rovan.assetId, side: "ENEMY" },
+        { npcAssetId: mira.assetId, side: "ALLY" },
+      ],
+    });
+    expectStatus(added, 200);
+  });
+
   it("archives and restores an encounter with the asset version", async () => {
     const encounter = await createOk({ name: "Wache" });
     const archived = await request(GM, "DELETE", `${url}/${encounter.id}?expectedAssetVersion=${encounter.assetVersion}`);

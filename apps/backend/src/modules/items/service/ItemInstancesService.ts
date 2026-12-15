@@ -19,6 +19,7 @@ import type {
   TransferItemInstanceDto,
   UpdateItemInstanceDto,
 } from "#src/modules/items/domain/dto/UpdateItemDto";
+import { ITEM_MAX_QUANTITY } from "#src/modules/items/domain/entities/ItemsTable";
 import type {
   ItemInstanceRow,
   ItemInstancesRepository,
@@ -340,7 +341,7 @@ export class ItemInstancesService {
     }
 
     const { row } = await scope.change(this.trackedInstance, target.id, (locked) => ({
-      set: { quantity: locked.quantity + source.quantity },
+      set: { quantity: assertQuantityLimit(locked.quantity + source.quantity) },
     }));
 
     for (const entry of knowledge.get(source.id) ?? []) {
@@ -365,6 +366,8 @@ export class ItemInstancesService {
     const source = await this.changeStrict(scope, path, input.expectedVersion, (row) => ({
       quantity: row.quantity - input.quantity,
     }));
+    // Charges go along as far as the item still has them (its definition may have changed since).
+    const { item } = await this.definitionOf(scope.tx, current);
     const values = {
       campaignId: current.campaignId,
       itemAssetId: current.itemAssetId,
@@ -372,7 +375,8 @@ export class ItemInstancesService {
       quantity: input.quantity,
       ...input.owner,
       condition: current.condition,
-      currentCharges: current.currentCharges,
+      currentCharges:
+        current.currentCharges === null || item.chargesMaximum === null ? null : Math.min(current.currentCharges, item.chargesMaximum),
       equipped: false,
       attuned: false,
       notes: current.notes,
@@ -406,6 +410,7 @@ export class ItemInstancesService {
           quantity: row.quantity,
         });
       }
+      assertQuantityLimit(quantity);
 
       return { quantity };
     });
@@ -521,18 +526,42 @@ export class ItemInstancesService {
 
   /**
    * Refuses archiving an item while instances use it (see `AssetArchiveGuard`); the instances would
-   * otherwise refer to a definition the campaign may no longer use.
+   * otherwise refer to a definition the campaign may no longer use. Names the holders the actor
+   * reads (characters, places) as `blockingUsages`, the others as `hiddenUsages`, and how many
+   * instances there are (`instances`, also those nobody holds) with `details.reason` `itemHeld`.
    */
-  async assertCanArchive(asset: AssetRow, db: AppDatabase): Promise<void> {
+  async assertCanArchive(asset: AssetRow, db: AppDatabase, context: RequestContext): Promise<void> {
     if (asset.assetType !== "ITEM") {
       return;
     }
 
-    const count = await this.repository.countActiveOfItem(db, asset.id);
+    const owners = await this.repository.listOwnersOfItem(db, asset.id);
 
-    if (count > 0) {
-      throw new ConflictError("Item instances still use this item", { assetId: asset.id, instances: count });
-    }
+    if (owners.length === 0) return;
+
+    const named = await this.assets.findMany(
+      owners.flatMap((owner) => (owner ? [owner] : [])),
+      db,
+    );
+    const readable = await this.assets.readableAmong(context, [...named.values()], db);
+    const holders = [...named.values()];
+
+    throw new ConflictError("Item instances still use this item", {
+      reason: "itemHeld",
+      assetId: asset.id,
+      instances: owners.length,
+      blockingUsages: holders
+        .filter((holder) => readable.has(holder.id))
+        .map((holder) => ({
+          id: `ITEM_INSTANCE:${holder.id}`,
+          type: "ITEM_INSTANCE",
+          label: holder.title,
+          assetId: holder.id,
+          assetType: holder.assetType,
+          editRoute: null,
+        })),
+      hiddenUsages: holders.filter((holder) => !readable.has(holder.id)).length,
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -569,7 +598,9 @@ export class ItemInstancesService {
    * The rules of an instance's state, for a new instance (`current` null) and for every change:
    * owners are campaign assets of the fitting type and not archived, only stackable items have more
    * than one piece, charges stay within the definition's maximum, and an actor is attuned to items
-   * that allow it, three at most and one copy of each item. A changed definition leaves unchanged state as it is.
+   * that allow it, three at most and one copy of each item. A changed definition leaves unchanged state as it is,
+   * and state it no longer allows may only shrink (a stack of an item no longer stackable, charges
+   * above a lower maximum or of an item without charges now): fewer pieces, fewer charges.
    */
   private async assertState(
     next: Omit<ItemInstanceRow, "id" | "version" | "createdAt" | "updatedAt" | "deletedAt" | "createdBy" | "updatedBy"> & {
@@ -591,11 +622,17 @@ export class ItemInstancesService {
       await this.assertOwner(db, next.campaignId, next.ownerType, next.ownerAssetId);
     }
 
-    if (changed("quantity") && next.quantity > 1 && !definition.item.isStackable) {
+    const shrinking = (field: "quantity" | "currentCharges") => {
+      const before = current?.[field];
+      const after = next[field];
+      return typeof before === "number" && typeof after === "number" && after <= before;
+    };
+
+    if (changed("quantity") && next.quantity > 1 && !definition.item.isStackable && !shrinking("quantity")) {
       throw new ConflictError("Only stackable items have more than one piece", { quantity: next.quantity });
     }
 
-    if (changed("currentCharges") && next.currentCharges !== null) {
+    if (changed("currentCharges") && next.currentCharges !== null && !shrinking("currentCharges")) {
       if (definition.item.chargesMaximum === null) {
         throw new ConflictError("The item has no charges");
       }
@@ -703,4 +740,12 @@ function assertVersion(current: { version: number }, expectedVersion: number): v
       currentVersion: current.version,
     });
   }
+}
+
+/** A stack holds at most `ITEM_MAX_QUANTITY` pieces (409 `quantityLimit` with the `maximum`, before the database's check). */
+function assertQuantityLimit(quantity: number): number {
+  if (quantity > ITEM_MAX_QUANTITY) {
+    throw new ConflictError(`A stack holds at most ${ITEM_MAX_QUANTITY} pieces`, { reason: "quantityLimit", maximum: ITEM_MAX_QUANTITY });
+  }
+  return quantity;
 }

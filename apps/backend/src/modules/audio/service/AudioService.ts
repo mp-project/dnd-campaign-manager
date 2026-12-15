@@ -411,6 +411,18 @@ export class AudioService {
     params: { found: SoundWithAsset; actorId: string; command: UpdateSoundDto },
   ): Promise<{ record: SoundWithAsset; merged: string[] }> {
     const { found } = params;
+
+    // Ambience fields (scenes, places) take only ambience: a sound they name stays ambience.
+    if (params.command.kind === "EFFECT" && found.sound.kind === "AMBIENCE") {
+      const usages = (await this.listMusicUsages({ campaignId: found.sound.campaignId, assetId: found.asset.id }, scope.tx)).filter((usage) =>
+        usage.type.endsWith("_AMBIENCE"),
+      );
+
+      if (usages.length > 0) {
+        throw new ConflictError("The sound is named as ambience", { reason: "soundInUse", blockingUsages: usages, hiddenUsages: 0 });
+      }
+    }
+
     const merged = await this.updateContent(scope, params.actorId, found.asset, params.command, (set, baseVersion) =>
       scope.change(this.trackedSound, found.sound.id, async () => ({ set, baseVersion })),
     );

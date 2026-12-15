@@ -244,7 +244,7 @@ export class ReputationService {
   async book(scope: ActionScope, account: ReputationAccountRow, booking: Booking & { exact: true }): Promise<ReputationEntryRow>;
   async book(scope: ActionScope, account: ReputationAccountRow, booking: Booking): Promise<ReputationEntryRow | null>;
   async book(scope: ActionScope, account: ReputationAccountRow, booking: Booking): Promise<ReputationEntryRow | null> {
-    await this.repository.lockAccount(scope.tx, account.id);
+    await this.repository.lockAccount(scope.tx, account);
     const before = (await this.repository.findNewestEntry(scope.tx, account.id))?.pointsAfter ?? 0;
     const after = clampPoints(before + booking.delta);
 
@@ -369,7 +369,7 @@ export class ReputationService {
       throw conflict("isReversal", "Taking a change back can't be taken back; change the reputation instead");
     }
     // Asked under the account's lock, so taking the same change back twice at once waits and refuses.
-    await this.repository.lockAccount(scope.tx, account.id);
+    await this.repository.lockAccount(scope.tx, account);
     if ((await this.repository.findReversals(scope.tx, [entry.id])).has(entry.id)) {
       throw conflict("alreadyReversed", "The change was already taken back");
     }
@@ -436,7 +436,7 @@ export class ReputationService {
     for (const entry of await this.repository.listBySource(scope.tx, input.sourceAssetId, input.sourceKey)) {
       const account = await this.repository.findAccount(scope.tx, entry.accountId);
       if (!account) continue;
-      await this.repository.lockAccount(scope.tx, account.id);
+      await this.repository.lockAccount(scope.tx, account);
       if ((await this.repository.findReversals(scope.tx, [entry.id])).has(entry.id)) continue;
 
       const reversal = await this.book(scope, account, { delta: -entry.delta, source: "MANUAL", note: null, reversesEntryId: entry.id });
@@ -463,7 +463,7 @@ export class ReputationService {
     for (const share of await this.repository.listShares(scope.tx, entryId)) {
       const target = await this.repository.findAccount(scope.tx, share.accountId);
       if (!target) continue;
-      await this.repository.lockAccount(scope.tx, target.id);
+      await this.repository.lockAccount(scope.tx, target);
       if ((await this.repository.findReversals(scope.tx, [share.id])).has(share.id)) continue;
       await this.book(scope, target, { delta: -share.delta, source: "MANUAL", note: null, reversesEntryId: share.id });
       await this.reverseShares(scope, share.id);

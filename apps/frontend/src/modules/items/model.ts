@@ -5,6 +5,9 @@ import type { ItemCategory, ItemRarity } from "./api";
 import type { MessageKey } from "@/core/i18n/keys";
 
 /** Icon and tone per category; labels are `items.categories.<CODE>`. */
+/** The most pieces one stack holds (the API refuses more with 409 `quantityLimit`). */
+export const ITEM_MAX_QUANTITY = 1_000_000;
+
 export const ITEM_CATEGORY_LOOK: Record<ItemCategory, { icon: IconName; tone: BadgeTone }> = {
   WEAPON: { icon: "ui-swords", tone: "rose" },
   ARMOR: { icon: "ui-shield", tone: "blue" },

@@ -1,5 +1,6 @@
 import { and, desc, eq, getTableColumns, inArray, isNull, lte, sql } from "drizzle-orm";
 
+import { lockForKey } from "#core/db/advisoryLock";
 import type { AppDatabase } from "#core/db/pool";
 import {
   reputationAccounts,
@@ -34,9 +35,14 @@ export class ReputationRepository {
     return row ?? null;
   }
 
-  /** Locks the account until the transaction ends, so its entries are written one after the other. */
-  async lockAccount(db: AppDatabase, accountId: string): Promise<void> {
-    await db.select({ id: reputationAccounts.id }).from(reputationAccounts).where(eq(reputationAccounts.id, accountId)).for("update");
+  /**
+   * Locks the account until the transaction ends, so its entries are written one after the other.
+   * The campaign's bookings are locked first: one action books on several accounts (shares, a
+   * quest's subjects) in its own order, so two of them could otherwise wait for each other.
+   */
+  async lockAccount(db: AppDatabase, account: { id: string; campaignId: string }): Promise<void> {
+    await lockForKey(db, `reputation.bookings:${account.campaignId}`);
+    await db.select({ id: reputationAccounts.id }).from(reputationAccounts).where(eq(reputationAccounts.id, account.id)).for("update");
   }
 
   async listAccounts(

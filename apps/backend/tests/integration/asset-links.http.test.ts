@@ -30,6 +30,7 @@ import {
   type AssetType,
 } from "#src/modules/assets/index";
 import { defaultAppModules } from "#src/modules/index";
+import { assetLifecycleModule } from "#test/helpers/assetLifecycle";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { createContentUse } from "#test/helpers/contentUse";
 
@@ -227,11 +228,11 @@ describe("asset links", () => {
   const archive = async (id: string, as: TestActor = GM) =>
     session.injectAs(as, {
       method: "DELETE",
-      url: `/api/v1/assets/${id}?expectedVersion=${await assetVersion(id)}`,
+      url: `/api/v1/test-assets/${id}?expectedVersion=${await assetVersion(id)}`,
     });
 
   beforeAll(async () => {
-    session = buildTestApp({ modules: [...defaultAppModules, testModule, contentUse.module] });
+    session = buildTestApp({ modules: [...defaultAppModules, testModule, contentUse.module, assetLifecycleModule] });
     await session.app.ready();
   });
 
@@ -901,7 +902,7 @@ describe("asset links", () => {
         (
           await session.injectAs(GM, {
             method: "POST",
-            url: `/api/v1/assets/${ID.item}/restore`,
+            url: `/api/v1/test-assets/${ID.item}/restore`,
             payload: { expectedVersion: await assetVersion(ID.item) },
           })
         ).statusCode,
@@ -930,7 +931,7 @@ describe("asset links", () => {
         create(ID.location, containsItem),
         session.injectAs(GM, {
           method: "DELETE",
-          url: `/api/v1/assets/${ID.item}?expectedVersion=${version}`,
+          url: `/api/v1/test-assets/${ID.item}?expectedVersion=${version}`,
         }),
       ]);
 

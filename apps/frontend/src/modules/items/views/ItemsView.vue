@@ -24,7 +24,7 @@ import InfoNote from "@/components/page/InfoNote.vue";
 import ListPageHeader from "@/components/page/ListPageHeader.vue";
 import ListToolbar from "@/components/page/ListToolbar.vue";
 import ResultBar from "@/components/page/ResultBar.vue";
-import { errorMessageKey } from "@/core/api/errors";
+import { blockingUsagesOf, errorMessageKey, hiddenUsagesOf, isApiError } from "@/core/api/errors";
 import { useErrorText } from "@/core/api/errorText";
 import { campaignKey } from "@/core/api/queryClient";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
@@ -143,6 +143,12 @@ const breadcrumb = computed(() => [
 ]);
 
 const failure = ref("");
+/** How many copies keep the item from being archived (409 `itemHeld`); 0 otherwise. */
+function heldCopiesOf(error: unknown): number {
+  if (!isApiError(error) || error.status !== 409) return 0;
+  const details = error.details as { reason?: unknown; instances?: unknown } | null;
+  return details?.reason === "itemHeld" && typeof details.instances === "number" ? details.instances : 0;
+}
 const refresh = () => queryClient.invalidateQueries({ queryKey: campaignKey(campaignId.value ?? "", "items") });
 const busy = ref(false);
 async function run(work: () => Promise<unknown>): Promise<void> {
@@ -151,7 +157,9 @@ async function run(work: () => Promise<unknown>): Promise<void> {
   try {
     await work();
   } catch (error) {
-    failure.value = errorText(error);
+    // Copies nobody holds have no name to give: the count says what blocks archiving.
+    const held = heldCopiesOf(error);
+    failure.value = held && !blockingUsagesOf(error).length && !hiddenUsagesOf(error) ? t("items.archive.held", held, { count: held }) : errorText(error);
   } finally {
     busy.value = false;
     await refresh();

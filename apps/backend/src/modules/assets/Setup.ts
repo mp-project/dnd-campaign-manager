@@ -26,8 +26,6 @@ import { GetAssetByIdUseCase } from "#src/modules/assets/useCase/GetAssetByIdUse
 import { ListCampaignCatalogUseCase } from "#src/modules/assets/useCase/ListCampaignCatalogUseCase";
 import { ListCatalogUseCase } from "#src/modules/assets/useCase/ListCatalogUseCase";
 import { UpdateAssetUseCase } from "#src/modules/assets/useCase/UpdateAssetUseCase";
-import { DeleteAssetUseCase } from "#src/modules/assets/useCase/DeleteAssetUseCase";
-import { RestoreAssetUseCase } from "#src/modules/assets/useCase/RestoreAssetUseCase";
 import { LookupCampaignAssetsController } from "#src/modules/assets/http/controller/LookupCampaignAssetsController";
 import { LookupCampaignAssetsUseCase } from "#src/modules/assets/useCase/LookupCampaignAssetsUseCase";
 import { ListCampaignAssetsController } from "#src/modules/assets/http/controller/ListCampaignAssetsController";
@@ -35,8 +33,6 @@ import { GetAssetByIdController } from "#src/modules/assets/http/controller/GetA
 import { ListCampaignCatalogController } from "#src/modules/assets/http/controller/ListCampaignCatalogController";
 import { ListCatalogController } from "#src/modules/assets/http/controller/ListCatalogController";
 import { UpdateAssetController } from "#src/modules/assets/http/controller/UpdateAssetController";
-import { DeleteAssetController } from "#src/modules/assets/http/controller/DeleteAssetController";
-import { RestoreAssetController } from "#src/modules/assets/http/controller/RestoreAssetController";
 import { purgeCampaignAssets } from "#src/modules/assets/purge/purgeCampaignAssets";
 
 export const ASSETS_MODULE_DEPENDENCIES = "assets.module.dependencies";
@@ -128,8 +124,6 @@ async function registerAssetsModule(
   const listCampaignCatalogUseCase = new ListCampaignCatalogUseCase(service);
   const listCatalogUseCase = new ListCatalogUseCase(service);
   const updateAssetUseCase = new UpdateAssetUseCase(history, service);
-  const deleteAssetUseCase = new DeleteAssetUseCase(history, service);
-  const restoreAssetUseCase = new RestoreAssetUseCase(history, service);
 
   container.dependencies.set<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES, {
     service,
@@ -155,8 +149,6 @@ async function registerAssetsModule(
       updateAssetController: new UpdateAssetController(
         updateAssetUseCase,
       ),
-      deleteAssetController: new DeleteAssetController(deleteAssetUseCase),
-      restoreAssetController: new RestoreAssetController(restoreAssetUseCase),
     });
   });
 

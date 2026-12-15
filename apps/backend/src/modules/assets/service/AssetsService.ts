@@ -668,26 +668,6 @@ export class AssetsService {
     }
   }
 
-  async assertCanChangeLifecycle(
-    context: RequestContext,
-    assetId: string,
-    db: AppDatabase,
-  ): Promise<void> {
-    const asset = await this.requireAsset(db, assetId);
-
-    await this.assertNotPrivateToOther(context.actorId, asset, db);
-
-    try {
-      await this.assertCanWrite(context, "CHANGE_LIFECYCLE", asset.campaignId, db, "Asset not found");
-    } catch (error) {
-      // Members without the right learn nothing about content they can't read.
-      if (error instanceof ForbiddenError && !(await this.isReadableBy(context, asset, db))) {
-        throw new NotFoundError("Asset not found", undefined, { cause: error });
-      }
-      throw error;
-    }
-  }
-
   /**
    * The write rule for changing an asset through the generic routes of other modules (links): an
    * asset members write themselves follows `assertCanWriteAuthored` (its author, or game master and

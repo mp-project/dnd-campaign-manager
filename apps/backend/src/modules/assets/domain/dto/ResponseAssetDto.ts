@@ -12,7 +12,7 @@ import type {
 /**
  * Full metadata view for admins and campaign editors (GM).
  */
-export const ResponseAssetFullSchema = baseEntityResponseDto
+const ResponseAssetFullSchema = baseEntityResponseDto
   .extend(AssetBaseSchema.omit({ id: true }).shape)
   .extend({ view: z.literal("FULL") });
 
@@ -41,7 +41,7 @@ export const ResponseAssetSchema = z.discriminatedUnion("view", [
 
 export const ResponseAssetListSchema = standardListResponseDto(ResponseAssetSchema);
 
-export type ResponseAssetFullDto = z.infer<typeof ResponseAssetFullSchema>;
+type ResponseAssetFullDto = z.infer<typeof ResponseAssetFullSchema>;
 export type ResponseUpdateAssetDto = z.infer<typeof ResponseUpdateAssetSchema>;
 type ResponseAssetPlayerDto = z.infer<typeof ResponseAssetPlayerSchema>;
 export type ResponseAssetDto = z.infer<typeof ResponseAssetSchema>;

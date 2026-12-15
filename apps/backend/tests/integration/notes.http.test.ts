@@ -427,10 +427,6 @@ describe("notes", () => {
 
       for (const who of [GM, ADMIN]) {
         expect(
-          (await session.injectAs(who, { method: "DELETE", url: `/api/v1/assets/${own.assetId}?expectedVersion=${own.assetVersion}` }))
-            .statusCode,
-        ).toBe(404);
-        expect(
           (await session.injectAs(who, { method: "PUT", url: `${assetUrl}/tags`, payload: { tagIds: [], expectedVersion: own.assetVersion } }))
             .statusCode,
         ).toBe(404);
@@ -488,16 +484,6 @@ describe("notes", () => {
       expect((await search("types=NOTE&facet=UNKNOWN")).json().items).toEqual([]);
       // Players list only what they read.
       expect((await search("types=NOTE", PLAYER)).json().items).toEqual([]);
-    });
-
-    it("answers players on the generic asset routes as the note routes do", async () => {
-      const gmOnly = await createOk();
-      const forAll = await createOk({ name: "For all", visibility: "ALL" });
-      const archive = (note: NoteBody) =>
-        session.injectAs(PLAYER, { method: "DELETE", url: `/api/v1/assets/${note.assetId}?expectedVersion=${note.assetVersion}` });
-
-      expect((await archive(gmOnly)).statusCode).toBe(404);
-      expect((await archive(forAll)).statusCode).toBe(403);
     });
 
     it("shows players a note for everybody only while it is active", async () => {

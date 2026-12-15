@@ -332,11 +332,13 @@ export class EncountersService {
     scope: ActionScope,
     params: { actorId: string; campaignId: string },
     input: CreateEncounterDto,
+    /** A copy's source: what it names stays named, archived since or not. */
+    copyOf?: EncounterRow,
   ): Promise<EncounterWithAsset> {
-    await this.assertNamed(scope.tx, params.campaignId, namedChecks(input));
+    await this.assertNamed(scope.tx, params.campaignId, namedAnew(input, copyOf));
     await this.audio.assertMusicFields(scope.tx, params.campaignId, {
-      playlist: { next: input.playlistAssetId, path: "playlistAssetId" },
-      sounds: { next: input.soundAssetIds, path: "soundAssetIds" },
+      playlist: { next: input.playlistAssetId, stored: copyOf?.playlistAssetId, path: "playlistAssetId" },
+      sounds: { next: input.soundAssetIds, stored: copyOf?.soundAssetIds, path: "soundAssetIds" },
     });
 
     const { asset } = await this.assets.createBase(
@@ -409,6 +411,7 @@ export class EncountersService {
         partyLevel: encounter.partyLevel,
         ...encounterParts(encounter),
       },
+      encounter,
     );
   }
 
@@ -428,7 +431,7 @@ export class EncountersService {
       throw new ConflictError("Archived encounters cannot be modified", { assetId: asset.id });
     }
 
-    await this.assertNamed(scope.tx, encounter.campaignId, namedChecks(fields));
+    await this.assertNamed(scope.tx, encounter.campaignId, namedAnew(fields, encounter));
     await this.audio.assertMusicFields(scope.tx, encounter.campaignId, {
       playlist: { next: fields.playlistAssetId, stored: encounter.playlistAssetId, path: "playlistAssetId" },
       sounds: { next: fields.soundAssetIds, stored: encounter.soundAssetIds, path: "soundAssetIds" },
@@ -663,6 +666,23 @@ function namedIds(encounter: EncounterRow, full: boolean): string[] {
     ...rewards.items.map((entry) => entry.itemAssetId),
     ...rewards.reputation.map((entry) => entry.subjectAssetId),
   ];
+}
+
+/**
+ * What a command names anew: content the stored encounter (or a copy's source) names already stays
+ * named, archived since or not (places, persons, reputation subjects are no references). Monsters
+ * are checked again by the content verification anyway.
+ */
+function namedAnew(input: Parameters<typeof namedChecks>[0], stored: EncounterRow | undefined): NamedCheck[] {
+  const sent = namedChecks(input);
+
+  if (!stored) return sent;
+
+  const before = new Set(
+    namedChecks({ locationAssetId: stored.locationAssetId, ...encounterParts(stored) }).map((check) => `${check.types.join("|")}:${check.assetId}`),
+  );
+
+  return sent.filter((check) => !before.has(`${check.types.join("|")}:${check.assetId}`));
 }
 
 /** The named content of a create or update command that must exist (only fields it sends). */

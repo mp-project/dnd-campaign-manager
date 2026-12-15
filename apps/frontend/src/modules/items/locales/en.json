@@ -58,7 +58,8 @@
   "archive": {
     "title": "Archive item",
     "text": "“{name}” leaves the catalog. You can restore it under “Archived”.",
-    "confirm": "Archive"
+    "confirm": "Archive",
+    "held": "One copy of this item is still in play. Remove it first. | {count} copies of this item are still in play. Remove them first."
   },
   "dialog": {
     "title": "Item",

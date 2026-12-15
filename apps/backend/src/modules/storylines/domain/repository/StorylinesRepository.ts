@@ -118,9 +118,10 @@ export class StorylinesRepository {
   }
 
   /**
-   * Locks the storyline's row: `share` while a scene is written or checked against its acts and
-   * connections, `update` while the storyline itself changes, archives or comes back. Always taken
-   * before any asset, so writes of one storyline and its scenes wait for each other in one order.
+   * Locks the storyline's row: `update` while the storyline or one of its scenes is written (rules
+   * between scenes, one start, conditions naming another scene's outcomes, hold only when scene
+   * writes wait for each other), `share` while only the canvas layout is saved. Always taken before
+   * any asset, so writes of one storyline and its scenes wait for each other in one order.
    */
   async lockStoryline(db: AppDatabase, storylineId: string, mode: "share" | "update"): Promise<void> {
     await db.select({ id: storylines.id }).from(storylines).where(eq(storylines.id, storylineId)).for(mode);

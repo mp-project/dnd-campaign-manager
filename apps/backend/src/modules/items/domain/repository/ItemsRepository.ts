@@ -251,13 +251,14 @@ export class ItemInstancesRepository {
   }
 
   /** Active instances of a definition; they keep it from being archived. */
-  async countActiveOfItem(db: AppDatabase, itemAssetId: string): Promise<number> {
-    const [row] = await db
-      .select({ total: count() })
+  /** Who holds the item's instances (an actor's or a place's asset, null: nobody), one row per instance. */
+  async listOwnersOfItem(db: AppDatabase, itemAssetId: string): Promise<(string | null)[]> {
+    const rows = await db
+      .select({ ownerAssetId: itemInstances.ownerAssetId })
       .from(itemInstances)
       .where(and(eq(itemInstances.itemAssetId, itemAssetId), isNull(itemInstances.deletedAt)));
 
-    return row?.total ?? 0;
+    return rows.map((row) => row.ownerAssetId);
   }
 
   /** Instances an actor is attuned to, apart from one; with `itemAssetId` only copies of that item. */

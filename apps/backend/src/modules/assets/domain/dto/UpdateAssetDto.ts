@@ -29,7 +29,4 @@ export const UpdateAssetMetadataSchema = AssetBaseSchema.pick({
     },
   );
 
-export const AssetLifecycleCommandSchema = expectedVersionDto;
-
 export type UpdateAssetMetadataDto = z.infer<typeof UpdateAssetMetadataSchema>;
-export type AssetLifecycleCommandDto = z.infer<typeof AssetLifecycleCommandSchema>;

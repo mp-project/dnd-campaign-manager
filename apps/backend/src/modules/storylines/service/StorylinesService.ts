@@ -150,9 +150,11 @@ export class StorylinesService {
     });
     this.trackedSection = createTrackedStorylineSection({
       resolveRole,
-      assertChangeable: async (row, tx) => {
+      assertChangeable: async (row, tx, current) => {
         // Deleting goes with its asset (deleted first), archived or not.
         if (row.deletedAt) return;
+        // Removing an act takes archived scenes out of it, so they can come back without it.
+        if (current && current.actKey !== null && row.actKey === null && onlyActLeft(current, row)) return;
 
         const asset = await assets.requireAsset(tx, row.assetId);
         const storyline = await this.requireStoryline(tx, row.storylineId);
@@ -183,16 +185,16 @@ export class StorylinesService {
       update: (scope, change) => this.updateSection(scope, change),
       reload: (db, found) => this.requireSection(db, found.section.id),
     });
-    // The storyline is share-locked first, so its connections can't change while a scene leaves or
-    // comes back (the archive guard and the check read them).
+    // The storyline is locked first, so its connections and its other scenes can't change while a
+    // scene leaves or comes back (the archive guard and the check read them).
     this.sectionWriter = {
       ...sectionBase,
       archive: async (scope, change) => {
-        await this.repository.lockStoryline(scope.tx, change.found.section.storylineId, "share");
+        await this.repository.lockStoryline(scope.tx, change.found.section.storylineId, "update");
         return sectionBase.archive(scope, change);
       },
       restore: async (scope, change) => {
-        await this.repository.lockStoryline(scope.tx, change.found.section.storylineId, "share");
+        await this.repository.lockStoryline(scope.tx, change.found.section.storylineId, "update");
         return sectionBase.restore(scope, change);
       },
     };
@@ -565,6 +567,17 @@ export class StorylinesService {
       throw new ConflictError("Archived storylines cannot be modified", { assetId: asset.id });
     }
 
+    if (fields.acts) {
+      // Archived scenes of a removed act leave it (active ones keep the removal refused, `ACT_MISSING`).
+      const kept = new Set(fields.acts.map((act) => act.key));
+
+      for (const { section, asset: sectionAsset } of await this.repository.listSectionsOf(scope.tx, [storyline.id])) {
+        if (sectionAsset.status === "ARCHIVED" && section.actKey !== null && !kept.has(section.actKey)) {
+          await scope.change(this.trackedSection, section.id, () => ({ set: { actKey: null } }));
+        }
+      }
+    }
+
     if (fields.connections) {
       // Only what the conditions name anew must exist: content archived since stays named.
       const named = newRefs(conditionRefs(fields.connections), conditionRefs(storylineParts(storyline).connections));
@@ -651,7 +664,7 @@ export class StorylinesService {
       storylineId: input.storylineId,
     });
 
-    await this.repository.lockStoryline(scope.tx, storyline.storyline.id, "share");
+    await this.repository.lockStoryline(scope.tx, storyline.storyline.id, "update");
     assertNotOwnStoryline(input.nextStorylineAssetId, storyline);
 
     const conditions = mergeRefs(effectRefs(input.effects), sectionConditionRefs(input));
@@ -716,7 +729,7 @@ export class StorylinesService {
     const { expectedVersion, expectedAssetVersion, ...fields } = params.command;
     const { section, asset } = params.found;
 
-    await this.repository.lockStoryline(scope.tx, section.storylineId, "share");
+    await this.repository.lockStoryline(scope.tx, section.storylineId, "update");
 
     if (asset.status === "ARCHIVED") {
       throw new ConflictError("Archived scenes cannot be modified", { assetId: asset.id });
@@ -731,6 +744,12 @@ export class StorylinesService {
     );
     const named = mergeRefs(effects, conditions);
 
+    // The place and the steps' content likewise: what the scene named before stays named.
+    const namedAnew = newRefs(
+      { content: namedChecks({ ...fields, nextStorylineAssetId: undefined }), flags: [] },
+      { content: namedChecks({ locationAssetId: section.locationAssetId, steps: stored.steps, variants: stored.variants }), flags: [] },
+    ).content;
+
     if (fields.nextStorylineAssetId && fields.nextStorylineAssetId !== section.nextStorylineAssetId) {
       assertNotOwnStoryline(fields.nextStorylineAssetId, await this.requireStoryline(scope.tx, section.storylineId));
       named.content.push(nextStorylineCheck(fields.nextStorylineAssetId));
@@ -739,7 +758,7 @@ export class StorylinesService {
     await this.assertNamed(
       scope.tx,
       section.campaignId,
-      { content: [...namedChecks({ ...fields, nextStorylineAssetId: undefined }), ...named.content], flags: named.flags },
+      { content: [...namedAnew, ...named.content], flags: named.flags },
       "The scene names content it can't name",
     );
     await this.audio.assertMusicFields(scope.tx, section.campaignId, {
@@ -772,7 +791,7 @@ export class StorylinesService {
     scope: ActionScope,
     params: { found: StorylineSectionWithAsset; expectedAssetVersion: number },
   ): Promise<void> {
-    await this.repository.lockStoryline(scope.tx, params.found.section.storylineId, "share");
+    await this.repository.lockStoryline(scope.tx, params.found.section.storylineId, "update");
     await this.assets.deleteBase(scope, { assetId: params.found.asset.id, expectedVersion: params.expectedAssetVersion });
     await scope.softDelete(this.trackedSection, params.found.section.id);
     await this.repository.deletePositionsOfSection(scope.tx, params.found.section.id);
@@ -1110,8 +1129,9 @@ export class StorylinesService {
 
   /**
    * A scene leaves (archived or deleted) only while no connection of its storyline touches it or names
-   * it in its condition and no other scene's variant or entry condition names it (`sectionIds`); archiving the storyline takes its scenes along, which is fine. Refuses with
-   * `details.reason` `sectionConnected` and the keys of the connections.
+   * it in its condition and no other scene's variant or entry condition names it (`sectionIds`;
+   * deleting counts archived scenes too); archiving the storyline takes its scenes along, which is
+   * fine. Refuses with `details.reason` `sectionConnected` and the keys of the connections.
    */
   async assertSectionUnconnected(asset: AssetRow, db: AppDatabase, options: { whileStorylineActive: boolean }): Promise<void> {
     if (asset.assetType !== "STORYLINE_SECTION") return;
@@ -1132,11 +1152,12 @@ export class StorylinesService {
           conditionNamesSection(connection.condition, found.section.id),
       )
       .map((connection) => connection.key);
+    // Deleting counts archived scenes too: they could never come back naming a scene that is gone.
     const namingScenes = (await this.repository.listSectionsOf(db, [storyline.storyline.id]))
       .filter(
         ({ section, asset: other }) =>
           section.id !== found.section.id &&
-          other.status !== "ARCHIVED" &&
+          (other.status !== "ARCHIVED" || !options.whileStorylineActive) &&
           sectionConditions(sectionParts(section)).some(({ condition }) => conditionNamesSection(condition, found.section.id)),
       )
       .map(({ section }) => section.id);
@@ -1149,6 +1170,13 @@ export class StorylinesService {
       });
     }
   }
+}
+
+/** Whether a scene's row changed in nothing but its act (and the bookkeeping of every change). */
+function onlyActLeft(current: Record<string, unknown>, next: Record<string, unknown>): boolean {
+  const bookkeeping = new Set(["actKey", "version", "updatedAt", "updatedBy"]);
+
+  return Object.keys(next).every((key) => bookkeeping.has(key) || JSON.stringify(next[key]) === JSON.stringify(current[key]));
 }
 
 /** The fields of a command that belong to the module's own row (not the asset's), as sent. */

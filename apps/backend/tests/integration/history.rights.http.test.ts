@@ -228,35 +228,36 @@ describe("history rights of every tracked entity", () => {
         }),
     },
     asset: {
-      id: ID.asset,
+      // The asset row of a spell, archived and restored through the spell's routes.
+      id: ID.spellAsset,
       readers: ["editor", "gm", "admin"],
       revert: { editor: 200, gm: 200, admin: 200 },
       restore: { editor: 403, gm: 403, admin: 200 },
       changers: ["editor", "gm", "admin"],
       change: async () => {
-        const [row] = await db.select().from(assets).where(eq(assets.id, ID.asset));
+        const [row] = await db.select().from(assets).where(eq(assets.id, ID.spellAsset));
 
-        const expectedVersion = row!.version;
+        const expectedAssetVersion = row!.version;
 
         expectOk(
           row!.status === "ARCHIVED"
             ? await as("gm", {
                 method: "POST",
-                url: `/api/v1/assets/${ID.asset}/restore`,
-                payload: { expectedVersion },
+                url: `${spellUrl}/restore`,
+                payload: { expectedAssetVersion },
               })
             : await as("gm", {
                 method: "DELETE",
-                url: `/api/v1/assets/${ID.asset}?expectedVersion=${expectedVersion}`,
+                url: `${spellUrl}?expectedAssetVersion=${expectedAssetVersion}`,
               }),
         );
       },
       attempt: async (role) => {
-        const [row] = await db.select().from(assets).where(eq(assets.id, ID.asset));
+        const [row] = await db.select().from(assets).where(eq(assets.id, ID.spellAsset));
 
         return as(role, {
           method: "DELETE",
-          url: `/api/v1/assets/${ID.asset}?expectedVersion=${row!.version}`,
+          url: `${spellUrl}?expectedAssetVersion=${row!.version}`,
         });
       },
     },

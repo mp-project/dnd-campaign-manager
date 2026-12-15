@@ -29,7 +29,7 @@ import { validateItemDefinition } from "#src/modules/items/domain/ItemDefinition
 
 export const ITEM_ENTITY_TYPE = "item";
 const ITEM_INSTANCE_ENTITY_TYPE = "itemInstance";
-const ITEM_KNOWLEDGE_ENTITY_TYPE = "itemInstanceKnowledge";
+export const ITEM_KNOWLEDGE_ENTITY_TYPE = "itemInstanceKnowledge";
 
 export const ITEM_ACTIONS = actionNames(ACTION_EVENTS.item);
 

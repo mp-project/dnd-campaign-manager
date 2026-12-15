@@ -8,25 +8,15 @@ describe("assets permission definitions", () => {
     expect(assetsPermissionDefinitions.map((item) => item.key)).toEqual([
       "assets.read",
       "assets.updateMetadata",
-      "assets.archive",
-      "assets.restore",
       "assets.readCatalog",
     ]);
   });
 
-  it("lets users reach reading and lifecycle routes and keeps metadata changes for admins", () => {
-    // Whether a user may archive this asset is decided per asset in the use case.
-    expect(ROLE_PERMISSIONS.USER).toEqual(
-      expect.arrayContaining([
-        "assets.read",
-        "assets.readCatalog",
-        "assets.archive",
-        "assets.restore",
-      ]),
-    );
+  it("lets users reach reading routes and keeps metadata changes for admins", () => {
+    expect(ROLE_PERMISSIONS.USER).toEqual(expect.arrayContaining(["assets.read", "assets.readCatalog"]));
     expect(ROLE_PERMISSIONS.USER).not.toContain("assets.updateMetadata");
 
-    for (const key of ["assets.updateMetadata", "assets.archive", "assets.restore"]) {
+    for (const key of ["assets.updateMetadata"]) {
       expect(ROLE_PERMISSIONS.ADMIN).toContain(key);
     }
   });

@@ -159,7 +159,7 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
   // An item with instances can't be archived, also not by undoing or restoring.
   assetsService.registerArchiveGuard({
     name: "item-instances",
-    assertCanArchive: (asset, db) => instances.assertCanArchive(asset, db),
+    assertCanArchive: (asset, db, context) => instances.assertCanArchive(asset, db, context),
   });
 
   container.dependencies.set<ItemsModuleDependencies>(ITEMS_MODULE_DEPENDENCIES, { service, instances });

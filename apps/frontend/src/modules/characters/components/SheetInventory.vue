@@ -7,6 +7,7 @@
  * the player doesn't know yet show as unknown until the game master identifies them for them.
  * New items come from the compendium (players: what is released to them).
  */
+import { ITEM_MAX_QUANTITY } from "@/modules/items/model";
 import { computed, ref } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
@@ -118,7 +119,7 @@ function menu(entry: InventoryEntry): DropdownItem[] {
         editValues(anchor, {
           title: t("characters.inventory.quantity"),
           hint: t("characters.inventory.quantityHint"),
-          fields: [{ key: "quantity", label: t("characters.inventory.quantity"), type: "number", value: entry.quantity, min: 1 }],
+          fields: [{ key: "quantity", label: t("characters.inventory.quantity"), type: "number", value: entry.quantity, min: 1, max: ITEM_MAX_QUANTITY }],
           onSave: (values) => {
             const delta = Number(values.quantity) - entry.quantity;
             return delta === 0 ? undefined : send(entry, { action: "QUANTITY", delta, expectedVersion: version });

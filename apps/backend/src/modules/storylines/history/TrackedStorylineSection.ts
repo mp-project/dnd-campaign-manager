@@ -16,7 +16,7 @@ export const STORYLINE_SECTION_ENTITY_TYPE = "storylineSection";
 type TrackedStorylineSectionDeps = {
   resolveRole(campaignId: string, actorId: string, db: AppDatabase): Promise<CampaignRole | null>;
   /** Refuses changes to a scene whose asset or storyline is archived. */
-  assertChangeable(row: StorylineSectionRow, db: AppDatabase): Promise<void>;
+  assertChangeable(row: StorylineSectionRow, db: AppDatabase, current: StorylineSectionRow | null): Promise<void>;
 };
 
 /**
@@ -77,8 +77,8 @@ export function createTrackedStorylineSection(deps: TrackedStorylineSectionDeps)
         throw new ValidationError("The scene is invalid", issues);
       }
     },
-    guard: async (next, _current, db) => {
-      await deps.assertChangeable(next, db);
+    guard: async (next, current, db) => {
+      await deps.assertChangeable(next, db, current);
     },
   });
 }

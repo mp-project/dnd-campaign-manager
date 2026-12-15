@@ -14,6 +14,7 @@ import {
   type AssetsModuleDependencies,
 } from "#src/modules/assets/index";
 import { defaultAppModules } from "#src/modules/index";
+import { assetLifecycleModule } from "#test/helpers/assetLifecycle";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { visibleIds } from "#test/helpers/visibleIds";
 
@@ -74,7 +75,7 @@ describe("assets HTTP routes", () => {
   const pool = createPgPool(TEST_DB_URL);
   const db = createDrizzleDb(pool);
   const { app, injectAs } = buildTestApp({
-    modules: [...defaultAppModules, testVisibilityModule],
+    modules: [...defaultAppModules, testVisibilityModule, assetLifecycleModule],
   });
 
   beforeEach(async () => {
@@ -443,40 +444,6 @@ describe("assets HTTP routes", () => {
       }
     });
 
-    it("lets the GM archive and restore own campaign assets, but not system assets", async () => {
-      const archive = (id: string, actor: TestActor, version = 1) =>
-        injectAs(actor, {
-          method: "DELETE",
-          url: `/api/v1/assets/${id}?expectedVersion=${version}`,
-        });
-      const restore = (id: string, actor: TestActor, version: number) =>
-        injectAs(actor, {
-          method: "POST",
-          url: `/api/v1/assets/${id}/restore`,
-          payload: { expectedVersion: version },
-        });
-
-      expect((await archive(ID.campaignSpell, PLAYER)).statusCode).toBe(403);
-      expect((await archive(ID.campaignSpell, OUTSIDER)).statusCode).toBe(404);
-      expect((await archive(ID.foreignSpell, GM)).statusCode).toBe(404);
-      expect((await archive(ID.systemLight, GM)).statusCode).toBe(403);
-
-      const archived = await archive(ID.campaignSpell, GM);
-
-      expect(archived.statusCode).toBe(200);
-      expect(archived.json()).toMatchObject({ status: "ARCHIVED", version: 2, updatedBy: ID.gm });
-
-      // Archived, so the player no longer reads it: refused like a missing asset.
-      expect((await restore(ID.campaignSpell, PLAYER, 2)).statusCode).toBe(404);
-      expect((await restore(ID.systemArchived, GM, 1)).statusCode).toBe(403);
-      // From before the archiving: a merge would keep it archived, so it is a conflict.
-      expect((await restore(ID.campaignSpell, GM, 1)).statusCode).toBe(412);
-
-      const restored = await restore(ID.campaignSpell, GM, 2);
-
-      expect(restored.statusCode).toBe(200);
-      expect(restored.json()).toMatchObject({ status: "ACTIVE", version: 3 });
-    });
   });
 
   describe("request validation and authentication", () => {
@@ -573,14 +540,14 @@ describe("assets HTTP routes", () => {
     it("archives and restores definitions; archived ones leave the catalog but stay resolvable", async () => {
       const archived = await injectAs(ADMIN, {
         method: "DELETE",
-        url: `/api/v1/assets/${ID.campaignSpell}?expectedVersion=1`,
+        url: `/api/v1/test-assets/${ID.campaignSpell}?expectedVersion=1`,
       });
       expect(archived.statusCode).toBe(200);
       expect(archived.json()).toMatchObject({ status: "ARCHIVED", version: 2 });
 
       const archiveAgain = await injectAs(ADMIN, {
         method: "DELETE",
-        url: `/api/v1/assets/${ID.campaignSpell}?expectedVersion=2`,
+        url: `/api/v1/test-assets/${ID.campaignSpell}?expectedVersion=2`,
       });
       expect(archiveAgain.statusCode).toBe(409);
 
@@ -595,7 +562,7 @@ describe("assets HTTP routes", () => {
 
       const restored = await injectAs(ADMIN, {
         method: "POST",
-        url: `/api/v1/assets/${ID.campaignSpell}/restore`,
+        url: `/api/v1/test-assets/${ID.campaignSpell}/restore`,
         payload: { expectedVersion: 2 },
       });
       expect(restored.statusCode).toBe(200);
@@ -613,9 +580,10 @@ describe("assets HTTP routes", () => {
         "/api/v1/campaigns/{campaignId}/assets",
         "/api/v1/campaigns/{campaignId}/catalog/{assetType}",
         "/api/v1/assets/{assetId}",
-        "/api/v1/assets/{assetId}/restore",
         "/api/v1/catalog/{assetType}",
       ]),
     );
+    // Every kind of content archives and restores through its own routes.
+    expect(Object.keys(response.json().paths)).not.toContain("/api/v1/assets/{assetId}/restore");
   });
 });

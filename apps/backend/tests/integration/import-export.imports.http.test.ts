@@ -362,7 +362,10 @@ describe("campaign imports", () => {
     const response = await session.injectAs(GM, { method: "GET", url: `${importsUrl(ID.campaign)}/templates/locations` });
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ format: "questaria.campaign-export", formatVersion: 1, files: { locations: [{ locationType: "BUILDING" }] } });
+    const template = response.json<{ format: string; formatVersion: number; files: { locations: unknown[] } }>();
+
+    expect(template).toMatchObject({ format: "questaria.campaign-export", formatVersion: 1 });
+    expect(template.files.locations[0]).toMatchObject({ id: "ort-nebelkueste", type: "REGION" });
   });
 
   it("has templates whose example entries every kind accepts", async () => {

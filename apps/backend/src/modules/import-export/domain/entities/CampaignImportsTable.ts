@@ -29,6 +29,9 @@ export const campaignImportStatusEnum = pgEnum("campaign_import_status", CAMPAIG
 /** `content_type` of an import that builds a new campaign from a whole export. */
 export const CAMPAIGN_IMPORT_TYPE = "campaign";
 
+/** `content_type` of an import of every kind a file holds into an existing campaign. */
+export const MIXED_IMPORT_TYPE = "content";
+
 /**
  * Imports of one kind of content into a campaign: the file is uploaded in parts, checked by the
  * worker (a preview per entry), and after the decision written by the worker through the modules'

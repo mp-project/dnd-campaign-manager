@@ -151,18 +151,6 @@ export async function deleteCampaignImport(campaignId: string, importId: string)
   );
 }
 
-/** Saves the template of a kind: the import format with one example entry, to fill in. */
-export async function downloadImportTemplate(campaignId: string, contentType: string): Promise<void> {
-  const template = await unwrap(
-    api.GET("/api/v1/campaigns/{campaignId}/imports/templates/{contentType}", { params: { path: { campaignId, contentType } } }),
-  );
-  const url = URL.createObjectURL(new Blob([JSON.stringify(template, null, 2)], { type: "application/json" }));
-
-  save(url, `${contentType}-vorlage.json`);
-  // Firefox and Safari read the address only after the click returned: it goes a moment later.
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 /** An import of a whole campaign into a new one of the account: checked, being built, done or failed. */
 export type OwnCampaignImport = ApiData<"getOwnCampaignImport">;
 

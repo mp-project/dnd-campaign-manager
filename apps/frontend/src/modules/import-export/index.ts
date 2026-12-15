@@ -1,6 +1,7 @@
 import { defineAsyncComponent } from "vue";
 
 import { campaignKey, meKey } from "@/core/api/queryClient";
+import { localizedRoutes } from "@/core/i18n/localizedRoutes";
 import { defineFrontendModule } from "@/core/modules";
 
 import { exportsChanged, importsChanged } from "./model";
@@ -12,9 +13,15 @@ import { exportsChanged, importsChanged } from "./model";
  * starts at its content's list (`importRoute`, the drawer at `…/importieren`). A finished export or
  * import this tab asked for is a toast anywhere. A whole campaign is built from an export on the
  * dashboard („Aus Export importieren“, `ImportCampaignDialog`), shown there while it is built.
+ * „Inhalte importieren“ in the tab brings every kind of a file at once. The format (fields, example
+ * adventure, AI instruction) is `importGuide.json`, shown in the drawer and on `/importformat`.
  */
 export const importExportModule = defineFrontendModule({
   name: "import-export",
+  routes: {
+    // The import format for people and AI, public and prerendered like the FAQ.
+    bare: localizedRoutes({ path: "importformat", name: "import-format", component: () => import("./views/ImportFormatView.vue") }),
+  },
   search: [
     {
       id: "campaign-export",

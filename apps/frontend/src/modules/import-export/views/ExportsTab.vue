@@ -3,7 +3,8 @@
  * Settings › Daten (game master and editors): one export of the whole campaign as ZIP file, with or
  * without its pictures and music, what it would hold now, and the exports of the last week with
  * their progress (live over realtime), download, retry and delete; below, the imports of the last
- * week (`ImportsCard`). Imports start at the content's list.
+ * week (`ImportsCard`) with „Inhalte importieren“ (every kind of a file, drawer over the tab); imports of one
+ * kind start at the content's list.
  */
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
@@ -342,6 +343,7 @@ function facts(row: CampaignExport): string {
   </SectionCard>
 
   <ImportsCard />
+  <RouterView :key="$route.fullPath" />
 
   <ModalDialog
     :model-value="asking !== null"

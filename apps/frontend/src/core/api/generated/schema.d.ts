@@ -11640,6 +11640,7 @@ export interface operations {
                                 entries: {
                                     /** Format: uuid */
                                     key: string;
+                                    file?: string;
                                     name: string;
                                     /** @enum {string} */
                                     status: "NEW" | "DUPLICATE";
@@ -11842,6 +11843,7 @@ export interface operations {
                             entries: {
                                 /** Format: uuid */
                                 key: string;
+                                file?: string;
                                 name: string;
                                 /** @enum {string} */
                                 status: "NEW" | "DUPLICATE";
@@ -12067,6 +12069,7 @@ export interface operations {
                             entries: {
                                 /** Format: uuid */
                                 key: string;
+                                file?: string;
                                 name: string;
                                 /** @enum {string} */
                                 status: "NEW" | "DUPLICATE";
@@ -12470,6 +12473,7 @@ export interface operations {
                             entries: {
                                 /** Format: uuid */
                                 key: string;
+                                file?: string;
                                 name: string;
                                 /** @enum {string} */
                                 status: "NEW" | "DUPLICATE";
@@ -12694,6 +12698,7 @@ export interface operations {
                             entries: {
                                 /** Format: uuid */
                                 key: string;
+                                file?: string;
                                 name: string;
                                 /** @enum {string} */
                                 status: "NEW" | "DUPLICATE";
@@ -12917,6 +12922,7 @@ export interface operations {
                                 entries: {
                                     /** Format: uuid */
                                     key: string;
+                                    file?: string;
                                     name: string;
                                     /** @enum {string} */
                                     status: "NEW" | "DUPLICATE";
@@ -13084,6 +13090,7 @@ export interface operations {
                             entries: {
                                 /** Format: uuid */
                                 key: string;
+                                file?: string;
                                 name: string;
                                 /** @enum {string} */
                                 status: "NEW" | "DUPLICATE";
@@ -13292,6 +13299,7 @@ export interface operations {
                             entries: {
                                 /** Format: uuid */
                                 key: string;
+                                file?: string;
                                 name: string;
                                 /** @enum {string} */
                                 status: "NEW" | "DUPLICATE";
@@ -13692,6 +13700,7 @@ export interface operations {
                             entries: {
                                 /** Format: uuid */
                                 key: string;
+                                file?: string;
                                 name: string;
                                 /** @enum {string} */
                                 status: "NEW" | "DUPLICATE";
@@ -13908,6 +13917,7 @@ export interface operations {
                             entries: {
                                 /** Format: uuid */
                                 key: string;
+                                file?: string;
                                 name: string;
                                 /** @enum {string} */
                                 status: "NEW" | "DUPLICATE";

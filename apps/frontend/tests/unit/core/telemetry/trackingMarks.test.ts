@@ -20,6 +20,7 @@ const PUBLIC_FILES = [
   "modules/auth/views/RegisterView.vue",
   "modules/auth/views/WaitlistView.vue",
   "modules/contact/views/ContactView.vue",
+  "modules/import-export/views/ImportFormatView.vue",
   "modules/landing/components/CharacterSheetShowcase.vue",
   "modules/landing/components/InventoryShowcase.vue",
   "modules/landing/components/MarketplaceFan.vue",

@@ -15,7 +15,8 @@ import type { CampaignsModuleDependencies } from "#src/modules/campaigns/index";
 import type { ImportOptions, ImportPreview } from "#src/modules/import-export/domain/CampaignImport";
 import { lockForKey } from "#core/db/advisoryLock";
 import { CreateCampaignSchema } from "#src/modules/campaigns/domain/dto/CreateCampaignDto";
-import { CAMPAIGN_IMPORT_TYPE, type CampaignImportRow } from "#src/modules/import-export/domain/entities/CampaignImportsTable";
+import { EXAMPLE_ADVENTURE } from "#src/modules/import-export/imports/exampleAdventure";
+import { CAMPAIGN_IMPORT_TYPE, type CampaignImportRow, MIXED_IMPORT_TYPE } from "#src/modules/import-export/domain/entities/CampaignImportsTable";
 import type { CampaignImportsRepository } from "#src/modules/import-export/domain/repository/CampaignImportsRepository";
 import {
   CAMPAIGN_IMPORT_CONFIRMED_EVENT,
@@ -78,13 +79,18 @@ export class CampaignImportsService {
     return this.imports.ownTypes().map((definition) => ({ contentType: definition.file, assetType: definition.assetType }));
   }
 
-  /** The template of a kind: the file format with one example entry. */
+  /**
+   * The template of a kind: the file format with the kind's entries of the example adventure (they
+   * may name entries of other kinds, which a file of its own doesn't hold); `content` the whole adventure.
+   */
   template(contentType: string) {
+    if (contentType === MIXED_IMPORT_TYPE) return { format: IMPORT_FORMAT, formatVersion: IMPORT_FORMAT_VERSION, files: EXAMPLE_ADVENTURE.files };
     const definition = this.imports.find(contentType);
 
     if (!definition || definition.campaignOnly) throw new NotFoundError("No such kind of content");
+    const records = EXAMPLE_ADVENTURE.files[definition.file] ?? [definition.example];
 
-    return { format: IMPORT_FORMAT, formatVersion: IMPORT_FORMAT_VERSION, files: { [definition.file]: [definition.example] } };
+    return { format: IMPORT_FORMAT, formatVersion: IMPORT_FORMAT_VERSION, files: { [definition.file]: records } };
   }
 
   /**
@@ -102,7 +108,9 @@ export class CampaignImportsService {
   }): Promise<CampaignImportRow> {
     const wholeCampaign = input.campaignId === null;
 
-    if (wholeCampaign ? input.contentType !== CAMPAIGN_IMPORT_TYPE : !this.imports.find(input.contentType) || this.imports.find(input.contentType)?.campaignOnly) {
+    const known = input.contentType === MIXED_IMPORT_TYPE || (this.imports.find(input.contentType) && !this.imports.find(input.contentType)?.campaignOnly);
+
+    if (wholeCampaign ? input.contentType !== CAMPAIGN_IMPORT_TYPE : !known) {
       throw new ValidationError("No such kind of content", { reason: "contentType" });
     }
     const mimeType = input.mimeType === "application/x-zip-compressed" ? "application/zip" : input.mimeType;
@@ -397,7 +405,9 @@ export class CampaignImportsService {
         const preview =
           row.contentType === CAMPAIGN_IMPORT_TYPE
             ? this.runner.checkCampaign(archive)
-            : await this.runner.check({ campaignId: row.campaignId as string, contentType: row.contentType, archive });
+            : row.contentType === MIXED_IMPORT_TYPE
+              ? await this.runner.checkMixed({ campaignId: row.campaignId as string, archive })
+              : await this.runner.check({ campaignId: row.campaignId as string, contentType: row.contentType, archive });
         const checked = await this.repository.updateFrom(this.db, row.id, ["CHECKING"], {
           status: "CHECKED",
           preview,
@@ -450,7 +460,9 @@ export class CampaignImportsService {
         const result =
           row.contentType === CAMPAIGN_IMPORT_TYPE
             ? await this.runner.applyCampaign({ archive, writer, progress: progress.report })
-            : await this.runner.apply({
+            : row.contentType === MIXED_IMPORT_TYPE
+              ? await this.runner.applyMixed({ archive, preview, options: row.options, writer, progress: progress.report })
+              : await this.runner.apply({
                 campaignId,
                 contentType: row.contentType,
                 archive,

@@ -69,7 +69,8 @@ export const exportsChanged = ref(0);
 
 /**
  * The kinds of content an import brings (the export's data file names), each with the list it
- * starts from (its route `<list>-import` opens the drawer) and the list's icon.
+ * starts from (its route `<list>-import` opens the drawer) and the list's icon; `content` brings
+ * every kind of a file together.
  */
 const IMPORT_KINDS = [
   { contentType: "locations", list: "campaign-locations", icon: "nav-orte" },
@@ -83,6 +84,8 @@ const IMPORT_KINDS = [
   { contentType: "spell-lists", list: "campaign-spell-lists", icon: "nav-zauber" },
   { contentType: "feats", list: "campaign-feats", icon: "nav-talente" },
   { contentType: "backgrounds", list: "campaign-backgrounds", icon: "nav-hintergruende" },
+  // Every kind a file holds at once, started from the settings tab „Daten“.
+  { contentType: "content", list: "campaign-settings-data", icon: "aktion-import" },
 ] as const satisfies readonly { contentType: string; list: string; icon: IconName }[];
 
 export type ImportKind = (typeof IMPORT_KINDS)[number];

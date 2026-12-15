@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * First step of an import: the file (an export's ZIP or a filled-in JSON template, dropped or
- * chosen), the template of the kind to download, and an import of the campaign that is still open
+ * First step of an import: the file (an export's ZIP or a filled-in JSON file, dropped or chosen),
+ * the help to write one (example, fields, AI instruction), and an import of the campaign that is still open
  * (only one at a time), which can be opened or dropped from here.
  */
 import { computed, ref } from "vue";
@@ -15,27 +15,22 @@ import { useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
-import { useToast } from "@/core/ui/toast";
 
-import { downloadImportTemplate } from "../api";
-import { useImportErrorText } from "../errors";
 import { type ImportContentType, importKindOf, importUnderWay, importKindKey } from "../model";
 import { campaignImportsQuery } from "../queries";
+import ImportGuidePanel from "./ImportGuidePanel.vue";
 
-const props = defineProps<{ contentType: ImportContentType; sentBytes: number; uploading: boolean; discarding: boolean }>();
+defineProps<{ contentType: ImportContentType; sentBytes: number; uploading: boolean; discarding: boolean }>();
 const emit = defineEmits<{ discard: [importId: string] }>();
 const file = defineModel<File | null>("file", { required: true });
 
 const { t } = useAppI18n();
 const format = useFormat();
-const toast = useToast();
 const route = useRoute();
-const importErrorText = useImportErrorText();
 const { campaignId } = useCurrentCampaign();
 const imports = useCampaignQuery(campaignId, campaignImportsQuery);
 const input = ref<HTMLInputElement | null>(null);
 const dragging = ref(false);
-const downloading = ref(false);
 const refused = ref(false);
 
 /** The campaign's import that isn't finished: it holds the campaign until written or dropped. */
@@ -55,17 +50,6 @@ function onDrop(event: DragEvent): void {
   take(event.dataTransfer?.files[0]);
 }
 
-async function template(): Promise<void> {
-  if (!campaignId.value) return;
-  downloading.value = true;
-  try {
-    await downloadImportTemplate(campaignId.value, props.contentType);
-  } catch (error) {
-    toast.show(importErrorText(error), { tone: "danger" });
-  } finally {
-    downloading.value = false;
-  }
-}
 </script>
 
 <template>
@@ -99,7 +83,7 @@ async function template(): Promise<void> {
     </InfoNote>
 
     <p class="text-ink-2">
-      {{ t("import-export.import.intro", { kind: t(importKindKey(contentType)) }) }}
+      {{ contentType === "content" ? t("import-export.import.introMixed") : t("import-export.import.intro", { kind: t(importKindKey(contentType)) }) }}
     </p>
 
     <button
@@ -181,20 +165,7 @@ async function template(): Promise<void> {
       />
     </div>
 
-    <div>
-      <BaseButton
-        variant="ghost"
-        icon="ui-download"
-        :loading="downloading"
-        data-track="import-export.import.template"
-        @click="template"
-      >
-        {{ t("import-export.import.template", { kind: t(importKindKey(contentType)) }) }}
-      </BaseButton>
-      <p class="meta mt-1">
-        {{ t("import-export.import.templateHint") }}
-      </p>
-    </div>
+    <ImportGuidePanel :content-type="contentType" />
     <InfoNote>
       {{ t("import-export.import.checkedFirst") }}
     </InfoNote>

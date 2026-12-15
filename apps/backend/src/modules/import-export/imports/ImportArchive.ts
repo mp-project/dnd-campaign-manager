@@ -8,11 +8,47 @@ import { pipeline } from "node:stream/promises";
 import yauzl, { type Entry, type ZipFile } from "yauzl";
 
 import type { StoragePort } from "#core/storage/index";
+import { nameBasedUuid, UUID_PATTERN } from "#core/uuid";
 import type { ImportFailure } from "#src/modules/import-export/domain/CampaignImport";
 import type { ImportRecord, SystemReference } from "#src/modules/import-export/imports/CampaignImports";
 
 export const IMPORT_FORMAT = "questaria.campaign-export";
 export const IMPORT_FORMAT_VERSION = 1;
+
+/** Ids written by hand (`"ort-turm"`) become uuids in this namespace, the same for every file. */
+const REFERENCE_NAMESPACE = "8f3d2c1b-4a5e-4b7c-9d8e-2a1b3c4d5e6f";
+
+/**
+ * The asset id a file means by an id: an export's uuid as it is, a hand-written id (any other
+ * text, unique in the file) as a uuid derived from it, so an entry and every reference to it agree.
+ */
+export function referenceKey(value: string): string {
+  return UUID_PATTERN.test(value) ? value : nameBasedUuid(REFERENCE_NAMESPACE, `ref:${value}`);
+}
+
+/**
+ * Gives every hand-written entry its asset id: its `assetId` or else its `id` (any text) as a
+ * `referenceKey`. Entries of an export carry uuids and stay as they are. Two entries meaning the
+ * same id would be one for every reference: the file is refused.
+ */
+function keyHandWrittenEntries(files: ReadonlyMap<string, ImportRecord[]>): void {
+  const seen = new Set<string>();
+
+  for (const records of files.values()) {
+    for (const record of records) {
+      if (typeof record.asset !== "object" || record.asset === null) continue;
+      if (typeof record.assetId === "string" && UUID_PATTERN.test(record.assetId)) continue;
+      const alias = typeof record.assetId === "string" && record.assetId ? record.assetId : typeof record.id === "string" && record.id ? record.id : null;
+
+      if (!alias) continue;
+      const key = referenceKey(alias);
+
+      if (seen.has(key)) throw new ImportFileError("ids", `Two entries share the id "${alias}"`);
+      seen.add(key);
+      record.assetId = key;
+    }
+  }
+}
 
 /** A data file of more than this is no campaign of this app. */
 const MAX_DATA_FILE_BYTES = 64 * 1024 * 1024;
@@ -59,9 +95,12 @@ export async function openImportArchive(storage: StoragePort, key: string, mimeT
     const text = await readText(await storage.getStream(key), MAX_DATA_FILE_BYTES);
 
     const value = assertFormat(parseJson(text));
+    const files = dataFilesOfJson(value);
+
+    keyHandWrittenEntries(files);
 
     return {
-      files: dataFilesOfJson(value),
+      files,
       campaign: campaignOf(value),
       systemReferences: systemReferencesOf(value),
       media: () => null,
@@ -119,6 +158,8 @@ async function readZip(zip: ZipFile, close: () => Promise<void>): Promise<Import
 
     if (match?.[1]) files.set(match[1], recordsOf(parseJson(await readEntry(zip, entry))));
   }
+
+  keyHandWrittenEntries(files);
 
   return {
     files,
@@ -214,8 +255,8 @@ function systemReferencesOf(value: Record<string, unknown>): SystemReference[] {
     if (typeof entry !== "object" || entry === null) return [];
     const { assetId, assetType, slug, family } = entry as Record<string, unknown>;
 
-    return typeof assetId === "string" && typeof assetType === "string" && typeof slug === "string"
-      ? [{ assetId, assetType, slug, family: typeof family === "string" ? family : null }]
+    return typeof assetId === "string" && assetId && typeof assetType === "string" && typeof slug === "string"
+      ? [{ assetId: referenceKey(assetId), assetType, slug, family: typeof family === "string" ? family : null }]
       : [];
   });
 }

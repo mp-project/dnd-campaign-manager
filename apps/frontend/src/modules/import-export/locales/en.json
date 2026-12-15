@@ -11,7 +11,7 @@
     "mediaSize": "{count} file, {size} | {count} files, {size}",
     "start": "Export campaign",
     "underWay": "An export is under way; the next one can start once it is done.",
-    "importsHint": "Imports start at the content itself, e.g. Places → Bring in → Import …"
+    "importsHint": "Several kinds at once come in with “Import content” below; one kind also at its list, e.g. Places → Bring in → Import …"
   },
   "overview": {
     "title": "What the export holds",
@@ -111,7 +111,8 @@
     "spell-lists": "Spell lists",
     "feats": "Feats",
     "backgrounds": "Backgrounds",
-    "other": "Content"
+    "other": "Content",
+    "content": "Content"
   },
   "import": {
     "title": "Import {kind}",
@@ -129,8 +130,6 @@
     "wrongType": "Only ZIP or JSON files can be imported.",
     "removeFile": "Remove {name}",
     "uploading": "Uploading",
-    "template": "Download template for {kind}",
-    "templateHint": "A JSON file with one example entry to fill in.",
     "checkedFirst": "The file is checked first. Nothing is written until you start the import.",
     "checkFile": "Check file",
     "openOne": "The import of “{file}” ({kind}) is still open. A campaign runs one import at a time.",
@@ -210,11 +209,14 @@
       "stale": "The import was stopped because it took too long."
     },
     "otherFile": "Another file",
-    "toList": "View {kind}"
+    "toList": "View {kind}",
+    "introMixed": "Choose a campaign's export (ZIP) or a filled-in file (JSON) with several kinds. Places, persons, quests and everything else come together and may name each other.",
+    "kind": "Kind",
+    "allKinds": "All kinds"
   },
   "imports": {
     "title": "Imports",
-    "subtitle": "Imports of the last week. A new import starts at its list under “Bring in”.",
+    "subtitle": "Imports of the last week.",
     "empty": "Nothing was imported in the last week.",
     "open": "Open",
     "continue": "Continue",
@@ -224,7 +226,9 @@
     "deleteTitle": "Delete import?",
     "deleteOpen": "The import of “{name}” is discarded; nothing of it is written.",
     "deleteDone": "“{name}” leaves the list. Content taken over stays.",
-    "deleted": "Import deleted"
+    "deleted": "Import deleted",
+    "startMixed": "Import content",
+    "startMixedHint": "One file with several kinds, such as an adventure an AI wrote following the instruction."
   },
   "campaignImport": {
     "action": "Import from export",
@@ -256,5 +260,90 @@
     "donePartly": "“{name}” has been imported; {failed} entries could not be taken over.",
     "failed": "Importing “{name}” failed; the campaign was deleted again.",
     "open": "Open"
+  },
+  "guide": {
+    "title": "File format and examples",
+    "intro": "An import file is JSON. Every entry has an id of its own, by which other entries name it. The example adventure shows every kind and how they name each other.",
+    "example": "Download the example adventure",
+    "exampleKind": "Download the example for {kind}",
+    "fields": "View fields",
+    "copyAi": "Copy AI instruction",
+    "copyAiHint": "Paste the instruction into an AI chat and add your material (notes, text, PDF). Save the answer as .json and import it here.",
+    "copyAiMixed": "For a whole adventure use “Import content” in the settings tab “Data”: there every kind may stand in one file.",
+    "copied": "The AI instruction is copied.",
+    "copyFailed": "Copying didn't work. The browser refused access to the clipboard.",
+    "more": "Everything about the import format",
+    "loadFailed": "The format could not be loaded.",
+    "required": "Required",
+    "values": "Values: {values}",
+    "schemaFile": "Download JSON Schema",
+    "fieldsTitle": "Fields of {kind}",
+    "references": "Fields naming other entries",
+    "noReferences": "This kind names no other entries.",
+    "deeper": "Parts nested deeper (rule definitions) are described by the JSON Schema.",
+    "types": {
+      "string": "text",
+      "number": "number",
+      "integer": "whole number",
+      "boolean": "yes/no",
+      "array": "list",
+      "object": "group",
+      "values": "choice",
+      "id": "id",
+      "any": "any"
+    },
+    "ai": {
+      "title": "Import file for Questaria",
+      "task": "Create an import file for Questaria, an app for D&D campaigns, from the material at the end. The file holds: {kinds}.",
+      "answer": "Answer only with the file's JSON, without explanation before or after. Structure:",
+      "rulesTitle": "Rules",
+      "rules": {
+        "ids": "Every entry has an `id` of its own: short, unique in the whole file, of lower-case letters, digits and hyphens (e.g. `place-silverport`).",
+        "asset": "Name, summary and status go in `asset`: `title` (required), `summary` (one sentence) and `status` (`ACTIVE` or `DRAFT`). `tags` is a list of names.",
+        "referencesSeveral": "An entry names another only by its `id`, and only in the fields under “References”. If the content named isn't in the file, leave the field empty (`null` or left out).",
+        "referencesOne": "The file holds only this kind. Fields naming another kind stay empty (`null` or left out); entries of the same kind you name by their `id`.",
+        "values": "For choice fields (`enum`) use only the schema's values, written exactly so. Keep to lengths and limits.",
+        "keys": "`key` fields in lists (goals, ways, phases …) are short, of lower-case letters and hyphens, unique in their list.",
+        "text": "Longer texts (`description`, `goals`, `secret` …) are Markdown. Write every text in {language}.",
+        "units": "Distances in feet, travel times in minutes, money in coins (`CP`, `SP`, `EP`, `GP`, `PP`).",
+        "edition": "Ruleset: D&D 5E, edition {edition}. Keep to its rules and terms.",
+        "editionAsk": "First ask me which edition (2014 or 2024) the file is for, and keep to its rules.",
+        "unknown": "Leave out fields the material says nothing about; required fields (`required`) must be there. Invent only what a playable result needs, and put what you invented in `gmNotes` as a suggestion.",
+        "balance": "Game values (challenge rating, scores, rewards) balanced for the party level the material names."
+      },
+      "references": "References:",
+      "noReferences": "References: none.",
+      "referenceRow": "the `id` of another entry of the same kind.",
+      "referenceAsset": "the `id` of an entry from {files}.",
+      "referenceExisting": "{types}: only content the campaign already has, else leave empty.",
+      "schema": "JSON Schema of one entry:",
+      "example": "Example:",
+      "materialTitle": "Material",
+      "material": "[Paste your material here: adventure text, notes, bullet points …]",
+      "language": "English"
+    },
+    "page": {
+      "breadcrumb": "Import format",
+      "eyebrow": "For game masters and AI",
+      "title": "Importing content into Questaria",
+      "lead": "Places, persons, quests and rule content come into a campaign as a JSON file. Write it yourself, let an AI write it from your material, or take another campaign's export.",
+      "stepsTitle": "How it works",
+      "steps": {
+        "one": "Copy the AI instruction (or download the example adventure as a template).",
+        "two": "Give it to an AI together with your material and save the answer as .json.",
+        "three": "In Questaria: Settings › Data › “Import content”, choose the file. Questaria checks it and shows every entry before anything is written."
+      },
+      "aiTitle": "AI instruction",
+      "aiLead": "The instruction describes every kind with its fields, rules and the example. It asks the AI for the edition, since this page knows no campaign; in the app the edition is filled in already.",
+      "kindsTitle": "The kinds",
+      "meta": {
+        "title": "Import format – content as a JSON file",
+        "description": "How places, persons, quests and rule content come into a Questaria campaign as a JSON file: format, example adventure and an instruction for AI."
+      },
+      "showAi": "Show the instruction",
+      "aiHint": "To copy into an AI chat",
+      "kindHint": "Fields and example"
+    },
+    "exampleFile": "example-adventure.json"
   }
 }

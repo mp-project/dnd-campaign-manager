@@ -17,6 +17,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 
 import type { CampaignImport, ImportEntryAction, ImportPreviewEntry, ImportStrategy } from "../api";
+import { importKindKey } from "../model";
 
 const props = defineProps<{ row: CampaignImport }>();
 const strategy = defineModel<ImportStrategy>("strategy", { required: true });
@@ -29,6 +30,8 @@ const actions = defineModel<Record<string, ImportEntryAction>>("actions", { requ
 const { t } = useAppI18n();
 const format = useFormat();
 const filter = ref<"all" | "duplicates" | "notes">("all");
+/** An import of several kinds: the kind shown (empty: every one). */
+const kindFilter = ref("");
 
 const STRATEGIES = ["SKIP", "OVERWRITE", "COPY"] as const;
 const entries = computed(() => props.row.preview?.entries ?? []);
@@ -38,9 +41,16 @@ const counts = computed(() => ({
   notes: entries.value.filter((entry) => entry.issues.length > 0).length,
   invalid: entries.value.filter((entry) => entry.invalid).length,
 }));
+const kinds = computed(() => [...new Set(entries.value.flatMap((entry) => (entry.file ? [entry.file] : [])))]);
+const kindOptions = computed(() => [
+  { value: "", label: t("import-export.import.allKinds") },
+  ...kinds.value.map((file) => ({ value: file, label: t(importKindKey(file)) })),
+]);
 const shown = computed(() =>
-  entries.value.filter((entry) =>
-    filter.value === "duplicates" ? entry.status === "DUPLICATE" : filter.value === "notes" ? entry.issues.length > 0 : true,
+  entries.value.filter(
+    (entry) =>
+      (kindFilter.value === "" || entry.file === kindFilter.value) &&
+      (filter.value === "duplicates" ? entry.status === "DUPLICATE" : filter.value === "notes" ? entry.issues.length > 0 : true),
   ),
 );
 const strategyOptions = computed(() => STRATEGIES.map((value) => ({ value, label: t(`import-export.import.strategies.${value}`) })));
@@ -176,15 +186,24 @@ function outcomeOf(entry: ImportPreviewEntry): { label: string; tone: "ok" | "wa
         <h3 class="section-title">
           {{ t("import-export.import.entriesTitle") }}
         </h3>
-        <SegmentedControl
-          v-model="filter"
-          :label="t('import-export.import.filter')"
-          :options="[
-            { value: 'all', label: t('import-export.import.filters.all') },
-            { value: 'duplicates', label: t('import-export.import.filters.duplicates') },
-            { value: 'notes', label: t('import-export.import.filters.notes') },
-          ]"
-        />
+        <div class="flex flex-wrap items-center gap-2">
+          <SelectInput
+            v-if="kinds.length > 1"
+            v-model="kindFilter"
+            :options="kindOptions"
+            :aria-label="t('import-export.import.kind')"
+            class="w-48"
+          />
+          <SegmentedControl
+            v-model="filter"
+            :label="t('import-export.import.filter')"
+            :options="[
+              { value: 'all', label: t('import-export.import.filters.all') },
+              { value: 'duplicates', label: t('import-export.import.filters.duplicates') },
+              { value: 'notes', label: t('import-export.import.filters.notes') },
+            ]"
+          />
+        </div>
       </div>
       <p
         v-if="shown.length === 0"
@@ -204,6 +223,12 @@ function outcomeOf(entry: ImportPreviewEntry): { label: string; tone: "ok" | "wa
           <div class="min-w-0 flex-1 basis-56">
             <p class="font-semibold break-words text-heading">
               {{ entry.name || t("import-export.import.unnamed") }}
+            </p>
+            <p
+              v-if="entry.file"
+              class="meta"
+            >
+              {{ t(importKindKey(entry.file)) }}
             </p>
             <p
               v-if="entry.match"

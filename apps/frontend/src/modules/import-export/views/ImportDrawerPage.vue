@@ -242,7 +242,13 @@ const importable = computed(() => row.value?.preview?.entries.filter((entry) => 
           class="min-w-0 flex-1 md:ms-auto md:flex-none"
           @click="close"
         >
-          {{ row.status === "APPLYING" ? t("import-export.import.inBackground") : t("import-export.import.toList", { kind: t(importKindKey(contentType)) }) }}
+          {{
+            row.status === "APPLYING"
+              ? t("import-export.import.inBackground")
+              : contentType === "content"
+                ? t("common.actions.close")
+                : t("import-export.import.toList", { kind: t(importKindKey(contentType)) })
+          }}
         </BaseButton>
       </template>
     </template>

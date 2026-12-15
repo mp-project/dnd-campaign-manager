@@ -1,4 +1,5 @@
 import { campaignKey } from "@/core/api/queryClient";
+import { importRoute } from "@/modules/import-export/importEntry";
 import { defineFrontendModule } from "@/core/modules";
 
 import type { CampaignSettings } from "./api";
@@ -50,6 +51,8 @@ export const campaignSettingsModule = defineFrontendModule({
             path: "daten",
             name: "campaign-settings-data",
             component: () => import("@/modules/import-export/views/ExportsTab.vue"),
+            // „Inhalte importieren“: every kind a file holds, in a drawer over the tab.
+            children: [importRoute("content")],
           },
         ],
       },

@@ -11,7 +11,7 @@
     "mediaSize": "{count} Datei, {size} | {count} Dateien, {size}",
     "start": "Kampagne exportieren",
     "underWay": "Ein Export läuft gerade; der nächste geht, sobald er fertig ist.",
-    "importsHint": "Importe beginnen bei den jeweiligen Inhalten, z. B. Orte → Übernehmen → Importieren …"
+    "importsHint": "Mehrere Arten auf einmal kommen mit „Inhalte importieren“ unten; eine Art auch bei ihrer Liste, z. B. Orte → Übernehmen → Importieren …"
   },
   "overview": {
     "title": "Was der Export enthält",
@@ -111,7 +111,8 @@
     "spell-lists": "Zauberlisten",
     "feats": "Talente",
     "backgrounds": "Hintergründe",
-    "other": "Inhalte"
+    "other": "Inhalte",
+    "content": "Inhalte"
   },
   "import": {
     "title": "{kind} importieren",
@@ -129,8 +130,6 @@
     "wrongType": "Nur ZIP- oder JSON-Dateien lassen sich importieren.",
     "removeFile": "{name} entfernen",
     "uploading": "Wird hochgeladen",
-    "template": "Vorlage für {kind} herunterladen",
-    "templateHint": "Eine JSON-Datei mit einem Beispiel-Eintrag zum Ausfüllen.",
     "checkedFirst": "Die Datei wird zuerst geprüft. Geschrieben wird erst, wenn du den Import startest.",
     "checkFile": "Datei prüfen",
     "openOne": "Der Import von „{file}“ ({kind}) ist noch offen. Pro Kampagne läuft immer nur ein Import.",
@@ -210,11 +209,14 @@
       "stale": "Der Import wurde abgebrochen, weil er zu lange gedauert hat."
     },
     "otherFile": "Andere Datei",
-    "toList": "{kind} ansehen"
+    "toList": "{kind} ansehen",
+    "introMixed": "Wähle den Export einer Kampagne (ZIP) oder eine ausgefüllte Datei (JSON) mit mehreren Arten. Orte, Personen, Quests und alles Weitere kommen zusammen und dürfen einander nennen.",
+    "kind": "Art",
+    "allKinds": "Alle Arten"
   },
   "imports": {
     "title": "Importe",
-    "subtitle": "Importe der letzten Woche. Ein neuer Import beginnt bei der jeweiligen Liste unter „Übernehmen“.",
+    "subtitle": "Importe der letzten Woche.",
     "empty": "In der letzten Woche wurde nichts importiert.",
     "open": "Öffnen",
     "continue": "Weiter",
@@ -224,7 +226,9 @@
     "deleteTitle": "Import löschen?",
     "deleteOpen": "Der Import von „{name}“ wird verworfen; nichts davon wird geschrieben.",
     "deleteDone": "„{name}“ verschwindet aus der Liste. Übernommene Inhalte bleiben.",
-    "deleted": "Import gelöscht"
+    "deleted": "Import gelöscht",
+    "startMixed": "Inhalte importieren",
+    "startMixedHint": "Eine Datei mit mehreren Arten, etwa ein Abenteuer, das eine KI nach der Anleitung geschrieben hat."
   },
   "campaignImport": {
     "action": "Aus Export importieren",
@@ -256,5 +260,90 @@
     "donePartly": "„{name}“ ist importiert, {failed} Einträge konnten nicht übernommen werden.",
     "failed": "Der Import von „{name}“ ist gescheitert, die Kampagne wurde wieder gelöscht.",
     "open": "Öffnen"
+  },
+  "guide": {
+    "title": "Dateiformat und Beispiele",
+    "intro": "Eine Importdatei ist JSON. Jeder Eintrag hat eine eigene id, mit der andere Einträge ihn nennen. Das Beispielabenteuer zeigt alle Arten und wie sie einander nennen.",
+    "example": "Beispielabenteuer herunterladen",
+    "exampleKind": "Beispiel für {kind} herunterladen",
+    "fields": "Felder ansehen",
+    "copyAi": "KI-Anweisung kopieren",
+    "copyAiHint": "Füge die Anweisung in einen KI-Chat ein und gib dein Material dazu (Notizen, Text, PDF). Die Antwort speicherst du als .json und importierst sie hier.",
+    "copyAiMixed": "Für ein ganzes Abenteuer nimm „Inhalte importieren“ im Tab „Daten“ der Einstellungen: dort dürfen alle Arten in einer Datei stehen.",
+    "copied": "Die KI-Anweisung ist kopiert.",
+    "copyFailed": "Kopieren ging nicht. Der Browser hat den Zugriff auf die Zwischenablage verweigert.",
+    "more": "Alles zum Importformat",
+    "loadFailed": "Das Format konnte nicht geladen werden.",
+    "required": "Pflicht",
+    "values": "Werte: {values}",
+    "schemaFile": "JSON-Schema herunterladen",
+    "fieldsTitle": "Felder von {kind}",
+    "references": "Felder, die andere Einträge nennen",
+    "noReferences": "Diese Art nennt keine anderen Einträge.",
+    "deeper": "Tiefer verschachtelte Teile (Regeldefinitionen) beschreibt das JSON Schema.",
+    "types": {
+      "string": "Text",
+      "number": "Zahl",
+      "integer": "ganze Zahl",
+      "boolean": "ja/nein",
+      "array": "Liste",
+      "object": "Gruppe",
+      "values": "Auswahl",
+      "id": "id",
+      "any": "beliebig"
+    },
+    "ai": {
+      "title": "Importdatei für Questaria",
+      "task": "Erstelle eine Importdatei für Questaria, eine App für D&D-Kampagnen, aus dem Material am Ende. Die Datei enthält: {kinds}.",
+      "answer": "Antworte nur mit dem JSON der Datei, ohne Erklärung davor oder danach. Aufbau:",
+      "rulesTitle": "Regeln",
+      "rules": {
+        "ids": "Jeder Eintrag hat eine eigene `id`: kurz, eindeutig in der ganzen Datei, aus Kleinbuchstaben, Ziffern und Bindestrichen (z. B. `ort-silberhafen`).",
+        "asset": "Name, Kurzbeschreibung und Status stehen in `asset`: `title` (Pflicht), `summary` (ein Satz) und `status` (`ACTIVE` oder `DRAFT`). `tags` ist eine Liste von Namen.",
+        "referencesSeveral": "Ein Eintrag nennt einen anderen nur mit dessen `id`, und nur in den Feldern unter „Bezüge“. Steht der genannte Inhalt nicht in der Datei, lass das Feld leer (`null` bzw. weglassen).",
+        "referencesOne": "Die Datei enthält nur diese Art. Felder, die eine andere Art nennen, bleiben leer (`null` bzw. weglassen); Einträge derselben Art nennst du mit ihrer `id`.",
+        "values": "Bei Auswahlfeldern (`enum`) nur die Werte aus dem Schema, genau so geschrieben. Halte Längen und Grenzen ein.",
+        "keys": "`key`-Felder in Listen (Ziele, Wege, Phasen …) sind kurz, aus Kleinbuchstaben und Bindestrichen, eindeutig in ihrer Liste.",
+        "text": "Längere Texte (`description`, `goals`, `secret` …) sind Markdown. Schreibe alle Texte auf {language}.",
+        "units": "Entfernungen in Fuß (5 Fuß = 1,5 m), Reisezeiten in Minuten, Geld in Münzen (`CP`, `SP`, `EP`, `GP`, `PP`).",
+        "edition": "Regelwerk: D&D 5E, Edition {edition}. Halte dich an deren Regeln und Begriffe.",
+        "editionAsk": "Frage mich zuerst, für welche Edition (2014 oder 2024) die Datei sein soll, und halte dich an deren Regeln.",
+        "unknown": "Lass Felder weg, für die das Material nichts hergibt; Pflichtfelder (`required`) müssen da sein. Erfinde nur, was für ein spielbares Ergebnis nötig ist, und schreibe Erfundenes in `gmNotes` als Vorschlag.",
+        "balance": "Spielwerte (Herausforderungsgrad, Werte, Belohnungen) ausgewogen für die Stufe der Gruppe, die das Material nennt."
+      },
+      "references": "Bezüge:",
+      "noReferences": "Bezüge: keine.",
+      "referenceRow": "die `id` eines anderen Eintrags derselben Art.",
+      "referenceAsset": "die `id` eines Eintrags aus {files}.",
+      "referenceExisting": "{types}: nur Inhalte, die die Kampagne schon hat, sonst leer lassen.",
+      "schema": "JSON Schema eines Eintrags:",
+      "example": "Beispiel:",
+      "materialTitle": "Material",
+      "material": "[Hier dein Material einfügen: Abenteuertext, Notizen, Stichpunkte …]",
+      "language": "Deutsch"
+    },
+    "page": {
+      "breadcrumb": "Importformat",
+      "eyebrow": "Für Spielleitungen und KI",
+      "title": "Inhalte in Questaria importieren",
+      "lead": "Orte, Personen, Quests und Regelinhalte kommen als JSON-Datei in eine Kampagne. Schreib sie selbst, lass sie von einer KI aus deinem Material schreiben oder übernimm den Export einer anderen Kampagne.",
+      "stepsTitle": "So geht es",
+      "steps": {
+        "one": "Kopiere die KI-Anweisung (oder lade das Beispielabenteuer als Vorlage).",
+        "two": "Gib sie zusammen mit deinem Material einer KI und speichere die Antwort als .json.",
+        "three": "In Questaria: Einstellungen › Daten › „Inhalte importieren“, die Datei wählen. Questaria prüft sie und zeigt jeden Eintrag, bevor etwas geschrieben wird."
+      },
+      "aiTitle": "KI-Anweisung",
+      "aiLead": "Die Anweisung beschreibt alle Arten mit ihren Feldern, Regeln und dem Beispiel. Sie fragt die KI nach der Edition, weil diese Seite keine Kampagne kennt; in der App ist die Edition schon eingetragen.",
+      "kindsTitle": "Die Arten",
+      "meta": {
+        "title": "Importformat – Inhalte als JSON-Datei",
+        "description": "Wie Orte, Personen, Quests und Regelinhalte als JSON-Datei in eine Questaria-Kampagne kommen: Format, Beispielabenteuer und eine Anweisung für KI."
+      },
+      "showAi": "Anweisung anzeigen",
+      "aiHint": "Zum Kopieren in einen KI-Chat",
+      "kindHint": "Felder und Beispiel"
+    },
+    "exampleFile": "beispielabenteuer.json"
   }
 }

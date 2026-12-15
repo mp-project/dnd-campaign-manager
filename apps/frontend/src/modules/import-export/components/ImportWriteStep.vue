@@ -15,7 +15,7 @@ import { useAppI18n } from "@/core/i18n";
 
 import type { CampaignImport, ImportResultEntry } from "../api";
 import { useImportErrorText } from "../errors";
-import { outcomeCounts } from "../model";
+import { importKindKey, outcomeCounts } from "../model";
 
 const props = defineProps<{ row: CampaignImport }>();
 
@@ -160,6 +160,12 @@ function reasonOf(entry: ImportResultEntry): string {
               {{ entry.name || t("import-export.import.unnamed") }}
             </p>
             <p
+              v-if="entry.file"
+              class="meta"
+            >
+              {{ t(importKindKey(entry.file)) }}
+            </p>
+            <p
               v-if="entry.error"
               class="text-[0.875rem] text-danger"
             >
@@ -188,6 +194,12 @@ function reasonOf(entry: ImportResultEntry): string {
           >
             <p class="font-semibold">
               {{ entry.name || t("import-export.import.unnamed") }}
+            </p>
+            <p
+              v-if="entry.file"
+              class="meta"
+            >
+              {{ t(importKindKey(entry.file)) }}
             </p>
             <p
               v-for="issue in entry.issues"

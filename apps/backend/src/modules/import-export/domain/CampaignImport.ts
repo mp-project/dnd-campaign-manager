@@ -36,6 +36,8 @@ const ImportMatchSchema = z.strictObject({
 const ImportPreviewEntrySchema = z.strictObject({
   /** The entry's asset id in the file. */
   key: z.uuid(),
+  /** For an import of several kinds: the data file (kind) the entry came from. */
+  file: z.string().optional(),
   name: z.string(),
   status: z.enum(["NEW", "DUPLICATE"]),
   match: ImportMatchSchema.nullable(),
@@ -81,7 +83,7 @@ export type ImportOptions = z.infer<typeof ImportOptionsSchema>;
 const IMPORT_OUTCOMES = ["CREATED", "UPDATED", "COPIED", "SKIPPED", "FAILED"] as const;
 const ImportResultEntrySchema = z.strictObject({
   key: z.uuid(),
-  /** For a whole campaign: the data file (kind) the entry came from. */
+  /** For a whole campaign or several kinds: the data file (kind) the entry came from. */
   file: z.string().optional(),
   name: z.string(),
   outcome: z.enum(IMPORT_OUTCOMES),
@@ -102,4 +104,5 @@ export const ImportResultSchema = z.strictObject({
 export type ImportResult = z.infer<typeof ImportResultSchema>;
 
 /** Why a whole import failed, as a code the frontend explains. */
-export type ImportFailure = "format" | "version" | "empty" | "storage" | "unexpected" | "stale";
+/** Why an import failed; `ids`: two entries of a hand-written file share one `id`. */
+export type ImportFailure = "format" | "version" | "empty" | "ids" | "storage" | "unexpected" | "stale";

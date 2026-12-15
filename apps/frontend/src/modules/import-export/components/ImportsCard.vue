@@ -6,7 +6,7 @@
  * a written one only leaves the list). Imports themselves start at the content's list.
  */
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -25,6 +25,7 @@ import { useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
+import { useCan } from "@/core/permissions/useCan";
 import { useToast } from "@/core/ui/toast";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
 
@@ -37,10 +38,13 @@ const { t } = useAppI18n();
 const format = useFormat();
 const toast = useToast();
 const route = useRoute();
+const { can } = useCan();
 const errorText = useErrorText();
 const importErrorText = useImportErrorText();
 const queryClient = useQueryClient();
-const { campaignId } = useCurrentCampaign();
+const { campaign, campaignId } = useCurrentCampaign();
+/** Starting an import of several kinds, like the lists' „Importieren …“: game master and editors of a writable campaign. */
+const canImport = computed(() => can("importExport.import") && !!campaign.value && !campaign.value.readOnly);
 const imports = useCampaignQuery(campaignId, campaignImportsQuery);
 const members = useCampaignQuery(campaignId, membersQuery);
 const asking = ref<CampaignImport | null>(null);
@@ -90,6 +94,25 @@ function openTo(row: CampaignImport) {
     icon="aktion-import"
     class="mt-4 md:mt-5"
   >
+    <template
+      v-if="canImport"
+      #header-actions
+    >
+      <BaseButton
+        size="sm"
+        icon="aktion-import"
+        :to="{ name: 'campaign-settings-data-import', params: route.params }"
+        data-track="import-export.import.mixed"
+      >
+        {{ t("import-export.imports.startMixed") }}
+      </BaseButton>
+    </template>
+    <p
+      v-if="canImport"
+      class="meta mb-3"
+    >
+      {{ t("import-export.imports.startMixedHint") }}
+    </p>
     <SkeletonSwitch :loading="imports.isPending.value">
       <template #skeleton>
         <ListSkeleton :rows="2" />

@@ -45,13 +45,26 @@ describe("media cleanup", () => {
       createRepository({ isStorageKeyInUse: async (_db, key) => key.endsWith("used.png") }),
       storage,
       logger,
-    ).run();
+    ).run(new Date(Date.now() + 2 * HOUR));
 
     expect(result.orphanedObjects).toBe(1);
     await expect(storage.listKeys()).resolves.toEqual(
       expect.arrayContaining(["media/c/used.png", "other/kept.png"]),
     );
     await expect(storage.exists("media/c/orphan.png")).resolves.toBe(false);
+  });
+
+  it("keeps young objects nothing refers to yet: an import stores the object before its row", async () => {
+    const storage = new InMemoryStorage();
+
+    await put(storage, "media/c/importing.png");
+
+    const result = await new MediaCleanupService({} as AppDatabase, createRepository(), storage, logger).run(
+      new Date(Date.now() + HOUR / 2),
+    );
+
+    expect(result.orphanedObjects).toBe(0);
+    await expect(storage.exists("media/c/importing.png")).resolves.toBe(true);
   });
 
   it("keeps temporary objects of running uploads and removes abandoned ones", async () => {

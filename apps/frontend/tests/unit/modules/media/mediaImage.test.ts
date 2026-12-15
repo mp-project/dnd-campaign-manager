@@ -93,8 +93,8 @@ describe("MediaImage", () => {
       }),
     ]);
     expect(wrapper.findAll("img").map((img) => img.attributes("src"))).toEqual(["https://storage.example/1", "https://storage.example/2"]);
-    // The file the answer left out shows the image symbol with its description.
-    expect(wrapper.find(`[aria-label="Bild ${ID(3)}"]`).exists()).toBe(true);
+    // The file the answer left out isn't ready yet (scan, smaller copies): an hourglass with its description.
+    expect(wrapper.find(`[aria-label="Bild ${ID(3)} (Bild wird vorbereitet)"]`).exists()).toBe(true);
   });
 
   it("takes a fresh link when the old one fails to load, then shows the image symbol", async () => {

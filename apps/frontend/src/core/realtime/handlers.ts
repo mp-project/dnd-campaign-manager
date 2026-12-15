@@ -34,6 +34,12 @@ export const CORE_REALTIME_HANDLERS: readonly RealtimeHandler[] = [
       ]);
     },
   },
+  {
+    // Pictures and files of every kind of content: links, covers, maps, lists of a campaign.
+    resource: "media",
+    invalidate: (message, queryClient) =>
+      message.campaignId ? queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "media") }) : undefined,
+  },
 ];
 
 /** Runs every handler of the message's resource; unknown resources (no page uses them yet) are ignored. */

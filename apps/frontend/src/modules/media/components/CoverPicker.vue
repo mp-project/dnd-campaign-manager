@@ -95,8 +95,8 @@ async function onFile(event: Event): Promise<void> {
       { assetId: props.assetId },
     );
     const old = cover.value;
-    // One primary cover per asset: the old one goes first, then the new one takes its place.
-    if (old) await detachMedia(props.campaignId, props.assetId, old.id);
+    // The new picture first (as primary it takes the old one's place), so a refused attach keeps
+    // the old cover. A file still being scanned is attached too; it shows once it is checked.
     await attachMedia(props.campaignId, props.assetId, {
       mediaId: uploaded.id,
       role: role.value,
@@ -104,6 +104,7 @@ async function onFile(event: Event): Promise<void> {
       visibility: old?.visibility ?? "WITH_ASSET",
       altText: old?.altText ?? props.defaultAlt,
     });
+    if (old) await detachMedia(props.campaignId, props.assetId, old.id);
   });
 }
 

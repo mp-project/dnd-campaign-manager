@@ -16,6 +16,7 @@ export type RealtimeResource =
   | "backgrounds"
   | "classes"
   | "content-shares"
+  | "media"
   | "feats"
   | "items"
   /** The places of a campaign (without ids: what a player reads depends on shares). */

@@ -487,6 +487,26 @@ describe("media", () => {
       expect((await sendPart(created.id, 2, large.subarray(PART))).statusCode).toBe(404);
     });
 
+    it("lets an interrupted completion be aborted once it is stale", async () => {
+      const created = await announceLarge();
+      const url = `${uploadsUrl()}/${created.id}`;
+      const claim = (minutesAgo: number) =>
+        db
+          .update(mediaUploads)
+          .set({ status: "COMPLETING", updatedAt: new Date(Date.now() - minutesAgo * 60_000) })
+          .where(eq(mediaUploads.id, created.id));
+
+      // Still being completed (maybe right now): neither completed again nor aborted.
+      await claim(1);
+      expect((await completeUpload(created.id)).statusCode).toBe(409);
+      expect((await session.injectAs(GM, { method: "DELETE", url })).statusCode).toBe(409);
+
+      // The process stopped long ago: the upload goes, with whatever it left in storage.
+      await claim(20);
+      expect((await session.injectAs(GM, { method: "DELETE", url })).statusCode).toBe(200);
+      expect(await db.select().from(mediaUploads).where(eq(mediaUploads.id, created.id))).toEqual([]);
+    });
+
     it("can only be completed once", async () => {
       const created = (await announce({ originalName: "a.png", mimeType: "image/png", sizeBytes: PNG.length })).json() as { id: string };
 
@@ -1106,7 +1126,9 @@ describe("media", () => {
 
       expect((await fileRow(image.id)).status).toBe("PENDING");
       expect((await link(image.id)).statusCode).toBe(404);
-      expect((await attach(ID.shared, { role: "GALLERY", mediaId: image.id, visibility: "GM_ONLY" })).statusCode).toBe(409);
+      // Attached while being scanned (an editor saves the new picture at once); it shows once clean.
+      expect((await attach(ID.shared, { role: "GALLERY", mediaId: image.id, visibility: "GM_ONLY" })).statusCode).toBe(201);
+      expect((await link(image.id)).statusCode).toBe(404);
 
       expect(await scan()).toBe(true);
       expect(scanned).toEqual([PNG.toString("latin1").slice(0, 4)]);
@@ -1413,6 +1435,7 @@ describe("media", () => {
       expect((await attach(ID.systemAsset, payload)).statusCode).toBe(409);
       expect((await attach(ID.archived, payload)).statusCode).toBe(409);
       expect((await attach(ID.shared, { ...payload, mediaId: ID.unknown })).statusCode).toBe(404);
+      await db.update(mediaFiles).set({ status: "QUARANTINED" }).where(eq(mediaFiles.id, ID.pendingFile));
       expect((await attach(ID.shared, { ...payload, mediaId: ID.pendingFile })).statusCode).toBe(409);
       expect((await attach(ID.shared, { ...payload, role: "PICTURE" })).statusCode).toBe(400);
     });

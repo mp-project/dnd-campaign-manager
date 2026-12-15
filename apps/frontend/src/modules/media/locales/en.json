@@ -27,5 +27,7 @@
     "replace": "Replace battle map",
     "remove": "Remove battle map",
     "types": "PNG, JPEG, WebP or GIF. The grid is laid over it in shares of the picture's width."
-  }
+  },
+  "preparing": "Picture is being prepared",
+  "preparingNamed": "{name} (picture is being prepared)"
 }

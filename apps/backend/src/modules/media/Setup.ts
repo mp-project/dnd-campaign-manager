@@ -13,6 +13,7 @@ import {
   type CampaignsModuleDependencies,
 } from "#src/modules/campaigns/index";
 import { MediaRepository } from "#src/modules/media/domain/repository/MediaRepository";
+import { PublishMediaChangesHandler } from "#src/modules/media/events/PublishMediaChangesHandler";
 import { AbortMediaUploadController } from "#src/modules/media/http/controller/AbortMediaUploadController";
 import { AttachMediaController } from "#src/modules/media/http/controller/AttachMediaController";
 import { CompleteMediaUploadController } from "#src/modules/media/http/controller/CompleteMediaUploadController";
@@ -78,6 +79,7 @@ async function registerMediaModule(
   container: AppContainer,
 ): Promise<void> {
   container.ports.permissionService.registerDefinitions("media", mediaPermissionDefinitions);
+  container.ports.eventBus.register(new PublishMediaChangesHandler(container.ports.realtime));
 
   const assetsDependencies = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
 
@@ -198,7 +200,7 @@ async function registerMediaModule(
         const parsed = AttachMediaSchema.safeParse(assignment);
 
         if (!parsed.success) return false;
-        await service.attach(scope, { campaignId, assetId, acceptPending: true }, parsed.data);
+        await service.attach(scope, { campaignId, assetId }, parsed.data);
         return true;
       },
     },

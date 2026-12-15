@@ -8,7 +8,8 @@ import type { AssetsService } from "#src/modules/assets/index";
 /**
  * Who writes media of a campaign. Game master, editors and administrators handle every file;
  * players only pictures of content they write themselves (their characters): they upload for
- * such content, attach only files they uploaded, and change or take off pictures only there.
+ * such content, attach only files they uploaded, take any picture off it and change only the
+ * pictures they uploaded.
  * Deleting files stays with game master and editors.
  */
 export class MediaWriteRules {
@@ -57,8 +58,9 @@ export class MediaWriteRules {
   }
 
   /**
-   * Changing or taking off one picture: a player only one they uploaded themselves, so a picture
-   * the game master hung onto their character (maybe for the game master only) stays as it is.
+   * Changing one picture (texts, visibility, order): a player only one they uploaded themselves, so
+   * a picture the game master hung onto their character keeps what the game master set. Taking it
+   * off is the author's (`assertCanChangeAssetMedia` alone).
    */
   async assertMayChangeAssignment(
     context: RequestContext,

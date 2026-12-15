@@ -181,8 +181,13 @@ export class MediaQuotaService {
    * use the same free bytes or open slots. Owner before uploader, always in this order.
    */
   async lockForUpload(db: AppDatabase, upload: { ownerUserId: string; actorId: string }): Promise<void> {
-    await lockForKey(db, `media-quota:owner:${upload.ownerUserId}`);
+    await this.lockOwner(db, upload.ownerUserId);
     await lockForKey(db, `media-quota:uploader:${upload.actorId}`);
+  }
+
+  /** The owner's space alone: completing an upload turns its reservation into a file under it. */
+  async lockOwner(db: AppDatabase, ownerUserId: string): Promise<void> {
+    await lockForKey(db, `media-quota:owner:${ownerUserId}`);
   }
 }
 

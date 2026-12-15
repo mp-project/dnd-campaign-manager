@@ -26,6 +26,9 @@ export class ClamAvScanner implements MalwareScanner {
 
     try {
       const reply = this.readReply(socket).finally(() => (answered = true));
+      // The reply may fail (connection reset) while the file is still being read from storage:
+      // handled here at once, so it is no unhandled rejection; `await reply` below still throws it.
+      reply.catch(() => undefined);
 
       socket.write("zINSTREAM\0");
 

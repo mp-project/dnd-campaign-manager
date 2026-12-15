@@ -130,15 +130,22 @@ export class MediaService {
     }
 
     const ready = files.filter((file) => file.status === "READY");
-    const assetIdsByFile = await this.repository.listPlayerAssetIdsOfFiles(this.db, {
-      campaignId,
-      mediaIds: ready.map((file) => file.id),
-    });
-    const assets = await this.assets.findMany([...new Set([...assetIdsByFile.values()].flat())]);
+    const readyIds = ready.map((file) => file.id);
+    const assetIdsByFile = await this.repository.listPlayerAssetIdsOfFiles(this.db, { campaignId, mediaIds: readyIds });
+    // Authors see every picture of their own content (a player's character), as its media list shows.
+    const anyAssetIdsByFile = await this.repository.listAssetIdsOfFiles(this.db, readyIds);
+    const assets = await this.assets.findMany([
+      ...new Set([...assetIdsByFile.values(), ...anyAssetIdsByFile.values()].flat()),
+    ]);
     const readable = await access.readableIds("MANAGE", [...assets.values()]);
+    const own = new Set(
+      [...assets.values()].filter((asset) => readable.has(asset.id) && access.isOwnAuthored(asset)).map((asset) => asset.id),
+    );
 
-    return ready.filter((file) =>
-      (assetIdsByFile.get(file.id) ?? []).some((assetId) => readable.has(assetId)),
+    return ready.filter(
+      (file) =>
+        (assetIdsByFile.get(file.id) ?? []).some((assetId) => readable.has(assetId)) ||
+        (anyAssetIdsByFile.get(file.id) ?? []).some((assetId) => own.has(assetId)),
     );
   }
 
@@ -340,8 +347,6 @@ export class MediaService {
       campaignId: string;
       assetId: string;
       onlyUploadedBy?: string | null;
-      /** An import attaches its files while the virus scan may still run; they show once `READY`. */
-      acceptPending?: boolean;
     },
     input: AttachMediaDto,
   ): Promise<{ assignment: AssetMediaRow; file: MediaFileRow }> {
@@ -369,7 +374,9 @@ export class MediaService {
       throw new NotFoundError("Media not found");
     }
 
-    if (file.status !== "READY" && !(params.acceptPending && file.status === "PENDING")) {
+    // A file still being scanned may be attached (an upload right before, an import): it shows
+    // once it is `READY`, an infected one never.
+    if (file.status !== "READY" && file.status !== "PENDING") {
       throw new ConflictError("The file is not ready", { status: file.status });
     }
 

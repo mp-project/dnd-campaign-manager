@@ -12,6 +12,8 @@ import type {
 const BATCH_SIZE = 200;
 /** Uploads still running must not be cleaned up; a longer one is treated as abandoned. */
 const STALE_AFTER_MS = 60 * 60 * 1000;
+/** As `isStaleCompletion` of the upload service: a completion claimed this long ago was interrupted. */
+const STALE_COMPLETION_MS = 15 * 60 * 1000;
 
 type MediaCleanupResult = {
   objectsOfDeletedFiles: number;
@@ -56,7 +58,7 @@ export class MediaCleanupService {
     const staleBefore = new Date(now.getTime() - STALE_AFTER_MS);
     const deleted = await this.repository.listFilesWithObjectToDelete(this.db, BATCH_SIZE);
     const results = await Promise.all(deleted.map((file) => this.deleteObject(file)));
-    const expired = await this.repository.listExpiredUploads(this.db, now, BATCH_SIZE);
+    const expired = await this.repository.listExpiredUploads(this.db, now, BATCH_SIZE, new Date(now.getTime() - STALE_COMPLETION_MS));
 
     for (const upload of expired) {
       await this.removeExpiredUpload(upload);
@@ -70,7 +72,8 @@ export class MediaCleanupService {
     const unreferenced = await cleanupOrphanedObjects({
       storage: this.storage,
       prefix: "media/",
-      isReferenced: (key) => this.repository.isStorageKeyInUse(this.db, key),
+      // Young objects stay: an import stores the object before its row commits.
+      isReferenced: async (key) => (await this.repository.isStorageKeyInUse(this.db, key)) || (await this.isRecent(key, staleBefore)),
     });
     const temporary = await cleanupOrphanedObjects({
       storage: this.storage,

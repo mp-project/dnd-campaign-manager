@@ -459,8 +459,13 @@ export class MediaRepository {
     await db.delete(mediaUploads).where(eq(mediaUploads.id, uploadId));
   }
 
-  async listExpiredUploads(db: AppDatabase, now: Date, limit: number): Promise<MediaUploadRow[]> {
-    return db.select().from(mediaUploads).where(lt(mediaUploads.expiresAt, now)).limit(limit);
+  /** Uploads past their time, and completions interrupted `staleCompletionBefore` (their parts may be joined). */
+  async listExpiredUploads(db: AppDatabase, now: Date, limit: number, staleCompletionBefore?: Date): Promise<MediaUploadRow[]> {
+    const expired = lt(mediaUploads.expiresAt, now);
+    const where = staleCompletionBefore
+      ? or(expired, and(eq(mediaUploads.status, "COMPLETING"), lt(mediaUploads.updatedAt, staleCompletionBefore)))
+      : expired;
+    return db.select().from(mediaUploads).where(where).limit(limit);
   }
 
   // ---------------------------------------------------------------------------

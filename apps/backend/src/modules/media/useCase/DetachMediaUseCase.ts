@@ -28,8 +28,8 @@ export class DetachMediaUseCase extends MutationUseCase<DetachMediaInput, void> 
     input: DetachMediaInput,
     db: AppDatabase,
   ): Promise<Authorization> {
+    // Authors take any picture off their own content (the file stays the uploader's).
     await this.writeRules.assertCanChangeAssetMedia(context, { campaignId: input.campaignId, assetId: input.assetId }, db);
-    await this.writeRules.assertMayChangeAssignment(context, input, this.mediaService, db);
 
     return authorized();
   }

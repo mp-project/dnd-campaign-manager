@@ -275,13 +275,21 @@ describe("characters: experience, milestones and level-up", () => {
     // A file of the game master can't be hung onto the player's character by the player.
     const gmFile = await uploaded(GM, ownAsset);
     status(await attachCover(PLAYER, ownAsset, gmFile), 404);
-    // Nor changes or takes off a picture the game master hung there.
+    // A picture the game master hung there (for the game master only) the author sees, as the
+    // character's media list shows it; changing it stays with the game master, taking it off not.
     const byGm = await session.injectAs(GM, {
       method: "POST",
       url: `/api/v1/campaigns/${ID.campaign}/assets/${ownAsset}/media`,
-      payload: { mediaId: gmFile, role: "GALLERY", visibility: "GM_ONLY" },
+      payload: { mediaId: gmFile, role: "COVER", isPrimary: true, altText: "By the GM", visibility: "GM_ONLY" },
     });
     status(byGm, 201);
+    const covers = await session.injectAs(PLAYER, {
+      method: "POST",
+      url: `/api/v1/campaigns/${ID.campaign}/assets/covers`,
+      payload: { assetIds: [ownAsset] },
+    });
+    status(covers, 200);
+    expect(covers.json()).toEqual({ data: [{ assetId: ownAsset, mediaId: gmFile, altText: "By the GM" }] });
     const gmAssignment = byGm.json() as { id: string; version: number };
     status(
       await session.injectAs(PLAYER, {
@@ -291,7 +299,7 @@ describe("characters: experience, milestones and level-up", () => {
       }),
       403,
     );
-    status(await session.injectAs(PLAYER, { method: "DELETE", url: `/api/v1/campaigns/${ID.campaign}/assets/${ownAsset}/media/${gmAssignment.id}` }), 403);
+    status(await session.injectAs(PLAYER, { method: "DELETE", url: `/api/v1/campaigns/${ID.campaign}/assets/${ownAsset}/media/${gmAssignment.id}` }), 204);
   });
 
   it("levels up by experience the game master awards", async () => {

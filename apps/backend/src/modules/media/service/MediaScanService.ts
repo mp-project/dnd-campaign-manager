@@ -31,6 +31,8 @@ export class MediaScanService {
     private readonly scanner: MalwareScanner,
     private readonly logger: FastifyBaseLogger,
     private readonly reporter: ErrorReporter = getErrorReporter(),
+    /** Told the campaign of a file that became `READY` (realtime `media`). */
+    private readonly announce: (campaignId: string | null) => void = () => undefined,
   ) {}
 
   /** Handles one waiting file; returns false when none is due. */
@@ -61,6 +63,7 @@ export class MediaScanService {
 
       await this.repository.updateFileScan(this.db, file.id, { status: "READY", scanAfter: null, scannedAt: new Date() });
       logEvent(LOG_EVENTS.media.scanned, { id: file.id, verdict: "CLEAN" }, this.options(file));
+      this.announce(file.campaignId);
     } catch (error) {
       if (!(error instanceof ScannerUnavailableError)) {
         // Storage or database trouble: treated like an outage, so the file isn't stuck forever.
@@ -118,6 +121,7 @@ export class MediaScanService {
     attempts: number,
   ): Promise<void> {
     await this.repository.updateFileScan(this.db, file.id, { status: "READY", scanAttempts: attempts, scanAfter: null });
+    this.announce(file.campaignId);
     logEvent(
       LOG_EVENTS.media.releasedUnscanned,
       { id: file.id, reason, sizeBytes: file.sizeBytes, attempts },

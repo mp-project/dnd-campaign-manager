@@ -83,6 +83,14 @@ export class RulesetService implements RulesetEditionPort {
     return ruleset;
   }
 
+  /** Code, name and edition of rulesets (deleted ones are missing), for other modules' texts and scripts. */
+  listSummaries(
+    db: AppDatabase,
+    by: { ids: readonly string[] } | { code: string },
+  ): Promise<{ id: string; code: string; name: string; editionYear: number }[]> {
+    return this.repository.listSummaries(db, by);
+  }
+
   listEditionYears(rulesetIds: readonly string[], db: AppDatabase): Promise<Map<string, number>> {
     return this.repository.listEditionYears(db, rulesetIds);
   }

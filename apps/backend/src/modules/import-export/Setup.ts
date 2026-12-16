@@ -64,6 +64,18 @@ import { campaignExportsPurge } from "#src/modules/import-export/purge/campaignE
 import { CampaignExportBuilder } from "#src/modules/import-export/service/CampaignExportBuilder";
 import { CampaignExportsService } from "#src/modules/import-export/service/CampaignExportsService";
 import { PackageSnapshots } from "#src/modules/import-export/service/PackageSnapshots";
+import { ContentUpdatesRepository } from "#src/modules/import-export/domain/repository/ContentUpdatesRepository";
+import { OfferContentUpdateHandler } from "#src/modules/import-export/events/OfferContentUpdateHandler";
+import type { ExportRecord } from "#src/modules/import-export/exports/CampaignExports";
+import { ListContentOriginsController } from "#src/modules/import-export/http/controller/ListContentOriginsController";
+import { ListContentUpdatesController } from "#src/modules/import-export/http/controller/ListContentUpdatesController";
+import { StartContentUpdateController } from "#src/modules/import-export/http/controller/StartContentUpdateController";
+import { registerContentUpdatesRoutes } from "#src/modules/import-export/http/routes/v1/ContentUpdatesRoutes";
+import { ContentUpdatesService } from "#src/modules/import-export/service/ContentUpdatesService";
+import { ListContentOriginsUseCase } from "#src/modules/import-export/useCase/ListContentOriginsUseCase";
+import { ListContentUpdatesUseCase } from "#src/modules/import-export/useCase/ListContentUpdatesUseCase";
+import { StartContentUpdateUseCase } from "#src/modules/import-export/useCase/StartContentUpdateUseCase";
+import { NOTIFICATIONS_MODULE_DEPENDENCIES, type NotificationsModuleDependencies } from "#src/modules/notifications/index";
 import { DeleteCampaignExportUseCase } from "#src/modules/import-export/useCase/DeleteCampaignExportUseCase";
 import { CreateCampaignExportUseCase } from "#src/modules/import-export/useCase/CreateCampaignExportUseCase";
 import { GetCampaignExportFileUseCase } from "#src/modules/import-export/useCase/GetCampaignExportFileUseCase";
@@ -73,9 +85,23 @@ import { ListCampaignExportsUseCase } from "#src/modules/import-export/useCase/L
 import { PreviewCampaignExportUseCase } from "#src/modules/import-export/useCase/PreviewCampaignExportUseCase";
 import { RULESET_MODULE_DEPENDENCIES, type RulesetModuleDependencies } from "#src/modules/ruleset/index";
 
+/** The official package of a ruleset as it is now: the rule content files of an export over the active global content fitting it. */
+async function officialData(
+  db: AppDatabase,
+  rulesetId: string,
+  imports: CampaignImports,
+  builder: CampaignExportBuilder,
+): Promise<Map<string, ExportRecord[]>> {
+  const ruleTypes = new Set<string>(RULE_ASSET_TYPES);
+  const files = new Set(imports.types().filter((type) => ruleTypes.has(type.assetType)).map((type) => type.file));
+  const assetIds = new Set(await imports.parts().content.listOfficialContent(db, rulesetId));
+
+  return builder.officialPackage(db, files, assetIds);
+}
+
 /**
- * The official package of a ruleset in the shape an import reads: the rule content files of an
- * export, holding the active global content that fits the ruleset (as JSON would bring it).
+ * The official package of a ruleset in the shape an import reads, for a ruleset without release:
+ * the content as it is now (as JSON would bring it).
  */
 async function officialPackage(
   db: AppDatabase,
@@ -83,10 +109,7 @@ async function officialPackage(
   imports: CampaignImports,
   builder: CampaignExportBuilder,
 ): Promise<ImportArchive> {
-  const ruleTypes = new Set<string>(RULE_ASSET_TYPES);
-  const files = new Set(imports.types().filter((type) => ruleTypes.has(type.assetType)).map((type) => type.file));
-  const assetIds = new Set(await imports.parts().content.listOfficialContent(db, rulesetId));
-  const data = await builder.officialPackage(db, files, assetIds);
+  const data = await officialData(db, rulesetId, imports, builder);
 
   return {
     files: new Map([...data].map(([name, records]) => [name, JSON.parse(JSON.stringify(records)) as ImportRecord[]])),
@@ -113,6 +136,16 @@ export type ImportExportModuleDependencies = {
     selection: PackageSnapshots["selection"];
     build: PackageSnapshots["build"];
     startImport: CampaignImportsService["startPackageImport"];
+  };
+  /**
+   * Updates of what campaigns took over: the marketplace tells how its versions are found and
+   * announces an approved one (in the approving action); maintainers release official versions.
+   */
+  updates: {
+    registerPackageSource: ContentUpdatesService["registerPackageSource"];
+    announce: ContentUpdatesService["announce"];
+    release: ContentUpdatesService["release"];
+    listReleases: ContentUpdatesService["listReleases"];
   };
 };
 
@@ -147,6 +180,11 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
     tables: ["campaign_exports", "campaign_imports"],
     reason: "Export and import jobs themselves, no content",
   });
+  exports.exclude({
+    module: "import-export",
+    tables: ["content_installs"],
+    reason: "Which packages the campaign took over; a campaign built from the export holds copies of its own",
+  });
   // Tables of modules below this one (they can't depend on it): who plays, and what the system notes.
   exports.exclude({
     module: "campaigns",
@@ -166,8 +204,28 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
   campaigns.purge.register({ module: "import-export", purge: campaignExportsPurge(storage) });
 
   const users = container.dependencies.require<UsersModuleDependencies>(USERS_MODULE_DEPENDENCIES);
+  const notifications = container.dependencies.require<NotificationsModuleDependencies>(NOTIFICATIONS_MODULE_DEPENDENCIES);
   const imports = new CampaignImports();
   const importsRepository = new CampaignImportsRepository();
+  const isDataFile = (name: string) => exports.files().some((file) => file.name === name);
+  const updates = new ContentUpdatesService(
+    container.db,
+    container.transactionManager,
+    new ContentUpdatesRepository(),
+    importsRepository,
+    storage,
+    container.ports.eventBus,
+    container.requirePort("history"),
+    builder,
+    imports,
+    rulesets.service,
+    campaigns.service,
+    users.service,
+    notifications.service,
+    { port: container.ports.emailPort, frontendOrigin: container.config.FRONTEND_ORIGIN },
+    isDataFile,
+    (db, rulesetId) => officialData(db, rulesetId, imports, builder),
+  );
   const importsService = new CampaignImportsService(
     container.db,
     container.transactionManager,
@@ -185,8 +243,9 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
       new CompleteImportedContentUseCase(container.requirePort("history"), imports),
     ),
     campaigns,
-    (name) => exports.files().some((file) => file.name === name),
+    isDataFile,
     (db, rulesetId) => officialPackage(db, rulesetId, imports, builder),
+    updates,
   );
   campaigns.registerCreateStep((tx, created) => importsService.startOfficialPackage(tx, created));
   // Campaigns an import is building are read-only until it is done.
@@ -203,6 +262,7 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
   });
   container.ports.eventBus.register(new CheckCampaignImportHandler(importsService));
   container.ports.eventBus.register(new ApplyCampaignImportHandler(importsService));
+  container.ports.eventBus.register(new OfferContentUpdateHandler(updates));
   container.schedules.register({
     name: "import-export.imports.cleanup",
     intervalMs: IMPORT_CLEANUP_INTERVAL_MS,
@@ -218,6 +278,12 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
       selection: (db, campaignId, actorId, assetIds) => snapshots.selection(db, campaignId, actorId, assetIds),
       build: (input) => snapshots.build(input),
       startImport: (input) => importsService.startPackageImport(input),
+    },
+    updates: {
+      registerPackageSource: (source) => updates.registerPackageSource(source),
+      announce: (tx, input) => updates.announce(tx, input),
+      release: (input) => updates.release(input),
+      listReleases: (rulesetCode) => updates.listReleases(rulesetCode),
     },
   });
 
@@ -265,6 +331,13 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
       ),
       deleteCampaignImportController: new DeleteCampaignImportController(new DeleteCampaignImportUseCase(importsService)),
     });
+    registerContentUpdatesRoutes(importApp, {
+      listContentUpdatesController: new ListContentUpdatesController(new ListContentUpdatesUseCase(updates)),
+      startContentUpdateController: new StartContentUpdateController(
+        new StartContentUpdateUseCase(updates, importsService, campaigns.service),
+      ),
+      listContentOriginsController: new ListContentOriginsController(new ListContentOriginsUseCase(updates)),
+    });
     registerOwnCampaignImportsRoutes(importApp, {
       createOwnCampaignImportController: new CreateOwnCampaignImportController(new CreateOwnCampaignImportUseCase(importsService, campaigns.service)),
       listOwnCampaignImportsController: new ListOwnCampaignImportsController(new ListOwnCampaignImportsUseCase(importsService, campaigns.service)),
@@ -285,6 +358,6 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
  */
 export const importExportModule: AppModule = {
   name: "import-export",
-  dependencies: ["system", "auth", "history", "users", "campaigns", "ruleset"],
+  dependencies: ["system", "auth", "history", "users", "campaigns", "ruleset", "notifications"],
   register: registerImportExportModule,
 };

@@ -197,6 +197,19 @@ export class MarketplaceRepository {
     return row ?? null;
   }
 
+  /** The listed version of each of these packages others may see. */
+  async listListedVersions(db: AppDatabase, packageIds: readonly string[]): Promise<MarketplacePackageVersionRow[]> {
+    if (packageIds.length === 0) return [];
+
+    return db
+      .select({ version: marketplacePackageVersions })
+      .from(marketplacePackages)
+      .innerJoin(users, eq(users.id, marketplacePackages.authorId))
+      .innerJoin(marketplacePackageVersions, eq(marketplacePackageVersions.id, marketplacePackages.listedVersionId))
+      .where(and(inArray(marketplacePackages.id, [...packageIds]), this.listedWhere()))
+      .then((rows) => rows.map((row) => row.version));
+  }
+
   async findVersion(db: AppDatabase, id: string): Promise<MarketplacePackageVersionRow | null> {
     const [row] = await db.select().from(marketplacePackageVersions).where(eq(marketplacePackageVersions.id, id));
 

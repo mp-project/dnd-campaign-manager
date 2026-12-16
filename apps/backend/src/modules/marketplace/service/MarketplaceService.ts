@@ -35,6 +35,7 @@ import type { RulesetModuleDependencies } from "#src/modules/ruleset/index";
 const PACKAGES = "marketplace.packages";
 
 type PackageImports = ImportExportModuleDependencies["packages"];
+type ContentUpdates = ImportExportModuleDependencies["updates"];
 
 /**
  * The marketplace: authors submit versions of packages built from their campaign (a frozen file
@@ -48,6 +49,7 @@ export class MarketplaceService {
     public readonly transactionManager: TransactionManager,
     public readonly repository: MarketplaceRepository,
     private readonly packages: PackageImports,
+    private readonly updates: ContentUpdates,
     private readonly campaigns: CampaignsModuleDependencies["service"],
     private readonly rulesets: RulesetModuleDependencies["service"],
     private readonly entitlements: EntitlementsPort,
@@ -55,6 +57,19 @@ export class MarketplaceService {
     private readonly realtime: RealtimeBroker,
     private readonly eventBus: EventBus,
   ) {}
+
+  /** Tells campaigns' updates how the versions of packages are found. */
+  registerUpdateSource(): void {
+    this.updates.registerPackageSource({
+      listed: async (db, packageIds) =>
+        new Map((await this.repository.listListedVersions(db, packageIds)).map((version) => [version.packageId, versionInfo(version)])),
+      version: async (db, versionId) => {
+        const version = await this.repository.findVersion(db, versionId);
+
+        return version ? versionInfo(version) : null;
+      },
+    });
+  }
 
   /** Reports the author's published packages for the plan page. */
   registerUsage(): void {
@@ -362,6 +377,7 @@ export class MarketplaceService {
     const started = await this.packages.startImport({
       campaignId: input.campaignId,
       actorId: input.actorId,
+      packageId: row.id,
       packageVersionId: version.id,
       storageKey: version.storageKey,
       sizeBytes: version.sizeBytes ?? 1,
@@ -401,6 +417,7 @@ export class MarketplaceService {
     const row = await this.decide(versionId, "IN_REVIEW", "approved", now, async (tx, row, version) => {
       await this.repository.updateVersion(tx, version.id, "IN_REVIEW", { status: "APPROVED", reviewedAt: now, reviewNote: note });
       await this.listVersion(tx, row.id, version, now);
+      await this.updates.announce(tx, { sourceKind: "PACKAGE", sourceId: row.id, versionId: version.id, at: version.submittedAt });
     });
 
     logEvent(LOG_EVENTS.marketplace.reviewed, { id: row.id, versionId, decision: "APPROVED" });
@@ -541,4 +558,17 @@ export class MarketplaceService {
   private announce(userId: string): void {
     this.realtime.invalidate({ kind: "user", userId }, { resource: "marketplace", campaignId: null });
   }
+}
+
+function versionInfo(version: MarketplacePackageVersionRow) {
+  return {
+    packageId: version.packageId,
+    versionId: version.id,
+    title: version.title,
+    label: version.label,
+    note: version.changelog,
+    storageKey: version.status === "APPROVED" ? version.storageKey : null,
+    sizeBytes: version.sizeBytes,
+    at: version.submittedAt,
+  };
 }

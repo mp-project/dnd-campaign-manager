@@ -8,3 +8,14 @@ export type CampaignImportUploadedEvent = DomainEvent<typeof CAMPAIGN_IMPORT_UPL
 
 /** The person decided what to import; the worker writes it (`ApplyCampaignImportHandler`). */
 export type CampaignImportConfirmedEvent = DomainEvent<typeof CAMPAIGN_IMPORT_CONFIRMED_EVENT, { importId: string }>;
+
+export const CONTENT_VERSION_RELEASED_EVENT = "import-export.version.released";
+
+/**
+ * A new version of a package campaigns take over is out (an official release, an approved
+ * marketplace version): campaigns holding an older one are offered the update (`OfferContentUpdateHandler`).
+ */
+export type ContentVersionReleasedEvent = DomainEvent<
+  typeof CONTENT_VERSION_RELEASED_EVENT,
+  { sourceKind: "OFFICIAL" | "PACKAGE"; sourceId: string; versionId: string }
+>;

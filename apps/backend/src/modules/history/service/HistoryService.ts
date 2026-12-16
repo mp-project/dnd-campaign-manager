@@ -324,6 +324,17 @@ export class HistoryService implements HistoryPort {
     return this.repository.deleteCampaignHistory(tx, campaignId);
   }
 
+  latestAssetSequences(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, number>> {
+    return this.repository.latestAssetSequences(db, assetIds);
+  }
+
+  assetFieldsChangedAfter(
+    db: AppDatabase,
+    after: ReadonlyMap<string, number>,
+  ): Promise<Map<string, { entityType: string; field: string }[]>> {
+    return this.repository.assetFieldsChangedAfter(db, after);
+  }
+
   async listFieldChanges(
     context: RequestContext,
     params: ListFieldChangesParams,

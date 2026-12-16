@@ -56,6 +56,7 @@ async function registerMarketplaceModule(app: FastifyInstance, container: AppCon
     container.transactionManager,
     repository,
     importExport.packages,
+    importExport.updates,
     campaigns.service,
     rulesets.service,
     container.ports.entitlements,
@@ -65,6 +66,7 @@ async function registerMarketplaceModule(app: FastifyInstance, container: AppCon
   );
 
   service.registerUsage();
+  service.registerUpdateSource();
   container.ports.eventBus.register(new BuildPackageVersionHandler(service));
   container.ports.eventBus.register(
     new InformPackageAuthorHandler(

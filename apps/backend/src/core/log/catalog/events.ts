@@ -86,6 +86,35 @@ const campaignImport = {
 };
 
 /**
+ * Official releases (a version of a ruleset's official package, frozen as a file) and update
+ * offers to campaigns holding an older version of a package.
+ */
+const officialRelease = {
+  released: defineLogEvent({
+    type: "officialRelease.released",
+    category: "change",
+    subject: "officialRelease",
+    schema: z.object({ id, rulesetId: id, records: z.number().int(), sizeBytes: z.number().int() }),
+  }),
+  failed: defineLogEvent({
+    type: "officialRelease.failed",
+    category: "change",
+    subject: "officialRelease",
+    level: "warn",
+    schema: z.object({ id, rulesetId: id, failure: z.string() }),
+  }),
+};
+
+const contentUpdate = {
+  offered: defineLogEvent({
+    type: "contentUpdate.offered",
+    category: "change",
+    subject: "contentUpdate",
+    schema: z.object({ sourceKind: z.string(), sourceId: id, versionId: id, campaigns: z.number().int() }),
+  }),
+};
+
+/**
  * Marketplace packages: a version submitted (its file built by the worker), decided by a reviewer,
  * a package locked, unlocked or withdrawn, reported, adopted.
  */
@@ -563,12 +592,14 @@ export const LOG_EVENTS = {
   chronicle,
   campaignInvitation,
   contentShare,
+  contentUpdate,
   error,
   job,
   letter,
   marketplace,
   media,
   message,
+  officialRelease,
   realtime,
   request,
   security,

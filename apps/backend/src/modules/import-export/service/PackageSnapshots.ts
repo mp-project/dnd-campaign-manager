@@ -42,7 +42,7 @@ export const PACKAGE_CONTENT_FILES: ReadonlySet<string> = new Set([
 const CHILD_FILES: ReadonlySet<string> = new Set(["species-variants"]);
 
 /** What stays behind in a campaign package: who plays and what happened at the table. */
-const GAME_STATE_FILES: ReadonlySet<string> = new Set([
+export const GAME_STATE_FILES: ReadonlySet<string> = new Set([
   "characters",
   "character-states",
   "item-instances",

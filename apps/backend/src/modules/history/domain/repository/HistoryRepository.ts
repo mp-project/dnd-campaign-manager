@@ -56,6 +56,55 @@ export class HistoryRepository {
     await db.delete(entityChangeEvents).where(ofCampaign);
   }
 
+  /** The newest entry of each asset's history (its own row and the rows hanging off it), by `seq`. */
+  async latestAssetSequences(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, number>> {
+    if (assetIds.length === 0) return new Map();
+    const asset = sql<string>`coalesce(${entityChangeEvents.rootId}, ${entityChangeEvents.entityId})`;
+    const rows = await db
+      .select({ assetId: asset, seq: sql<string>`max(${entityChangeEvents.seq})` })
+      .from(entityChangeEvents)
+      .where(this.ofAssets([...assetIds]))
+      .groupBy(asset);
+
+    return new Map(rows.map((row) => [row.assetId, Number(row.seq)]));
+  }
+
+  /** The fields changed in each asset's history after the given `seq` (baselines left out). */
+  async assetFieldsChangedAfter(
+    db: AppDatabase,
+    after: ReadonlyMap<string, number>,
+  ): Promise<Map<string, { entityType: string; field: string }[]>> {
+    const result = new Map<string, { entityType: string; field: string }[]>();
+
+    if (after.size === 0) return result;
+    const asset = sql<string>`coalesce(${entityChangeEvents.rootId}, ${entityChangeEvents.entityId})`;
+    const rows = await db
+      .selectDistinct({ assetId: asset, seq: entityChangeEvents.seq, entityType: entityChangeFields.entityType, field: entityChangeFields.field })
+      .from(entityChangeFields)
+      .innerJoin(entityChangeEvents, eq(entityChangeFields.eventId, entityChangeEvents.id))
+      .where(and(this.ofAssets([...after.keys()]), eq(entityChangeFields.isBaseline, false)));
+
+    for (const row of rows) {
+      if (row.seq <= (after.get(row.assetId) ?? Number.MAX_SAFE_INTEGER)) continue;
+      const fields = result.get(row.assetId) ?? [];
+
+      if (!fields.some((known) => known.entityType === row.entityType && known.field === row.field)) {
+        fields.push({ entityType: row.entityType, field: row.field });
+      }
+      result.set(row.assetId, fields);
+    }
+
+    return result;
+  }
+
+  /** Entries of these assets' own rows and of the rows hanging off them. */
+  private ofAssets(assetIds: string[]) {
+    return or(
+      and(eq(entityChangeEvents.entityType, "asset"), inArray(entityChangeEvents.entityId, assetIds)),
+      and(eq(entityChangeEvents.rootType, "asset"), inArray(entityChangeEvents.rootId, assetIds)),
+    );
+  }
+
   /** Only finds rows that still exist; the history of deleted rows is not available. */
   async findRow(db: AppDatabase, table: TrackedTable, id: string): Promise<TrackedRow | null> {
     const rows = await db

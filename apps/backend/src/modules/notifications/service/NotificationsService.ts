@@ -31,6 +31,7 @@ const PREFERENCE_OF_KIND: Record<NotificationKind, NotificationPreferenceKind> =
   MARKETPLACE_APPROVED: "marketplace",
   MARKETPLACE_REJECTED: "marketplace",
   MARKETPLACE_LOCKED: "marketplace",
+  CONTENT_UPDATE: "marketplace",
 };
 
 /** Where a push message leads: the letters of the account. */

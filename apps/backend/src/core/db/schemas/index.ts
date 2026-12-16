@@ -257,6 +257,10 @@ export {
   assetOrigins,
   campaignImports,
   campaignImportStatusEnum,
+  contentInstalls,
+  contentSourceKindEnum,
+  officialReleases,
+  officialReleaseStatusEnum,
 } from "../../../modules/import-export/domain/entities/CampaignImportsTable.js";
 export {
   marketplaceAdoptions,

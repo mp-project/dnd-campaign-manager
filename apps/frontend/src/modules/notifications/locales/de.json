@@ -52,6 +52,14 @@
       "title": "Gesperrt: {package}",
       "body": "„{package}“ ist im Marktplatz gesperrt und für andere nicht mehr zu sehen.",
       "bodyReason": "„{package}“ ist im Marktplatz gesperrt und für andere nicht mehr zu sehen. Begründung: {reason}"
+    },
+    "contentUpdateOfficial": {
+      "title": "Neue Version der offiziellen Inhalte",
+      "body": "Für „{campaign}“ gibt es {source} in Version {version}. Unter Einstellungen › Daten siehst du, was sich geändert hat, und übernimmst es."
+    },
+    "contentUpdatePackage": {
+      "title": "Neue Version: {source}",
+      "body": "Für „{campaign}“ gibt es „{source}“ in Version {version}. Unter Einstellungen › Daten siehst du, was sich geändert hat, und übernimmst es."
     }
   },
   "letter": {

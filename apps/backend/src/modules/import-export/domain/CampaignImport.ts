@@ -47,6 +47,20 @@ const ImportPreviewEntrySchema = z.strictObject({
   invalid: z.boolean(),
   mediaFiles: z.number().int().min(0),
   mediaBytes: z.number().int().min(0),
+  /** What is done with the entry unless the person chooses otherwise (an update suggests per entry). */
+  suggested: ImportEntryActionSchema.optional(),
+  /**
+   * For an update: the entry against the version the campaign holds (`NEW`, `CHANGED` with the
+   * parts that changed, null when the version held can't be compared, or `UNCHANGED`) and what the
+   * campaign changed in its copy since the package wrote it (history field names).
+   */
+  update: z
+    .strictObject({
+      change: z.enum(["NEW", "CHANGED", "UNCHANGED"]),
+      sourceFields: z.array(z.string()).nullable(),
+      localChanges: z.array(z.strictObject({ entityType: z.string(), field: z.string() })),
+    })
+    .optional(),
 });
 export type ImportPreviewEntry = z.infer<typeof ImportPreviewEntrySchema>;
 
@@ -69,12 +83,16 @@ export const ImportPreviewSchema = z.strictObject({
   /** Files that would come with the entries (only of entries that are created). */
   mediaFiles: z.number().int().min(0),
   mediaBytes: z.number().int().min(0),
+  /** For an update: the versions it moves between. */
+  update: z.strictObject({ installId: z.uuid(), from: z.string().nullable(), to: z.string() }).optional(),
+  /** For an update: copies whose entry the new version no longer holds; they stay as they are. */
+  dropped: z.array(z.strictObject({ assetId: z.uuid(), name: z.string(), file: z.string() })).optional(),
 });
 export type ImportPreview = z.infer<typeof ImportPreviewSchema>;
 
 export const ImportOptionsSchema = z.strictObject({
   strategy: ImportStrategySchema,
-  /** Choices per entry (`key`), over the strategy; new entries take `CREATE` or `SKIP`. */
+  /** Choices per entry (`key`), over the entry's `suggested` action and the strategy; new entries take `CREATE` or `SKIP`. */
   actions: z.record(z.uuid(), ImportEntryActionSchema),
   /** For a whole campaign: the name and ruleset it was created with. */
   campaign: z.strictObject({ name: z.string(), rulesetId: z.uuid() }).optional(),

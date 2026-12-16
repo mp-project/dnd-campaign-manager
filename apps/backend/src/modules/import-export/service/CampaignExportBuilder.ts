@@ -212,6 +212,54 @@ export class CampaignExportBuilder {
       systemReferences,
     };
 
+    const sizeBytes = await this.writeZip(input.key, manifest, data, attachments, step);
+
+    const counts = Object.fromEntries(data.map((file) => [file.name, file.records.length]));
+
+    return {
+      counts: { ...counts, media: attachments.length },
+      files: data.length,
+      records: data.reduce((sum, file) => sum + file.records.length, 0),
+      mediaFiles: attachments.length,
+      sizeBytes,
+    };
+  }
+
+  /**
+   * Writes the official package of a ruleset as a file in the export format (no media: global
+   * content has none), so a release of it is frozen like a marketplace version.
+   */
+  async writeOfficialPackage(input: {
+    key: string;
+    campaign: ExportedCampaign;
+    data: ReadonlyMap<string, ExportRecord[]>;
+    exportedAt: Date;
+  }): Promise<{ sizeBytes: number; counts: Record<string, number> }> {
+    const modules = new Map(this.exports.files().map((file) => [file.name, file.module]));
+    const data = [...input.data].map(([name, records]) => ({ name, module: modules.get(name) ?? "", content: true, records }));
+    const manifest: CampaignExportManifest = {
+      format: CAMPAIGN_EXPORT_FORMAT,
+      formatVersion: CAMPAIGN_EXPORT_FORMAT_VERSION,
+      exportedAt: input.exportedAt.toISOString(),
+      campaign: input.campaign,
+      includeMedia: false,
+      files: data.map((file) => ({ name: file.name, path: `data/${file.name}.json`, module: file.module, content: true, records: file.records.length })),
+      mediaFiles: 0,
+      systemReferences: [],
+    };
+    const sizeBytes = await this.writeZip(input.key, manifest, data, [], () => {});
+
+    return { sizeBytes, counts: Object.fromEntries(data.map((file) => [file.name, file.records.length])) };
+  }
+
+  /** Streams the ZIP straight into storage; answers its size. */
+  private async writeZip(
+    key: string,
+    manifest: CampaignExportManifest,
+    data: readonly { name: string; records: ExportRecord[] }[],
+    attachments: readonly { path: string; storageKey: string }[],
+    step: () => void,
+  ): Promise<number> {
     const zip = new ZipFile();
     let sizeBytes = 0;
     // Counts what passes on to storage (a `data` listener would let bytes flow before the upload reads).
@@ -225,7 +273,7 @@ export class CampaignExportBuilder {
     zip.on("error", (error: Error) => output.destroy(error));
     zip.outputStream.pipe(output);
 
-    const upload = this.storage.put({ key: input.key, stream: output, contentType: "application/zip" });
+    const upload = this.storage.put({ key, stream: output, contentType: "application/zip" });
 
     zip.addBuffer(json(manifest), "manifest.json");
     for (const file of data) zip.addBuffer(json(file.records), `data/${file.name}.json`);
@@ -244,15 +292,7 @@ export class CampaignExportBuilder {
     zip.end();
     await upload;
 
-    const counts = Object.fromEntries(data.map((file) => [file.name, file.records.length]));
-
-    return {
-      counts: { ...counts, media: attachments.length },
-      files: data.length,
-      records: data.reduce((sum, file) => sum + file.records.length, 0),
-      mediaFiles: attachments.length,
-      sizeBytes,
-    };
+    return sizeBytes;
   }
 }
 

@@ -1112,9 +1112,9 @@ function mediaFileOf(
 }
 
 /** The action for an entry: its own choice, else new ones created and duplicates by the strategy. */
-function actionOf(entry: Pick<ImportPreviewEntry, "key" | "status"> | undefined, options: ImportOptions): ImportEntryAction {
+function actionOf(entry: Pick<ImportPreviewEntry, "key" | "status" | "suggested"> | undefined, options: ImportOptions): ImportEntryAction {
   if (!entry) return "SKIP";
-  const chosen = options.actions[entry.key];
+  const chosen = options.actions[entry.key] ?? entry.suggested;
 
   if (entry.status === "NEW") return chosen === "SKIP" ? "SKIP" : "CREATE";
 

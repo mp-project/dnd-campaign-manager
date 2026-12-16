@@ -99,6 +99,19 @@ export function useLetterText() {
           from: t("notifications.letter.fromQuestaria"),
         };
       }
+      case "CONTENT_UPDATE": {
+        const params = {
+          campaign: text(letter.params.campaignName),
+          source: text(letter.params.sourceTitle),
+          version: text(letter.params.versionLabel),
+        };
+        const official = letter.messageKey === "notifications.letters.contentUpdateOfficial";
+        return {
+          title: t(official ? "notifications.letters.contentUpdateOfficial.title" : "notifications.letters.contentUpdatePackage.title", params),
+          body: t(official ? "notifications.letters.contentUpdateOfficial.body" : "notifications.letters.contentUpdatePackage.body", params),
+          from: t("notifications.letter.fromQuestaria"),
+        };
+      }
       default:
         return {
           title: t("notifications.letter.unknownTitle"),

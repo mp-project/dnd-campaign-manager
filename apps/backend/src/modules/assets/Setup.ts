@@ -164,6 +164,7 @@ async function registerAssetsModule(
       listByNames: (db, campaignId, assetTypes, names) => service.listByNames(db, campaignId, assetTypes, names),
       findSystemCounterparts: (db, campaignId, named) => service.findSystemCounterparts(db, campaignId, named),
       listOfficialContent: (db, rulesetId) => service.listOfficialContent(db, rulesetId),
+      readableAmong: async (context, assetIds, db) => service.readableAmong(context, [...(await service.findMany(assetIds, db)).values()], db),
       assertCanWrite: async (context, campaignId, db) => {
         await service.assertCanWrite(context, "EDIT", campaignId, db);
       },

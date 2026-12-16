@@ -52,6 +52,14 @@
       "title": "Locked: {package}",
       "body": "“{package}” is locked in the marketplace and no longer visible to others.",
       "bodyReason": "“{package}” is locked in the marketplace and no longer visible to others. Reason: {reason}"
+    },
+    "contentUpdateOfficial": {
+      "title": "New version of the official content",
+      "body": "{source} version {version} is out for “{campaign}”. Settings › Data shows what changed and takes it over."
+    },
+    "contentUpdatePackage": {
+      "title": "New version: {source}",
+      "body": "“{source}” version {version} is out for “{campaign}”. Settings › Data shows what changed and takes it over."
     }
   },
   "letter": {

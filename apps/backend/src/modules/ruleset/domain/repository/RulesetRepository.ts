@@ -76,6 +76,23 @@ export class RulesetRepository {
     return rows[0] ?? null;
   }
 
+  /** Code, name and edition of rulesets by id or by code (active ones for codes); deleted ones are missing. */
+  async listSummaries(
+    db: AppDatabase,
+    by: { ids: readonly string[] } | { code: string },
+  ): Promise<{ id: string; code: string; name: string; editionYear: number }[]> {
+    if ("ids" in by && by.ids.length === 0) return [];
+    return db
+      .select({ id: rulesets.id, code: rulesets.code, name: rulesets.name, editionYear: rulesets.editionYear })
+      .from(rulesets)
+      .where(
+        and(
+          isNull(rulesets.deletedAt),
+          "ids" in by ? inArray(rulesets.id, [...new Set(by.ids)]) : eq(rulesets.code, by.code),
+        ),
+      );
+  }
+
   /** Edition years of the rulesets in one query; unknown and deleted ids are missing. */
   async listEditionYears(db: AppDatabase, rulesetIds: readonly string[]): Promise<Map<string, number>> {
     if (rulesetIds.length === 0) {

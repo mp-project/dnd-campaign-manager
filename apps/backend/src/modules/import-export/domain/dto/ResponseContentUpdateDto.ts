@@ -1,0 +1,45 @@
+import { z } from "zod";
+
+import { CONTENT_SOURCE_KINDS } from "#src/modules/import-export/domain/entities/CampaignImportsTable";
+
+/** Where copies came from: the official package of a ruleset (`id` the ruleset) or a marketplace package. */
+const ContentSourceSchema = z.strictObject({
+  kind: z.enum(CONTENT_SOURCE_KINDS),
+  id: z.uuid(),
+  /** The package's title, or for the official package the ruleset's name. */
+  title: z.string(),
+});
+
+/** A package the campaign took over, the version it holds and a newer one to update to. */
+const ResponseContentInstallSchema = z.strictObject({
+  id: z.uuid(),
+  source: ContentSourceSchema,
+  /** Null for official content copied before any release of it. */
+  installed: z.strictObject({ versionId: z.uuid(), label: z.string() }).nullable(),
+  /** A newer version, when there is one. */
+  available: z
+    .strictObject({ versionId: z.uuid(), label: z.string(), note: z.string().nullable(), releasedAt: z.date() })
+    .nullable(),
+  installedAt: z.date(),
+  updatedAt: z.date(),
+});
+
+export const ResponseContentUpdateListSchema = z.strictObject({ data: z.array(ResponseContentInstallSchema) });
+
+export type ResponseContentUpdateListDto = z.infer<typeof ResponseContentUpdateListSchema>;
+
+/** Where content came from, for those of the asked ones that are copies of a package. */
+export const ResponseContentOriginsSchema = z.strictObject({
+  data: z.array(
+    z.strictObject({
+      assetId: z.uuid(),
+      source: ContentSourceSchema,
+      /** The version it was last written in; null for official content copied before any release. */
+      versionLabel: z.string().nullable(),
+      /** Whether the campaign changed it since; null for players. */
+      changed: z.boolean().nullable(),
+    }),
+  ),
+});
+
+export type ResponseContentOriginsDto = z.infer<typeof ResponseContentOriginsSchema>;

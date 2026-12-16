@@ -1,9 +1,10 @@
-import { CAMPAIGN_EDITOR_ROLES, type PermissionDefinition } from "#core/permissions/service";
+import { ANY_CAMPAIGN_ROLE, CAMPAIGN_EDITOR_ROLES, type PermissionDefinition } from "#core/permissions/service";
 
 export const IMPORT_EXPORT_PERMISSIONS = {
   export: "importExport.export",
   import: "importExport.import",
   importCampaign: "importExport.importCampaign",
+  origins: "importExport.origins",
 } as const;
 
 export const IMPORT_EXPORT_PERMISSION_KEYS = Object.values(IMPORT_EXPORT_PERMISSIONS);
@@ -21,6 +22,11 @@ export const importExportPermissionDefinitions: readonly PermissionDefinition[] 
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
     campaignRoleDenial: "notFound",
     description: "Import content into a campaign from an export or a filled-in template",
+  },
+  {
+    key: IMPORT_EXPORT_PERMISSIONS.origins,
+    campaignRoles: ANY_CAMPAIGN_ROLE,
+    description: "See where content of the campaign came from (official or marketplace package)",
   },
   {
     key: IMPORT_EXPORT_PERMISSIONS.importCampaign,

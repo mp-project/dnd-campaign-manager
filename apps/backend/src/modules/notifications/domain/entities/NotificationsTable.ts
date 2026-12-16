@@ -18,6 +18,7 @@ export const notificationKinds = [
   "MARKETPLACE_APPROVED",
   "MARKETPLACE_REJECTED",
   "MARKETPLACE_LOCKED",
+  "CONTENT_UPDATE",
 ] as const;
 
 export const notificationKindEnum = pgEnum("notification_kind", notificationKinds);

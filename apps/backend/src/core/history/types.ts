@@ -388,4 +388,14 @@ export type HistoryPort = {
   getVersion(context: RequestContext, params: GetEntityVersionParams): Promise<EntityVersionView>;
   /** Deletes the whole history of a campaign that is deleted for good, inside that transaction. */
   deleteCampaignHistory(tx: AppDatabase, campaignId: string): Promise<void>;
+  /**
+   * The newest entry (`seq`) of each asset's history, its own row and the rows hanging off it;
+   * assets without history are left out. No rights check: for bookkeeping of other modules.
+   */
+  latestAssetSequences(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, number>>;
+  /** Fields changed in each asset's history after the given `seq`; assets without such changes are left out. */
+  assetFieldsChangedAfter(
+    db: AppDatabase,
+    after: ReadonlyMap<string, number>,
+  ): Promise<Map<string, { entityType: string; field: string }[]>>;
 };

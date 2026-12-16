@@ -136,6 +136,8 @@ type ImportParts = {
     ): Promise<Map<string, string>>;
     /** Ids of the official package of a ruleset (active global rule content fitting it). */
     listOfficialContent(db: AppDatabase, rulesetId: string): Promise<string[]>;
+    /** The ids among these the context reads (`READ`). */
+    readableAmong(context: RequestContext, assetIds: readonly string[], db: AppDatabase): Promise<Set<string>>;
     /** Refuses unless the context may write the campaign's content. */
     assertCanWrite(context: RequestContext, campaignId: string, db: AppDatabase): Promise<void>;
   };

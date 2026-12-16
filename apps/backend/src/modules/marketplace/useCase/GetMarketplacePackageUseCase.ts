@@ -17,6 +17,8 @@ export class GetMarketplacePackageUseCase {
     const actorId = await this.campaigns.requireActorId(context);
     const found = await this.service.get(input.packageId, actorId);
 
-    return toMarketplacePackageResponse(found.row, found.listed, found.approved, found.viewer);
+    const covers = await this.service.coverLinks([found.listed]);
+
+    return toMarketplacePackageResponse(found.row, found.listed, found.approved, found.viewer, covers);
   }
 }

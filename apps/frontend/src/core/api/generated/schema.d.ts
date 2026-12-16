@@ -6510,6 +6510,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/marketplace/covers/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Delivers a package's cover link when the storage can't sign links itself (local storage in development). */
+        get: operations["getMarketplaceCover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/marketplace/packages/{packageId}/reports": {
         parameters: {
             query?: never;
@@ -126133,6 +126150,10 @@ export interface operations {
                             versionLabel: string;
                             /** Format: date-time */
                             updatedAt: string;
+                            cover: {
+                                url: string;
+                                expiresInSeconds: number;
+                            } | null;
                         }[];
                         pageInfo: {
                             limit: number;
@@ -126229,6 +126250,10 @@ export interface operations {
                         versionLabel: string;
                         /** Format: date-time */
                         updatedAt: string;
+                        cover: {
+                            url: string;
+                            expiresInSeconds: number;
+                        } | null;
                         description: string;
                         descriptionHtml: string;
                         version: {
@@ -126396,6 +126421,35 @@ export interface operations {
                     };
                 };
             };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getMarketplaceCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
             /** @description Default Response */
             404: {
                 headers: {
@@ -126820,6 +126874,10 @@ export interface operations {
                                     count: number;
                                     names: string[];
                                 }[] | null;
+                                cover: {
+                                    url: string;
+                                    expiresInSeconds: number;
+                                } | null;
                                 failure: string | null;
                                 reviewReason: string | null;
                                 /** Format: date-time */
@@ -127005,6 +127063,8 @@ export interface operations {
                     /** @default [] */
                     tags?: string[];
                     changelog?: string | null;
+                    /** Format: uuid */
+                    coverMediaId?: string | null;
                 };
             };
         };
@@ -127061,6 +127121,10 @@ export interface operations {
                                 count: number;
                                 names: string[];
                             }[] | null;
+                            cover: {
+                                url: string;
+                                expiresInSeconds: number;
+                            } | null;
                             failure: string | null;
                             reviewReason: string | null;
                             /** Format: date-time */

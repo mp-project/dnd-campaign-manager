@@ -38,3 +38,37 @@ export function adoptIntoCampaign(campaignId: string, packageId: string) {
 export function adoptAsCampaign(packageId: string) {
   return unwrap(api.POST("/api/v1/marketplace/packages/{packageId}/adoptions", { params: { path: { packageId } } }));
 }
+
+export type OwnPackage = ApiData<"listOwnMarketplacePackages">["data"][number];
+export type PackageCover = MarketplacePackage["cover"];
+export type SubmitPackageBody = BodyOf<"submitMarketplacePackage">;
+export type PackageSelection = ApiData<"previewMarketplaceSelection">;
+
+/** The account's packages with every version, and how many the plan allows. */
+export function listOwnPackages() {
+  return unwrap(api.GET("/api/v1/me/marketplace/packages"));
+}
+
+/** What a content package of this content would hold: what it names comes along, official content is described. */
+export function previewSelection(campaignId: string, assetIds: string[]) {
+  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/marketplace/selection", { params: { path: { campaignId } }, body: { assetIds } }));
+}
+
+/** Submits a new package or, with `packageId`, a new version for review; the worker builds its file. */
+export function submitPackage(campaignId: string, body: SubmitPackageBody) {
+  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/marketplace/packages", { params: { path: { campaignId } }, body }));
+}
+
+/** Takes an own package out of the marketplace; a new version brings it back. */
+export function withdrawPackage(packageId: string) {
+  return unwrap(api.DELETE("/api/v1/marketplace/packages/{packageId}", { params: { path: { packageId } } }));
+}
+
+export type CampaignImage = Extract<ApiData<"listMedia">["data"][number], { view: "FULL" }>;
+
+/** The campaign's pictures (newest first, the first hundred) to choose a cover from. */
+export async function listCampaignImages(campaignId: string): Promise<CampaignImage[]> {
+  const answer = await unwrap(api.GET("/api/v1/campaigns/{campaignId}/media", { params: { path: { campaignId }, query: { kind: "image", limit: 100 } } }));
+
+  return answer.data.filter((file): file is CampaignImage => file.view === "FULL");
+}

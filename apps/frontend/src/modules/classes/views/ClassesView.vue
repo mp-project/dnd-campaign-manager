@@ -42,6 +42,7 @@ import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnl
 
 import { ABILITIES } from "@/core/rules/vocabulary";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
+import { usePublishAction } from "@/modules/marketplace/publishAction";
 
 import { archiveClass, type CastingType, type ClassCatalogFilter, type ClassListItem, forkClass, type HitDie, restoreClass, setClassReleased } from "../api";
 import { useClassFormat } from "../format";
@@ -54,6 +55,7 @@ const format = useClassFormat();
 const rules = useRuleLabels();
 const toast = useToast();
 const pinAction = usePinAction("CLASS");
+const publishAction = usePublishAction();
 const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
@@ -190,7 +192,7 @@ async function confirmArchive(): Promise<void> {
 function menu(item: ClassListItem): DropdownItem[] {
   const view: DropdownItem = { label: t("classes.actions.view"), icon: "aktion-ansehen", to: viewRoute(item) };
   // Pinning comes right after looking: it keeps the content open beside the work.
-  const head: DropdownItem[] = [view, ...pinAction.menuItems(item)];
+  const head: DropdownItem[] = [view, ...pinAction.menuItems(item), ...publishAction.menuItems(item)];
   const id = campaignId.value;
   if (item.view !== "FULL" || !writable.value || !id) return head;
   if (item.status === "ARCHIVED") {

@@ -59,11 +59,13 @@ import {
 } from "../model";
 import { factionsQuery } from "../queries";
 import { useImportMenu } from "@/modules/import-export/importEntry";
+import { usePublishAction } from "@/modules/marketplace/publishAction";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
 const toast = useToast();
 const pinAction = usePinAction("FACTION");
+const publishAction = usePublishAction();
 const route = useRoute();
 const queryClient = useQueryClient();
 const { can } = useCan();
@@ -282,7 +284,7 @@ async function confirmArchive(): Promise<void> {
 function menu(faction: FactionListItem): DropdownItem[] {
   const head: DropdownItem[] = [
     { label: t("factions.actions.view"), icon: "aktion-ansehen", to: viewRoute(faction) },
-    ...pinAction.menuItems(faction),
+    ...pinAction.menuItems(faction), ...publishAction.menuItems(faction),
   ];
   const id = campaignId.value;
   if (faction.view !== "FULL" || !writable.value || !id) return head;

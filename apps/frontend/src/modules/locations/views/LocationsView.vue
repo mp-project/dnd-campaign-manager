@@ -53,11 +53,13 @@ import {
 } from "../model";
 import { locationsQuery } from "../queries";
 import { useImportMenu } from "@/modules/import-export/importEntry";
+import { usePublishAction } from "@/modules/marketplace/publishAction";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
 const toast = useToast();
 const pinAction = usePinAction("LOCATION");
+const publishAction = usePublishAction();
 const route = useRoute();
 const queryClient = useQueryClient();
 const { can } = useCan();
@@ -210,7 +212,7 @@ async function confirmArchive(): Promise<void> {
 function menu(place: LocationListItem): DropdownItem[] {
   const head: DropdownItem[] = [
     { label: t("locations.actions.view"), icon: "aktion-ansehen", to: viewRoute(place) },
-    ...pinAction.menuItems(place),
+    ...pinAction.menuItems(place), ...publishAction.menuItems(place),
   ];
   const id = campaignId.value;
   if (place.view !== "FULL" || !writable.value || !id) return head;

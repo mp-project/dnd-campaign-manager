@@ -16,6 +16,7 @@ const STATUS = {
   CONNECTED: { tone: "ok", icon: "ui-check" },
   READY: { tone: "ok", icon: "ui-check" },
   DONE: { tone: "ok", icon: "ui-check" },
+  APPROVED: { tone: "ok", icon: "ui-check-circle" },
   DEFEATED: { tone: "ok", icon: "ui-check" },
   // planned / in progress
   PLANNED: { tone: "info", icon: "ui-calendar" },
@@ -23,6 +24,7 @@ const STATUS = {
   RUNNING: { tone: "info", icon: "ui-refresh" },
   UPLOADING: { tone: "info", icon: "ui-upload" },
   CHECKING: { tone: "info", icon: "ui-hourglass" },
+  BUILDING: { tone: "info", icon: "ui-refresh" },
   APPLYING: { tone: "info", icon: "ui-refresh" },
   IN_PREPARATION: { tone: "info", icon: "aktion-bearbeiten" },
   PREPARING: { tone: "info", icon: "aktion-bearbeiten" },

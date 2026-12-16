@@ -13,6 +13,7 @@ import { useFormat } from "@/core/i18n/format";
 
 import type { MarketplacePackage } from "../api";
 import { packageKindIcon } from "../model";
+import PackageCover from "./PackageCover.vue";
 
 defineProps<{ entry: MarketplacePackage }>();
 
@@ -23,15 +24,12 @@ const { number } = useFormat();
 
 <template>
   <article class="card flex h-full flex-col p-1.5">
-    <div
-      class="flex h-[112px] items-center justify-center rounded-[6px] bg-navy-900 text-gold"
-      aria-hidden="true"
-    >
-      <Icon
-        :name="packageKindIcon(entry.kind)"
-        :size="48"
-      />
-    </div>
+    <PackageCover
+      class="h-[140px]"
+      :cover="entry.cover"
+      :kind="entry.kind"
+      alt=""
+    />
     <div class="flex min-w-0 flex-1 flex-col px-3 pt-2.5 pb-2">
       <h3 class="text-[1.125rem] leading-tight break-words">
         <RouterLink

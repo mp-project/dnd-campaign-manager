@@ -8,6 +8,9 @@ const MARKETPLACE_SORTS = ["popular", "updated", "name"] as const;
 
 export const RequestMarketplacePackageParamsSchema = z.strictObject({ packageId: uuidDto });
 
+/** A signed cover link's token (`MarketplaceService.coverLinks`). */
+export const RequestMarketplaceCoverParamsSchema = z.strictObject({ token: z.string().min(1).max(100) });
+
 export const RequestMarketplaceCampaignParamsSchema = z.strictObject({ campaignId: uuidDto });
 
 /** Browsing: words of title, summary or tags, kind, language, edition, tags; most adopted first by default. */

@@ -22,6 +22,12 @@ export const CreateMarketplacePackageSchema = MarketplacePackageBaseSchema.pick(
     tags: MarketplacePackageBaseSchema.shape.tags.default([]),
     changelog: MarketplacePackageBaseSchema.shape.changelog.optional(),
     assetIds: MarketplacePackageBaseSchema.shape.assetIds.default([]),
+    /**
+     * A picture of the campaign as the cover (its display variant is copied, so it must be ready;
+     * 409 `coverUnavailable`); null for none. Left out, a new version keeps the cover of the one
+     * before.
+     */
+    coverMediaId: uuidDto.nullable().optional(),
   })
   .superRefine((value, context) => {
     if (value.kind === "CONTENT" && value.assetIds.length === 0) {

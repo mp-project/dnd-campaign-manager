@@ -37,6 +37,7 @@ import { focusFieldState } from "@/core/ui/editorFocus";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
+import { usePublishAction } from "@/modules/marketplace/publishAction";
 
 import {
   archiveSpecies,
@@ -55,6 +56,7 @@ const errorText = useErrorText();
 const format = useSpeciesFormat();
 const toast = useToast();
 const pinAction = usePinAction("SPECIES");
+const publishAction = usePublishAction();
 const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
@@ -194,7 +196,7 @@ async function confirmArchive(): Promise<void> {
 function menu(species: SpeciesListItem): DropdownItem[] {
   const view: DropdownItem = { label: t("species.actions.view"), icon: "aktion-ansehen", to: viewRoute(species) };
   // Pinning comes right after looking: it keeps the content open beside the work.
-  const head: DropdownItem[] = [view, ...pinAction.menuItems(species)];
+  const head: DropdownItem[] = [view, ...pinAction.menuItems(species), ...publishAction.menuItems(species)];
   const id = campaignId.value;
   if (species.view !== "FULL" || !writable.value || !id) return head;
   if (species.status === "ARCHIVED") {

@@ -36,6 +36,7 @@ import { adoptAsCampaign, adoptIntoCampaign, reportMarketplacePackage, type Repo
 import { useMarketplaceErrorText } from "../errors";
 import { packageKindIcon, REPORT_REASONS } from "../model";
 import { marketplacePackageQuery } from "../queries";
+import PackageCover from "./PackageCover.vue";
 
 const open = defineModel<boolean>({ required: true });
 const props = defineProps<{ packageId: string }>();
@@ -173,6 +174,13 @@ const title = computed(() => {
         v-else-if="entry && mode === 'detail'"
         class="grid gap-5"
       >
+        <PackageCover
+          v-if="entry.cover"
+          class="aspect-[16/7] w-full"
+          :cover="entry.cover"
+          :kind="entry.kind"
+          alt=""
+        />
         <div class="flex flex-wrap items-center gap-1.5">
           <Badge
             tone="outline"

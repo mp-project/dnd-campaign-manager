@@ -47,11 +47,13 @@ import { canRunAgain, compareQuests, QUEST_STATE_LOOK, QUEST_STATES, QUEST_TYPE_
 import { questsQuery } from "../queries";
 import { useQuestStateChange } from "../stateChange";
 import { useImportMenu } from "@/modules/import-export/importEntry";
+import { usePublishAction } from "@/modules/marketplace/publishAction";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
 const toast = useToast();
 const pinAction = usePinAction("QUEST");
+const publishAction = usePublishAction();
 const route = useRoute();
 const queryClient = useQueryClient();
 const { can } = useCan();
@@ -263,7 +265,7 @@ function stateItems(quest: FullRow): DropdownItem[] {
 function menu(quest: QuestListItem): DropdownItem[] {
   const head: DropdownItem[] = [
     { label: t("quests.actions.view"), icon: "aktion-ansehen", to: viewRoute(quest) },
-    ...pinAction.menuItems(quest),
+    ...pinAction.menuItems(quest), ...publishAction.menuItems(quest),
   ];
   const id = campaignId.value;
   if (quest.view !== "FULL" || !writable.value || !id) return head;

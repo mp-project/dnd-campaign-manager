@@ -14,6 +14,8 @@ export class ListMarketplacePackagesUseCase {
   async execute(_context: RequestContext, query: RequestMarketplacePackageListQueryDto): Promise<ResponseMarketplacePackageListDto> {
     const { rows, nextCursor } = await this.service.list(query);
 
-    return createStandardListResponse({ data: rows.map(toMarketplacePackageListItem), limit: query.limit, nextCursor });
+    const covers = await this.service.coverLinks(rows.map((row) => ({ id: row.listedVersionId ?? "", coverKey: row.coverKey })));
+
+    return createStandardListResponse({ data: rows.map((row) => toMarketplacePackageListItem(row, covers)), limit: query.limit, nextCursor });
   }
 }

@@ -3,12 +3,14 @@ import type { FastifyInstance } from "fastify";
 import type { AppContainer } from "#core/app/container";
 import type { AppModule } from "#core/app/moduleSystem";
 import { CAMPAIGNS_MODULE_DEPENDENCIES, type CampaignsModuleDependencies } from "#src/modules/campaigns/index";
+import { MEDIA_MODULE_DEPENDENCIES, type MediaModuleDependencies } from "#src/modules/media/index";
 import { IMPORT_EXPORT_MODULE_DEPENDENCIES, type ImportExportModuleDependencies } from "#src/modules/import-export/index";
 import { MarketplaceRepository } from "#src/modules/marketplace/domain/repository/MarketplaceRepository";
 import { BuildPackageVersionHandler } from "#src/modules/marketplace/events/BuildPackageVersionHandler";
 import { InformPackageAuthorHandler } from "#src/modules/marketplace/events/InformPackageAuthorHandler";
 import { AdoptMarketplaceCampaignController } from "#src/modules/marketplace/http/controller/AdoptMarketplaceCampaignController";
 import { AdoptMarketplacePackageController } from "#src/modules/marketplace/http/controller/AdoptMarketplacePackageController";
+import { GetMarketplaceCoverController } from "#src/modules/marketplace/http/controller/GetMarketplaceCoverController";
 import { GetMarketplacePackageController } from "#src/modules/marketplace/http/controller/GetMarketplacePackageController";
 import { ListMarketplacePackagesController } from "#src/modules/marketplace/http/controller/ListMarketplacePackagesController";
 import { ListOwnMarketplacePackagesController } from "#src/modules/marketplace/http/controller/ListOwnMarketplacePackagesController";
@@ -21,6 +23,7 @@ import { marketplacePermissionDefinitions } from "#src/modules/marketplace/permi
 import { MarketplaceService } from "#src/modules/marketplace/service/MarketplaceService";
 import { AdoptMarketplaceCampaignUseCase } from "#src/modules/marketplace/useCase/AdoptMarketplaceCampaignUseCase";
 import { AdoptMarketplacePackageUseCase } from "#src/modules/marketplace/useCase/AdoptMarketplacePackageUseCase";
+import { GetMarketplaceCoverUseCase } from "#src/modules/marketplace/useCase/GetMarketplaceCoverUseCase";
 import { GetMarketplacePackageUseCase } from "#src/modules/marketplace/useCase/GetMarketplacePackageUseCase";
 import { ListMarketplacePackagesUseCase } from "#src/modules/marketplace/useCase/ListMarketplacePackagesUseCase";
 import { ListOwnMarketplacePackagesUseCase } from "#src/modules/marketplace/useCase/ListOwnMarketplacePackagesUseCase";
@@ -50,6 +53,7 @@ async function registerMarketplaceModule(app: FastifyInstance, container: AppCon
   const users = container.dependencies.require<UsersModuleDependencies>(USERS_MODULE_DEPENDENCIES);
   const notifications = container.dependencies.require<NotificationsModuleDependencies>(NOTIFICATIONS_MODULE_DEPENDENCIES);
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  const media = container.dependencies.require<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES);
   const repository = new MarketplaceRepository();
   const service = new MarketplaceService(
     container.db,
@@ -63,6 +67,8 @@ async function registerMarketplaceModule(app: FastifyInstance, container: AppCon
     container.ports.storagePort,
     container.ports.realtime,
     container.ports.eventBus,
+    media.service,
+    container.config.STORAGE_DOWNLOAD_URL_TTL_SECONDS,
   );
 
   service.registerUsage();
@@ -84,6 +90,7 @@ async function registerMarketplaceModule(app: FastifyInstance, container: AppCon
     registerMarketplaceRoutes(marketplaceApp, {
       listMarketplacePackagesController: new ListMarketplacePackagesController(new ListMarketplacePackagesUseCase(service)),
       getMarketplacePackageController: new GetMarketplacePackageController(new GetMarketplacePackageUseCase(service, campaigns.service)),
+      getMarketplaceCoverController: new GetMarketplaceCoverController(new GetMarketplaceCoverUseCase(service)),
       listOwnMarketplacePackagesController: new ListOwnMarketplacePackagesController(
         new ListOwnMarketplacePackagesUseCase(service, campaigns.service),
       ),
@@ -117,6 +124,6 @@ async function registerMarketplaceModule(app: FastifyInstance, container: AppCon
  */
 export const marketplaceModule: AppModule = {
   name: "marketplace",
-  dependencies: ["system", "auth", "users", "campaigns", "ruleset", "notifications", "import-export"],
+  dependencies: ["system", "auth", "users", "campaigns", "ruleset", "notifications", "import-export", "media"],
   register: registerMarketplaceModule,
 };

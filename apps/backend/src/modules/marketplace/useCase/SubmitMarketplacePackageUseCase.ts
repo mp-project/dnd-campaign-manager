@@ -22,6 +22,6 @@ export class SubmitMarketplacePackageUseCase {
     const submitted = await this.service.submit(actorId, input.campaignId, input.command, new Date());
     const versions = await this.service.repository.listVersions(this.service.db, [submitted.package.id]);
 
-    return toOwnMarketplacePackageResponse(submitted.package, versions, true);
+    return toOwnMarketplacePackageResponse(submitted.package, versions, true, await this.service.coverLinks(versions));
   }
 }

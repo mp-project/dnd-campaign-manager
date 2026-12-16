@@ -102,7 +102,9 @@
     "UPLOADING": "Wird hochgeladen",
     "CHECKING": "Wird geprüft",
     "APPLYING": "Wird importiert",
-    "CHECKED": "Wartet auf Bestätigung"
+    "CHECKED": "Wartet auf Bestätigung",
+    "BUILDING": "Wird gebaut",
+    "APPROVED": "Freigegeben"
   },
   "conflict": {
     "title": "Inzwischen geändert",

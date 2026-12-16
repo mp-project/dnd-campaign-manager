@@ -8,6 +8,7 @@ import type {
   MarketplacePackageVersionRow,
 } from "#src/modules/marketplace/domain/entities/MarketplaceTables";
 import type { ListedPackage } from "#src/modules/marketplace/domain/repository/MarketplaceRepository";
+import type { CoverLink } from "#src/modules/marketplace/service/MarketplaceService";
 import type { PackageSelection } from "#src/modules/import-export/index";
 
 const base = MarketplacePackageBaseSchema.shape;
@@ -22,6 +23,9 @@ const ContentsSchema = z.array(
     names: z.array(z.string()),
   }),
 );
+
+/** A cover the browser loads by itself (signed link), valid for at least `expiresInSeconds`. */
+const CoverSchema = z.strictObject({ url: z.string(), expiresInSeconds: z.number().int().min(0) }).nullable();
 
 /** A package as others find it in the marketplace. */
 const ResponseMarketplacePackageListItemSchema = z.strictObject({
@@ -38,6 +42,7 @@ const ResponseMarketplacePackageListItemSchema = z.strictObject({
   versionLabel: base.label,
   /** When its listed version was approved. */
   updatedAt: isoDateTimeDto,
+  cover: CoverSchema,
 });
 
 export const ResponseMarketplacePackageListSchema = standardListResponseDto(ResponseMarketplacePackageListItemSchema);
@@ -83,6 +88,7 @@ const OwnVersionSchema = z.strictObject({
   editionYear: base.editionYear,
   sizeBytes: z.number().int().min(0).nullable(),
   contents: ContentsSchema.nullable(),
+  cover: CoverSchema,
   /** Why building failed (`campaignGone`, `storage`, `unexpected`). */
   failure: z.string().nullable(),
   /** The reviewer's reason for a rejection or a revoked approval. */
@@ -142,7 +148,7 @@ export type ResponseMarketplaceSelectionDto = z.infer<typeof ResponseMarketplace
 
 type Language = ResponseMarketplacePackageListItemDto["language"];
 
-export function toMarketplacePackageListItem(row: ListedPackage): ResponseMarketplacePackageListItemDto {
+export function toMarketplacePackageListItem(row: ListedPackage, covers: ReadonlyMap<string, CoverLink>): ResponseMarketplacePackageListItemDto {
   return {
     id: row.id,
     kind: row.kind,
@@ -155,6 +161,7 @@ export function toMarketplacePackageListItem(row: ListedPackage): ResponseMarket
     author: { id: row.authorId, displayName: row.authorName },
     versionLabel: row.versionLabel,
     updatedAt: (row.listedAt ?? row.createdAt).toISOString(),
+    cover: (row.listedVersionId && covers.get(row.listedVersionId)) || null,
   };
 }
 
@@ -163,11 +170,12 @@ export function toMarketplacePackageResponse(
   listed: MarketplacePackageVersionRow,
   approved: readonly MarketplacePackageVersionRow[],
   viewer: { own: boolean; adopted: boolean; reported: boolean },
+  covers: ReadonlyMap<string, CoverLink>,
 ): ResponseMarketplacePackageDto {
   const approvedAt = (version: MarketplacePackageVersionRow) => (version.reviewedAt ?? version.submittedAt).toISOString();
 
   return {
-    ...toMarketplacePackageListItem(row),
+    ...toMarketplacePackageListItem(row, covers),
     description: listed.description,
     descriptionHtml: renderSafeMarkdown("MARKDOWN", listed.description),
     version: {
@@ -194,6 +202,7 @@ export function toOwnMarketplacePackageResponse(
   row: MarketplacePackageRow,
   versions: readonly MarketplacePackageVersionRow[],
   authorActive: boolean,
+  covers: ReadonlyMap<string, CoverLink>,
 ): ResponseOwnMarketplacePackageDto {
   return {
     id: row.id,
@@ -224,6 +233,7 @@ export function toOwnMarketplacePackageResponse(
       editionYear: version.editionYear,
       sizeBytes: version.sizeBytes,
       contents: version.contents,
+      cover: covers.get(version.id) ?? null,
       failure: version.failure,
       reviewReason: version.reviewReason,
       submittedAt: version.submittedAt.toISOString(),

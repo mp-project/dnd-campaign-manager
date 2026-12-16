@@ -14,7 +14,7 @@ import {
 } from "#src/modules/marketplace/domain/entities/MarketplaceTables";
 import { users } from "#src/modules/users/domain/entities/UsersTable";
 
-export type ListedPackage = MarketplacePackageRow & { authorName: string; versionLabel: string };
+export type ListedPackage = MarketplacePackageRow & { authorName: string; versionLabel: string; coverKey: string | null };
 
 type PackageListFilter = {
   q?: string | undefined;
@@ -46,6 +46,7 @@ export class MarketplaceRepository {
       row: marketplacePackages,
       authorName: users.displayName,
       versionLabel: marketplacePackageVersions.label,
+      coverKey: marketplacePackageVersions.coverKey,
     };
   }
 
@@ -80,7 +81,7 @@ export class MarketplaceRepository {
       .innerJoin(marketplacePackageVersions, eq(marketplacePackageVersions.id, marketplacePackages.listedVersionId))
       .where(and(eq(marketplacePackages.id, id), this.listedWhere()));
 
-    return row ? { ...row.row, authorName: row.authorName, versionLabel: row.versionLabel } : null;
+    return row ? { ...row.row, authorName: row.authorName, versionLabel: row.versionLabel, coverKey: row.coverKey } : null;
   }
 
   /** One page of the listed packages, in the order asked for (keyset over that order and the id). */
@@ -129,7 +130,7 @@ export class MarketplaceRepository {
       .orderBy(...order)
       .limit(filter.limit);
 
-    return rows.map((row) => ({ ...row.row, authorName: row.authorName, versionLabel: row.versionLabel }));
+    return rows.map((row) => ({ ...row.row, authorName: row.authorName, versionLabel: row.versionLabel, coverKey: row.coverKey }));
   }
 
   /** The value a package sorts by, as its cursor carries it. */
@@ -225,6 +226,18 @@ export class MarketplaceRepository {
       .where(and(eq(marketplacePackageVersions.packageId, packageId), inArray(marketplacePackageVersions.status, [...OPEN_STATUSES])));
 
     return row ?? null;
+  }
+
+  /** The cover of the package's newest version that has one, for a new version keeping it. */
+  async findNewestCoverKey(db: AppDatabase, packageId: string): Promise<string | null> {
+    const [row] = await db
+      .select({ coverKey: marketplacePackageVersions.coverKey })
+      .from(marketplacePackageVersions)
+      .where(and(eq(marketplacePackageVersions.packageId, packageId), isNotNull(marketplacePackageVersions.coverKey)))
+      .orderBy(desc(marketplacePackageVersions.submittedAt))
+      .limit(1);
+
+    return row?.coverKey ?? null;
   }
 
   async findLabel(db: AppDatabase, packageId: string, label: string): Promise<boolean> {

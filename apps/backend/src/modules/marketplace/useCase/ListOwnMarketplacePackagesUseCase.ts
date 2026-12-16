@@ -16,10 +16,11 @@ export class ListOwnMarketplacePackagesUseCase {
   async execute(context: RequestContext): Promise<ResponseOwnMarketplacePackageListDto> {
     const actorId = await this.campaigns.requireActorId(context);
     const packages = await this.service.listOwn(actorId);
+    const covers = await this.service.coverLinks(packages.flatMap(({ versions }) => versions));
 
     return {
       // Only active accounts make requests, so the author is active.
-      data: packages.map(({ row, versions }) => toOwnMarketplacePackageResponse(row, versions, true)),
+      data: packages.map(({ row, versions }) => toOwnMarketplacePackageResponse(row, versions, true, covers)),
       usage: await this.service.limitOf(actorId),
     };
   }

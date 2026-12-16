@@ -102,6 +102,20 @@ export class MediaService {
     return file;
   }
 
+  /**
+   * The storage key of a picture's display variant (WebP, without metadata), for content leaving
+   * the campaign as a frozen copy; null when the file isn't the campaign's, isn't a picture or its
+   * variant isn't made yet.
+   */
+  async displayVariantKey(campaignId: string, mediaId: string): Promise<string | null> {
+    const file = await this.repository.findFileById(this.db, mediaId);
+
+    if (!file || file.campaignId !== campaignId || file.status !== "READY") return null;
+    const [variant] = await this.repository.listReadyVariants(this.db, [file.id], "DISPLAY");
+
+    return variant?.storageKey ?? null;
+  }
+
   /** Players only get ready files attached for them to an asset they may see. */
   async requireFileForViewer(access: ContentAccess, mediaId: string): Promise<MediaFileRow> {
     const [file] = await this.listFilesForViewer(access, [mediaId]);

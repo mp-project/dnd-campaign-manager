@@ -46,11 +46,13 @@ import { useSpellFormat } from "../format";
 import { SPELL_LEVELS, SPELL_SCHOOL_ICON, SPELL_SCHOOLS } from "../model";
 import { LIST_FILTER_MAX, spellListOptionsQuery, spellsQuery } from "../queries";
 import { useImportMenu } from "@/modules/import-export/importEntry";
+import { usePublishAction } from "@/modules/marketplace/publishAction";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
 const toast = useToast();
 const pinAction = usePinAction("SPELL");
+const publishAction = usePublishAction();
 const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
@@ -219,7 +221,7 @@ async function confirmArchive(): Promise<void> {
 function menu(spell: SpellListItem): DropdownItem[] {
   const view: DropdownItem = { label: t("spells.actions.view"), icon: "aktion-ansehen", to: viewRoute(spell) };
   // Pinning comes right after looking: it keeps the content open beside the work.
-  const head: DropdownItem[] = [view, ...pinAction.menuItems(spell)];
+  const head: DropdownItem[] = [view, ...pinAction.menuItems(spell), ...publishAction.menuItems(spell)];
   const id = campaignId.value;
   if (spell.view !== "FULL" || !writable.value || !id) return head;
   if (spell.status === "ARCHIVED") {

@@ -58,11 +58,13 @@ import {
 } from "../model";
 import { monstersQuery } from "../queries";
 import { useImportMenu } from "@/modules/import-export/importEntry";
+import { usePublishAction } from "@/modules/marketplace/publishAction";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
 const toast = useToast();
 const pinAction = usePinAction("MONSTER");
+const publishAction = usePublishAction();
 const rules = useRuleLabels();
 const monsterFormat = useMonsterFormat();
 const format = useFormat();
@@ -255,7 +257,7 @@ async function confirmArchive(): Promise<void> {
 function menu(monster: MonsterListItem): DropdownItem[] {
   const head: DropdownItem[] = [
     { label: t("monsters.actions.view"), icon: "aktion-ansehen", to: viewRoute(monster) },
-    ...pinAction.menuItems(monster),
+    ...pinAction.menuItems(monster), ...publishAction.menuItems(monster),
   ];
   const id = campaignId.value;
   if (monster.view !== "FULL" || !writable.value || !id) return head;

@@ -1,0 +1,163 @@
+import type { SearchAssetType } from "@/core/search/useSearch";
+
+import type { OwnPackage, PackageKind, PackageLanguage, SubmitPackageBody } from "./api";
+
+/** The kinds of content a content package may hold (the backend's `PACKAGE_CONTENT_FILES`). */
+export const PACKAGE_ASSET_TYPES: readonly SearchAssetType[] = [
+  "LOCATION",
+  "NPC",
+  "FACTION",
+  "MONSTER",
+  "QUEST",
+  "ENCOUNTER",
+  "PLAYLIST",
+  "SOUND",
+  "ITEM",
+  "SPELL",
+  "SPELL_LIST",
+  "FEAT",
+  "BACKGROUND",
+  "CLASS",
+  "SUBCLASS",
+  "SPECIES",
+  "SPECIES_VARIANT",
+  "FEATURE",
+];
+
+export const PUBLISH_STEPS = ["contents", "details", "review"] as const;
+export type PublishStep = (typeof PUBLISH_STEPS)[number];
+
+/** `keep`: a new version keeps the cover of the one before; `none`: no cover; else a picture of the campaign. */
+export type CoverChoice = "keep" | "none" | string;
+
+export type PublishForm = {
+  campaignId: string;
+  kind: PackageKind;
+  assetIds: string[];
+  title: string;
+  summary: string;
+  description: string;
+  language: PackageLanguage;
+  /** Comma separated, as typed. */
+  tags: string;
+  label: string;
+  changelog: string;
+  cover: CoverChoice;
+};
+
+export type PublishErrors = Partial<Record<keyof PublishForm, string>>;
+
+/** Error keys of the checks, the same limits as the API's. */
+export type PublishProblem =
+  | "campaignMissing"
+  | "contentMissing"
+  | "titleMissing"
+  | "titleTooLong"
+  | "summaryMissing"
+  | "summaryTooLong"
+  | "descriptionTooLong"
+  | "tagsTooMany"
+  | "tagTooLong"
+  | "labelMissing"
+  | "labelTooLong"
+  | "changelogTooLong";
+
+export function blankForm(language: PackageLanguage): PublishForm {
+  return {
+    campaignId: "",
+    kind: "CONTENT",
+    assetIds: [],
+    title: "",
+    summary: "",
+    description: "",
+    language,
+    tags: "",
+    label: "1.0",
+    changelog: "",
+    cover: "none",
+  };
+}
+
+/** A new version of an own package starts from its newest version, with the next label. */
+export function formForNewVersion(entry: OwnPackage): PublishForm {
+  const newest = entry.versions[0];
+
+  return {
+    campaignId: newest?.sourceCampaignId ?? entry.sourceCampaignId ?? "",
+    kind: entry.kind,
+    assetIds: [...(newest?.assetIds ?? [])],
+    title: newest?.title ?? entry.title,
+    summary: newest?.summary ?? entry.summary,
+    description: newest?.description ?? "",
+    language: newest?.language ?? entry.language,
+    tags: (newest?.tags ?? []).join(", "),
+    label: nextLabel(entry.versions.map((version) => version.label)),
+    changelog: "",
+    cover: entry.versions.some((version) => version.cover) ? "keep" : "none",
+  };
+}
+
+/** The next free label: the last number of the newest one raised (`1.0` → `1.1`), else `<label>-2`. */
+function nextLabel(labels: readonly string[]): string {
+  const taken = new Set(labels.map((label) => label.toLowerCase()));
+  const newest = labels[0] ?? "1.0";
+  const match = /^(.*?)(\d+)$/.exec(newest);
+  let candidate = match ? `${match[1]}${Number(match[2]) + 1}` : `${newest}-2`;
+
+  while (taken.has(candidate.toLowerCase())) {
+    const again = /^(.*?)(\d+)$/.exec(candidate);
+    candidate = again ? `${again[1]}${Number(again[2]) + 1}` : `${candidate}-2`;
+  }
+  return candidate.slice(0, 20);
+}
+
+export function tagsOf(text: string): string[] {
+  return [...new Set(text.split(",").map((tag) => tag.trim()).filter(Boolean))];
+}
+
+/** What is wrong in the fields of a step, as error keys. */
+export function checkStep(step: PublishStep, form: PublishForm, newVersion: boolean): Partial<Record<keyof PublishForm, PublishProblem>> {
+  const problems: Partial<Record<keyof PublishForm, PublishProblem>> = {};
+
+  if (step === "contents" || step === "review") {
+    if (!form.campaignId) problems.campaignId = "campaignMissing";
+    if (form.kind === "CONTENT" && form.assetIds.length === 0) problems.assetIds = "contentMissing";
+  }
+  if (step === "details" || step === "review") {
+    const title = form.title.trim();
+    const summary = form.summary.trim();
+    const label = form.label.trim();
+    const tags = tagsOf(form.tags);
+
+    if (!title) problems.title = "titleMissing";
+    else if (title.length > 120) problems.title = "titleTooLong";
+    if (!summary) problems.summary = "summaryMissing";
+    else if (summary.length > 200) problems.summary = "summaryTooLong";
+    if (form.description.length > 20000) problems.description = "descriptionTooLong";
+    if (tags.length > 10) problems.tags = "tagsTooMany";
+    else if (tags.some((tag) => tag.length > 40)) problems.tags = "tagTooLong";
+    if (!label) problems.label = "labelMissing";
+    else if (label.length > 20) problems.label = "labelTooLong";
+    if (newVersion && form.changelog.trim().length > 4000) problems.changelog = "changelogTooLong";
+  }
+  return problems;
+}
+
+/** The request: a campaign package names no content; `keep` leaves the cover out, so the version before's stays. */
+export function bodyOf(form: PublishForm, packageId: string | null): SubmitPackageBody {
+  const changelog = form.changelog.trim();
+
+  return {
+    kind: form.kind,
+    title: form.title.trim(),
+    summary: form.summary.trim(),
+    description: form.description,
+    language: form.language,
+    tags: tagsOf(form.tags),
+    label: form.label.trim(),
+    assetIds: form.kind === "CONTENT" ? form.assetIds : [],
+    ...(packageId ? { packageId } : {}),
+    ...(packageId && changelog ? { changelog } : {}),
+    ...(form.cover === "keep" ? {} : { coverMediaId: form.cover === "none" ? null : form.cover }),
+  };
+}

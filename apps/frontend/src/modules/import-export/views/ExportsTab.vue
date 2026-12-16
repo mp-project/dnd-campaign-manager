@@ -4,7 +4,7 @@
  * without its pictures and music, what it would hold now, and the exports of the last week with
  * their progress (live over realtime), download, retry and delete; below, the imports of the last
  * week (`ImportsCard`) with „Inhalte importieren“ (every kind of a file, drawer over the tab); imports of one
- * kind start at the content's list.
+ * kind start at the content's list. The owner publishes the whole campaign in the marketplace from here.
  */
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
@@ -29,6 +29,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useToast } from "@/core/ui/toast";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
+import { usePublishAction } from "@/modules/marketplace/publishAction";
 
 import { type CampaignExport, createCampaignExport, deleteCampaignExport, downloadCampaignExport } from "../api";
 import ImportsCard from "../components/ImportsCard.vue";
@@ -40,6 +41,7 @@ import { campaignExportPreviewQuery, campaignExportsQuery } from "../queries";
 // i18n-dynamic: import-export.files.*
 // i18n-dynamic: import-export.failure.*
 const { t } = useAppI18n();
+const publishAction = usePublishAction();
 const format = useFormat();
 const toast = useToast();
 const errorText = useErrorText();
@@ -343,6 +345,24 @@ function facts(row: CampaignExport): string {
   </SectionCard>
 
   <ImportsCard />
+  <SectionCard
+    v-if="publishAction.available()"
+    class="mt-4 md:mt-5"
+    :title="t('marketplace.publish.campaignAction')"
+    icon="nav-marketplace"
+  >
+    <p class="text-ink-2">
+      {{ t("marketplace.publish.campaignActionHint") }}
+    </p>
+    <BaseButton
+      icon="nav-marketplace"
+      class="mt-3"
+      :to="publishAction.target({ art: 'CAMPAIGN' })"
+      data-track="marketplace.publish.campaign"
+    >
+      {{ t("marketplace.publish.open") }}
+    </BaseButton>
+  </SectionCard>
   <RouterView :key="$route.fullPath" />
 
   <ModalDialog

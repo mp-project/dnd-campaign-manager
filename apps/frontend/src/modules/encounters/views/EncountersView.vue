@@ -60,11 +60,13 @@ import {
 import { encountersQuery } from "../queries";
 import { useEncounterStateChange } from "../stateChange";
 import { useImportMenu } from "@/modules/import-export/importEntry";
+import { usePublishAction } from "@/modules/marketplace/publishAction";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
 const toast = useToast();
 const pinAction = usePinAction("ENCOUNTER");
+const publishAction = usePublishAction();
 const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
@@ -300,7 +302,7 @@ function stateItems(encounter: FullRow): DropdownItem[] {
 function menu(encounter: EncounterListItem): DropdownItem[] {
   const head: DropdownItem[] = [
     { label: t("encounters.actions.view"), icon: "aktion-ansehen", to: viewRoute(encounter) },
-    ...pinAction.menuItems(encounter),
+    ...pinAction.menuItems(encounter), ...publishAction.menuItems(encounter),
   ];
   const id = campaignId.value;
   if (encounter.view !== "FULL" || !writable.value || !id) return head;

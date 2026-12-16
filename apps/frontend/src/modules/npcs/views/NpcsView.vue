@@ -59,6 +59,7 @@ import {
 } from "../model";
 import { npcsQuery } from "../queries";
 import { useImportMenu } from "@/modules/import-export/importEntry";
+import { usePublishAction } from "@/modules/marketplace/publishAction";
 
 const { t } = useAppI18n();
 const { term: glossary } = useGlossary();
@@ -66,6 +67,7 @@ const edition = useCampaignEdition();
 const errorText = useErrorText();
 const toast = useToast();
 const pinAction = usePinAction("NPC");
+const publishAction = usePublishAction();
 const route = useRoute();
 const queryClient = useQueryClient();
 const { can } = useCan();
@@ -282,7 +284,7 @@ async function confirmArchive(): Promise<void> {
 function menu(npc: NpcListItem): DropdownItem[] {
   const head: DropdownItem[] = [
     { label: t("npcs.actions.view"), icon: "aktion-ansehen", to: viewRoute(npc) },
-    ...pinAction.menuItems(npc),
+    ...pinAction.menuItems(npc), ...publishAction.menuItems(npc),
   ];
   const id = campaignId.value;
   if (npc.view !== "FULL" || !writable.value || !id) return head;

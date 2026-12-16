@@ -45,12 +45,14 @@ import { archiveFeat, type FeatCatalogFilter, type FeatCategory, type FeatListIt
 import { FEAT_CATEGORIES, FEAT_CATEGORY_TONE } from "../model";
 import { featCategoriesQuery, featsQuery } from "../queries";
 import { useImportMenu } from "@/modules/import-export/importEntry";
+import { usePublishAction } from "@/modules/marketplace/publishAction";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
 const { number } = useFormat();
 const toast = useToast();
 const pinAction = usePinAction("FEAT");
+const publishAction = usePublishAction();
 const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
@@ -204,7 +206,7 @@ async function confirmArchive(): Promise<void> {
 function menu(feat: FeatListItem): DropdownItem[] {
   const view: DropdownItem = { label: t("feats.actions.view"), icon: "aktion-ansehen", to: viewRoute(feat) };
   // Pinning comes right after looking: it keeps the content open beside the work.
-  const head: DropdownItem[] = [view, ...pinAction.menuItems(feat)];
+  const head: DropdownItem[] = [view, ...pinAction.menuItems(feat), ...publishAction.menuItems(feat)];
   const id = campaignId.value;
   if (feat.view !== "FULL" || !writable.value || !id) return head;
   if (feat.status === "ARCHIVED") {

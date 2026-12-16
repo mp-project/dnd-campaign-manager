@@ -16,6 +16,7 @@ const PUBLIC_API_ROUTES = [
   "GET /api/v1",
   "GET /api/v1/contact/challenge",
   "GET /api/v1/media/links/:token",
+  "GET /api/v1/marketplace/covers/:token",
   "GET /api/v1/ping",
   "POST /api/v1/contact",
   "POST /api/v1/invitations/preview",

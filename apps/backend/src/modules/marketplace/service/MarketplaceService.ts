@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { Readable } from "node:stream";
 
 import { lockForKey } from "#core/db/advisoryLock";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
@@ -11,10 +12,14 @@ import { LOG_EVENTS } from "#core/log/catalog/index";
 import { logEvent } from "#core/log/events/index";
 import { reportErrorInContext } from "#core/log/reportError";
 import type { RealtimeBroker } from "#core/realtime/broker";
+import { API_BASE_PATH } from "#core/config/constants";
+import { downloadUrlWindow } from "#core/storage/downloadWindow";
 import { StorageError } from "#core/storage/errors";
+import { LinkSigner } from "#core/storage/linkSigner";
 import type { StoragePort } from "#core/storage/port";
 import type { CampaignsModuleDependencies } from "#src/modules/campaigns/index";
 import type { ImportExportModuleDependencies } from "#src/modules/import-export/index";
+import type { MediaModuleDependencies } from "#src/modules/media/index";
 import type { CreateMarketplacePackageDto } from "#src/modules/marketplace/domain/dto/CreateMarketplacePackageDto";
 import type { RequestMarketplacePackageListQueryDto } from "#src/modules/marketplace/domain/dto/RequestMarketplacePackageDto";
 import type {
@@ -37,6 +42,9 @@ const PACKAGES = "marketplace.packages";
 type PackageImports = ImportExportModuleDependencies["packages"];
 type ContentUpdates = ImportExportModuleDependencies["updates"];
 
+/** A cover a browser loads by itself, valid for at least `expiresInSeconds`. */
+export type CoverLink = { url: string; expiresInSeconds: number };
+
 /**
  * The marketplace: authors submit versions of packages built from their campaign (a frozen file
  * in the export format), maintainers approve or reject them, others browse the approved ones and
@@ -56,6 +64,9 @@ export class MarketplaceService {
     private readonly storage: StoragePort,
     private readonly realtime: RealtimeBroker,
     private readonly eventBus: EventBus,
+    private readonly media: MediaModuleDependencies["service"],
+    private readonly downloadUrlTtlSeconds: number,
+    private readonly linkSigner: LinkSigner = new LinkSigner(),
   ) {}
 
   /** Tells campaigns' updates how the versions of packages are found. */
@@ -105,6 +116,11 @@ export class MarketplaceService {
     const limit = (await this.entitlements.forAccount(actorId))[PACKAGES];
     const ruleset = await this.rulesetOf(campaignId);
 
+    const pictureKey = command.coverMediaId ? await this.media.displayVariantKey(campaignId, command.coverMediaId) : null;
+
+    if (command.coverMediaId && !pictureKey) {
+      throw new ConflictError("The cover must be a ready picture of the campaign", { reason: "coverUnavailable" });
+    }
     if (command.kind === "CONTENT") {
       const selection = await this.selection(campaignId, actorId, command.assetIds);
 
@@ -148,8 +164,13 @@ export class MarketplaceService {
         });
       }
 
+      const coverSourceKey =
+        command.coverMediaId === undefined && command.packageId
+          ? await this.repository.findNewestCoverKey(tx, row.id)
+          : pictureKey;
       const version = await this.repository.createVersion(tx, {
         packageId: row.id,
+        coverSourceKey,
         label: command.label,
         changelog: command.changelog ?? null,
         title: command.title,
@@ -215,6 +236,7 @@ export class MarketplaceService {
 
     if (!row) return;
     const key = `marketplace/${row.id}/${version.id}.zip`;
+    const coverKey = `marketplace/${row.id}/${version.id}-cover.webp`;
     const startedAt = Date.now();
 
     if (!version.sourceCampaignId) {
@@ -237,9 +259,11 @@ export class MarketplaceService {
         },
         builtAt: new Date(),
       });
+      const cover = version.coverSourceKey ? await this.copyCover(version.coverSourceKey, coverKey) : null;
       const done = await this.repository.updateVersion(this.db, version.id, "BUILDING", {
         status: "IN_REVIEW",
         storageKey: key,
+        coverKey: cover,
         sizeBytes: built.sizeBytes,
         counts: built.counts,
         contents: built.contents,
@@ -248,6 +272,7 @@ export class MarketplaceService {
 
       if (!done) {
         await this.removeObject(key);
+        if (cover) await this.removeObject(cover);
         return;
       }
       logEvent(LOG_EVENTS.marketplace.built, {
@@ -260,6 +285,7 @@ export class MarketplaceService {
       this.announce(row.authorId);
     } catch (error) {
       await this.removeObject(key);
+      await this.removeObject(coverKey);
       if (error instanceof NotFoundError) {
         await this.failBuild(row, version, "campaignGone");
         return;
@@ -267,6 +293,46 @@ export class MarketplaceService {
       await this.failBuild(row, version, error instanceof StorageError ? "storage" : "unexpected");
       reportErrorInContext(error, "Building a marketplace package failed", { task: "marketplace.build" });
     }
+  }
+
+  /** Copies the cover into the version's own key; a picture gone meanwhile leaves the version without one. */
+  private async copyCover(sourceKey: string, key: string): Promise<string | null> {
+    if (!(await this.storage.exists(sourceKey))) return null;
+    await this.storage.put({ key, stream: await this.storage.getStream(sourceKey), contentType: "image/webp" });
+    return key;
+  }
+
+  /**
+   * Links a browser loads covers from without a session: the signed storage link, or without one
+   * a signed link to `GET /marketplace/covers/:token`. Keyed by version id; versions without cover
+   * are left out.
+   */
+  async coverLinks(versions: readonly { id: string; coverKey: string | null }[]): Promise<Map<string, CoverLink>> {
+    const { expiresAt } = downloadUrlWindow(this.downloadUrlTtlSeconds);
+    const expiresInSeconds = Math.max(0, Math.floor((expiresAt.getTime() - Date.now()) / 1000));
+    const links = new Map<string, CoverLink>();
+
+    for (const version of versions) {
+      if (!version.coverKey) continue;
+      const url = this.storage.supportsDirectDownload
+        ? await this.storage.createDownloadUrl(version.coverKey, this.downloadUrlTtlSeconds, {
+            contentType: "image/webp",
+            cacheControl: `private, max-age=${this.downloadUrlTtlSeconds}`,
+          })
+        : `${API_BASE_PATH}/marketplace/covers/${this.linkSigner.sign({ id: version.id, tag: 0, expiresAt: expiresAt.getTime() })}`;
+
+      links.set(version.id, { url, expiresInSeconds });
+    }
+    return links;
+  }
+
+  /** The cover behind a link of `coverLinks`; a damaged or expired link, or a cover gone, is a 404. */
+  async openCover(token: string): Promise<Readable> {
+    const signed = this.linkSigner.verify(token);
+    const version = signed ? await this.repository.findVersion(this.db, signed.id) : null;
+
+    if (!version?.coverKey || !(await this.storage.exists(version.coverKey))) throw new NotFoundError("Cover not found");
+    return this.storage.getStream(version.coverKey);
   }
 
   private async failBuild(row: MarketplacePackageRow, version: MarketplacePackageVersionRow, failure: string): Promise<void> {
@@ -425,18 +491,19 @@ export class MarketplaceService {
 
   /** Rejects a version in review with a reason for its author; what others see stays. */
   async reject(versionId: string, reason: string, note: string | null, now: Date): Promise<void> {
-    let storageKey: string | null = null;
+    let keys: (string | null)[] = [];
     const row = await this.decide(versionId, "IN_REVIEW", "rejected", now, async (tx, _row, version) => {
       await this.repository.updateVersion(tx, version.id, "IN_REVIEW", {
         status: "REJECTED",
         reviewedAt: now,
         reviewReason: reason,
         reviewNote: note,
+        coverKey: null,
       });
-      storageKey = version.storageKey;
+      keys = [version.storageKey, version.coverKey];
     });
 
-    if (storageKey) await this.removeObject(storageKey);
+    for (const key of keys) if (key) await this.removeObject(key);
     logEvent(LOG_EVENTS.marketplace.reviewed, { id: row.id, versionId, decision: "REJECTED" });
   }
 

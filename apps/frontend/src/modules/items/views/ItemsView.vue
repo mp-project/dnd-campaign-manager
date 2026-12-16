@@ -44,11 +44,13 @@ import { useItemFormat } from "../format";
 import { ATTUNEMENT_LABEL, ATTUNEMENT_REQUIRED, ITEM_CATEGORIES, ITEM_CATEGORY_LOOK, ITEM_RARITIES, ITEM_RARITY_TONE } from "../model";
 import { itemsQuery } from "../queries";
 import { useImportMenu } from "@/modules/import-export/importEntry";
+import { usePublishAction } from "@/modules/marketplace/publishAction";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
 const toast = useToast();
 const pinAction = usePinAction("ITEM");
+const publishAction = usePublishAction();
 const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
@@ -195,7 +197,7 @@ async function confirmArchive(): Promise<void> {
 function menu(item: ItemListItem): DropdownItem[] {
   const view: DropdownItem = { label: t("items.actions.view"), icon: "aktion-ansehen", to: viewRoute(item) };
   // Pinning comes right after looking: it keeps the content open beside the work.
-  const head: DropdownItem[] = [view, ...pinAction.menuItems(item)];
+  const head: DropdownItem[] = [view, ...pinAction.menuItems(item), ...publishAction.menuItems(item)];
   const id = campaignId.value;
   if (item.view !== "FULL" || !writable.value || !id) return head;
   if (item.status === "ARCHIVED") {

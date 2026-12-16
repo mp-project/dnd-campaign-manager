@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
 import { errorResponses } from "#core/http/errorResponses";
+import { MEDIA_READ_ROUTE_RATE_LIMIT } from "#core/http/rateLimit";
 import { sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseCampaignImportSchema } from "#src/modules/import-export/index";
 import { AdoptMarketplacePackageSchema } from "#src/modules/marketplace/domain/dto/AdoptMarketplacePackageDto";
@@ -12,6 +13,7 @@ import {
 import { ReportMarketplacePackageSchema } from "#src/modules/marketplace/domain/dto/ReportMarketplacePackageDto";
 import {
   RequestMarketplaceCampaignParamsSchema,
+  RequestMarketplaceCoverParamsSchema,
   RequestMarketplacePackageListQuerySchema,
   RequestMarketplacePackageParamsSchema,
 } from "#src/modules/marketplace/domain/dto/RequestMarketplacePackageDto";
@@ -24,6 +26,7 @@ import {
 } from "#src/modules/marketplace/domain/dto/ResponseMarketplacePackageDto";
 import type { AdoptMarketplaceCampaignController } from "#src/modules/marketplace/http/controller/AdoptMarketplaceCampaignController";
 import type { AdoptMarketplacePackageController } from "#src/modules/marketplace/http/controller/AdoptMarketplacePackageController";
+import type { GetMarketplaceCoverController } from "#src/modules/marketplace/http/controller/GetMarketplaceCoverController";
 import type { GetMarketplacePackageController } from "#src/modules/marketplace/http/controller/GetMarketplacePackageController";
 import type { ListMarketplacePackagesController } from "#src/modules/marketplace/http/controller/ListMarketplacePackagesController";
 import type { ListOwnMarketplacePackagesController } from "#src/modules/marketplace/http/controller/ListOwnMarketplacePackagesController";
@@ -36,6 +39,7 @@ import { MARKETPLACE_PERMISSIONS } from "#src/modules/marketplace/permissions/Ma
 type MarketplaceRouteControllers = {
   listMarketplacePackagesController: ListMarketplacePackagesController;
   getMarketplacePackageController: GetMarketplacePackageController;
+  getMarketplaceCoverController: GetMarketplaceCoverController;
   listOwnMarketplacePackagesController: ListOwnMarketplacePackagesController;
   previewMarketplaceSelectionController: PreviewMarketplaceSelectionController;
   submitMarketplacePackageController: SubmitMarketplacePackageController;
@@ -82,6 +86,25 @@ export function registerMarketplaceRoutes(app: FastifyInstance, controllers: Mar
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.getMarketplacePackageController.handle(request)),
+  );
+
+  app.get(
+    "/marketplace/covers/:token",
+    {
+      config: {
+        cache: "signedLink",
+        public: "signed cover link; the signature stands for the package being visible when it was handed out",
+        rateLimit: MEDIA_READ_ROUTE_RATE_LIMIT,
+      },
+      schema: {
+        tags,
+        operationId: "getMarketplaceCover",
+        description: "Delivers a package's cover link when the storage can't sign links itself (local storage in development).",
+        params: RequestMarketplaceCoverParamsSchema,
+        response: errorResponses(404),
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.getMarketplaceCoverController.handle(request)),
   );
 
   app.delete(

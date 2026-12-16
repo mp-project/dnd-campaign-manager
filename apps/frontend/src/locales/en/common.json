@@ -102,7 +102,9 @@
     "UPLOADING": "Uploading",
     "CHECKING": "Checking",
     "APPLYING": "Importing",
-    "CHECKED": "Awaiting confirmation"
+    "CHECKED": "Awaiting confirmation",
+    "BUILDING": "Being built",
+    "APPROVED": "Approved"
   },
   "conflict": {
     "title": "Changed in the meantime",

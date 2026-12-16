@@ -105,6 +105,13 @@ export const marketplacePackageVersions = pgTable(
     editionYear: integer("edition_year"),
     status: marketplaceVersionStatusEnum("status").notNull().default("BUILDING"),
     storageKey: varchar("storage_key", { length: 500 }),
+    /**
+     * Where the cover is copied from when the file is built: the display variant of a picture of the
+     * campaign, or the cover of the version before. Null: no cover.
+     */
+    coverSourceKey: varchar("cover_source_key", { length: 500 }),
+    /** The version's own frozen copy of its cover (WebP), so later changes in the campaign don't reach it. */
+    coverKey: varchar("cover_key", { length: 500 }),
     sizeBytes: bigint("size_bytes", { mode: "number" }),
     /** Records per data file of the built file. */
     counts: jsonb("counts").$type<Record<string, number>>(),

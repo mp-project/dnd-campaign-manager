@@ -3,7 +3,7 @@
  * Marktplatz (`/marktplatz`): packages others made, approved by the reviewers. A search over title,
  * summary and tags, filters by kind, language and edition, ordered by adoptions, last update or
  * name; more come page by page. A package opens its page as a dialog (`/marktplatz/:package`),
- * which adopts it. Publishing and the own packages come with the next step.
+ * which adopts it; „Paket veröffentlichen“ opens publishing over the own packages.
  */
 import { useInfiniteQuery } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
@@ -22,6 +22,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useSettledTerm } from "@/core/search/settledTerm";
 
 import type { MarketplaceFilter, MarketplaceSort, PackageKind, PackageLanguage } from "../api";
+import MarketplaceTabs from "../components/MarketplaceTabs.vue";
 import PackageCard from "../components/PackageCard.vue";
 import { MARKETPLACE_SORTS, PACKAGE_EDITIONS, PACKAGE_KINDS, PACKAGE_LANGUAGES } from "../model";
 import { marketplacePackagesQuery } from "../queries";
@@ -86,7 +87,19 @@ function resetFilters(): void {
     icon="nav-marketplace"
     :subtitle="t('marketplace.subtitle')"
     :breadcrumb="[{ label: t('marketplace.breadcrumb.account'), to: '/dashboard' }, { label: t('marketplace.title') }]"
-  />
+  >
+    <template #actions>
+      <BaseButton
+        variant="primary"
+        icon="nav-marketplace"
+        :to="{ name: 'marketplace-publish' }"
+        data-track="marketplace.publish.open"
+      >
+        {{ t("marketplace.publish.open") }}
+      </BaseButton>
+    </template>
+  </PageHeader>
+  <MarketplaceTabs />
 
   <ListToolbar
     v-model:query="term"

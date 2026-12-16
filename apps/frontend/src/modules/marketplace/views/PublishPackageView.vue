@@ -1,0 +1,239 @@
+<script setup lang="ts">
+/**
+ * Publishing (`/marktplatz/meine/veroeffentlichen`): an editor drawer in three steps, Inhalte,
+ * Details, Prüfen, that submits a version for review. Query: `paket` a new version of an own
+ * package (starting from its newest version), `kampagne` and `art` (`inhalt`, comma separated
+ * asset ids) preset by the campaign's own entries (list menus, settings › Daten), `zurueck` where
+ * closing leads (else the own packages).
+ */
+import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
+import { computed, reactive, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+
+import BaseButton from "@/components/base/BaseButton.vue";
+import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
+import StepIndicator from "@/components/content/StepIndicator.vue";
+import EditorDrawer from "@/components/editor/EditorDrawer.vue";
+import FormSkeleton from "@/components/page/FormSkeleton.vue";
+import InfoNote from "@/components/page/InfoNote.vue";
+import { isApiError } from "@/core/api/errors";
+import { globalKey, meKey } from "@/core/api/queryClient";
+import { safeRedirectPath } from "@/core/auth/redirect";
+import { useAppI18n } from "@/core/i18n";
+import { focusFirstInvalid } from "@/core/ui/focusInvalid";
+import { useToast } from "@/core/ui/toast";
+
+import { type PackageKind, type PackageLanguage, submitPackage } from "../api";
+import PublishContentsStep from "../components/PublishContentsStep.vue";
+import PublishDetailsStep from "../components/PublishDetailsStep.vue";
+import PublishReviewStep from "../components/PublishReviewStep.vue";
+import { usePublishErrorText } from "../errors";
+import { PACKAGE_LANGUAGES } from "../model";
+import { blankForm, bodyOf, checkStep, formForNewVersion, PUBLISH_STEPS, type PublishErrors, type PublishStep } from "../publishing";
+import { ownPackagesQuery } from "../queries";
+
+// i18n-dynamic: marketplace.publish.problems.*, marketplace.publish.steps.*
+const { t, locale } = useAppI18n();
+const route = useRoute();
+const router = useRouter();
+const toast = useToast();
+const queryClient = useQueryClient();
+const errorText = usePublishErrorText();
+
+const packageId = computed(() => (typeof route.query.paket === "string" ? route.query.paket : null));
+const newVersion = computed(() => packageId.value !== null);
+const closeTo = computed(() => (typeof route.query.zurueck === "string" ? safeRedirectPath(route.query.zurueck) : { name: "marketplace-own" }));
+
+const own = useQuery(ownPackagesQuery);
+const basis = computed(() => (packageId.value ? own.data.value?.data.find((entry) => entry.id === packageId.value) : undefined));
+
+const language = (PACKAGE_LANGUAGES as readonly string[]).includes(locale.value) ? (locale.value as PackageLanguage) : "de";
+const form = ref(blankForm(language));
+const started = ref(false);
+const initial = ref("");
+
+function start(): void {
+  if (started.value) return;
+  if (packageId.value) {
+    if (!basis.value) return;
+    form.value = formForNewVersion(basis.value);
+  } else {
+    const kind = route.query.art === "CAMPAIGN" ? "CAMPAIGN" : "CONTENT";
+    form.value = {
+      ...blankForm(language),
+      campaignId: typeof route.query.kampagne === "string" ? route.query.kampagne : "",
+      kind: kind as PackageKind,
+      assetIds: typeof route.query.inhalt === "string" ? route.query.inhalt.split(",").filter(Boolean) : [],
+    };
+  }
+  initial.value = JSON.stringify(form.value);
+  started.value = true;
+}
+watch(basis, start, { immediate: true });
+
+const step = ref<PublishStep>("contents");
+const steps = computed(() => PUBLISH_STEPS.map((id) => ({ id, label: t(`marketplace.publish.steps.${id}`) })));
+const errors = reactive<PublishErrors>({});
+const refused = ref<string[]>([]);
+const body = ref<HTMLElement>();
+const sent = ref(false);
+const unsaved = computed(() => started.value && !sent.value && JSON.stringify(form.value) !== initial.value);
+
+function clearErrors(): void {
+  for (const key of Object.keys(errors)) delete errors[key as keyof PublishErrors];
+}
+
+function check(at: PublishStep): boolean {
+  clearErrors();
+  const problems = checkStep(at, form.value, newVersion.value);
+
+  for (const [field, problem] of Object.entries(problems)) errors[field as keyof PublishErrors] = t(`marketplace.publish.problems.${problem}`);
+  if (Object.keys(problems).length === 0) return true;
+  if (at === "review") step.value = problems.campaignId || problems.assetIds ? "contents" : "details";
+  if (body.value) {
+    const container = body.value;
+    requestAnimationFrame(() => focusFirstInvalid(container));
+  }
+  return false;
+}
+
+function next(): void {
+  if (!check(step.value)) return;
+  step.value = step.value === "contents" ? "details" : "review";
+}
+
+function back(): void {
+  clearErrors();
+  step.value = step.value === "review" ? "details" : "contents";
+}
+
+const failure = ref("");
+const submit = useMutation({
+  mutationFn: () => submitPackage(form.value.campaignId, bodyOf(form.value, packageId.value)),
+  onSuccess: (created) => {
+    sent.value = true;
+    void queryClient.invalidateQueries({ queryKey: meKey("marketplace") });
+    void queryClient.invalidateQueries({ queryKey: globalKey("marketplace") });
+    toast.show(newVersion.value ? t("marketplace.publish.sentVersion", { name: created.title }) : t("marketplace.publish.sent", { name: created.title }));
+    void router.push({ name: "marketplace-own" });
+  },
+  onError: (error) => {
+    const reason = isApiError(error) ? (error.details as { reason?: unknown; assetIds?: unknown } | undefined) : undefined;
+
+    if (reason?.reason === "labelTaken") {
+      errors.label = errorText(error);
+      step.value = "details";
+    } else if (reason?.reason === "coverUnavailable") {
+      errors.cover = errorText(error);
+      step.value = "details";
+    } else if (reason?.reason === "contentUnavailable") {
+      refused.value = Array.isArray(reason.assetIds) ? reason.assetIds.filter((id): id is string => typeof id === "string") : [];
+      errors.assetIds = errorText(error);
+      step.value = "contents";
+    } else {
+      failure.value = errorText(error);
+    }
+  },
+});
+
+function send(): void {
+  failure.value = "";
+  if (check("review")) submit.mutate();
+}
+
+const loading = computed(() => newVersion.value && own.isPending.value);
+const missing = computed(() => newVersion.value && !own.isPending.value && !basis.value);
+</script>
+
+<template>
+  <EditorDrawer
+    :title="newVersion ? t('marketplace.publish.versionTitle', { name: basis?.title ?? '' }) : t('marketplace.publish.drawerTitle')"
+    :sections="[{ id: 'publish', label: t('marketplace.publish.drawerTitle') }]"
+    icon="nav-marketplace"
+    :close-to="closeTo"
+    :unsaved="unsaved"
+    :busy="submit.isPending.value"
+    width="820px"
+  >
+    <SkeletonSwitch :loading="loading">
+      <template #skeleton>
+        <FormSkeleton />
+      </template>
+      <InfoNote
+        v-if="missing"
+        tone="danger"
+      >
+        {{ t("marketplace.publish.packageMissing") }}
+      </InfoNote>
+      <form
+        v-else
+        ref="body"
+        class="grid gap-5"
+        novalidate
+        @submit.prevent="step === 'review' ? send() : next()"
+      >
+        <StepIndicator
+          :steps="steps"
+          :current="step"
+        />
+        <InfoNote
+          v-if="failure"
+          tone="danger"
+        >
+          {{ failure }}
+        </InfoNote>
+        <PublishContentsStep
+          v-if="step === 'contents'"
+          v-model:form="form"
+          :errors="errors"
+          :new-version="newVersion"
+          :refused="refused"
+        />
+        <PublishDetailsStep
+          v-else-if="step === 'details'"
+          v-model:form="form"
+          :errors="errors"
+          :new-version="newVersion"
+          :can-keep-cover="newVersion && !!basis?.versions.some((version) => version.cover)"
+        />
+        <PublishReviewStep
+          v-else
+          :form="form"
+          :new-version="newVersion"
+        />
+      </form>
+    </SkeletonSwitch>
+
+    <template #footer="{ close }">
+      <BaseButton
+        class="shrink-0 md:min-w-36"
+        :disabled="submit.isPending.value"
+        @click="step === 'contents' ? close() : back()"
+      >
+        {{ step === "contents" ? t("common.actions.cancel") : t("common.actions.back") }}
+      </BaseButton>
+      <BaseButton
+        v-if="step !== 'review'"
+        variant="primary"
+        icon="ui-chevron-right"
+        class="min-w-0 flex-1 md:flex-none"
+        :disabled="missing || loading"
+        data-track="marketplace.publish.next"
+        @click="next"
+      >
+        {{ t("marketplace.publish.next") }}
+      </BaseButton>
+      <BaseButton
+        v-else
+        variant="primary"
+        icon="nav-marketplace"
+        class="min-w-0 flex-1 md:flex-none"
+        :loading="submit.isPending.value"
+        data-track="marketplace.publish.send"
+        @click="send"
+      >
+        {{ newVersion ? t("marketplace.publish.sendVersion") : t("marketplace.publish.send") }}
+      </BaseButton>
+    </template>
+  </EditorDrawer>
+</template>

@@ -53,6 +53,7 @@ import {
 } from "../api";
 import { backgroundsQuery } from "../queries";
 import { useImportMenu } from "@/modules/import-export/importEntry";
+import { usePublishAction } from "@/modules/marketplace/publishAction";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
@@ -60,6 +61,7 @@ const { list } = useFormat();
 const rules = useRuleLabels();
 const toast = useToast();
 const pinAction = usePinAction("BACKGROUND");
+const publishAction = usePublishAction();
 const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
@@ -191,7 +193,7 @@ async function confirmArchive(): Promise<void> {
 function menu(background: BackgroundListItem): DropdownItem[] {
   const view: DropdownItem = { label: t("backgrounds.actions.view"), icon: "aktion-ansehen", to: viewRoute(background) };
   // Pinning comes right after looking: it keeps the content open beside the work.
-  const head: DropdownItem[] = [view, ...pinAction.menuItems(background)];
+  const head: DropdownItem[] = [view, ...pinAction.menuItems(background), ...publishAction.menuItems(background)];
   const id = campaignId.value;
   if (background.view !== "FULL" || !writable.value || !id) return head;
   if (background.status === "ARCHIVED") {

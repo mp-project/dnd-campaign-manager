@@ -1,7 +1,9 @@
 import { eq } from "drizzle-orm";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { campaignImports, eventOutbox, marketplacePackageVersions, notifications, rulesets, users } from "#core/db/schema";
+import { Readable } from "node:stream";
+
+import { campaignImports, eventOutbox, marketplacePackageVersions, mediaFiles, mediaVariants, notifications, rulesets, users } from "#core/db/schema";
 import type { DomainEvent } from "#core/events/DomainEvent";
 import { appContainerOf } from "#src/app";
 import { MARKETPLACE_MODULE_DEPENDENCIES, type MarketplaceModuleDependencies } from "#src/modules/marketplace/index";
@@ -30,7 +32,7 @@ type OwnPackage = {
   listed: boolean;
   versions: { id: string; label: string; status: string; contents: { file: string; names: string[] }[] | null }[];
 };
-type Listed = { id: string; title: string; adoptionCount: number; versionLabel: string };
+type Listed = { id: string; title: string; adoptionCount: number; versionLabel: string; cover: { url: string; expiresInSeconds: number } | null };
 type Import = { id: string; status: string; campaignId: string | null; packageVersionId: string | null; contentType: string };
 
 describe("the marketplace", () => {
@@ -331,6 +333,74 @@ describe("the marketplace", () => {
     expect((await session.injectAs(AUTHOR, { method: "DELETE", url: `/api/v1/marketplace/packages/${published.id}` })).statusCode).toBe(204);
     expect(await browse()).toEqual([]);
     expect((await own()).usage.used).toBe(0);
+  });
+
+  it("freezes a picture of the campaign as the cover, keeps it for the next version and drops a rejected one's", async () => {
+    const source = await createCampaign(AUTHOR, "Test Quelle");
+    const { innkeeper } = await harbourWithInnkeeper(source);
+    const storage = appContainerOf(session.app).ports.storagePort;
+    const picture = async (status: "READY" | "PENDING", withVariant: boolean) => {
+      const [file] = await db
+        .insert(mediaFiles)
+        .values({
+          campaignId: source,
+          scope: "CAMPAIGN",
+          storageKey: `media/${source}/${status}-${String(withVariant)}.png`,
+          originalName: "hafen.png",
+          mimeType: "image/png",
+          sizeBytes: 4,
+          sha256: "b".repeat(64),
+          status,
+          uploadedBy: ID.author,
+        })
+        .returning({ id: mediaFiles.id });
+      const key = `media/${source}/${file!.id}-display.webp`;
+
+      if (withVariant) {
+        await db.insert(mediaVariants).values({ mediaId: file!.id, kind: "DISPLAY", storageKey: key, mimeType: "image/webp", status: "READY" });
+        await storage.put({ key, stream: Readable.from(Buffer.from("webp-hafen")), contentType: "image/webp" });
+      }
+      return { id: file!.id, key };
+    };
+    const cover = await picture("READY", true);
+
+    for (const unusable of [(await picture("READY", false)).id, (await picture("PENDING", true)).id, "b0000000-0000-4000-8000-00000000dead"]) {
+      const refused = await submit(AUTHOR, source, { assetIds: [innkeeper.assetId], coverMediaId: unusable });
+
+      expect(refused.json()).toMatchObject({ error: { details: { reason: "coverUnavailable" } } });
+    }
+
+    const published = await publishApproved(source, { assetIds: [innkeeper.assetId], coverMediaId: cover.id });
+    // The picture leaves the campaign: the package keeps its own copy.
+    await storage.delete(cover.key);
+    const [listed] = await browse();
+
+    expect(listed?.cover).toMatchObject({ url: expect.stringContaining("/api/v1/marketplace/covers/"), expiresInSeconds: expect.any(Number) });
+    const delivered = await session.app.inject({ method: "GET", url: listed!.cover!.url });
+
+    expect(delivered.statusCode).toBe(200);
+    expect(delivered.headers["content-type"]).toBe("image/webp");
+    expect(delivered.body).toBe("webp-hafen");
+    expect((await session.app.inject({ method: "GET", url: `${listed!.cover!.url}x` })).statusCode).toBe(404);
+
+    const next = await submitted(AUTHOR, source, { packageId: published.id, assetIds: [innkeeper.assetId], label: "1.1" });
+    await runDurableHandlers();
+    const versions = await db.select().from(marketplacePackageVersions).where(eq(marketplacePackageVersions.packageId, published.id));
+    const kept = versions.find((version) => version.id === next.versions[0]?.id);
+
+    expect(kept?.coverKey).toBe(`marketplace/${published.id}/${kept?.id}-cover.webp`);
+    await review().reject(kept!.id, "Bitte Quellen nennen", null, new Date());
+    const [rejected] = await db.select().from(marketplacePackageVersions).where(eq(marketplacePackageVersions.id, kept!.id));
+
+    expect(rejected?.coverKey).toBeNull();
+    expect(await storage.exists(kept!.coverKey!)).toBe(false);
+    expect((await browse())[0]?.cover).not.toBeNull();
+
+    const without = await submitted(AUTHOR, source, { packageId: published.id, assetIds: [innkeeper.assetId], label: "1.2", coverMediaId: null });
+    await runDurableHandlers();
+    const [bare] = await db.select().from(marketplacePackageVersions).where(eq(marketplacePackageVersions.id, without.versions[0]!.id));
+
+    expect(bare?.coverKey).toBeNull();
   });
 
   it("lets only the game master publish from a campaign", async () => {

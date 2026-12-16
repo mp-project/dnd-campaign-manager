@@ -171,7 +171,6 @@ async function runWorker(): Promise<void> {
   const events = REDIS_URL
     ? await startDurableEvents({ ...env, REDIS_URL }, logger, pool, stop.signal)
     : undefined;
-  // A file became showable (scanned, smaller copies made): open pages of its campaign load it.
   const announce = (campaignId: string | null) => {
     if (campaignId) events?.realtime.invalidate({ kind: "campaignMembers", campaignId }, { resource: "media", campaignId });
   };

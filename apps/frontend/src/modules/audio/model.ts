@@ -1,6 +1,11 @@
 import type { BadgeTone } from "@/components/base/types";
 
-import type { PlaylistMood } from "./api";
+import type { AudioTrack, PlaylistMood, Sound } from "./api";
+
+/** Only files that passed the virus scan play. */
+export const isPlayable = (track: Pick<AudioTrack, "status">): boolean => track.status === "READY";
+
+export const soundPlayable = (sound: Pick<Sound, "file">): boolean => !!sound.file && isPlayable(sound.file);
 
 /** The moods in the order the editor offers them. */
 export const PLAYLIST_MOODS: readonly PlaylistMood[] = ["CALM", "TENSION", "MENACING", "COMBAT", "TRAVEL", "FESTIVE", "MYSTERY", "SAD"];

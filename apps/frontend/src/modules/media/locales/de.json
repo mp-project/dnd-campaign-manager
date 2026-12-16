@@ -29,5 +29,12 @@
     "types": "PNG, JPEG, WebP oder GIF. Das Raster wird in Anteilen der Bildbreite darübergelegt."
   },
   "preparing": "Bild wird vorbereitet",
-  "preparingNamed": "{name} (Bild wird vorbereitet)"
+  "preparingNamed": "{name} (Bild wird vorbereitet)",
+  "scan": {
+    "pending": "Wird geprüft",
+    "pendingHint": "Die Datei wird auf Schadsoftware geprüft und steht danach zur Verfügung.",
+    "blocked": "Blockiert",
+    "blockedHint": "In der Datei wurde Schadsoftware gefunden. Sie wurde gelöscht; bitte entfernen und eine andere Datei verwenden.",
+    "blockedNamed": "{name} (blockiert: Schadsoftware gefunden)"
+  }
 }

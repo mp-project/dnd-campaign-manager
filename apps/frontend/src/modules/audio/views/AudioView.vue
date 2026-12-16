@@ -31,11 +31,12 @@ import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
 import { useToast } from "@/core/ui/toast";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
+import FileScanBadge from "@/modules/media/components/FileScanBadge.vue";
 
 import { archivePlaylist, archiveSound, type Playlist, restorePlaylist, restoreSound, type Sound } from "../api";
 import PlayerControls from "../components/PlayerControls.vue";
 import PlayerDialog from "../components/PlayerDialog.vue";
-import { MOOD_TONES } from "../model";
+import { isPlayable, MOOD_TONES, soundPlayable } from "../model";
 import { clockOf } from "../player/mixer";
 import { useAudioPlayer } from "../player/store";
 import { playlistsQuery, soundsQuery } from "../queries";
@@ -88,6 +89,12 @@ const minutesOf = (seconds: number) => Math.max(1, Math.round(seconds / 60));
 const layerOf = (sound: Sound) => player.layers.find((layer) => layer.soundId === sound.id);
 const toggleLayer = (sound: Sound) => (campaignId.value ? void player.toggleLayer(campaignId.value, sound) : undefined);
 const playEffect = (sound: Sound) => (campaignId.value ? void player.playEffect(campaignId.value, sound) : undefined);
+function soundNote(sound: Sound): string | null {
+  if (!sound.file) return t("audio.sounds.noFile");
+  if (sound.file.status === "PENDING") return t("media.scan.pending");
+  if (sound.file.status === "QUARANTINED") return t("media.scan.blocked");
+  return null;
+}
 const loadError = computed(() => playlists.error.value ?? sounds.error.value);
 
 /** The tab's primary action: a new playlist, ambience or effect in the editor below the tab. */
@@ -316,7 +323,7 @@ const entryOf = (item: Playlist | Sound): Entry => ({
             </p>
           </div>
           <BaseButton
-            v-if="shown.tracks.length"
+            v-if="shown.tracks.some(isPlayable)"
             icon="ui-play"
             @click="playTrack(shown, 0)"
           >
@@ -347,6 +354,7 @@ const entryOf = (item: Playlist | Sound): Entry => ({
             <IconButton
               :icon="isCurrent(shown, index) && player.playing ? 'ui-pause' : 'ui-play'"
               :label="isCurrent(shown, index) && player.playing ? t('audio.player.pauseTrack', { title: track.title ?? track.fileName }) : t('audio.player.playTrack', { title: track.title ?? track.fileName })"
+              :disabled="!isPlayable(track)"
               @click="playTrack(shown, index)"
             />
             <span class="num w-5 text-[0.875rem] text-ink-3">{{ index + 1 }}</span>
@@ -360,6 +368,10 @@ const entryOf = (item: Playlist | Sound): Entry => ({
                 class="meta block truncate"
               >{{ track.artist }}</span>
             </span>
+            <FileScanBadge
+              :status="track.status"
+              class="shrink-0"
+            />
             <span class="num text-[0.875rem] text-ink-2">{{ track.durationSeconds === null ? "–" : clockOf(track.durationSeconds) }}</span>
           </li>
         </ol>
@@ -415,8 +427,8 @@ const entryOf = (item: Playlist | Sound): Entry => ({
               class="min-w-0 flex-1"
               :model-value="!!layerOf(sound)"
               :label="sound.name"
-              :description="sound.file ? (sound.summary ?? undefined) : t('audio.sounds.noFile')"
-              :disabled="!sound.file"
+              :description="soundNote(sound) ?? sound.summary ?? undefined"
+              :disabled="!soundPlayable(sound)"
               @update:model-value="toggleLayer(sound)"
             />
             <DropdownMenu
@@ -483,7 +495,7 @@ const entryOf = (item: Playlist | Sound): Entry => ({
           <button
             type="button"
             class="flex min-h-20 min-w-0 flex-1 items-center gap-3 rounded-card p-3 text-left hover:bg-parchment-sunk disabled:cursor-default disabled:opacity-60 disabled:hover:bg-transparent"
-            :disabled="!sound.file"
+            :disabled="!soundPlayable(sound)"
             :aria-label="t('audio.effects.play', { name: sound.name })"
             @click="playEffect(sound)"
           >
@@ -498,7 +510,7 @@ const entryOf = (item: Playlist | Sound): Entry => ({
             </span>
             <span class="min-w-0">
               <span class="block leading-tight font-semibold">{{ sound.name }}</span>
-              <span class="meta num">{{ sound.file ? clockOf(sound.file.durationSeconds) : t("audio.sounds.noFile") }}</span>
+              <span class="meta num">{{ soundNote(sound) ?? clockOf(sound.file?.durationSeconds) }}</span>
             </span>
           </button>
           <DropdownMenu

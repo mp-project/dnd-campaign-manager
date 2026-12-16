@@ -148,4 +148,24 @@ describe("MediaImage", () => {
     await flushPromises();
     expect(wrapper.find("img").exists()).toBe(true);
   });
+
+  it("asks for no link while the answer says the file is being scanned or was blocked", async () => {
+    server.links.set(ID(77), "https://storage.example/1");
+    const pending = await mountWithApp(MediaImage, {
+      props: { campaignId: CAMPAIGN_ID, mediaId: ID(77), alt: "Karte", status: "PENDING" },
+    });
+    const blocked = await mountWithApp(MediaImage, {
+      props: { campaignId: CAMPAIGN_ID, mediaId: ID(77), alt: "Karte", status: "QUARANTINED" },
+    });
+    await flushPromises();
+
+    expect(server.calls.filter((call) => call.path.includes(ID(77)))).toEqual([]);
+    expect(pending.wrapper.find("img").exists()).toBe(false);
+    expect(pending.wrapper.get("[role=img]").attributes("aria-label")).toBe("Karte (Bild wird vorbereitet)");
+    expect(blocked.wrapper.get("[role=img]").attributes("aria-label")).toBe("Karte (blockiert: Schadsoftware gefunden)");
+
+    await pending.wrapper.setProps({ status: "READY" });
+    await vi.waitFor(() => expect(pending.wrapper.find("img").exists()).toBe(true));
+    expect(pending.wrapper.get("img").attributes("src")).toBe("https://storage.example/1");
+  });
 });

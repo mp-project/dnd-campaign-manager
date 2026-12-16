@@ -166,7 +166,7 @@ describe("audio", () => {
 
     const loaded = await getOk<PlaylistBody>(`playlists/${playlist.id}`);
 
-    expect(loaded.tracks).toEqual([expect.objectContaining({ mediaId: song.id, title: "Lied", durationSeconds: 185 })]);
+    expect(loaded.tracks).toEqual([expect.objectContaining({ mediaId: song.id, title: "Lied", durationSeconds: 185, status: "READY" })]);
     expect(loaded.totalSeconds).toBe(185);
 
     const library = await getOk<{ data: { id: string }[] }>("media?kind=audio");

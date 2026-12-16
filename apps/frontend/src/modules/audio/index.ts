@@ -83,6 +83,12 @@ export const audioModule = defineFrontendModule({
       invalidate: (message, queryClient) =>
         message.campaignId ? queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "audio") }) : undefined,
     },
+    {
+      // Tracks and sounds carry their file's scan state.
+      resource: "media",
+      invalidate: (message, queryClient) =>
+        message.campaignId ? queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "audio") }) : undefined,
+    },
   ],
   // Loaded with the shells of the signed-in areas; Howler itself only once something plays.
   shell: {

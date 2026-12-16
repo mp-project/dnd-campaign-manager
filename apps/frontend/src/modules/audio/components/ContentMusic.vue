@@ -13,6 +13,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
 
 import type { Playlist, Sound } from "../api";
+import { isPlayable, soundPlayable } from "../model";
 import { useAudioPlayer } from "../player/store";
 import { playlistsQuery, soundsQuery } from "../queries";
 
@@ -40,9 +41,10 @@ const inherited = computed(() => !props.playlistAssetId && !!playlist.value);
 const namedSounds = computed<Sound[]>(() =>
   (props.soundAssetIds ?? [])
     .map((assetId) => (sounds.data.value ?? []).find((entry) => entry.assetId === assetId))
-    .filter((entry): entry is Sound => !!entry && !!entry.file),
+    .filter((entry): entry is Sound => !!entry && soundPlayable(entry)),
 );
-const playable = computed(() => !!playlist.value?.tracks.length || namedSounds.value.length > 0);
+const playlistPlayable = computed(() => !!playlist.value?.tracks.some(isPlayable));
+const playable = computed(() => playlistPlayable.value || namedSounds.value.length > 0);
 const playing = computed(() => !!playlist.value && player.now?.playlistId === playlist.value.id && player.playing);
 const layerOn = (sound: Sound) => player.layers.some((layer) => layer.soundId === sound.id);
 
@@ -69,7 +71,7 @@ function playSound(sound: Sound): void {
     </h3>
     <div class="flex flex-wrap items-center gap-2">
       <BaseButton
-        v-if="playlist?.tracks.length"
+        v-if="playlist && playlistPlayable"
         size="sm"
         :variant="playing ? 'primary' : 'secondary'"
         :icon="playing ? 'ui-pause' : 'ui-play'"
@@ -79,7 +81,7 @@ function playSound(sound: Sound): void {
         {{ playing ? t("audio.music.pausePlaylist", { name: playlist.name }) : t("audio.music.playPlaylist", { name: playlist.name }) }}
       </BaseButton>
       <span
-        v-if="inherited && playlist?.tracks.length"
+        v-if="inherited && playlistPlayable"
         class="meta"
       >{{ t("audio.music.fromStoryline") }}</span>
       <BaseButton

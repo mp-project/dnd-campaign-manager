@@ -19,6 +19,7 @@ import { errorMessageKey } from "@/core/api/errors";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { foldText } from "@/core/search/settledTerm";
+import FileScanBadge from "@/modules/media/components/FileScanBadge.vue";
 
 import type { LibraryFile } from "../api";
 import { clockOf } from "../player/mixer";
@@ -47,7 +48,8 @@ const nameOf = (file: LibraryFile) => file.title ?? file.originalName;
 const offered = computed(() => {
   const folded = foldText(term.value.trim());
   return (library.data.value ?? [])
-    .filter((file) => file.status === "READY" && !props.exclude.includes(file.id))
+    // A file still being scanned may be attached already (it plays once clean); a blocked one never.
+    .filter((file) => (file.status === "READY" || file.status === "PENDING") && !props.exclude.includes(file.id))
     .filter((file) => !folded || foldText(`${nameOf(file)} ${file.originalName}`).includes(folded));
 });
 
@@ -124,6 +126,10 @@ function choose(): void {
             :description="file.title ? file.originalName : undefined"
             class="min-w-0 flex-1"
             @update:model-value="toggle(file, $event)"
+          />
+          <FileScanBadge
+            :status="file.status"
+            class="shrink-0"
           />
           <span class="meta num shrink-0 text-right">
             {{ file.durationSeconds === null ? "–" : clockOf(file.durationSeconds) }}

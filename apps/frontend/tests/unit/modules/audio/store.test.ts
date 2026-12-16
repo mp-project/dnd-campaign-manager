@@ -44,6 +44,7 @@ const track = (n: number) => ({
   fileName: `datei-${n}.mp3`,
   mimeType: "audio/mpeg",
   durationSeconds: 60 * n,
+  status: "READY",
   displayOrder: n,
   isPrimary: false,
 });
@@ -188,5 +189,31 @@ describe("audio player", () => {
     release({ url: "https://files/door", expiresInSeconds: 600 });
     await going;
     expect(engine.playEffect).not.toHaveBeenCalled();
+  });
+
+  it("skips tracks and sounds whose file is still being scanned", async () => {
+    const player = useAudioPlayer();
+    const scanning = { ...track(2), status: "PENDING" };
+    const mixed = { ...playlist, tracks: [track(1), scanning, track(3)] } as unknown as Playlist;
+
+    await player.playPlaylist(CAMPAIGN, mixed, 1);
+    expect(player.index).toBe(2);
+    await player.previous();
+    expect(player.index).toBe(0);
+    await player.next();
+    expect(player.index).toBe(2);
+    expect(links.load).not.toHaveBeenCalledWith(CAMPAIGN, "m2");
+
+    vi.mocked(engine.playMusic).mockClear();
+    const waiting = { ...playlist, id: "p2", tracks: [scanning] } as unknown as Playlist;
+    await player.playPlaylist(CAMPAIGN, waiting);
+    expect(engine.playMusic).not.toHaveBeenCalled();
+    expect(player.now?.playlistId).toBe("p1");
+
+    const blocked = { ...sound("door", "EFFECT"), file: { ...track(9), status: "QUARANTINED" } } as unknown as Sound;
+    await player.playEffect(CAMPAIGN, blocked);
+    await player.toggleLayer(CAMPAIGN, { ...blocked, kind: "AMBIENCE" } as Sound);
+    expect(engine.playEffect).not.toHaveBeenCalled();
+    expect(player.layers).toEqual([]);
   });
 });

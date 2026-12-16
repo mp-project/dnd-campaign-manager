@@ -21,6 +21,7 @@ import { campaignKey } from "@/core/api/queryClient";
 import { useAppI18n } from "@/core/i18n";
 
 import { type AssetMedia, attachMedia, detachMedia, type PictureRole, updateAssetMedia } from "../api";
+import { scanStateOf } from "../fileScan";
 import { assetMediaQuery } from "../queries";
 import { uploadMediaFile } from "../upload";
 import MediaImage from "./MediaImage.vue";
@@ -62,6 +63,7 @@ const progress = ref(0);
 const failure = ref("");
 const altText = ref("");
 watch(cover, (now) => (altText.value = now?.altText ?? ""), { immediate: true });
+const scan = computed(() => scanStateOf(cover.value?.media.status));
 
 async function refresh(): Promise<void> {
   await queryClient.invalidateQueries({ queryKey: campaignKey(props.campaignId, "media") });
@@ -150,6 +152,7 @@ function setVisible(visible: boolean): Promise<void> {
           :campaign-id="campaignId"
           :media-id="cover.mediaId"
           :alt="cover.altText ?? ''"
+          :status="cover.media.status"
           variant="display"
           :fit="fit ?? 'contain'"
           class="size-full"
@@ -165,6 +168,12 @@ function setVisible(visible: boolean): Promise<void> {
         <p class="text-ink-2">
           {{ cover ? t(`${text}.present`) : t(`${text}.none`) }}
         </p>
+        <InfoNote
+          v-if="scan"
+          :tone="scan === 'blocked' ? 'danger' : 'info'"
+        >
+          {{ scan === "blocked" ? t("media.scan.blockedHint") : t("media.scan.pendingHint") }}
+        </InfoNote>
         <div class="flex flex-wrap gap-2">
           <BaseButton
             icon="ui-upload"

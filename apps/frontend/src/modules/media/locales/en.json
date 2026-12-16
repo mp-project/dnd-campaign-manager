@@ -29,5 +29,12 @@
     "types": "PNG, JPEG, WebP or GIF. The grid is laid over it in shares of the picture's width."
   },
   "preparing": "Picture is being prepared",
-  "preparingNamed": "{name} (picture is being prepared)"
+  "preparingNamed": "{name} (picture is being prepared)",
+  "scan": {
+    "pending": "Being checked",
+    "pendingHint": "The file is being checked for malware and is available afterwards.",
+    "blocked": "Blocked",
+    "blockedHint": "Malware was found in the file. It was deleted; please remove it and use another file.",
+    "blockedNamed": "{name} (blocked: malware found)"
+  }
 }

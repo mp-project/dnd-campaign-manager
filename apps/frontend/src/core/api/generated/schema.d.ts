@@ -20964,6 +20964,8 @@ export interface operations {
                                 width: number | null;
                                 height: number | null;
                                 durationSeconds: number | null;
+                                /** @enum {string} */
+                                status: "PENDING" | "READY" | "FAILED" | "QUARANTINED";
                                 contentUrl: string;
                             };
                         } | {
@@ -21121,6 +21123,8 @@ export interface operations {
                             width: number | null;
                             height: number | null;
                             durationSeconds: number | null;
+                            /** @enum {string} */
+                            status: "PENDING" | "READY" | "FAILED" | "QUARANTINED";
                             contentUrl: string;
                         };
                     };
@@ -21475,6 +21479,8 @@ export interface operations {
                             width: number | null;
                             height: number | null;
                             durationSeconds: number | null;
+                            /** @enum {string} */
+                            status: "PENDING" | "READY" | "FAILED" | "QUARANTINED";
                             contentUrl: string;
                         };
                         merged: string[];
@@ -23585,6 +23591,8 @@ export interface operations {
                                 fileName: string;
                                 mimeType: string;
                                 durationSeconds: number | null;
+                                /** @enum {string} */
+                                status: "PENDING" | "READY" | "FAILED" | "QUARANTINED";
                                 displayOrder: number;
                                 isPrimary: boolean;
                             }[];
@@ -23731,6 +23739,8 @@ export interface operations {
                             fileName: string;
                             mimeType: string;
                             durationSeconds: number | null;
+                            /** @enum {string} */
+                            status: "PENDING" | "READY" | "FAILED" | "QUARANTINED";
                             displayOrder: number;
                             isPrimary: boolean;
                         }[];
@@ -23892,6 +23902,8 @@ export interface operations {
                             fileName: string;
                             mimeType: string;
                             durationSeconds: number | null;
+                            /** @enum {string} */
+                            status: "PENDING" | "READY" | "FAILED" | "QUARANTINED";
                             displayOrder: number;
                             isPrimary: boolean;
                         }[];
@@ -24023,6 +24035,8 @@ export interface operations {
                             fileName: string;
                             mimeType: string;
                             durationSeconds: number | null;
+                            /** @enum {string} */
+                            status: "PENDING" | "READY" | "FAILED" | "QUARANTINED";
                             displayOrder: number;
                             isPrimary: boolean;
                         }[];
@@ -24197,6 +24211,8 @@ export interface operations {
                             fileName: string;
                             mimeType: string;
                             durationSeconds: number | null;
+                            /** @enum {string} */
+                            status: "PENDING" | "READY" | "FAILED" | "QUARANTINED";
                             displayOrder: number;
                             isPrimary: boolean;
                         }[];
@@ -24365,6 +24381,8 @@ export interface operations {
                             fileName: string;
                             mimeType: string;
                             durationSeconds: number | null;
+                            /** @enum {string} */
+                            status: "PENDING" | "READY" | "FAILED" | "QUARANTINED";
                             displayOrder: number;
                             isPrimary: boolean;
                         }[];
@@ -24665,6 +24683,8 @@ export interface operations {
                                 fileName: string;
                                 mimeType: string;
                                 durationSeconds: number | null;
+                                /** @enum {string} */
+                                status: "PENDING" | "READY" | "FAILED" | "QUARANTINED";
                                 displayOrder: number;
                                 isPrimary: boolean;
                             } | null;
@@ -24812,6 +24832,8 @@ export interface operations {
                             fileName: string;
                             mimeType: string;
                             durationSeconds: number | null;
+                            /** @enum {string} */
+                            status: "PENDING" | "READY" | "FAILED" | "QUARANTINED";
                             displayOrder: number;
                             isPrimary: boolean;
                         } | null;
@@ -24974,6 +24996,8 @@ export interface operations {
                             fileName: string;
                             mimeType: string;
                             durationSeconds: number | null;
+                            /** @enum {string} */
+                            status: "PENDING" | "READY" | "FAILED" | "QUARANTINED";
                             displayOrder: number;
                             isPrimary: boolean;
                         } | null;
@@ -25106,6 +25130,8 @@ export interface operations {
                             fileName: string;
                             mimeType: string;
                             durationSeconds: number | null;
+                            /** @enum {string} */
+                            status: "PENDING" | "READY" | "FAILED" | "QUARANTINED";
                             displayOrder: number;
                             isPrimary: boolean;
                         } | null;
@@ -25283,6 +25309,8 @@ export interface operations {
                             fileName: string;
                             mimeType: string;
                             durationSeconds: number | null;
+                            /** @enum {string} */
+                            status: "PENDING" | "READY" | "FAILED" | "QUARANTINED";
                             displayOrder: number;
                             isPrimary: boolean;
                         } | null;
@@ -25452,6 +25480,8 @@ export interface operations {
                             fileName: string;
                             mimeType: string;
                             durationSeconds: number | null;
+                            /** @enum {string} */
+                            status: "PENDING" | "READY" | "FAILED" | "QUARANTINED";
                             displayOrder: number;
                             isPrimary: boolean;
                         } | null;

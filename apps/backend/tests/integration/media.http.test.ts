@@ -1102,18 +1102,34 @@ describe("media", () => {
     let logs = captureLogs();
     const reported: Array<{ error: unknown; context: Record<string, unknown> }> = [];
     const scan = (now?: Date) =>
-      new MediaScanService(db, new MediaRepository(), storage, scanner, logs.logger, {
-        capture: (error, context) => {
-          reported.push({ error, context });
+      new MediaScanService(
+        db,
+        new MediaRepository(),
+        storage,
+        scanner,
+        logs.logger,
+        {
+          capture: (error, context) => {
+            reported.push({ error, context });
+          },
+          flush: async () => true,
         },
-        flush: async () => true,
-      }).processNext(now);
+        (campaignId) => announced.push(campaignId),
+      ).processNext(now);
     const link = (id: string, as: TestActor = GM) =>
       session.injectAs(as, { method: "GET", url: `${mediaUrl()}/${id}/link` });
+    const announced: Array<string | null> = [];
+    const statusOn = async (assetId: string, mediaId: string) => {
+      const rows = (await session.injectAs(GM, { method: "GET", url: assetMediaUrl(assetId) })).json().data as {
+        media: { id?: string; status?: string };
+      }[];
+      return rows.find((row) => row.media.id === mediaId)?.media.status;
+    };
 
     beforeEach(async () => {
       verdict = { verdict: "CLEAN" };
       scanned.length = 0;
+      announced.length = 0;
       reported.length = 0;
       logs = captureLogs();
       startSession({ CLAMAV_HOST: "clamav" });
@@ -1129,8 +1145,11 @@ describe("media", () => {
       // Attached while being scanned (an editor saves the new picture at once); it shows once clean.
       expect((await attach(ID.shared, { role: "GALLERY", mediaId: image.id, visibility: "GM_ONLY" })).statusCode).toBe(201);
       expect((await link(image.id)).statusCode).toBe(404);
+      expect(await statusOn(ID.shared, image.id)).toBe("PENDING");
 
       expect(await scan()).toBe(true);
+      expect(announced).toEqual([ID.campaign]);
+      expect(await statusOn(ID.shared, image.id)).toBe("READY");
       expect(scanned).toEqual([PNG.toString("latin1").slice(0, 4)]);
       expect(await fileRow(image.id)).toMatchObject({ status: "READY", scanAttempts: 0, scanAfter: null });
       expect((await fileRow(image.id)).scannedAt).not.toBeNull();
@@ -1141,9 +1160,13 @@ describe("media", () => {
     it("quarantines an infected file and deletes its object", async () => {
       const image = await uploadOk(png());
       const { storageKey } = await fileRow(image.id);
+      expect((await attach(ID.shared, { role: "GALLERY", mediaId: image.id, visibility: "GM_ONLY" })).statusCode).toBe(201);
       verdict = { verdict: "INFECTED", signature: "Win.Test.EICAR_HDB-1" };
 
       await scan();
+
+      expect(announced).toEqual([ID.campaign]);
+      expect(await statusOn(ID.shared, image.id)).toBe("QUARANTINED");
 
       expect(await fileRow(image.id)).toMatchObject({ status: "QUARANTINED" });
       expect((await fileRow(image.id)).objectDeletedAt).not.toBeNull();

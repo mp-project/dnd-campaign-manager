@@ -12,6 +12,7 @@ import type { MessageKey } from "@/core/i18n/keys";
 import { loadMediaLink } from "@/modules/media/linkLoader";
 
 import type { Playlist, PlaylistMood, Sound } from "../api";
+import { isPlayable, soundPlayable } from "../model";
 import type { AudioEngine, EngineSource } from "./engine";
 import { formatOf, type Mixer, type MixerChannel, readMixer, writeMixer } from "./mixer";
 
@@ -21,6 +22,7 @@ type QueueTrack = {
   artist: string | null;
   mimeType: string;
   durationSeconds: number | null;
+  playable: boolean;
 };
 
 export type NowPlaying = {
@@ -53,7 +55,17 @@ const trackOf = (track: Playlist["tracks"][number]): QueueTrack => ({
   artist: track.artist,
   mimeType: track.mimeType,
   durationSeconds: track.durationSeconds,
+  playable: isPlayable(track),
 });
+
+/** The first playable track from `at` on in the direction `step` (wrapping around), else -1. */
+function playableFrom(tracks: readonly QueueTrack[], at: number, step: 1 | -1): number {
+  for (let offset = 0; offset < tracks.length; offset++) {
+    const candidate = (((at + offset * step) % tracks.length) + tracks.length) % tracks.length;
+    if (tracks[candidate]?.playable) return candidate;
+  }
+  return -1;
+}
 
 export const useAudioPlayer = defineStore("audioPlayer", () => {
   const mixer = ref<Mixer>(readMixer());
@@ -122,7 +134,7 @@ export const useAudioPlayer = defineStore("audioPlayer", () => {
   async function startTrack(at: number, fade: number): Promise<void> {
     const queue = now.value;
     const upcoming = queue?.tracks[at];
-    if (!queue || !upcoming) return;
+    if (!queue || !upcoming?.playable) return;
     const start = ++musicStart;
     startCancelled = false;
     index.value = at;
@@ -158,13 +170,17 @@ export const useAudioPlayer = defineStore("audioPlayer", () => {
     error.value = "audio.player.errors.track";
   }
 
-  /** Plays a playlist from one of its tracks (the first by default); tracks without file are skipped. */
+  /**
+   * Plays a playlist from one of its tracks (the first by default); tracks that can't play yet
+   * (being scanned) are skipped, and nothing starts while none can.
+   */
   async function playPlaylist(campaignId: string, playlist: Playlist, from = 0): Promise<void> {
     const tracks = playlist.tracks.map(trackOf);
-    if (tracks.length === 0) return;
+    const first = playableFrom(tracks, Math.min(Math.max(0, from), tracks.length - 1), 1);
+    if (first < 0) return;
     now.value = { campaignId, playlistId: playlist.id, assetId: playlist.assetId, name: playlist.name, mood: playlist.mood, tracks };
     retried = false;
-    await startTrack(Math.min(Math.max(0, from), tracks.length - 1), fadeMs());
+    await startTrack(first, fadeMs());
   }
 
   /** The next track; after the last the playlist starts again. `ended`: the track ran out by itself. */
@@ -172,7 +188,8 @@ export const useAudioPlayer = defineStore("audioPlayer", () => {
     const queue = now.value;
     if (!queue) return;
     retried = false;
-    await startTrack((index.value + 1) % queue.tracks.length, ended ? 0 : fadeMs());
+    const upcoming = playableFrom(queue.tracks, index.value + 1, 1);
+    if (upcoming >= 0) await startTrack(upcoming, ended ? 0 : fadeMs());
   }
 
   async function previous(): Promise<void> {
@@ -183,7 +200,8 @@ export const useAudioPlayer = defineStore("audioPlayer", () => {
       return;
     }
     retried = false;
-    await startTrack((index.value - 1 + queue.tracks.length) % queue.tracks.length, fadeMs());
+    const before = playableFrom(queue.tracks, index.value - 1, -1);
+    if (before >= 0) await startTrack(before, fadeMs());
   }
 
   function pause(): void {
@@ -246,7 +264,7 @@ export const useAudioPlayer = defineStore("audioPlayer", () => {
       stopLayer(sound.id);
       return;
     }
-    if (!sound.file) return;
+    if (!sound.file || !soundPlayable(sound)) return;
     const layer: ActiveLayer = { campaignId, soundId: sound.id, assetId: sound.assetId, name: sound.name, volume: sound.volume, loop: sound.loop };
     layers.value = [...layers.value, layer];
     error.value = null;
@@ -271,7 +289,7 @@ export const useAudioPlayer = defineStore("audioPlayer", () => {
 
   /** Plays an effect once at its own volume. */
   async function playEffect(campaignId: string, sound: Sound): Promise<void> {
-    if (!sound.file) return;
+    if (!sound.file || !soundPlayable(sound)) return;
     error.value = null;
     const session = silenced;
     try {

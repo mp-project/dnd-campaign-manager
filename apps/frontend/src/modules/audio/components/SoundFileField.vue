@@ -12,6 +12,7 @@ import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useAppI18n } from "@/core/i18n";
 import { useToast } from "@/core/ui/toast";
+import FileScanBadge from "@/modules/media/components/FileScanBadge.vue";
 
 import type { AudioTrack, LibraryFile } from "../api";
 import { clockOf } from "../player/mixer";
@@ -90,6 +91,10 @@ async function remove(): Promise<void> {
         <span class="block truncate font-semibold">{{ file.title ?? file.fileName }}</span>
         <span class="meta num block truncate">{{ [file.title ? file.fileName : null, clockOf(file.durationSeconds)].filter(Boolean).join(" · ") }}</span>
       </span>
+      <FileScanBadge
+        :status="file.status"
+        class="shrink-0"
+      />
     </div>
     <p
       v-else

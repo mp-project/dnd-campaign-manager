@@ -1,12 +1,13 @@
 import { z } from "zod";
 
 import { uuidDto } from "#core/http/dto";
-import type { AssetMediaRow, MediaFileRow } from "#src/modules/media/index";
+import { type AssetMediaRow, MEDIA_STATUSES, type MediaFileRow } from "#src/modules/media/index";
 
 /**
  * A track: an audio file on the playlist or sound (`TRACK` assignment). `title` and `artist` are the
  * assignment's own texts (title and caption), null when unset; players show `title ?? fileName`.
  * Changing, reordering and removing go through the media routes with `assignmentId` and `version`.
+ * `status` is the file's; only `READY` plays.
  */
 export const AudioTrackSchema = z.strictObject({
   assignmentId: uuidDto,
@@ -17,6 +18,7 @@ export const AudioTrackSchema = z.strictObject({
   fileName: z.string(),
   mimeType: z.string(),
   durationSeconds: z.number().int().min(0).nullable(),
+  status: z.enum(MEDIA_STATUSES),
   displayOrder: z.number().int().min(0),
   isPrimary: z.boolean(),
 });
@@ -36,6 +38,7 @@ export function toAudioTrack({ assignment, file }: TrackRow): AudioTrackDto {
     fileName: file.originalName,
     mimeType: file.mimeType,
     durationSeconds: file.durationSeconds,
+    status: file.status,
     displayOrder: assignment.displayOrder,
     isPrimary: assignment.isPrimary,
   };

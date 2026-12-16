@@ -31,7 +31,6 @@ export class MediaScanService {
     private readonly scanner: MalwareScanner,
     private readonly logger: FastifyBaseLogger,
     private readonly reporter: ErrorReporter = getErrorReporter(),
-    /** Told the campaign of a file that became `READY` (realtime `media`). */
     private readonly announce: (campaignId: string | null) => void = () => undefined,
   ) {}
 
@@ -92,6 +91,7 @@ export class MediaScanService {
       objectDeletedAt: deleted ? new Date() : null,
     });
     await this.repository.updateVariantsOfFileFailed(this.db, file.id);
+    this.announce(file.campaignId);
     logEvent(LOG_EVENTS.media.scanned, { id: file.id, verdict: "INFECTED", signature }, {
       ...this.options(file),
       security: true,

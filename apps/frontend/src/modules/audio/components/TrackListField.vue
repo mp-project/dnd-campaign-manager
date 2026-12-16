@@ -15,6 +15,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useToast } from "@/core/ui/toast";
 import { editValues } from "@/core/ui/valueEditor";
 import { attachMedia } from "@/modules/media/api";
+import FileScanBadge from "@/modules/media/components/FileScanBadge.vue";
 
 import type { AudioTrack, LibraryFile } from "../api";
 import { clockOf } from "../player/mixer";
@@ -195,6 +196,10 @@ async function remove(track: AudioTrack): Promise<void> {
             <span class="block truncate">{{ nameOf(track) }}</span>
             <span class="meta block truncate">{{ [track.artist, track.title ? track.fileName : null].filter(Boolean).join(" · ") }}</span>
           </span>
+          <FileScanBadge
+            :status="track.status"
+            class="shrink-0"
+          />
           <span class="num shrink-0 text-[0.875rem] text-ink-2">{{ track.durationSeconds === null ? "–" : clockOf(track.durationSeconds) }}</span>
           <IconButton
             icon="ui-chevron-up"

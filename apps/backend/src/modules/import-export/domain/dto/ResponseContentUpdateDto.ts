@@ -8,6 +8,8 @@ const ContentSourceSchema = z.strictObject({
   id: z.uuid(),
   /** The package's title, or for the official package the ruleset's name. */
   title: z.string(),
+  /** A package of its author's library (private) rather than of the marketplace. */
+  library: z.boolean(),
 });
 
 /** A package the campaign took over, the version it holds and a newer one to update to. */

@@ -5,6 +5,7 @@ import {
   PACKAGE_KINDS,
   PACKAGE_REPORT_REASONS,
   PACKAGE_VERSION_STATUSES,
+  PACKAGE_VISIBILITIES,
 } from "#src/modules/marketplace/domain/entities/MarketplaceTables";
 
 /** The languages a package can be written in (the app's languages). */
@@ -20,6 +21,7 @@ const MAX_PACKAGE_ASSETS = 500;
 export const MarketplacePackageBaseSchema = z.strictObject({
   id: uuidDto,
   kind: z.enum(PACKAGE_KINDS),
+  visibility: z.enum(PACKAGE_VISIBILITIES),
   title: z.string().trim().min(1).max(120),
   summary: z.string().trim().min(1).max(200),
   /** Markdown with the package's page text. */

@@ -73,16 +73,22 @@ export class MarketplaceService {
   registerUpdateSource(): void {
     this.updates.registerPackageSource({
       listed: async (db, packageIds) =>
-        new Map((await this.repository.listListedVersions(db, packageIds)).map((version) => [version.packageId, versionInfo(version)])),
+        new Map(
+          (await this.repository.listListedVersions(db, packageIds)).map(({ version, visibility }) => [
+            version.packageId,
+            versionInfo(version, visibility),
+          ]),
+        ),
       version: async (db, versionId) => {
         const version = await this.repository.findVersion(db, versionId);
+        const row = version ? await this.repository.findPackage(db, version.packageId) : null;
 
-        return version ? versionInfo(version) : null;
+        return version && row ? versionInfo(version, row.visibility) : null;
       },
     });
   }
 
-  /** Reports the author's published packages for the plan page. */
+  /** Reports the author's packages (library entries included) for the plan page. */
   registerUsage(): void {
     this.entitlements.registerUsage(PACKAGES, async (accountId) => ({
       used: await this.repository.countPublished(this.db, accountId),
@@ -101,9 +107,9 @@ export class MarketplaceService {
   }
 
   /**
-   * Submits a version: a new package (within the plan's limit, 409 `packageLimit`) or a new
-   * version of an own one (404 for others' packages; 409 `kindChanged`, `versionPending` while
-   * one is built or reviewed, `labelTaken`). Content that can't go along is 409
+   * Submits a version: a new package (within the plan's limit, 409 `packageLimit`; library entries
+   * count too) or a new version of an own one (404 for others' packages; 409 `kindChanged`,
+   * `visibilityChanged`, `versionPending` while one is built or reviewed, `labelTaken`). Content that can't go along is 409
    * `contentUnavailable` with its `assetIds`. A withdrawn package comes back with it (counting
    * against the limit again). The worker builds the file (`build`).
    */
@@ -137,6 +143,9 @@ export class MarketplaceService {
 
         if (!found || found.authorId !== actorId) throw new NotFoundError("Package not found");
         if (found.kind !== command.kind) throw new ConflictError("A package keeps its kind", { reason: "kindChanged" });
+        if (command.visibility && found.visibility !== command.visibility) {
+          throw new ConflictError("A package keeps its visibility", { reason: "visibilityChanged" });
+        }
         if (await this.repository.findOpenVersion(tx, found.id)) {
           throw new ConflictError("A version of this package is under review", { reason: "versionPending" });
         }
@@ -153,6 +162,7 @@ export class MarketplaceService {
         await this.assertRoom(tx, actorId, limit);
         row = await this.repository.createPackage(tx, {
           kind: command.kind,
+          visibility: command.visibility ?? "PUBLIC",
           authorId: actorId,
           sourceCampaignId: campaignId,
           title: command.title,
@@ -201,7 +211,13 @@ export class MarketplaceService {
 
     logEvent(
       LOG_EVENTS.marketplace.submitted,
-      { id: result.package.id, versionId: result.version.id, kind: result.package.kind, assets: result.version.assetIds.length },
+      {
+        id: result.package.id,
+        versionId: result.version.id,
+        kind: result.package.kind,
+        visibility: result.package.visibility,
+        assets: result.version.assetIds.length,
+      },
       { campaignId },
     );
     this.announce(actorId);
@@ -226,7 +242,9 @@ export class MarketplaceService {
 
   /**
    * Builds a submitted version's file in the worker; a version no longer being built is left
-   * alone, so a repeated job does nothing. A failure is the version's state (`FAILED`), reported.
+   * alone, so a repeated job does nothing. A public version then waits for review; a library
+   * version is approved at once and offered to the campaigns holding an older one. A failure is
+   * the version's state (`FAILED`), reported.
    */
   async build(versionId: string): Promise<void> {
     const version = await this.repository.findVersion(this.db, versionId);
@@ -260,14 +278,25 @@ export class MarketplaceService {
         builtAt: new Date(),
       });
       const cover = version.coverSourceKey ? await this.copyCover(version.coverSourceKey, coverKey) : null;
-      const done = await this.repository.updateVersion(this.db, version.id, "BUILDING", {
-        status: "IN_REVIEW",
-        storageKey: key,
-        coverKey: cover,
-        sizeBytes: built.sizeBytes,
-        counts: built.counts,
-        contents: built.contents,
-        builtAt: new Date(),
+      const library = row.visibility === "PRIVATE";
+      const builtAt = new Date();
+      const done = await this.transactionManager.inTransaction(async (tx) => {
+        const updated = await this.repository.updateVersion(tx, version.id, "BUILDING", {
+          status: library ? "APPROVED" : "IN_REVIEW",
+          storageKey: key,
+          coverKey: cover,
+          sizeBytes: built.sizeBytes,
+          counts: built.counts,
+          contents: built.contents,
+          builtAt,
+          reviewedAt: library ? builtAt : null,
+        });
+
+        if (updated && library) {
+          await this.listVersion(tx, row.id, updated, builtAt);
+          await this.updates.announce(tx, { sourceKind: "PACKAGE", sourceId: row.id, versionId: updated.id, at: updated.submittedAt });
+        }
+        return updated;
       });
 
       if (!done) {
@@ -370,7 +399,7 @@ export class MarketplaceService {
 
   /** A listed package with its versions and what the viewer did with it; 404 for packages others can't see. */
   async get(packageId: string, actorId: string) {
-    const row = await this.repository.findListed(this.db, packageId);
+    const row = await this.repository.findListed(this.db, packageId, actorId);
 
     if (!row?.listedVersionId) throw new NotFoundError("Package not found");
     const versions = await this.repository.listVersions(this.db, [row.id]);
@@ -409,7 +438,7 @@ export class MarketplaceService {
 
   /** Reports a listed package (409 `ownPackage` for the author's own, `alreadyReported` once more). */
   async report(packageId: string, actorId: string, input: { reason: MarketplaceReportRow["reason"]; text?: string | undefined }, now: Date) {
-    const row = await this.repository.findListed(this.db, packageId);
+    const row = await this.repository.findListed(this.db, packageId, actorId);
 
     if (!row) throw new NotFoundError("Package not found");
     if (row.authorId === actorId) throw new ConflictError("Own packages aren't reported", { reason: "ownPackage" });
@@ -431,7 +460,7 @@ export class MarketplaceService {
    * version, which the worker checks like an uploaded file; the account counts once per package.
    */
   async adopt(input: { packageId: string; actorId: string; campaignId: string | null; now: Date }) {
-    const row = await this.repository.findListed(this.db, input.packageId);
+    const row = await this.repository.findListed(this.db, input.packageId, input.actorId);
 
     if (!row?.listedVersionId) throw new NotFoundError("Package not found");
     if ((row.kind === "CONTENT") !== Boolean(input.campaignId)) {
@@ -627,9 +656,10 @@ export class MarketplaceService {
   }
 }
 
-function versionInfo(version: MarketplacePackageVersionRow) {
+function versionInfo(version: MarketplacePackageVersionRow, visibility: MarketplacePackageRow["visibility"]) {
   return {
     packageId: version.packageId,
+    library: visibility === "PRIVATE",
     versionId: version.id,
     title: version.title,
     label: version.label,

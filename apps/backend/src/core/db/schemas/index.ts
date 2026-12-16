@@ -265,6 +265,7 @@ export {
 export {
   marketplaceAdoptions,
   marketplacePackageKindEnum,
+  marketplacePackageVisibilityEnum,
   marketplacePackages,
   marketplacePackageVersions,
   marketplaceReportReasonEnum,

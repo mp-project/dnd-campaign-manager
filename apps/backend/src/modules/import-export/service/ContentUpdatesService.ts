@@ -44,6 +44,8 @@ type SourceKind = ContentInstallRow["sourceKind"];
 /** A version of a package as updates describe it. */
 type PackageVersionInfo = {
   packageId: string;
+  /** A package of its author's library rather than of the marketplace. */
+  library: boolean;
   versionId: string;
   /** The package's title as this version names it. */
   title: string;
@@ -68,7 +70,7 @@ type PackageUpdateSource = {
 
 type VersionInfo = Omit<PackageVersionInfo, "packageId">;
 
-type DescribedSource = { title: string; installed: VersionInfo | null; latest: VersionInfo | null };
+type DescribedSource = { title: string; library: boolean; installed: VersionInfo | null; latest: VersionInfo | null };
 
 /** What an update entry is, compared with the version the campaign holds. */
 type UpdateChange = "NEW" | "CHANGED" | "UNCHANGED";
@@ -285,7 +287,7 @@ export class ContentUpdatesService {
 
       return {
         id: install.id,
-        source: { kind: install.sourceKind, id: install.sourceId, title: source.title },
+        source: { kind: install.sourceKind, id: install.sourceId, title: source.title, library: source.library },
         installed: source.installed ? { versionId: source.installed.versionId, label: source.installed.label } : null,
         available: availableOf(install, source),
         installedAt: install.installedAt,
@@ -438,7 +440,7 @@ export class ContentUpdatesService {
       if (!install || !source) return [];
       return [{
         assetId: copy.assetId,
-        source: { kind: install.sourceKind, id: install.sourceId, title: source.title },
+        source: { kind: install.sourceKind, id: install.sourceId, title: source.title, library: source.library },
         versionLabel: source.installed?.label ?? null,
         changed: changed ? changed.has(copy.assetId) : null,
       }];
@@ -523,6 +525,7 @@ export class ContentUpdatesService {
 
         result.set(install.id, {
           title: names.get(install.sourceId) ?? "",
+          library: false,
           installed: held ? releaseInfo(held) : null,
           latest: newest ? releaseInfo(newest) : null,
         });
@@ -535,7 +538,12 @@ export class ContentUpdatesService {
         const held = install.versionId ? await this.versionOf("PACKAGE", install.versionId) : null;
         const newest = listed.get(install.sourceId) ?? null;
 
-        result.set(install.id, { title: newest?.title ?? held?.title ?? "", installed: held, latest: newest });
+        result.set(install.id, {
+          title: newest?.title ?? held?.title ?? "",
+          library: (newest ?? held)?.library ?? false,
+          installed: held,
+          latest: newest,
+        });
       }
     }
 
@@ -557,6 +565,7 @@ export class ContentUpdatesService {
 function releaseInfo(release: OfficialReleaseRow): VersionInfo {
   return {
     versionId: release.id,
+    library: false,
     title: "",
     label: release.label,
     note: release.note,

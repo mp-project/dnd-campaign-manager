@@ -314,8 +314,8 @@ describe("updates of content a campaign took over", () => {
     expect(origins.statusCode).toBe(200);
     expect(origins.json<{ data: unknown[] }>().data).toEqual(
       expect.arrayContaining([
-        { assetId: innCopy.assetId, source: { kind: "PACKAGE", id: packageId, title: "Test Hafenpaket" }, versionLabel: "1.0", changed: true },
-        { assetId: harbourCopy.assetId, source: { kind: "PACKAGE", id: packageId, title: "Test Hafenpaket" }, versionLabel: "1.0", changed: false },
+        { assetId: innCopy.assetId, source: { kind: "PACKAGE", id: packageId, title: "Test Hafenpaket", library: false }, versionLabel: "1.0", changed: true },
+        { assetId: harbourCopy.assetId, source: { kind: "PACKAGE", id: packageId, title: "Test Hafenpaket", library: false }, versionLabel: "1.0", changed: false },
       ]),
     );
 

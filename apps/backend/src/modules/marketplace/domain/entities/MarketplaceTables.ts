@@ -25,6 +25,14 @@ export const PACKAGE_KINDS = ["CONTENT", "CAMPAIGN"] as const;
 export const marketplacePackageKindEnum = pgEnum("marketplace_package_kind", PACKAGE_KINDS);
 
 /**
+ * `PUBLIC` packages go through review and others find them; `PRIVATE` ones are the author's
+ * library: no review, nobody else sees or adopts them.
+ */
+export const PACKAGE_VISIBILITIES = ["PUBLIC", "PRIVATE"] as const;
+
+export const marketplacePackageVisibilityEnum = pgEnum("marketplace_package_visibility", PACKAGE_VISIBILITIES);
+
+/**
  * `BUILDING` while the worker writes its file, `IN_REVIEW` until a maintainer decides, then
  * `APPROVED` (others may adopt it) or `REJECTED` (with a reason for the author); `FAILED` when the
  * file couldn't be built.
@@ -49,6 +57,7 @@ export const marketplacePackages = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey().notNull(),
     kind: marketplacePackageKindEnum("kind").notNull(),
+    visibility: marketplacePackageVisibilityEnum("visibility").notNull().default("PUBLIC"),
     authorId: uuid("author_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),

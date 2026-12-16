@@ -73,20 +73,27 @@ export class MarketplaceRepository {
     return row ?? null;
   }
 
-  async findListed(db: AppDatabase, id: string): Promise<ListedPackage | null> {
+  /** A listed package the viewer may see: public ones, and private ones only for their author. */
+  async findListed(db: AppDatabase, id: string, viewerId: string): Promise<ListedPackage | null> {
     const [row] = await db
       .select(this.listedColumns())
       .from(marketplacePackages)
       .innerJoin(users, eq(users.id, marketplacePackages.authorId))
       .innerJoin(marketplacePackageVersions, eq(marketplacePackageVersions.id, marketplacePackages.listedVersionId))
-      .where(and(eq(marketplacePackages.id, id), this.listedWhere()));
+      .where(
+        and(
+          eq(marketplacePackages.id, id),
+          this.listedWhere(),
+          or(eq(marketplacePackages.visibility, "PUBLIC"), eq(marketplacePackages.authorId, viewerId)),
+        ),
+      );
 
     return row ? { ...row.row, authorName: row.authorName, versionLabel: row.versionLabel, coverKey: row.coverKey } : null;
   }
 
   /** One page of the listed packages, in the order asked for (keyset over that order and the id). */
   async listListed(db: AppDatabase, filter: PackageListFilter): Promise<ListedPackage[]> {
-    const conditions: (SQL | undefined)[] = [this.listedWhere()];
+    const conditions: (SQL | undefined)[] = [this.listedWhere(), eq(marketplacePackages.visibility, "PUBLIC")];
 
     if (filter.q) {
       const pattern = `%${escapeLike(filter.q)}%`;
@@ -200,17 +207,19 @@ export class MarketplaceRepository {
     return row ?? null;
   }
 
-  /** The listed version of each of these packages others may see. */
-  async listListedVersions(db: AppDatabase, packageIds: readonly string[]): Promise<MarketplacePackageVersionRow[]> {
+  /** The listed version of each of these packages (private ones too, for their holders' updates). */
+  async listListedVersions(
+    db: AppDatabase,
+    packageIds: readonly string[],
+  ): Promise<{ version: MarketplacePackageVersionRow; visibility: MarketplacePackageRow["visibility"] }[]> {
     if (packageIds.length === 0) return [];
 
     return db
-      .select({ version: marketplacePackageVersions })
+      .select({ version: marketplacePackageVersions, visibility: marketplacePackages.visibility })
       .from(marketplacePackages)
       .innerJoin(users, eq(users.id, marketplacePackages.authorId))
       .innerJoin(marketplacePackageVersions, eq(marketplacePackageVersions.id, marketplacePackages.listedVersionId))
-      .where(and(inArray(marketplacePackages.id, [...packageIds]), this.listedWhere()))
-      .then((rows) => rows.map((row) => row.version));
+      .where(and(inArray(marketplacePackages.id, [...packageIds]), this.listedWhere()));
   }
 
   async findVersion(db: AppDatabase, id: string): Promise<MarketplacePackageVersionRow | null> {

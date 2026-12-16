@@ -4,7 +4,8 @@ import { uuidDto } from "#core/http/dto";
 import { MarketplacePackageBaseSchema } from "#src/modules/marketplace/domain/dto/BaseMarketplacePackageDto";
 
 /**
- * Submits a version for review: a new package, or with `packageId` a new version of one of the
+ * Submits a version: for review (`PUBLIC`, the default) or into the author's library (`PRIVATE`,
+ * no review). A new package, or with `packageId` a new version of one of the
  * author's packages (its kind stays). A content package names the chosen content; a campaign
  * package takes the whole campaign and names none.
  */
@@ -18,6 +19,8 @@ export const CreateMarketplacePackageSchema = MarketplacePackageBaseSchema.pick(
 })
   .extend({
     packageId: uuidDto.optional(),
+    /** For a new package; a new version keeps its package's (409 `visibilityChanged` when another is sent). */
+    visibility: MarketplacePackageBaseSchema.shape.visibility.optional(),
     description: MarketplacePackageBaseSchema.shape.description.default(""),
     tags: MarketplacePackageBaseSchema.shape.tags.default([]),
     changelog: MarketplacePackageBaseSchema.shape.changelog.optional(),

@@ -624,6 +624,13 @@
       "when": 1797449648077,
       "tag": "0088_broad_deathbird",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1797451576318,
+      "tag": "0089_cynical_satana",
+      "breakpoints": true
     }
   ]
 }

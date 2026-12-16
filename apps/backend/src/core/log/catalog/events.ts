@@ -123,7 +123,7 @@ const marketplace = {
     type: "marketplacePackage.submitted",
     category: "change",
     subject: "marketplacePackage",
-    schema: z.object({ id, versionId: id, kind: z.string(), assets: z.number().int() }),
+    schema: z.object({ id, versionId: id, kind: z.string(), visibility: z.string(), assets: z.number().int() }),
   }),
   built: defineLogEvent({
     type: "marketplacePackage.built",

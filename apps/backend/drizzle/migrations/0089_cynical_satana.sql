@@ -1,0 +1,2 @@
+CREATE TYPE "public"."marketplace_package_visibility" AS ENUM('PUBLIC', 'PRIVATE');--> statement-breakpoint
+ALTER TABLE "marketplace_packages" ADD COLUMN "visibility" "marketplace_package_visibility" DEFAULT 'PUBLIC' NOT NULL;

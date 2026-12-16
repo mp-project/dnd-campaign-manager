@@ -307,6 +307,66 @@ describe("the marketplace", () => {
     expect(await browse()).toEqual([]);
   });
 
+  it("keeps library entries for their author: no review, nobody else sees or adopts them, new versions offered as updates", async () => {
+    const source = await createCampaign(AUTHOR, "Test Quelle");
+    const { innkeeper } = await harbourWithInnkeeper(source);
+    const entry = await submitted(AUTHOR, source, { visibility: "PRIVATE", assetIds: [innkeeper.assetId] });
+
+    await runDurableHandlers();
+    const built = (await own()).data[0] as OwnPackage & { visibility: string };
+
+    expect(built).toMatchObject({ visibility: "PRIVATE", listed: true, versions: [{ label: "1.0", status: "APPROVED" }] });
+    expect(await db.select().from(notifications)).toEqual([]);
+    expect(await browse()).toEqual([]);
+    expect(await browse(AUTHOR)).toEqual([]);
+    expect((await session.injectAs(ADOPTER, { method: "GET", url: `/api/v1/marketplace/packages/${entry.id}` })).statusCode).toBe(404);
+    const page = await session.injectAs(AUTHOR, { method: "GET", url: `/api/v1/marketplace/packages/${entry.id}` });
+    expect(page.json()).toMatchObject({ visibility: "PRIVATE", own: true });
+
+    const stranger = await createCampaign(ADOPTER, "Test Fremd");
+    const refused = await session.injectAs(ADOPTER, {
+      method: "POST",
+      url: `/api/v1/campaigns/${stranger}/marketplace/adoptions`,
+      payload: { packageId: entry.id },
+    });
+    expect(refused.statusCode).toBe(404);
+
+    // Library entries share the plan's package limit (Free: one).
+    const second = await submit(AUTHOR, source, { visibility: "PRIVATE", assetIds: [innkeeper.assetId], title: "Test Zweiter Eintrag" });
+    expect(second.json()).toMatchObject({ error: { details: { reason: "packageLimit" } } });
+    const turned = await submit(AUTHOR, source, { packageId: entry.id, visibility: "PUBLIC", assetIds: [innkeeper.assetId], label: "1.1" });
+    expect(turned.json()).toMatchObject({ error: { details: { reason: "visibilityChanged" } } });
+
+    // The Free plan's one campaign: the source is archived (versions still come from it).
+    expect((await session.injectAs(AUTHOR, { method: "DELETE", url: `/api/v1/campaigns/${source}` })).statusCode).toBeLessThan(300);
+    const target = await createCampaign(AUTHOR, "Test Ziel");
+    const adoption = await session.injectAs(AUTHOR, {
+      method: "POST",
+      url: `/api/v1/campaigns/${target}/marketplace/adoptions`,
+      payload: { packageId: entry.id },
+    });
+    expect(adoption.statusCode).toBe(202);
+    await runDurableHandlers();
+    await session.injectAs(AUTHOR, {
+      method: "POST",
+      url: `/api/v1/campaigns/${target}/imports/${adoption.json<Import>().id}/confirm`,
+      payload: { strategy: "SKIP", actions: {} },
+    });
+    await runDurableHandlers();
+
+    await submitted(AUTHOR, source, { packageId: entry.id, assetIds: [innkeeper.assetId], label: "1.1" });
+    await runDurableHandlers();
+
+    const updates = await session.injectAs(AUTHOR, { method: "GET", url: `/api/v1/campaigns/${target}/content-updates` });
+    expect(updates.json()).toMatchObject({
+      data: [{ source: { kind: "PACKAGE", id: entry.id, title: "Test Hafenpaket", library: true }, installed: { label: "1.0" }, available: { label: "1.1" } }],
+    });
+    expect(await db.select().from(notifications)).toEqual([
+      expect.objectContaining({ userId: ID.author, kind: "CONTENT_UPDATE", campaignId: target }),
+    ]);
+    expect((await own()).data[0]?.adoptionCount).toBe(0);
+  });
+
   it("reports, locks and withdraws packages", async () => {
     const source = await createCampaign(AUTHOR, "Test Quelle");
     const { innkeeper } = await harbourWithInnkeeper(source);

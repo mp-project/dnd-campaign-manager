@@ -13244,6 +13244,7 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 title: string;
+                                library: boolean;
                             };
                             installed: {
                                 /** Format: uuid */
@@ -13600,6 +13601,7 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 title: string;
+                                library: boolean;
                             };
                             versionLabel: string | null;
                             changed: boolean | null;
@@ -126254,6 +126256,8 @@ export interface operations {
                             url: string;
                             expiresInSeconds: number;
                         } | null;
+                        /** @enum {string} */
+                        visibility: "PUBLIC" | "PRIVATE";
                         description: string;
                         descriptionHtml: string;
                         version: {
@@ -126833,6 +126837,8 @@ export interface operations {
                             id: string;
                             /** @enum {string} */
                             kind: "CONTENT" | "CAMPAIGN";
+                            /** @enum {string} */
+                            visibility: "PUBLIC" | "PRIVATE";
                             title: string;
                             summary: string;
                             /** @enum {string} */
@@ -127058,6 +127064,8 @@ export interface operations {
                     assetIds?: string[];
                     /** Format: uuid */
                     packageId?: string;
+                    /** @enum {string} */
+                    visibility?: "PUBLIC" | "PRIVATE";
                     /** @default  */
                     description?: string;
                     /** @default [] */
@@ -127080,6 +127088,8 @@ export interface operations {
                         id: string;
                         /** @enum {string} */
                         kind: "CONTENT" | "CAMPAIGN";
+                        /** @enum {string} */
+                        visibility: "PUBLIC" | "PRIVATE";
                         title: string;
                         summary: string;
                         /** @enum {string} */

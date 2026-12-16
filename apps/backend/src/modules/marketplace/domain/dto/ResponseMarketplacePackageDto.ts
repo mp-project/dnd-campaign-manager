@@ -49,6 +49,8 @@ export const ResponseMarketplacePackageListSchema = standardListResponseDto(Resp
 
 /** A package's page: the listing with its text and the listed version's contents. */
 export const ResponseMarketplacePackageSchema = ResponseMarketplacePackageListItemSchema.extend({
+  /** `PRIVATE`: an entry of the viewer's own library. */
+  visibility: base.visibility,
   description: base.description,
   descriptionHtml: z.string(),
   version: z.strictObject({
@@ -101,12 +103,14 @@ const OwnVersionSchema = z.strictObject({
 export const ResponseOwnMarketplacePackageSchema = z.strictObject({
   id: base.id,
   kind: base.kind,
+  /** `PRIVATE`: an entry of the author's library (no review, nobody else sees it). */
+  visibility: base.visibility,
   title: base.title,
   summary: base.summary,
   language: base.language,
   sourceCampaignId: uuidDto.nullable(),
   listedVersionId: uuidDto.nullable(),
-  /** Others find it (approved version, not locked or withdrawn). */
+  /** It can be adopted (approved version, not locked or withdrawn); others find it only when public. */
   listed: z.boolean(),
   lockedAt: isoDateTimeDto.nullable(),
   lockReason: z.string().nullable(),
@@ -176,6 +180,7 @@ export function toMarketplacePackageResponse(
 
   return {
     ...toMarketplacePackageListItem(row, covers),
+    visibility: row.visibility,
     description: listed.description,
     descriptionHtml: renderSafeMarkdown("MARKDOWN", listed.description),
     version: {
@@ -207,6 +212,7 @@ export function toOwnMarketplacePackageResponse(
   return {
     id: row.id,
     kind: row.kind,
+    visibility: row.visibility,
     title: row.title,
     summary: row.summary,
     language: row.language as Language,

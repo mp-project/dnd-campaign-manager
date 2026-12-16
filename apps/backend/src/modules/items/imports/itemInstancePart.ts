@@ -1,0 +1,65 @@
+import { warnFallback } from "#core/log/warnFallback";
+import type { ImportExportModuleDependencies } from "#src/modules/import-export/index";
+import { ITEM_CONDITIONS, ITEM_OWNER_TYPES } from "#src/modules/items/domain/entities/ItemsTable";
+import type { AttuneItemInstanceUseCase } from "#src/modules/items/useCase/AttuneItemInstanceUseCase";
+import type { CreateItemInstanceUseCase } from "#src/modules/items/useCase/CreateItemInstanceUseCase";
+import type { EquipItemInstanceUseCase } from "#src/modules/items/useCase/EquipItemInstanceUseCase";
+
+/**
+ * Instances of `item-instances.json` as part of a whole campaign: each through the instance
+ * commands (create, then equip and attune as stored), held by the content built for its owner. An
+ * instance whose owner didn't come along lies unassigned; one of an item that is missing is left out.
+ */
+export function registerItemInstancePart(
+  importExport: ImportExportModuleDependencies,
+  useCases: { create: CreateItemInstanceUseCase; equip: EquipItemInstanceUseCase; attune: AttuneItemInstanceUseCase },
+): void {
+  importExport.imports.registerCampaignPart({
+    module: "items",
+    file: "item-instances",
+    async write(writer, records, refs) {
+      let written = 0;
+      let failed = 0;
+
+      for (const record of records) {
+        const itemAssetId = refs.asset(record.itemAssetId);
+        if (!itemAssetId) continue;
+        const ownerAssetId = record.ownerType === "UNASSIGNED" ? null : refs.asset(record.ownerAssetId);
+        const ownerType = ownerAssetId && ITEM_OWNER_TYPES.includes(record.ownerType as never) ? (record.ownerType as (typeof ITEM_OWNER_TYPES)[number]) : "UNASSIGNED";
+
+        try {
+          const instance = await useCases.create.execute(writer.context, {
+            campaignId: writer.campaignId,
+            command: {
+              itemDefinitionAssetId: itemAssetId,
+              quantity: typeof record.quantity === "number" ? record.quantity : 1,
+              customName: typeof record.customName === "string" ? record.customName : null,
+              ownerType,
+              ownerAssetId: ownerType === "UNASSIGNED" ? null : ownerAssetId,
+              state: {
+                condition: ITEM_CONDITIONS.includes(record.condition as never) ? (record.condition as (typeof ITEM_CONDITIONS)[number]) : "PRISTINE",
+                ...(typeof record.currentCharges === "number" ? { currentCharges: record.currentCharges } : {}),
+                notes: typeof record.notes === "string" ? record.notes : null,
+              },
+            },
+          });
+          let version = instance.version;
+          const path = { campaignId: writer.campaignId, instanceId: instance.id };
+
+          if (ownerType === "ACTOR" && record.equipped === true) {
+            version = (await useCases.equip.execute(writer.context, { ...path, command: { equipped: true, expectedVersion: version } })).version;
+          }
+          if (ownerType === "ACTOR" && record.attuned === true) {
+            await useCases.attune.execute(writer.context, { ...path, command: { attuned: true, expectedVersion: version } });
+          }
+          written += 1;
+        } catch (error) {
+          warnFallback(error, "An item instance of a campaign import was refused", { campaignId: writer.campaignId });
+          failed += 1;
+        }
+      }
+
+      return { written, failed };
+    },
+  });
+}

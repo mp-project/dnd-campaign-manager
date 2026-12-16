@@ -12,12 +12,15 @@ export {
 } from "#src/modules/import-export/exports/CampaignExports";
 export {
   assetFieldsOf,
+  type CampaignPartRefs,
   contentImportType,
   type ImportRecord,
   type ImportRefs,
+  type ImportWriter,
   listOf,
   RULE_ASSET_TYPES,
   ruleImportType,
   rowsNaming,
   textOf,
 } from "#src/modules/import-export/imports/CampaignImports";
+export { isExportId } from "#src/modules/import-export/imports/ImportArchive";

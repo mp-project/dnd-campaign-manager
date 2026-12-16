@@ -81,6 +81,9 @@ import {
 } from "#src/modules/import-export/index";
 import { characters } from "#src/modules/characters/domain/entities/CharactersTable";
 import { characterStates } from "#src/modules/characters/domain/entities/CharacterStateTable";
+import { registerCharacterImport } from "#src/modules/characters/imports/characterImport";
+import { registerCharacterStatePart } from "#src/modules/characters/imports/characterStatePart";
+import { TakeOverCharacterProgressUseCase } from "#src/modules/characters/useCase/TakeOverCharacterProgressUseCase";
 
 async function registerCharactersModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("characters", charactersPermissionDefinitions);
@@ -160,12 +163,18 @@ async function registerCharactersModule(app: FastifyInstance, container: AppCont
   container.ports.eventBus.register(new PublishCharacterChangesHandler(container.ports.realtime));
   campaigns.purge.register({ module: "characters", purge: purgeCampaignCharacters });
 
+  const characterUseCases = {
+    create: new CreateCharacterUseCase(history, service.writer, service),
+    update: new UpdateCharacterUseCase(history, service.writer, service),
+    takeOverProgress: new TakeOverCharacterProgressUseCase(history, service),
+  };
+
   app.register(async (charactersApp) => {
     registerCharactersRoutes(charactersApp, {
       listCharactersController: new ListCharactersController(new ListCharactersUseCase(service, assetsService)),
-      createCharacterController: new CreateCharacterController(new CreateCharacterUseCase(history, service.writer, service)),
+      createCharacterController: new CreateCharacterController(characterUseCases.create),
       getCharacterController: new GetCharacterController(new GetCharacterUseCase(service, assetsService)),
-      updateCharacterController: new UpdateCharacterController(new UpdateCharacterUseCase(history, service.writer, service)),
+      updateCharacterController: new UpdateCharacterController(characterUseCases.update),
       deleteCharacterController: new DeleteCharacterController(new DeleteCharacterUseCase(history, service.writer, service)),
       restoreCharacterController: new RestoreCharacterController(
         new RestoreCharacterUseCase(history, service.writer, service),
@@ -191,6 +200,8 @@ async function registerCharactersModule(app: FastifyInstance, container: AppCont
     tableFile("characters", "characters", characters, { content: true, map: (row) => ({ ...row, playerId: null }) }),
   );
   importExport.exports.registerFile(tableFile("characters", "character-states", characterStates));
+  registerCharacterImport(importExport, service, characterUseCases);
+  registerCharacterStatePart(importExport, stateRepository);
 }
 
 export const charactersModule: AppModule = {

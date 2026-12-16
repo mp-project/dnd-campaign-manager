@@ -40,6 +40,20 @@ import {
 } from "#src/modules/reputation/history/TrackedReputation";
 import type { z } from "zod";
 
+/** An entry of an export: its own id, the account built here, and ids of other entries of the export. */
+export type TakenOverEntry = {
+  id: string;
+  accountId: string;
+  delta: number;
+  pointsAfter: number;
+  source: z.infer<typeof ReputationSourceSchema>;
+  note: string | null;
+  reversesEntryId: string | null;
+  causedByEntryId: string | null;
+  sourceAssetId: string | null;
+  sourceKey: string | null;
+};
+
 type Booking = {
   delta: number;
   source: z.infer<typeof ReputationSourceSchema>;
@@ -234,6 +248,35 @@ export class ReputationService {
     }
 
     return account;
+  }
+
+  /**
+   * Changes of an exported campaign as they were there, in their order (`sequence`): nothing is
+   * booked again, passed on or announced. Answers the new id of every entry written.
+   */
+  async takeOver(scope: ActionScope, campaignId: string, entries: readonly TakenOverEntry[]): Promise<Map<string, string>> {
+    const written = new Map<string, string>();
+
+    for (const entry of entries) {
+      const account = await this.requireAccount(scope.tx, campaignId, entry.accountId);
+      const row = await scope.create(this.trackedEntry, {
+        campaignId,
+        accountId: account.id,
+        subjectAssetId: account.subjectAssetId,
+        delta: entry.delta,
+        pointsAfter: clampPoints(entry.pointsAfter),
+        source: entry.source,
+        note: entry.note,
+        reversesEntryId: entry.reversesEntryId ? (written.get(entry.reversesEntryId) ?? null) : null,
+        causedByEntryId: entry.causedByEntryId ? (written.get(entry.causedByEntryId) ?? null) : null,
+        sourceAssetId: entry.sourceAssetId,
+        sourceKey: entry.sourceAssetId ? entry.sourceKey : null,
+      });
+
+      written.set(entry.id, row.id);
+    }
+
+    return written;
   }
 
   /**

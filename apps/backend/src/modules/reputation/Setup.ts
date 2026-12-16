@@ -40,6 +40,8 @@ import {
   tableFile,
 } from "#src/modules/import-export/index";
 import { reputationAccounts, reputationEntries } from "#src/modules/reputation/domain/entities/ReputationTable";
+import { registerReputationParts } from "#src/modules/reputation/imports/reputationParts";
+import { TakeOverReputationUseCase } from "#src/modules/reputation/useCase/TakeOverReputationUseCase";
 
 async function registerReputationModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("reputation", reputationPermissionDefinitions);
@@ -94,6 +96,7 @@ async function registerReputationModule(app: FastifyInstance, container: AppCont
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   importExport.exports.registerFile(tableFile("reputation", "reputation-accounts", reputationAccounts));
   importExport.exports.registerFile(tableFile("reputation", "reputation-entries", reputationEntries));
+  registerReputationParts(importExport, new TakeOverReputationUseCase(history, service));
 }
 
 export const REPUTATION_MODULE_DEPENDENCIES = "reputation.module.dependencies";

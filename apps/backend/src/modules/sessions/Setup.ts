@@ -60,6 +60,7 @@ import {
   tableFile,
 } from "#src/modules/import-export/index";
 import { sessions } from "#src/modules/sessions/domain/entities/SessionsTable";
+import { registerSessionImport } from "#src/modules/sessions/imports/sessionImport";
 
 export const SESSIONS_MODULE_DEPENDENCIES = "sessions.module.dependencies";
 
@@ -130,20 +131,27 @@ async function registerSessionsModule(app: FastifyInstance, container: AppContai
     run: (now) => reminders.runDue(now),
   });
 
+  const useCases = {
+    create: new CreateSessionUseCase(history, service.writer, service),
+    update: new UpdateSessionUseCase(history, service.writer, service),
+    cancel: new CancelSessionUseCase(history, service),
+    close: new CloseSessionUseCase(history, service),
+  };
+
   app.register(async (sessionsApp) => {
     registerSessionsRoutes(sessionsApp, {
       listSessionsController: new ListSessionsController(new ListSessionsUseCase(service, assetsService)),
-      createSessionController: new CreateSessionController(new CreateSessionUseCase(history, service.writer, service)),
+      createSessionController: new CreateSessionController(useCases.create),
       getSessionController: new GetSessionController(new GetSessionUseCase(service, assetsService)),
-      updateSessionController: new UpdateSessionController(new UpdateSessionUseCase(history, service.writer, service)),
+      updateSessionController: new UpdateSessionController(useCases.update),
       deleteSessionController: new DeleteSessionController(new DeleteSessionUseCase(history, service.writer, service)),
       restoreSessionController: new RestoreSessionController(new RestoreSessionUseCase(history, service.writer, service)),
       getSessionUsagesController: new GetSessionUsagesController(
         new GetSessionUsagesUseCase(service, assetsService, assetLinks.service),
       ),
       inviteSessionController: new InviteSessionController(new InviteSessionUseCase(history, service)),
-      cancelSessionController: new CancelSessionController(new CancelSessionUseCase(history, service)),
-      closeSessionController: new CloseSessionController(new CloseSessionUseCase(history, service)),
+      cancelSessionController: new CancelSessionController(useCases.cancel),
+      closeSessionController: new CloseSessionController(useCases.close),
       remindSessionController: new RemindSessionController(new RemindSessionUseCase(service, reminders)),
       getSessionCalendarController: new GetSessionCalendarController(
         new GetSessionCalendarUseCase(service, assetsService, campaigns.service, container.config.FRONTEND_ORIGIN),
@@ -161,6 +169,7 @@ async function registerSessionsModule(app: FastifyInstance, container: AppContai
   importExport.exports.exclude(
     { module: "sessions", tables: ["session_responses", "session_reminders"], reason: "Answers and reminders of the participants, who stay with the campaign" },
   );
+  registerSessionImport(importExport, service, useCases);
 }
 
 export const sessionsModule: AppModule = {

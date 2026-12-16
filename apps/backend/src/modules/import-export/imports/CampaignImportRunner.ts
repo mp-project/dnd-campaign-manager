@@ -86,6 +86,7 @@ type CampaignRun = {
  * (references to later kinds are written again at the end). Kinds not listed follow at the end.
  */
 const CAMPAIGN_ORDER = [
+  "settings",
   "features",
   "spell-lists",
   "spells",
@@ -108,6 +109,13 @@ const CAMPAIGN_ORDER = [
   "storylines",
   "storyline-sections",
   "notes",
+  "characters",
+  "character-states",
+  "item-instances",
+  "sessions",
+  "reputation-accounts",
+  "reputation-entries",
+  "chronicle-entries",
   "asset-links",
   "location-positions",
   "location-markers",
@@ -689,12 +697,13 @@ export class CampaignImportRunner {
             await definition.update(writer, match.assetId, command);
             result.outcome = "UPDATED";
           } else {
-            const created = await definition.create(writer, command);
+            const created = await definition.create(writer, command, entry.record);
 
             placed.set(entry.key, { assetId: created.assetId, rowId: created.id });
             pending.delete(entry.key);
             result.assetId = created.assetId;
             result.outcome = action === "COPY" ? "COPIED" : "CREATED";
+            if (created.issues) issues.push(...created.issues);
             if (action === "CREATE") {
               const origin = prepared.index.get(entry.key)?.originId ?? entry.key;
 

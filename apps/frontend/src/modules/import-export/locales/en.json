@@ -181,7 +181,8 @@
     "issues": {
       "REFERENCE_MISSING": "Refers to content that doesn't exist here; the field stays empty:",
       "MEDIA_MISSING": "A picture is missing from the file:",
-      "INVALID": "Invalid value:"
+      "INVALID": "Invalid value:",
+      "ANSWERS_DROPPED": "The choices didn't fit the rules here and were left open:"
     },
     "leftBehind": "Links, shares and game state don't come along. Rule content is not released.",
     "start": "Start import",

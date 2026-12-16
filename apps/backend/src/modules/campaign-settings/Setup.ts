@@ -29,6 +29,7 @@ import {
   tableFile,
 } from "#src/modules/import-export/index";
 import { campaignSettings } from "#src/modules/campaign-settings/domain/entities/CampaignSettingsTable";
+import { registerSettingsPart } from "#src/modules/campaign-settings/imports/settingsPart";
 
 export const CAMPAIGN_SETTINGS_MODULE_DEPENDENCIES = "campaign-settings.module.dependencies";
 
@@ -55,22 +56,32 @@ async function registerCampaignSettingsModule(app: FastifyInstance, container: A
   container.ports.eventBus.register(new PublishSettingsChangesHandler(container.ports.realtime));
   container.dependencies.set<CampaignSettingsModuleDependencies>(CAMPAIGN_SETTINGS_MODULE_DEPENDENCIES, { service });
 
+  const useCases = {
+    tableRules: new UpdateTableRulesUseCase(history, service),
+    playerRights: new UpdatePlayerRightsUseCase(history, service),
+    units: new UpdateUnitsUseCase(history, service),
+    reputation: new UpdateReputationSettingsUseCase(history, service),
+    party: new UpdatePartyUseCase(history, service),
+    progression: new UpdateProgressionUseCase(history, service),
+  };
+
   app.register(async (settingsApp) => {
     registerCampaignSettingsRoutes(settingsApp, {
       getCampaignSettingsController: new GetCampaignSettingsController(new GetCampaignSettingsUseCase(service)),
-      updateTableRulesController: new UpdateTableRulesController(new UpdateTableRulesUseCase(history, service)),
-      updatePlayerRightsController: new UpdatePlayerRightsController(new UpdatePlayerRightsUseCase(history, service)),
-      updateUnitsController: new UpdateUnitsController(new UpdateUnitsUseCase(history, service)),
+      updateTableRulesController: new UpdateTableRulesController(useCases.tableRules),
+      updatePlayerRightsController: new UpdatePlayerRightsController(useCases.playerRights),
+      updateUnitsController: new UpdateUnitsController(useCases.units),
       updateReputationSettingsController: new UpdateReputationSettingsController(
-        new UpdateReputationSettingsUseCase(history, service),
+        useCases.reputation,
       ),
-      updatePartyController: new UpdatePartyController(new UpdatePartyUseCase(history, service)),
-      updateProgressionController: new UpdateProgressionController(new UpdateProgressionUseCase(history, service)),
+      updatePartyController: new UpdatePartyController(useCases.party),
+      updateProgressionController: new UpdateProgressionController(useCases.progression),
     });
   });
 
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   importExport.exports.registerFile(tableFile("campaign-settings", "settings", campaignSettings));
+  registerSettingsPart(importExport, useCases);
 }
 
 export const campaignSettingsModule: AppModule = {

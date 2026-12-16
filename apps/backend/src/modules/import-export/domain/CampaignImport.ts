@@ -17,9 +17,10 @@ export type ImportEntryAction = z.infer<typeof ImportEntryActionSchema>;
 /**
  * Something the check noticed at an entry: `REFERENCE_MISSING` (content it names isn't in the file
  * nor the campaign: the field is emptied), `MEDIA_MISSING` (a picture whose file the ZIP lacks),
- * `INVALID` (a value the content's own rules refuse: the entry can't be imported).
+ * `INVALID` (a value the content's own rules refuse: the entry can't be imported), `ANSWERS_DROPPED`
+ * (a character's answers its rules here refuse: created without them, its choices open).
  */
-const IMPORT_ISSUE_CODES = ["REFERENCE_MISSING", "MEDIA_MISSING", "INVALID"] as const;
+const IMPORT_ISSUE_CODES = ["REFERENCE_MISSING", "MEDIA_MISSING", "INVALID", "ANSWERS_DROPPED"] as const;
 const ImportIssueSchema = z.strictObject({
   path: z.string().max(300),
   code: z.enum(IMPORT_ISSUE_CODES),

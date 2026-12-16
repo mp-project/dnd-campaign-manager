@@ -7,6 +7,7 @@ import type { AppDatabase } from "#core/db/pool";
 import { NotFoundError } from "#core/error/http/index";
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
+import type { ImportIssue } from "#src/modules/import-export/domain/CampaignImport";
 import { isExportId } from "#src/modules/import-export/imports/ImportArchive";
 
 /** A picture or file assigned to an entry in the file (`media` part of the export). */
@@ -68,8 +69,11 @@ export type ImportTypeDefinition<Command = unknown> = {
   /** The module's create command; what it refuses makes the entry `INVALID` (with the field). */
   schema: z.ZodType<Command>;
   toCommand(record: ImportRecord, refs: ImportRefs): unknown;
-  /** Creates the entry; answers the new asset's and row's ids. */
-  create(writer: ImportWriter, command: Command): Promise<{ assetId: string; id: string }>;
+  /**
+   * Creates the entry (`record`: what the file holds beyond the command); answers the new asset's
+   * and row's ids, and what of the entry it had to leave out (`issues`).
+   */
+  create(writer: ImportWriter, command: Command, record: ImportRecord): Promise<{ assetId: string; id: string; issues?: ImportIssue[] }>;
   /** Changes existing content to the command's values (overwriting) at its current versions. */
   update(writer: ImportWriter, assetId: string, command: Command): Promise<void>;
   /** Row ids of existing content by asset id, for references to rows (`refs.row`). */
@@ -402,11 +406,11 @@ export function ruleImportType<Command extends { status?: unknown; code?: unknow
 
   return {
     ...type,
-    async create(writer, command) {
+    async create(writer, command, record) {
       const code = command.code;
       const free = typeof code === "string" ? nextFreeCode(code, await takenCodes(writer.db, writer.campaignId, code), RULE_CODE_MAX_LENGTH) : code;
 
-      return type.create(writer, { ...command, code: free });
+      return type.create(writer, { ...command, code: free }, record);
     },
   };
 }

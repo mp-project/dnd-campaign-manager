@@ -38,6 +38,17 @@ export class CharacterStateRepository {
     return { ...locked, state: storedStateOf(locked.state) };
   }
 
+  /** The state of a character taken over from an export, replacing what is there. */
+  async put(db: AppDatabase, input: { characterId: string; campaignId: string; state: StoredCharacterState; actorId: string | null }): Promise<void> {
+    await db
+      .insert(characterStates)
+      .values({ characterId: input.characterId, campaignId: input.campaignId, state: input.state, version: 1, updatedBy: input.actorId })
+      .onConflictDoUpdate({
+        target: characterStates.characterId,
+        set: { state: input.state, version: sql`${characterStates.version} + 1`, updatedAt: new Date(), updatedBy: input.actorId },
+      });
+  }
+
   async update(tx: AppDatabase, input: { characterId: string; state: StoredCharacterState; actorId: string }): Promise<CharacterStateRow> {
     const [row] = await tx
       .update(characterStates)

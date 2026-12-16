@@ -32,6 +32,7 @@ const character = {
   levelUp: defineActionEvent({ type: "character.leveledUp", action: "character.levelUp", subject: "character" }),
   awardExperience: defineActionEvent({ type: "character.experienceAwarded", action: "character.awardExperience", subject: "character" }),
   grantMilestone: defineActionEvent({ type: "character.milestoneGranted", action: "character.grantMilestone", subject: "character" }),
+  completeImport: defineActionEvent({ type: "character.importCompleted", action: "character.completeImport", subject: "character" }),
 };
 const faction = contentActions("faction");
 /** Music of a campaign: playlists and sounds (ambience, effects). */
@@ -244,7 +245,10 @@ const campaignFlag = {
   delete: defineActionEvent({ type: "campaignFlag.deleted", action: "campaignFlag.delete", subject: "campaignFlag" }),
 };
 
-/** The group's reputation: opening an account, a change by hand and taking a change back. */
+/**
+ * The group's reputation: opening an account, a change by hand and taking a change back, and the
+ * changes of an exported campaign taken over as they were.
+ */
 const reputation = {
   createAccount: defineActionEvent({
     type: "reputationAccount.created",
@@ -253,6 +257,7 @@ const reputation = {
   }),
   adjust: defineActionEvent({ type: "reputation.adjusted", action: "reputation.adjust", subject: "reputationEntry" }),
   reverse: defineActionEvent({ type: "reputation.reversed", action: "reputation.reverse", subject: "reputationEntry" }),
+  takeOver: defineActionEvent({ type: "reputation.takenOver", action: "reputation.takeOver", subject: "reputationEntry" }),
 };
 
 /** Changes of an administrator to an account (role, status): kept as long as the security events. */

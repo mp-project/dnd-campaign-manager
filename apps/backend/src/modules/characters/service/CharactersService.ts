@@ -670,6 +670,11 @@ export class CharactersService {
     return row.playerId === input.userId;
   }
 
+  /** Experience and milestone of a character taken over from an export, as they were there (no chronicle entry). */
+  async takeOverProgress(scope: ActionScope, characterId: string, progress: { experience: number; milestoneLevel: number | null }): Promise<void> {
+    await scope.change(this.trackedCharacter, characterId, () => ({ set: progress }));
+  }
+
   /** The level released by milestone, for the characters named or every active one of the campaign. */
   async grantMilestone(scope: ActionScope, access: ContentAccess, campaignId: string, command: GrantMilestoneDto): Promise<ResponseProgressChangeDto> {
     const ids =

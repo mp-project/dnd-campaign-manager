@@ -181,7 +181,8 @@
     "issues": {
       "REFERENCE_MISSING": "Verweist auf Inhalt, den es hier nicht gibt; das Feld bleibt leer:",
       "MEDIA_MISSING": "Ein Bild fehlt in der Datei:",
-      "INVALID": "Ungültiger Wert:"
+      "INVALID": "Ungültiger Wert:",
+      "ANSWERS_DROPPED": "Die Wahlen passten nicht zu den Regeln hier und sind offen geblieben:"
     },
     "leftBehind": "Verknüpfungen, Freigaben und der Spielstand kommen nicht mit. Regelinhalte werden nicht freigegeben.",
     "start": "Import starten",

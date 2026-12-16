@@ -26,6 +26,7 @@ import {
   tableFile,
 } from "#src/modules/import-export/index";
 import { chronicleEntries } from "#src/modules/chronicle/domain/entities/ChronicleEntriesTable";
+import { registerChroniclePart } from "#src/modules/chronicle/imports/chroniclePart";
 
 export const CHRONICLE_MODULE_DEPENDENCIES = "chronicle.module.dependencies";
 
@@ -73,6 +74,7 @@ async function registerChronicleModule(app: FastifyInstance, container: AppConta
   importExport.exports.registerFile(
     tableFile("chronicle", "chronicle-entries", chronicleEntries, { map: (row) => ({ ...row, visibleTo: null }) }),
   );
+  registerChroniclePart(importExport, service.repository);
 }
 
 /**

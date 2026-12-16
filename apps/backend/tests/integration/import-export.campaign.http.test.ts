@@ -4,7 +4,25 @@ import { and, eq, isNull } from "drizzle-orm";
 import { strToU8, zipSync } from "fflate";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { assets, campaignExports, features, campaignFlags, campaignImports, campaigns, eventOutbox, storylines, storylineSections } from "#core/db/schema";
+import {
+  assets,
+  campaignExports,
+  campaignFlags,
+  campaignImports,
+  campaignSettings,
+  campaigns,
+  characters,
+  characterStates,
+  chronicleEntries,
+  eventOutbox,
+  features,
+  itemInstances,
+  reputationAccounts,
+  reputationEntries,
+  sessions,
+  storylines,
+  storylineSections,
+} from "#core/db/schema";
 import type { DomainEvent } from "#core/events/DomainEvent";
 import { InMemoryStorage } from "#core/storage/inMemoryStorage";
 import { appContainerOf } from "#src/app";
@@ -127,6 +145,89 @@ describe("a campaign from an export", () => {
     return rows.reduce<Record<string, number>>((counts, row) => ({ ...counts, [row.type]: (counts[row.type] ?? 0) + 1 }), {});
   }
 
+  /** A played and a called-off session beside the seed's invited one. */
+  async function seedEndedSessions(): Promise<void> {
+    const past = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const ended = [
+      { asset: "d1000000-0000-4000-8000-000000000001", id: "d1000000-0000-4000-8000-000000000002", number: 2, title: "Played night" },
+      { asset: "d1000000-0000-4000-8000-000000000003", id: "d1000000-0000-4000-8000-000000000004", number: 3, title: "Called off" },
+    ];
+
+    await db.insert(assets).values(
+      ended.map((item) => ({
+        id: item.asset,
+        title: item.title,
+        slug: item.title.toLowerCase().replace(" ", "-"),
+        scope: "CAMPAIGN" as const,
+        origin: "CUSTOM" as const,
+        campaignId: ID.campaign,
+        assetType: "SESSION" as const,
+        status: "ACTIVE" as const,
+      })),
+    );
+    await db.insert(sessions).values([
+      {
+        id: ended[0]!.id,
+        campaignId: ID.campaign,
+        assetId: ended[0]!.asset,
+        number: 2,
+        state: "PLAYED",
+        startsAt: past,
+        participantIds: [ID.player],
+        attendeeIds: [ID.player],
+        invitedAt: past,
+        playedAt: past,
+        playedMinutes: 180,
+        recap: "The gate fell.",
+        protocolShared: true,
+      },
+      { id: ended[1]!.id, campaignId: ID.campaign, assetId: ended[1]!.asset, number: 3, state: "CANCELLED", startsAt: past, invitedAt: past, cancelledAt: past },
+    ]);
+    await db.update(characters).set({ experience: 300 }).where(eq(characters.id, ID.character));
+  }
+
+  /** Settings, characters with their state and items, sessions, reputation and chronicle, as exported. */
+  async function expectGameState(campaignId: string): Promise<void> {
+    const [settings] = await db.select().from(campaignSettings).where(eq(campaignSettings.campaignId, campaignId));
+
+    expect(settings?.reputation).toMatchObject({ enabled: true });
+
+    const [character] = await db.select().from(characters).where(eq(characters.campaignId, campaignId));
+
+    expect(character).toMatchObject({ playerId: null, experience: 300 });
+    const [state] = await db.select().from(characterStates).where(eq(characterStates.characterId, character?.id ?? ""));
+
+    expect(state?.state).toMatchObject({ hitPointLoss: 3, conditions: ["PRONE"], coins: { GP: 12 } });
+    expect(await db.select().from(itemInstances).where(eq(itemInstances.campaignId, campaignId))).toHaveLength(1);
+
+    const built = await db.select().from(sessions).where(eq(sessions.campaignId, campaignId));
+    const byState = Object.fromEntries(built.map((row) => [row.state, row]));
+
+    expect(Object.keys(byState).sort()).toEqual(["CANCELLED", "DRAFT", "PLAYED"]);
+    expect(byState.DRAFT).toMatchObject({ participantIds: [], invitedAt: null });
+    expect(byState.PLAYED).toMatchObject({ attendeeIds: [], playedMinutes: 180, recap: "The gate fell.", protocolShared: true });
+    const [scene] = await db.select({ assetId: storylineSections.assetId }).from(storylineSections).where(and(eq(storylineSections.campaignId, campaignId), eq(storylineSections.kind, "START")));
+
+    expect(byState.DRAFT?.startSectionAssetId).toBe(scene?.assetId);
+
+    const accounts = await db.select().from(reputationAccounts).where(eq(reputationAccounts.campaignId, campaignId));
+    const entries = await db.select().from(reputationEntries).where(eq(reputationEntries.campaignId, campaignId));
+    const builtIds = new Set(entries.map((entry) => entry.id));
+
+    expect(accounts).toHaveLength(2);
+    expect(entries.map((entry) => entry.source).sort()).toEqual(["ENCOUNTER", "MANUAL", "MANUAL", "QUEST", "SHARE"]);
+    expect(builtIds.has(entries.find((entry) => entry.source === "SHARE")?.causedByEntryId ?? "")).toBe(true);
+    expect(builtIds.has(entries.find((entry) => entry.reversesEntryId)?.reversesEntryId ?? "")).toBe(true);
+    const quest = entries.find((entry) => entry.source === "QUEST");
+    const [questAsset] = await db.select({ campaignId: assets.campaignId }).from(assets).where(eq(assets.id, quest?.sourceAssetId ?? ""));
+
+    expect(questAsset?.campaignId).toBe(campaignId);
+
+    const [entry] = await db.select().from(chronicleEntries).where(eq(chronicleEntries.campaignId, campaignId));
+
+    expect(entry).toMatchObject({ text: "The group reached the gate.", sessionId: byState.DRAFT?.id });
+  }
+
   beforeAll(async () => {
     session = buildTestApp({ publicPorts: { storagePort: storage } });
     await session.app.ready();
@@ -151,6 +252,7 @@ describe("a campaign from an export", () => {
   it(
     "checks what the export holds, creates the campaign read-only and builds every kind into it",
     async () => {
+      await seedEndedSessions();
       const checked = await upload(EDITOR, await exportZip());
 
       expect(checked).toMatchObject({ status: "CHECKED", campaignId: null, contentType: "campaign" });
@@ -226,6 +328,8 @@ describe("a campaign from an export", () => {
         expect(builtScenes.has(way.fromSectionId) && builtScenes.has(way.toSectionId)).toBe(true);
       }
       expect(JSON.stringify(builtStoryline?.connections)).toContain(builtFlag?.id ?? "no flag");
+
+      await expectGameState(campaignId);
 
       const after = await session.injectAs(EDITOR, { method: "GET", url: `/api/v1/campaigns/${campaignId}` });
 

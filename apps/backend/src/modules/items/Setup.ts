@@ -95,6 +95,7 @@ import {
   tableFile,
 } from "#src/modules/import-export/index";
 import { itemInstances, items } from "#src/modules/items/domain/entities/ItemsTable";
+import { registerItemInstancePart } from "#src/modules/items/imports/itemInstancePart";
 
 export const ITEMS_MODULE_DEPENDENCIES = "items.module.dependencies";
 
@@ -167,6 +168,11 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
   const reader = new ItemReader(service, assetsService);
   const listing = new ItemListing(service, assetsService);
   const presenter = new ItemInstancePresenter(instances, service, assetsService);
+  const instanceUseCases = {
+    create: new CreateItemInstanceUseCase(history, instances, presenter),
+    equip: new EquipItemInstanceUseCase(history, instances, presenter),
+    attune: new AttuneItemInstanceUseCase(history, instances, presenter),
+  };
   const listInstances = new ListItemInstancesUseCase(instances, assetsService, presenter);
   const createItemUseCase = new CreateItemUseCase(history, service.writer);
   const updateItemUseCase = new UpdateItemUseCase(history, service.writer);
@@ -197,7 +203,7 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
     validateSystemItem: new ValidateItemController(new ValidateItemUseCase(service)),
 
     listItemInstances: new ListItemInstancesController(listInstances),
-    createItemInstance: new CreateItemInstanceController(new CreateItemInstanceUseCase(history, instances, presenter)),
+    createItemInstance: new CreateItemInstanceController(instanceUseCases.create),
     getItemInstance: new GetItemInstanceController(new GetItemInstanceUseCase(instances, assetsService, presenter)),
     updateItemInstance: new UpdateItemInstanceController(new UpdateItemInstanceUseCase(history, instances, presenter)),
     deleteItemInstance: new DeleteItemInstanceController(new DeleteItemInstanceUseCase(history, instances, presenter)),
@@ -209,8 +215,8 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
     adjustItemInstanceQuantity: new AdjustItemQuantityController(
       new AdjustItemQuantityUseCase(history, instances, presenter),
     ),
-    equipItemInstance: new EquipItemInstanceController(new EquipItemInstanceUseCase(history, instances, presenter)),
-    attuneItemInstance: new AttuneItemInstanceController(new AttuneItemInstanceUseCase(history, instances, presenter)),
+    equipItemInstance: new EquipItemInstanceController(instanceUseCases.equip),
+    attuneItemInstance: new AttuneItemInstanceController(instanceUseCases.attune),
     spendItemInstanceCharge: new SpendItemChargeController(new SpendItemChargeUseCase(history, instances, presenter)),
     identifyItemInstance: new IdentifyItemInstanceController(
       new IdentifyItemInstanceUseCase(history, instances, presenter),
@@ -230,6 +236,7 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
   importExport.exports.registerFile(tableFile("items", "items", items, { content: true }));
   importExport.exports.registerFile(tableFile("items", "item-instances", itemInstances));
   registerItemImport(importExport, service, { create: createItemUseCase, update: updateItemUseCase });
+  registerItemInstancePart(importExport, instanceUseCases);
   importExport.exports.exclude(
     { module: "items", tables: ["item_instance_knowledge"], reason: "What each player knows of an item; players stay with the campaign" },
   );

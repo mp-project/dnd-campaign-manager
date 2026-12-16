@@ -11638,7 +11638,7 @@ export interface operations {
                                     issues: {
                                         path: string;
                                         /** @enum {string} */
-                                        code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID";
+                                        code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
                                     }[];
                                     invalid: boolean;
                                     mediaFiles: number;
@@ -11688,7 +11688,7 @@ export interface operations {
                                     issues: {
                                         path: string;
                                         /** @enum {string} */
-                                        code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID";
+                                        code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
                                     }[];
                                 }[];
                                 files?: {
@@ -11841,7 +11841,7 @@ export interface operations {
                                 issues: {
                                     path: string;
                                     /** @enum {string} */
-                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID";
+                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
                                 }[];
                                 invalid: boolean;
                                 mediaFiles: number;
@@ -11891,7 +11891,7 @@ export interface operations {
                                 issues: {
                                     path: string;
                                     /** @enum {string} */
-                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID";
+                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
                                 }[];
                             }[];
                             files?: {
@@ -12067,7 +12067,7 @@ export interface operations {
                                 issues: {
                                     path: string;
                                     /** @enum {string} */
-                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID";
+                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
                                 }[];
                                 invalid: boolean;
                                 mediaFiles: number;
@@ -12117,7 +12117,7 @@ export interface operations {
                                 issues: {
                                     path: string;
                                     /** @enum {string} */
-                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID";
+                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
                                 }[];
                             }[];
                             files?: {
@@ -12471,7 +12471,7 @@ export interface operations {
                                 issues: {
                                     path: string;
                                     /** @enum {string} */
-                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID";
+                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
                                 }[];
                                 invalid: boolean;
                                 mediaFiles: number;
@@ -12521,7 +12521,7 @@ export interface operations {
                                 issues: {
                                     path: string;
                                     /** @enum {string} */
-                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID";
+                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
                                 }[];
                             }[];
                             files?: {
@@ -12696,7 +12696,7 @@ export interface operations {
                                 issues: {
                                     path: string;
                                     /** @enum {string} */
-                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID";
+                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
                                 }[];
                                 invalid: boolean;
                                 mediaFiles: number;
@@ -12746,7 +12746,7 @@ export interface operations {
                                 issues: {
                                     path: string;
                                     /** @enum {string} */
-                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID";
+                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
                                 }[];
                             }[];
                             files?: {
@@ -12920,7 +12920,7 @@ export interface operations {
                                     issues: {
                                         path: string;
                                         /** @enum {string} */
-                                        code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID";
+                                        code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
                                     }[];
                                     invalid: boolean;
                                     mediaFiles: number;
@@ -12970,7 +12970,7 @@ export interface operations {
                                     issues: {
                                         path: string;
                                         /** @enum {string} */
-                                        code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID";
+                                        code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
                                     }[];
                                 }[];
                                 files?: {
@@ -13088,7 +13088,7 @@ export interface operations {
                                 issues: {
                                     path: string;
                                     /** @enum {string} */
-                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID";
+                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
                                 }[];
                                 invalid: boolean;
                                 mediaFiles: number;
@@ -13138,7 +13138,7 @@ export interface operations {
                                 issues: {
                                     path: string;
                                     /** @enum {string} */
-                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID";
+                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
                                 }[];
                             }[];
                             files?: {
@@ -13297,7 +13297,7 @@ export interface operations {
                                 issues: {
                                     path: string;
                                     /** @enum {string} */
-                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID";
+                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
                                 }[];
                                 invalid: boolean;
                                 mediaFiles: number;
@@ -13347,7 +13347,7 @@ export interface operations {
                                 issues: {
                                     path: string;
                                     /** @enum {string} */
-                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID";
+                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
                                 }[];
                             }[];
                             files?: {
@@ -13698,7 +13698,7 @@ export interface operations {
                                 issues: {
                                     path: string;
                                     /** @enum {string} */
-                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID";
+                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
                                 }[];
                                 invalid: boolean;
                                 mediaFiles: number;
@@ -13748,7 +13748,7 @@ export interface operations {
                                 issues: {
                                     path: string;
                                     /** @enum {string} */
-                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID";
+                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
                                 }[];
                             }[];
                             files?: {
@@ -13915,7 +13915,7 @@ export interface operations {
                                 issues: {
                                     path: string;
                                     /** @enum {string} */
-                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID";
+                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
                                 }[];
                                 invalid: boolean;
                                 mediaFiles: number;
@@ -13965,7 +13965,7 @@ export interface operations {
                                 issues: {
                                     path: string;
                                     /** @enum {string} */
-                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID";
+                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
                                 }[];
                             }[];
                             files?: {

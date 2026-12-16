@@ -113,7 +113,8 @@
     "backgrounds": "Backgrounds",
     "other": "Content",
     "content": "Content",
-    "official": "Official content"
+    "official": "Official content",
+    "package": "Marketplace package"
   },
   "import": {
     "title": "Import {kind}",
@@ -218,7 +219,8 @@
     "toList": "View {kind}",
     "introMixed": "Choose a campaign's export (ZIP) or a filled-in file (JSON) with several kinds. Places, persons, quests and everything else come together and may name each other.",
     "kind": "Kind",
-    "allKinds": "All kinds"
+    "allKinds": "All kinds",
+    "packageTitle": "Adopt: {name}"
   },
   "imports": {
     "title": "Imports",

@@ -168,6 +168,17 @@ describe("the marketplace", () => {
   it("publishes chosen content with what it names, shows it only once approved, and adopts it as an import", async () => {
     const source = await createCampaign(AUTHOR, "Test Quelle");
     const { harbour, innkeeper } = await harbourWithInnkeeper(source);
+    // A species with a variant nobody chose: reading which species a variant belongs to must not take it along.
+    const elf = await createIn<{ id: string }>(AUTHOR, source, "species", {
+      name: "Test Elf",
+      creatureType: "HUMANOID",
+      lifespanMode: "SPECIES_SPECIFIC",
+      sizeOptions: [{ size: "MEDIUM", isDefault: true }],
+      movementModes: [{ mode: "WALK", distanceFeet: 30, isBase: true }],
+      ageProfile: { adulthoodAge: 100, typicalLifespan: 750 },
+      variantGroups: [{ code: "lineage", name: "Linie", minimumSelections: 1, maximumSelections: 1, required: true }],
+    });
+    await createIn(AUTHOR, source, `species/${elf.id}/variants`, { name: "Test Drow", variantGroupCode: "lineage" });
 
     const selection = await session.injectAs(AUTHOR, {
       method: "POST",
@@ -194,12 +205,10 @@ describe("the marketplace", () => {
     const built = (await own()).data[0] as OwnPackage;
 
     expect(built.versions[0]).toMatchObject({ status: "IN_REVIEW" });
-    expect(built.versions[0]?.contents).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ file: "npcs", names: ["Test Wirt"] }),
-        expect.objectContaining({ file: "locations", names: ["Test Hafen"] }),
-      ]),
-    );
+    expect(built.versions[0]?.contents).toEqual([
+      expect.objectContaining({ file: "locations", names: ["Test Hafen"] }),
+      expect.objectContaining({ file: "npcs", names: ["Test Wirt"] }),
+    ]);
     expect(await browse()).toEqual([]);
 
     await review().approve(built.versions[0]?.id as string, "sieht gut aus", new Date());

@@ -34,7 +34,7 @@ import ImportCheckStep from "../components/ImportCheckStep.vue";
 import ImportFileStep from "../components/ImportFileStep.vue";
 import ImportWriteStep from "../components/ImportWriteStep.vue";
 import { useImportErrorText } from "../errors";
-import { forgetPendingImport, type ImportContentType, importKindOf, importStepOf, importUnderWay, rememberPendingImport, importKindKey } from "../model";
+import { drawerShows, forgetPendingImport, type ImportContentType, importKindOf, importStepOf, importUnderWay, rememberPendingImport, importKindKey } from "../model";
 import { campaignImportQuery } from "../queries";
 
 const props = defineProps<{ contentType: ImportContentType }>();
@@ -131,7 +131,7 @@ const importable = computed(() => row.value?.preview?.entries.filter((entry) => 
 
 <template>
   <EditorDrawer
-    :title="t('import-export.import.title', { kind: t(importKindKey(contentType)) })"
+    :title="row?.contentType === 'package' ? t('import-export.import.packageTitle', { name: row.fileName }) : t('import-export.import.title', { kind: t(importKindKey(contentType)) })"
     :sections="[{ id: 'import', label: t('import-export.import.steps.file') }]"
     icon="aktion-import"
     :close-to="closeTo"
@@ -156,7 +156,7 @@ const importable = computed(() => row.value?.preview?.entries.filter((entry) => 
         {{ importErrorText(current.error.value) }}
       </InfoNote>
       <InfoNote
-        v-else-if="row && row.contentType !== contentType"
+        v-else-if="row && !drawerShows(contentType, row.contentType)"
         tone="warn"
       >
         {{ t("import-export.import.otherKind", { kind: t(importKindKey(row.contentType)) }) }}

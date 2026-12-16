@@ -232,6 +232,7 @@ export class PackageSnapshots {
     const namedBy = async (entry: Indexed) => {
       const named = new Set<string>();
       const parents = new Set<string>();
+      const reads = new Set<string>();
       const definition = this.imports.find(entry.file);
       const add = (value: unknown) => {
         if (typeof value === "string" && value !== "") named.add(referenceKey(value));
@@ -262,11 +263,11 @@ export class PackageSnapshots {
         related: (file, match) => {
           const record = loaded.get(file)?.find(match);
 
-          if (record) related.add(`${file}:${String(record.id)}`);
+          if (record) reads.add(`${file}:${String(record.id)}`);
           else pending.push(load(file).then((rows) => {
             const found = rows.find(match);
 
-            if (found) related.add(`${file}:${String(found.id)}`);
+            if (found) reads.add(`${file}:${String(found.id)}`);
           }));
           return record;
         },
@@ -286,7 +287,7 @@ export class PackageSnapshots {
         await Promise.all(pending.splice(0));
         run();
       }
-      return { named, parents };
+      return { named, parents, reads };
     };
 
     const children = new Map<string, string[]>();
@@ -299,8 +300,10 @@ export class PackageSnapshots {
     while (queue.length > 0) {
       const assetId = queue.shift() as string;
       const entry = index.get(assetId) as Indexed;
+      const names = await namedBy(entry);
 
-      for (const named of (await namedBy(entry)).named) {
+      for (const read of names.reads) related.add(read);
+      for (const named of names.named) {
         if (named === assetId) continue;
         if (officialOf(named) && !included.has(named)) official.add(named);
         else if (index.has(named)) take(named);

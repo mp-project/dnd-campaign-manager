@@ -1,0 +1,99 @@
+{
+  "nav": "Marketplace",
+  "title": "Marketplace",
+  "subtitle": "Content and campaigns by others, reviewed and ready for your adventures",
+  "breadcrumb": {
+    "account": "Your account"
+  },
+  "search": {
+    "placeholder": "Search packages …",
+    "page": "Marketplace",
+    "keywords": "marketplace packages adopt community content"
+  },
+  "filter": {
+    "kind": "Kind",
+    "language": "Language",
+    "edition": "Edition"
+  },
+  "sorts": {
+    "popular": "Most popular",
+    "updated": "Recently updated",
+    "name": "Name (A–Z)"
+  },
+  "kinds": {
+    "CONTENT": "Content",
+    "CAMPAIGN": "Campaign"
+  },
+  "languages": {
+    "de": "German",
+    "en": "English"
+  },
+  "edition": "D&D {year}",
+  "count": "No packages | One package | {count} packages",
+  "empty": "Nothing in the marketplace yet. Once others publish packages and they are reviewed, you'll find them here.",
+  "emptyFilter": "No package matches the search and filters.",
+  "resetFilters": "Reset filters",
+  "loadMore": "Load more",
+  "card": {
+    "by": "by {name}",
+    "version": "Version {label}",
+    "adoptions": "not adopted yet | adopted once | adopted {count} times"
+  },
+  "dialog": {
+    "title": "Package",
+    "author": "By",
+    "version": "Version",
+    "versionOf": "{label} of {date}",
+    "adoptions": "Adopted",
+    "size": "Size",
+    "contents": "Contains",
+    "more": "and {count} more",
+    "description": "Description",
+    "versions": "Versions",
+    "adopted": "Adopted before",
+    "own": "Your package",
+    "otherContent": "{count} other entry | {count} other entries"
+  },
+  "adopt": {
+    "open": "Adopt",
+    "title": "Adopt “{name}”",
+    "contentText": "Choose the campaign the package goes into. It is checked there: you see every entry and decide what comes along.",
+    "contentNote": "Adopted content is the campaign's own copy: change it freely. New versions of the package are offered to you, never applied on their own.",
+    "campaignText": "The package becomes a new campaign. After the check you name it and choose the ruleset.",
+    "campaignNote": "The new campaign counts towards your plan's campaigns like any other.",
+    "target": "Campaign",
+    "targetMissing": "Choose a campaign.",
+    "asGameMaster": "You run it",
+    "asEditor": "You co-author it",
+    "noTarget": "You don't run or edit a campaign that takes changes right now.",
+    "toDashboard": "To the dashboard",
+    "start": "Adopt into the campaign",
+    "startCampaign": "Adopt as a new campaign"
+  },
+  "report": {
+    "open": "Report",
+    "title": "Report “{name}”",
+    "text": "Something wrong with this package? The review team will look at your report. You report a package once.",
+    "reason": "Reason",
+    "reasonMissing": "Choose a reason.",
+    "details": "What did you notice?",
+    "detailsHint": "Optional, at most 2000 characters.",
+    "textTooLong": "At most 2000 characters.",
+    "send": "Send report",
+    "sent": "Thank you, the review team has your report.",
+    "done": "Reported by you",
+    "reasons": {
+      "COPYRIGHT": "Infringes copyright",
+      "OFFENSIVE": "Offensive or hurtful",
+      "SPAM": "Advertising or spam",
+      "BROKEN": "Broken or incomplete",
+      "OTHER": "Something else"
+    }
+  },
+  "errors": {
+    "packageKind": "This package is adopted another way. Reload the page.",
+    "alreadyReported": "You reported this package before.",
+    "ownPackage": "You can't report your own package.",
+    "importRunning": "An import is already running in this campaign. Finish it under Settings › Data first."
+  }
+}

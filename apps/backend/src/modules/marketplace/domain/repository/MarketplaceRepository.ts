@@ -20,7 +20,7 @@ type PackageListFilter = {
   q?: string | undefined;
   kinds?: readonly string[] | undefined;
   languages?: readonly string[] | undefined;
-  editionYear?: number | undefined;
+  editionYear?: number[] | undefined;
   tag?: string | undefined;
   sort: MarketplaceSort;
   after?: { value: string | number; id: string } | undefined;
@@ -100,7 +100,9 @@ export class MarketplaceRepository {
     }
     if (filter.kinds?.length) conditions.push(inArray(marketplacePackages.kind, filter.kinds as ("CONTENT" | "CAMPAIGN")[]));
     if (filter.languages?.length) conditions.push(inArray(marketplacePackages.language, [...filter.languages]));
-    if (filter.editionYear !== undefined) conditions.push(eq(marketplacePackages.editionYear, filter.editionYear));
+    if (filter.editionYear?.length) {
+      conditions.push(or(inArray(marketplacePackages.editionYear, filter.editionYear), isNull(marketplacePackages.editionYear)) as SQL);
+    }
     if (filter.tag) {
       conditions.push(sql`exists (select 1 from unnest(${marketplacePackages.tags}) as tag where lower(tag) = lower(${filter.tag}))`);
     }

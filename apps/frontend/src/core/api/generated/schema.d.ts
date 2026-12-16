@@ -126096,7 +126096,7 @@ export interface operations {
                 q?: string;
                 kind?: ("CONTENT" | "CAMPAIGN")[];
                 language?: ("de" | "en")[];
-                editionYear?: number;
+                editionYear?: number[];
                 tag?: string;
                 sort?: "popular" | "updated" | "name";
             };

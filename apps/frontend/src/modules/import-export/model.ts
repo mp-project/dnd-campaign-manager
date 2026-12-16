@@ -86,10 +86,20 @@ const IMPORT_KINDS = [
   { contentType: "backgrounds", list: "campaign-backgrounds", icon: "nav-hintergruende" },
   // Every kind a file holds at once, started from the settings tab „Daten“.
   { contentType: "content", list: "campaign-settings-data", icon: "aktion-import" },
+  // A marketplace package adopted into the campaign: started in the marketplace, shown in the same drawer.
+  { contentType: "package", list: "campaign-settings-data", icon: "nav-marketplace" },
 ] as const satisfies readonly { contentType: string; list: string; icon: IconName }[];
 
 export type ImportKind = (typeof IMPORT_KINDS)[number];
 export type ImportContentType = ImportKind["contentType"];
+
+/** Imports of several kinds at once, shown in the drawer of `content` (the settings tab „Daten“). */
+const MIXED_IMPORTS: ReadonlySet<string> = new Set(["content", "package"]);
+
+/** Whether the drawer of `contentType` shows an import of `rowContentType`. */
+export function drawerShows(contentType: string, rowContentType: string): boolean {
+  return contentType === rowContentType || (MIXED_IMPORTS.has(contentType) && MIXED_IMPORTS.has(rowContentType));
+}
 
 export function importKindOf(contentType: string): ImportKind | undefined {
   return IMPORT_KINDS.find((kind) => kind.contentType === contentType);

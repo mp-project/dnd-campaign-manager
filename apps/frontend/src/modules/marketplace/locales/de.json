@@ -1,0 +1,99 @@
+{
+  "nav": "Marktplatz",
+  "title": "Marktplatz",
+  "subtitle": "Inhalte und Kampagnen anderer, geprüft und bereit für deine Abenteuer",
+  "breadcrumb": {
+    "account": "Dein Konto"
+  },
+  "search": {
+    "placeholder": "Pakete durchsuchen …",
+    "page": "Marktplatz",
+    "keywords": "marketplace pakete übernehmen community inhalte"
+  },
+  "filter": {
+    "kind": "Art",
+    "language": "Sprache",
+    "edition": "Edition"
+  },
+  "sorts": {
+    "popular": "Beliebteste",
+    "updated": "Zuletzt aktualisiert",
+    "name": "Name (A–Z)"
+  },
+  "kinds": {
+    "CONTENT": "Inhalte",
+    "CAMPAIGN": "Kampagne"
+  },
+  "languages": {
+    "de": "Deutsch",
+    "en": "Englisch"
+  },
+  "edition": "D&D {year}",
+  "count": "Keine Pakete | Ein Paket | {count} Pakete",
+  "empty": "Im Marktplatz liegt noch nichts. Sobald andere Pakete veröffentlichen und sie geprüft sind, findest du sie hier.",
+  "emptyFilter": "Kein Paket passt zu Suche und Filtern.",
+  "resetFilters": "Filter zurücksetzen",
+  "loadMore": "Weitere laden",
+  "card": {
+    "by": "von {name}",
+    "version": "Version {label}",
+    "adoptions": "noch nicht übernommen | einmal übernommen | {count}-mal übernommen"
+  },
+  "dialog": {
+    "title": "Paket",
+    "author": "Von",
+    "version": "Version",
+    "versionOf": "{label} vom {date}",
+    "adoptions": "Übernommen",
+    "size": "Größe",
+    "contents": "Enthält",
+    "more": "und {count} weitere",
+    "description": "Beschreibung",
+    "versions": "Versionen",
+    "adopted": "Schon übernommen",
+    "own": "Dein Paket",
+    "otherContent": "{count} weiterer Inhalt | {count} weitere Inhalte"
+  },
+  "adopt": {
+    "open": "Übernehmen",
+    "title": "„{name}“ übernehmen",
+    "contentText": "Wähle die Kampagne, in die das Paket kommt. Es wird dort geprüft: Du siehst jeden Eintrag und entscheidest, was übernommen wird.",
+    "contentNote": "Übernommene Inhalte sind Kopien der Kampagne: Du änderst sie frei. Neue Versionen des Pakets werden dir angeboten, nie automatisch eingespielt.",
+    "campaignText": "Das Paket wird zu einer neuen Kampagne. Nach der Prüfung gibst du ihr einen Namen und wählst das Regelwerk.",
+    "campaignNote": "Die neue Kampagne zählt wie jede andere zu den Kampagnen deines Abos.",
+    "target": "Kampagne",
+    "targetMissing": "Wähle eine Kampagne.",
+    "asGameMaster": "Du leitest sie",
+    "asEditor": "Du wirkst mit",
+    "noTarget": "Du leitest oder bearbeitest keine Kampagne, die gerade Änderungen annimmt.",
+    "toDashboard": "Zum Dashboard",
+    "start": "In die Kampagne übernehmen",
+    "startCampaign": "Als neue Kampagne übernehmen"
+  },
+  "report": {
+    "open": "Melden",
+    "title": "„{name}“ melden",
+    "text": "Stimmt mit dem Paket etwas nicht? Das Prüfteam sieht sich deine Meldung an. Ein Paket meldest du einmal.",
+    "reason": "Grund",
+    "reasonMissing": "Wähle einen Grund.",
+    "details": "Was ist dir aufgefallen?",
+    "detailsHint": "Freiwillig, höchstens 2000 Zeichen.",
+    "textTooLong": "Höchstens 2000 Zeichen.",
+    "send": "Meldung senden",
+    "sent": "Danke, deine Meldung ist beim Prüfteam.",
+    "done": "Von dir gemeldet",
+    "reasons": {
+      "COPYRIGHT": "Urheberrecht verletzt",
+      "OFFENSIVE": "Anstößig oder verletzend",
+      "SPAM": "Werbung oder Spam",
+      "BROKEN": "Fehlerhaft oder unvollständig",
+      "OTHER": "Anderes"
+    }
+  },
+  "errors": {
+    "packageKind": "Dieses Paket wird auf andere Art übernommen. Lade die Seite neu.",
+    "alreadyReported": "Du hast dieses Paket schon gemeldet.",
+    "ownPackage": "Dein eigenes Paket kannst du nicht melden.",
+    "importRunning": "In dieser Kampagne läuft schon ein Import. Schließe ihn zuerst unter Einstellungen › Daten ab."
+  }
+}

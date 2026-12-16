@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { enumListQueryDto, paginationDto, uuidDto } from "#core/http/dto";
+import { enumListQueryDto, paginationDto, uuidDto, valueListQueryDto } from "#core/http/dto";
 import { MarketplacePackageBaseSchema, PACKAGE_LANGUAGES } from "#src/modules/marketplace/domain/dto/BaseMarketplacePackageDto";
 import { PACKAGE_KINDS } from "#src/modules/marketplace/domain/entities/MarketplaceTables";
 
@@ -15,7 +15,8 @@ export const RequestMarketplacePackageListQuerySchema = paginationDto.extend({
   q: z.string().trim().max(100).optional(),
   kind: enumListQueryDto(z.enum(PACKAGE_KINDS)).optional(),
   language: enumListQueryDto(z.enum(PACKAGE_LANGUAGES)).optional(),
-  editionYear: z.coerce.number().int().min(1970).max(2200).optional(),
+  /** Packages of any of these edition years (neutral packages, without one, match every year). */
+  editionYear: valueListQueryDto(z.coerce.number().int().min(1970).max(2200), 10).optional(),
   tag: MarketplacePackageBaseSchema.shape.tags.element.optional(),
   sort: z.enum(MARKETPLACE_SORTS).default("popular"),
 });

@@ -28,6 +28,7 @@ export type MessageSchema = {
   "landing": typeof import("../../../modules/landing/locales/de.json");
   "legal": typeof import("../../../modules/legal/locales/de.json");
   "locations": typeof import("../../../modules/locations/locales/de.json");
+  "marketplace": typeof import("../../../modules/marketplace/locales/de.json");
   "media": typeof import("../../../modules/media/locales/de.json");
   "monsters": typeof import("../../../modules/monsters/locales/de.json");
   "notes": typeof import("../../../modules/notes/locales/de.json");

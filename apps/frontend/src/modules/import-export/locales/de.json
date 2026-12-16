@@ -113,7 +113,8 @@
     "backgrounds": "Hintergründe",
     "other": "Inhalte",
     "content": "Inhalte",
-    "official": "Offizielle Inhalte"
+    "official": "Offizielle Inhalte",
+    "package": "Marktplatz-Paket"
   },
   "import": {
     "title": "{kind} importieren",
@@ -218,7 +219,8 @@
     "toList": "{kind} ansehen",
     "introMixed": "Wähle den Export einer Kampagne (ZIP) oder eine ausgefüllte Datei (JSON) mit mehreren Arten. Orte, Personen, Quests und alles Weitere kommen zusammen und dürfen einander nennen.",
     "kind": "Art",
-    "allKinds": "Alle Arten"
+    "allKinds": "Alle Arten",
+    "packageTitle": "Übernehmen: {name}"
   },
   "imports": {
     "title": "Importe",

@@ -20,7 +20,6 @@ describe("auth role permission assignments", () => {
       expect.arrayContaining([
         "users.readSelf",
         "users.updateSelf",
-        "users.read",
         "rulesets.read",
         "campaigns.create",
         "campaigns.read",
@@ -29,8 +28,6 @@ describe("auth role permission assignments", () => {
 
     expect(APPLICATION_USER_PERMISSIONS).not.toEqual(
       expect.arrayContaining([
-        "users.update",
-        "users.delete",
         "rulesets.create",
         "rulesets.update",
         "rulesets.delete",

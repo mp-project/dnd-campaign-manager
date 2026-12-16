@@ -25,7 +25,7 @@ const tagOf = (userId: string) => `subscriptions:account:${userId}`;
 
 /**
  * The plan of each account: the one plan source of the entitlements (`#core/entitlements`), cached
- * shortly per account. Set by the operators' script (`npm run subscription:set`).
+ * shortly per account. Set by the admin website through the kernel.
  */
 export class SubscriptionsService {
   constructor(

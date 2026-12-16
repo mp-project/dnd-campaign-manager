@@ -92,14 +92,12 @@ import {
   HISTORY_USER_PERMISSION_KEYS,
 } from "#src/modules/history/permissions/HistoryPermissions";
 import {
-  USERS_PERMISSIONS,
   USERS_PERMISSION_KEYS,
   USERS_SELF_SERVICE_PERMISSION_KEYS,
 } from "#src/modules/users/permissions/UsersPermissions";
 
 export const APPLICATION_USER_PERMISSIONS: readonly Permission[] = [
   ...USERS_SELF_SERVICE_PERMISSION_KEYS,
-  USERS_PERMISSIONS.read,
   ...RULESET_READ_PERMISSION_KEYS,
   ...CAMPAIGNS_USER_PERMISSION_KEYS,
   ...CAMPAIGN_MEMBERSHIP_USER_PERMISSION_KEYS,

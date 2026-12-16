@@ -1,7 +1,6 @@
 import { z } from "zod";
 
-import { standardListResponseDto, uuidDto } from "#core/http/dto";
-import { createStandardListResponse } from "#core/http/listResponse";
+import { uuidDto } from "#core/http/dto";
 import {
   UserBaseSchema,
   UserSettingsBaseSchema,
@@ -9,7 +8,6 @@ import {
 import { notificationChannelsOf } from "#src/modules/users/domain/NotificationChannels";
 import type {
   UserAggregate,
-  UserRow,
   UserSettingsRow,
 } from "#src/modules/users/domain/repository/UsersRepository";
 
@@ -36,28 +34,6 @@ export const ResponseMeSchema = UserBaseSchema.pick({
   effectiveGlobalPermissions: z.array(z.string().min(1)),
 });
 
-/**
- * Full user view for system admins.
- */
-export const ResponseUserSchema = UserBaseSchema;
-
-/**
- * Reduced user view for everyone else.
- */
-const ResponseLimitedUserSchema = UserBaseSchema.pick({
-  userTag: true,
-  displayName: true,
-});
-
-export const ResponseReadableUserSchema = z.union([
-  ResponseUserSchema,
-  ResponseLimitedUserSchema,
-]);
-
-export const ResponseReadableUserListSchema = standardListResponseDto(
-  ResponseReadableUserSchema,
-);
-
 const ResponseMeCampaignItemSchema = z.strictObject({
   campaignId: uuidDto,
   role: z.enum(["OWNER", "EDITOR", "PLAYER"]),
@@ -70,9 +46,6 @@ export const ResponseMeCampaignOverviewSchema = z.strictObject({
 });
 
 export type ResponseMeDto = z.infer<typeof ResponseMeSchema>;
-export type ResponseUserDto = z.infer<typeof ResponseUserSchema>;
-export type ResponseReadableUserDto = z.infer<typeof ResponseReadableUserSchema>;
-export type ResponseReadableUserListDto = z.infer<typeof ResponseReadableUserListSchema>;
 export type ResponseMeCampaignOverviewDto = z.infer<typeof ResponseMeCampaignOverviewSchema>;
 
 function toUserSettingsResponse(settings: UserSettingsRow) {
@@ -104,47 +77,4 @@ export function toMeResponse(
     settings: toUserSettingsResponse(settings),
     effectiveGlobalPermissions,
   };
-}
-
-export function toUserResponse(user: UserRow): ResponseUserDto {
-  return {
-    id: user.id,
-    version: user.version,
-    createdAt: user.createdAt.toISOString(),
-    updatedAt: user.updatedAt.toISOString(),
-    deletedAt: user.deletedAt?.toISOString() ?? null,
-    createdBy: user.createdBy,
-    updatedBy: user.updatedBy,
-    email: user.email,
-    displayName: user.displayName,
-    username: user.username,
-    userTag: user.userTag,
-    systemRole: user.systemRole,
-    status: user.status,
-    emailVerifiedAt: user.emailVerifiedAt?.toISOString() ?? null,
-    lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
-  };
-}
-
-export function toReadableUserResponse(
-  user: UserRow,
-  canReadFull: boolean,
-): ResponseReadableUserDto {
-  return canReadFull
-    ? toUserResponse(user)
-    : { userTag: user.userTag, displayName: user.displayName };
-}
-
-export function toReadableUserListResponse(
-  users: UserRow[],
-  canReadFull: boolean,
-  limit: number,
-  total: number,
-): ResponseReadableUserListDto {
-  return createStandardListResponse({
-    data: users.map((user) => toReadableUserResponse(user, canReadFull)),
-    limit,
-    nextCursor: null,
-    total,
-  });
 }

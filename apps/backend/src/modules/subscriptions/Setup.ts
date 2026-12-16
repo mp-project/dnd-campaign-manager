@@ -15,7 +15,7 @@ import { GetMySubscriptionUseCase } from "#src/modules/subscriptions/useCase/Get
 
 export const SUBSCRIPTIONS_MODULE_DEPENDENCIES = "subscriptions.module.dependencies";
 
-/** For the operators' script (`npm run subscription:set`): `service.setPlan`. */
+/** For the admin website (`service.setPlan` through the kernel), later payments. */
 export type SubscriptionsModuleDependencies = {
   service: PublicService<SubscriptionsService>;
 };

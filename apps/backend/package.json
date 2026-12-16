@@ -43,8 +43,6 @@
     "db:seed": "NODE_OPTIONS=--conditions=development tsx scripts/seed.ts",
     "media:cleanup": "NODE_OPTIONS=--conditions=development tsx src/jobs/cleanupMedia.ts",
     "content:reindex": "NODE_OPTIONS=--conditions=development tsx src/jobs/reindexContent.ts --force",
-    "subscription:set": "NODE_OPTIONS=--conditions=development tsx src/jobs/setSubscription.ts",
-    "subscription:set:prod": "node --enable-source-maps dist/jobs/setSubscription.js",
     "official:release": "NODE_OPTIONS=--conditions=development tsx src/jobs/releaseOfficial.ts",
     "official:release:prod": "node --enable-source-maps dist/jobs/releaseOfficial.js",
     "media:worker": "OTEL_SERVICE_NAME=questaria-media-worker NODE_OPTIONS=--conditions=development tsx --import ./src/instrumentation.ts src/workers/mediaWorker.ts",

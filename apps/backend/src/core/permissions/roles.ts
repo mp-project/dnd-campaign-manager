@@ -6,5 +6,4 @@ export {
   type SystemRole,
   isElevatedSystemRole,
   isSysAdminRole,
-  isAdminRole,
 } from "#src/modules/auth/permissions/systemRoles";

@@ -2,7 +2,7 @@
 
 Die Admin-Website ist ein eigenes, privates Projekt mit eigenem Backend auf derselben Datenbank. Dieses Dokument
 beschreibt nur, was diese App ihr bietet und was sie von ihr erwartet. Bereiche, die sie noch nicht übernommen
-hat (Konten, offizielle Versionen, globale Regelinhalte und Regelwerke), liegen bis dahin noch hier.
+hat (offizielle Versionen, globale Regelinhalte und Regelwerke), liegen bis dahin noch hier.
 
 ## Domänen-Kern
 
@@ -20,7 +20,10 @@ Anmeldung: `identityPort` und `accountPort` des Kerns (dieselbe Clerk-Instanz, d
   Inhaltsprüfung, Referenzindex und Freigaben müssen jede Änderung sehen.
 - **Ungetrackte Tabellen** (z. B. die des Marktplatzes) schreibt die Admin-Website direkt, in einer Transaktion
   zusammen mit dem Ereignis, das diese App informiert (unten).
-- **Konten:** Direkte Schreibzugriffe auf `users` wirken hier erst nach dem Konto-Cache (30 s, `AccountCache`).
+- **Konten** schreibt nur die Admin-Website, und nur über die History mit `trackedUser` (Aktionen
+  `USER_ACTIONS`), siehe unten.
+- **Dieselben Dienste wie die App:** die Admin-Website braucht dasselbe `REDIS_URL` (Konto-Cache, Realtime) und
+  dieselben Clerk-Schlüssel.
 
 ## Ereignisse über die Outbox
 
@@ -40,6 +43,18 @@ andere sehen, folgt allein daraus. Eine abgelehnte Version verliert ihre Dateien
 Objekte gelöscht); eine zurückgenommene behält sie für Importe, die schon laufen.
 `tests/helpers/marketplaceDecisions.ts` schreibt eine Entscheidung genauso und steht in den Tests für die
 Admin-Website.
+
+## Konten und Abos
+
+Der Kern baut alle Module, also laufen auch ihre In-Prozess-Handler im Prozess der Admin-Website: Eine Aktion
+über `history.runAction` mit `trackedUser` veröffentlicht nach dem Commit `history.user.changed`, das den
+gecachten Kontostand verwirft (`AccountCache`, über Redis für alle Prozesse) und die Seiten des Kontos neu laden
+lässt. `SubscriptionsModuleDependencies.service.setPlan` verwirft den gecachten Plan und veröffentlicht
+`subscriptions.plan.changed` (Realtime `account`, Kampagnen über dem Limit werden schreibgeschützt, ihre
+Einladungen geschlossen). Eine neue Outbox-Zeile braucht es dafür nicht.
+
+Die Regeln der Kontoverwaltung und die Clerk-Sperre liegen in der Admin-Website. Den Verlauf von `user` zeigt nur
+sie; diese App zeigt ihn niemandem (`hiddenFrom`).
 
 ## Durchgriff von Admins in Kampagnen
 

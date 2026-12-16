@@ -1,7 +1,8 @@
-import { eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { actors, assetLinks, assetMedia, assets, playlists, sounds, characters, backgrounds, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSections, rulesets, sessions, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { actors, assetLinks, assetMedia, assets, playlists, sounds, characters, backgrounds, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSections, rulesets, sessions, species, speciesVariants, spellLists, spells, subclasses, tags, users, entityChangeEvents } from "#core/db/schema";
+import { accountChanges } from "#test/helpers/accountChanges";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { FULL_CAMPAIGN_IDS, seedFullCampaign } from "#test/helpers/fullCampaign";
 import { loadRegisteredEntities } from "#test/helpers/registeredEntities";
@@ -996,19 +997,14 @@ describe("history rights of every tracked entity", () => {
     },
     user: {
       id: ID.player,
-      // The player's own account: not readable, because the player may not manage it.
-      readers: ["admin"],
-      revert: { admin: 409 },
-      restore: { admin: 200 },
-      changers: ["admin"],
+      // Accounts are changed and their history shown only in the admin website.
+      readers: [],
+      revert: {},
+      restore: {},
+      changers: [],
       change: async () => {
-        for (const status of ["LOCKED", "ACTIVE"]) {
-          expectOk(
-            await patchAs("admin", `/api/v1/users/${ID.player}`, {
-              status,
-              expectedVersion: await rowVersion(users, ID.player),
-            }),
-          );
+        for (const status of ["LOCKED", "ACTIVE"] as const) {
+          await accountChanges(session.app).change(ACTORS.admin, ID.player, { status });
         }
       },
       attempt: async (role) =>
@@ -1043,13 +1039,13 @@ describe("history rights of every tracked entity", () => {
     // Read when used: a fixture may point at a row its change just created.
     const historyUrl = () => `/api/v1/history/${type}/${fixture.id}`;
 
-    const adminEntries = async () => {
-      const response = await as("admin", { method: "GET", url: historyUrl() });
-
-      expect(response.statusCode).toBe(200);
-
-      return response.json().data as { eventId: string }[];
-    };
+    // From the table, so a history nobody may read still has entries to try.
+    const adminEntries = () =>
+      db
+        .select({ eventId: entityChangeEvents.id })
+        .from(entityChangeEvents)
+        .where(and(eq(entityChangeEvents.entityType, type), eq(entityChangeEvents.entityId, fixture.id)))
+        .orderBy(desc(entityChangeEvents.seq));
 
     it("answers read, version, undo and restore per role", async () => {
       for (const role of ROLES) {

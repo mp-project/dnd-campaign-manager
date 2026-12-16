@@ -163,6 +163,8 @@ async function registerSpeciesModule(app: FastifyInstance, container: AppContain
     kind: "RULE",
     // Released with the species; a variant's own release off keeps it to the game master.
     releasedWith: (campaignId) => service.releasedVariantIds(campaignId),
+    // A variant characters chose is deactivated, not taken from them.
+    archivableWhileUsed: true,
     editRoutes: (input, db) => service.findVariantEditRoutes(input, db),
     revertibleActions: SPECIES_ASSET_ACTIONS,
     references: (asset, db) => service.listContentReferences(asset, db),

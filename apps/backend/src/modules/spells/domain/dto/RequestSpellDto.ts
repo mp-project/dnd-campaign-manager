@@ -56,9 +56,13 @@ const listFilterShape = SpellBaseSchema.pick({ status: true })
     effect: z.enum(EFFECT_PAYLOAD_TYPES).optional(),
   }).shape;
 
-/** `status` only applies to GMs and editors; players always get active spells they may see. */
+/**
+ * `status` only applies to GMs and editors; players always get active spells they may see. `list`
+ * keeps the spells of any of those lists, as in the catalog (also the archived ones).
+ */
 export const RequestCampaignSpellsQuerySchema = z
   .strictObject(listFilterShape)
+  .extend({ list: valueListQueryDto(uuidDto, LIST_FILTER_MAX).optional() })
   .extend(paginationDto.shape);
 
 /**

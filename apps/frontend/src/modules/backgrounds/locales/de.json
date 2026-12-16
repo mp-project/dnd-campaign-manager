@@ -162,7 +162,8 @@
       "increasesNeeded": "Nenne mindestens einen Attributswert.",
       "abilityChooseBefore2024": "Die Verteilung auf drei Attribute gibt es erst nach den Regeln ab 2024.",
       "abilityChooseFrom2024": "Nach den Regeln ab 2024 verteilt ein Hintergrund +3 auf drei Attribute.",
-      "customizeBefore2024": "Das Anpassen nach Regelwerk gibt es nur nach den Regeln von 2014."
+      "customizeBefore2024": "Das Anpassen nach Regelwerk gibt es nur nach den Regeln von 2014.",
+      "grantKeyTaken": "Diese Zeile hat denselben internen Schlüssel wie eine andere Zeile oder Variante. Entferne sie und lege sie neu an."
     },
     "name": "Name",
     "namePlaceholder": "z. B. Gelehrter",

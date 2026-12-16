@@ -125,10 +125,33 @@ function setIn(target: Record<string, unknown>, path: Path, value: unknown): voi
   else current[last] = value;
 }
 
-/** Writes the answers of one choice into a copy of the build, where the server said they go. */
+/**
+ * What the choices of a preview depend on: sources and their rows. A preview computed for another
+ * shape names rows by indexes that point elsewhere now.
+ */
+export function buildShape(build: Build): string {
+  return JSON.stringify([
+    build.species?.speciesAssetId ?? null,
+    build.background?.backgroundAssetId ?? null,
+    build.classes.map((row) => [row.key, row.classAssetId]),
+    build.feats.length,
+  ]);
+}
+
+/** The part of the build a choice's answer goes into (the species, the background, a class or feat row) exists. */
+function rowOf(build: Build, path: Path): boolean {
+  const row = getIn(build, path.slice(0, typeof path[1] === "number" ? 2 : 1));
+  return row !== null && typeof row === "object";
+}
+
+/**
+ * Writes the answers of one choice into a copy of the build, where the server said they go. A choice
+ * of an older preview whose row is gone (a class removed meanwhile) changes nothing, never creating a row.
+ */
 export function answerChoice(build: Build, choice: CharacterChoice, values: readonly string[]): Build {
-  const next = clone(build) as unknown as Record<string, unknown>;
   const path = choice.path;
+  if (!rowOf(build, path)) return build;
+  const next = clone(build) as unknown as Record<string, unknown>;
 
   switch (choice.kind) {
     case "SIZE":
@@ -157,6 +180,10 @@ export function answerChoice(build: Build, choice: CharacterChoice, values: read
       break;
     }
     case "FEAT":
+      // Another feat asks its own questions: the answers to the one before go (keys may collide).
+      if (path[0] === "background" && path[1] === "featChoices" && getIn(next, path) !== (values[0] ?? undefined)) {
+        setIn(next, ["background", "featFeatChoices", path[2]!], undefined);
+      }
       setIn(next, path, values[0] ?? undefined);
       break;
     case "ABILITY_INCREASE":

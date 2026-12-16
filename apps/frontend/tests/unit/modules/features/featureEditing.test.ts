@@ -91,6 +91,18 @@ describe("feature editor form", () => {
     expect(form.effects[0]!.diceRef).toBe("scale.martial");
   });
 
+  it("carries a renamed key into effects kept as stored, and takes any typed key", () => {
+    const form = formOf(stored);
+    form.effects[0]!.kept = { condition: { type: "VAR", key: "param.bonus" }, amount: { type: "ADD", args: [{ type: "VAR", key: "param.bonusx" }] } } as never;
+    renameVariable(form, "param.bonus", "param.extra");
+    expect(form.effects[0]!.kept).toEqual({ condition: { type: "VAR", key: "param.extra" }, amount: { type: "ADD", args: [{ type: "VAR", key: "param.bonusx" }] } });
+
+    // A key typed half-way with a special character neither throws nor matches other text.
+    expect(() => renameVariable(form, "param.a(", "param.a(b")).not.toThrow();
+    renameVariable(form, "param.extra", "param.$&");
+    expect(form.effects[1]!.amount).toBe("1 + param.$&");
+  });
+
   it("never carries formulas into a key another row has while a key is typed", () => {
     const rows = [{ key: "uses" }, { key: "uses2" }];
     const formulas = ["param.uses + 1", "param.uses2 * 2"];

@@ -44,6 +44,7 @@ import {
   allocate,
   allocationOf,
   answerChoice,
+  buildShape,
   answersOf,
   assignScore,
   blankBuild,
@@ -115,6 +116,8 @@ const busy = ref(false);
 const saved = ref(false);
 
 const initialJson = ref(JSON.stringify({ build: build.value, method: method.value }));
+/** The stored character's level: a newer version taken over (`reload`) moves it. */
+const storedLevel = ref(totalLevel(initial));
 const unsaved = computed(
   () =>
     !saved.value &&
@@ -133,6 +136,7 @@ function reload(): void {
   method.value = character.abilityMethod;
   pool.value = poolOf(character.abilityMethod, build.value.abilities);
   initialJson.value = JSON.stringify({ build: build.value, method: method.value });
+  storedLevel.value = totalLevel(build.value);
   base.value = { version: character.version, assetVersion: character.assetVersion };
   newer.value = false;
 }
@@ -142,6 +146,7 @@ async function keep(): Promise<void> {
   const character = props.character;
   if (!character) return;
   base.value = { version: character.version, assetVersion: character.assetVersion };
+  storedLevel.value = totalLevel(buildOf(character));
   newer.value = false;
   await save();
 }
@@ -178,6 +183,17 @@ const preview = useQuery(
   })),
 );
 const choices = computed(() => preview.data.value?.choices ?? []);
+/** The shape of the build the shown preview was computed for (see `buildShape`). */
+const previewShape = ref<string | null>(null);
+watch(
+  () => preview.data.value,
+  (data) => {
+    if (data && !preview.isPlaceholderData.value) previewShape.value = buildShape(settled.value);
+  },
+  { immediate: true },
+);
+/** The choices shown belong to a build of another shape (a class or source changed): they wait for the next preview. */
+const choicesStale = computed(() => preview.isPlaceholderData.value && previewShape.value !== buildShape(build.value));
 const sheet = computed(() => preview.data.value?.computed.sheet ?? null);
 const openCount = computed(
   () =>
@@ -267,7 +283,7 @@ function addClass(classAssetId: string | null): void {
   addingClass.value = false;
 }
 /** A player's stored character gains levels through the level-up on the sheet, so its build stays at its level. */
-const levelCap = computed(() => (editing.value && !gameMaster.value ? Math.min(MAX_LEVEL, totalLevel(initial)) : MAX_LEVEL));
+const levelCap = computed(() => (editing.value && !gameMaster.value ? Math.min(MAX_LEVEL, storedLevel.value) : MAX_LEVEL));
 const levelMax = (index: number) => levelCap.value - levels.value + (build.value.classes[index]?.level ?? 0);
 const canAddClass = computed(
   () => build.value.classes.length > 0 && build.value.classes.length < MAX_CLASSES && levels.value < levelCap.value,
@@ -496,6 +512,7 @@ const readOnly = computed(() => !!campaign.value?.readOnly);
           :campaign-id="campaignId ?? ''"
           :source-name="sourceName(choice)"
           :selected="answersOf(build, choice)"
+          :disabled="choicesStale"
           @answer="answer(choice, $event)"
         />
       </section>
@@ -585,6 +602,7 @@ const readOnly = computed(() => !!campaign.value?.readOnly);
           :campaign-id="campaignId ?? ''"
           :source-name="sourceName(choice)"
           :selected="answersOf(build, choice)"
+          :disabled="choicesStale"
           @answer="answer(choice, $event)"
         />
       </section>
@@ -612,6 +630,7 @@ const readOnly = computed(() => !!campaign.value?.readOnly);
           :source-name="sourceName(choice)"
           :selected="answersOf(build, choice)"
           :allocation="choice.allocation ? allocationOf(build, choice) : undefined"
+          :disabled="choicesStale"
           @answer="answer(choice, $event)"
           @allocate="distribute(choice, $event)"
         />
@@ -713,6 +732,7 @@ const readOnly = computed(() => !!campaign.value?.readOnly);
           :source-name="sourceName(choice)"
           :selected="answersOf(build, choice)"
           :allocation="choice.allocation ? allocationOf(build, choice) : undefined"
+          :disabled="choicesStale"
           @answer="answer(choice, $event)"
           @allocate="distribute(choice, $event)"
         />

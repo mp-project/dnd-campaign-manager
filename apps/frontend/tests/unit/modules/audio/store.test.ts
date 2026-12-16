@@ -149,4 +149,44 @@ describe("audio player", () => {
     expect(player.active).toBe(false);
     expect(player.campaignId).toBeNull();
   });
+
+  it("keeps a pause made while the next track's link loads, and plays that track on play", async () => {
+    let release: (value: { url: string; expiresInSeconds: number }) => void = () => undefined;
+    const player = useAudioPlayer();
+    await player.playPlaylist(CAMPAIGN, playlist, 0);
+    links.load.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
+    const going = player.next();
+    player.pause();
+    release({ url: "https://files/late", expiresInSeconds: 600 });
+    await going;
+    expect(engine.playMusic).toHaveBeenCalledTimes(1);
+    expect(player.playing).toBe(false);
+
+    await player.toggle();
+    expect(engine.playMusic).toHaveBeenCalledTimes(2);
+    expect(engine.resumeMusic).not.toHaveBeenCalled();
+    expect(player.index).toBe(1);
+  });
+
+  it("starts a layer at the volume set while its link loaded", async () => {
+    let release: (value: { url: string; expiresInSeconds: number }) => void = () => undefined;
+    links.load.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
+    const player = useAudioPlayer();
+    const going = player.toggleLayer(CAMPAIGN, sound("Regen", "AMBIENCE", 50));
+    player.setLayerVolume("Regen", 20);
+    release({ url: "https://files/rain", expiresInSeconds: 600 });
+    await going;
+    expect(engine.startLayer).toHaveBeenCalledWith("Regen", expect.anything(), 0.12, true, 3000);
+  });
+
+  it("plays no effect whose link arrives after everything was silenced", async () => {
+    let release: (value: { url: string; expiresInSeconds: number }) => void = () => undefined;
+    links.load.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
+    const player = useAudioPlayer();
+    const going = player.playEffect(CAMPAIGN, sound("Tür", "EFFECT"));
+    player.stopAll();
+    release({ url: "https://files/door", expiresInSeconds: 600 });
+    await going;
+    expect(engine.playEffect).not.toHaveBeenCalled();
+  });
 });

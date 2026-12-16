@@ -14,7 +14,7 @@ export function listSpellCatalog(campaignId: string, query: SpellCatalogFilter &
 }
 
 /** The campaign's own spells, for the archived ones (the catalog leaves them out). */
-export function listCampaignSpells(campaignId: string, query: Omit<SpellCatalogFilter, "scope" | "list" | "class"> & Paging) {
+export function listCampaignSpells(campaignId: string, query: Omit<SpellCatalogFilter, "scope" | "class"> & Paging) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/spells", { params: { path: { campaignId }, query } }));
 }
 

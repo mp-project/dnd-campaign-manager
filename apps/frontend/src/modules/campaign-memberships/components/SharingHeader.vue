@@ -13,6 +13,7 @@ import TabNav, { type TabItem } from "@/components/page/TabNav.vue";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
+import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 const props = defineProps<{ members?: number | null; invitations?: number | null }>();
 
@@ -21,7 +22,8 @@ const { can } = useCan();
 const { campaign, segment } = useCurrentCampaign();
 
 const at = (name: string) => ({ name, params: { campaign: segment.value ?? "" } });
-const canInvite = computed(() => can("campaignInvitations.create"));
+// A read-only campaign takes no invitations (the API refuses); the note below says why.
+const canInvite = computed(() => can("campaignInvitations.create") && !campaign.value?.readOnly);
 
 // i18n-dynamic: campaign-memberships.tabs.*
 const label = (key: "members" | "invitations", count: number | null | undefined) =>
@@ -72,6 +74,7 @@ const breadcrumb = computed(() => [
       </BaseButton>
     </template>
   </PageHeader>
+  <CampaignReadOnlyNote class="mb-4" />
   <TabNav
     :tabs="tabs"
     :label="t('campaign-memberships.tabsLabel')"

@@ -443,12 +443,12 @@ function dropOf(id: string, card: Point): Drop {
   drag.target = target;
   const shift = shiftIn(drag.without, target);
   const local = (point: Point) => ({ x: Math.round(point.x - shift), y: Math.round(point.y) });
-  const { group, taken } = arrangeAmong(sceneList(drag.without, target, id), isSide(id), props.view);
+  const { group, others, taken } = arrangeAmong(sceneList(drag.without, target, id), isSide(id), props.view);
   const on = sceneAt(group, pointer);
   const hit = on ? { at: on, side: sideOn(on, pointer) } : gapAt(group, pointer, props.view);
   if (hit) {
     guides.value = { x: [], y: [] };
-    const inserted = insertAt(group, hit.at, props.view, target, hit.side);
+    const inserted = insertAt(group, hit.at, props.view, target, hit.side, others);
     return {
       own: drag.own,
       placement: { target, place: local(inserted.place), shifted: new Map([...inserted.shifted].map(([sectionId, point]) => [sectionId, local(point)])) },
@@ -642,10 +642,10 @@ function tapScene(id: string): boolean {
     emit("connect", taps.id, id);
   } else {
     const target = actOf(id);
-    const { group, taken } = arrangeAmong(sceneList(layout.value, target, taps.id), isSide(taps.id), props.view);
+    const { group, others, taken } = arrangeAmong(sceneList(layout.value, target, taps.id), isSide(taps.id), props.view);
     const at = group.find((scene) => scene.id === id);
     const band = layout.value.bands.find((entry) => entry.key === target);
-    if (at) apply(taps.id, actOf(taps.id), unshifted(insertAt(group, at, props.view, target)));
+    if (at) apply(taps.id, actOf(taps.id), unshifted(insertAt(group, at, props.view, target, "before", others)));
     else if (band) {
       // A scene of the other kind (scene or side scene) takes no insert: the nearest free place beside it.
       const tapped = layout.value.scenes.find((scene) => scene.section.id === id)!.position;

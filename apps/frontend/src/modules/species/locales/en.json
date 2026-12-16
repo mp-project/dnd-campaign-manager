@@ -231,7 +231,8 @@
       "variantNameRequired": "Give the variant a name.",
       "variantGroupRequired": "Choose the variant’s group.",
       "targetNotGrantedVariant": "Choose a feature the species or this variant grants.",
-      "variantsNoLongerFit": "Variants no longer fit the species: {names}. They upgrade or replace features that are missing here or come later. Change the variants first or keep the features."
+      "variantsNoLongerFit": "Variants no longer fit the species: {names}. They upgrade or replace features that are missing here or come later. Change the variants first or keep the features.",
+      "grantKeyTaken": "This row has the same internal key as another row or variant. Remove it and add it again."
     },
     "groupEmpty": "No variants yet: characters can choose nothing from this group."
   },
@@ -278,7 +279,10 @@
           "targetNotGranted": "Choose a feature this race grants.",
           "refused": "The race wasn't saved: please check the marked sections.",
           "codeTaken": "The campaign already has a race with this name.",
-          "targetNotGrantedVariant": "Choose a feature the race or this variant grants."
+          "targetNotGrantedVariant": "Choose a feature the race or this variant grants.",
+          "forbidden": {
+            "USES_CLASS_LEVEL": "This feature depends on a class level; races can't grant it."
+          }
         },
         "groupsHint": "Groups a character chooses variants from (such as Elven Lineage). You add the variants in the race dialog; a group with variants stays."
       },

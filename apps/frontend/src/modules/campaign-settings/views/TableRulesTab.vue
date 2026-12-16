@@ -39,7 +39,8 @@ const formEl = ref<HTMLFormElement>();
 const queryClient = useQueryClient();
 const { campaign, campaignId } = useCurrentCampaign();
 /** Archived campaigns are read-only until restored from the dashboard. */
-const archived = computed(() => !!campaign.value?.archivedAt);
+// Archived, over the plan or being imported: nothing can be saved, so nothing can be changed.
+const readOnly = computed(() => !!campaign.value?.readOnly);
 const settings = useCampaignQuery(campaignId, settingsQuery);
 const updateMutation = useMutation({
   mutationFn: (args: Parameters<typeof updateTableRules>) => updateTableRules(...args),
@@ -268,7 +269,7 @@ async function save(): Promise<void> {
             :model-value="form.safetyTools.includes(tool)"
             :label="t(`campaign-settings.safetyTools.${tool}.label`)"
             :description="t(`campaign-settings.safetyTools.${tool}.description`)"
-            :disabled="archived"
+            :disabled="readOnly"
             @update:model-value="toggleTool(tool, $event)"
           />
         </li>
@@ -302,7 +303,7 @@ async function save(): Promise<void> {
       </InfoNote>
     </div>
     <FormFooter
-      v-if="!archived"
+      v-if="!readOnly"
       :save-label="t('campaign-settings.tableRules.save')"
       :busy="busy"
       :unchanged="!editing.dirty.value"

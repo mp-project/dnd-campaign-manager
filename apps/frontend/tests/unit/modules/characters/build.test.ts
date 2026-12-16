@@ -79,6 +79,33 @@ describe("character build", () => {
     expect(withClass(chosen, 0, { classAssetId: "other" }).classes[0]).toMatchObject({ subclassAssetId: null, level: 3, key: "class_1" });
   });
 
+  it("never creates a row for a choice of an older preview whose class is gone", () => {
+    const build = withFighter();
+    const gone = choice({ kind: "PROFICIENCY", path: ["classes", 1, "choices", "skills"] });
+    expect(answerChoice(build, gone, ["athletics"])).toBe(build);
+    expect(answerChoice(blankBuild(), choice({ kind: "SIZE", path: ["species", "size"] }), ["SMALL"]).species).toBeNull();
+  });
+
+  it("drops the answers to the background's former feat when another feat is chosen", () => {
+    const BACKGROUND = "00000000-0000-4000-8000-000000000003";
+    const build = {
+      ...withFighter(),
+      background: {
+        backgroundAssetId: BACKGROUND,
+        abilityAllocations: {},
+        proficiencyChoices: {},
+        featChoices: { origin: "feat-a" },
+        featFeatChoices: { origin: { ability: ["str"] } },
+        featureChoices: [],
+      },
+    };
+    const feat = choice({ kind: "FEAT", path: ["background", "featChoices", "origin"] });
+    expect(answerChoice(build, feat, ["feat-a"]).background!.featFeatChoices).toEqual({ origin: { ability: ["str"] } });
+    const other = answerChoice(build, feat, ["feat-b"]).background!;
+    expect(other.featChoices).toEqual({ origin: "feat-b" });
+    expect(other.featFeatChoices).toEqual({});
+  });
+
   it("reads answers from the build as edited, so quick answers build on each other", () => {
     const build = withFighter();
     const skills = choice({ kind: "PROFICIENCY", path: ["classes", 0, "proficiencyChoices", "skills"], maximum: 2 });

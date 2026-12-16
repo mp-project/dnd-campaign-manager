@@ -30,6 +30,7 @@ import { campaignKey } from "@/core/api/queryClient";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { usePinAction } from "@/core/content/pinAction";
+import { pruneDerivedFilters } from "@/core/ui/listFilters";
 import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
 import { foldText } from "@/core/search/settledTerm";
@@ -192,6 +193,7 @@ const filters = computed(() => {
         ]),
   ];
 });
+pruneDerivedFilters(active, () => filters.value, ["seat"]);
 const sortOptions = computed(() => [
   { value: "name", label: t("factions.sort.name") },
   { value: "members", label: t("factions.sort.members") },

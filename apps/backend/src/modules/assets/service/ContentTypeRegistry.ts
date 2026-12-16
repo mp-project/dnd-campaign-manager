@@ -203,6 +203,12 @@ export type ContentTypeDefinition = ContentKind & {
    */
   usesContent?: boolean;
   /**
+   * Content that uses this type's content (types with `usesContent`, e.g. a character its species
+   * variant) doesn't keep it from being archived ("deactivated"): those keep what they have, nobody
+   * chooses it anew. Other content referring to it still does.
+   */
+  archivableWhileUsed?: boolean;
+  /**
    * What the content currently is or does that referring content may forbid (`forbids` of its
    * references). The kernel checks it at the end of every action that touched the content, so a
    * change can't break the rules of content that refers to it.

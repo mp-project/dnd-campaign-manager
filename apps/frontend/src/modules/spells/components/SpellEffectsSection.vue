@@ -87,7 +87,12 @@ function remove(index: number): void {
   const key = form.value.effects[index]!.key;
   form.value.effects = form.value.effects
     .filter((_, at) => at !== index)
-    .map((row) => ({ ...row, dependsOn: row.dependsOn.filter((other) => other !== key) }));
+    .map((row) => ({
+      ...row,
+      dependsOn: row.dependsOn.filter((other) => other !== key),
+      // An effect kept as stored loses the tie too: a new effect may get the key again.
+      kept: row.kept ? { ...row.kept, dependsOnEffectKeys: row.kept.dependsOnEffectKeys.filter((other) => other !== key) } : null,
+    }));
 }
 
 /** A new kind starts from its template; whom it hits and how it is resisted stay. */
@@ -183,6 +188,12 @@ const effectName = (index: number) => t("spells.editor.effectN", { n: index + 1 
           class="text-danger"
         >
           {{ error(index, "targetKey") }}
+        </p>
+        <p
+          v-if="error(index, 'dependsOn')"
+          class="text-danger"
+        >
+          {{ error(index, "dependsOn") }}
         </p>
       </template>
 

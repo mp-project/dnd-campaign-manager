@@ -20,7 +20,8 @@
     "source": "Source",
     "archived": "Archived",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "listMax": "At most {max} spell lists at once."
   },
   "columns": {
     "name": "Name",
@@ -371,7 +372,8 @@
       "trackKey": "Lower-case letters, digits and _, starting with a letter.",
       "cantripSlot": "Cantrips grow with character level.",
       "stepsNeeded": "Name at least one step.",
-      "ascending": "The steps must ascend."
+      "ascending": "The steps must ascend.",
+      "effectMissing": "This effect depends on an effect that no longer exists. Remove it."
     },
     "effectsHint": "Each effect hits a target of the spell; a saving throw or attack roll decides whether it works.",
     "noEffects": "No effects yet.",

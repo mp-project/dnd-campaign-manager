@@ -162,7 +162,8 @@
       "increasesNeeded": "Name at least one ability score.",
       "abilityChooseBefore2024": "Distributing over three abilities only exists under the rules from 2024.",
       "abilityChooseFrom2024": "Under the rules from 2024, a background distributes +3 over three abilities.",
-      "customizeBefore2024": "Customizing by the ruleset only exists under the 2014 rules."
+      "customizeBefore2024": "Customizing by the ruleset only exists under the 2014 rules.",
+      "grantKeyTaken": "This row has the same internal key as another row or variant. Remove it and add it again."
     },
     "name": "Name",
     "namePlaceholder": "e.g. Sage",

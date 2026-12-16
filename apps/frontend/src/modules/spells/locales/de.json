@@ -20,7 +20,8 @@
     "source": "Quelle",
     "archived": "Archiviert",
     "yes": "Ja",
-    "no": "Nein"
+    "no": "Nein",
+    "listMax": "Höchstens {max} Zauberlisten auf einmal."
   },
   "columns": {
     "name": "Name",
@@ -371,7 +372,8 @@
       "trackKey": "Kleinbuchstaben, Ziffern und _, beginnend mit einem Buchstaben.",
       "cantripSlot": "Zaubertricks wachsen mit der Charakterstufe.",
       "stepsNeeded": "Nenne mindestens eine Stufe.",
-      "ascending": "Die Stufen müssen aufsteigen."
+      "ascending": "Die Stufen müssen aufsteigen.",
+      "effectMissing": "Diese Wirkung hängt von einer Wirkung ab, die es nicht mehr gibt. Entferne sie."
     },
     "effectsHint": "Jede Wirkung trifft ein Ziel des Zaubers; ein Rettungswurf oder Angriffswurf entscheidet, ob sie wirkt.",
     "noEffects": "Noch keine Wirkungen.",

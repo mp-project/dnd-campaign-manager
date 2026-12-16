@@ -20,6 +20,7 @@ import SelectInput from "@/components/base/SelectInput.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import EditorDrawer from "@/components/editor/EditorDrawer.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
+import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import { errorMessageKey, isApiError } from "@/core/api/errors";
 import { isEmail } from "@/core/auth/accountRules";
 import { useMe } from "@/core/auth/session";
@@ -146,7 +147,10 @@ function failureText(error: unknown): string {
     // i18n-dynamic: campaign-invitations.invite.character.errors.*
     return t(`campaign-invitations.invite.character.errors.${reason as CharacterReason}`);
   }
-  return isApiError(error) && error.status === 409 ? t("campaign-invitations.invite.conflict") : t(errorMessageKey(error));
+  // A 409 with its own reason (a read-only campaign …) says that; only the duplicate has none.
+  return isApiError(error) && error.status === 409 && reason === undefined
+    ? t("campaign-invitations.invite.conflict")
+    : t(errorMessageKey(error));
 }
 
 async function save(): Promise<void> {
@@ -185,10 +189,15 @@ async function save(): Promise<void> {
     :save-label="t('campaign-invitations.invite.send')"
     :close-to="list"
     :busy="busy"
+    :ready="!campaign?.readOnly"
     width="640px"
     @save="save"
   >
-    <div class="flex flex-col gap-5">
+    <CampaignReadOnlyNote v-if="campaign?.readOnly" />
+    <div
+      v-else
+      class="flex flex-col gap-5"
+    >
       <p class="text-ink-2">
         {{ t("campaign-invitations.invite.intro", { campaign: campaign?.name ?? "" }) }}
       </p>

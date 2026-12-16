@@ -14,8 +14,13 @@ export function useParticipantNames(campaignId: () => string | null) {
   const active = computed(() =>
     (members.data.value?.data ?? [])
       .filter((member) => !("status" in member) || member.status === "ACTIVE")
-      .map((member) => ({ userId: member.userId, name: member.displayName, role: member.role }))
-      .sort((a, b) => (a.role === b.role ? a.name.localeCompare(b.name) : a.role === "PLAYER" ? -1 : 1)),
+      .map((member) => ({
+        userId: member.userId,
+        name: member.displayName,
+        // The owner is a member with role EDITOR; it is the game master.
+        role: "isOwner" in member && member.isOwner ? ("OWNER" as const) : member.role,
+      }))
+      .sort((a, b) => Number(b.role === "PLAYER") - Number(a.role === "PLAYER") || a.name.localeCompare(b.name)),
   );
   const byUser = computed(() => new Map(active.value.map((member) => [member.userId, member.name])));
 

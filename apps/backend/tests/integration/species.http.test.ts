@@ -11,6 +11,8 @@ import {
   users,
 } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
+import { createContentUse } from "#test/helpers/contentUse";
+import { defaultAppModules } from "#src/modules/index";
 import { givePlan } from "#test/helpers/plans";
 
 const TEST_DB_URL =
@@ -166,8 +168,10 @@ describe("species", () => {
   const speciesAssetCount = async () =>
     (await db.select().from(assets).where(eq(assets.assetType, "SPECIES"))).length;
 
+  const contentUse = createContentUse(db);
+
   beforeAll(async () => {
-    session = buildTestApp();
+    session = buildTestApp({ modules: [...defaultAppModules, contentUse.module] });
     await session.app.ready();
   });
 
@@ -435,6 +439,19 @@ describe("species", () => {
 
       expect((await inject(GM, "DELETE", `/api/v1/campaigns/${ID.campaign}/assets/${item.assetId}/links/${created.id}`)).statusCode).toBe(204);
       expect((await purge(archivedWood)).statusCode).toBe(204);
+    });
+
+    it("deactivates a variant characters use, but deletes it for good only once unused", async () => {
+      const item = await createOk();
+      const drow = await createVariantOk(item);
+      await contentUse.use(ID.campaign, drow.assetId);
+
+      // Characters keep what they chose; nobody chooses it anew.
+      const archived = await expectStatus<VariantBody>(await remove(variantUrl(drow), drow), 200);
+      const purged = await inject(GM, "POST", `${variantUrl(archived)}/purge`, { expectedAssetVersion: archived.assetVersion });
+
+      expect(purged.statusCode).toBe(409);
+      expect(purged.json().error.details.blockingUsages).toEqual([expect.objectContaining({ type: "EVENT_USES" })]);
     });
 
     it("refuses to remove a group or a granted feature that variants still need", async () => {

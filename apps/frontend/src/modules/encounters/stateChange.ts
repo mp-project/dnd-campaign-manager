@@ -72,7 +72,9 @@ export function useEncounterStateChange(campaignId: () => string | null | undefi
             run: () => change({ ...encounter, state: answer.state, outcome: answer.outcome, version: answer.version }, before),
           },
         });
-        if (to.state === "COMPLETED" && to.outcome === "VICTORY" && before.state !== "COMPLETED") offerExperience(encounter.rewardExperience);
+        // Newly a victory (also a defeat corrected to one): the experience is offered.
+        const wasVictory = before.state === "COMPLETED" && before.outcome === "VICTORY";
+        if (to.state === "COMPLETED" && to.outcome === "VICTORY" && !wasVictory) offerExperience(encounter.rewardExperience);
       } catch (error) {
         toast.show(errorText(error), { tone: "danger" });
       } finally {

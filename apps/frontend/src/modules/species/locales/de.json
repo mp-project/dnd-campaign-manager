@@ -231,7 +231,8 @@
       "variantNameRequired": "Gib der Variante einen Namen.",
       "variantGroupRequired": "Wähle die Gruppe der Variante.",
       "targetNotGrantedVariant": "Wähle ein Merkmal, das die Spezies oder diese Variante gewährt.",
-      "variantsNoLongerFit": "Varianten passen nicht mehr zur Spezies: {names}. Sie verbessern oder ersetzen Merkmale, die hier fehlen oder erst später kommen. Passe zuerst die Varianten an oder behalte die Merkmale."
+      "variantsNoLongerFit": "Varianten passen nicht mehr zur Spezies: {names}. Sie verbessern oder ersetzen Merkmale, die hier fehlen oder erst später kommen. Passe zuerst die Varianten an oder behalte die Merkmale.",
+      "grantKeyTaken": "Diese Zeile hat denselben internen Schlüssel wie eine andere Zeile oder Variante. Entferne sie und lege sie neu an."
     },
     "groupEmpty": "Noch keine Varianten: Charaktere können aus dieser Gruppe nichts wählen."
   },
@@ -278,7 +279,10 @@
           "targetNotGranted": "Wähle ein Merkmal, das dieses Volk gewährt.",
           "refused": "Das Volk wurde nicht gespeichert: Bitte prüfe die markierten Abschnitte.",
           "codeTaken": "Ein Volk mit diesem Namen gibt es in der Kampagne schon.",
-          "targetNotGrantedVariant": "Wähle ein Merkmal, das das Volk oder diese Variante gewährt."
+          "targetNotGrantedVariant": "Wähle ein Merkmal, das das Volk oder diese Variante gewährt.",
+          "forbidden": {
+            "USES_CLASS_LEVEL": "Dieses Merkmal hängt von einer Klassenstufe ab; Völker können es nicht gewähren."
+          }
         },
         "groupsHint": "Gruppen, aus denen ein Charakter Varianten wählt (etwa Elfische Abstammung). Die Varianten legst du im Dialog des Volks an; eine Gruppe mit Varianten bleibt."
       },

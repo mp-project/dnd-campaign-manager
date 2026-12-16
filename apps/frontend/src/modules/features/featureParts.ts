@@ -597,7 +597,9 @@ export function keyRenamer<Row extends { key: string }>(rows: () => readonly Row
 /** Keys of other parts a key change carries along: formulas and references naming the old key. */
 export function renameVariable(parts: FeatureParts, from: string, to: string): void {
   if (from === to) return;
-  const swap = (formula: string) => formula.replace(new RegExp(`(?<![\\w.])${from.replace(/\./g, "\\.")}(?![\\w])`, "g"), to);
+  // Keys are free text while typed (`a(`): every special character of the old one is escaped.
+  const pattern = new RegExp(`(?<![\\w.])${from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w])`, "g");
+  const swap = (formula: string) => formula.replace(pattern, () => to);
   for (const resource of parts.resources) resource.maximum = swap(resource.maximum);
   for (const activation of parts.activations) {
     activation.durationAmount = swap(activation.durationAmount);
@@ -607,5 +609,17 @@ export function renameVariable(parts: FeatureParts, from: string, to: string): v
     effect.amount = swap(effect.amount);
     effect.diceCount = swap(effect.diceCount);
     if (effect.diceRef === from) effect.diceRef = to;
+    // An effect kept as stored names variables inside its expressions (`{ type: "VAR", key }`,
+    // dice references): every value naming exactly the old key follows.
+    if (effect.kept) effect.kept = renamedIn(effect.kept, from, to);
   }
+}
+
+function renamedIn<T>(value: T, from: string, to: string): T {
+  if (value === from) return to as T;
+  if (Array.isArray(value)) return value.map((entry: unknown) => renamedIn(entry, from, to)) as T;
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, renamedIn(entry, from, to)])) as T;
+  }
+  return value;
 }

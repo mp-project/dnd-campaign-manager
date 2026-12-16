@@ -68,10 +68,12 @@ function chooseGrant(choice: ChoiceRow, key: string): void {
 /** Another type offers other content: filter and links that no longer fit go. */
 function changeType(choice: ChoiceRow, type: ChoiceRow["choiceType"]): void {
   if (type === choice.choiceType) return;
+  const before = CHOICE_ASSET_TYPES[choice.choiceType] as readonly string[];
   choice.choiceType = type;
   const kinds = CHOICE_ASSET_TYPES[type] as readonly string[];
   choice.filterTypes = choice.filterTypes.filter((kind) => kinds.includes(kind));
-  if (!kinds.length) for (const option of choice.options) option.linkedAssetId = null;
+  // A link may be of any kind the old type allowed: it stays only if the new type allows them all.
+  if (!before.every((kind) => kinds.includes(kind))) for (const option of choice.options) option.linkedAssetId = null;
 }
 
 function setFilter(choice: ChoiceRow, kind: string, on: boolean): void {

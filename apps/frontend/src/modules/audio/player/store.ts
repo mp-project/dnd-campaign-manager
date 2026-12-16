@@ -72,6 +72,10 @@ export const useAudioPlayer = defineStore("audioPlayer", () => {
   /** Counts starts of music, so a slow link for an earlier click never starts over a later one. */
   let musicStart = 0;
   let retried = false;
+  // A track's start called off by a pause while its link loaded: playing again starts it anew.
+  let startCancelled = false;
+  // Counts `stopAll`: an effect whose link arrives after one doesn't play.
+  let silenced = 0;
   let ticker: ReturnType<typeof setInterval> | null = null;
 
   const track = computed(() => now.value?.tracks[index.value] ?? null);
@@ -120,6 +124,7 @@ export const useAudioPlayer = defineStore("audioPlayer", () => {
     const upcoming = queue?.tracks[at];
     if (!queue || !upcoming) return;
     const start = ++musicStart;
+    startCancelled = false;
     index.value = at;
     position.value = 0;
     duration.value = upcoming.durationSeconds ?? 0;
@@ -182,6 +187,12 @@ export const useAudioPlayer = defineStore("audioPlayer", () => {
   }
 
   function pause(): void {
+    // A track still waiting for its link doesn't start after the pause; playing again starts it.
+    if (loading.value) {
+      musicStart++;
+      loading.value = false;
+      startCancelled = true;
+    }
     engine.value?.pauseMusic();
     playing.value = false;
     follow(false);
@@ -189,7 +200,7 @@ export const useAudioPlayer = defineStore("audioPlayer", () => {
 
   async function resume(): Promise<void> {
     if (!now.value) return;
-    if (!engine.value || error.value) {
+    if (!engine.value || error.value || startCancelled) {
       retried = false;
       await startTrack(index.value, 0);
       return;
@@ -243,7 +254,9 @@ export const useAudioPlayer = defineStore("audioPlayer", () => {
       const [player, source] = await Promise.all([ensureEngine(), sourceOf(campaignId, sound.file.mediaId, sound.file.mimeType)]);
       // Switched off again while the link loaded.
       if (!layerActive(sound.id)) return;
-      player.startLayer(sound.id, source, level("ambience", layer.volume), sound.loop, fadeMs());
+      // The volume as it is now: the slider may have moved while the link loaded.
+      const volume = layers.value.find((entry) => entry.soundId === sound.id)?.volume ?? layer.volume;
+      player.startLayer(sound.id, source, level("ambience", volume), sound.loop, fadeMs());
     } catch {
       // No link for the file: the layer goes again and the player says why.
       layers.value = layers.value.filter((entry) => entry.soundId !== sound.id);
@@ -260,8 +273,11 @@ export const useAudioPlayer = defineStore("audioPlayer", () => {
   async function playEffect(campaignId: string, sound: Sound): Promise<void> {
     if (!sound.file) return;
     error.value = null;
+    const session = silenced;
     try {
       const [player, source] = await Promise.all([ensureEngine(), sourceOf(campaignId, sound.file.mediaId, sound.file.mimeType)]);
+      // Everything was silenced while the link loaded (another campaign, signed out).
+      if (session !== silenced) return;
       player.playEffect(source, level("effects", sound.volume));
     } catch {
       // No link for the file: nothing plays, the player says why.
@@ -287,6 +303,7 @@ export const useAudioPlayer = defineStore("audioPlayer", () => {
   /** Silences everything at once (another campaign, signed out). */
   function stopAll(): void {
     musicStart++;
+    silenced++;
     engine.value?.stopAll();
     now.value = null;
     layers.value = [];

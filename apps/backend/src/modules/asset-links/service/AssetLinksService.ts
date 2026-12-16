@@ -239,10 +239,15 @@ export class AssetLinksService {
       }),
     );
 
-    // Content that refers to the asset keeps it, unless that content is archived itself.
+    // Content that refers to the asset keeps it, unless that content is archived itself (or only
+    // uses content of a type that may be archived while used).
+    const whileUsed = !!this.assets.getContentType(asset.assetType)?.archivableWhileUsed;
     blocking.push(
       ...(await this.referenceUsages(asset.id, db, {
-        sources: async (sources) => sources.filter((source) => source.status !== "ARCHIVED"),
+        sources: async (sources) =>
+          sources.filter(
+            (source) => source.status !== "ARCHIVED" && !(whileUsed && this.assets.getContentType(source.assetType)?.usesContent),
+          ),
         mayEdit: () => true,
       })),
     );

@@ -228,7 +228,8 @@ export function checkBackground(form: BackgroundForm, edition: number | null): M
   const keys = new Set<string>();
   for (const [part, rows] of [["proficiencyGrants", form.proficiencyGrants], ["featGrants", form.featGrants], ["featureGrants", form.featureGrants]] as const) {
     rows.forEach((row, index) => {
-      if (keys.has(row.key)) add(`${part}.${index}`, { key: "duplicate" });
+      // A feature row names it at its feature (the key itself isn't shown).
+      if (keys.has(row.key)) add(part === "featureGrants" ? `${part}.${index}.featureAssetId` : `${part}.${index}`, { key: part === "featureGrants" ? "grantKeyTaken" : "duplicate" });
       keys.add(row.key);
     });
   }

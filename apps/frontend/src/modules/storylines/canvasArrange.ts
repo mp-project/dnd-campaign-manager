@@ -35,10 +35,15 @@ export function laneFill(scenes: readonly PlacedScene[], view: CanvasView): Poin
   return places;
 }
 
-/** What a scene (`side` or not) is put among, and what it may not land on. */
-export function arrangeAmong(scenes: readonly PlacedScene[], side: boolean, view: CanvasView): { group: PlacedScene[]; taken: Point[] } {
+/** What a scene (`side` or not) is put among, the act's scenes of the other kind, and what it may not land on. */
+export function arrangeAmong(
+  scenes: readonly PlacedScene[],
+  side: boolean,
+  view: CanvasView,
+): { group: PlacedScene[]; others: PlacedScene[]; taken: Point[] } {
   return {
     group: scenes.filter((scene) => !!scene.side === side),
+    others: scenes.filter((scene) => !!scene.side !== side),
     taken: [...scenes.map((scene) => scene.position), ...(side ? [] : laneFill(scenes, view))],
   };
 }
@@ -164,9 +169,18 @@ function columnsOf(scenes: readonly PlacedScene[]): PlacedScene[][] {
  * A scene put at `side` of `at` (a scene of the act it goes to): before it, it takes its place and
  * the row moves on to the right; after it, it takes the next place right; above it, it takes its
  * place and the column moves down; below it, it takes the place below. Only cards in the way move,
- * one place each, up to the first gap.
+ * one place each, up to the first gap. When that makes the group reach further down, the act's
+ * scenes of the other kind below it (`others`: the side scenes' lane) move down as far, so no
+ * card lands on them.
  */
-export function insertAt(scenes: readonly PlacedScene[], at: PlacedScene, view: CanvasView, target: string, side: InsertSide = "before"): Placement {
+export function insertAt(
+  scenes: readonly PlacedScene[],
+  at: PlacedScene,
+  view: CanvasView,
+  target: string,
+  side: InsertSide = "before",
+  others: readonly PlacedScene[] = [],
+): Placement {
   const step = stepOf(view);
   const across = side === "before" || side === "after";
   const line = across
@@ -187,6 +201,12 @@ export function insertAt(scenes: readonly PlacedScene[], at: PlacedScene, view: 
     const moved = across ? { x: cover.x + step.x, y: scene.position.y } : { x: scene.position.x, y: cover.y + step.y };
     shifted.set(scene.id, moved);
     cover = moved;
+  }
+  if (!across && scenes.length > 0 && others.length > 0) {
+    const lowBefore = Math.max(...scenes.map((scene) => scene.position.y));
+    const lowAfter = Math.max(place.y, ...scenes.map((scene) => shifted.get(scene.id)?.y ?? scene.position.y));
+    const below = others.filter((scene) => scene.position.y > lowBefore);
+    if (lowAfter > lowBefore) for (const scene of below) shifted.set(scene.id, { x: scene.position.x, y: scene.position.y + (lowAfter - lowBefore) });
   }
   return { target, place, shifted };
 }

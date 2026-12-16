@@ -20,6 +20,7 @@ import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { useMentionSource } from "@/core/content/mentionSource";
+import { roleMessageKey } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { timeZone } from "@/core/i18n/settings";
 import type { SearchAssetType } from "@/core/search/useSearch";
@@ -219,7 +220,7 @@ function addPrepared(assetId: string | null): void {
             :key="member.userId"
             :model-value="form.participantIds.includes(member.userId)"
             :label="member.name"
-            :description="member.role === 'PLAYER' ? t('common.roles.PLAYER') : t('common.roles.EDITOR')"
+            :description="t(roleMessageKey(member.role))"
             @update:model-value="(chosen: boolean) => toggle(member.userId, chosen)"
           />
           <div

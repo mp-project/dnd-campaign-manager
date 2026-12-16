@@ -33,7 +33,7 @@ describe("checkSpecies", () => {
     const key = form.featureGrants[0]!.key;
     const issues = checkSpecies(form, [{ variantGroupCode: "lineage", featureGrants: [{ key }] }]);
     expect(issues.get("variantGroups")?.key).toBe("groupInUse");
-    expect(issues.get("featureGrants.0")?.key).toBe("duplicate");
+    expect(issues.get("featureGrants.0.featureAssetId")?.key).toBe("grantKeyTaken");
   });
 
   it("changes only features the species grants, not earlier", () => {

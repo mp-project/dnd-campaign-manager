@@ -343,6 +343,8 @@ async function save(): Promise<void> {
   failure.value = "";
   try {
     await saveLocationPositions(campaignId.value, { view: props.view, positions: changes.value });
+    // The stored places first, then the draft goes: else the pins jump back until the reload arrives.
+    await queryClient.invalidateQueries({ queryKey: campaignKey(campaignId.value, "locations", "positions") });
     draft.clear();
     bases.clear();
     toast.show(t("locations.map.saved"));

@@ -51,7 +51,8 @@ const RIGHTS: { key: Right; label: MessageKey; hint: MessageKey }[] = [
 const { t } = useAppI18n();
 const queryClient = useQueryClient();
 const { campaign, campaignId } = useCurrentCampaign();
-const archived = computed(() => !!campaign.value?.archivedAt);
+// Archived, over the plan or being imported: nothing can be saved, so nothing can be changed.
+const readOnly = computed(() => !!campaign.value?.readOnly);
 const settings = useCampaignQuery(campaignId, settingsQuery);
 
 const updateMutation = useMutation({
@@ -139,7 +140,7 @@ async function save(): Promise<void> {
             v-model="form[right.key]"
             :label="t(right.label)"
             :description="t(right.hint)"
-            :disabled="archived"
+            :disabled="readOnly"
           />
           <FieldSaveState :name="right.key" />
         </div>
@@ -169,7 +170,7 @@ async function save(): Promise<void> {
       </InfoNote>
     </div>
     <FormFooter
-      v-if="!archived && (editing.dirty.value || busy)"
+      v-if="!readOnly && (editing.dirty.value || busy)"
       :busy="busy"
       :unchanged="!editing.dirty.value"
       @discard="editing.discard()"

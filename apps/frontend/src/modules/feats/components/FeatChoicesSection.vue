@@ -86,8 +86,19 @@ function addAll(row: ChoiceRow): void {
   }
 }
 
+/**
+ * A removed choice takes its ties along (bindings, other choices depending on it, the choice
+ * repeating must differ in): a new choice may get its key again and must not inherit them.
+ */
 function remove(index: number): void {
+  const key = form.value.choices[index]?.key;
   form.value.choices = form.value.choices.filter((_, at) => at !== index);
+  if (!key) return;
+  for (const choice of form.value.choices) if (choice.dependsOnChoiceKey === key) choice.dependsOnChoiceKey = "";
+  if (form.value.repeatabilityChoiceKey === key) form.value.repeatabilityChoiceKey = "";
+  for (const grant of form.value.featureGrants) {
+    grant.bindings = grant.bindings.filter((binding) => !(binding.source === "CHOICE" && binding.choiceKey === key));
+  }
 }
 </script>
 

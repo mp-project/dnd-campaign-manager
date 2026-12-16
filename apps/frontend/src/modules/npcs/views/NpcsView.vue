@@ -33,6 +33,7 @@ import { campaignKey } from "@/core/api/queryClient";
 import { campaignHomePath, useCampaignEdition, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { usePinAction } from "@/core/content/pinAction";
+import { pruneDerivedFilters } from "@/core/ui/listFilters";
 import { useAppI18n, useGlossary } from "@/core/i18n";
 import { logger } from "@/core/log";
 import { useCan } from "@/core/permissions/useCan";
@@ -169,6 +170,7 @@ const filters = computed(() => {
         ]),
   ];
 });
+pruneDerivedFilters(active, () => filters.value, ["location"]);
 const sortOptions = computed(() => [
   { value: "name", label: t("npcs.sort.name") },
   ...(player.value ? [] : [{ value: "attitude", label: t("npcs.sort.attitude") }]),

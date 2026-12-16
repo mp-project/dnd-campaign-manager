@@ -74,6 +74,16 @@ describe("the side of a card a scene goes to", () => {
     expect(Object.fromEntries(placement.shifted)).toEqual({ a: { x: 0, y: step.y }, d: { x: 0, y: 2 * step.y } });
   });
 
+  it("moves the side scenes' lane down when the column grows towards it", () => {
+    const column = [card, { id: "d", position: { x: 0, y: step.y } }];
+    const lane = [{ id: "s", position: { x: 0, y: 2 * step.y + 72 }, side: true }];
+
+    expect(Object.fromEntries(insertAt(column, column[1]!, "BOARD", "a1", "below", lane).shifted)).toEqual({ s: { x: 0, y: 3 * step.y + 72 } });
+    expect(Object.fromEntries(insertAt(column, card, "BOARD", "a1", "above", lane).shifted)).toMatchObject({ s: { x: 0, y: 3 * step.y + 72 } });
+    // A row growing to the right leaves it alone.
+    expect(insertAt(column, card, "BOARD", "a1", "after", lane).shifted.has("s")).toBe(false);
+  });
+
   it("after or below a card takes the next place, moving only what lies there", () => {
     const scenes = [card, { id: "b", position: { x: step.x, y: 0 } }];
 

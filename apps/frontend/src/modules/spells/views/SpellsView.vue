@@ -9,7 +9,7 @@
  */
 import { toRefSegment } from "@dnd/contracts";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/vue-query";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
@@ -44,7 +44,7 @@ import { archiveSpell, forkSpell, restoreSpell, setSpellReleased, type SpellCata
 import SpellsTabs from "../components/SpellsTabs.vue";
 import { useSpellFormat } from "../format";
 import { SPELL_LEVELS, SPELL_SCHOOL_ICON, SPELL_SCHOOLS } from "../model";
-import { spellListOptionsQuery, spellsQuery } from "../queries";
+import { LIST_FILTER_MAX, spellListOptionsQuery, spellsQuery } from "../queries";
 import { useImportMenu } from "@/modules/import-export/importEntry";
 
 const { t } = useAppI18n();
@@ -71,6 +71,16 @@ const yesNo = (key: string) => {
   const values = chosen<"yes" | "no">(key);
   return values.length === 1 ? values[0] === "yes" : undefined;
 };
+
+// More lists than the API takes at once: the latest ticked one goes again, and a note says why.
+watch(
+  () => active.value.list?.length ?? 0,
+  (count) => {
+    if (count <= LIST_FILTER_MAX) return;
+    active.value = { ...active.value, list: active.value.list!.slice(0, LIST_FILTER_MAX) };
+    toast.show(t("spells.filter.listMax", { max: LIST_FILTER_MAX }), { tone: "info" });
+  },
+);
 
 const filter = computed<SpellCatalogFilter & { archived?: boolean }>(() => {
   const sources = chosen<"SYSTEM" | "CAMPAIGN" | "archived">("source");

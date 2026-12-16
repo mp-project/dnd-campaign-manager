@@ -79047,6 +79047,7 @@ export interface operations {
                 concentration?: boolean;
                 component?: "VERBAL" | "SOMATIC" | "MATERIAL";
                 effect?: "MODIFIER" | "BASE_VALUE" | "GRANT" | "ADVANTAGE" | "RESOURCE" | "DAMAGE" | "HEAL" | "MOVEMENT" | "INFORMATION";
+                list?: string[];
                 limit?: number;
                 cursor?: string;
             };

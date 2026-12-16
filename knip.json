@@ -15,6 +15,7 @@
       "entry": [
         "src/workers/*.ts",
         "src/jobs/*.ts",
+        "src/kernel.ts",
         "scripts/*.ts"
       ],
       "project": [

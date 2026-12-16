@@ -36,6 +36,8 @@ export default [
       "clickdummy/**",
       // Local only (gitignored): what the Playwright MCP browsers write.
       ".playwright-mcp/**",
+      // Private repo of its own (admin website), checked there.
+      "admin/**",
       // Generated from the backend OpenAPI document (npm run api:types).
       "apps/frontend/src/core/api/generated/**",
     ],

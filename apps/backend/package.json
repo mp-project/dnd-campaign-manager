@@ -4,6 +4,12 @@
   "private": true,
   "type": "module",
   "main": "dist/index.js",
+  "exports": {
+    "./kernel": {
+      "types": "./dist/kernel.d.ts",
+      "default": "./dist/kernel.js"
+    }
+  },
   "imports": {
     "#core/*": {
       "development": "./src/core/*.ts",
@@ -25,7 +31,7 @@
     "start": "node --enable-source-maps --import ./dist/instrumentation.js dist/index.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.ts\"",
-    "lint:unused": "tsr --project tsconfig.tsr.json 'src/index\\.ts$' 'src/instrumentation\\.ts$' 'src/workers/[^/]+\\.ts$' 'src/realtime/server\\.ts$' 'src/jobs/[^/]+\\.ts$' 'src/core/db/schema\\.ts$' 'scripts/[^/]+\\.ts$' 'drizzle\\.config\\.ts$' 'tests/.+\\.test\\.ts$' 'tests/setup/[^/]+\\.ts$'",
+    "lint:unused": "tsr --project tsconfig.tsr.json 'src/index\\.ts$' 'src/instrumentation\\.ts$' 'src/workers/[^/]+\\.ts$' 'src/realtime/server\\.ts$' 'src/jobs/[^/]+\\.ts$' 'src/kernel\\.ts$' 'src/core/db/schema\\.ts$' 'scripts/[^/]+\\.ts$' 'drizzle\\.config\\.ts$' 'tests/.+\\.test\\.ts$' 'tests/setup/[^/]+\\.ts$'",
     "test": "npm run test:unit && npm run test:integration",
     "test:unit": "jest --selectProjects unit --maxWorkers=50%",
     "test:integration": "jest --selectProjects integration",

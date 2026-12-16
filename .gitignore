@@ -153,6 +153,8 @@ test-results/
 
 # clickdummy
 clickdummy/
+# admin website (private repo of its own)
+admin/
 # local refactoring plan (not committed)
 docs/plan/
 

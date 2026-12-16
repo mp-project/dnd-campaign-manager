@@ -3,10 +3,10 @@ import { eq } from "drizzle-orm";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import { Readable } from "node:stream";
 
-import { campaignImports, eventOutbox, marketplacePackageVersions, mediaFiles, mediaVariants, notifications, rulesets, users } from "#core/db/schema";
+import { campaignImports, eventOutbox, marketplacePackageVersions, marketplaceReports, mediaFiles, mediaVariants, notifications, rulesets, users } from "#core/db/schema";
 import type { DomainEvent } from "#core/events/DomainEvent";
 import { appContainerOf } from "#src/app";
-import { MARKETPLACE_MODULE_DEPENDENCIES, type MarketplaceModuleDependencies } from "#src/modules/marketplace/index";
+import { marketplaceDecisions } from "#test/helpers/marketplaceDecisions";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
@@ -65,8 +65,7 @@ describe("the marketplace", () => {
     }
   }
 
-  const review = () =>
-    appContainerOf(session.app).dependencies.require<MarketplaceModuleDependencies>(MARKETPLACE_MODULE_DEPENDENCIES).review;
+  const review = () => marketplaceDecisions(session.app);
 
   async function createCampaign(as: TestActor, name: string, officialContent = false): Promise<string> {
     const response = await session.injectAs(as, {
@@ -131,7 +130,7 @@ describe("the marketplace", () => {
     const created = await submitted(AUTHOR, campaignId, payload);
 
     await runDurableHandlers();
-    await review().approve(created.versions[0]?.id as string, null, new Date());
+    await review().approve(created.versions[0]?.id as string);
     await runDurableHandlers();
     return (await own()).data.find((entry) => entry.id === created.id) as OwnPackage;
   }
@@ -214,7 +213,7 @@ describe("the marketplace", () => {
     ]);
     expect(await browse()).toEqual([]);
 
-    await review().approve(built.versions[0]?.id as string, "sieht gut aus", new Date());
+    await review().approve(built.versions[0]?.id as string);
     await runDurableHandlers();
 
     const [letter] = await db.select().from(notifications).where(eq(notifications.userId, ID.author));
@@ -292,7 +291,7 @@ describe("the marketplace", () => {
 
     await runDurableHandlers();
     const nextVersion = next.versions.find((version) => version.label === "1.1");
-    await review().reject(nextVersion?.id as string, "Bitte Quellen nennen", null, new Date());
+    await review().reject(nextVersion?.id as string, "Bitte Quellen nennen");
     await runDurableHandlers();
 
     expect(await browse()).toEqual([expect.objectContaining({ title: "Test Hafenpaket", versionLabel: "1.0" })]);
@@ -304,7 +303,7 @@ describe("the marketplace", () => {
     ]);
 
     // Revoking the only approval takes the package out of the marketplace.
-    await review().revoke(first.versions[0]?.id as string, "Fremde Inhalte", new Date());
+    await review().revoke(first.versions[0]?.id as string, "Fremde Inhalte");
     expect(await browse()).toEqual([]);
   });
 
@@ -379,16 +378,20 @@ describe("the marketplace", () => {
     expect(again.json()).toMatchObject({ error: { details: { reason: "alreadyReported" } } });
     const ownReport = await session.injectAs(AUTHOR, { method: "POST", url: reportUrl, payload: { reason: "OTHER" } });
     expect(ownReport.json()).toMatchObject({ error: { details: { reason: "ownPackage" } } });
-    expect(await review().listReports(false)).toEqual([expect.objectContaining({ reason: "SPAM", text: "Werbung", packageId: published.id })]);
+    expect(await db.select().from(marketplaceReports)).toEqual([
+      expect.objectContaining({ reason: "SPAM", text: "Werbung", packageId: published.id, resolvedAt: null }),
+    ]);
 
-    await review().setLocked(published.id, "Wird geprüft", new Date());
+    await review().setLocked(published.id, "Wird geprüft");
     expect(await browse()).toEqual([]);
     expect((await session.injectAs(ADOPTER, { method: "GET", url: `/api/v1/marketplace/packages/${published.id}` })).statusCode).toBe(404);
     await runDurableHandlers();
     expect(await db.select().from(notifications).where(eq(notifications.kind, "MARKETPLACE_LOCKED"))).toHaveLength(1);
 
-    await review().setLocked(published.id, null, new Date());
+    await review().setLocked(published.id, null);
     expect(await browse()).toHaveLength(1);
+    await runDurableHandlers();
+    expect(await db.select().from(notifications).where(eq(notifications.kind, "MARKETPLACE_LOCKED"))).toHaveLength(1);
 
     expect((await session.injectAs(ADOPTER, { method: "DELETE", url: `/api/v1/marketplace/packages/${published.id}` })).statusCode).toBe(404);
     expect((await session.injectAs(AUTHOR, { method: "DELETE", url: `/api/v1/marketplace/packages/${published.id}` })).statusCode).toBe(204);
@@ -450,11 +453,10 @@ describe("the marketplace", () => {
     const kept = versions.find((version) => version.id === next.versions[0]?.id);
 
     expect(kept?.coverKey).toBe(`marketplace/${published.id}/${kept?.id}-cover.webp`);
-    await review().reject(kept!.id, "Bitte Quellen nennen", null, new Date());
+    await review().reject(kept!.id, "Bitte Quellen nennen");
     const [rejected] = await db.select().from(marketplacePackageVersions).where(eq(marketplacePackageVersions.id, kept!.id));
 
     expect(rejected?.coverKey).toBeNull();
-    expect(await storage.exists(kept!.coverKey!)).toBe(false);
     expect((await browse())[0]?.cover).not.toBeNull();
 
     const without = await submitted(AUTHOR, source, { packageId: published.id, assetIds: [innkeeper.assetId], label: "1.2", coverMediaId: null });

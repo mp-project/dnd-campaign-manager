@@ -2,6 +2,7 @@ import type { EmailPort } from "#core/email/port";
 import { AbstractEventHandler } from "#core/events/AbstractEventHandler";
 import { EventHandler } from "#core/events/EventHandler";
 import { reportErrorInContext } from "#core/log/reportError";
+import type { RealtimeBroker } from "#core/realtime/broker";
 import type { MarketplaceRepository } from "#src/modules/marketplace/domain/repository/MarketplaceRepository";
 import {
   type MarketplaceNews,
@@ -27,8 +28,8 @@ const LETTERS: Record<MarketplaceNews, { kind: "MARKETPLACE_APPROVED" | "MARKETP
 };
 
 /**
- * Tells the author of a package what a reviewer decided: a letter in the app, push and mail as the
- * account chose (`marketplace`). One letter per event (`sourceEventId`), so a repeated job sends
+ * Tells the author of a package what a reviewer decided: their marketplace pages reload, and but
+ * for an unlock a letter in the app, push and mail as the account chose (`marketplace`). One letter per event (`sourceEventId`), so a repeated job sends
  * nothing twice; push and mail are hints next to the letter, a failed mail is reported.
  */
 @EventHandler(MARKETPLACE_PACKAGE_DECIDED_EVENT, { durable: true })
@@ -39,6 +40,7 @@ export class InformPackageAuthorHandler extends AbstractEventHandler<Marketplace
     private readonly notifications: NotificationsModuleDependencies["service"],
     private readonly users: UsersModuleDependencies["service"],
     private readonly emailPort: EmailPort | null,
+    private readonly realtime: RealtimeBroker,
     private readonly frontendOrigin: string,
   ) {
     super();
@@ -47,6 +49,8 @@ export class InformPackageAuthorHandler extends AbstractEventHandler<Marketplace
   async handle(event: MarketplacePackageDecidedEvent): Promise<void> {
     const row = await this.repository.findPackage(this.db, event.payload.packageId);
     if (!row) return;
+    this.realtime.invalidate({ kind: "user", userId: row.authorId }, { resource: "marketplace", campaignId: null });
+    if (event.payload.news === "unlocked") return;
 
     const version = event.payload.versionId ? await this.repository.findVersion(this.db, event.payload.versionId) : null;
     const recipient = await this.users.recipientOf(row.authorId);

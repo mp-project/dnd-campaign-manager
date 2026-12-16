@@ -258,24 +258,6 @@ export class MarketplaceRepository {
     return Boolean(row);
   }
 
-  /** The newest approved version of a package, but `except`. */
-  async findNewestApproved(db: AppDatabase, packageId: string, except: string | null): Promise<MarketplacePackageVersionRow | null> {
-    const [row] = await db
-      .select()
-      .from(marketplacePackageVersions)
-      .where(
-        and(
-          eq(marketplacePackageVersions.packageId, packageId),
-          eq(marketplacePackageVersions.status, "APPROVED"),
-          except ? sql`${marketplacePackageVersions.id} <> ${except}` : undefined,
-        ),
-      )
-      .orderBy(desc(marketplacePackageVersions.reviewedAt), desc(marketplacePackageVersions.submittedAt))
-      .limit(1);
-
-    return row ?? null;
-  }
-
   /** Versions of these packages, newest first. */
   async listVersions(db: AppDatabase, packageIds: readonly string[]): Promise<MarketplacePackageVersionRow[]> {
     if (packageIds.length === 0) return [];
@@ -285,16 +267,6 @@ export class MarketplaceRepository {
       .from(marketplacePackageVersions)
       .where(inArray(marketplacePackageVersions.packageId, [...packageIds]))
       .orderBy(desc(marketplacePackageVersions.submittedAt), desc(marketplacePackageVersions.id));
-  }
-
-  /** Versions waiting for a decision, oldest first, with their package. */
-  async listInReview(db: AppDatabase): Promise<{ version: MarketplacePackageVersionRow; package: MarketplacePackageRow }[]> {
-    return db
-      .select({ version: marketplacePackageVersions, package: marketplacePackages })
-      .from(marketplacePackageVersions)
-      .innerJoin(marketplacePackages, eq(marketplacePackages.id, marketplacePackageVersions.packageId))
-      .where(eq(marketplacePackageVersions.status, "IN_REVIEW"))
-      .orderBy(asc(marketplacePackageVersions.submittedAt));
   }
 
   /** Versions still being built, oldest first (a stopped worker leaves them). */
@@ -319,28 +291,6 @@ export class MarketplaceRepository {
       .where(and(eq(marketplaceReports.packageId, packageId), eq(marketplaceReports.reporterId, userId)));
 
     return Boolean(row);
-  }
-
-  /** Reports, open ones only unless `all`, oldest first, with their package's title. */
-  async listReports(db: AppDatabase, all: boolean): Promise<(MarketplaceReportRow & { packageTitle: string })[]> {
-    const rows = await db
-      .select({ report: marketplaceReports, packageTitle: marketplacePackages.title })
-      .from(marketplaceReports)
-      .innerJoin(marketplacePackages, eq(marketplacePackages.id, marketplaceReports.packageId))
-      .where(all ? undefined : isNull(marketplaceReports.resolvedAt))
-      .orderBy(asc(marketplaceReports.createdAt));
-
-    return rows.map((row) => ({ ...row.report, packageTitle: row.packageTitle }));
-  }
-
-  async resolveReport(db: AppDatabase, id: string, at: Date): Promise<MarketplaceReportRow | null> {
-    const [row] = await db
-      .update(marketplaceReports)
-      .set({ resolvedAt: at })
-      .where(and(eq(marketplaceReports.id, id), isNull(marketplaceReports.resolvedAt)))
-      .returning();
-
-    return row ?? null;
   }
 
   /** Notes that the account adopted the package; counts it once per account. */

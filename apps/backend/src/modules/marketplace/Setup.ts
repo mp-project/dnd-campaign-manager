@@ -35,16 +35,6 @@ import { NOTIFICATIONS_MODULE_DEPENDENCIES, type NotificationsModuleDependencies
 import { RULESET_MODULE_DEPENDENCIES, type RulesetModuleDependencies } from "#src/modules/ruleset/index";
 import { USERS_MODULE_DEPENDENCIES, type UsersModuleDependencies } from "#src/modules/users/index";
 
-export const MARKETPLACE_MODULE_DEPENDENCIES = "marketplace.module.dependencies";
-
-/** For the reviewers' script until the admin website takes the review over. */
-export type MarketplaceModuleDependencies = {
-  review: Pick<
-    MarketplaceService,
-    "listInReview" | "show" | "approve" | "reject" | "revoke" | "setLocked" | "listReports" | "resolveReport"
-  >;
-};
-
 async function registerMarketplaceModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("marketplace", marketplacePermissionDefinitions);
 
@@ -81,10 +71,10 @@ async function registerMarketplaceModule(app: FastifyInstance, container: AppCon
       notifications.service,
       users.service,
       container.ports.emailPort,
+      container.ports.realtime,
       container.config.FRONTEND_ORIGIN,
     ),
   );
-  container.dependencies.set<MarketplaceModuleDependencies>(MARKETPLACE_MODULE_DEPENDENCIES, { review: service });
 
   app.register(async (marketplaceApp) => {
     registerMarketplaceRoutes(marketplaceApp, {
@@ -119,8 +109,8 @@ async function registerMarketplaceModule(app: FastifyInstance, container: AppCon
 /**
  * The marketplace: game masters publish content of their campaign or the whole campaign as
  * packages with reviewed versions (frozen files in the export format), others browse and adopt
- * them as imports, report what doesn't belong there; reviewers decide through
- * `npm run marketplace:review` until the admin website exists.
+ * them as imports, report what doesn't belong there. Reviewers decide in the admin website, which
+ * writes its decisions to the marketplace tables and `marketplace.package.decided` to the outbox.
  */
 export const marketplaceModule: AppModule = {
   name: "marketplace",

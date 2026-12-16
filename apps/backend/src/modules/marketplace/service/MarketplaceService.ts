@@ -28,11 +28,8 @@ import type {
   MarketplaceReportRow,
 } from "#src/modules/marketplace/domain/entities/MarketplaceTables";
 import type { ListedPackage, MarketplaceRepository } from "#src/modules/marketplace/domain/repository/MarketplaceRepository";
-import type { MarketplaceNews } from "#src/modules/marketplace/email/MarketplaceMessages";
 import {
-  MARKETPLACE_PACKAGE_DECIDED_EVENT,
   MARKETPLACE_VERSION_SUBMITTED_EVENT,
-  type MarketplacePackageDecidedEvent,
   type MarketplaceVersionSubmittedEvent,
 } from "#src/modules/marketplace/events/MarketplaceEvents";
 import type { RulesetModuleDependencies } from "#src/modules/ruleset/index";
@@ -491,99 +488,6 @@ export class MarketplaceService {
     return started;
   }
 
-  /** Versions waiting for a decision, oldest first. */
-  listInReview() {
-    return this.repository.listInReview(this.db);
-  }
-
-  /** A package with every version and its reports, for the reviewers. */
-  async show(packageId: string) {
-    const row = await this.repository.findPackage(this.db, packageId);
-
-    if (!row) throw new NotFoundError("Package not found");
-    const versions = await this.repository.listVersions(this.db, [row.id]);
-    const reports = (await this.repository.listReports(this.db, true)).filter((report) => report.packageId === row.id);
-
-    return { row, versions, reports };
-  }
-
-  /** Approves a version in review: it becomes what others see and adopt. */
-  async approve(versionId: string, note: string | null, now: Date): Promise<void> {
-    const row = await this.decide(versionId, "IN_REVIEW", "approved", now, async (tx, row, version) => {
-      await this.repository.updateVersion(tx, version.id, "IN_REVIEW", { status: "APPROVED", reviewedAt: now, reviewNote: note });
-      await this.listVersion(tx, row.id, version, now);
-      await this.updates.announce(tx, { sourceKind: "PACKAGE", sourceId: row.id, versionId: version.id, at: version.submittedAt });
-    });
-
-    logEvent(LOG_EVENTS.marketplace.reviewed, { id: row.id, versionId, decision: "APPROVED" });
-  }
-
-  /** Rejects a version in review with a reason for its author; what others see stays. */
-  async reject(versionId: string, reason: string, note: string | null, now: Date): Promise<void> {
-    let keys: (string | null)[] = [];
-    const row = await this.decide(versionId, "IN_REVIEW", "rejected", now, async (tx, _row, version) => {
-      await this.repository.updateVersion(tx, version.id, "IN_REVIEW", {
-        status: "REJECTED",
-        reviewedAt: now,
-        reviewReason: reason,
-        reviewNote: note,
-        coverKey: null,
-      });
-      keys = [version.storageKey, version.coverKey];
-    });
-
-    for (const key of keys) if (key) await this.removeObject(key);
-    logEvent(LOG_EVENTS.marketplace.reviewed, { id: row.id, versionId, decision: "REJECTED" });
-  }
-
-  /**
-   * Takes an approval back with a reason: others see the approved version before it, or nothing.
-   * Its file stays for imports already under way.
-   */
-  async revoke(versionId: string, reason: string, now: Date): Promise<void> {
-    const row = await this.decide(versionId, "APPROVED", "revoked", now, async (tx, row, version) => {
-      await this.repository.updateVersion(tx, version.id, "APPROVED", { status: "REJECTED", reviewedAt: now, reviewReason: reason });
-      if (row.listedVersionId !== version.id) return;
-      const before = await this.repository.findNewestApproved(tx, row.id, version.id);
-
-      if (before) await this.listVersion(tx, row.id, before, before.reviewedAt ?? now);
-      else await this.repository.updatePackage(tx, row.id, { listedVersionId: null, listedAt: null });
-    });
-
-    logEvent(LOG_EVENTS.marketplace.reviewed, { id: row.id, versionId, decision: "REVOKED" });
-  }
-
-  /** Locks a package (hidden from everybody but its author) with a reason, or unlocks it. */
-  async setLocked(packageId: string, reason: string | null, now: Date): Promise<void> {
-    const locked = reason !== null;
-    const row = await this.transactionManager.inTransaction(async (tx) => {
-      const found = await this.repository.findPackage(tx, packageId, true);
-
-      if (!found) throw new NotFoundError("Package not found");
-      const changed = (await this.repository.updatePackage(tx, found.id, {
-        lockedAt: locked ? now : null,
-        lockReason: reason,
-      })) as MarketplacePackageRow;
-
-      if (locked) await this.recordDecision(tx, changed, null, "locked", now);
-      return changed;
-    });
-
-    logEvent(LOG_EVENTS.marketplace.locked, { id: row.id, locked });
-    this.announce(row.authorId);
-  }
-
-  listReports(all: boolean) {
-    return this.repository.listReports(this.db, all);
-  }
-
-  async resolveReport(reportId: string, now: Date): Promise<void> {
-    const report = await this.repository.resolveReport(this.db, reportId, now);
-
-    if (!report) throw new NotFoundError("Open report not found");
-    logEvent(LOG_EVENTS.marketplace.reportResolved, { id: report.packageId, reportId });
-  }
-
   /** The package's listing becomes this approved version's. */
   private async listVersion(tx: AppDatabase, packageId: string, version: MarketplacePackageVersionRow, at: Date): Promise<void> {
     await this.repository.updatePackage(tx, packageId, {
@@ -595,51 +499,6 @@ export class MarketplaceService {
       tags: version.tags,
       editionYear: version.editionYear,
     });
-  }
-
-  private async decide(
-    versionId: string,
-    from: MarketplacePackageVersionRow["status"],
-    news: MarketplaceNews,
-    now: Date,
-    apply: (tx: AppDatabase, row: MarketplacePackageRow, version: MarketplacePackageVersionRow) => Promise<void>,
-  ): Promise<MarketplacePackageRow> {
-    const row = await this.transactionManager.inTransaction(async (tx) => {
-      const version = await this.repository.findVersion(tx, versionId);
-      const found = version ? await this.repository.findPackage(tx, version.packageId, true) : null;
-      // Read again under the package's lock: two decisions about one version wait for each other.
-      const current = found ? await this.repository.findVersion(tx, versionId) : null;
-
-      if (!found || !current) throw new NotFoundError("Version not found");
-      if (current.status !== from) {
-        throw new ConflictError(`The version is ${current.status}, not ${from}`, { reason: "versionStatus", status: current.status });
-      }
-      await apply(tx, found, current);
-      await this.recordDecision(tx, found, current.id, news, now);
-      return found;
-    });
-
-    this.announce(row.authorId);
-    return row;
-  }
-
-  private async recordDecision(
-    tx: AppDatabase,
-    row: MarketplacePackageRow,
-    versionId: string | null,
-    news: MarketplaceNews,
-    now: Date,
-  ): Promise<void> {
-    const event: MarketplacePackageDecidedEvent = {
-      id: randomUUID(),
-      name: MARKETPLACE_PACKAGE_DECIDED_EVENT,
-      occurredAt: now,
-      campaignId: null,
-      actorId: null,
-      payload: { packageId: row.id, versionId, news },
-    };
-
-    await this.eventBus.record(tx, [event]);
   }
 
   private async removeObject(key: string): Promise<void> {

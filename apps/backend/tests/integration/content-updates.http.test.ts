@@ -5,7 +5,7 @@ import { campaignImports, eventOutbox, notifications, rulesets, users } from "#c
 import type { DomainEvent } from "#core/events/DomainEvent";
 import { appContainerOf } from "#src/app";
 import { IMPORT_EXPORT_MODULE_DEPENDENCIES, type ImportExportModuleDependencies } from "#src/modules/import-export/index";
-import { MARKETPLACE_MODULE_DEPENDENCIES, type MarketplaceModuleDependencies } from "#src/modules/marketplace/index";
+import { marketplaceDecisions } from "#test/helpers/marketplaceDecisions";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
@@ -77,8 +77,7 @@ describe("updates of content a campaign took over", () => {
 
   const updates = () =>
     appContainerOf(session.app).dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES).updates;
-  const review = () =>
-    appContainerOf(session.app).dependencies.require<MarketplaceModuleDependencies>(MARKETPLACE_MODULE_DEPENDENCIES).review;
+  const review = () => marketplaceDecisions(session.app);
 
   async function createCampaign(as: TestActor, name: string, officialContent = false): Promise<string> {
     const response = await session.injectAs(as, {
@@ -278,7 +277,7 @@ describe("updates of content a campaign took over", () => {
     const packageId = submitted.json<{ id: string; versions: { id: string }[] }>().id;
 
     await runDurableHandlers();
-    await review().approve(submitted.json<{ versions: { id: string }[] }>().versions[0]?.id as string, null, new Date());
+    await review().approve(submitted.json<{ versions: { id: string }[] }>().versions[0]?.id as string);
     await runDurableHandlers();
 
     const target = await createCampaign(GM, "Test Ziel");
@@ -345,7 +344,7 @@ describe("updates of content a campaign took over", () => {
     await runDurableHandlers();
     const versionId = next.json<{ versions: { id: string; label: string }[] }>().versions.find((version) => version.label === "1.1")?.id as string;
 
-    await review().approve(versionId, null, new Date());
+    await review().approve(versionId);
     await runDurableHandlers();
 
     const letters = await db.select().from(notifications).where(eq(notifications.userId, ID.gm));

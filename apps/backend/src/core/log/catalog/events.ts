@@ -138,30 +138,12 @@ const marketplace = {
     level: "warn",
     schema: z.object({ id, versionId: id, failure: z.string() }),
   }),
-  reviewed: defineLogEvent({
-    type: "marketplacePackage.reviewed",
-    category: "change",
-    subject: "marketplacePackage",
-    schema: z.object({ id, versionId: id, decision: z.enum(["APPROVED", "REJECTED", "REVOKED"]) }),
-  }),
-  locked: defineLogEvent({
-    type: "marketplacePackage.locked",
-    category: "change",
-    subject: "marketplacePackage",
-    schema: z.object({ id, locked: z.boolean() }),
-  }),
   withdrawn: defineLogEvent({ type: "marketplacePackage.withdrawn", category: "change", subject: "marketplacePackage", schema: z.object({ id }) }),
   reported: defineLogEvent({
     type: "marketplacePackage.reported",
     category: "change",
     subject: "marketplacePackage",
     schema: z.object({ id, reason: z.string() }),
-  }),
-  reportResolved: defineLogEvent({
-    type: "marketplacePackage.reportResolved",
-    category: "change",
-    subject: "marketplacePackage",
-    schema: z.object({ id, reportId: id }),
   }),
   adopted: defineLogEvent({
     type: "marketplacePackage.adopted",

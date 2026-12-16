@@ -1,5 +1,1 @@
-export {
-  MARKETPLACE_MODULE_DEPENDENCIES,
-  type MarketplaceModuleDependencies,
-  marketplaceModule,
-} from "#src/modules/marketplace/Setup";
+export { marketplaceModule } from "#src/modules/marketplace/Setup";

@@ -10,6 +10,23 @@ export type { AppContainer } from "#core/app/container";
 export type { ExternalIdentity, ResolvedActor } from "#core/auth/identity";
 export { getEnv, type AppEnv } from "#core/env";
 export { createLogger, loggerSettingsFromEnv, type AppLogger } from "#core/log/logger";
+export type { AppDatabase } from "#core/db/pool";
+export type { DomainEvent } from "#core/events/DomainEvent";
+/** The app's tables; the admin website writes them only as `docs/admin-website.md` describes. */
+export * as schema from "#core/db/schema";
+/**
+ * The query builder of these tables: one copy of drizzle-orm, so its operators and the tables'
+ * types match.
+ */
+export * as orm from "drizzle-orm";
+export {
+  MARKETPLACE_PACKAGE_DECIDED_EVENT,
+  type MarketplacePackageDecidedEvent,
+} from "#src/modules/marketplace/events/MarketplaceEvents";
+export {
+  CONTENT_VERSION_RELEASED_EVENT,
+  type ContentVersionReleasedEvent,
+} from "#src/modules/import-export/events/CampaignImportEvents";
 
 /** The domain opened by `openKernel`: the modules' wiring, closed with `close`. */
 export type Kernel = {

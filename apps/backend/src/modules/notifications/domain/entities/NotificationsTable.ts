@@ -15,6 +15,9 @@ export const notificationKinds = [
   "SESSION_RESCHEDULED",
   "SESSION_CANCELLED",
   "SESSION_REMINDER",
+  "MARKETPLACE_APPROVED",
+  "MARKETPLACE_REJECTED",
+  "MARKETPLACE_LOCKED",
 ] as const;
 
 export const notificationKindEnum = pgEnum("notification_kind", notificationKinds);

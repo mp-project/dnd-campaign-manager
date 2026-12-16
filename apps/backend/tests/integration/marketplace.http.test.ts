@@ -1,0 +1,445 @@
+import { eq } from "drizzle-orm";
+
+import { createDrizzleDb, createPgPool } from "#core/db/pool";
+import { campaignImports, eventOutbox, marketplacePackageVersions, notifications, rulesets, users } from "#core/db/schema";
+import type { DomainEvent } from "#core/events/DomainEvent";
+import { appContainerOf } from "#src/app";
+import { MARKETPLACE_MODULE_DEPENDENCIES, type MarketplaceModuleDependencies } from "#src/modules/marketplace/index";
+import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
+
+const TEST_DB_URL =
+  process.env.TEST_DATABASE_URL ??
+  "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
+
+const ID = {
+  ruleset: "10000000-0000-4000-8000-000000002024",
+  author: "a0000000-0000-4000-8000-000000000001",
+  adopter: "a0000000-0000-4000-8000-000000000002",
+  player: "a0000000-0000-4000-8000-000000000003",
+  admin: "a0000000-0000-4000-8000-000000000007",
+} as const;
+
+const AUTHOR: TestActor = { actorId: ID.author, systemRole: "USER" };
+const ADOPTER: TestActor = { actorId: ID.adopter, systemRole: "USER" };
+const ADMIN: TestActor = { actorId: ID.admin, systemRole: "ADMIN" };
+
+type OwnPackage = {
+  id: string;
+  kind: string;
+  title: string;
+  listed: boolean;
+  versions: { id: string; label: string; status: string; contents: { file: string; names: string[] }[] | null }[];
+};
+type Listed = { id: string; title: string; adoptionCount: number; versionLabel: string };
+type Import = { id: string; status: string; campaignId: string | null; packageVersionId: string | null; contentType: string };
+
+describe("the marketplace", () => {
+  const pool = createPgPool(TEST_DB_URL);
+  const db = createDrizzleDb(pool);
+  let session: ReturnType<typeof buildTestApp>;
+
+  /** What the worker does: every recorded event to each of its durable handlers. */
+  async function runDurableHandlers(): Promise<void> {
+    const bus = appContainerOf(session.app).ports.eventBus;
+
+    for (;;) {
+      const rows = await db.select().from(eventOutbox);
+
+      if (rows.length === 0) return;
+      await db.delete(eventOutbox);
+      for (const row of rows) {
+        const event: DomainEvent = {
+          id: row.eventId,
+          name: row.name,
+          occurredAt: row.occurredAt,
+          campaignId: row.campaignId,
+          actorId: row.actorId,
+          payload: row.payload,
+        };
+
+        for (const handler of bus.durableHandlersFor(row.name)) await bus.handleDurable(event, handler);
+      }
+    }
+  }
+
+  const review = () =>
+    appContainerOf(session.app).dependencies.require<MarketplaceModuleDependencies>(MARKETPLACE_MODULE_DEPENDENCIES).review;
+
+  async function createCampaign(as: TestActor, name: string, officialContent = false): Promise<string> {
+    const response = await session.injectAs(as, {
+      method: "POST",
+      url: "/api/v1/campaigns",
+      payload: { name, rulesetId: ID.ruleset, officialContent },
+    });
+
+    expect(response.statusCode).toBe(201);
+    return response.json<{ id: string }>().id;
+  }
+
+  async function createIn<T>(as: TestActor, campaignId: string, path: string, payload: Record<string, unknown>): Promise<T> {
+    const response = await session.injectAs(as, { method: "POST", url: `/api/v1/campaigns/${campaignId}/${path}`, payload });
+
+    expect({ status: response.statusCode, body: response.statusCode === 201 ? null : response.json() }).toEqual({ status: 201, body: null });
+    return response.json<T>();
+  }
+
+  /** A place and a person living there: choosing the person brings the place along. */
+  async function harbourWithInnkeeper(campaignId: string) {
+    const harbour = await createIn<{ assetId: string }>(AUTHOR, campaignId, "locations", { name: "Test Hafen", type: "CITY" });
+    const innkeeper = await createIn<{ assetId: string }>(AUTHOR, campaignId, "npcs", {
+      name: "Test Wirt",
+      locationAssetId: harbour.assetId,
+    });
+
+    return { harbour, innkeeper };
+  }
+
+  async function submit(as: TestActor, campaignId: string, payload: Record<string, unknown>) {
+    return session.injectAs(as, {
+      method: "POST",
+      url: `/api/v1/campaigns/${campaignId}/marketplace/packages`,
+      payload: { kind: "CONTENT", title: "Test Hafenpaket", summary: "Ein Hafen mit Wirt", language: "de", label: "1.0", ...payload },
+    });
+  }
+
+  async function submitted(as: TestActor, campaignId: string, payload: Record<string, unknown>): Promise<OwnPackage> {
+    const response = await submit(as, campaignId, payload);
+
+    expect({ status: response.statusCode, body: response.statusCode === 202 ? null : response.json() }).toEqual({ status: 202, body: null });
+    return response.json<OwnPackage>();
+  }
+
+  async function own(as: TestActor = AUTHOR): Promise<{ data: OwnPackage[]; usage: { used: number; limit: number } }> {
+    const response = await session.injectAs(as, { method: "GET", url: "/api/v1/me/marketplace/packages" });
+
+    expect(response.statusCode).toBe(200);
+    return response.json();
+  }
+
+  async function browse(as: TestActor = ADOPTER, query = ""): Promise<Listed[]> {
+    const response = await session.injectAs(as, { method: "GET", url: `/api/v1/marketplace/packages${query}` });
+
+    expect(response.statusCode).toBe(200);
+    return response.json<{ data: Listed[] }>().data;
+  }
+
+  /** Submits, builds and approves the first version of a package. */
+  async function publishApproved(campaignId: string, payload: Record<string, unknown>): Promise<OwnPackage> {
+    const created = await submitted(AUTHOR, campaignId, payload);
+
+    await runDurableHandlers();
+    await review().approve(created.versions[0]?.id as string, null, new Date());
+    await runDurableHandlers();
+    return (await own()).data.find((entry) => entry.id === created.id) as OwnPackage;
+  }
+
+  async function importOf(id: string): Promise<typeof campaignImports.$inferSelect> {
+    const [row] = await db.select().from(campaignImports).where(eq(campaignImports.id, id));
+
+    return row as typeof campaignImports.$inferSelect;
+  }
+
+  beforeAll(async () => {
+    session = buildTestApp();
+    await session.app.ready();
+  });
+
+  beforeEach(async () => {
+    await db
+      .insert(rulesets)
+      .values({ id: ID.ruleset, code: "MARKET_2024", editionYear: 2024, name: "Market", status: "ACTIVE", sourceReference: {}, licenseCode: "TEST" });
+    await db.insert(users).values(
+      [ID.author, ID.adopter, ID.player, ID.admin].map((id) => ({
+        id,
+        email: `${id}@example.test`,
+        displayName: id === ID.author ? "Test Autorin" : "Test Nutzer",
+        systemRole: id === ID.admin ? ("ADMIN" as const) : ("USER" as const),
+        status: "ACTIVE" as const,
+        emailVerifiedAt: new Date(),
+      })),
+    );
+  });
+
+  afterAll(async () => {
+    await session.app.close();
+    await pool.end();
+  });
+
+  it("publishes chosen content with what it names, shows it only once approved, and adopts it as an import", async () => {
+    const source = await createCampaign(AUTHOR, "Test Quelle");
+    const { harbour, innkeeper } = await harbourWithInnkeeper(source);
+
+    const selection = await session.injectAs(AUTHOR, {
+      method: "POST",
+      url: `/api/v1/campaigns/${source}/marketplace/selection`,
+      payload: { assetIds: [innkeeper.assetId, "b0000000-0000-4000-8000-00000000dead"] },
+    });
+
+    expect(selection.statusCode).toBe(200);
+    expect(selection.json()).toMatchObject({
+      included: expect.arrayContaining([
+        expect.objectContaining({ assetId: innkeeper.assetId, file: "npcs" }),
+        expect.objectContaining({ assetId: harbour.assetId, file: "locations" }),
+      ]),
+      official: [],
+      refused: ["b0000000-0000-4000-8000-00000000dead"],
+    });
+
+    const created = await submitted(AUTHOR, source, { assetIds: [innkeeper.assetId] });
+
+    expect(created).toMatchObject({ kind: "CONTENT", listed: false, versions: [{ label: "1.0", status: "BUILDING" }] });
+    expect(await browse()).toEqual([]);
+
+    await runDurableHandlers();
+    const built = (await own()).data[0] as OwnPackage;
+
+    expect(built.versions[0]).toMatchObject({ status: "IN_REVIEW" });
+    expect(built.versions[0]?.contents).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ file: "npcs", names: ["Test Wirt"] }),
+        expect.objectContaining({ file: "locations", names: ["Test Hafen"] }),
+      ]),
+    );
+    expect(await browse()).toEqual([]);
+
+    await review().approve(built.versions[0]?.id as string, "sieht gut aus", new Date());
+    await runDurableHandlers();
+
+    const [letter] = await db.select().from(notifications).where(eq(notifications.userId, ID.author));
+
+    expect(letter).toMatchObject({ kind: "MARKETPLACE_APPROVED", subjectId: created.id });
+    expect(await browse()).toEqual([expect.objectContaining({ id: created.id, title: "Test Hafenpaket", versionLabel: "1.0", adoptionCount: 0 })]);
+
+    const target = await createCampaign(ADOPTER, "Test Ziel");
+    const adoption = await session.injectAs(ADOPTER, {
+      method: "POST",
+      url: `/api/v1/campaigns/${target}/marketplace/adoptions`,
+      payload: { packageId: created.id },
+    });
+
+    expect(adoption.statusCode).toBe(202);
+    const started = adoption.json<Import>();
+
+    expect(started).toMatchObject({ status: "CHECKING", campaignId: target, contentType: "package", packageVersionId: built.versions[0]?.id });
+
+    await runDurableHandlers();
+    expect((await importOf(started.id)).status).toBe("CHECKED");
+    const confirmed = await session.injectAs(ADOPTER, {
+      method: "POST",
+      url: `/api/v1/campaigns/${target}/imports/${started.id}/confirm`,
+      payload: { strategy: "SKIP", actions: {} },
+    });
+
+    expect(confirmed.statusCode).toBe(202);
+    await runDurableHandlers();
+    expect((await importOf(started.id)).status).toBe("DONE");
+
+    const people = await session.injectAs(ADOPTER, { method: "GET", url: `/api/v1/campaigns/${target}/npcs` });
+    const person = people.json<{ data: { name: string; location: { assetId: string } | null }[] }>().data;
+    const places = (await session.injectAs(ADOPTER, { method: "GET", url: `/api/v1/campaigns/${target}/locations` })).json<{
+      data: { name: string; assetId: string }[];
+    }>().data;
+
+    expect(person.map((entry) => entry.name)).toEqual(["Test Wirt"]);
+    expect(places.map((entry) => entry.name)).toEqual(["Test Hafen"]);
+    // The person lives in the adopting campaign's own copy of the place.
+    expect(person[0]?.location?.assetId).toBe(places[0]?.assetId);
+
+    // The version's file stays for the next adopter; the account counts once.
+    const [version] = await db.select().from(marketplacePackageVersions).where(eq(marketplacePackageVersions.packageId, created.id));
+    expect(await appContainerOf(session.app).ports.storagePort.exists(version?.storageKey as string)).toBe(true);
+    await session.injectAs(ADOPTER, { method: "POST", url: `/api/v1/campaigns/${target}/marketplace/adoptions`, payload: { packageId: created.id } });
+
+    const page = await session.injectAs(ADOPTER, { method: "GET", url: `/api/v1/marketplace/packages/${created.id}` });
+
+    expect(page.json()).toMatchObject({ adoptionCount: 1, adopted: true, own: false, reported: false, author: { displayName: "Test Autorin" } });
+
+    // A content package doesn't become a campaign.
+    const wrongWay = await session.injectAs(ADOPTER, { method: "POST", url: `/api/v1/marketplace/packages/${created.id}/adoptions` });
+    expect(wrongWay.statusCode).toBe(409);
+    expect(wrongWay.json()).toMatchObject({ error: { details: { reason: "packageKind" } } });
+  });
+
+  it("keeps the approved version listed while a new one is reviewed and after it is rejected", async () => {
+    const source = await createCampaign(AUTHOR, "Test Quelle");
+    const { innkeeper } = await harbourWithInnkeeper(source);
+    const first = await publishApproved(source, { assetIds: [innkeeper.assetId] });
+
+    // Free plan: one package.
+    const second = await submit(AUTHOR, source, { assetIds: [innkeeper.assetId], title: "Test Noch eins" });
+    expect(second.statusCode).toBe(409);
+    expect(second.json()).toMatchObject({ error: { details: { reason: "packageLimit", limit: 1 } } });
+    expect((await own()).usage).toEqual({ used: 1, limit: 1 });
+
+    const sameLabel = await submit(AUTHOR, source, { packageId: first.id, assetIds: [innkeeper.assetId] });
+    expect(sameLabel.json()).toMatchObject({ error: { details: { reason: "labelTaken" } } });
+
+    const next = await submitted(AUTHOR, source, { packageId: first.id, assetIds: [innkeeper.assetId], label: "1.1", title: "Test Neuer Titel" });
+    const pending = await submit(AUTHOR, source, { packageId: first.id, assetIds: [innkeeper.assetId], label: "1.2" });
+    expect(pending.json()).toMatchObject({ error: { details: { reason: "versionPending" } } });
+
+    await runDurableHandlers();
+    const nextVersion = next.versions.find((version) => version.label === "1.1");
+    await review().reject(nextVersion?.id as string, "Bitte Quellen nennen", null, new Date());
+    await runDurableHandlers();
+
+    expect(await browse()).toEqual([expect.objectContaining({ title: "Test Hafenpaket", versionLabel: "1.0" })]);
+    const letters = await db.select().from(notifications).where(eq(notifications.kind, "MARKETPLACE_REJECTED"));
+    expect(letters).toEqual([expect.objectContaining({ params: expect.objectContaining({ reason: "Bitte Quellen nennen", versionLabel: "1.1" }) })]);
+    expect((await own()).data[0]?.versions.map((version) => [version.label, version.status])).toEqual([
+      ["1.1", "REJECTED"],
+      ["1.0", "APPROVED"],
+    ]);
+
+    // Revoking the only approval takes the package out of the marketplace.
+    await review().revoke(first.versions[0]?.id as string, "Fremde Inhalte", new Date());
+    expect(await browse()).toEqual([]);
+  });
+
+  it("reports, locks and withdraws packages", async () => {
+    const source = await createCampaign(AUTHOR, "Test Quelle");
+    const { innkeeper } = await harbourWithInnkeeper(source);
+    const published = await publishApproved(source, { assetIds: [innkeeper.assetId] });
+    const reportUrl = `/api/v1/marketplace/packages/${published.id}/reports`;
+
+    expect((await session.injectAs(ADOPTER, { method: "POST", url: reportUrl, payload: { reason: "SPAM", text: "Werbung" } })).statusCode).toBe(204);
+    const again = await session.injectAs(ADOPTER, { method: "POST", url: reportUrl, payload: { reason: "OTHER" } });
+    expect(again.json()).toMatchObject({ error: { details: { reason: "alreadyReported" } } });
+    const ownReport = await session.injectAs(AUTHOR, { method: "POST", url: reportUrl, payload: { reason: "OTHER" } });
+    expect(ownReport.json()).toMatchObject({ error: { details: { reason: "ownPackage" } } });
+    expect(await review().listReports(false)).toEqual([expect.objectContaining({ reason: "SPAM", text: "Werbung", packageId: published.id })]);
+
+    await review().setLocked(published.id, "Wird geprüft", new Date());
+    expect(await browse()).toEqual([]);
+    expect((await session.injectAs(ADOPTER, { method: "GET", url: `/api/v1/marketplace/packages/${published.id}` })).statusCode).toBe(404);
+    await runDurableHandlers();
+    expect(await db.select().from(notifications).where(eq(notifications.kind, "MARKETPLACE_LOCKED"))).toHaveLength(1);
+
+    await review().setLocked(published.id, null, new Date());
+    expect(await browse()).toHaveLength(1);
+
+    expect((await session.injectAs(ADOPTER, { method: "DELETE", url: `/api/v1/marketplace/packages/${published.id}` })).statusCode).toBe(404);
+    expect((await session.injectAs(AUTHOR, { method: "DELETE", url: `/api/v1/marketplace/packages/${published.id}` })).statusCode).toBe(204);
+    expect(await browse()).toEqual([]);
+    expect((await own()).usage.used).toBe(0);
+  });
+
+  it("lets only the game master publish from a campaign", async () => {
+    const source = await createCampaign(AUTHOR, "Test Quelle");
+    const { innkeeper } = await harbourWithInnkeeper(source);
+
+    expect((await submit(ADOPTER, source, { assetIds: [innkeeper.assetId] })).statusCode).toBe(404);
+    expect((await submit(AUTHOR, source, { kind: "CAMPAIGN", assetIds: [innkeeper.assetId] })).statusCode).toBe(400);
+  });
+
+  it("names official content a package uses instead of carrying it; the adopting campaign takes its own copy", async () => {
+    const created = await session.injectAs(ADMIN, {
+      method: "POST",
+      url: "/api/v1/features",
+      payload: { name: "Zähigkeit", code: "toughness", featureType: "PASSIVE", rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset] },
+    });
+    expect(created.statusCode).toBe(201);
+
+    const source = await createCampaign(AUTHOR, "Test Quelle", true);
+    await runDurableHandlers();
+    const copyIn = async (as: TestActor, campaignId: string) =>
+      (await session.injectAs(as, { method: "GET", url: `/api/v1/campaigns/${campaignId}/catalog/features` })).json<{
+        data: { assetId: string; code: string }[];
+      }>().data.find((feature) => feature.code === "toughness")?.assetId as string;
+    const better = await createIn<{ assetId: string }>(AUTHOR, source, "features", {
+      name: "Test Große Zähigkeit",
+      featureType: "PASSIVE",
+      supersedes: [{ targetAssetId: await copyIn(AUTHOR, source), mode: "UPGRADE" }],
+    });
+
+    const selection = await session.injectAs(AUTHOR, {
+      method: "POST",
+      url: `/api/v1/campaigns/${source}/marketplace/selection`,
+      payload: { assetIds: [better.assetId] },
+    });
+    expect(selection.json()).toMatchObject({
+      included: [expect.objectContaining({ assetId: better.assetId })],
+      official: [expect.objectContaining({ title: "Zähigkeit", file: "features" })],
+    });
+
+    const published = await publishApproved(source, { assetIds: [better.assetId], title: "Test Regeln" });
+    const target = await createCampaign(ADOPTER, "Test Ziel", true);
+    await runDurableHandlers();
+    const started = (
+      await session.injectAs(ADOPTER, {
+        method: "POST",
+        url: `/api/v1/campaigns/${target}/marketplace/adoptions`,
+        payload: { packageId: published.id },
+      })
+    ).json<Import>();
+
+    await runDurableHandlers();
+    await session.injectAs(ADOPTER, {
+      method: "POST",
+      url: `/api/v1/campaigns/${target}/imports/${started.id}/confirm`,
+      payload: { strategy: "SKIP", actions: {} },
+    });
+    await runDurableHandlers();
+    expect((await importOf(started.id)).status).toBe("DONE");
+
+    const list = (await session.injectAs(ADOPTER, { method: "GET", url: `/api/v1/campaigns/${target}/catalog/features` })).json<{
+      data: { id: string; code: string }[];
+    }>().data;
+    // Only the official copy and the adopted feature: the package brought no second "toughness".
+    expect(list.map((feature) => feature.code).sort()).toEqual(["test-gro-e-zahigkeit", "toughness"].sort());
+    const adopted = list.find((feature) => feature.code !== "toughness") as { id: string };
+    const detail = await session.injectAs(ADOPTER, { method: "GET", url: `/api/v1/campaigns/${target}/catalog/features/${adopted.id}` });
+
+    expect(detail.json()).toMatchObject({ supersedes: [{ targetAssetId: await copyIn(ADOPTER, target) }] });
+  });
+
+  it("adopts a campaign package as a new campaign without the game's state", async () => {
+    const source = await createCampaign(AUTHOR, "Test Ganze Kampagne");
+    await harbourWithInnkeeper(source);
+    await createIn(AUTHOR, source, "chronicle", { text: "Die Gruppe erreicht den Hafen." });
+
+    const published = await publishApproved(source, { kind: "CAMPAIGN", title: "Test Kampagnenpaket" });
+    const files = published.versions[0]?.contents?.map((entry) => entry.file) ?? [];
+
+    expect(files).toEqual(expect.arrayContaining(["locations", "npcs"]));
+    const [version] = await db.select().from(marketplacePackageVersions).where(eq(marketplacePackageVersions.packageId, published.id));
+    expect(version?.counts).not.toHaveProperty("chronicle-entries");
+
+    const started = await session.injectAs(ADOPTER, { method: "POST", url: `/api/v1/marketplace/packages/${published.id}/adoptions` });
+    expect(started.statusCode).toBe(202);
+    const job = started.json<Import>();
+
+    expect(job).toMatchObject({ campaignId: null, contentType: "campaign" });
+    await runDurableHandlers();
+    expect((await importOf(job.id)).status).toBe("CHECKED");
+    const confirmed = await session.injectAs(ADOPTER, {
+      method: "POST",
+      url: `/api/v1/me/campaign-imports/${job.id}/confirm`,
+      payload: { name: "Test Übernommen", rulesetId: ID.ruleset },
+    });
+
+    expect(confirmed.statusCode).toBe(202);
+    await runDurableHandlers();
+    const done = await importOf(job.id);
+
+    expect(done.status).toBe("DONE");
+    const campaignId = done.campaignId as string;
+    const places = (await session.injectAs(ADOPTER, { method: "GET", url: `/api/v1/campaigns/${campaignId}/locations` })).json<{
+      data: { name: string }[];
+    }>().data;
+    const chronicle = (await session.injectAs(ADOPTER, { method: "GET", url: `/api/v1/campaigns/${campaignId}/chronicle` })).json<{
+      data: unknown[];
+    }>().data;
+
+    expect(places.map((place) => place.name)).toEqual(["Test Hafen"]);
+    expect(chronicle).toEqual([]);
+
+    // A campaign package doesn't go into a campaign.
+    const intoCampaign = await session.injectAs(ADOPTER, {
+      method: "POST",
+      url: `/api/v1/campaigns/${campaignId}/marketplace/adoptions`,
+      payload: { packageId: published.id },
+    });
+    expect(intoCampaign.json()).toMatchObject({ error: { details: { reason: "packageKind" } } });
+  });
+});

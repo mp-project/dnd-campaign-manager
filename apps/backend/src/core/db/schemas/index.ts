@@ -258,3 +258,12 @@ export {
   campaignImports,
   campaignImportStatusEnum,
 } from "../../../modules/import-export/domain/entities/CampaignImportsTable.js";
+export {
+  marketplaceAdoptions,
+  marketplacePackageKindEnum,
+  marketplacePackages,
+  marketplacePackageVersions,
+  marketplaceReportReasonEnum,
+  marketplaceReports,
+  marketplaceVersionStatusEnum,
+} from "../../../modules/marketplace/domain/entities/MarketplaceTables.js";

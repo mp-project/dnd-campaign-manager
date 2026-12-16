@@ -38,6 +38,7 @@
     "media:cleanup": "NODE_OPTIONS=--conditions=development tsx src/jobs/cleanupMedia.ts",
     "content:reindex": "NODE_OPTIONS=--conditions=development tsx src/jobs/reindexContent.ts --force",
     "subscription:set": "NODE_OPTIONS=--conditions=development tsx scripts/set-subscription.ts",
+    "marketplace:review": "NODE_OPTIONS=--conditions=development tsx scripts/marketplace-review.ts",
     "media:worker": "OTEL_SERVICE_NAME=questaria-media-worker NODE_OPTIONS=--conditions=development tsx --import ./src/instrumentation.ts src/workers/mediaWorker.ts",
     "media:worker:dev": "OTEL_SERVICE_NAME=questaria-media-worker NODE_OPTIONS=--conditions=development tsx watch --import ./src/instrumentation.ts src/workers/mediaWorker.ts",
     "realtime": "OTEL_SERVICE_NAME=questaria-realtime NODE_OPTIONS=--conditions=development tsx --import ./src/instrumentation.ts src/realtime/server.ts",

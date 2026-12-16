@@ -70,6 +70,8 @@ export type RealtimeResource =
   | "exports"
   /** The imports of a campaign: checked, how far the writing got, done (game master and editors only); to the account, its imports of whole campaigns. */
   | "imports"
+  /** The account's own marketplace packages: a version built, decided, locked (to the account only). */
+  | "marketplace"
   /** The own letters (new, read, archived, deleted); sent to the account only. */
   | "notifications";
 

@@ -49,6 +49,7 @@ export function toCampaignImportResponse(row: CampaignImportRow, uploadedParts: 
     result: row.result,
     failure: row.failure,
     requestedBy: row.requestedBy,
+    packageVersionId: row.packageVersionId,
     createdAt: row.createdAt.toISOString(),
     checkedAt: row.checkedAt?.toISOString() ?? null,
     finishedAt: row.finishedAt?.toISOString() ?? null,

@@ -260,6 +260,38 @@ describe("letters", () => {
     wrapper.unmount();
   });
 
+  it("tells authors what the review decided about their package, with the reason when there is one", async () => {
+    const texts: ReturnType<ReturnType<typeof useLetterText>>[] = [];
+    const marketplaceLetter = (kind: Letter["kind"], messageKey: string, reason: string | null) =>
+      ({
+        ...LETTER,
+        kind,
+        campaignId: null,
+        messageKey,
+        params: { packageTitle: "Die Grauen Pfade", versionLabel: "1.1", reason },
+      }) as Letter;
+    const Probe = defineComponent({
+      setup() {
+        const textOf = useLetterText();
+        texts.push(
+          textOf(marketplaceLetter("MARKETPLACE_APPROVED", "notifications.letters.marketplaceApproved", null)),
+          textOf(marketplaceLetter("MARKETPLACE_REJECTED", "notifications.letters.marketplaceRevoked", "Fremde Texte")),
+        );
+        return () => h("div");
+      },
+    });
+    const { wrapper } = await mountWithApp(Probe);
+
+    expect(texts[0]).toEqual({
+      title: "Paket freigegeben: Die Grauen Pfade",
+      body: "„Die Grauen Pfade“ 1.1 ist geprüft und steht jetzt im Marktplatz.",
+      from: "Questaria",
+    });
+    expect(texts[1]?.title).toBe("Freigabe zurückgenommen: Die Grauen Pfade");
+    expect(texts[1]?.body).toBe("Die Freigabe von „Die Grauen Pfade“ 1.1 wurde zurückgenommen. Begründung: Fremde Texte");
+    wrapper.unmount();
+  });
+
   it("saves a switch at once, sending its kind's channels, and keeps the letter always on", async () => {
     server.answers["PATCH /api/v1/me/settings"] = { status: 200, body: ME };
 

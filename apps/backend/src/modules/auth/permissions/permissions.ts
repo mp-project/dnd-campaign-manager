@@ -49,6 +49,7 @@ import { STORYLINES_PERMISSION_KEYS } from "#src/modules/storylines/permissions/
 import { QUESTS_PERMISSION_KEYS } from "#src/modules/quests/permissions/QuestsPermissions";
 import { REPUTATION_PERMISSION_KEYS } from "#src/modules/reputation/permissions/ReputationPermissions";
 import { CAMPAIGN_STATE_PERMISSION_KEYS } from "#src/modules/campaign-state/permissions/CampaignStatePermissions";
+import { MARKETPLACE_PERMISSION_KEYS } from "#src/modules/marketplace/permissions/MarketplacePermissions";
 import { IMPORT_EXPORT_PERMISSION_KEYS } from "#src/modules/import-export/permissions/ImportExportPermissions";
 import { MONSTERS_PERMISSION_KEYS } from "#src/modules/monsters/permissions/MonstersPermissions";
 import { AUDIO_PERMISSION_KEYS } from "#src/modules/audio/permissions/AudioPermissions";
@@ -123,6 +124,7 @@ export const APPLICATION_USER_PERMISSIONS: readonly Permission[] = [
   ...REPUTATION_PERMISSION_KEYS,
   ...CAMPAIGN_STATE_PERMISSION_KEYS,
   ...IMPORT_EXPORT_PERMISSION_KEYS,
+  ...MARKETPLACE_PERMISSION_KEYS,
   ...MONSTERS_PERMISSION_KEYS,
   ...AUDIO_PERMISSION_KEYS,
   ...SESSIONS_PERMISSION_KEYS,
@@ -163,6 +165,7 @@ export const ALL_PERMISSIONS = [
   ...REPUTATION_PERMISSION_KEYS,
   ...CAMPAIGN_STATE_PERMISSION_KEYS,
   ...IMPORT_EXPORT_PERMISSION_KEYS,
+  ...MARKETPLACE_PERMISSION_KEYS,
   ...MONSTERS_PERMISSION_KEYS,
   ...AUDIO_PERMISSION_KEYS,
   ...SESSIONS_PERMISSION_KEYS,

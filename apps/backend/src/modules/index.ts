@@ -45,6 +45,7 @@ import { subclassesModule } from "#src/modules/subclasses/index";
 import { backgroundsModule } from "#src/modules/backgrounds/index";
 import { historyModule } from "#src/modules/history/index";
 import { contactModule } from "#src/modules/contact/index";
+import { marketplaceModule } from "#src/modules/marketplace/index";
 import { notificationsModule } from "#src/modules/notifications/index";
 import { subscriptionsModule } from "#src/modules/subscriptions/index";
 
@@ -99,6 +100,7 @@ export const defaultAppModules: readonly AppModule[] = [
   charactersModule,
   sessionsModule,
   chronicleModule,
+  marketplaceModule,
 ];
 
 export async function registerAppModules(

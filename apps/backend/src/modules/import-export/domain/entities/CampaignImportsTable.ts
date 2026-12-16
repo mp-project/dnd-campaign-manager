@@ -39,6 +39,12 @@ export const MIXED_IMPORT_TYPE = "content";
 export const OFFICIAL_IMPORT_TYPE = "official";
 
 /**
+ * `content_type` of adopting a marketplace content package into a campaign: every kind the
+ * package holds, rule content included. Its file is the package version's and stays.
+ */
+export const PACKAGE_IMPORT_TYPE = "package";
+
+/**
  * Imports of one kind of content into a campaign: the file is uploaded in parts, checked by the
  * worker (a preview per entry), and after the decision written by the worker through the modules'
  * use cases, each entry its own action with its own history. Job state, no history; the file is
@@ -61,6 +67,11 @@ export const campaignImports = pgTable(
     sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
     partSizeBytes: integer("part_size_bytes").notNull(),
     storageKey: varchar("storage_key", { length: 500 }).notNull(),
+    /**
+     * The marketplace package version adopted (no foreign key: the marketplace sits above this
+     * module). Its file belongs to the version and is never deleted with the import.
+     */
+    packageVersionId: uuid("package_version_id"),
     /** The storage's multipart upload while parts arrive; null once joined. */
     storageUploadId: varchar("storage_upload_id", { length: 500 }),
     status: campaignImportStatusEnum("status").notNull().default("UPLOADING"),

@@ -21,6 +21,7 @@ import {
   type CampaignImportRow,
   MIXED_IMPORT_TYPE,
   OFFICIAL_IMPORT_TYPE,
+  PACKAGE_IMPORT_TYPE,
 } from "#src/modules/import-export/domain/entities/CampaignImportsTable";
 import type { CampaignImportsRepository } from "#src/modules/import-export/domain/repository/CampaignImportsRepository";
 import {
@@ -38,6 +39,7 @@ import {
   ImportFileError,
   openImportArchive,
 } from "#src/modules/import-export/imports/ImportArchive";
+import { PACKAGE_CONTENT_FILES } from "#src/modules/import-export/service/PackageSnapshots";
 import type { UsersModuleDependencies } from "#src/modules/users/index";
 
 /** S3 needs at least 5 MiB per part except the last; the same size as media uploads. */
@@ -482,8 +484,8 @@ export class CampaignImportsService {
         const preview =
           row.contentType === CAMPAIGN_IMPORT_TYPE
             ? this.runner.checkCampaign(archive)
-            : row.contentType === MIXED_IMPORT_TYPE
-              ? await this.runner.checkMixed({ campaignId: row.campaignId as string, archive })
+            : row.contentType === MIXED_IMPORT_TYPE || row.contentType === PACKAGE_IMPORT_TYPE
+              ? await this.runner.checkMixed({ campaignId: row.campaignId as string, archive, files: this.packageFilesOf(row) })
               : await this.runner.check({ campaignId: row.campaignId as string, contentType: row.contentType, archive });
         const checked = await this.repository.updateFrom(this.db, row.id, ["CHECKING"], {
           status: "CHECKED",
@@ -555,8 +557,8 @@ export class CampaignImportsService {
         const result =
           row.contentType === CAMPAIGN_IMPORT_TYPE || official
             ? await this.runner.applyCampaign({ archive, writer, progress: progress.report })
-            : row.contentType === MIXED_IMPORT_TYPE
-              ? await this.runner.applyMixed({ archive, preview, options, writer, progress: progress.report })
+            : row.contentType === MIXED_IMPORT_TYPE || row.contentType === PACKAGE_IMPORT_TYPE
+              ? await this.runner.applyMixed({ archive, preview, options, writer, progress: progress.report, files: this.packageFilesOf(row) })
               : await this.runner.apply({
                 campaignId,
                 contentType: row.contentType,
@@ -642,10 +644,79 @@ export class CampaignImportsService {
     for (const row of expired) this.announce(row);
   }
 
+  /** The kinds a marketplace package brings (rule content included); other imports their usual ones. */
+  private packageFilesOf(row: Pick<CampaignImportRow, "contentType">): ReadonlySet<string> | undefined {
+    return row.contentType === PACKAGE_IMPORT_TYPE ? PACKAGE_CONTENT_FILES : undefined;
+  }
+
+  /**
+   * Starts adopting a marketplace package version: an import whose file is the version's (it
+   * stays with the version), checked by the worker right away like an uploaded one. Into a
+   * campaign (content package) or, without one, as the account's import of a whole campaign.
+   */
+  async startPackageImport(input: {
+    campaignId: string | null;
+    actorId: string;
+    packageVersionId: string;
+    storageKey: string;
+    sizeBytes: number;
+    fileName: string;
+    now: Date;
+  }): Promise<CampaignImportRow> {
+    const row = await this.transactionManager.inTransaction(async (tx) => {
+      if (input.campaignId) {
+        await this.campaigns.lockCampaign(tx, input.campaignId);
+        if (await this.repository.findOpen(tx, input.campaignId, input.now)) {
+          throw new ConflictError("An import of this campaign is under way", { reason: "importRunning" });
+        }
+      } else {
+        await lockForKey(tx, `campaign-imports:${input.actorId}`);
+        if (await this.repository.findOpenCampaignImport(tx, input.actorId, input.now)) {
+          throw new ConflictError("An import of a campaign is under way", { reason: "importRunning" });
+        }
+      }
+
+      const created = await this.repository.create(tx, {
+        campaignId: input.campaignId,
+        requestedBy: input.actorId,
+        contentType: input.campaignId ? PACKAGE_IMPORT_TYPE : CAMPAIGN_IMPORT_TYPE,
+        fileName: input.fileName.slice(0, 255) || "package",
+        mimeType: "application/zip",
+        sizeBytes: Math.max(1, input.sizeBytes),
+        partSizeBytes: PART_SIZE_BYTES,
+        storageKey: input.storageKey,
+        packageVersionId: input.packageVersionId,
+        status: "CHECKING",
+        createdAt: input.now,
+        startedAt: input.now,
+        expiresAt: new Date(input.now.getTime() + OPEN_KEEP_MS),
+      });
+      const event: CampaignImportUploadedEvent = {
+        id: randomUUID(),
+        name: CAMPAIGN_IMPORT_UPLOADED_EVENT,
+        occurredAt: input.now,
+        campaignId: input.campaignId,
+        actorId: input.actorId,
+        payload: { importId: created.id },
+      };
+
+      await this.eventBus.record(tx, [event]);
+      return created;
+    });
+
+    logEvent(
+      LOG_EVENTS.campaignImport.requested,
+      { id: row.id, contentType: row.contentType, sizeBytes: row.sizeBytes },
+      { campaignId: input.campaignId },
+    );
+    this.announce(row);
+    return row;
+  }
+
   /** Deletes an import's file or aborts its open upload; best effort (the campaign purge too). */
-  async removeFile(row: Pick<CampaignImportRow, "storageKey" | "storageUploadId" | "campaignId">): Promise<void> {
-    // The official package has no file.
-    if (!row.storageKey) return;
+  async removeFile(row: Pick<CampaignImportRow, "storageKey" | "storageUploadId" | "campaignId" | "packageVersionId">): Promise<void> {
+    // The official package has no file; a marketplace package's file belongs to its version.
+    if (!row.storageKey || row.packageVersionId) return;
     try {
       if (row.storageUploadId) await this.storage.abortMultipartUpload(row.storageKey, row.storageUploadId);
       else await this.storage.delete(row.storageKey);

@@ -1,0 +1,26 @@
+import type { RequestContext } from "#core/http/requestContext";
+import type { CampaignsModuleDependencies } from "#src/modules/campaigns/index";
+import {
+  type ResponseOwnMarketplacePackageListDto,
+  toOwnMarketplacePackageResponse,
+} from "#src/modules/marketplace/domain/dto/ResponseMarketplacePackageDto";
+import type { MarketplaceService } from "#src/modules/marketplace/service/MarketplaceService";
+
+/** The account's packages with every version and how their reviews went, and its plan's limit. */
+export class ListOwnMarketplacePackagesUseCase {
+  constructor(
+    private readonly service: MarketplaceService,
+    private readonly campaigns: CampaignsModuleDependencies["service"],
+  ) {}
+
+  async execute(context: RequestContext): Promise<ResponseOwnMarketplacePackageListDto> {
+    const actorId = await this.campaigns.requireActorId(context);
+    const packages = await this.service.listOwn(actorId);
+
+    return {
+      // Only active accounts make requests, so the author is active.
+      data: packages.map(({ row, versions }) => toOwnMarketplacePackageResponse(row, versions, true)),
+      usage: await this.service.limitOf(actorId),
+    };
+  }
+}

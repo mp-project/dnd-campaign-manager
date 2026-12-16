@@ -1,0 +1,237 @@
+import { z } from "zod";
+
+import { isoDateTimeDto, standardListResponseDto, uuidDto } from "#core/http/dto";
+import { renderSafeMarkdown } from "#core/text/safeMarkdown";
+import { MarketplacePackageBaseSchema } from "#src/modules/marketplace/domain/dto/BaseMarketplacePackageDto";
+import type {
+  MarketplacePackageRow,
+  MarketplacePackageVersionRow,
+} from "#src/modules/marketplace/domain/entities/MarketplaceTables";
+import type { ListedPackage } from "#src/modules/marketplace/domain/repository/MarketplaceRepository";
+import type { PackageSelection } from "#src/modules/import-export/index";
+
+const base = MarketplacePackageBaseSchema.shape;
+
+const ContentsSchema = z.array(
+  z.strictObject({
+    /** The kind, named like the export's data file. */
+    file: z.string(),
+    assetType: z.string(),
+    count: z.number().int().min(0),
+    /** Names, by name, at most 100 per kind. */
+    names: z.array(z.string()),
+  }),
+);
+
+/** A package as others find it in the marketplace. */
+const ResponseMarketplacePackageListItemSchema = z.strictObject({
+  id: base.id,
+  kind: base.kind,
+  title: base.title,
+  summary: base.summary,
+  language: base.language,
+  tags: base.tags,
+  editionYear: base.editionYear,
+  adoptionCount: base.adoptionCount,
+  author: z.strictObject({ id: uuidDto, displayName: z.string() }),
+  /** The listed version's label. */
+  versionLabel: base.label,
+  /** When its listed version was approved. */
+  updatedAt: isoDateTimeDto,
+});
+
+export const ResponseMarketplacePackageListSchema = standardListResponseDto(ResponseMarketplacePackageListItemSchema);
+
+/** A package's page: the listing with its text and the listed version's contents. */
+export const ResponseMarketplacePackageSchema = ResponseMarketplacePackageListItemSchema.extend({
+  description: base.description,
+  descriptionHtml: z.string(),
+  version: z.strictObject({
+    id: uuidDto,
+    label: base.label,
+    changelog: base.changelog,
+    rulesetCode: z.string().nullable(),
+    editionYear: base.editionYear,
+    sizeBytes: z.number().int().min(0),
+    contents: ContentsSchema,
+    approvedAt: isoDateTimeDto,
+  }),
+  /** The approved versions, newest first. */
+  versions: z.array(z.strictObject({ id: uuidDto, label: base.label, changelog: base.changelog, approvedAt: isoDateTimeDto })),
+  /** The viewer's own package. */
+  own: z.boolean(),
+  /** The viewer adopted it before (any version). */
+  adopted: z.boolean(),
+  /** The viewer reported it. */
+  reported: z.boolean(),
+});
+
+/** One version of an own package, with how its review went. */
+const OwnVersionSchema = z.strictObject({
+  id: uuidDto,
+  label: base.label,
+  changelog: base.changelog,
+  status: base.status,
+  title: base.title,
+  summary: base.summary,
+  description: base.description,
+  language: base.language,
+  tags: base.tags,
+  /** The content chosen for a content package. */
+  assetIds: base.assetIds,
+  sourceCampaignId: uuidDto.nullable(),
+  editionYear: base.editionYear,
+  sizeBytes: z.number().int().min(0).nullable(),
+  contents: ContentsSchema.nullable(),
+  /** Why building failed (`campaignGone`, `storage`, `unexpected`). */
+  failure: z.string().nullable(),
+  /** The reviewer's reason for a rejection or a revoked approval. */
+  reviewReason: z.string().nullable(),
+  submittedAt: isoDateTimeDto,
+  reviewedAt: isoDateTimeDto.nullable(),
+});
+
+/** A package of the account with every version, whether others see it or not. */
+export const ResponseOwnMarketplacePackageSchema = z.strictObject({
+  id: base.id,
+  kind: base.kind,
+  title: base.title,
+  summary: base.summary,
+  language: base.language,
+  sourceCampaignId: uuidDto.nullable(),
+  listedVersionId: uuidDto.nullable(),
+  /** Others find it (approved version, not locked or withdrawn). */
+  listed: z.boolean(),
+  lockedAt: isoDateTimeDto.nullable(),
+  lockReason: z.string().nullable(),
+  withdrawnAt: isoDateTimeDto.nullable(),
+  adoptionCount: base.adoptionCount,
+  createdAt: base.createdAt,
+  versions: z.array(OwnVersionSchema),
+});
+
+export const ResponseOwnMarketplacePackageListSchema = z.strictObject({
+  data: z.array(ResponseOwnMarketplacePackageSchema),
+  /** Packages that count against the plan (not withdrawn) and how many the plan allows. */
+  usage: z.strictObject({ used: z.number().int().min(0), limit: z.number().int().min(0) }),
+});
+
+const SelectionEntrySchema = z.strictObject({
+  assetId: uuidDto,
+  assetType: z.string(),
+  title: z.string(),
+  file: z.string(),
+});
+
+/** What a content package of the chosen content would hold. */
+export const ResponseMarketplaceSelectionSchema = z.strictObject({
+  /** The chosen content and everything of the campaign it names. */
+  included: z.array(SelectionEntrySchema),
+  /** Official content it names: the adopting campaign takes its own copy. */
+  official: z.array(SelectionEntrySchema),
+  /** Chosen ids that can't go along (not in the campaign, or of a kind packages don't hold). */
+  refused: z.array(uuidDto),
+});
+
+type ResponseMarketplacePackageListItemDto = z.infer<typeof ResponseMarketplacePackageListItemSchema>;
+export type ResponseMarketplacePackageListDto = z.infer<typeof ResponseMarketplacePackageListSchema>;
+export type ResponseMarketplacePackageDto = z.infer<typeof ResponseMarketplacePackageSchema>;
+export type ResponseOwnMarketplacePackageDto = z.infer<typeof ResponseOwnMarketplacePackageSchema>;
+export type ResponseOwnMarketplacePackageListDto = z.infer<typeof ResponseOwnMarketplacePackageListSchema>;
+export type ResponseMarketplaceSelectionDto = z.infer<typeof ResponseMarketplaceSelectionSchema>;
+
+type Language = ResponseMarketplacePackageListItemDto["language"];
+
+export function toMarketplacePackageListItem(row: ListedPackage): ResponseMarketplacePackageListItemDto {
+  return {
+    id: row.id,
+    kind: row.kind,
+    title: row.title,
+    summary: row.summary,
+    language: row.language as Language,
+    tags: row.tags,
+    editionYear: row.editionYear,
+    adoptionCount: row.adoptionCount,
+    author: { id: row.authorId, displayName: row.authorName },
+    versionLabel: row.versionLabel,
+    updatedAt: (row.listedAt ?? row.createdAt).toISOString(),
+  };
+}
+
+export function toMarketplacePackageResponse(
+  row: ListedPackage,
+  listed: MarketplacePackageVersionRow,
+  approved: readonly MarketplacePackageVersionRow[],
+  viewer: { own: boolean; adopted: boolean; reported: boolean },
+): ResponseMarketplacePackageDto {
+  const approvedAt = (version: MarketplacePackageVersionRow) => (version.reviewedAt ?? version.submittedAt).toISOString();
+
+  return {
+    ...toMarketplacePackageListItem(row),
+    description: listed.description,
+    descriptionHtml: renderSafeMarkdown("MARKDOWN", listed.description),
+    version: {
+      id: listed.id,
+      label: listed.label,
+      changelog: listed.changelog,
+      rulesetCode: listed.rulesetCode,
+      editionYear: listed.editionYear,
+      sizeBytes: listed.sizeBytes ?? 0,
+      contents: listed.contents ?? [],
+      approvedAt: approvedAt(listed),
+    },
+    versions: approved.map((version) => ({
+      id: version.id,
+      label: version.label,
+      changelog: version.changelog,
+      approvedAt: approvedAt(version),
+    })),
+    ...viewer,
+  };
+}
+
+export function toOwnMarketplacePackageResponse(
+  row: MarketplacePackageRow,
+  versions: readonly MarketplacePackageVersionRow[],
+  authorActive: boolean,
+): ResponseOwnMarketplacePackageDto {
+  return {
+    id: row.id,
+    kind: row.kind,
+    title: row.title,
+    summary: row.summary,
+    language: row.language as Language,
+    sourceCampaignId: row.sourceCampaignId,
+    listedVersionId: row.listedVersionId,
+    listed: Boolean(row.listedVersionId) && !row.lockedAt && !row.withdrawnAt && authorActive,
+    lockedAt: row.lockedAt?.toISOString() ?? null,
+    lockReason: row.lockReason,
+    withdrawnAt: row.withdrawnAt?.toISOString() ?? null,
+    adoptionCount: row.adoptionCount,
+    createdAt: row.createdAt.toISOString(),
+    versions: versions.map((version) => ({
+      id: version.id,
+      label: version.label,
+      changelog: version.changelog,
+      status: version.status,
+      title: version.title,
+      summary: version.summary,
+      description: version.description,
+      language: version.language as Language,
+      tags: version.tags,
+      assetIds: version.assetIds,
+      sourceCampaignId: version.sourceCampaignId,
+      editionYear: version.editionYear,
+      sizeBytes: version.sizeBytes,
+      contents: version.contents,
+      failure: version.failure,
+      reviewReason: version.reviewReason,
+      submittedAt: version.submittedAt.toISOString(),
+      reviewedAt: version.reviewedAt?.toISOString() ?? null,
+    })),
+  };
+}
+
+export function toMarketplaceSelectionResponse(selection: PackageSelection): ResponseMarketplaceSelectionDto {
+  return selection;
+}

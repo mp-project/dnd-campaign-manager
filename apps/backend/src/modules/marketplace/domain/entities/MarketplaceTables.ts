@@ -1,0 +1,171 @@
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
+
+import { campaigns } from "../../../campaigns/domain/entities/CampaignsTable.js";
+import { users } from "../../../users/domain/entities/UsersTable.js";
+import type { PackageContents } from "../../../import-export/service/PackageSnapshots.js";
+
+/** A content package brings content into a campaign; a campaign package starts a new campaign. */
+export const PACKAGE_KINDS = ["CONTENT", "CAMPAIGN"] as const;
+
+export const marketplacePackageKindEnum = pgEnum("marketplace_package_kind", PACKAGE_KINDS);
+
+/**
+ * `BUILDING` while the worker writes its file, `IN_REVIEW` until a maintainer decides, then
+ * `APPROVED` (others may adopt it) or `REJECTED` (with a reason for the author); `FAILED` when the
+ * file couldn't be built.
+ */
+export const PACKAGE_VERSION_STATUSES = ["BUILDING", "IN_REVIEW", "APPROVED", "REJECTED", "FAILED"] as const;
+
+export const marketplaceVersionStatusEnum = pgEnum("marketplace_version_status", PACKAGE_VERSION_STATUSES);
+
+/** Why somebody reports a package. */
+export const PACKAGE_REPORT_REASONS = ["COPYRIGHT", "OFFENSIVE", "SPAM", "BROKEN", "OTHER"] as const;
+
+export const marketplaceReportReasonEnum = pgEnum("marketplace_report_reason", PACKAGE_REPORT_REASONS);
+
+/**
+ * A package of the marketplace: what others find and adopt. Its listing (title, texts, language,
+ * tags, edition) is the one of its newest approved version, copied here when a version is
+ * approved, so browsing reads one row; versions under review never change it. Untracked: the
+ * versions are the record, decisions are logged.
+ */
+export const marketplacePackages = pgTable(
+  "marketplace_packages",
+  {
+    id: uuid("id").defaultRandom().primaryKey().notNull(),
+    kind: marketplacePackageKindEnum("kind").notNull(),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** The campaign its versions were built from; kept after the campaign is gone (null). */
+    sourceCampaignId: uuid("source_campaign_id").references(() => campaigns.id, { onDelete: "set null" }),
+    /** The version others adopt (newest approved); null while none is approved. */
+    listedVersionId: uuid("listed_version_id"),
+    title: varchar("title", { length: 120 }).notNull(),
+    summary: varchar("summary", { length: 200 }).notNull(),
+    language: varchar("language", { length: 12 }).notNull(),
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    editionYear: integer("edition_year"),
+    adoptionCount: integer("adoption_count").notNull().default(0),
+    /** Locked by a maintainer: hidden from everybody but its author, until unlocked. */
+    lockedAt: timestamp("locked_at", { withTimezone: true }),
+    lockReason: text("lock_reason"),
+    /** Taken back by its author: hidden; a new version brings it back. */
+    withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** When its listed version was approved ("updated"). */
+    listedAt: timestamp("listed_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("marketplace_packages_author_idx").on(table.authorId, table.createdAt),
+    index("marketplace_packages_listed_idx").on(table.listedAt),
+    check("marketplace_packages_adoptions_check", sql`${table.adoptionCount} >= 0`),
+  ],
+);
+
+/**
+ * One version of a package: its listing and the frozen file in the export format, built by the
+ * worker from the campaign when it is submitted (later changes in the campaign don't touch it).
+ */
+export const marketplacePackageVersions = pgTable(
+  "marketplace_package_versions",
+  {
+    id: uuid("id").defaultRandom().primaryKey().notNull(),
+    packageId: uuid("package_id")
+      .notNull()
+      .references(() => marketplacePackages.id, { onDelete: "cascade" }),
+    /** The author's name for it (`1.0`, `1.1`), unique per package. */
+    label: varchar("label", { length: 20 }).notNull(),
+    changelog: text("changelog"),
+    title: varchar("title", { length: 120 }).notNull(),
+    summary: varchar("summary", { length: 200 }).notNull(),
+    /** Markdown; rendered when read. */
+    description: text("description").notNull().default(""),
+    language: varchar("language", { length: 12 }).notNull(),
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    /** The content chosen (content packages); what it names comes along when the file is built. */
+    assetIds: uuid("asset_ids").array().notNull().default(sql`'{}'::uuid[]`),
+    sourceCampaignId: uuid("source_campaign_id").references(() => campaigns.id, { onDelete: "set null" }),
+    rulesetCode: varchar("ruleset_code", { length: 100 }),
+    editionYear: integer("edition_year"),
+    status: marketplaceVersionStatusEnum("status").notNull().default("BUILDING"),
+    storageKey: varchar("storage_key", { length: 500 }),
+    sizeBytes: bigint("size_bytes", { mode: "number" }),
+    /** Records per data file of the built file. */
+    counts: jsonb("counts").$type<Record<string, number>>(),
+    /** What it holds per kind, with names, for its page. */
+    contents: jsonb("contents").$type<PackageContents>(),
+    /** Why building failed (`campaignGone`, `storage`, `unexpected`). */
+    failure: varchar("failure", { length: 60 }),
+    submittedBy: uuid("submitted_by").references(() => users.id, { onDelete: "set null" }),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
+    builtAt: timestamp("built_at", { withTimezone: true }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    /** The reason the author reads (rejection, revoked approval). */
+    reviewReason: text("review_reason"),
+    /** The reviewers' own note; never shown to the author. */
+    reviewNote: text("review_note"),
+  },
+  (table) => [
+    uniqueIndex("marketplace_package_versions_label_idx").on(table.packageId, table.label),
+    index("marketplace_package_versions_status_idx").on(table.status, table.submittedAt),
+  ],
+);
+
+/** A report of a package by an account (once per account and package), for the reviewers. */
+export const marketplaceReports = pgTable(
+  "marketplace_reports",
+  {
+    id: uuid("id").defaultRandom().primaryKey().notNull(),
+    packageId: uuid("package_id")
+      .notNull()
+      .references(() => marketplacePackages.id, { onDelete: "cascade" }),
+    reporterId: uuid("reporter_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    reason: marketplaceReportReasonEnum("reason").notNull(),
+    text: varchar("text", { length: 1000 }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Looked at by a reviewer. */
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("marketplace_reports_reporter_idx").on(table.packageId, table.reporterId),
+    index("marketplace_reports_open_idx").on(table.resolvedAt, table.createdAt),
+  ],
+);
+
+/** Accounts that adopted a package (counted once each, whichever version and however often). */
+export const marketplaceAdoptions = pgTable(
+  "marketplace_adoptions",
+  {
+    packageId: uuid("package_id")
+      .notNull()
+      .references(() => marketplacePackages.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    versionId: uuid("version_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.packageId, table.userId] })],
+);
+
+export type MarketplacePackageRow = typeof marketplacePackages.$inferSelect;
+export type MarketplacePackageVersionRow = typeof marketplacePackageVersions.$inferSelect;
+export type MarketplaceReportRow = typeof marketplaceReports.$inferSelect;

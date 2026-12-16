@@ -34,6 +34,8 @@ export const CampaignImportBaseSchema = z.strictObject({
   /** Why it failed: `format`, `version`, `empty`, `storage`, `unexpected`, `stale`. */
   failure: z.string().nullable(),
   requestedBy: uuidDto.nullable(),
+  /** The marketplace package version it adopts; null for imports of a file. */
+  packageVersionId: uuidDto.nullable(),
   createdAt: isoDateTimeDto,
   checkedAt: isoDateTimeDto.nullable(),
   finishedAt: isoDateTimeDto.nullable(),

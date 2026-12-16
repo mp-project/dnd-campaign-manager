@@ -61,7 +61,9 @@
       "sessions": "Sessions",
       "sessionsHint": "Wenn dich die Spielleitung zu einer Session einlädt, Termin oder Ort ändert oder sie absagt. Den Brief im Postfach bekommst du immer.",
       "reputationTierChanged": "Ruf-Stufen",
-      "reputationTierChangedHint": "Nur als Spielleitung: wenn jemand anderes den Ruf der Gruppe in eine andere Stufe bringt. Du siehst es auch unter Welt › Ruf; ein Brief kommt dafür nicht."
+      "reputationTierChangedHint": "Nur als Spielleitung: wenn jemand anderes den Ruf der Gruppe in eine andere Stufe bringt. Du siehst es auch unter Welt › Ruf; ein Brief kommt dafür nicht.",
+      "marketplace": "Marktplatz",
+      "marketplaceHint": "Wenn deine Pakete im Marktplatz geprüft, freigegeben, abgelehnt oder gesperrt werden. Den Brief im Postfach bekommst du immer."
     },
     "channels": {
       "email": "E-Mail",

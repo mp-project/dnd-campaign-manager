@@ -1,0 +1,24 @@
+import { z } from "zod";
+
+import { enumListQueryDto, paginationDto, uuidDto } from "#core/http/dto";
+import { MarketplacePackageBaseSchema, PACKAGE_LANGUAGES } from "#src/modules/marketplace/domain/dto/BaseMarketplacePackageDto";
+import { PACKAGE_KINDS } from "#src/modules/marketplace/domain/entities/MarketplaceTables";
+
+const MARKETPLACE_SORTS = ["popular", "updated", "name"] as const;
+
+export const RequestMarketplacePackageParamsSchema = z.strictObject({ packageId: uuidDto });
+
+export const RequestMarketplaceCampaignParamsSchema = z.strictObject({ campaignId: uuidDto });
+
+/** Browsing: words of title, summary or tags, kind, language, edition, tags; most adopted first by default. */
+export const RequestMarketplacePackageListQuerySchema = paginationDto.extend({
+  q: z.string().trim().max(100).optional(),
+  kind: enumListQueryDto(z.enum(PACKAGE_KINDS)).optional(),
+  language: enumListQueryDto(z.enum(PACKAGE_LANGUAGES)).optional(),
+  editionYear: z.coerce.number().int().min(1970).max(2200).optional(),
+  tag: MarketplacePackageBaseSchema.shape.tags.element.optional(),
+  sort: z.enum(MARKETPLACE_SORTS).default("popular"),
+});
+
+export type RequestMarketplacePackageListQueryDto = z.infer<typeof RequestMarketplacePackageListQuerySchema>;
+export type MarketplaceSort = (typeof MARKETPLACE_SORTS)[number];

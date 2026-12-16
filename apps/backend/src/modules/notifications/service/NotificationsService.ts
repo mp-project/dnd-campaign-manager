@@ -28,6 +28,9 @@ const PREFERENCE_OF_KIND: Record<NotificationKind, NotificationPreferenceKind> =
   SESSION_RESCHEDULED: "sessions",
   SESSION_CANCELLED: "sessions",
   SESSION_REMINDER: "sessions",
+  MARKETPLACE_APPROVED: "marketplace",
+  MARKETPLACE_REJECTED: "marketplace",
+  MARKETPLACE_LOCKED: "marketplace",
 };
 
 /** Where a push message leads: the letters of the account. */

@@ -32,6 +32,26 @@
     "sessionAnswerReminder": {
       "title": "Will you join session {number}?",
       "body": "Your answer for “{session}” in “{campaign}” on {when} is still missing."
+    },
+    "marketplaceApproved": {
+      "title": "Package approved: {package}",
+      "body": "“{package}” {version} has been reviewed and is now in the marketplace.",
+      "bodyReason": "“{package}” {version} has been reviewed and is now in the marketplace. Note: {reason}"
+    },
+    "marketplaceRejected": {
+      "title": "Not approved: {package}",
+      "body": "“{package}” {version} has been reviewed and was not approved. An approved version before it stays in the marketplace.",
+      "bodyReason": "“{package}” {version} has been reviewed and was not approved. Reason: {reason}"
+    },
+    "marketplaceRevoked": {
+      "title": "Approval withdrawn: {package}",
+      "body": "The approval of “{package}” {version} was withdrawn.",
+      "bodyReason": "The approval of “{package}” {version} was withdrawn. Reason: {reason}"
+    },
+    "marketplaceLocked": {
+      "title": "Locked: {package}",
+      "body": "“{package}” is locked in the marketplace and no longer visible to others.",
+      "bodyReason": "“{package}” is locked in the marketplace and no longer visible to others. Reason: {reason}"
     }
   },
   "letter": {

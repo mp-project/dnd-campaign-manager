@@ -43,6 +43,18 @@ type BuiltCampaignExport = {
 
 type Progress = (done: number, total: number) => void;
 
+/** What of a campaign a marketplace package holds; an export holds everything. */
+export type ExportSelection = {
+  /** Data files that stay out (a campaign package leaves the game's state behind). */
+  skipFiles?: ReadonlySet<string>;
+  /** The records that go along; a file left without records stays out. */
+  keep?(file: string, record: ExportRecord): boolean;
+  /** The media files that go along, by id. */
+  mediaIds?: ReadonlySet<string>;
+  /** Global content the manifest describes, instead of what the records name. */
+  systemReferences?: ExportSystemReference[];
+};
+
 /** Who wrote a row and which state it had in the campaign it came from: meaningless anywhere else. */
 const DROPPED_KEYS = new Set(["campaignId", "version", "deletedAt", "createdBy", "updatedBy"]);
 
@@ -121,7 +133,8 @@ export class CampaignExportBuilder {
     }
   }
 
-  private async contextOf(request: ExportRequest & { campaignId: string }): Promise<ExportContext> {
+  /** The context an export of the campaign reads with (content another player keeps private stays out). */
+  async contextOf(request: ExportRequest & { campaignId: string }): Promise<ExportContext> {
     const hidden = await Promise.all(this.exports.hiddenAssets().map((definition) => definition.of(request)));
 
     return { ...request, hiddenAssetIds: new Set(hidden.flat()) };
@@ -131,11 +144,15 @@ export class CampaignExportBuilder {
     request: ExportRequest & { campaignId: string },
     input: { key: string; campaign: ExportedCampaign; exportedAt: Date },
     onProgress: Progress,
+    selection: ExportSelection = {},
   ): Promise<BuiltCampaignExport> {
     const context = await this.contextOf(request);
-    const files = this.exports.files();
+    const files = this.exports.files().filter((file) => !selection.skipFiles?.has(file.name));
+    const mediaIds = selection.mediaIds;
     const attachments = context.includeMedia
-      ? (await Promise.all(this.exports.attachments().map((definition) => definition.list(context)))).flat()
+      ? (await Promise.all(this.exports.attachments().map((definition) => definition.list(context))))
+          .flat()
+          .filter((attachment) => !mediaIds || mediaIds.has(attachment.path.split("/")[1] ?? ""))
       : [];
     const total = files.length + attachments.length;
     let done = 0;
@@ -150,7 +167,14 @@ export class CampaignExportBuilder {
     const contentAssetIds = new Set<string>();
 
     for (const file of files) {
-      const records = (await file.rows(context)).map(exportedRecord);
+      const rows = await file.rows(context);
+      const kept = selection.keep ? rows.filter((row) => selection.keep?.(file.name, row)) : rows;
+
+      if (selection.keep && kept.length === 0) {
+        step();
+        continue;
+      }
+      const records = kept.map(exportedRecord);
 
       if (file.content) {
         for (const record of records) {
@@ -170,7 +194,7 @@ export class CampaignExportBuilder {
       data.filter((entry) => entry.content).flatMap((file) => file.records.filter((record) => contentAssetIds.has(record.assetId as string))),
     );
 
-    const systemReferences = await this.exports.systemReferences(context, assetIds);
+    const systemReferences = selection.systemReferences ?? (await this.exports.systemReferences(context, assetIds));
     const manifest: CampaignExportManifest = {
       format: CAMPAIGN_EXPORT_FORMAT,
       formatVersion: CAMPAIGN_EXPORT_FORMAT_VERSION,

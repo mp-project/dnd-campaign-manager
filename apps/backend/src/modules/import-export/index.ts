@@ -24,3 +24,9 @@ export {
   textOf,
 } from "#src/modules/import-export/imports/CampaignImports";
 export { isExportId } from "#src/modules/import-export/imports/ImportArchive";
+export {
+  type ResponseCampaignImportDto,
+  ResponseCampaignImportSchema,
+  toCampaignImportResponse,
+} from "#src/modules/import-export/domain/dto/ResponseCampaignImportDto";
+export type { PackageSelection } from "#src/modules/import-export/service/PackageSnapshots";

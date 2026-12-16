@@ -85,6 +85,63 @@ const campaignImport = {
   deleted: defineLogEvent({ type: "campaignImport.deleted", category: "change", subject: "campaignImport", schema: z.object({ ids }) }),
 };
 
+/**
+ * Marketplace packages: a version submitted (its file built by the worker), decided by a reviewer,
+ * a package locked, unlocked or withdrawn, reported, adopted.
+ */
+const marketplace = {
+  submitted: defineLogEvent({
+    type: "marketplacePackage.submitted",
+    category: "change",
+    subject: "marketplacePackage",
+    schema: z.object({ id, versionId: id, kind: z.string(), assets: z.number().int() }),
+  }),
+  built: defineLogEvent({
+    type: "marketplacePackage.built",
+    category: "change",
+    subject: "marketplacePackage",
+    schema: z.object({ id, versionId: id, records: z.number().int(), sizeBytes: z.number().int(), durationMs: z.number().int() }),
+  }),
+  buildFailed: defineLogEvent({
+    type: "marketplacePackage.buildFailed",
+    category: "change",
+    subject: "marketplacePackage",
+    level: "warn",
+    schema: z.object({ id, versionId: id, failure: z.string() }),
+  }),
+  reviewed: defineLogEvent({
+    type: "marketplacePackage.reviewed",
+    category: "change",
+    subject: "marketplacePackage",
+    schema: z.object({ id, versionId: id, decision: z.enum(["APPROVED", "REJECTED", "REVOKED"]) }),
+  }),
+  locked: defineLogEvent({
+    type: "marketplacePackage.locked",
+    category: "change",
+    subject: "marketplacePackage",
+    schema: z.object({ id, locked: z.boolean() }),
+  }),
+  withdrawn: defineLogEvent({ type: "marketplacePackage.withdrawn", category: "change", subject: "marketplacePackage", schema: z.object({ id }) }),
+  reported: defineLogEvent({
+    type: "marketplacePackage.reported",
+    category: "change",
+    subject: "marketplacePackage",
+    schema: z.object({ id, reason: z.string() }),
+  }),
+  reportResolved: defineLogEvent({
+    type: "marketplacePackage.reportResolved",
+    category: "change",
+    subject: "marketplacePackage",
+    schema: z.object({ id, reportId: id }),
+  }),
+  adopted: defineLogEvent({
+    type: "marketplacePackage.adopted",
+    category: "change",
+    subject: "marketplacePackage",
+    schema: z.object({ id, versionId: id, importId: id, intoCampaign: z.boolean() }),
+  }),
+};
+
 /** A campaign deleted for good: with its history gone, this line is what remains of it. */
 const campaign = {
   deleted: defineLogEvent({
@@ -509,6 +566,7 @@ export const LOG_EVENTS = {
   error,
   job,
   letter,
+  marketplace,
   media,
   message,
   realtime,

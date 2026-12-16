@@ -73,6 +73,14 @@ const KINDS: ReadonlyArray<{
     letter: true,
   },
   {
+    kind: "marketplace",
+    icon: "nav-marketplace",
+    label: "users.notifications.kinds.marketplace",
+    description: "users.notifications.kinds.marketplaceHint",
+    channels: ["email", "push"],
+    letter: true,
+  },
+  {
     kind: "reputationTierChanged",
     icon: "ui-scale",
     label: "users.notifications.kinds.reputationTierChanged",

@@ -172,8 +172,8 @@ export class CampaignImportRunner {
    * The check of every kind a file holds, for one import into an existing campaign: entries of
    * every kind count as brought along, so they may name each other across kinds.
    */
-  async checkMixed(params: { campaignId: string; archive: ImportArchive }): Promise<ImportPreview> {
-    const steps = this.mixedSteps(params.archive);
+  async checkMixed(params: { campaignId: string; archive: ImportArchive; files?: ReadonlySet<string> | undefined }): Promise<ImportPreview> {
+    const steps = this.mixedSteps(params.archive, params.files);
 
     if (steps.length === 0) throw new ImportFileError("empty", "The file holds no content an import can bring");
     const run = this.everyEntryPlaced(params.archive, steps);
@@ -198,12 +198,13 @@ export class CampaignImportRunner {
     options: ImportOptions;
     writer: ImportWriter;
     progress: ImportProgress;
+    files?: ReadonlySet<string> | undefined;
   }): Promise<ImportResult> {
     const previewOf = new Map(params.preview.entries.map((entry) => [entry.key, entry]));
     const built = await this.build({
       archive: params.archive,
       writer: params.writer,
-      steps: this.mixedSteps(params.archive),
+      steps: this.mixedSteps(params.archive, params.files),
       progress: params.progress,
       actionOf: (entry) => actionOf(previewOf.get(entry.key), params.options),
       previewOf: (entry) => previewOf.get(entry.key),
@@ -213,9 +214,14 @@ export class CampaignImportRunner {
     return { entries: built.results, mediaFiles: built.mediaStored };
   }
 
-  /** The kinds of their own (no parts, no kinds only a whole campaign brings) the file holds, in order. */
-  private mixedSteps(archive: ImportArchive): CampaignStep[] {
-    return this.campaignSteps(archive).filter((step) => step.definition && !step.definition.campaignOnly);
+  /**
+   * The kinds of their own the file holds, in order: no parts, and no kinds only a whole campaign
+   * brings unless `files` names them (a marketplace package's).
+   */
+  private mixedSteps(archive: ImportArchive, files?: ReadonlySet<string>): CampaignStep[] {
+    return this.campaignSteps(archive).filter((step) =>
+      step.definition && (files ? files.has(step.file) : !step.definition.campaignOnly),
+    );
   }
 
   /** A run in which every entry of these kinds is placed at its own key (for the check). */

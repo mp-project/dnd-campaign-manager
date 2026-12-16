@@ -63,6 +63,7 @@ import { USERS_MODULE_DEPENDENCIES, type UsersModuleDependencies } from "#src/mo
 import { campaignExportsPurge } from "#src/modules/import-export/purge/campaignExportsPurge";
 import { CampaignExportBuilder } from "#src/modules/import-export/service/CampaignExportBuilder";
 import { CampaignExportsService } from "#src/modules/import-export/service/CampaignExportsService";
+import { PackageSnapshots } from "#src/modules/import-export/service/PackageSnapshots";
 import { DeleteCampaignExportUseCase } from "#src/modules/import-export/useCase/DeleteCampaignExportUseCase";
 import { CreateCampaignExportUseCase } from "#src/modules/import-export/useCase/CreateCampaignExportUseCase";
 import { GetCampaignExportFileUseCase } from "#src/modules/import-export/useCase/GetCampaignExportFileUseCase";
@@ -107,6 +108,12 @@ export type ImportExportModuleDependencies = {
   exports: CampaignExports;
   /** Kinds of content an import can bring; the content kernel, tags and media provide their parts. */
   imports: CampaignImports;
+  /** Marketplace packages: their frozen files in the export format, and adopting them as imports. */
+  packages: {
+    selection: PackageSnapshots["selection"];
+    build: PackageSnapshots["build"];
+    startImport: CampaignImportsService["startPackageImport"];
+  };
 };
 
 /** Cleanup of exports past their week and of builds that never finished. */
@@ -202,7 +209,17 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
     run: (now) => importsService.cleanup(now),
   });
   campaigns.purge.register({ module: "import-export.imports", purge: campaignImportsPurge(importsService) });
-  container.dependencies.set<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES, { exports, imports });
+  const snapshots = new PackageSnapshots(exports, imports, builder, importsRepository);
+
+  container.dependencies.set<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES, {
+    exports,
+    imports,
+    packages: {
+      selection: (db, campaignId, actorId, assetIds) => snapshots.selection(db, campaignId, actorId, assetIds),
+      build: (input) => snapshots.build(input),
+      startImport: (input) => importsService.startPackageImport(input),
+    },
+  });
 
   app.register(async (exportApp) => {
     registerCampaignExportsRoutes(exportApp, {

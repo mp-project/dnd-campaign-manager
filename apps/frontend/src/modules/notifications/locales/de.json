@@ -32,6 +32,26 @@
     "sessionAnswerReminder": {
       "title": "Bist du bei Session {number} dabei?",
       "body": "Für „{session}“ in „{campaign}“ am {when} fehlt noch deine Antwort."
+    },
+    "marketplaceApproved": {
+      "title": "Paket freigegeben: {package}",
+      "body": "„{package}“ {version} ist geprüft und steht jetzt im Marktplatz.",
+      "bodyReason": "„{package}“ {version} ist geprüft und steht jetzt im Marktplatz. Hinweis: {reason}"
+    },
+    "marketplaceRejected": {
+      "title": "Nicht freigegeben: {package}",
+      "body": "„{package}“ {version} wurde geprüft und nicht freigegeben. Eine freigegebene Version davor bleibt im Marktplatz.",
+      "bodyReason": "„{package}“ {version} wurde geprüft und nicht freigegeben. Begründung: {reason}"
+    },
+    "marketplaceRevoked": {
+      "title": "Freigabe zurückgenommen: {package}",
+      "body": "Die Freigabe von „{package}“ {version} wurde zurückgenommen.",
+      "bodyReason": "Die Freigabe von „{package}“ {version} wurde zurückgenommen. Begründung: {reason}"
+    },
+    "marketplaceLocked": {
+      "title": "Gesperrt: {package}",
+      "body": "„{package}“ ist im Marktplatz gesperrt und für andere nicht mehr zu sehen.",
+      "bodyReason": "„{package}“ ist im Marktplatz gesperrt und für andere nicht mehr zu sehen. Begründung: {reason}"
     }
   },
   "letter": {

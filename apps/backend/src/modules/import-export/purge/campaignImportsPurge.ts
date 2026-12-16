@@ -13,7 +13,11 @@ export function campaignImportsPurge(service: CampaignImportsService) {
     const rows = await tx
       .delete(campaignImports)
       .where(eq(campaignImports.campaignId, campaignId))
-      .returning({ storageKey: campaignImports.storageKey, storageUploadId: campaignImports.storageUploadId });
+      .returning({
+        storageKey: campaignImports.storageKey,
+        storageUploadId: campaignImports.storageUploadId,
+        packageVersionId: campaignImports.packageVersionId,
+      });
 
     return async () => {
       for (const row of rows) await service.removeFile({ ...row, campaignId });

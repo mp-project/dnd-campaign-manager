@@ -164,6 +164,11 @@ export class CampaignExports {
     return ids.length === 0 ? [] : this.describer(context, ids);
   }
 
+  /** Describes the global content among these ids (others are left out). */
+  describe(context: ExportContext, assetIds: readonly string[]): Promise<ExportSystemReference[]> {
+    return !this.describer || assetIds.length === 0 ? Promise.resolve([]) : this.describer(context, assetIds);
+  }
+
   /** Every table named by a file, a part or an exclusion, with who named it. */
   coveredTables(): Map<string, string[]> {
     const covered = new Map<string, string[]>();

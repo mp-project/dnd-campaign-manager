@@ -51,6 +51,8 @@ export type RealtimeResource =
   | "exports"
   /** The imports of a campaign: checked, how far the writing got, done (game master and editors only). */
   | "imports"
+  /** The account's own marketplace packages: a version built, decided, locked (to the account only). */
+  | "marketplace"
   | "notifications";
 
 export type InvalidateMessage = {

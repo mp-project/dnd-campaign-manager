@@ -227,6 +227,7 @@ describe("letters over HTTP", () => {
       campaignDeleted: { email: true, push: true },
       sessions: { email: true, push: true },
       reputationTierChanged: { push: true },
+      marketplace: { email: true, push: true },
     });
 
     expect((await invite({ userTag: PLAYER_TAG, role: "PLAYER" })).statusCode).toBe(201);

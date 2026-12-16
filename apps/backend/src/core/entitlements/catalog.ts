@@ -51,6 +51,8 @@ export const ENTITLEMENTS = {
   "media.accountBytes": { unit: "bytes", values: { FREE: 10 * GIB, PLUS: 30 * GIB, PRO: 75 * GIB } },
   /** Uploads the account has open at the same time, in any campaign. */
   "media.openUploads": { unit: "count", values: { FREE: 5, PLUS: 5, PRO: 10 } },
+  /** Marketplace packages the account publishes (not withdrawn); new versions and adopting are free. */
+  "marketplace.packages": { unit: "count", values: { FREE: 1, PLUS: 10, PRO: 50 } },
 } as const satisfies Record<string, EntitlementDefinition>;
 
 export type EntitlementKey = keyof typeof ENTITLEMENTS;

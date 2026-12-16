@@ -39,7 +39,8 @@
     "fileText": "Size per text file",
     "campaignBytes": "Storage per campaign",
     "accountBytes": "Storage for all your campaigns",
-    "openUploads": "Uploads at the same time"
+    "openUploads": "Uploads at the same time",
+    "marketplacePackages": "Packages in the marketplace"
   },
   "search": {
     "subscription": "Plan",

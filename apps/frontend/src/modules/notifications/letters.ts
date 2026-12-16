@@ -74,6 +74,31 @@ export function useLetterText() {
           from: params.campaign,
         };
       }
+      case "MARKETPLACE_APPROVED":
+      case "MARKETPLACE_REJECTED":
+      case "MARKETPLACE_LOCKED": {
+        const params = {
+          package: text(letter.params.packageTitle),
+          version: text(letter.params.versionLabel),
+          reason: text(letter.params.reason),
+        };
+        // A rejected letter is a rejection or an approval taken back, told apart by its message.
+        const key =
+          letter.kind === "MARKETPLACE_APPROVED"
+            ? "marketplaceApproved"
+            : letter.kind === "MARKETPLACE_LOCKED"
+              ? "marketplaceLocked"
+              : letter.messageKey === "notifications.letters.marketplaceRevoked"
+                ? "marketplaceRevoked"
+                : "marketplaceRejected";
+        // i18n-dynamic: notifications.letters.marketplaceApproved.*, notifications.letters.marketplaceRejected.*, notifications.letters.marketplaceRevoked.*, notifications.letters.marketplaceLocked.*
+        const base = `notifications.letters.${key}` as const;
+        return {
+          title: t(`${base}.title`, params),
+          body: params.reason ? t(`${base}.bodyReason`, params) : t(`${base}.body`, params),
+          from: t("notifications.letter.fromQuestaria"),
+        };
+      }
       default:
         return {
           title: t("notifications.letter.unknownTitle"),

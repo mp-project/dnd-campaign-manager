@@ -21,8 +21,9 @@ export function importRoute(contentType: ImportContentType): RouteRecordRaw {
 }
 
 /**
- * The header menu „Übernehmen“ of a list with „Importieren …“, for game master and editors of a
- * writable campaign (`menuLabel`, `menuIcon`, `menuItems` of `ListPageHeader`); empty otherwise.
+ * The header menu „Übernehmen“ of a list with „Importieren …“ and „Aus meiner Bibliothek …“ (the
+ * library with this campaign as where its entries go), for game master and editors of a writable
+ * campaign (`menuLabel`, `menuIcon`, `menuItems` of `ListPageHeader`); empty otherwise.
  */
 export function useImportMenu(contentType: ImportContentType) {
   const { t } = useAppI18n();
@@ -42,6 +43,14 @@ export function useImportMenu(contentType: ImportContentType) {
               to: { name: `${kind.list}-import`, params: route.params },
               track: `import-export.open.${contentType}`,
             },
+            ...(can("marketplace.adopt")
+              ? [{ divider: true as const }, { heading: t("import-export.menu.libraryHeading") }, {
+                  label: t("import-export.menu.library"),
+                  icon: "nav-bibliothek" as const,
+                  to: { name: "library", query: { ziel: campaign.value.id } },
+                  track: "import-export.open.library",
+                }]
+              : []),
           ]
         : [];
 

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 /**
  * Publishing (`/marktplatz/meine/veroeffentlichen`): an editor drawer in three steps, Inhalte,
- * Details, Prüfen, that submits a version for review. Query: `paket` a new version of an own
- * package (starting from its newest version), `kampagne` and `art` (`inhalt`, comma separated
- * asset ids) preset by the campaign's own entries (list menus, settings › Daten), `zurueck` where
- * closing leads (else the own packages).
+ * Details, Prüfen, that submits a version for review. The same drawer saves into the library
+ * (`/bibliothek/speichern`, route `library-save`): a private package without review, page text,
+ * language, tags or cover. Query: `paket` a new version of an own package (starting from its
+ * newest version), `aus` a new package published from an entry of the library, `kampagne` and
+ * `art` (`inhalt`, comma separated asset ids) preset by the campaign's own entries (list menus,
+ * settings › Daten), `zurueck` where closing leads (else the own packages or the library).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref, watch } from "vue";
@@ -29,7 +31,7 @@ import PublishDetailsStep from "../components/PublishDetailsStep.vue";
 import PublishReviewStep from "../components/PublishReviewStep.vue";
 import { usePublishErrorText } from "../errors";
 import { PACKAGE_LANGUAGES } from "../model";
-import { blankForm, bodyOf, checkStep, formForNewVersion, PUBLISH_STEPS, type PublishErrors, type PublishStep } from "../publishing";
+import { blankForm, bodyOf, checkStep, formForNewVersion, formFromLibrary, PUBLISH_STEPS, type PublishErrors, type PublishStep } from "../publishing";
 import { ownPackagesQuery } from "../queries";
 
 // i18n-dynamic: marketplace.publish.problems.*, marketplace.publish.steps.*
@@ -40,12 +42,16 @@ const toast = useToast();
 const queryClient = useQueryClient();
 const errorText = usePublishErrorText();
 
+const library = route.name === "library-save";
+const home = library ? "library" : "marketplace-own";
 const packageId = computed(() => (typeof route.query.paket === "string" ? route.query.paket : null));
+const fromLibrary = computed(() => (!library && typeof route.query.aus === "string" ? route.query.aus : null));
 const newVersion = computed(() => packageId.value !== null);
-const closeTo = computed(() => (typeof route.query.zurueck === "string" ? safeRedirectPath(route.query.zurueck) : { name: "marketplace-own" }));
+const closeTo = computed(() => (typeof route.query.zurueck === "string" ? safeRedirectPath(route.query.zurueck) : { name: home }));
 
 const own = useQuery(ownPackagesQuery);
-const basis = computed(() => (packageId.value ? own.data.value?.data.find((entry) => entry.id === packageId.value) : undefined));
+const basisId = computed(() => packageId.value ?? fromLibrary.value);
+const basis = computed(() => (basisId.value ? own.data.value?.data.find((entry) => entry.id === basisId.value) : undefined));
 
 const language = (PACKAGE_LANGUAGES as readonly string[]).includes(locale.value) ? (locale.value as PackageLanguage) : "de";
 const form = ref(blankForm(language));
@@ -54,9 +60,9 @@ const initial = ref("");
 
 function start(): void {
   if (started.value) return;
-  if (packageId.value) {
+  if (basisId.value) {
     if (!basis.value) return;
-    form.value = formForNewVersion(basis.value);
+    form.value = packageId.value ? formForNewVersion(basis.value) : formFromLibrary(basis.value);
   } else {
     const kind = route.query.art === "CAMPAIGN" ? "CAMPAIGN" : "CONTENT";
     form.value = {
@@ -109,13 +115,23 @@ function back(): void {
 
 const failure = ref("");
 const submit = useMutation({
-  mutationFn: () => submitPackage(form.value.campaignId, bodyOf(form.value, packageId.value)),
+  mutationFn: () => submitPackage(form.value.campaignId, bodyOf(form.value, packageId.value, library)),
   onSuccess: (created) => {
     sent.value = true;
     void queryClient.invalidateQueries({ queryKey: meKey("marketplace") });
     void queryClient.invalidateQueries({ queryKey: globalKey("marketplace") });
-    toast.show(newVersion.value ? t("marketplace.publish.sentVersion", { name: created.title }) : t("marketplace.publish.sent", { name: created.title }));
-    void router.push({ name: "marketplace-own" });
+    const name = { name: created.title };
+
+    toast.show(
+      library
+        ? newVersion.value
+          ? t("marketplace.library.savedVersion", name)
+          : t("marketplace.library.saved", name)
+        : newVersion.value
+          ? t("marketplace.publish.sentVersion", name)
+          : t("marketplace.publish.sent", name),
+    );
+    void router.push({ name: home });
   },
   onError: (error) => {
     const reason = isApiError(error) ? (error.details as { reason?: unknown; assetIds?: unknown } | undefined) : undefined;
@@ -141,15 +157,24 @@ function send(): void {
   if (check("review")) submit.mutate();
 }
 
-const loading = computed(() => newVersion.value && own.isPending.value);
-const missing = computed(() => newVersion.value && !own.isPending.value && !basis.value);
+const loading = computed(() => basisId.value !== null && own.isPending.value);
+const missing = computed(() => basisId.value !== null && !own.isPending.value && !basis.value);
+const title = computed(() =>
+  library
+    ? newVersion.value
+      ? t("marketplace.library.versionTitle", { name: basis.value?.title ?? "" })
+      : t("marketplace.library.drawerTitle")
+    : newVersion.value
+      ? t("marketplace.publish.versionTitle", { name: basis.value?.title ?? "" })
+      : t("marketplace.publish.drawerTitle"),
+);
 </script>
 
 <template>
   <EditorDrawer
-    :title="newVersion ? t('marketplace.publish.versionTitle', { name: basis?.title ?? '' }) : t('marketplace.publish.drawerTitle')"
-    :sections="[{ id: 'publish', label: t('marketplace.publish.drawerTitle') }]"
-    icon="nav-marketplace"
+    :title="title"
+    :sections="[{ id: 'publish', label: title }]"
+    :icon="library ? 'nav-bibliothek' : 'nav-marketplace'"
     :close-to="closeTo"
     :unsaved="unsaved"
     :busy="submit.isPending.value"
@@ -194,12 +219,14 @@ const missing = computed(() => newVersion.value && !own.isPending.value && !basi
           v-model:form="form"
           :errors="errors"
           :new-version="newVersion"
+          :library="library"
           :can-keep-cover="newVersion && !!basis?.versions.some((version) => version.cover)"
         />
         <PublishReviewStep
           v-else
           :form="form"
           :new-version="newVersion"
+          :library="library"
         />
       </form>
     </SkeletonSwitch>
@@ -226,13 +253,13 @@ const missing = computed(() => newVersion.value && !own.isPending.value && !basi
       <BaseButton
         v-else
         variant="primary"
-        icon="nav-marketplace"
+        :icon="library ? 'nav-bibliothek' : 'nav-marketplace'"
         class="min-w-0 flex-1 md:flex-none"
         :loading="submit.isPending.value"
-        data-track="marketplace.publish.send"
+        :data-track="library ? 'marketplace.library.save' : 'marketplace.publish.send'"
         @click="send"
       >
-        {{ newVersion ? t("marketplace.publish.sendVersion") : t("marketplace.publish.send") }}
+        {{ library ? t("marketplace.library.save") : newVersion ? t("marketplace.publish.sendVersion") : t("marketplace.publish.send") }}
       </BaseButton>
     </template>
   </EditorDrawer>

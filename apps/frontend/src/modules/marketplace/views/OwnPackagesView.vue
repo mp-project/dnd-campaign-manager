@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * „Meine Pakete“ (`/marktplatz/meine`): the account's packages with every version and its review,
+ * „Meine Pakete“ (`/marktplatz/meine`): the account's public packages (the library has its own page) with every version and its review,
  * how many the plan allows, „Paket veröffentlichen“ (the drawer `…/veroeffentlichen` over this
  * page), a new version and withdrawing per package.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
@@ -34,6 +34,7 @@ const queryClient = useQueryClient();
 const errorText = usePublishErrorText();
 
 const own = useQuery(ownPackagesQuery);
+const packages = computed(() => (own.data.value?.data ?? []).filter((entry) => entry.visibility === "PUBLIC"));
 const asking = ref<OwnPackage | null>(null);
 
 const withdraw = useMutation({
@@ -99,11 +100,11 @@ const withdraw = useMutation({
         />
       </div>
       <ul
-        v-if="own.data.value.data.length"
+        v-if="packages.length"
         class="grid gap-4"
       >
         <li
-          v-for="entry in own.data.value.data"
+          v-for="entry in packages"
           :key="entry.id"
         >
           <OwnPackageCard

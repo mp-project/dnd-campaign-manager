@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * `/marktplatz/:package`: the package's dialog over the marketplace. Closing goes back to the list
- * with its filters. A campaign package adopted as a new campaign hands over to the dialog that
+ * `/marktplatz/:package` (and `/bibliothek/:package` for an entry of the library, `back` naming the
+ * page): the package's dialog over the list. Closing goes back to the list with its filters. A campaign package adopted as a new campaign hands over to the dialog that
  * names the campaign and builds it (`ImportCampaignDialog`); closing that returns to the list too.
  */
 import { parseRefSegment } from "@dnd/contracts";
@@ -12,14 +12,17 @@ import ImportCampaignDialog from "@/modules/import-export/components/ImportCampa
 
 import PackageDialog from "../components/PackageDialog.vue";
 
+const props = withDefaults(defineProps<{ back?: string }>(), { back: "marketplace" });
 const route = useRoute();
 const router = useRouter();
 
+/** `?ziel=`: the campaign to take a content package into, preselected (the library opened from a campaign). */
+const preferredTarget = computed(() => (typeof route.query.ziel === "string" ? route.query.ziel : undefined));
 const packageId = computed(() => (typeof route.params.package === "string" ? parseRefSegment(route.params.package)?.id : undefined));
 const campaignImportId = ref<string | null>(null);
 
 function close(): void {
-  void router.push({ name: "marketplace", query: route.query });
+  void router.push({ name: props.back, query: route.query });
 }
 
 const open = computed({
@@ -41,6 +44,7 @@ const building = computed({
     v-if="packageId && campaignImportId === null"
     v-model="open"
     :package-id="packageId"
+    :preferred-target="preferredTarget"
     @adopted-campaign="campaignImportId = $event"
   />
   <ImportCampaignDialog

@@ -17,7 +17,7 @@ import { packageKindIcon } from "../model";
 import { type PublishForm, tagsOf } from "../publishing";
 import { packageSelectionQuery } from "../queries";
 
-const props = defineProps<{ form: PublishForm; newVersion: boolean }>();
+const props = defineProps<{ form: PublishForm; newVersion: boolean; library?: boolean }>();
 
 // i18n-dynamic: marketplace.kinds.*, marketplace.languages.*
 const { t } = useAppI18n();
@@ -54,7 +54,10 @@ const coverText = computed(() =>
         >
           {{ t(`marketplace.kinds.${form.kind}`) }}
         </Badge>
-        <Badge tone="neutral">
+        <Badge
+          v-if="!library"
+          tone="neutral"
+        >
           {{ t(`marketplace.languages.${form.language}`) }}
         </Badge>
         <Badge
@@ -82,7 +85,10 @@ const coverText = computed(() =>
           </dt>
           <dd>{{ form.label }}</dd>
         </div>
-        <div class="flex gap-2">
+        <div
+          v-if="!library"
+          class="flex gap-2"
+        >
           <dt class="text-ink-2">
             {{ t("marketplace.publish.cover") }}
           </dt>
@@ -106,7 +112,13 @@ const coverText = computed(() =>
       </dl>
     </section>
     <InfoNote icon="ui-info">
-      {{ newVersion ? t("marketplace.publish.reviewNoteVersion") : t("marketplace.publish.reviewNote") }}
+      {{
+        library
+          ? t("marketplace.library.saveNote")
+          : newVersion
+            ? t("marketplace.publish.reviewNoteVersion")
+            : t("marketplace.publish.reviewNote")
+      }}
     </InfoNote>
   </div>
 </template>

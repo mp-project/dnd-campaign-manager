@@ -3,7 +3,9 @@
  * An own package with how it stands (in the marketplace, withdrawn, locked by the reviewers with
  * their reason) and every version with its review: being built, in review, approved, rejected with
  * the reviewers' reason, or failed. The menu views it in the marketplace, submits a new version
- * (not while one is built or reviewed) or withdraws it (`withdraw`, the page asks first).
+ * (not while one is built or reviewed) or withdraws it (`withdraw`, the page asks first). An entry
+ * of the library (`library`) has no review: its versions read as saved, its menu opens it in the
+ * library, saves a new version, publishes it in the marketplace as a package of its own and removes it.
  */
 import { toRefSegment } from "@dnd/contracts";
 import { computed } from "vue";
@@ -18,7 +20,8 @@ import type { OwnPackage } from "../api";
 import { packageKindIcon } from "../model";
 import PackageCover from "./PackageCover.vue";
 
-const props = defineProps<{ entry: OwnPackage }>();
+/** `target`: the campaign the library was opened for (`?ziel=`), kept when an entry opens. */
+const props = defineProps<{ entry: OwnPackage; library?: boolean; target?: string | undefined }>();
 const emit = defineEmits<{ withdraw: [entry: OwnPackage] }>();
 
 // i18n-dynamic: marketplace.kinds.*, marketplace.own.failures.*
@@ -27,7 +30,19 @@ const format = useFormat();
 
 const cover = computed(() => props.entry.versions.find((version) => version.id === props.entry.listedVersionId)?.cover ?? props.entry.versions[0]?.cover ?? null);
 const pending = computed(() => props.entry.versions.some((version) => version.status === "BUILDING" || version.status === "IN_REVIEW"));
-const menu = computed<DropdownItem[]>(() => [
+const libraryMenu = computed<DropdownItem[]>(() => [
+  ...(props.entry.listed
+    ? [{ label: t("marketplace.library.view"), icon: "aktion-ansehen" as const, to: { name: "library-entry", params: { package: toRefSegment(props.entry.id) }, query: props.target ? { ziel: props.target } : {} } }]
+    : []),
+  ...(pending.value
+    ? []
+    : [{ label: t("marketplace.library.newVersion"), icon: "aktion-bearbeiten" as const, to: { name: "library-save", query: { paket: props.entry.id } }, track: "marketplace.library.newVersion" }]),
+  ...(props.entry.listed
+    ? [{ label: t("marketplace.library.publish"), icon: "nav-marketplace" as const, to: { name: "marketplace-publish", query: { aus: props.entry.id, zurueck: "/bibliothek" } }, track: "marketplace.library.publish" }]
+    : []),
+  { label: t("marketplace.library.remove"), icon: "aktion-loeschen" as const, danger: true, action: () => emit("withdraw", props.entry), track: "marketplace.library.remove" },
+]);
+const menu = computed<DropdownItem[]>(() => props.library ? libraryMenu.value : [
   ...(props.entry.listed
     ? [{ label: t("marketplace.own.view"), icon: "aktion-ansehen" as const, to: { name: "marketplace-package", params: { package: toRefSegment(props.entry.id) } } }]
     : []),
@@ -77,8 +92,9 @@ function failureText(failure: string | null): string {
         >
           {{ t(`marketplace.kinds.${entry.kind}`) }}
         </Badge>
+        <template v-if="library" />
         <Badge
-          v-if="entry.lockedAt"
+          v-else-if="entry.lockedAt"
           tone="danger"
           icon="ui-lock"
         >
@@ -103,7 +119,10 @@ function failureText(failure: string | null): string {
         >
           {{ t("marketplace.own.notListed") }}
         </Badge>
-        <span class="meta num">{{ t("marketplace.card.adoptions", entry.adoptionCount, { count: format.number(entry.adoptionCount) }) }}</span>
+        <span
+          v-if="!library"
+          class="meta num"
+        >{{ t("marketplace.card.adoptions", entry.adoptionCount, { count: format.number(entry.adoptionCount) }) }}</span>
       </div>
       <p
         v-if="entry.lockedAt && entry.lockReason"
@@ -119,8 +138,22 @@ function failureText(failure: string | null): string {
         >
           <div class="flex flex-wrap items-center gap-2">
             <span class="font-semibold">{{ t("marketplace.card.version", { label: version.label }) }}</span>
-            <StatusBadge :status="version.status" />
-            <span class="meta">{{ t("marketplace.own.submittedAt", { date: format.date(version.submittedAt, "dateTime") }) }}</span>
+            <Badge
+              v-if="library && version.status === 'APPROVED'"
+              tone="ok"
+              icon="ui-check"
+            >
+              {{ t("marketplace.library.savedVersionBadge") }}
+            </Badge>
+            <StatusBadge
+              v-else
+              :status="version.status"
+            />
+            <span class="meta">{{
+              library
+                ? t("marketplace.library.savedAt", { date: format.date(version.submittedAt, "dateTime") })
+                : t("marketplace.own.submittedAt", { date: format.date(version.submittedAt, "dateTime") })
+            }}</span>
           </div>
           <p
             v-if="version.status === 'REJECTED' && version.reviewReason"

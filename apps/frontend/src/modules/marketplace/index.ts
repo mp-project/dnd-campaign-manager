@@ -7,7 +7,9 @@ import { defineFrontendModule } from "@/core/modules";
  * package into a campaign the viewer leads or edits (the campaign's import drawer checks it), a
  * campaign package as a new campaign. „Meine Pakete“ (`/marktplatz/meine`) lists the account's
  * packages; publishing is a drawer over it (`…/veroeffentlichen`), also reached from a campaign's
- * list menus and settings › Daten. Realtime `marketplace` (the author's own packages) reloads it.
+ * list menus and settings › Daten. „Meine Bibliothek“ (`/bibliothek`) holds the account's private
+ * packages: saved through the same drawer (`…/speichern`), opened and taken over through the same
+ * dialog (`…/:package`). Realtime `marketplace` (the author's own packages) reloads it.
  */
 export const marketplaceModule = defineFrontendModule({
   name: "marketplace",
@@ -27,9 +29,22 @@ export const marketplaceModule = defineFrontendModule({
         meta: { nav: "marketplace" },
         children: [{ path: "veroeffentlichen", name: "marketplace-publish", component: () => import("./views/PublishPackageView.vue") }],
       },
+      {
+        path: "bibliothek",
+        name: "library",
+        component: () => import("./views/LibraryView.vue"),
+        meta: { nav: "library" },
+        children: [
+          { path: "speichern", name: "library-save", component: () => import("./views/PublishPackageView.vue") },
+          { path: ":package", name: "library-entry", component: () => import("./views/PackageView.vue"), props: { back: "library" } },
+        ],
+      },
     ],
   },
-  nav: [{ id: "marketplace", area: "account", label: "marketplace.nav", icon: "nav-marketplace", route: "marketplace", order: 15 }],
+  nav: [
+    { id: "marketplace", area: "account", label: "marketplace.nav", icon: "nav-marketplace", route: "marketplace", order: 15 },
+    { id: "library", area: "account", label: "marketplace.library.nav", icon: "nav-bibliothek", route: "library", order: 16 },
+  ],
   search: [
     {
       id: "marketplace",
@@ -38,6 +53,15 @@ export const marketplaceModule = defineFrontendModule({
       keywords: "marketplace.search.keywords",
       icon: "nav-marketplace",
       route: "marketplace",
+      area: "account",
+    },
+    {
+      id: "library",
+      kind: "page",
+      label: "marketplace.library.search.page",
+      keywords: "marketplace.library.search.keywords",
+      icon: "nav-bibliothek",
+      route: "library",
       area: "account",
     },
   ],

@@ -28,6 +28,7 @@ import { useToast } from "@/core/ui/toast";
 
 import { type ContentInstall, startContentUpdate } from "../api";
 import { useImportErrorText } from "../errors";
+import { sourceIcon } from "../originText";
 import { contentUpdatesQuery } from "../queries";
 
 const { t } = useAppI18n();
@@ -97,13 +98,19 @@ const start = useMutation({
           class="flex flex-wrap items-start gap-3 px-3 py-2.5"
         >
           <Icon
-            :name="install.source.kind === 'OFFICIAL' ? 'nav-regelwerk' : 'nav-marketplace'"
+            :name="sourceIcon(install.source)"
             :size="24"
             class="mt-0.5 shrink-0 text-earth"
           />
           <div class="min-w-0 flex-1 basis-56">
             <p class="font-semibold break-words text-heading">
-              {{ install.source.kind === "OFFICIAL" ? t("import-export.updates.official", { name: install.source.title }) : install.source.title }}
+              {{
+                install.source.kind === "OFFICIAL"
+                  ? t("import-export.updates.official", { name: install.source.title })
+                  : install.source.library
+                    ? t("import-export.updates.library", { name: install.source.title })
+                    : install.source.title
+              }}
             </p>
             <p class="meta">
               {{

@@ -98,7 +98,9 @@
   "menu": {
     "label": "Bring in",
     "heading": "From a file",
-    "import": "Import …"
+    "import": "Import …",
+    "library": "From my library …",
+    "libraryHeading": "Reuse"
   },
   "kinds": {
     "locations": "Places",
@@ -115,7 +117,7 @@
     "other": "Content",
     "content": "Content",
     "official": "Official content",
-    "package": "Marketplace package",
+    "package": "Package",
     "update": "Update"
   },
   "import": {
@@ -366,7 +368,10 @@
     "fromOfficial": "From the official content ({source})",
     "fromOfficialVersion": "From the official content ({source}), version {version}",
     "fromPackage": "From the marketplace package “{source}”",
-    "fromPackageVersion": "From the marketplace package “{source}”, version {version}"
+    "fromPackageVersion": "From the marketplace package “{source}”, version {version}",
+    "library": "Library",
+    "fromLibrary": "From the library entry “{source}”",
+    "fromLibraryVersion": "From the library entry “{source}”, version {version}"
   },
   "updates": {
     "title": "Packages and updates",
@@ -380,7 +385,8 @@
     "update": "Update",
     "current": "Up to date",
     "letterCurrent": "The campaign is up to date by now.",
-    "toUpdates": "To the campaign's updates"
+    "toUpdates": "To the campaign's updates",
+    "library": "Library · {name}"
   },
   "update": {
     "fromTo": "Update from version {from} to {to}.",

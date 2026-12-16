@@ -4,7 +4,7 @@
  * without its pictures and music, what it would hold now, and the exports of the last week with
  * their progress (live over realtime), download, retry and delete; below, the imports of the last
  * week (`ImportsCard`) after the packages the campaign holds with their updates (`ContentUpdatesCard`) with „Inhalte importieren“ (every kind of a file, drawer over the tab); imports of one
- * kind start at the content's list. The owner publishes the whole campaign in the marketplace from here.
+ * kind start at the content's list. The owner publishes the whole campaign in the marketplace or saves it in their library from here.
  */
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
@@ -356,14 +356,22 @@ function facts(row: CampaignExport): string {
     <p class="text-ink-2">
       {{ t("marketplace.publish.campaignActionHint") }}
     </p>
-    <BaseButton
-      icon="nav-marketplace"
-      class="mt-3"
-      :to="publishAction.target({ art: 'CAMPAIGN' })"
-      data-track="marketplace.publish.campaign"
-    >
-      {{ t("marketplace.publish.open") }}
-    </BaseButton>
+    <div class="mt-3 flex flex-wrap gap-2">
+      <BaseButton
+        icon="nav-marketplace"
+        :to="publishAction.target({ art: 'CAMPAIGN' })"
+        data-track="marketplace.publish.campaign"
+      >
+        {{ t("marketplace.publish.open") }}
+      </BaseButton>
+      <BaseButton
+        icon="nav-bibliothek"
+        :to="publishAction.target({ art: 'CAMPAIGN' }, 'library-save')"
+        data-track="marketplace.library.campaign"
+      >
+        {{ t("marketplace.library.open") }}
+      </BaseButton>
+    </div>
   </SectionCard>
   <RouterView :key="$route.fullPath" />
 

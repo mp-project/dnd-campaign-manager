@@ -205,5 +205,36 @@
       "storage": "Die Datei konnte nicht gespeichert werden. Reiche die Version erneut ein.",
       "unexpected": "Beim Bauen ging etwas schief. Reiche die Version erneut ein."
     }
+  },
+  "library": {
+    "nav": "Bibliothek",
+    "title": "Meine Bibliothek",
+    "subtitle": "Inhalte und Kampagnen, die du aus einer Kampagne gespeichert hast. Nur du siehst sie und übernimmst sie in andere Kampagnen.",
+    "open": "In Bibliothek speichern",
+    "menu": "In Bibliothek speichern",
+    "usage": "Pakete und Bibliothekseinträge deines Abos",
+    "empty": "Deine Bibliothek ist noch leer. Speichere Inhalte aus einer Kampagne, um sie in anderen Kampagnen wiederzuverwenden.",
+    "view": "Ansehen und übernehmen",
+    "newVersion": "Neue Version speichern",
+    "publish": "Im Marktplatz veröffentlichen",
+    "remove": "Entfernen",
+    "removeTitle": "Aus der Bibliothek entfernen?",
+    "removeText": "„{name}“ verschwindet aus deiner Bibliothek. Kampagnen, die den Eintrag übernommen haben, behalten ihre Kopien, bekommen aber keine Updates mehr.",
+    "removedToast": "„{name}“ ist aus der Bibliothek entfernt.",
+    "drawerTitle": "In Bibliothek speichern",
+    "versionTitle": "Neue Version: {name}",
+    "save": "Speichern",
+    "saved": "„{name}“ wird in deiner Bibliothek gespeichert.",
+    "savedVersion": "Die neue Version von „{name}“ wird gespeichert. Kampagnen mit einer älteren Version bekommen sie als Update angeboten.",
+    "saveNote": "Die Inhalte werden so eingefroren, wie sie jetzt sind. Nur du siehst den Eintrag; er wird nicht geprüft. Spätere Änderungen in der Kampagne kommen mit einer neuen Version dazu.",
+    "savedVersionBadge": "Gespeichert",
+    "inLibrary": "In deiner Bibliothek",
+    "forCampaign": "Wähle einen Eintrag, um ihn in „{name}“ zu übernehmen.",
+    "search": {
+      "page": "Meine Bibliothek",
+      "keywords": "Bibliothek, gespeichert, Vorlage, wiederverwenden, eigene Inhalte"
+    },
+    "summaryHint": "Ein Satz, an dem du den Eintrag in deiner Bibliothek wiedererkennst, höchstens 200 Zeichen.",
+    "savedAt": "gespeichert {date}"
   }
 }

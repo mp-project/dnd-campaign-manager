@@ -39,7 +39,8 @@ import { marketplacePackageQuery } from "../queries";
 import PackageCover from "./PackageCover.vue";
 
 const open = defineModel<boolean>({ required: true });
-const props = defineProps<{ packageId: string }>();
+/** `preferredTarget`: the campaign chosen first, when the viewer may take content into it. */
+const props = defineProps<{ packageId: string; preferredTarget?: string | undefined }>();
 const emit = defineEmits<{ adoptedCampaign: [importId: string] }>();
 
 // i18n-dynamic: marketplace.kinds.*, marketplace.languages.*, marketplace.report.reasons.*
@@ -67,7 +68,11 @@ const targets = computed(() =>
 );
 const target = ref("");
 watch(targets, (list) => {
-  if (!list.some((campaign) => campaign.id === target.value)) target.value = list.length === 1 ? (list[0]?.id ?? "") : "";
+  if (props.preferredTarget && list.some((campaign) => campaign.id === props.preferredTarget) && !target.value) {
+    target.value = props.preferredTarget;
+  } else if (!list.some((campaign) => campaign.id === target.value)) {
+    target.value = list.length === 1 ? (list[0]?.id ?? "") : "";
+  }
 }, { immediate: true });
 const targetError = ref("");
 
@@ -213,7 +218,14 @@ const title = computed(() => {
             {{ t("marketplace.dialog.adopted") }}
           </Badge>
           <Badge
-            v-if="entry.own"
+            v-if="entry.visibility === 'PRIVATE'"
+            tone="gold"
+            icon="nav-bibliothek"
+          >
+            {{ t("marketplace.library.inLibrary") }}
+          </Badge>
+          <Badge
+            v-else-if="entry.own"
             tone="gold"
           >
             {{ t("marketplace.dialog.own") }}
@@ -223,7 +235,10 @@ const title = computed(() => {
           {{ entry.summary }}
         </p>
         <dl class="grid gap-x-6 gap-y-1 text-[0.9375rem] sm:grid-cols-2">
-          <div class="flex gap-2">
+          <div
+            v-if="entry.visibility === 'PUBLIC'"
+            class="flex gap-2"
+          >
             <dt class="text-ink-2">
               {{ t("marketplace.dialog.author") }}
             </dt>
@@ -235,7 +250,10 @@ const title = computed(() => {
             </dt>
             <dd>{{ t("marketplace.dialog.versionOf", { label: entry.version.label, date: format.date(entry.version.approvedAt, "date") }) }}</dd>
           </div>
-          <div class="flex gap-2">
+          <div
+            v-if="entry.visibility === 'PUBLIC'"
+            class="flex gap-2"
+          >
             <dt class="text-ink-2">
               {{ t("marketplace.dialog.adoptions") }}
             </dt>

@@ -98,7 +98,9 @@
   "menu": {
     "label": "Übernehmen",
     "heading": "Aus einer Datei",
-    "import": "Importieren …"
+    "import": "Importieren …",
+    "library": "Aus meiner Bibliothek …",
+    "libraryHeading": "Wiederverwenden"
   },
   "kinds": {
     "locations": "Orte",
@@ -115,7 +117,7 @@
     "other": "Inhalte",
     "content": "Inhalte",
     "official": "Offizielle Inhalte",
-    "package": "Marktplatz-Paket",
+    "package": "Paket",
     "update": "Update"
   },
   "import": {
@@ -366,7 +368,10 @@
     "fromOfficial": "Aus den offiziellen Inhalten ({source})",
     "fromOfficialVersion": "Aus den offiziellen Inhalten ({source}), Version {version}",
     "fromPackage": "Aus dem Marktplatz-Paket „{source}“",
-    "fromPackageVersion": "Aus dem Marktplatz-Paket „{source}“, Version {version}"
+    "fromPackageVersion": "Aus dem Marktplatz-Paket „{source}“, Version {version}",
+    "library": "Bibliothek",
+    "fromLibrary": "Aus dem Bibliothekseintrag „{source}“",
+    "fromLibraryVersion": "Aus dem Bibliothekseintrag „{source}“, Version {version}"
   },
   "updates": {
     "title": "Pakete und Updates",
@@ -380,7 +385,8 @@
     "update": "Aktualisieren",
     "current": "Aktuell",
     "letterCurrent": "Die Kampagne ist inzwischen auf dem neuesten Stand.",
-    "toUpdates": "Zu den Updates der Kampagne"
+    "toUpdates": "Zu den Updates der Kampagne",
+    "library": "Bibliothek · {name}"
   },
   "update": {
     "fromTo": "Update von Version {from} auf {to}.",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { OwnPackage } from "@/modules/marketplace/api";
-import { blankForm, bodyOf, checkStep, formForNewVersion } from "@/modules/marketplace/publishing";
+import { blankForm, bodyOf, checkStep, formForNewVersion, formFromLibrary } from "@/modules/marketplace/publishing";
 
 function ownPackage(labels: string[], cover = true): OwnPackage {
   return {
@@ -53,5 +53,14 @@ describe("publishing form", () => {
     expect(bodyOf({ ...form, cover: "m1" }, "p1")).toMatchObject({ coverMediaId: "m1", packageId: "p1", changelog: "neu" });
     expect(bodyOf({ ...form, kind: "CAMPAIGN", cover: "none" }, null)).toMatchObject({ assetIds: [] });
     expect(bodyOf({ ...form, cover: "none" }, null)).not.toHaveProperty("changelog");
+  });
+
+  it("saves a new library entry as private, its new versions without visibility, and publishes an entry as version 1.0", () => {
+    const form = { ...blankForm("de"), campaignId: "c1", assetIds: ["a1"], title: "Hafen", summary: "s" };
+
+    expect(bodyOf(form, null, true)).toMatchObject({ visibility: "PRIVATE" });
+    expect(bodyOf(form, "p1", true)).not.toHaveProperty("visibility");
+    expect(bodyOf(form, null)).not.toHaveProperty("visibility");
+    expect(formFromLibrary(ownPackage(["1.3", "1.2"]))).toMatchObject({ campaignId: "c1", assetIds: ["a1"], title: "Hafen", label: "1.0", cover: "none" });
   });
 });

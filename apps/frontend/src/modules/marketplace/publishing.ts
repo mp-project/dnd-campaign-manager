@@ -78,6 +78,11 @@ export function blankForm(language: PackageLanguage): PublishForm {
   };
 }
 
+/** A new package published from an entry of the library: its newest version's content and texts, as version 1.0. */
+export function formFromLibrary(entry: OwnPackage): PublishForm {
+  return { ...formForNewVersion(entry), label: "1.0", changelog: "", cover: "none" };
+}
+
 /** A new version of an own package starts from its newest version, with the next label. */
 export function formForNewVersion(entry: OwnPackage): PublishForm {
   const newest = entry.versions[0];
@@ -143,8 +148,11 @@ export function checkStep(step: PublishStep, form: PublishForm, newVersion: bool
   return problems;
 }
 
-/** The request: a campaign package names no content; `keep` leaves the cover out, so the version before's stays. */
-export function bodyOf(form: PublishForm, packageId: string | null): SubmitPackageBody {
+/**
+ * The request: a campaign package names no content; `keep` leaves the cover out, so the version
+ * before's stays. A new entry of the library (`library`) is a private package.
+ */
+export function bodyOf(form: PublishForm, packageId: string | null, library = false): SubmitPackageBody {
   const changelog = form.changelog.trim();
 
   return {
@@ -156,7 +164,7 @@ export function bodyOf(form: PublishForm, packageId: string | null): SubmitPacka
     tags: tagsOf(form.tags),
     label: form.label.trim(),
     assetIds: form.kind === "CONTENT" ? form.assetIds : [],
-    ...(packageId ? { packageId } : {}),
+    ...(packageId ? { packageId } : library ? { visibility: "PRIVATE" as const } : {}),
     ...(packageId && changelog ? { changelog } : {}),
     ...(form.cover === "keep" ? {} : { coverMediaId: form.cover === "none" ? null : form.cover }),
   };

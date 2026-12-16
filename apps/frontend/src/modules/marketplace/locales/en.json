@@ -205,5 +205,36 @@
       "storage": "The file couldn't be stored. Submit the version again.",
       "unexpected": "Something went wrong while building. Submit the version again."
     }
+  },
+  "library": {
+    "nav": "Library",
+    "title": "My library",
+    "subtitle": "Content and campaigns you saved from a campaign. Only you see them and take them into other campaigns.",
+    "open": "Save to library",
+    "menu": "Save to library",
+    "usage": "Packages and library entries of your plan",
+    "empty": "Your library is empty so far. Save content from a campaign to reuse it in other campaigns.",
+    "view": "View and take over",
+    "newVersion": "Save a new version",
+    "publish": "Publish in the marketplace",
+    "remove": "Remove",
+    "removeTitle": "Remove from the library?",
+    "removeText": "“{name}” disappears from your library. Campaigns that took the entry over keep their copies but get no more updates.",
+    "removedToast": "“{name}” was removed from the library.",
+    "drawerTitle": "Save to library",
+    "versionTitle": "New version: {name}",
+    "save": "Save",
+    "saved": "“{name}” is being saved to your library.",
+    "savedVersion": "The new version of “{name}” is being saved. Campaigns holding an older version are offered it as an update.",
+    "saveNote": "The content is frozen as it is now. Only you see the entry; it isn't reviewed. Later changes in the campaign come with a new version.",
+    "savedVersionBadge": "Saved",
+    "inLibrary": "In your library",
+    "forCampaign": "Choose an entry to take it into “{name}”.",
+    "search": {
+      "page": "My library",
+      "keywords": "library, saved, template, reuse, own content"
+    },
+    "summaryHint": "A sentence to recognise the entry by in your library, at most 200 characters.",
+    "savedAt": "saved {date}"
   }
 }

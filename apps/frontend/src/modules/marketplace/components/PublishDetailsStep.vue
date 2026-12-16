@@ -15,7 +15,8 @@ import type { PublishErrors, PublishForm } from "../publishing";
 import PackageCoverField from "./PackageCoverField.vue";
 
 const form = defineModel<PublishForm>("form", { required: true });
-defineProps<{ errors: PublishErrors; newVersion: boolean; canKeepCover: boolean }>();
+/** `library`: saving into the own library, which needs no page text, language, tags or cover. */
+defineProps<{ errors: PublishErrors; newVersion: boolean; canKeepCover: boolean; library?: boolean }>();
 
 // i18n-dynamic: marketplace.languages.*
 const { t } = useAppI18n();
@@ -43,7 +44,7 @@ const { t } = useAppI18n();
       v-slot="field"
       name="summary"
       :label="t('marketplace.publish.summary')"
-      :hint="t('marketplace.publish.summaryHint')"
+      :hint="library ? t('marketplace.library.summaryHint') : t('marketplace.publish.summaryHint')"
       :error="errors.summary"
       required
     >
@@ -57,6 +58,7 @@ const { t } = useAppI18n();
       />
     </FormField>
     <FormField
+      v-if="!library"
       v-slot="field"
       name="description"
       :label="t('marketplace.publish.description')"
@@ -69,7 +71,10 @@ const { t } = useAppI18n();
         :invalid="field.invalid"
       />
     </FormField>
-    <div class="grid gap-5 md:grid-cols-2">
+    <div
+      v-if="!library"
+      class="grid gap-5 md:grid-cols-2"
+    >
       <FormField
         v-slot="field"
         name="language"
@@ -134,6 +139,7 @@ const { t } = useAppI18n();
       />
     </FormField>
     <FormField
+      v-if="!library"
       name="cover"
       :label="t('marketplace.publish.cover')"
     >

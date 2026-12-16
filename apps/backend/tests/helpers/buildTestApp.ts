@@ -4,6 +4,7 @@ import { appContainerOf, buildApp } from "#src/app";
 import type { AppModule } from "#core/app/moduleSystem";
 import type { AppPublicPorts } from "#core/app/container";
 import { MemoryCacheStore } from "#core/cache/memoryCacheStore";
+import { InMemoryStorage } from "#core/storage/inMemoryStorage";
 import type { AppEnv } from "#core/env";
 import type { AppLogger } from "#core/log/logger";
 import type { Redis } from "#core/redis/client";
@@ -87,6 +88,12 @@ export function buildTestApp(options: BuildTestAppOptions = {}) {
     ...createDefaultTestPorts(identity, actorRoles),
     ...(options.publicPorts ?? {}),
   };
+
+  // Files stay in the process (and go with it) unless a test brings its own storage or real S3;
+  // the env's local driver would leave every uploaded test file on disk.
+  if (!publicPorts.storagePort && env.STORAGE_DRIVER === "local") {
+    publicPorts.storagePort = new InMemoryStorage();
+  }
 
   const ownCacheStore =
     !publicPorts.cacheStore && !options.redis ? new MemoryCacheStore() : undefined;

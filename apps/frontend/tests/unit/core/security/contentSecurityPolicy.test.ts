@@ -45,6 +45,7 @@ describe("content security policy", () => {
       expect.arrayContaining([
         "https://clerk.questaria.de",
         "https://cdn.protect.clerk.com",
+        "https://*.client.protect.clerk.com:*",
         "https://consent.cookiebot.com",
         "https://www.googletagmanager.com",
         "https://js.pusher.com",

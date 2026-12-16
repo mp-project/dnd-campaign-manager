@@ -168,3 +168,6 @@ auth.local.json
 
 # Accounts and campaigns of the local load tests (npm run load:seed)
 tests/load/.seed.json
+
+# Files of the local storage driver (STORAGE_DRIVER=local), never content of the repository
+apps/backend/var/

@@ -28,7 +28,7 @@
     "lint:unused": "tsr --project tsconfig.tsr.json 'src/index\\.ts$' 'src/instrumentation\\.ts$' 'src/workers/[^/]+\\.ts$' 'src/realtime/server\\.ts$' 'src/jobs/[^/]+\\.ts$' 'src/core/db/schema\\.ts$' 'scripts/[^/]+\\.ts$' 'drizzle\\.config\\.ts$' 'tests/.+\\.test\\.ts$' 'tests/setup/[^/]+\\.ts$'",
     "test": "npm run test:unit && npm run test:integration",
     "test:unit": "jest --selectProjects unit --maxWorkers=50%",
-    "test:integration": "jest --selectProjects integration --maxWorkers=50%",
+    "test:integration": "jest --selectProjects integration",
     "db:push": "drizzle-kit push --config drizzle.config.ts",
     "db:generate-migration": "drizzle-kit generate --config drizzle.config.ts",
     "db:generate": "npm run db:generate-migration",

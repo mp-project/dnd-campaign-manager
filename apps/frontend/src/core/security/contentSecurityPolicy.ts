@@ -111,8 +111,9 @@ export function cspDirectives(settings: CspSettings): Record<Directive, string[]
 
   const clerk = clerkFrontendApi(settings.VITE_CLERK_PUBLISHABLE_KEY);
   if (clerk) {
-    // Its bot protection loads from Clerk's CDN and probes its client hosts on several ports.
-    add("script-src", clerk, "https://challenges.cloudflare.com", "https://cdn.protect.clerk.com");
+    // Its bot protection loads from Clerk's CDN and its client hosts (a loader script there too) and
+    // probes those on several ports.
+    add("script-src", clerk, "https://challenges.cloudflare.com", "https://cdn.protect.clerk.com", "https://*.client.protect.clerk.com:*");
     add("connect-src", clerk, "https://*.client.protect.clerk.com:*");
     add("frame-src", "https://challenges.cloudflare.com");
   }

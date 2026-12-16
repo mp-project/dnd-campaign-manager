@@ -130,7 +130,7 @@ export class ContentUpdatesService {
   // Official releases
 
   /**
-   * Releases a new version of a ruleset's official package (maintainers' script): freezes the
+   * Releases a new version of a ruleset's official package (the admin website, through the kernel): freezes the
    * global rule content fitting it as a file, then offers it to campaigns holding an older one.
    * 404 for an unknown ruleset, 409 `labelTaken`, `noOfficialContent`.
    */
@@ -191,7 +191,7 @@ export class ContentUpdatesService {
     }
   }
 
-  /** Releases of one ruleset (by code) or of all, newest first, for the maintainers' script. */
+  /** Releases of one ruleset (by code) or of all, newest first, for the admin website. */
   async listReleases(rulesetCode: string | null): Promise<(OfficialReleaseRow & { rulesetCode: string })[]> {
     let rulesetId: string | null = null;
 

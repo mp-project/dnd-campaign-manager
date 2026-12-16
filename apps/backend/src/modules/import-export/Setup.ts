@@ -139,7 +139,7 @@ export type ImportExportModuleDependencies = {
   };
   /**
    * Updates of what campaigns took over: the marketplace tells how its versions are found and
-   * announces an approved one (in the approving action); maintainers release official versions.
+   * announces an approved one (in the approving action); the admin website releases official versions (through the kernel).
    */
   updates: {
     registerPackageSource: ContentUpdatesService["registerPackageSource"];

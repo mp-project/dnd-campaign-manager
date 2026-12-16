@@ -2,7 +2,7 @@
 
 Die Admin-Website ist ein eigenes, privates Projekt mit eigenem Backend auf derselben Datenbank. Dieses Dokument
 beschreibt nur, was diese App ihr bietet und was sie von ihr erwartet. Bereiche, die sie noch nicht übernommen
-hat (offizielle Versionen, globale Regelinhalte und Regelwerke), liegen bis dahin noch hier.
+hat (globale Regelinhalte und Regelwerke), liegen bis dahin noch hier.
 
 ## Domänen-Kern
 
@@ -55,6 +55,13 @@ Einladungen geschlossen). Eine neue Outbox-Zeile braucht es dafür nicht.
 
 Die Regeln der Kontoverwaltung und die Clerk-Sperre liegen in der Admin-Website. Den Verlauf von `user` zeigt nur
 sie; diese App zeigt ihn niemandem (`hiddenFrom`).
+
+## Offizielle Versionen
+
+`ImportExportModuleDependencies.updates.release` (Regelwerk-Code, Label, Notiz, Konto des Admins) friert die
+globalen Regelinhalte des Regelwerks als ZIP ein und kündigt die Version in derselben Transaktion an
+(`import-export.version.released`, Update-Angebote an Kampagnen mit älterer Version); `listReleases` listet sie.
+Neue Kampagnen übernehmen die neueste fertige Version.
 
 ## Durchgriff von Admins in Kampagnen
 

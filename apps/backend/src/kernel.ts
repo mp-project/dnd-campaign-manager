@@ -12,6 +12,8 @@ export type { AppContainer, AppPublicPorts } from "#core/app/container";
 export type { IdentityPort, AccountPort } from "#core/auth/identity";
 export type { RequestContext } from "#core/http/requestContext";
 export { authorized } from "#core/history/authorization";
+/** What the domain throws; its 4xx answers (`code`, `details.reason`) are meant for the client. */
+export { AppError } from "#core/error/AppError";
 export { lockForKey } from "#core/db/advisoryLock";
 export { runDatabaseMigrations, createPgPool, createDrizzleDb } from "#core/db/pool";
 /** Users are written through the history with this definition and these action names. */
@@ -39,6 +41,11 @@ export {
   MARKETPLACE_PACKAGE_DECIDED_EVENT,
   type MarketplacePackageDecidedEvent,
 } from "#src/modules/marketplace/events/MarketplaceEvents";
+/** Official versions: `updates.release` and `updates.listReleases`. */
+export {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+} from "#src/modules/import-export/index";
 export {
   CONTENT_VERSION_RELEASED_EVENT,
   type ContentVersionReleasedEvent,

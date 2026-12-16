@@ -604,10 +604,24 @@ function originOf(key: string, record: ImportRecord): string {
 }
 
 /** The top-level parts of a record that differ between two versions of it. */
+/** Fields whose value differs; the asset part (name, summary, tags …) counts by its own fields, as the history names them. */
 function changedFields(before: ImportRecord, after: ImportRecord): string[] {
-  const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  const changed = new Set<string>();
+  for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    if (COMPARE_IGNORED.has(key) || stable(before[key]) === stable(after[key])) continue;
+    const was = before[key];
+    const is = after[key];
+    if (key === "asset" && isRecord(was) && isRecord(is)) {
+      for (const field of changedFields(was, is)) changed.add(field);
+    } else {
+      changed.add(key);
+    }
+  }
+  return [...changed].sort();
+}
 
-  return [...keys].filter((key) => !COMPARE_IGNORED.has(key) && stable(before[key]) !== stable(after[key])).sort();
+function isRecord(value: unknown): value is ImportRecord {
+  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 function stable(value: unknown): string {

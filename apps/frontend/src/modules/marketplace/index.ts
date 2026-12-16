@@ -1,5 +1,9 @@
+import { defineAsyncComponent } from "vue";
+
 import { globalKey, meKey } from "@/core/api/queryClient";
 import { defineFrontendModule } from "@/core/modules";
+
+const packageLetter = defineAsyncComponent(() => import("./components/PackageLetter.vue"));
 
 /**
  * The marketplace (`/marktplatz`): packages of content or whole campaigns others made, shown once
@@ -13,6 +17,7 @@ import { defineFrontendModule } from "@/core/modules";
  */
 export const marketplaceModule = defineFrontendModule({
   name: "marketplace",
+  letters: ["MARKETPLACE_APPROVED", "MARKETPLACE_REJECTED", "MARKETPLACE_LOCKED"].map((kind) => ({ kind, component: packageLetter })),
   routes: {
     account: [
       {

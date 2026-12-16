@@ -75,16 +75,21 @@ const areas = computed(() =>
 const exportRuleset = computed(() => rulesetFor(holds.value, rulesets.data.value?.data ?? []));
 const otherRuleset = computed(() => !!holds.value?.ruleset && !!form.rulesetId && form.rulesetId !== exportRuleset.value);
 
-watch(open, (isOpen) => {
-  if (!isOpen) return;
-  importId.value = props.resumeId ?? null;
-  file.value = null;
-  refused.value = false;
-  sentBytes.value = 0;
-  failure.value = "";
-  filledFrom = null;
-  Object.assign(errors, { name: "", rulesetId: "" });
-});
+// Also when mounted already open (the marketplace mounts it with the adopted import).
+watch(
+  open,
+  (isOpen) => {
+    if (!isOpen) return;
+    importId.value = props.resumeId ?? null;
+    file.value = null;
+    refused.value = false;
+    sentBytes.value = 0;
+    failure.value = "";
+    filledFrom = null;
+    Object.assign(errors, { name: "", rulesetId: "" });
+  },
+  { immediate: true },
+);
 
 // The form starts from what the export holds, once (later changes of the row keep the input).
 watch(

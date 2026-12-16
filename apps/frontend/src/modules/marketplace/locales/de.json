@@ -100,7 +100,8 @@
     "versionPending": "Eine Version dieses Pakets wird noch gebaut oder geprüft.",
     "labelTaken": "Diese Version gibt es im Paket schon.",
     "contentUnavailable": "Manche Inhalte können nicht ins Paket.",
-    "coverUnavailable": "Das Bild ist noch nicht bereit. Warte einen Moment oder wähle ein anderes."
+    "coverUnavailable": "Das Bild ist noch nicht bereit. Warte einen Moment oder wähle ein anderes.",
+    "campaignImportRunning": "Du übernimmst schon eine Kampagne. Schließe diesen Import zuerst auf dem Dashboard ab oder verwirf ihn."
   },
   "tabs": {
     "label": "Bereiche des Marktplatzes",
@@ -178,8 +179,8 @@
       "changelogTooLong": "Höchstens 4000 Zeichen."
     },
     "menu": "Im Marktplatz veröffentlichen",
-    "campaignAction": "Kampagne im Marktplatz veröffentlichen",
-    "campaignActionHint": "Die ganze Kampagne ohne Spielstand als Paket, das andere als neue Kampagne übernehmen."
+    "campaignAction": "Kampagne weitergeben",
+    "campaignActionHint": "Die ganze Kampagne ohne Spielstand als Paket: im Marktplatz für andere oder in deiner Bibliothek, um sie selbst wieder als neue Kampagne zu übernehmen."
   },
   "own": {
     "subtitle": "Deine Pakete, ihre Versionen und wie die Prüfung ausging",
@@ -204,7 +205,8 @@
       "campaignGone": "Die Kampagne gibt es nicht mehr.",
       "storage": "Die Datei konnte nicht gespeichert werden. Reiche die Version erneut ein.",
       "unexpected": "Beim Bauen ging etwas schief. Reiche die Version erneut ein."
-    }
+    },
+    "fromLetter": "Zu meinen Paketen"
   },
   "library": {
     "nav": "Bibliothek",

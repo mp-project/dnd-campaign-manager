@@ -110,8 +110,14 @@ const discard = useMutation({
   mutationFn: (id: string) => deleteCampaignImport(campaignId.value as string, id),
   onSuccess: (_, id) => {
     forgetPendingImport(id);
-    if (campaignId.value) void queryClient.invalidateQueries({ queryKey: campaignKey(campaignId.value, "imports") });
-    if (id === importId.value) show(null);
+    // An update or package has no file to start over with: discarding it ends the drawer.
+    const fileless = id === importId.value && (row.value?.contentType === "update" || row.value?.contentType === "package");
+    if (campaignId.value) {
+      queryClient.removeQueries({ queryKey: campaignImportQuery(campaignId.value, id).queryKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: campaignKey(campaignId.value, "imports") });
+    }
+    if (fileless) void router.push(closeTo.value);
+    else if (id === importId.value) show(null);
   },
   onError: (error) => toast.show(importErrorText(error), { tone: "danger" }),
 });
@@ -244,7 +250,7 @@ const importable = computed(() => row.value?.preview?.entries.filter((entry) => 
         </BaseButton>
         <BaseButton
           variant="primary"
-          :icon="row.status === 'APPLYING' ? 'ui-play' : kind?.icon"
+          :icon="row.status === 'APPLYING' ? 'ui-play' : contentType === 'content' ? undefined : kind?.icon"
           class="min-w-0 flex-1 md:ms-auto md:flex-none"
           @click="close"
         >

@@ -100,7 +100,8 @@
     "versionPending": "A version of this package is still being built or reviewed.",
     "labelTaken": "The package has this version already.",
     "contentUnavailable": "Some content can't go into a package.",
-    "coverUnavailable": "The picture isn't ready yet. Wait a moment or choose another one."
+    "coverUnavailable": "The picture isn't ready yet. Wait a moment or choose another one.",
+    "campaignImportRunning": "You are already taking over a campaign. Finish or discard that import on the dashboard first."
   },
   "tabs": {
     "label": "Marketplace sections",
@@ -178,8 +179,8 @@
       "changelogTooLong": "At most 4000 characters."
     },
     "menu": "Publish in the marketplace",
-    "campaignAction": "Publish campaign in the marketplace",
-    "campaignActionHint": "The whole campaign without its game state as a package others adopt as a new campaign."
+    "campaignAction": "Pass the campaign on",
+    "campaignActionHint": "The whole campaign without game state as a package: in the marketplace for others, or in your library to take it over again yourself as a new campaign."
   },
   "own": {
     "subtitle": "Your packages, their versions and how their reviews went",
@@ -204,7 +205,8 @@
       "campaignGone": "The campaign no longer exists.",
       "storage": "The file couldn't be stored. Submit the version again.",
       "unexpected": "Something went wrong while building. Submit the version again."
-    }
+    },
+    "fromLetter": "To my packages"
   },
   "library": {
     "nav": "Library",

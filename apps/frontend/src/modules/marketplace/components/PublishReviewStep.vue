@@ -17,7 +17,8 @@ import { packageKindIcon } from "../model";
 import { type PublishForm, tagsOf } from "../publishing";
 import { packageSelectionQuery } from "../queries";
 
-const props = defineProps<{ form: PublishForm; newVersion: boolean; library?: boolean }>();
+/** `listed`: others see a version of the package already (a new one only replaces it once approved). */
+const props = defineProps<{ form: PublishForm; listed?: boolean; library?: boolean }>();
 
 // i18n-dynamic: marketplace.kinds.*, marketplace.languages.*
 const { t } = useAppI18n();
@@ -115,7 +116,7 @@ const coverText = computed(() =>
       {{
         library
           ? t("marketplace.library.saveNote")
-          : newVersion
+          : listed
             ? t("marketplace.publish.reviewNoteVersion")
             : t("marketplace.publish.reviewNote")
       }}

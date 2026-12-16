@@ -225,7 +225,7 @@ const title = computed(() =>
         <PublishReviewStep
           v-else
           :form="form"
-          :new-version="newVersion"
+          :listed="newVersion && !!basis?.listed"
           :library="library"
         />
       </form>

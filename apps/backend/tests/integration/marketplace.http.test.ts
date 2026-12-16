@@ -30,6 +30,7 @@ type OwnPackage = {
   kind: string;
   title: string;
   listed: boolean;
+  adoptionCount: number;
   versions: { id: string; label: string; status: string; contents: { file: string; names: string[] }[] | null }[];
 };
 type Listed = { id: string; title: string; adoptionCount: number; versionLabel: string; cover: { url: string; expiresInSeconds: number } | null };

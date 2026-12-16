@@ -34,6 +34,8 @@ export default [
       "**/drizzle/meta/**",
       // Local only (gitignored): the clickdummy is a JavaScript reference, not part of the app.
       "clickdummy/**",
+      // Local only (gitignored): what the Playwright MCP browsers write.
+      ".playwright-mcp/**",
       // Generated from the backend OpenAPI document (npm run api:types).
       "apps/frontend/src/core/api/generated/**",
     ],

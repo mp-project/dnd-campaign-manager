@@ -235,7 +235,7 @@ describe("updates of content a campaign took over", () => {
     expect(preview.dropped).toEqual([]);
     expect(entry("Wachsamkeit")).toMatchObject({ status: "NEW", suggested: "CREATE", update: { change: "NEW" } });
     expect(entry("Zähigkeit")).toMatchObject({ suggested: "OVERWRITE", update: { change: "CHANGED", localChanges: [] } });
-    expect(entry("Zähigkeit").update?.sourceFields).toContain("asset");
+    expect(entry("Zähigkeit").update?.sourceFields).toContain("summary");
     expect(entry("Scharfsinn")).toMatchObject({ suggested: "SKIP", update: { change: "CHANGED" } });
     expect(entry("Scharfsinn").update?.localChanges).toContainEqual({ entityType: "asset", field: "summary" });
 

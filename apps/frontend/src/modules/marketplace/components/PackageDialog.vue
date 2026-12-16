@@ -22,7 +22,7 @@ import ModalDialog from "@/components/content/ModalDialog.vue";
 import SafeHtml from "@/components/content/SafeHtml.vue";
 import EmptyState from "@/components/page/EmptyState.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
-import { errorMessageKey } from "@/core/api/errors";
+import { errorMessageKey, isApiError } from "@/core/api/errors";
 import { globalKey } from "@/core/api/queryClient";
 import { campaignSegment, myCampaignsQuery } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
@@ -91,7 +91,17 @@ const adopt = useMutation({
     }
     void router.push({ name: "campaign-settings-data-import", params: { campaign: campaignSegment(campaign) }, query: { import: started.id } });
   },
-  onError: (error) => toast.show(errorText(error), { tone: "danger" }),
+  onError: (error) => {
+    // A campaign package becomes an import of the account, whose open one waits on the dashboard.
+    if (entry.value?.kind === "CAMPAIGN" && isApiError(error) && (error.details as { reason?: unknown } | undefined)?.reason === "importRunning") {
+      toast.show(t("marketplace.errors.campaignImportRunning"), {
+        tone: "danger",
+        action: { label: t("marketplace.adopt.toDashboard"), run: () => router.push({ name: "dashboard" }) },
+      });
+      return;
+    }
+    toast.show(errorText(error), { tone: "danger" });
+  },
 });
 
 function submitAdopt(): void {

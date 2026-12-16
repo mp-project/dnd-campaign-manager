@@ -26,7 +26,6 @@ import { GetFeatureController } from "#src/modules/features/http/controller/GetF
 import { GetFeatureUsagesController } from "#src/modules/features/http/controller/GetFeatureUsagesController";
 import { ListCampaignFeaturesController } from "#src/modules/features/http/controller/ListCampaignFeaturesController";
 import { ListFeatureCatalogController } from "#src/modules/features/http/controller/ListFeatureCatalogController";
-import { ListSystemFeaturesController } from "#src/modules/features/http/controller/ListSystemFeaturesController";
 import { ResolveFeatureController } from "#src/modules/features/http/controller/ResolveFeatureController";
 import { RestoreFeatureController } from "#src/modules/features/http/controller/RestoreFeatureController";
 import { UpdateFeatureController } from "#src/modules/features/http/controller/UpdateFeatureController";
@@ -41,7 +40,6 @@ import { GetFeatureUsagesUseCase } from "#src/modules/features/useCase/GetFeatur
 import { FeatureListing } from "#src/modules/features/useCase/FeatureListing";
 import { ListCampaignFeaturesUseCase } from "#src/modules/features/useCase/ListCampaignFeaturesUseCase";
 import { ListFeatureCatalogUseCase } from "#src/modules/features/useCase/ListFeatureCatalogUseCase";
-import { ListSystemFeaturesUseCase } from "#src/modules/features/useCase/ListSystemFeaturesUseCase";
 import { ResolveFeatureUseCase } from "#src/modules/features/useCase/ResolveFeatureUseCase";
 import { RestoreFeatureUseCase } from "#src/modules/features/useCase/RestoreFeatureUseCase";
 import { UpdateFeatureUseCase } from "#src/modules/features/useCase/UpdateFeatureUseCase";
@@ -53,6 +51,8 @@ import {
   tableFile,
 } from "#src/modules/import-export/index";
 import { features } from "#src/modules/features/domain/entities/FeaturesTable";
+import { CreateFeatureSchema } from "#src/modules/features/domain/dto/CreateFeatureDto";
+import { FeatureLifecycleCommandSchema, UpdateFeatureSchema } from "#src/modules/features/domain/dto/UpdateFeatureDto";
 
 export const FEATURES_MODULE_DEPENDENCIES = "features.module.dependencies";
 
@@ -109,6 +109,20 @@ async function registerFeaturesModule(
   });
 
   const listing = new FeatureListing(service, assetsService);
+  const create = new CreateFeatureUseCase(history, service.writer);
+  const update = new UpdateFeatureUseCase(history, service.writer);
+  const archive = new DeleteFeatureUseCase(history, service.writer);
+  const restore = new RestoreFeatureUseCase(history, service.writer);
+
+  assetsService.global.register("FEATURE", {
+    create: (context, command) => create.execute(context, { campaignId: null, command: CreateFeatureSchema.parse(command) }),
+    update: (context, featureId, command) =>
+      update.execute(context, { campaignId: null, featureId, command: UpdateFeatureSchema.parse(command) }),
+    archive: (context, featureId, command) =>
+      archive.execute(context, { campaignId: null, featureId, command: FeatureLifecycleCommandSchema.parse(command) }),
+    restore: (context, featureId, command) =>
+      restore.execute(context, { campaignId: null, featureId, command: FeatureLifecycleCommandSchema.parse(command) }),
+  });
 
   campaigns.purge.register({ module: "features", purge: purgeCampaignFeatures });
 
@@ -120,30 +134,16 @@ async function registerFeaturesModule(
       listFeatureCatalogController: new ListFeatureCatalogController(
         new ListFeatureCatalogUseCase(listing),
       ),
-      listSystemFeaturesController: new ListSystemFeaturesController(
-        new ListSystemFeaturesUseCase(listing),
-      ),
       getCampaignFeatureController: new GetFeatureController(
         new GetFeatureUseCase(service, assetsService, "campaign"),
       ),
       getCatalogFeatureController: new GetFeatureController(
         new GetFeatureUseCase(service, assetsService, "catalog"),
       ),
-      getSystemFeatureController: new GetFeatureController(
-        new GetFeatureUseCase(service, assetsService, "system"),
-      ),
-      createFeatureController: new CreateFeatureController(
-        new CreateFeatureUseCase(history, service.writer),
-      ),
-      updateFeatureController: new UpdateFeatureController(
-        new UpdateFeatureUseCase(history, service.writer),
-      ),
-      deleteFeatureController: new DeleteFeatureController(
-        new DeleteFeatureUseCase(history, service.writer),
-      ),
-      restoreFeatureController: new RestoreFeatureController(
-        new RestoreFeatureUseCase(history, service.writer),
-      ),
+      createFeatureController: new CreateFeatureController(create),
+      updateFeatureController: new UpdateFeatureController(update),
+      deleteFeatureController: new DeleteFeatureController(archive),
+      restoreFeatureController: new RestoreFeatureController(restore),
       validateFeatureController: new ValidateFeatureController(
         new ValidateFeatureUseCase(service),
       ),
@@ -158,10 +158,7 @@ async function registerFeaturesModule(
 
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   importExport.exports.registerFile(tableFile("features", "features", features, { content: true }));
-  registerFeatureImport(importExport, service, {
-    create: new CreateFeatureUseCase(history, service.writer),
-    update: new UpdateFeatureUseCase(history, service.writer),
-  });
+  registerFeatureImport(importExport, service, { create, update });
 }
 
 export const featuresModule: AppModule = {

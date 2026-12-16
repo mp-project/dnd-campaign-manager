@@ -15,17 +15,9 @@ export const RequestCampaignItemParamsSchema = RequestCampaignParamsSchema.exten
   itemId: uuidDto,
 });
 
-export const RequestSystemItemParamsSchema = z.strictObject({
-  itemId: uuidDto,
-});
-
 /** Params of routes shared by custom and global content; without a campaign it is global. */
 export const RequestScopeParamsSchema = z.strictObject({
   campaignId: uuidDto.optional(),
-});
-
-export const RequestItemParamsSchema = RequestScopeParamsSchema.extend({
-  itemId: uuidDto,
 });
 
 const listFilterShape = ItemBaseSchema.pick({
@@ -60,12 +52,6 @@ export const RequestCampaignItemsQuerySchema = z.strictObject(listFilterShape).e
 export const RequestItemCatalogQuerySchema = z
   .strictObject(listFilterShape)
   .extend({ scope: AssetBaseSchema.shape.scope.optional() })
-  .extend(paginationDto.shape);
-
-/** `status` other than ACTIVE only applies to administrators. */
-export const RequestSystemItemsQuerySchema = z
-  .strictObject(listFilterShape)
-  .extend({ rulesetId: uuidDto.optional() })
   .extend(paginationDto.shape);
 
 /** Options of the attack with a weapon. */
@@ -106,7 +92,6 @@ export const ResolveItemInstanceSchema = z.strictObject({
 
 export type RequestCampaignItemsQueryDto = z.infer<typeof RequestCampaignItemsQuerySchema>;
 export type RequestItemCatalogQueryDto = z.infer<typeof RequestItemCatalogQuerySchema>;
-export type RequestSystemItemsQueryDto = z.infer<typeof RequestSystemItemsQuerySchema>;
 export type ResolveItemDto = z.infer<typeof ResolveItemSchema>;
 export type ResolveItemInstanceDto = z.infer<typeof ResolveItemInstanceSchema>;
 

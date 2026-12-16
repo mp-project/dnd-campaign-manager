@@ -28,7 +28,8 @@ describe("ruleset module dependency injection", () => {
           RULESET_MODULE_DEPENDENCIES,
         );
 
-      expect(dependencies).toBeDefined();
+      expect(dependencies?.service).toBeDefined();
+      expect(dependencies?.writes).toBeDefined();
       expect(rulesetModule.dependencies).toEqual(["system", "history"]);
     } finally {
       await app.close();

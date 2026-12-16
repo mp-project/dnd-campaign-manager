@@ -177,11 +177,6 @@ export class ClassesService {
     return this.content.requireIn(db, path.campaignId, path.classId);
   }
 
-  /** A global class; custom classes are 404 here. */
-  async requireSystemClass(db: AppDatabase, classId: string): Promise<ClassWithAsset> {
-    return this.content.requireIn(db, null, classId);
-  }
-
   /**
    * A class of the campaign the viewer may read for this purpose (`ContentReadPurpose`): `MANAGE`
    * for the routes of the campaign's own classes, `CATALOG` for what the campaign may choose.
@@ -581,7 +576,6 @@ export class ClassesService {
     await this.assertSystemCodeFree(db, row);
     await this.assertReferencesValid(db, row, parseClassDefinition(row));
   }
-
 
   // ---------------------------------------------------------------------------
   // Rules that need the database

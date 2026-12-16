@@ -10,8 +10,6 @@ import {
   RequestCampaignClassesQuerySchema,
   RequestCampaignClassParamsSchema,
   RequestClassCatalogQuerySchema,
-  RequestSystemClassesQuerySchema,
-  RequestSystemClassParamsSchema,
 } from "#src/modules/classes/domain/dto/RequestClassDto";
 import {
   CLASS_SECTIONS,
@@ -35,7 +33,6 @@ import type { GetClassSectionController } from "#src/modules/classes/http/contro
 import type { GetClassUsagesController } from "#src/modules/classes/http/controller/GetClassUsagesController";
 import type { ListCampaignClassesController } from "#src/modules/classes/http/controller/ListCampaignClassesController";
 import type { ListClassCatalogController } from "#src/modules/classes/http/controller/ListClassCatalogController";
-import type { ListSystemClassesController } from "#src/modules/classes/http/controller/ListSystemClassesController";
 import type { RestoreClassController } from "#src/modules/classes/http/controller/RestoreClassController";
 import type { UpdateClassController } from "#src/modules/classes/http/controller/UpdateClassController";
 import type { ValidateClassController } from "#src/modules/classes/http/controller/ValidateClassController";
@@ -44,10 +41,8 @@ import { CLASSES_PERMISSIONS } from "#src/modules/classes/permissions/ClassesPer
 type ClassesRouteControllers = {
   listCampaignClassesController: ListCampaignClassesController;
   listClassCatalogController: ListClassCatalogController;
-  listSystemClassesController: ListSystemClassesController;
   getCampaignClassController: GetClassController;
   getCatalogClassController: GetClassController;
-  getSystemClassController: GetClassController;
   catalogSectionControllers: Record<ClassSection, GetClassSectionController>;
   createClassController: CreateClassController;
   updateClassController: UpdateClassController;
@@ -78,9 +73,8 @@ const pascal = (section: string) =>
 
 /**
  * Custom classes under `/campaigns/:campaignId/classes`, the catalog of everything a campaign may
- * choose under `/campaigns/:campaignId/catalog/classes` (with one route per detail section), global
- * classes under `/classes`. Global classes use the same permissions; the use case only lets
- * administrators change them.
+ * choose under `/campaigns/:campaignId/catalog/classes` (with one route per detail section).
+ * Global classes have no routes: the admin website writes them through the kernel.
  */
 export function registerClassesRoutes(
   app: FastifyInstance,
@@ -296,117 +290,5 @@ export function registerClassesRoutes(
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.forkClassController.handle(request)),
-  );
-
-  // ---------------------------------------------------------------------------
-  // Global classes
-  // ---------------------------------------------------------------------------
-
-  app.get(
-    "/classes",
-    {
-      config: { permission: { key: CLASSES_PERMISSIONS.read } },
-      schema: {
-        tags,
-        operationId: "listSystemClasses",
-        security,
-        querystring: RequestSystemClassesQuerySchema,
-        response: { 200: ResponseClassListSchema, ...readErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.listSystemClassesController.handle(request)),
-  );
-
-  app.post(
-    "/classes",
-    {
-      config: { permission: { key: CLASSES_PERMISSIONS.create } },
-      schema: {
-        tags,
-        operationId: "createSystemClass",
-        security,
-        body: CreateClassSchema,
-        response: { 201: ResponseClassFullSchema, ...writeErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.createClassController.handle(request)),
-  );
-
-  app.get(
-    "/classes/:classId",
-    {
-      config: { permission: { key: CLASSES_PERMISSIONS.read } },
-      schema: {
-        tags,
-        operationId: "getSystemClass",
-        security,
-        params: RequestSystemClassParamsSchema,
-        response: { 200: ResponseClassSchema, ...readErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.getSystemClassController.handle(request)),
-  );
-
-  app.patch(
-    "/classes/:classId",
-    {
-      config: { permission: { key: CLASSES_PERMISSIONS.update } },
-      schema: {
-        tags,
-        operationId: "updateSystemClass",
-        security,
-        params: RequestSystemClassParamsSchema,
-        body: UpdateClassSchema,
-        response: { 200: ResponseUpdateClassSchema, ...writeErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.updateClassController.handle(request)),
-  );
-
-  app.delete(
-    "/classes/:classId",
-    {
-      config: { permission: { key: CLASSES_PERMISSIONS.delete } },
-      schema: {
-        tags,
-        operationId: "deleteSystemClass",
-        security,
-        params: RequestSystemClassParamsSchema,
-        querystring: ClassLifecycleCommandSchema,
-        response: { 200: ResponseClassFullSchema, ...writeErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.deleteClassController.handle(request)),
-  );
-
-  app.post(
-    "/classes/:classId/restore",
-    {
-      config: { permission: { key: CLASSES_PERMISSIONS.restore } },
-      schema: {
-        tags,
-        operationId: "restoreSystemClass",
-        security,
-        params: RequestSystemClassParamsSchema,
-        body: ClassLifecycleCommandSchema,
-        response: { 200: ResponseClassFullSchema, ...writeErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.restoreClassController.handle(request)),
-  );
-
-  app.post(
-    "/classes/:classId/validate",
-    {
-      config: { permission: { key: CLASSES_PERMISSIONS.validate } },
-      schema: {
-        tags,
-        operationId: "validateSystemClass",
-        security,
-        params: RequestSystemClassParamsSchema,
-        response: { 200: ResponseClassValidationSchema, ...readErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.validateClassController.handle(request)),
   );
 }

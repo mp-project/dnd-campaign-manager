@@ -33,7 +33,6 @@ import { GetFeatController } from "#src/modules/feats/http/controller/GetFeatCon
 import { GetFeatSectionController } from "#src/modules/feats/http/controller/GetFeatSectionController";
 import { ListCampaignFeatsController } from "#src/modules/feats/http/controller/ListCampaignFeatsController";
 import { ListFeatCatalogController } from "#src/modules/feats/http/controller/ListFeatCatalogController";
-import { ListSystemFeatsController } from "#src/modules/feats/http/controller/ListSystemFeatsController";
 import { ResolveFeatController } from "#src/modules/feats/http/controller/ResolveFeatController";
 import { RestoreFeatController } from "#src/modules/feats/http/controller/RestoreFeatController";
 import { UpdateFeatController } from "#src/modules/feats/http/controller/UpdateFeatController";
@@ -56,7 +55,6 @@ import { GetFeatUsagesUseCase } from "#src/modules/feats/useCase/GetFeatUsagesUs
 import { GetFeatUseCase } from "#src/modules/feats/useCase/GetFeatUseCase";
 import { ListCampaignFeatsUseCase } from "#src/modules/feats/useCase/ListCampaignFeatsUseCase";
 import { ListFeatCatalogUseCase } from "#src/modules/feats/useCase/ListFeatCatalogUseCase";
-import { ListSystemFeatsUseCase } from "#src/modules/feats/useCase/ListSystemFeatsUseCase";
 import { ResolveFeatUseCase } from "#src/modules/feats/useCase/ResolveFeatUseCase";
 import { RestoreFeatUseCase } from "#src/modules/feats/useCase/RestoreFeatUseCase";
 import { UpdateFeatUseCase } from "#src/modules/feats/useCase/UpdateFeatUseCase";
@@ -72,6 +70,8 @@ import {
   tableFile,
 } from "#src/modules/import-export/index";
 import { feats } from "#src/modules/feats/domain/entities/FeatsTable";
+import { CreateFeatSchema } from "#src/modules/feats/domain/dto/CreateFeatDto";
+import { FeatLifecycleCommandSchema, UpdateFeatSchema } from "#src/modules/feats/domain/dto/UpdateFeatDto";
 
 export const FEATS_MODULE_DEPENDENCIES = "feats.module.dependencies";
 
@@ -139,16 +139,27 @@ async function registerFeatsModule(app: FastifyInstance, container: AppContainer
 
   campaigns.purge.register({ module: "feats", purge: purgeCampaignFeats });
 
-  const createFeatUseCase = new CreateFeatUseCase(history, service.writer);
-  const updateFeatUseCase = new UpdateFeatUseCase(history, service.writer);
+  const create = new CreateFeatUseCase(history, service.writer);
+  const update = new UpdateFeatUseCase(history, service.writer);
+  const archive = new DeleteFeatUseCase(history, service.writer);
+  const restore = new RestoreFeatUseCase(history, service.writer);
+
+  assetsService.global.register("FEAT", {
+    create: (context, command) => create.execute(context, { campaignId: null, command: CreateFeatSchema.parse(command) }),
+    update: (context, featId, command) =>
+      update.execute(context, { campaignId: null, featId, command: UpdateFeatSchema.parse(command) }),
+    archive: (context, featId, command) =>
+      archive.execute(context, { campaignId: null, featId, command: FeatLifecycleCommandSchema.parse(command) }),
+    restore: (context, featId, command) =>
+      restore.execute(context, { campaignId: null, featId, command: FeatLifecycleCommandSchema.parse(command) }),
+  });
+
   app.register(async (featsApp) => {
     registerFeatsRoutes(featsApp, {
       listCampaignFeatsController: new ListCampaignFeatsController(new ListCampaignFeatsUseCase(listing)),
       listFeatCatalogController: new ListFeatCatalogController(new ListFeatCatalogUseCase(listing)),
-      listSystemFeatsController: new ListSystemFeatsController(new ListSystemFeatsUseCase(listing)),
       getCampaignFeatController: new GetFeatController(new GetFeatUseCase(service, reader, "campaign")),
       getCatalogFeatController: new GetFeatController(new GetFeatUseCase(service, reader, "catalog")),
-      getSystemFeatController: new GetFeatController(new GetFeatUseCase(service, reader, "system")),
       getFeatCategoriesController: new GetFeatCategoriesController(
         new GetFeatCategoriesUseCase(service, assetsService),
       ),
@@ -166,17 +177,17 @@ async function registerFeatsModule(app: FastifyInstance, container: AppContainer
       ),
       resolveFeatController: new ResolveFeatController(new ResolveFeatUseCase(reader, selection)),
       forkFeatController: new ForkFeatController(new ForkFeatUseCase(history, service.writer, service, assetsService, media.service)),
-      createFeatController: new CreateFeatController(createFeatUseCase),
-      updateFeatController: new UpdateFeatController(updateFeatUseCase),
-      deleteFeatController: new DeleteFeatController(new DeleteFeatUseCase(history, service.writer)),
-      restoreFeatController: new RestoreFeatController(new RestoreFeatUseCase(history, service.writer)),
+      createFeatController: new CreateFeatController(create),
+      updateFeatController: new UpdateFeatController(update),
+      deleteFeatController: new DeleteFeatController(archive),
+      restoreFeatController: new RestoreFeatController(restore),
       validateFeatController: new ValidateFeatController(new ValidateFeatUseCase(service)),
     });
   });
 
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   importExport.exports.registerFile(tableFile("feats", "feats", feats, { content: true }));
-  registerFeatImport(importExport, service, { create: createFeatUseCase, update: updateFeatUseCase });
+  registerFeatImport(importExport, service, { create, update });
 }
 
 export const featsModule: AppModule = {

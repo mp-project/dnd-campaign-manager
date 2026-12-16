@@ -1,3 +1,4 @@
+import { GlobalContent } from "#src/modules/assets/kit/GlobalContent";
 import type { SQL } from "drizzle-orm";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import { assertCampaignWritable, type CampaignWritesPort } from "#core/campaign/campaignWrites";
@@ -25,7 +26,6 @@ import type { CampaignRole, RequestCampaign, RequestContext } from "#core/http/r
 import { isSysAdminRole } from "#core/permissions/roles";
 import type { CreateAssetBaseDto } from "#src/modules/assets/domain/dto/CreateAssetDto";
 import type { UpdateAssetMetadataDto } from "#src/modules/assets/domain/dto/UpdateAssetDto";
-import type { AssetStatus } from "#src/modules/assets/domain/dto/BaseAssetDto";
 import type {
   AssetRecord,
   AssetRow,
@@ -99,6 +99,9 @@ export class AssetsService {
     this.lifecycle = new AssetLifecycle(repository, this.trackedAsset, campaignAccess, types);
     this.contentVerifier = this.references.verifier;
   }
+
+  /** Writers of global rule content, registered by the rule modules (see `GlobalContent`). */
+  readonly global = new GlobalContent();
 
   // ---------------------------------------------------------------------------
   // Content types and kernel extensions (see ContentTypeRegistry)
@@ -801,36 +804,6 @@ export class AssetsService {
    */
   async access(context: RequestContext, campaignId: string): Promise<ContentAccess> {
     return this.accessFor(await this.resolveCampaignViewer(context, campaignId));
-  }
-
-  /**
-   * Global content outside a campaign, as a condition on `assets` for the global list routes:
-   * administrators get drafts and active content (archived when asked for), everybody else
-   * nothing. `rulesetId` narrows it to what fits that ruleset.
-   */
-  globalListWhere(
-    context: RequestContext,
-    filter: { status?: AssetStatus | undefined; rulesetId?: string | undefined },
-    db: AppDatabase = this.db,
-  ): SQL {
-    return this.repository.globalWhere(db, { statuses: this.globalStatuses(context, filter.status), rulesetId: filter.rulesetId });
-  }
-
-  /**
-   * The rule of `globalListWhere` (without filters) for assets already loaded: whether the viewer
-   * reads this one outside a campaign, e.g. the global lists named next to a global spell.
-   */
-  readableGlobally(context: RequestContext, asset: Pick<AssetRow, "campaignId" | "status">): boolean {
-    return asset.campaignId === null && this.globalStatuses(context).includes(asset.status);
-  }
-
-  /** Global content outside a campaign is the administrators' alone: the official package's source. */
-  private globalStatuses(context: RequestContext, status?: AssetStatus): readonly AssetStatus[] {
-    if (!isSysAdminRole(context.systemRole)) {
-      return [];
-    }
-
-    return status ? [status] : ["DRAFT", "ACTIVE"];
   }
 
   /**

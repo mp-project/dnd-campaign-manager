@@ -1,6 +1,6 @@
 import { AbstractController } from "#core/http/controller/AbstractController";
 import type { RequestContext } from "#core/http/requestContext";
-import { RequestSpellListParamsSchema } from "#src/modules/spells/domain/dto/RequestSpellDto";
+import { RequestCampaignSpellListParamsSchema } from "#src/modules/spells/domain/dto/RequestSpellDto";
 import type { ValidateSpellListUseCase } from "#src/modules/spells/useCase/ValidateSpellListUseCase";
 
 export class ValidateSpellListController extends AbstractController {
@@ -10,10 +10,10 @@ export class ValidateSpellListController extends AbstractController {
 
   handle = async (request: { params: unknown; requestContext: RequestContext }) =>
     this.execute(async () => {
-      const { campaignId, spellListId } = RequestSpellListParamsSchema.parse(request.params);
+      const { campaignId, spellListId } = RequestCampaignSpellListParamsSchema.parse(request.params);
 
       return this.ok(
-        await this.useCase.execute(request.requestContext, { campaignId: campaignId ?? null, spellListId }),
+        await this.useCase.execute(request.requestContext, { campaignId, spellListId }),
       );
     });
 }

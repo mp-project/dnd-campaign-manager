@@ -39,6 +39,17 @@ export class SpeciesVariantsService {
     return found;
   }
 
+  /** The species a variant belongs to; an unknown variant is 404. */
+  async speciesIdOf(variantId: string, db: AppDatabase = this.db): Promise<string> {
+    const found = await this.speciesService.repository.findVariantById(db, variantId);
+
+    if (!found) {
+      throw new NotFoundError("Variant not found");
+    }
+
+    return found.variant.speciesId;
+  }
+
   /**
    * Variants of a species the viewer may read in the campaign for this purpose, like the species
    * itself. Callers inside a transaction pass its handle as `db`.
@@ -56,17 +67,6 @@ export class SpeciesVariantsService {
     );
 
     return variants.filter(({ asset }) => readable.has(asset.id));
-  }
-
-  /** Variants of a global species outside a campaign: all for administrators, else active ones. */
-  async listSystem(
-    speciesId: string,
-    isAdmin: boolean,
-    db: AppDatabase = this.db,
-  ): Promise<SpeciesVariantWithAsset[]> {
-    const variants = await this.speciesService.repository.listVariants(db, speciesId);
-
-    return isAdmin ? variants : variants.filter(({ asset }) => asset.status === "ACTIVE");
   }
 
   async loadRecords(

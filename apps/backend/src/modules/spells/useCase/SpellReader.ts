@@ -45,30 +45,21 @@ export class SpellReader {
   async read(
     context: RequestContext,
     mode: SpellReadMode,
-    input: { campaignId?: string | undefined; spellId: string },
+    input: { campaignId: string; spellId: string },
   ): Promise<ReadableSpell> {
-    const { db } = this.spellsService;
-
     return readContent(this.assetsService, context, mode, input.campaignId, {
-      global: () => this.spellsService.requireScopedSpell(db, { campaignId: null, spellId: input.spellId }),
       readable: (access, purpose) => this.spellsService.requireReadableSpell(access, input.spellId, purpose),
-      notFound: "Spell not found",
     });
   }
 
   async readList(
     context: RequestContext,
     mode: SpellReadMode,
-    input: { campaignId?: string | undefined; spellListId: string },
+    input: { campaignId: string; spellListId: string },
   ): Promise<ReadableSpellList> {
-    const { db } = this.spellsService;
-
     return readContent(this.assetsService, context, mode, input.campaignId, {
-      global: () =>
-        this.spellsService.requireScopedSpellList(db, { campaignId: null, spellListId: input.spellListId }),
       readable: (access, purpose) =>
         this.spellsService.requireReadableSpellList(access, input.spellListId, purpose),
-      notFound: "Spell list not found",
     });
   }
 

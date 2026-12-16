@@ -11,8 +11,6 @@ import {
   RequestCampaignFeatsParamsSchema,
   RequestCampaignFeatsQuerySchema,
   RequestFeatCatalogQuerySchema,
-  RequestSystemFeatParamsSchema,
-  RequestSystemFeatsQuerySchema,
   ResolveFeatSchema,
 } from "#src/modules/feats/domain/dto/RequestFeatDto";
 import {
@@ -41,7 +39,6 @@ import type { GetFeatController } from "#src/modules/feats/http/controller/GetFe
 import type { GetFeatSectionController } from "#src/modules/feats/http/controller/GetFeatSectionController";
 import type { ListCampaignFeatsController } from "#src/modules/feats/http/controller/ListCampaignFeatsController";
 import type { ListFeatCatalogController } from "#src/modules/feats/http/controller/ListFeatCatalogController";
-import type { ListSystemFeatsController } from "#src/modules/feats/http/controller/ListSystemFeatsController";
 import type { ResolveFeatController } from "#src/modules/feats/http/controller/ResolveFeatController";
 import type { RestoreFeatController } from "#src/modules/feats/http/controller/RestoreFeatController";
 import type { UpdateFeatController } from "#src/modules/feats/http/controller/UpdateFeatController";
@@ -51,10 +48,8 @@ import { FEATS_PERMISSIONS } from "#src/modules/feats/permissions/FeatsPermissio
 type FeatsRouteControllers = {
   listCampaignFeatsController: ListCampaignFeatsController;
   listFeatCatalogController: ListFeatCatalogController;
-  listSystemFeatsController: ListSystemFeatsController;
   getCampaignFeatController: GetFeatController;
   getCatalogFeatController: GetFeatController;
-  getSystemFeatController: GetFeatController;
   getFeatCategoriesController: GetFeatCategoriesController;
   getFeatPrerequisitesController: GetFeatSectionController;
   getFeatChoicesController: GetFeatSectionController;
@@ -91,9 +86,8 @@ const campaignEligibility = {
 /**
  * Custom feats under `/campaigns/:campaignId/feats`, the catalog of everything a campaign may
  * choose under `/campaigns/:campaignId/catalog/feats` (with sections, the eligibility check and
- * the resolution of choices), global feats under `/feats`. Global feats use the same permissions;
- * the use case only lets administrators change them. The parts of a definition are replaced with
- * `PATCH`, there are no separate routes per part.
+ * the resolution of choices). The parts of a definition are replaced with `PATCH`, there are no
+ * separate routes per part.
  */
 export function registerFeatsRoutes(app: FastifyInstance, controllers: FeatsRouteControllers): void {
   // ---------------------------------------------------------------------------
@@ -359,117 +353,5 @@ export function registerFeatsRoutes(app: FastifyInstance, controllers: FeatsRout
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.forkFeatController.handle(request)),
-  );
-
-  // ---------------------------------------------------------------------------
-  // Global feats
-  // ---------------------------------------------------------------------------
-
-  app.get(
-    "/feats",
-    {
-      config: { permission: { key: FEATS_PERMISSIONS.read } },
-      schema: {
-        tags,
-        operationId: "listSystemFeats",
-        security,
-        querystring: RequestSystemFeatsQuerySchema,
-        response: { 200: ResponseFeatListSchema, ...readErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.listSystemFeatsController.handle(request)),
-  );
-
-  app.post(
-    "/feats",
-    {
-      config: { permission: { key: FEATS_PERMISSIONS.create } },
-      schema: {
-        tags,
-        operationId: "createSystemFeat",
-        security,
-        body: CreateFeatSchema,
-        response: { 201: ResponseFeatFullSchema, ...writeErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.createFeatController.handle(request)),
-  );
-
-  app.get(
-    "/feats/:featId",
-    {
-      config: { permission: { key: FEATS_PERMISSIONS.read } },
-      schema: {
-        tags,
-        operationId: "getSystemFeat",
-        security,
-        params: RequestSystemFeatParamsSchema,
-        response: { 200: ResponseFeatSchema, ...definitionReadErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.getSystemFeatController.handle(request)),
-  );
-
-  app.patch(
-    "/feats/:featId",
-    {
-      config: { permission: { key: FEATS_PERMISSIONS.update } },
-      schema: {
-        tags,
-        operationId: "updateSystemFeat",
-        security,
-        params: RequestSystemFeatParamsSchema,
-        body: UpdateFeatSchema,
-        response: { 200: ResponseUpdateFeatSchema, ...writeErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.updateFeatController.handle(request)),
-  );
-
-  app.delete(
-    "/feats/:featId",
-    {
-      config: { permission: { key: FEATS_PERMISSIONS.delete } },
-      schema: {
-        tags,
-        operationId: "deleteSystemFeat",
-        security,
-        params: RequestSystemFeatParamsSchema,
-        querystring: FeatLifecycleCommandSchema,
-        response: { 200: ResponseFeatFullSchema, ...writeErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.deleteFeatController.handle(request)),
-  );
-
-  app.post(
-    "/feats/:featId/restore",
-    {
-      config: { permission: { key: FEATS_PERMISSIONS.restore } },
-      schema: {
-        tags,
-        operationId: "restoreSystemFeat",
-        security,
-        params: RequestSystemFeatParamsSchema,
-        body: FeatLifecycleCommandSchema,
-        response: { 200: ResponseFeatFullSchema, ...writeErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.restoreFeatController.handle(request)),
-  );
-
-  app.post(
-    "/feats/:featId/validate",
-    {
-      config: { permission: { key: FEATS_PERMISSIONS.validate } },
-      schema: {
-        tags,
-        operationId: "validateSystemFeat",
-        security,
-        params: RequestSystemFeatParamsSchema,
-        response: { 200: ResponseFeatValidationSchema, ...readErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.validateFeatController.handle(request)),
   );
 }

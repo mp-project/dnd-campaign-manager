@@ -26,7 +26,6 @@ import { GetBackgroundSectionController } from "#src/modules/backgrounds/http/co
 import { GetBackgroundUsagesController } from "#src/modules/backgrounds/http/controller/GetBackgroundUsagesController";
 import { ListBackgroundCatalogController } from "#src/modules/backgrounds/http/controller/ListBackgroundCatalogController";
 import { ListCampaignBackgroundsController } from "#src/modules/backgrounds/http/controller/ListCampaignBackgroundsController";
-import { ListSystemBackgroundsController } from "#src/modules/backgrounds/http/controller/ListSystemBackgroundsController";
 import { ResolveBackgroundController } from "#src/modules/backgrounds/http/controller/ResolveBackgroundController";
 import { RestoreBackgroundController } from "#src/modules/backgrounds/http/controller/RestoreBackgroundController";
 import { UpdateBackgroundController } from "#src/modules/backgrounds/http/controller/UpdateBackgroundController";
@@ -45,7 +44,6 @@ import { GetBackgroundUseCase } from "#src/modules/backgrounds/useCase/GetBackgr
 import { BackgroundListing } from "#src/modules/backgrounds/useCase/BackgroundListing";
 import { ListBackgroundCatalogUseCase } from "#src/modules/backgrounds/useCase/ListBackgroundCatalogUseCase";
 import { ListCampaignBackgroundsUseCase } from "#src/modules/backgrounds/useCase/ListCampaignBackgroundsUseCase";
-import { ListSystemBackgroundsUseCase } from "#src/modules/backgrounds/useCase/ListSystemBackgroundsUseCase";
 import { ResolveBackgroundUseCase } from "#src/modules/backgrounds/useCase/ResolveBackgroundUseCase";
 import { RestoreBackgroundUseCase } from "#src/modules/backgrounds/useCase/RestoreBackgroundUseCase";
 import { UpdateBackgroundUseCase } from "#src/modules/backgrounds/useCase/UpdateBackgroundUseCase";
@@ -75,6 +73,11 @@ import {
   tableFile,
 } from "#src/modules/import-export/index";
 import { backgrounds } from "#src/modules/backgrounds/domain/entities/BackgroundsTable";
+import { CreateBackgroundSchema } from "#src/modules/backgrounds/domain/dto/CreateBackgroundDto";
+import {
+  BackgroundLifecycleCommandSchema,
+  UpdateBackgroundSchema,
+} from "#src/modules/backgrounds/domain/dto/UpdateBackgroundDto";
 
 export const BACKGROUNDS_MODULE_DEPENDENCIES = "backgrounds.module.dependencies";
 
@@ -151,8 +154,22 @@ async function registerBackgroundsModule(app: FastifyInstance, container: AppCon
 
   campaigns.purge.register({ module: "backgrounds", purge: purgeCampaignBackgrounds });
 
-  const createBackgroundUseCase = new CreateBackgroundUseCase(history, service.writer);
-  const updateBackgroundUseCase = new UpdateBackgroundUseCase(history, service.writer);
+  const create = new CreateBackgroundUseCase(history, service.writer);
+  const update = new UpdateBackgroundUseCase(history, service.writer);
+  const archive = new DeleteBackgroundUseCase(history, service.writer);
+  const restore = new RestoreBackgroundUseCase(history, service.writer);
+
+  assetsService.global.register("BACKGROUND", {
+    create: (context, command) =>
+      create.execute(context, { campaignId: null, command: CreateBackgroundSchema.parse(command) }),
+    update: (context, backgroundId, command) =>
+      update.execute(context, { campaignId: null, backgroundId, command: UpdateBackgroundSchema.parse(command) }),
+    archive: (context, backgroundId, command) =>
+      archive.execute(context, { campaignId: null, backgroundId, command: BackgroundLifecycleCommandSchema.parse(command) }),
+    restore: (context, backgroundId, command) =>
+      restore.execute(context, { campaignId: null, backgroundId, command: BackgroundLifecycleCommandSchema.parse(command) }),
+  });
+
   app.register(async (backgroundsApp) => {
     registerBackgroundsRoutes(backgroundsApp, {
       listCampaignBackgroundsController: new ListCampaignBackgroundsController(
@@ -161,17 +178,11 @@ async function registerBackgroundsModule(app: FastifyInstance, container: AppCon
       listBackgroundCatalogController: new ListBackgroundCatalogController(
         new ListBackgroundCatalogUseCase(listing),
       ),
-      listSystemBackgroundsController: new ListSystemBackgroundsController(
-        new ListSystemBackgroundsUseCase(listing),
-      ),
       getCampaignBackgroundController: new GetBackgroundController(
         new GetBackgroundUseCase(service, reader, "campaign"),
       ),
       getCatalogBackgroundController: new GetBackgroundController(
         new GetBackgroundUseCase(service, reader, "catalog"),
-      ),
-      getSystemBackgroundController: new GetBackgroundController(
-        new GetBackgroundUseCase(service, reader, "system"),
       ),
       catalogSectionControllers,
       getCampaignBackgroundUsagesController: new GetBackgroundUsagesController(
@@ -186,10 +197,10 @@ async function registerBackgroundsModule(app: FastifyInstance, container: AppCon
       getBackgroundFeatOptionsController: new GetBackgroundFeatOptionsController(
         new GetBackgroundFeatOptionsUseCase(reader, selection),
       ),
-      createBackgroundController: new CreateBackgroundController(createBackgroundUseCase),
-      updateBackgroundController: new UpdateBackgroundController(updateBackgroundUseCase),
-      deleteBackgroundController: new DeleteBackgroundController(new DeleteBackgroundUseCase(history, service.writer)),
-      restoreBackgroundController: new RestoreBackgroundController(new RestoreBackgroundUseCase(history, service.writer)),
+      createBackgroundController: new CreateBackgroundController(create),
+      updateBackgroundController: new UpdateBackgroundController(update),
+      deleteBackgroundController: new DeleteBackgroundController(archive),
+      restoreBackgroundController: new RestoreBackgroundController(restore),
       validateBackgroundController: new ValidateBackgroundController(new ValidateBackgroundUseCase(service)),
       forkBackgroundController: new ForkBackgroundController(
         new ForkBackgroundUseCase(history, service.writer, service, assetsService, media.service),
@@ -199,7 +210,7 @@ async function registerBackgroundsModule(app: FastifyInstance, container: AppCon
 
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   importExport.exports.registerFile(tableFile("backgrounds", "backgrounds", backgrounds, { content: true }));
-  registerBackgroundImport(importExport, service, { create: createBackgroundUseCase, update: updateBackgroundUseCase });
+  registerBackgroundImport(importExport, service, { create, update });
 }
 
 export const backgroundsModule: AppModule = {

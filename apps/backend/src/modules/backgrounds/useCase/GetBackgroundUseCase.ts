@@ -20,7 +20,7 @@ export class GetBackgroundUseCase {
 
   async execute(
     context: RequestContext,
-    input: { campaignId?: string | undefined; backgroundId: string },
+    input: { campaignId: string; backgroundId: string },
   ): Promise<ResponseBackgroundDto> {
     const { found, view, definition } = await this.reader.read(context, this.mode, input);
 

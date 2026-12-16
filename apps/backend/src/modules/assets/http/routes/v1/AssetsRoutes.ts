@@ -16,14 +16,9 @@ import {
   RequestCatalogQuerySchema,
 } from "#src/modules/assets/domain/dto/RequestAssetDto";
 import {
-  ResponseUpdateAssetSchema,
   ResponseAssetListSchema,
   ResponseAssetSchema,
 } from "#src/modules/assets/domain/dto/ResponseAssetDto";
-import {
-  UpdateAssetMetadataSchema,
-} from "#src/modules/assets/domain/dto/UpdateAssetDto";
-import { UpdateAssetController } from "#src/modules/assets/http/controller/UpdateAssetController";
 import { GetAssetByIdController } from "#src/modules/assets/http/controller/GetAssetByIdController";
 import { ListCampaignAssetsController } from "#src/modules/assets/http/controller/ListCampaignAssetsController";
 import { ListCampaignCatalogController } from "#src/modules/assets/http/controller/ListCampaignCatalogController";
@@ -36,7 +31,6 @@ type AssetsRouteControllers = {
   getAssetByIdController: GetAssetByIdController;
   listCampaignCatalogController: ListCampaignCatalogController;
   listCatalogController: ListCatalogController;
-  updateAssetController: UpdateAssetController;
 };
 
 const security = [{ bearerAuth: [] }] as const;
@@ -45,13 +39,6 @@ const readErrorResponses = {
   401: errorResponseDto,
   403: errorResponseDto,
   404: errorResponseDto,
-} as const;
-
-const writeErrorResponses = {
-  400: errorResponseDto,
-  ...readErrorResponses,
-  409: errorResponseDto,
-  412: errorResponseDto,
 } as const;
 
 export function registerAssetsRoutes(
@@ -176,28 +163,5 @@ export function registerAssetsRoutes(
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.listCatalogController.handle(request)),
-  );
-
-  app.patch(
-    "/assets/:assetId",
-    {
-      config: {
-        permission: {
-          key: ASSETS_PERMISSIONS.updateMetadata,
-        },
-      },
-      schema: {
-        tags: ["Assets"],
-        operationId: "updateAsset",
-        security,
-        params: RequestAssetParamsSchema,
-        body: UpdateAssetMetadataSchema,
-        response: {
-          200: ResponseUpdateAssetSchema,
-          ...writeErrorResponses,
-        },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.updateAssetController.handle(request)),
   );
 }

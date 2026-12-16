@@ -7,6 +7,7 @@ import { campaignImports, eventOutbox, marketplacePackageVersions, marketplaceRe
 import type { DomainEvent } from "#core/events/DomainEvent";
 import { appContainerOf } from "#src/app";
 import { marketplaceDecisions } from "#test/helpers/marketplaceDecisions";
+import { globalContent } from "#test/helpers/globalContent";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
@@ -475,10 +476,12 @@ describe("the marketplace", () => {
   });
 
   it("names official content a package uses instead of carrying it; the adopting campaign takes its own copy", async () => {
-    const created = await session.injectAs(ADMIN, {
-      method: "POST",
-      url: "/api/v1/features",
-      payload: { name: "Zähigkeit", code: "toughness", featureType: "PASSIVE", rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset] },
+    const created = await globalContent(session.app).create(ADMIN, "FEATURE", {
+      name: "Zähigkeit",
+      code: "toughness",
+      featureType: "PASSIVE",
+      rulesetPolicy: "RESTRICTED",
+      rulesetIds: [ID.ruleset],
     });
     expect(created.statusCode).toBe(201);
 

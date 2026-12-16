@@ -15,6 +15,7 @@ import {
 } from "#src/modules/assets/index";
 import { defaultAppModules } from "#src/modules/index";
 import { assetLifecycleModule } from "#test/helpers/assetLifecycle";
+import { assetMetadataModule } from "#test/helpers/assetMetadata";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { visibleIds } from "#test/helpers/visibleIds";
 
@@ -75,7 +76,7 @@ describe("assets HTTP routes", () => {
   const pool = createPgPool(TEST_DB_URL);
   const db = createDrizzleDb(pool);
   const { app, injectAs } = buildTestApp({
-    modules: [...defaultAppModules, testVisibilityModule, assetLifecycleModule],
+    modules: [...defaultAppModules, testVisibilityModule, assetLifecycleModule, assetMetadataModule],
   });
 
   beforeEach(async () => {
@@ -431,18 +432,6 @@ describe("assets HTTP routes", () => {
       expect(player.statusCode).toBe(200);
       expect(titles(player.json())).toEqual([]);
     });
-
-    it("forbids GMs and players from changing metadata", async () => {
-      for (const actor of [GM, PLAYER]) {
-        const update = await injectAs(actor, {
-          method: "PATCH",
-          url: `/api/v1/assets/${ID.campaignSpell}`,
-          payload: { expectedVersion: 1, title: "Hijacked" },
-        });
-        expect(update.statusCode).toBe(403);
-      }
-    });
-
   });
 
   describe("request validation and authentication", () => {
@@ -457,48 +446,40 @@ describe("assets HTTP routes", () => {
       expect(anonymous.statusCode).toBe(401);
     });
 
-    it("checks authentication and permissions before validating the payload", async () => {
-      const anonymous = await app.inject({
-        method: "PATCH",
-        url: `/api/v1/assets/${ID.campaignSpell}`,
-        payload: { title: "" },
-      });
-      expect(anonymous.statusCode).toBe(401);
-
+    it("checks authentication before validating the request", async () => {
       const anonymousInvalidParam = await app.inject({ method: "GET", url: "/api/v1/catalog/spell" });
       expect(anonymousInvalidParam.statusCode).toBe(401);
-
-      const withoutPermission = await injectAs(PLAYER, {
-        method: "PATCH",
-        url: `/api/v1/assets/${ID.campaignSpell}`,
-        payload: { title: "" },
-      });
-      expect(withoutPermission.statusCode).toBe(403);
-
-      const permittedButInvalid = await injectAs(ADMIN, {
-        method: "PATCH",
-        url: `/api/v1/assets/${ID.campaignSpell}`,
-        payload: { title: "" },
-      });
-      expect(permittedButInvalid.statusCode).toBe(400);
     });
   });
 
   describe("metadata management", () => {
-    it("forbids users without the update permission", async () => {
-      const response = await injectAs(GM, {
+    it("leaves global content to administrators and campaign content to its game master", async () => {
+      const gmOnGlobal = await injectAs(GM, {
         method: "PATCH",
-        url: `/api/v1/assets/${ID.campaignSpell}`,
+        url: `/api/v1/test-assets/${ID.systemLight}/metadata`,
         payload: { expectedVersion: 1, title: "Hijacked" },
       });
+      expect(gmOnGlobal.statusCode).toBe(403);
 
-      expect(response.statusCode).toBe(403);
+      const player = await injectAs(PLAYER, {
+        method: "PATCH",
+        url: `/api/v1/test-assets/${ID.campaignSpell}/metadata`,
+        payload: { expectedVersion: 1, title: "Hijacked" },
+      });
+      expect(player.statusCode).toBe(403);
+
+      const gm = await injectAs(GM, {
+        method: "PATCH",
+        url: `/api/v1/test-assets/${ID.campaignSpell}/metadata`,
+        payload: { expectedVersion: 1, title: "Ember Lance (revised)" },
+      });
+      expect(gm.statusCode).toBe(200);
     });
 
     it("updates metadata with optimistic locking and validates payloads", async () => {
       const updated = await injectAs(ADMIN, {
         method: "PATCH",
-        url: `/api/v1/assets/${ID.systemLight}`,
+        url: `/api/v1/test-assets/${ID.systemLight}/metadata`,
         payload: { expectedVersion: 1, title: "Light (revised)", rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset2024] },
       });
       expect(updated.statusCode).toBe(200);
@@ -511,7 +492,7 @@ describe("assets HTTP routes", () => {
 
       const stale = await injectAs(ADMIN, {
         method: "PATCH",
-        url: `/api/v1/assets/${ID.systemLight}`,
+        url: `/api/v1/test-assets/${ID.systemLight}/metadata`,
         payload: { expectedVersion: 1, title: "Stale" },
       });
       expect(stale.statusCode).toBe(412);
@@ -523,14 +504,14 @@ describe("assets HTTP routes", () => {
 
       const empty = await injectAs(ADMIN, {
         method: "PATCH",
-        url: `/api/v1/assets/${ID.systemLight}`,
+        url: `/api/v1/test-assets/${ID.systemLight}/metadata`,
         payload: { expectedVersion: 2 },
       });
       expect(empty.statusCode).toBe(400);
 
       const slugConflict = await injectAs(ADMIN, {
         method: "PATCH",
-        url: `/api/v1/assets/${ID.campaignDraft}`,
+        url: `/api/v1/test-assets/${ID.campaignDraft}/metadata`,
         payload: { expectedVersion: 1, slug: "ember-lance" },
       });
       expect(slugConflict.statusCode).toBe(409);

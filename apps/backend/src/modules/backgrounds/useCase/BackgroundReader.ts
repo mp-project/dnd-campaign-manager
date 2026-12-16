@@ -26,9 +26,8 @@ type ReadableBackground = {
 /**
  * Finds a background for a read route and decides the view. Owners, editors and administrators get
  * the full view, players the player view of active backgrounds they may see; archived backgrounds
- * stay in the catalog while the campaign still uses them. Outside a campaign, administrators get
- * the full view of global backgrounds and everybody else the player view of active ones. A stored
- * definition that no longer parses is a 409.
+ * stay in the catalog while the campaign still uses them. A stored definition that no longer parses
+ * is a 409.
  */
 export class BackgroundReader {
   constructor(
@@ -39,14 +38,12 @@ export class BackgroundReader {
   async read(
     context: RequestContext,
     mode: BackgroundReadMode,
-    input: { campaignId?: string | undefined; backgroundId: string },
+    input: { campaignId: string; backgroundId: string },
   ): Promise<ReadableBackground> {
     const { db } = this.backgroundsService;
     const readable = await readContent(this.assetsService, context, mode, input.campaignId, {
-      global: () => this.backgroundsService.requireSystemBackground(db, input.backgroundId),
       readable: (access, purpose) =>
         this.backgroundsService.requireReadableBackground(access, input.backgroundId, purpose),
-      notFound: "Background not found",
     });
     const definition = readBackgroundDefinition(readable.found.background);
 

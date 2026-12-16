@@ -1,9 +1,11 @@
 import {
   ConflictError,
+  ForbiddenError,
   NotFoundError,
   UnauthenticatedError,
 } from "#core/error/http/index";
 import type { RequestContext } from "#core/http/requestContext";
+import { isSysAdminRole } from "#core/permissions/roles";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import type { RulesetEditionPort } from "#core/ruleset/rulesetEditions";
 import {
@@ -126,5 +128,16 @@ export class RulesetService implements RulesetEditionPort {
     }
 
     return context.actorId;
+  }
+
+  /** Rulesets are written by administrators only (the admin website, through the kernel). */
+  assertAdministrator(context: RequestContext): string {
+    const actorId = this.assertAuthenticated(context);
+
+    if (!isSysAdminRole(context.systemRole)) {
+      throw new ForbiddenError("Only administrators may change rulesets");
+    }
+
+    return actorId;
   }
 }

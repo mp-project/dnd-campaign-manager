@@ -15,7 +15,7 @@ describe("auth role permission assignments", () => {
     }
   });
 
-  it("keeps application-user permissions focused on self-service and read access", () => {
+  it("gives application users self-service, ruleset reading and their campaigns", () => {
     expect(APPLICATION_USER_PERMISSIONS).toEqual(
       expect.arrayContaining([
         "users.readSelf",
@@ -23,19 +23,6 @@ describe("auth role permission assignments", () => {
         "rulesets.read",
         "campaigns.create",
         "campaigns.read",
-      ]),
-    );
-
-    expect(APPLICATION_USER_PERMISSIONS).not.toEqual(
-      expect.arrayContaining([
-        "rulesets.create",
-        "rulesets.update",
-        "rulesets.delete",
-        "rulesets.validate",
-        "campaigns.update",
-        "campaigns.archive",
-        "campaigns.advanceTime",
-        "campaigns.correctTime",
       ]),
     );
   });

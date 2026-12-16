@@ -1,6 +1,6 @@
 import { AbstractController } from "#core/http/controller/AbstractController";
 import type { RequestContext } from "#core/http/requestContext";
-import { RequestBackgroundParamsSchema } from "#src/modules/backgrounds/domain/dto/RequestBackgroundDto";
+import { RequestCampaignBackgroundParamsSchema } from "#src/modules/backgrounds/domain/dto/RequestBackgroundDto";
 import { BackgroundLifecycleCommandSchema } from "#src/modules/backgrounds/domain/dto/UpdateBackgroundDto";
 import type { DeleteBackgroundUseCase } from "#src/modules/backgrounds/useCase/DeleteBackgroundUseCase";
 
@@ -11,7 +11,7 @@ export class DeleteBackgroundController extends AbstractController {
 
   handle = async (request: { params: unknown; query: unknown; requestContext: RequestContext }) =>
     this.execute(async () => {
-      const { campaignId, backgroundId } = RequestBackgroundParamsSchema.parse(request.params);
+      const { campaignId, backgroundId } = RequestCampaignBackgroundParamsSchema.parse(request.params);
       const command = BackgroundLifecycleCommandSchema.parse(request.query);
 
       return this.ok(await this.useCase.execute(request.requestContext, {

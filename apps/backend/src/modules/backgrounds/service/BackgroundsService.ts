@@ -166,11 +166,6 @@ export class BackgroundsService {
     return this.content.requireIn(db, path.campaignId, path.backgroundId);
   }
 
-  /** A global background; custom ones are 404 here. */
-  async requireSystemBackground(db: AppDatabase, backgroundId: string): Promise<BackgroundWithAsset> {
-    return this.content.requireIn(db, null, backgroundId);
-  }
-
   /** The background of a write route: a custom one of the campaign, or a global one without it. */
   async requireForWrite(
     db: AppDatabase,

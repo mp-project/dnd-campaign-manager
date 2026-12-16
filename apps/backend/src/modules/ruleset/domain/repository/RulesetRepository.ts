@@ -1,6 +1,5 @@
-import { and, asc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 
-import { escapeLike } from "#core/db/escapeLike";
 import type { AppDatabase } from "#core/db/pool";
 import {
   rulesetLevelProgressions,
@@ -249,23 +248,12 @@ export class RulesetRepository {
 
     if (filters.status) {
       where.push(eq(rulesets.status, filters.status));
-    } else if (!filters.includeArchived) {
+    } else {
       where.push(eq(rulesets.status, "ACTIVE"));
     }
 
     if (filters.editionYear !== undefined) {
       where.push(eq(rulesets.editionYear, filters.editionYear));
-    }
-
-    if (filters.search) {
-      const searchCondition = or(
-        ilike(rulesets.name, `%${escapeLike(filters.search)}%`),
-        ilike(rulesets.code, `%${escapeLike(filters.search)}%`),
-      );
-
-      if (searchCondition) {
-        where.push(searchCondition);
-      }
     }
 
     return where;

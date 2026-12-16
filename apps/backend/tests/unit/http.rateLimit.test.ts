@@ -17,7 +17,7 @@ const rateLimitTestModule: AppModule = {
   register: async (app: FastifyInstance) => {
     app.get("/first", { config: { public: "test probe" } }, async () => ({ ok: true }));
     app.get("/second", { config: { public: "test probe" } }, async () => ({ ok: true }));
-    app.get("/items/:id", { config: { public: "test probe" } }, async () => ({ ok: true }));
+    app.get("/probes/:id", { config: { public: "test probe" } }, async () => ({ ok: true }));
     app.patch("/write", { config: { public: "test probe" } }, async () => ({ ok: true }));
     app.post("/sensitive", { config: { rateLimit: SENSITIVE_ROUTE_RATE_LIMIT, public: "test probe" } }, async () => ({
       ok: true,
@@ -68,9 +68,9 @@ describe("route rate limit", () => {
   });
 
   it("counts all ids of a route pattern together", async () => {
-    await exhaust(USER_A, "/api/v1/items/1", max);
+    await exhaust(USER_A, "/api/v1/probes/1", max);
 
-    expect(await exhaust(USER_A, "/api/v1/items/2", 1)).toEqual([429]);
+    expect(await exhaust(USER_A, "/api/v1/probes/2", 1)).toEqual([429]);
   });
 
   it("falls back to the forwarded client IP for anonymous requests", async () => {

@@ -27,7 +27,6 @@ import {
   assets,
 } from "#src/modules/assets/domain/entities/AssetsTable";
 import type {
-  AssetStatus,
   AssetType,
 } from "#src/modules/assets/domain/dto/BaseAssetDto";
 
@@ -703,18 +702,6 @@ export class AssetsRepository {
       .limit(page.limit);
 
     return rows.map((row) => row.id);
-  }
-
-  /** Condition on `assets`: global assets with these statuses, fitting the ruleset if given. */
-  globalWhere(
-    db: AppDatabase,
-    filter: { statuses: readonly AssetStatus[]; rulesetId?: string | undefined },
-  ): SQL {
-    return and(
-      eq(assets.scope, "SYSTEM"),
-      filter.statuses.length > 0 ? inArray(assets.status, [...filter.statuses]) : sql`false`,
-      filter.rulesetId ? this.compatibleWith(db, filter.rulesetId) : undefined,
-    ) as SQL;
   }
 
   /** Condition on `assets`: neutral, or restricted to a set that contains the ruleset. */

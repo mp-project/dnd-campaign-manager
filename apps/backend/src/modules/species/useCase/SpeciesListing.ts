@@ -5,7 +5,6 @@ import { type AssetsService, ContentListing } from "#src/modules/assets/index";
 import type {
   RequestCampaignSpeciesQueryDto,
   RequestSpeciesCatalogQueryDto,
-  RequestSystemSpeciesQueryDto,
 } from "#src/modules/species/domain/dto/RequestSpeciesDto";
 import {
   type ResponseSpeciesListDto,
@@ -23,7 +22,6 @@ import type { SpeciesService } from "#src/modules/species/service/SpeciesService
 type SpeciesListTypes = {
   campaignQuery: RequestCampaignSpeciesQueryDto;
   catalogQuery: RequestSpeciesCatalogQueryDto;
-  systemQuery: RequestSystemSpeciesQueryDto;
   filter: Omit<SpeciesListFilter, "where">;
   page: SpeciesPage;
   response: ResponseSpeciesListDto;

@@ -17,8 +17,6 @@ import {
   RequestCampaignSpeciesQuerySchema,
   RequestSpeciesCatalogQuerySchema,
   RequestSpeciesVariantParamsSchema,
-  RequestSystemSpeciesParamsSchema,
-  RequestSystemSpeciesQuerySchema,
   SpeciesSelectionSchema,
 } from "#src/modules/species/domain/dto/RequestSpeciesDto";
 import {
@@ -55,7 +53,6 @@ import type { GetSpeciesUsagesController } from "#src/modules/species/http/contr
 import type { GetSpeciesVariantController } from "#src/modules/species/http/controller/GetSpeciesVariantController";
 import type { ListCampaignSpeciesController } from "#src/modules/species/http/controller/ListCampaignSpeciesController";
 import type { ListSpeciesCatalogController } from "#src/modules/species/http/controller/ListSpeciesCatalogController";
-import type { ListSystemSpeciesController } from "#src/modules/species/http/controller/ListSystemSpeciesController";
 import type { ListSpeciesVariantsController } from "#src/modules/species/http/controller/ListSpeciesVariantsController";
 import type { ResolveSpeciesSelectionController } from "#src/modules/species/http/controller/ResolveSpeciesSelectionController";
 import type { RestoreSpeciesController } from "#src/modules/species/http/controller/RestoreSpeciesController";
@@ -66,13 +63,12 @@ import type { ValidateSpeciesController } from "#src/modules/species/http/contro
 import type { ValidateSpeciesVariantController } from "#src/modules/species/http/controller/ValidateSpeciesVariantController";
 import { SPECIES_PERMISSIONS } from "#src/modules/species/permissions/SpeciesPermissions";
 
-/** Controllers that exist once per read mode: custom (`campaign`), `catalog` and global (`system`). */
-type PerMode<T> = { campaign: T; catalog: T; system: T };
+/** Controllers that exist once per read mode: custom (`campaign`) and `catalog`. */
+type PerMode<T> = { campaign: T; catalog: T };
 
 type SpeciesRouteControllers = {
   listCampaignSpeciesController: ListCampaignSpeciesController;
   listSpeciesCatalogController: ListSpeciesCatalogController;
-  listSystemSpeciesController: ListSystemSpeciesController;
   getSpeciesControllers: PerMode<GetSpeciesController>;
   listVariantsControllers: PerMode<ListSpeciesVariantsController>;
   getVariantControllers: PerMode<GetSpeciesVariantController>;
@@ -147,227 +143,188 @@ function route(app: FastifyInstance, spec: RouteSpec): void {
 }
 
 /**
- * Custom species under `/campaigns/:campaignId/species`, the catalog of everything a campaign may
- * choose under `/campaigns/:campaignId/catalog/species` (with variants, features, creation options,
- * usages and the resolution of a selection), global species under `/species`. Variants are nested
- * under their species in each of them. Global species use the same permissions; the use case only
- * lets administrators change them.
+ * Custom species under `/campaigns/:campaignId/species` and the catalog of everything a campaign
+ * may choose under `/campaigns/:campaignId/catalog/species` (with variants, features, creation
+ * options, usages and the resolution of a selection). Variants are nested under their species.
  */
 export function registerSpeciesRoutes(app: FastifyInstance, controllers: SpeciesRouteControllers): void {
-  const scopes = [
-    {
-      mode: "campaign" as const,
-      base: "/campaigns/:campaignId/species",
-      prefix: "Campaign",
-      read: campaignRead,
-      listParams: RequestCampaignSpeciesListParamsSchema,
-      params: RequestCampaignSpeciesParamsSchema,
-      variantParams: RequestSpeciesVariantParamsSchema.required({ campaignId: true }),
-    },
-    {
-      mode: "system" as const,
-      base: "/species",
-      prefix: "System",
-      read: { key: SPECIES_PERMISSIONS.read },
-      listParams: undefined,
-      params: RequestSystemSpeciesParamsSchema,
-      variantParams: RequestSpeciesVariantParamsSchema.omit({ campaignId: true }),
-    },
-  ];
+  const base = "/campaigns/:campaignId/species";
+  const item = `${base}/:speciesId`;
+  const variant = `${item}/variants/:variantId`;
+  const params = RequestCampaignSpeciesParamsSchema;
+  const variantParams = RequestSpeciesVariantParamsSchema;
+  const write = (key: string) => ({ key });
 
   // ---------------------------------------------------------------------------
-  // Custom species of a campaign and global species: CRUD for species and variants
+  // Custom species of a campaign: CRUD for species and variants
   // ---------------------------------------------------------------------------
 
-  for (const scope of scopes) {
-    const item = `${scope.base}/:speciesId`;
-    const variant = `${item}/variants/:variantId`;
-    const write = (key: string) => ({ key });
-
-    if (scope.mode === "campaign") {
-      route(app, {
-        method: "GET",
-        url: scope.base,
-        operationId: "listCampaignSpecies",
-        permission: scope.read,
-        params: scope.listParams,
-        querystring: RequestCampaignSpeciesQuerySchema,
-        success: [200, ResponseSpeciesListSchema],
-        handler: controllers.listCampaignSpeciesController.handle,
-      });
-    } else {
-      route(app, {
-        method: "GET",
-        url: scope.base,
-        operationId: "listSystemSpecies",
-        permission: scope.read,
-        querystring: RequestSystemSpeciesQuerySchema,
-        success: [200, ResponseSpeciesListSchema],
-        handler: controllers.listSystemSpeciesController.handle,
-      });
-    }
-
-    route(app, {
-      method: "POST",
-      url: scope.base,
-      operationId: `create${scope.prefix}Species`,
-      permission: write(SPECIES_PERMISSIONS.create),
-      params: scope.listParams,
-      body: CreateSpeciesSchema,
-      success: [201, ResponseSpeciesFullSchema],
-      write: true,
-      handler: controllers.createSpeciesController.handle,
-    });
-    route(app, {
-      method: "GET",
-      url: item,
-      operationId: `get${scope.prefix}Species`,
-      permission: scope.read,
-      params: scope.params,
-      success: [200, ResponseSpeciesSchema],
-      handler: controllers.getSpeciesControllers[scope.mode].handle,
-    });
-    route(app, {
-      method: "PATCH",
-      url: item,
-      operationId: `update${scope.prefix}Species`,
-      permission: write(SPECIES_PERMISSIONS.update),
-      params: scope.params,
-      body: UpdateSpeciesSchema,
-      success: [200, ResponseUpdateSpeciesSchema],
-      write: true,
-      handler: controllers.updateSpeciesController.handle,
-    });
-    route(app, {
-      method: "DELETE",
-      url: item,
-      operationId: `delete${scope.prefix}Species`,
-      permission: write(SPECIES_PERMISSIONS.delete),
-      params: scope.params,
-      querystring: SpeciesLifecycleCommandSchema,
-      success: [200, ResponseSpeciesFullSchema],
-      write: true,
-      handler: controllers.deleteSpeciesController.handle,
-    });
-    route(app, {
-      method: "POST",
-      url: `${item}/restore`,
-      operationId: `restore${scope.prefix}Species`,
-      permission: write(SPECIES_PERMISSIONS.restore),
-      params: scope.params,
-      body: SpeciesLifecycleCommandSchema,
-      success: [200, ResponseSpeciesFullSchema],
-      write: true,
-      handler: controllers.restoreSpeciesController.handle,
-    });
-    route(app, {
-      method: "POST",
-      url: `${item}/validate`,
-      whileReadOnly: READS_ONLY,
-      operationId: `validate${scope.prefix}Species`,
-      permission: write(SPECIES_PERMISSIONS.validate),
-      params: scope.params,
-      success: [200, ResponseValidationSchema],
-      handler: controllers.validateSpeciesController.handle,
-    });
-
-    if (scope.mode === "campaign") {
-      route(app, {
-        method: "GET",
-        url: `${item}/usages`,
-        operationId: "getCampaignSpeciesUsages",
-        permission: campaignUsages,
-        params: scope.params,
-        success: [200, ResponseAssetUsagesSchema],
-        handler: controllers.getCampaignUsagesController.handle,
-      });
-    }
-
-    route(app, {
-      method: "GET",
-      url: `${item}/variants`,
-      operationId: `list${scope.prefix}SpeciesVariants`,
-      permission: scope.read,
-      params: scope.params,
-      success: [200, ResponseSpeciesVariantListSchema],
-      handler: controllers.listVariantsControllers[scope.mode].handle,
-    });
-    route(app, {
-      method: "POST",
-      url: `${item}/variants`,
-      operationId: `create${scope.prefix}SpeciesVariant`,
-      permission: write(SPECIES_PERMISSIONS.create),
-      params: scope.params,
-      body: CreateSpeciesVariantSchema,
-      success: [201, ResponseSpeciesVariantFullSchema],
-      write: true,
-      handler: controllers.createVariantController.handle,
-    });
-    route(app, {
-      method: "GET",
-      url: variant,
-      operationId: `get${scope.prefix}SpeciesVariant`,
-      permission: scope.read,
-      params: scope.variantParams,
-      success: [200, ResponseSpeciesVariantSchema],
-      handler: controllers.getVariantControllers[scope.mode].handle,
-    });
-    route(app, {
-      method: "PATCH",
-      url: variant,
-      operationId: `update${scope.prefix}SpeciesVariant`,
-      permission: write(SPECIES_PERMISSIONS.update),
-      params: scope.variantParams,
-      body: UpdateSpeciesVariantSchema,
-      success: [200, ResponseUpdateSpeciesVariantSchema],
-      write: true,
-      handler: controllers.updateVariantController.handle,
-    });
-    route(app, {
-      method: "DELETE",
-      url: variant,
-      operationId: `delete${scope.prefix}SpeciesVariant`,
-      permission: write(SPECIES_PERMISSIONS.delete),
-      params: scope.variantParams,
-      querystring: SpeciesLifecycleCommandSchema,
-      success: [200, ResponseSpeciesVariantFullSchema],
-      write: true,
-      handler: controllers.deleteVariantController.handle,
-    });
-    // Deleting for good: only while nothing uses, links or refers to the variant.
-    route(app, {
-      method: "POST",
-      url: `${variant}/purge`,
-      operationId: `purge${scope.prefix}SpeciesVariant`,
-      permission: write(SPECIES_PERMISSIONS.delete),
-      params: scope.variantParams,
-      body: SpeciesLifecycleCommandSchema,
-      success: [204, z.null()],
-      write: true,
-      handler: controllers.purgeVariantController.handle,
-    });
-    route(app, {
-      method: "POST",
-      url: `${variant}/restore`,
-      operationId: `restore${scope.prefix}SpeciesVariant`,
-      permission: write(SPECIES_PERMISSIONS.restore),
-      params: scope.variantParams,
-      body: SpeciesLifecycleCommandSchema,
-      success: [200, ResponseSpeciesVariantFullSchema],
-      write: true,
-      handler: controllers.restoreVariantController.handle,
-    });
-    route(app, {
-      method: "POST",
-      url: `${variant}/validate`,
-      whileReadOnly: READS_ONLY,
-      operationId: `validate${scope.prefix}SpeciesVariant`,
-      permission: write(SPECIES_PERMISSIONS.validate),
-      params: scope.variantParams,
-      success: [200, ResponseValidationSchema],
-      handler: controllers.validateVariantController.handle,
-    });
-  }
+  route(app, {
+    method: "GET",
+    url: base,
+    operationId: "listCampaignSpecies",
+    permission: campaignRead,
+    params: RequestCampaignSpeciesListParamsSchema,
+    querystring: RequestCampaignSpeciesQuerySchema,
+    success: [200, ResponseSpeciesListSchema],
+    handler: controllers.listCampaignSpeciesController.handle,
+  });
+  route(app, {
+    method: "POST",
+    url: base,
+    operationId: "createCampaignSpecies",
+    permission: write(SPECIES_PERMISSIONS.create),
+    params: RequestCampaignSpeciesListParamsSchema,
+    body: CreateSpeciesSchema,
+    success: [201, ResponseSpeciesFullSchema],
+    write: true,
+    handler: controllers.createSpeciesController.handle,
+  });
+  route(app, {
+    method: "GET",
+    url: item,
+    operationId: "getCampaignSpecies",
+    permission: campaignRead,
+    params,
+    success: [200, ResponseSpeciesSchema],
+    handler: controllers.getSpeciesControllers.campaign.handle,
+  });
+  route(app, {
+    method: "PATCH",
+    url: item,
+    operationId: "updateCampaignSpecies",
+    permission: write(SPECIES_PERMISSIONS.update),
+    params,
+    body: UpdateSpeciesSchema,
+    success: [200, ResponseUpdateSpeciesSchema],
+    write: true,
+    handler: controllers.updateSpeciesController.handle,
+  });
+  route(app, {
+    method: "DELETE",
+    url: item,
+    operationId: "deleteCampaignSpecies",
+    permission: write(SPECIES_PERMISSIONS.delete),
+    params,
+    querystring: SpeciesLifecycleCommandSchema,
+    success: [200, ResponseSpeciesFullSchema],
+    write: true,
+    handler: controllers.deleteSpeciesController.handle,
+  });
+  route(app, {
+    method: "POST",
+    url: `${item}/restore`,
+    operationId: "restoreCampaignSpecies",
+    permission: write(SPECIES_PERMISSIONS.restore),
+    params,
+    body: SpeciesLifecycleCommandSchema,
+    success: [200, ResponseSpeciesFullSchema],
+    write: true,
+    handler: controllers.restoreSpeciesController.handle,
+  });
+  route(app, {
+    method: "POST",
+    url: `${item}/validate`,
+    whileReadOnly: READS_ONLY,
+    operationId: "validateCampaignSpecies",
+    permission: write(SPECIES_PERMISSIONS.validate),
+    params,
+    success: [200, ResponseValidationSchema],
+    handler: controllers.validateSpeciesController.handle,
+  });
+  route(app, {
+    method: "GET",
+    url: `${item}/usages`,
+    operationId: "getCampaignSpeciesUsages",
+    permission: campaignUsages,
+    params,
+    success: [200, ResponseAssetUsagesSchema],
+    handler: controllers.getCampaignUsagesController.handle,
+  });
+  route(app, {
+    method: "GET",
+    url: `${item}/variants`,
+    operationId: "listCampaignSpeciesVariants",
+    permission: campaignRead,
+    params,
+    success: [200, ResponseSpeciesVariantListSchema],
+    handler: controllers.listVariantsControllers.campaign.handle,
+  });
+  route(app, {
+    method: "POST",
+    url: `${item}/variants`,
+    operationId: "createCampaignSpeciesVariant",
+    permission: write(SPECIES_PERMISSIONS.create),
+    params,
+    body: CreateSpeciesVariantSchema,
+    success: [201, ResponseSpeciesVariantFullSchema],
+    write: true,
+    handler: controllers.createVariantController.handle,
+  });
+  route(app, {
+    method: "GET",
+    url: variant,
+    operationId: "getCampaignSpeciesVariant",
+    permission: campaignRead,
+    params: variantParams,
+    success: [200, ResponseSpeciesVariantSchema],
+    handler: controllers.getVariantControllers.campaign.handle,
+  });
+  route(app, {
+    method: "PATCH",
+    url: variant,
+    operationId: "updateCampaignSpeciesVariant",
+    permission: write(SPECIES_PERMISSIONS.update),
+    params: variantParams,
+    body: UpdateSpeciesVariantSchema,
+    success: [200, ResponseUpdateSpeciesVariantSchema],
+    write: true,
+    handler: controllers.updateVariantController.handle,
+  });
+  route(app, {
+    method: "DELETE",
+    url: variant,
+    operationId: "deleteCampaignSpeciesVariant",
+    permission: write(SPECIES_PERMISSIONS.delete),
+    params: variantParams,
+    querystring: SpeciesLifecycleCommandSchema,
+    success: [200, ResponseSpeciesVariantFullSchema],
+    write: true,
+    handler: controllers.deleteVariantController.handle,
+  });
+  // Deleting for good: only while nothing uses, links or refers to the variant.
+  route(app, {
+    method: "POST",
+    url: `${variant}/purge`,
+    operationId: "purgeCampaignSpeciesVariant",
+    permission: write(SPECIES_PERMISSIONS.delete),
+    params: variantParams,
+    body: SpeciesLifecycleCommandSchema,
+    success: [204, z.null()],
+    write: true,
+    handler: controllers.purgeVariantController.handle,
+  });
+  route(app, {
+    method: "POST",
+    url: `${variant}/restore`,
+    operationId: "restoreCampaignSpeciesVariant",
+    permission: write(SPECIES_PERMISSIONS.restore),
+    params: variantParams,
+    body: SpeciesLifecycleCommandSchema,
+    success: [200, ResponseSpeciesVariantFullSchema],
+    write: true,
+    handler: controllers.restoreVariantController.handle,
+  });
+  route(app, {
+    method: "POST",
+    url: `${variant}/validate`,
+    whileReadOnly: READS_ONLY,
+    operationId: "validateCampaignSpeciesVariant",
+    permission: write(SPECIES_PERMISSIONS.validate),
+    params: variantParams,
+    success: [200, ResponseValidationSchema],
+    handler: controllers.validateVariantController.handle,
+  });
 
   // ---------------------------------------------------------------------------
   // Catalog of a campaign
@@ -409,7 +366,7 @@ export function registerSpeciesRoutes(app: FastifyInstance, controllers: Species
     url: `${catalogItem}/variants/:variantId`,
     operationId: "getCatalogSpeciesVariant",
     permission: campaignRead,
-    params: RequestSpeciesVariantParamsSchema.required({ campaignId: true }),
+    params: RequestSpeciesVariantParamsSchema,
     success: [200, ResponseSpeciesVariantSchema],
     handler: controllers.getVariantControllers.catalog.handle,
   });

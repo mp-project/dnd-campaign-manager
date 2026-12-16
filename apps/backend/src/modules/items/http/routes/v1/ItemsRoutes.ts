@@ -13,8 +13,6 @@ import {
   RequestItemCatalogQuerySchema,
   RequestItemInstanceParamsSchema,
   RequestItemInstancesQuerySchema,
-  RequestSystemItemParamsSchema,
-  RequestSystemItemsQuerySchema,
   ResolveItemInstanceSchema,
   ResolveItemSchema,
 } from "#src/modules/items/domain/dto/RequestItemDto";
@@ -68,13 +66,6 @@ type ItemRouteId =
   | "listCatalogItemInstances"
   | "resolveItem"
   | "forkItem"
-  | "listSystemItems"
-  | "createSystemItem"
-  | "getSystemItem"
-  | "updateSystemItem"
-  | "deleteSystemItem"
-  | "restoreSystemItem"
-  | "validateSystemItem"
   | "listItemInstances"
   | "createItemInstance"
   | "getItemInstance"
@@ -122,108 +113,99 @@ type RouteSpec = {
   errors: Record<number, ZodType>;
 };
 
-function definitionRoutes(campaign: boolean): RouteSpec[] {
-  const scope = campaign ? "Campaign" : "System";
-  const base = campaign ? "/campaigns/:campaignId/items" : "/items";
-  const item = `${base}/:itemId`;
-  const itemParams = campaign ? RequestCampaignItemParamsSchema : RequestSystemItemParamsSchema;
-  const id = (name: string) => `${name}${scope}Item` as keyof ItemsRouteControllers;
-  const read = campaign ? hidden(P.read) : { key: P.read };
-  const routes: RouteSpec[] = [
-    {
-      method: "GET",
-      url: base,
-      operationId: `list${scope}Items` as keyof ItemsRouteControllers,
-      permission: read,
-      tag: "Items",
-      ...(campaign ? { params: RequestCampaignParamsSchema } : {}),
-      querystring: campaign ? RequestCampaignItemsQuerySchema : RequestSystemItemsQuerySchema,
-      response: ResponseItemListSchema,
-      errors: readErrors,
-    },
-    {
-      method: "POST",
-      url: base,
-      operationId: id("create"),
-      permission: { key: P.create },
-      tag: "Items",
-      ...(campaign ? { params: RequestCampaignParamsSchema } : {}),
-      body: CreateItemSchema,
-      status: 201,
-      response: ResponseItemFullSchema,
-      errors: writeErrors,
-    },
-    {
-      method: "GET",
-      url: item,
-      operationId: id("get"),
-      permission: read,
-      tag: "Items",
-      params: itemParams,
-      response: ResponseItemSchema,
-      errors: definitionReadErrors,
-    },
-    {
-      method: "PATCH",
-      url: item,
-      operationId: id("update"),
-      permission: { key: P.update },
-      tag: "Items",
-      params: itemParams,
-      body: UpdateItemSchema,
-      response: ResponseUpdateItemSchema,
-      errors: writeErrors,
-    },
-    {
-      method: "DELETE",
-      url: item,
-      operationId: id("delete"),
-      permission: { key: P.delete },
-      tag: "Items",
-      params: itemParams,
-      querystring: ItemLifecycleCommandSchema,
-      response: ResponseItemFullSchema,
-      errors: writeErrors,
-    },
-    {
-      method: "POST",
-      url: `${item}/restore`,
-      operationId: id("restore"),
-      permission: { key: P.restore },
-      tag: "Items",
-      params: itemParams,
-      body: ItemLifecycleCommandSchema,
-      response: ResponseItemFullSchema,
-      errors: writeErrors,
-    },
-    {
-      method: "POST",
-      url: `${item}/validate`,
-      whileReadOnly: READS_ONLY,
-      operationId: id("validate"),
-      permission: { key: P.validate },
-      tag: "Items",
-      params: itemParams,
-      response: ResponseValidationSchema,
-      errors: readErrors,
-    },
-  ];
+const campaignItems = "/campaigns/:campaignId/items";
+const campaignItem = `${campaignItems}/:itemId`;
 
-  if (campaign) {
-    routes.push({
-      method: "GET",
-      url: `${item}/usages`,
-      operationId: "getCampaignItemUsages",
-      permission: hidden(P.readUsages),
-      tag: "Items",
-      params: itemParams,
-      response: ResponseAssetUsagesSchema,
-      errors: readErrors,
-    });
-  }
-
-  return routes;
-}
+/** The campaign's own items. */
+const definitionRoutes: RouteSpec[] = [
+  {
+    method: "GET",
+    url: campaignItems,
+    operationId: "listCampaignItems",
+    permission: hidden(P.read),
+    tag: "Items",
+    params: RequestCampaignParamsSchema,
+    querystring: RequestCampaignItemsQuerySchema,
+    response: ResponseItemListSchema,
+    errors: readErrors,
+  },
+  {
+    method: "POST",
+    url: campaignItems,
+    operationId: "createCampaignItem",
+    permission: { key: P.create },
+    tag: "Items",
+    params: RequestCampaignParamsSchema,
+    body: CreateItemSchema,
+    status: 201,
+    response: ResponseItemFullSchema,
+    errors: writeErrors,
+  },
+  {
+    method: "GET",
+    url: campaignItem,
+    operationId: "getCampaignItem",
+    permission: hidden(P.read),
+    tag: "Items",
+    params: RequestCampaignItemParamsSchema,
+    response: ResponseItemSchema,
+    errors: definitionReadErrors,
+  },
+  {
+    method: "PATCH",
+    url: campaignItem,
+    operationId: "updateCampaignItem",
+    permission: { key: P.update },
+    tag: "Items",
+    params: RequestCampaignItemParamsSchema,
+    body: UpdateItemSchema,
+    response: ResponseUpdateItemSchema,
+    errors: writeErrors,
+  },
+  {
+    method: "DELETE",
+    url: campaignItem,
+    operationId: "deleteCampaignItem",
+    permission: { key: P.delete },
+    tag: "Items",
+    params: RequestCampaignItemParamsSchema,
+    querystring: ItemLifecycleCommandSchema,
+    response: ResponseItemFullSchema,
+    errors: writeErrors,
+  },
+  {
+    method: "POST",
+    url: `${campaignItem}/restore`,
+    operationId: "restoreCampaignItem",
+    permission: { key: P.restore },
+    tag: "Items",
+    params: RequestCampaignItemParamsSchema,
+    body: ItemLifecycleCommandSchema,
+    response: ResponseItemFullSchema,
+    errors: writeErrors,
+  },
+  {
+    method: "POST",
+    url: `${campaignItem}/validate`,
+    whileReadOnly: READS_ONLY,
+    operationId: "validateCampaignItem",
+    permission: { key: P.validate },
+    tag: "Items",
+    params: RequestCampaignItemParamsSchema,
+    response: ResponseValidationSchema,
+    errors: readErrors,
+  },
+  {
+    method: "GET",
+    url: `${campaignItem}/usages`,
+    operationId: "getCampaignItemUsages",
+    permission: hidden(P.readUsages),
+    tag: "Items",
+    params: RequestCampaignItemParamsSchema,
+    response: ResponseAssetUsagesSchema,
+    errors: readErrors,
+  },
+];
 
 const catalogItem = "/campaigns/:campaignId/catalog/items/:itemId";
 
@@ -411,12 +393,11 @@ const instanceRoutes: RouteSpec[] = [
 /**
  * Custom items under `/campaigns/:campaignId/items`, the catalog of what a campaign may use under
  * `/campaigns/:campaignId/catalog/items` (with effects, usages, instances, the calculation for an
- * actor and forking), global items under `/items`, and instances under
- * `/campaigns/:campaignId/item-instances` with their commands. Global items use the same
- * permissions; the use case only lets administrators change them.
+ * actor and forking) and instances under `/campaigns/:campaignId/item-instances` with their
+ * commands. Global items have no routes: the admin website writes them through the kernel.
  */
 export function registerItemsRoutes(app: FastifyInstance, controllers: ItemsRouteControllers): void {
-  const routes = [...definitionRoutes(true), ...catalogRoutes, ...definitionRoutes(false), ...instanceRoutes];
+  const routes = [...definitionRoutes, ...catalogRoutes, ...instanceRoutes];
 
   for (const route of routes) {
     const controller = controllers[route.operationId];

@@ -19,7 +19,7 @@ export class ListSpeciesVariantsUseCase {
 
   async execute(
     context: RequestContext,
-    input: { campaignId?: string | undefined; speciesId: string },
+    input: { campaignId: string; speciesId: string },
   ): Promise<ResponseSpeciesVariantListDto> {
     const readable = await this.reader.read(context, this.mode, input);
     const variants = await this.reader.variants(readable);

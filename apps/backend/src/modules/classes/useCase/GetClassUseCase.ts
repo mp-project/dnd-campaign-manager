@@ -17,7 +17,7 @@ export class GetClassUseCase {
 
   async execute(
     context: RequestContext,
-    input: { campaignId?: string | undefined; classId: string },
+    input: { campaignId: string; classId: string },
   ): Promise<ResponseClassDto> {
     const { found, view, isVisible } = await this.reader.read(context, this.mode, input);
 

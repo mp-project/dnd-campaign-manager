@@ -32,23 +32,23 @@ export const subclassesPermissionDefinitions: readonly PermissionDefinition[] = 
   {
     key: SUBCLASSES_PERMISSIONS.create,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Create subclasses; global ones administrators only, custom ones per campaign",
+    description: "Create subclasses of a campaign (GMs and editors)",
   },
   {
     key: SUBCLASSES_PERMISSIONS.update,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Update subclasses; global ones administrators only, custom ones per campaign",
+    description: "Update subclasses of a campaign (GMs and editors)",
   },
   {
     key: SUBCLASSES_PERMISSIONS.delete,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Archive subclasses; global ones administrators only, custom ones per campaign",
+    description: "Archive subclasses of a campaign (GMs and editors)",
   },
   {
     key: SUBCLASSES_PERMISSIONS.restore,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
     description:
-      "Restore archived subclasses; global ones administrators only, custom ones per campaign",
+      "Restore archived subclasses of a campaign (GMs and editors)",
   },
   {
     key: SUBCLASSES_PERMISSIONS.validate,

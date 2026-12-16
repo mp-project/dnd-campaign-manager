@@ -17,6 +17,7 @@ import {
   type AssetsModuleDependencies,
 } from "#src/modules/assets/index";
 import { defaultAppModules } from "#src/modules/index";
+import { assetMetadataModule } from "#test/helpers/assetMetadata";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
@@ -44,10 +45,7 @@ const SPELL_ROW: Record<string, string> = {
   [ID.unsharedSpell]: "f0000000-0000-4000-8000-000000000003",
 };
 
-const spellUrl = (assetId: string) =>
-  assetId === ID.systemSpell
-    ? `/api/v1/spells/${SPELL_ROW[assetId]}`
-    : `/api/v1/campaigns/${ID.campaign}/spells/${SPELL_ROW[assetId]}`;
+const spellUrl = (assetId: string) => `/api/v1/campaigns/${ID.campaign}/spells/${SPELL_ROW[assetId]}`;
 
 const GM: TestActor = { actorId: ID.gm, systemRole: "USER" };
 const PLAYER: TestActor = { actorId: ID.player, systemRole: "USER" };
@@ -82,7 +80,7 @@ type HistoryItem = {
 describe("assets history", () => {
   const pool = createPgPool(TEST_DB_URL);
   const db = createDrizzleDb(pool);
-  const { app, injectAs } = buildTestApp({ modules: [...defaultAppModules, visibilityModule] });
+  const { app, injectAs } = buildTestApp({ modules: [...defaultAppModules, visibilityModule, assetMetadataModule] });
 
   beforeEach(async () => {
     await db.insert(rulesets).values(
@@ -163,7 +161,7 @@ describe("assets history", () => {
   });
 
   const patch = (id: string, payload: Record<string, unknown>, actor = ADMIN) =>
-    injectAs(actor, { method: "PATCH", url: `/api/v1/assets/${id}`, payload });
+    injectAs(actor, { method: "PATCH", url: `/api/v1/test-assets/${id}/metadata`, payload });
 
   /** Archives the spell an asset belongs to; answers its asset part like the old asset route. */
   const archiveAsset = (id: string, expectedVersion: number, actor = ADMIN) =>
@@ -546,10 +544,9 @@ describe("assets history", () => {
       expect(response.statusCode).toBe(404);
     });
 
-    it("keeps direct changes closed for non-admins and writes no history", async () => {
-      for (const actor of [GM, PLAYER, OUTSIDER]) {
-        expect((await patch(ID.sharedSpell, { expectedVersion: 1, title: "X" }, actor)).statusCode).toBe(403);
-      }
+    it("refuses changes by players and outsiders and writes no history", async () => {
+      expect((await patch(ID.sharedSpell, { expectedVersion: 1, title: "X" }, PLAYER)).statusCode).toBe(403);
+      expect((await patch(ID.sharedSpell, { expectedVersion: 1, title: "X" }, OUTSIDER)).statusCode).toBe(404);
 
       expect(await items(ID.sharedSpell)).toEqual([]);
     });

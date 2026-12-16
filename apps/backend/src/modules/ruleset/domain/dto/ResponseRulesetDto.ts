@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { standardListResponseDto, uuidDto } from "#core/http/dto";
+import { standardListResponseDto } from "#core/http/dto";
 import { createStandardListResponse } from "#core/http/listResponse";
 import {
   RulesetBaseSchema,
@@ -14,22 +14,12 @@ export const ResponseRulesetSchema = RulesetBaseSchema.extend({
   spellSlotProgressions: z.array(RulesetSpellSlotProgressionBaseSchema),
 });
 
-export const ResponseUpdateRulesetSchema = ResponseRulesetSchema.extend({
-  merged: z.array(z.string().min(1)),
-});
-
 export const ResponseRulesetListSchema = standardListResponseDto(ResponseRulesetSchema);
 
-export const ResponseValidateRulesetSchema = z.strictObject({
-  status: z.literal("ok"),
-  rulesetId: uuidDto,
-  compatible: z.boolean(),
-});
-
 export type ResponseRulesetDto = z.infer<typeof ResponseRulesetSchema>;
-export type ResponseUpdateRulesetDto = z.infer<typeof ResponseUpdateRulesetSchema>;
+/** `merged` lists fields whose newer value from somebody else was kept instead of the sent one. */
+export type ResponseUpdateRulesetDto = ResponseRulesetDto & { merged: string[] };
 export type ResponseRulesetListDto = z.infer<typeof ResponseRulesetListSchema>;
-export type ResponseValidateRulesetDto = z.infer<typeof ResponseValidateRulesetSchema>;
 
 export function toRulesetResponse(aggregate: RulesetAggregate): ResponseRulesetDto {
   const { ruleset, levelProgressions, spellSlotProgressions } = aggregate;

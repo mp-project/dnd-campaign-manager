@@ -6,6 +6,7 @@ import { accountChanges } from "#test/helpers/accountChanges";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { FULL_CAMPAIGN_IDS, seedFullCampaign } from "#test/helpers/fullCampaign";
 import { loadRegisteredEntities } from "#test/helpers/registeredEntities";
+import { rulesetWrites } from "#test/helpers/rulesetWrites";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
@@ -982,18 +983,19 @@ describe("history rights of every tracked entity", () => {
       restore: { admin: 200 },
       changers: ["admin"],
       change: async () => {
-        expectOk(
-          await patchAs("admin", `/api/v1/ruleset/${ID.otherRuleset}`, {
+        expect(
+          (await rulesetWrites(session.app).update(ACTORS.admin, ID.otherRuleset, {
             name: unique(),
             expectedVersion: await rowVersion(rulesets, ID.otherRuleset),
-          }),
-        );
+          })).statusCode,
+        ).toBe(200);
       },
+      // Only the status is read, the one part of an answer the kernel's writes share with a route's.
       attempt: async (role) =>
-        patchAs(role, `/api/v1/ruleset/${ID.otherRuleset}`, {
+        (await rulesetWrites(session.app).update(ACTORS[role], ID.otherRuleset, {
           name: "Taken over",
           expectedVersion: await rowVersion(rulesets, ID.otherRuleset),
-        }),
+        })) as unknown as Response,
     },
     user: {
       id: ID.player,

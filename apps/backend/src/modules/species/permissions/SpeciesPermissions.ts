@@ -29,28 +29,28 @@ export const speciesPermissionDefinitions: readonly PermissionDefinition[] = [
     key: SPECIES_PERMISSIONS.read,
     campaignRoles: ANY_CAMPAIGN_ROLE,
     description:
-      "Read species and variants and resolve a selection; players only active global ones and released custom ones, in the player view",
+      "Read species and variants and resolve a selection of a campaign; players only released ones, in the player view",
   },
   {
     key: SPECIES_PERMISSIONS.create,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Create species and variants; global ones administrators only, custom ones per campaign",
+    description: "Create species and variants of a campaign (GMs and editors)",
   },
   {
     key: SPECIES_PERMISSIONS.update,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Update species and variants; global ones administrators only, custom ones per campaign",
+    description: "Update species and variants of a campaign (GMs and editors)",
   },
   {
     key: SPECIES_PERMISSIONS.delete,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Archive species and variants; global ones administrators only, custom ones per campaign",
+    description: "Archive species and variants of a campaign (GMs and editors)",
   },
   {
     key: SPECIES_PERMISSIONS.restore,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
     description:
-      "Restore archived species and variants; global ones administrators only, custom ones per campaign",
+      "Restore archived species and variants of a campaign (GMs and editors)",
   },
   {
     key: SPECIES_PERMISSIONS.validate,

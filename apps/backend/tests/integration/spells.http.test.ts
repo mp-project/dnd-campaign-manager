@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import { assets, campaignMemberships, campaigns, rulesets, spells, users } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
+import { globalContent } from "#test/helpers/globalContent";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
@@ -175,11 +176,12 @@ describe("spells", () => {
 
   const campaignUrl = (campaignId: string = ID.campaign) => `/api/v1/campaigns/${campaignId}/spells`;
   const catalogUrl = (campaignId: string = ID.campaign) => `/api/v1/campaigns/${campaignId}/catalog/spells`;
-  const systemUrl = "/api/v1/spells";
   const listCampaignUrl = (campaignId: string = ID.campaign) => `/api/v1/campaigns/${campaignId}/spell-lists`;
   const listCatalogUrl = (campaignId: string = ID.campaign) =>
     `/api/v1/campaigns/${campaignId}/catalog/spell-lists`;
-  const listSystemUrl = "/api/v1/spell-lists";
+  /** Global spells and lists have no routes; the admin website writes them through the kernel. */
+  const GLOBAL = "global";
+  const global = () => globalContent(session.app);
 
   const inject = (as: TestActor, method: string, url: string, payload?: unknown) =>
     session.injectAs(as, {
@@ -188,7 +190,7 @@ describe("spells", () => {
       ...(payload === undefined ? {} : { payload: payload as Record<string, unknown> }),
     });
 
-  const expectStatus = async <T>(response: Awaited<ReturnType<typeof inject>>, status: number) => {
+  const expectStatus = async <T>(response: { statusCode: number; json(): unknown }, status: number) => {
     expect({ status: response.statusCode, body: response.statusCode === status ? null : response.json() }).toEqual({
       status,
       body: null,
@@ -198,25 +200,33 @@ describe("spells", () => {
   };
 
   const create = (payload: Record<string, unknown> = {}, as: TestActor = GM, url = campaignUrl()) =>
-    inject(as, "POST", url, { ...FIRE_BOLT, ...payload });
+    url === GLOBAL
+      ? global().create(as, "SPELL", { ...FIRE_BOLT, ...payload })
+      : inject(as, "POST", url, { ...FIRE_BOLT, ...payload });
 
   const createOk = async (payload: Record<string, unknown> = {}, as: TestActor = GM, url = campaignUrl()) =>
     expectStatus<SpellBody>(await create(payload, as, url), 201);
 
   const createSystem = (payload: Record<string, unknown> = {}, rulesetIds: string[] = [ID.ruleset]) =>
-    createOk({ rulesetPolicy: "RESTRICTED", rulesetIds, ...payload }, ADMIN, systemUrl);
+    createOk({ rulesetPolicy: "RESTRICTED", rulesetIds, ...payload }, ADMIN, GLOBAL);
 
   const createList = async (
     payload: Record<string, unknown> = {},
     as: TestActor = GM,
     url = listCampaignUrl(),
-  ) => expectStatus<SpellListBody>(await inject(as, "POST", url, { name: "Wizard", ...payload }), 201);
+  ) =>
+    expectStatus<SpellListBody>(
+      url === GLOBAL
+        ? await global().create(as, "SPELL_LIST", { name: "Wizard", ...payload })
+        : await inject(as, "POST", url, { name: "Wizard", ...payload }),
+      201,
+    );
 
   const itemUrl = (item: { id: string; campaignId: string | null }) =>
-    item.campaignId ? `${campaignUrl(item.campaignId)}/${item.id}` : `${systemUrl}/${item.id}`;
+    `${campaignUrl(item.campaignId ?? undefined)}/${item.id}`;
 
   const listItemUrl = (item: { id: string; campaignId: string | null }) =>
-    item.campaignId ? `${listCampaignUrl(item.campaignId)}/${item.id}` : `${listSystemUrl}/${item.id}`;
+    `${listCampaignUrl(item.campaignId ?? undefined)}/${item.id}`;
 
   const versions = (item: { version: number; assetVersion: number }) => ({
     expectedVersion: item.version,
@@ -224,7 +234,9 @@ describe("spells", () => {
   });
 
   const update = (item: SpellBody, payload: Record<string, unknown>, as: TestActor = GM) =>
-    inject(as, "PATCH", itemUrl(item), { ...versions(item), ...payload });
+    item.campaignId
+      ? inject(as, "PATCH", itemUrl(item), { ...versions(item), ...payload })
+      : global().update(as, "SPELL", item.id, { ...versions(item), ...payload });
 
   const remove = (url: string, item: { assetVersion: number }, as: TestActor = GM) =>
     inject(as, "DELETE", `${url}?expectedAssetVersion=${item.assetVersion}`);
@@ -406,26 +418,23 @@ describe("spells", () => {
 
   describe("global spells", () => {
     it("are changed by administrators only and keep codes unique per ruleset", async () => {
-      expect((await create({}, GM, systemUrl)).statusCode).toBe(403);
+      expect((await create({}, GM, GLOBAL)).statusCode).toBe(403);
 
       const modern = await createSystem();
 
       expect(modern).toMatchObject({ campaignId: null, rulesetIds: [ID.ruleset] });
       expect(
-        (await create({ rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset] }, ADMIN, systemUrl)).statusCode,
+        (await create({ rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset] }, ADMIN, GLOBAL)).statusCode,
       ).toBe(409);
       expect((await createSystem({}, [ID.oldRuleset])).code).toBe("fire-bolt");
-
-      const asAdmin = await expectStatus<SpellBody>(await inject(ADMIN, "GET", itemUrl(modern)), 200);
-
-      expect(asAdmin.view).toBe("FULL");
+      expect(modern.view).toBe("FULL");
       expect((await update(modern, { description: "x" }, GM)).statusCode).toBe(403);
     });
   });
 
   describe("catalog and player view", () => {
     it("shows players released custom spells and never global ones", async () => {
-      const global = await createSystem({ name: "Global" });
+      const globalSpell = await createSystem({ name: "Global" });
       const custom = await createOk({ name: "Custom" });
 
       expect(await names(catalogUrl(), PLAYER)).toEqual([]);
@@ -435,10 +444,9 @@ describe("spells", () => {
 
       expect(await names(catalogUrl(), PLAYER)).toEqual(["Custom"]);
       expect(await names(catalogUrl(), GM)).toEqual(["Custom"]);
-      expect((await inject(GM, "GET", `${catalogUrl()}/${global.id}`)).statusCode).toBe(404);
-      expect((await inject(GM, "GET", itemUrl(global))).statusCode).toBe(404);
-      expect(await names(systemUrl, GM)).toEqual([]);
-      expect((await inject(GM, "POST", listCampaignUrl(), { name: "L", spellIds: [global.assetId] })).statusCode).toBe(404);
+      expect((await inject(GM, "GET", `${catalogUrl()}/${globalSpell.id}`)).statusCode).toBe(404);
+      expect((await inject(GM, "GET", `${campaignUrl()}/${globalSpell.id}`)).statusCode).toBe(404);
+      expect((await inject(GM, "POST", listCampaignUrl(), { name: "L", spellIds: [globalSpell.assetId] })).statusCode).toBe(404);
 
       const view = await expectStatus<SpellBody>(await inject(PLAYER, "GET", `${catalogUrl()}/${custom.id}`), 200);
 
@@ -645,7 +653,7 @@ describe("spells", () => {
       await createList(
         { rulesetPolicy: "RESTRICTED", rulesetIds: [ID.oldRuleset], spellIds: [spell.assetId] },
         ADMIN,
-        listSystemUrl,
+        GLOBAL,
       );
 
       const narrowed = await update(spell, { rulesetIds: [ID.ruleset] }, ADMIN);

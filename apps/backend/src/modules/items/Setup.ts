@@ -40,7 +40,6 @@ import { ListCampaignItemsController } from "#src/modules/items/http/controller/
 import { ListInstancesOfItemController } from "#src/modules/items/http/controller/ListInstancesOfItemController";
 import { ListItemCatalogController } from "#src/modules/items/http/controller/ListItemCatalogController";
 import { ListItemInstancesController } from "#src/modules/items/http/controller/ListItemInstancesController";
-import { ListSystemItemsController } from "#src/modules/items/http/controller/ListSystemItemsController";
 import { MergeItemInstancesController } from "#src/modules/items/http/controller/MergeItemInstancesController";
 import { ResolveItemController } from "#src/modules/items/http/controller/ResolveItemController";
 import { ResolveItemInstanceController } from "#src/modules/items/http/controller/ResolveItemInstanceController";
@@ -75,7 +74,6 @@ import { ListCampaignItemsUseCase } from "#src/modules/items/useCase/ListCampaig
 import { ListInstancesOfItemUseCase } from "#src/modules/items/useCase/ListInstancesOfItemUseCase";
 import { ListItemCatalogUseCase } from "#src/modules/items/useCase/ListItemCatalogUseCase";
 import { ListItemInstancesUseCase } from "#src/modules/items/useCase/ListItemInstancesUseCase";
-import { ListSystemItemsUseCase } from "#src/modules/items/useCase/ListSystemItemsUseCase";
 import { MergeItemInstancesUseCase } from "#src/modules/items/useCase/MergeItemInstancesUseCase";
 import { ResolveItemInstanceUseCase } from "#src/modules/items/useCase/ResolveItemInstanceUseCase";
 import { ResolveItemUseCase } from "#src/modules/items/useCase/ResolveItemUseCase";
@@ -96,6 +94,8 @@ import {
 } from "#src/modules/import-export/index";
 import { itemInstances, items } from "#src/modules/items/domain/entities/ItemsTable";
 import { registerItemInstancePart } from "#src/modules/items/imports/itemInstancePart";
+import { CreateItemSchema } from "#src/modules/items/domain/dto/CreateItemDto";
+import { ItemLifecycleCommandSchema, UpdateItemSchema } from "#src/modules/items/domain/dto/UpdateItemDto";
 
 export const ITEMS_MODULE_DEPENDENCIES = "items.module.dependencies";
 
@@ -176,13 +176,27 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
   const listInstances = new ListItemInstancesUseCase(instances, assetsService, presenter);
   const createItemUseCase = new CreateItemUseCase(history, service.writer);
   const updateItemUseCase = new UpdateItemUseCase(history, service.writer);
+  const archiveItemUseCase = new DeleteItemUseCase(history, service.writer);
+  const restoreItemUseCase = new RestoreItemUseCase(history, service.writer);
+
+  assetsService.global.register("ITEM", {
+    create: (context, command) =>
+      createItemUseCase.execute(context, { campaignId: null, command: CreateItemSchema.parse(command) }),
+    update: (context, itemId, command) =>
+      updateItemUseCase.execute(context, { campaignId: null, itemId, command: UpdateItemSchema.parse(command) }),
+    archive: (context, itemId, command) =>
+      archiveItemUseCase.execute(context, { campaignId: null, itemId, command: ItemLifecycleCommandSchema.parse(command) }),
+    restore: (context, itemId, command) =>
+      restoreItemUseCase.execute(context, { campaignId: null, itemId, command: ItemLifecycleCommandSchema.parse(command) }),
+  });
+
   const controllers: ItemsRouteControllers = {
     listCampaignItems: new ListCampaignItemsController(new ListCampaignItemsUseCase(listing)),
     createCampaignItem: new CreateItemController(createItemUseCase),
     getCampaignItem: new GetItemController(new GetItemUseCase(service, reader, "campaign")),
     updateCampaignItem: new UpdateItemController(updateItemUseCase),
-    deleteCampaignItem: new DeleteItemController(new DeleteItemUseCase(history, service.writer)),
-    restoreCampaignItem: new RestoreItemController(new RestoreItemUseCase(history, service.writer)),
+    deleteCampaignItem: new DeleteItemController(archiveItemUseCase),
+    restoreCampaignItem: new RestoreItemController(restoreItemUseCase),
     validateCampaignItem: new ValidateItemController(new ValidateItemUseCase(service)),
     getCampaignItemUsages: new GetItemUsagesController(new GetItemUsagesUseCase(reader, service, true)),
     listItemCatalog: new ListItemCatalogController(new ListItemCatalogUseCase(listing)),
@@ -194,13 +208,6 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
     ),
     resolveItem: new ResolveItemController(new ResolveItemUseCase(service, reader)),
     forkItem: new ForkItemController(new ForkItemUseCase(history, service.writer, service, assetsService, media.service)),
-    listSystemItems: new ListSystemItemsController(new ListSystemItemsUseCase(listing)),
-    createSystemItem: new CreateItemController(new CreateItemUseCase(history, service.writer)),
-    getSystemItem: new GetItemController(new GetItemUseCase(service, reader, "system")),
-    updateSystemItem: new UpdateItemController(new UpdateItemUseCase(history, service.writer)),
-    deleteSystemItem: new DeleteItemController(new DeleteItemUseCase(history, service.writer)),
-    restoreSystemItem: new RestoreItemController(new RestoreItemUseCase(history, service.writer)),
-    validateSystemItem: new ValidateItemController(new ValidateItemUseCase(service)),
 
     listItemInstances: new ListItemInstancesController(listInstances),
     createItemInstance: new CreateItemInstanceController(instanceUseCases.create),

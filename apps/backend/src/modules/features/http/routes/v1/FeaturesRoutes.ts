@@ -10,8 +10,6 @@ import {
   RequestCampaignFeaturesParamsSchema,
   RequestCampaignFeaturesQuerySchema,
   RequestFeatureCatalogQuerySchema,
-  RequestSystemFeatureParamsSchema,
-  RequestSystemFeaturesQuerySchema,
   ResolveFeatureSchema,
 } from "#src/modules/features/domain/dto/RequestFeatureDto";
 import {
@@ -32,7 +30,6 @@ import type { GetFeatureController } from "#src/modules/features/http/controller
 import type { GetFeatureUsagesController } from "#src/modules/features/http/controller/GetFeatureUsagesController";
 import type { ListCampaignFeaturesController } from "#src/modules/features/http/controller/ListCampaignFeaturesController";
 import type { ListFeatureCatalogController } from "#src/modules/features/http/controller/ListFeatureCatalogController";
-import type { ListSystemFeaturesController } from "#src/modules/features/http/controller/ListSystemFeaturesController";
 import type { ResolveFeatureController } from "#src/modules/features/http/controller/ResolveFeatureController";
 import type { RestoreFeatureController } from "#src/modules/features/http/controller/RestoreFeatureController";
 import type { UpdateFeatureController } from "#src/modules/features/http/controller/UpdateFeatureController";
@@ -42,10 +39,8 @@ import { FEATURES_PERMISSIONS } from "#src/modules/features/permissions/Features
 type FeaturesRouteControllers = {
   listCampaignFeaturesController: ListCampaignFeaturesController;
   listFeatureCatalogController: ListFeatureCatalogController;
-  listSystemFeaturesController: ListSystemFeaturesController;
   getCampaignFeatureController: GetFeatureController;
   getCatalogFeatureController: GetFeatureController;
-  getSystemFeatureController: GetFeatureController;
   createFeatureController: CreateFeatureController;
   updateFeatureController: UpdateFeatureController;
   deleteFeatureController: DeleteFeatureController;
@@ -253,117 +248,5 @@ export function registerFeaturesRoutes(
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.resolveFeatureController.handle(request)),
-  );
-
-  // ---------------------------------------------------------------------------
-  // Global features
-  // ---------------------------------------------------------------------------
-
-  app.get(
-    "/features",
-    {
-      config: { permission: { key: FEATURES_PERMISSIONS.read } },
-      schema: {
-        tags,
-        operationId: "listSystemFeatures",
-        security,
-        querystring: RequestSystemFeaturesQuerySchema,
-        response: { 200: ResponseFeatureListSchema, ...readErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.listSystemFeaturesController.handle(request)),
-  );
-
-  app.post(
-    "/features",
-    {
-      config: { permission: { key: FEATURES_PERMISSIONS.create } },
-      schema: {
-        tags,
-        operationId: "createSystemFeature",
-        security,
-        body: CreateFeatureSchema,
-        response: { 201: ResponseFeatureFullSchema, ...writeErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.createFeatureController.handle(request)),
-  );
-
-  app.get(
-    "/features/:featureId",
-    {
-      config: { permission: { key: FEATURES_PERMISSIONS.read } },
-      schema: {
-        tags,
-        operationId: "getSystemFeature",
-        security,
-        params: RequestSystemFeatureParamsSchema,
-        response: { 200: ResponseFeatureSchema, ...readErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.getSystemFeatureController.handle(request)),
-  );
-
-  app.patch(
-    "/features/:featureId",
-    {
-      config: { permission: { key: FEATURES_PERMISSIONS.update } },
-      schema: {
-        tags,
-        operationId: "updateSystemFeature",
-        security,
-        params: RequestSystemFeatureParamsSchema,
-        body: UpdateFeatureSchema,
-        response: { 200: ResponseUpdateFeatureSchema, ...writeErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.updateFeatureController.handle(request)),
-  );
-
-  app.delete(
-    "/features/:featureId",
-    {
-      config: { permission: { key: FEATURES_PERMISSIONS.delete } },
-      schema: {
-        tags,
-        operationId: "deleteSystemFeature",
-        security,
-        params: RequestSystemFeatureParamsSchema,
-        querystring: FeatureLifecycleCommandSchema,
-        response: { 200: ResponseFeatureFullSchema, ...writeErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.deleteFeatureController.handle(request)),
-  );
-
-  app.post(
-    "/features/:featureId/restore",
-    {
-      config: { permission: { key: FEATURES_PERMISSIONS.restore } },
-      schema: {
-        tags,
-        operationId: "restoreSystemFeature",
-        security,
-        params: RequestSystemFeatureParamsSchema,
-        body: FeatureLifecycleCommandSchema,
-        response: { 200: ResponseFeatureFullSchema, ...writeErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.restoreFeatureController.handle(request)),
-  );
-
-  app.post(
-    "/features/:featureId/validate",
-    {
-      config: { permission: { key: FEATURES_PERMISSIONS.validate } },
-      schema: {
-        tags,
-        operationId: "validateSystemFeature",
-        security,
-        params: RequestSystemFeatureParamsSchema,
-        response: { 200: ResponseFeatureValidationSchema, ...readErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.validateFeatureController.handle(request)),
   );
 }

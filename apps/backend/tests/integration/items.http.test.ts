@@ -14,6 +14,7 @@ import {
   users,
 } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
+import { globalContent } from "#test/helpers/globalContent";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
@@ -190,7 +191,8 @@ describe("items", () => {
 
   const campaignUrl = (campaignId: string = ID.campaign) => `/api/v1/campaigns/${campaignId}/items`;
   const catalogUrl = (campaignId: string = ID.campaign) => `/api/v1/campaigns/${campaignId}/catalog/items`;
-  const systemUrl = "/api/v1/items";
+  /** Global items have no routes; the admin website writes them through the kernel. */
+  const GLOBAL = "global";
   const instancesUrl = (campaignId: string = ID.campaign) => `/api/v1/campaigns/${campaignId}/item-instances`;
 
   const inject = (as: TestActor, method: string, url: string, payload?: unknown) =>
@@ -200,7 +202,7 @@ describe("items", () => {
       ...(payload === undefined ? {} : { payload: payload as Record<string, unknown> }),
     });
 
-  const expectStatus = async <T>(response: Awaited<ReturnType<typeof inject>>, status: number) => {
+  const expectStatus = async <T>(response: { statusCode: number; json(): unknown }, status: number) => {
     expect({ status: response.statusCode, body: response.statusCode === status ? null : response.json() }).toEqual({
       status,
       body: null,
@@ -210,16 +212,20 @@ describe("items", () => {
   };
 
   const create = (payload: Record<string, unknown>, as: TestActor = GM, url = campaignUrl()) =>
-    inject(as, "POST", url, payload);
+    url === GLOBAL ? globalContent(session.app).create(as, "ITEM", payload) : inject(as, "POST", url, payload);
 
   const createOk = async (payload: Record<string, unknown>, as: TestActor = GM, url = campaignUrl()) =>
     expectStatus<ItemBody>(await create(payload, as, url), 201);
 
-  const itemUrl = (item: { id: string; campaignId: string | null }) =>
-    item.campaignId ? `${campaignUrl(item.campaignId)}/${item.id}` : `${systemUrl}/${item.id}`;
+  const itemUrl = (item: { id: string; campaignId: string | null }) => `${campaignUrl(item.campaignId ?? undefined)}/${item.id}`;
 
-  const update = (item: ItemBody, payload: Record<string, unknown>, as: TestActor = GM) =>
-    inject(as, "PATCH", itemUrl(item), { expectedVersion: item.version, expectedAssetVersion: item.assetVersion, ...payload });
+  const update = (item: ItemBody, payload: Record<string, unknown>, as: TestActor = GM) => {
+    const command = { expectedVersion: item.version, expectedAssetVersion: item.assetVersion, ...payload };
+
+    return item.campaignId
+      ? inject(as, "PATCH", itemUrl(item), command)
+      : globalContent(session.app).update(as, "ITEM", item.id, command);
+  };
 
   const resolve = async (item: { id: string }, body: Record<string, unknown>, as: TestActor = GM) =>
     expectStatus<Resolution>(await inject(as, "POST", `${catalogUrl()}/${item.id}/resolve`, body), 200);
@@ -461,13 +467,13 @@ describe("items", () => {
     });
 
     it("keeps global items to administrators", async () => {
-      expect((await create(LONGSWORD, GM, systemUrl)).statusCode).toBe(403);
+      expect((await create(LONGSWORD, GM, GLOBAL)).statusCode).toBe(403);
 
-      const global = await createOk({ ...LONGSWORD, rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset] }, ADMIN, systemUrl);
+      const global = await createOk({ ...LONGSWORD, rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset] }, ADMIN, GLOBAL);
 
       expect(global.campaignId).toBeNull();
       expect(
-        (await create({ ...LONGSWORD, rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset] }, ADMIN, systemUrl)).statusCode,
+        (await create({ ...LONGSWORD, rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset] }, ADMIN, GLOBAL)).statusCode,
       ).toBe(409);
       expect((await update(global, { description: "x" }, GM)).statusCode).toBe(403);
     });
@@ -475,7 +481,7 @@ describe("items", () => {
 
   describe("catalog and player view", () => {
     it("shows players released custom items without GM notes, and nobody global ones", async () => {
-      const global = await createOk({ ...LONGSWORD, rulesetPolicy: "NEUTRAL" }, ADMIN, systemUrl);
+      const global = await createOk({ ...LONGSWORD, rulesetPolicy: "NEUTRAL" }, ADMIN, GLOBAL);
       const custom = await createOk(RAPIER);
       const names = async (as: TestActor = PLAYER, url = catalogUrl()) =>
         (await expectStatus<Page<ItemBody>>(await inject(as, "GET", url), 200)).data.map((item) => item.name);
@@ -487,10 +493,8 @@ describe("items", () => {
 
       expect(await names()).toEqual(["Rapier +1"]);
       expect(await names(GM)).toEqual(["Rapier +1"]);
-      expect(await names(GM, systemUrl)).toEqual([]);
       expect((await inject(GM, "GET", `${catalogUrl()}/${global.id}`)).statusCode).toBe(404);
       expect((await inject(GM, "GET", itemUrl(global))).statusCode).toBe(404);
-      expect((await inject(ADMIN, "GET", itemUrl(global))).statusCode).toBe(200);
 
       const view = await expectStatus<ItemBody>(await inject(PLAYER, "GET", `${catalogUrl()}/${custom.id}`), 200);
 

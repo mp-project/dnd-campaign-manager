@@ -24,6 +24,7 @@ import {
 import { defaultAppModules } from "#src/modules/index";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { createContentUse } from "#test/helpers/contentUse";
+import { globalContent } from "#test/helpers/globalContent";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
@@ -168,10 +169,12 @@ describe("classes", () => {
     `/api/v1/campaigns/${campaignId}/classes`;
   const catalogUrl = (campaignId: string = ID.campaign) =>
     `/api/v1/campaigns/${campaignId}/catalog/classes`;
-  const systemUrl = "/api/v1/classes";
+  /** Global classes have no routes; the admin website writes them through the kernel. */
+  const GLOBAL = "global";
+  const global = () => globalContent(session.app);
 
   const create = (payload: Record<string, unknown>, as: TestActor = GM, url = campaignUrl()) =>
-    session.injectAs(as, { method: "POST", url, payload });
+    url === GLOBAL ? global().create(as, "CLASS", payload) : session.injectAs(as, { method: "POST", url, payload });
 
   const createOk = async (
     payload: Record<string, unknown> = {},
@@ -189,27 +192,22 @@ describe("classes", () => {
   };
 
   const createSystem = (payload: Record<string, unknown> = {}, rulesetIds: string[] = [ID.ruleset]) =>
-    createOk({ rulesetPolicy: "RESTRICTED", rulesetIds, ...payload }, ADMIN, systemUrl);
+    createOk({ rulesetPolicy: "RESTRICTED", rulesetIds, ...payload }, ADMIN, GLOBAL);
 
-  const itemUrl = (item: ClassBody) =>
-    item.campaignId ? `${campaignUrl(item.campaignId)}/${item.id}` : `${systemUrl}/${item.id}`;
+  const itemUrl = (item: ClassBody) => `${campaignUrl(item.campaignId ?? undefined)}/${item.id}`;
 
-  const update = (item: ClassBody, payload: Record<string, unknown>, as: TestActor = GM) =>
-    session.injectAs(as, {
-      method: "PATCH",
-      url: itemUrl(item),
-      payload: {
-        expectedVersion: item.version,
-        expectedAssetVersion: item.assetVersion,
-        ...payload,
-      },
-    });
+  const update = (item: ClassBody, payload: Record<string, unknown>, as: TestActor = GM) => {
+    const command = { expectedVersion: item.version, expectedAssetVersion: item.assetVersion, ...payload };
+
+    return item.campaignId
+      ? session.injectAs(as, { method: "PATCH", url: itemUrl(item), payload: command })
+      : global().update(as, "CLASS", item.id, command);
+  };
 
   const remove = (item: ClassBody, as: TestActor = GM) =>
-    session.injectAs(as, {
-      method: "DELETE",
-      url: `${itemUrl(item)}?expectedAssetVersion=${item.assetVersion}`,
-    });
+    item.campaignId
+      ? session.injectAs(as, { method: "DELETE", url: `${itemUrl(item)}?expectedAssetVersion=${item.assetVersion}` })
+      : global().archive(as, "CLASS", item.id, { expectedAssetVersion: item.assetVersion });
 
   const get = (url: string, as: TestActor = GM) => session.injectAs(as, { method: "GET", url });
 
@@ -235,11 +233,19 @@ describe("classes", () => {
     return response.json() as FeatureBody;
   };
 
-  const createSystemFeature = () =>
-    createFeature(ADMIN, "/api/v1/features", {
+  const createSystemFeature = async () => {
+    const response = await global().create(ADMIN, "FEATURE", {
+      name: "Rage",
+      featureType: "RESOURCE",
+      parameters: [{ key: "uses", valueType: "INTEGER", required: true }],
       rulesetPolicy: "RESTRICTED",
       rulesetIds: [ID.ruleset],
     });
+
+    expect(response.statusCode).toBe(201);
+
+    return response.json() as FeatureBody;
+  };
 
   const classCount = async () => (await db.select().from(classes)).length;
   const classAssetCount = async () =>
@@ -691,7 +697,7 @@ describe("classes", () => {
           await create(
             { ...BARBARIAN, rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset], progressionTracks: [rages], levels: levelsWith({ 1: [rageGrant(own.assetId)] }) },
             ADMIN,
-            systemUrl,
+            GLOBAL,
           )
         ).statusCode,
       ).toBe(404);
@@ -702,7 +708,7 @@ describe("classes", () => {
           await create(
             { ...BARBARIAN, rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset, ID.otherRuleset], progressionTracks: [rages], levels: levelsWith({ 1: [rageGrant(global.assetId)] }) },
             ADMIN,
-            systemUrl,
+            GLOBAL,
           )
         ).statusCode,
       ).toBe(409);
@@ -805,12 +811,9 @@ describe("classes", () => {
       const item = await createSystem();
 
       expect(item).toMatchObject({ scope: "SYSTEM", campaignId: null, rulesetIds: [ID.ruleset] });
-      expect((await create(BARBARIAN, GM, systemUrl)).statusCode).toBe(403);
+      expect((await create(BARBARIAN, GM, GLOBAL)).statusCode).toBe(403);
       expect((await update(item, { displayOrder: 3 }, GM)).statusCode).toBe(403);
       expect((await remove(item, GM)).statusCode).toBe(403);
-      expect(
-        (await session.injectAs(GM, { method: "POST", url: `${systemUrl}/${item.id}/validate` })).statusCode,
-      ).toBe(403);
       // Custom routes do not reach global classes.
       expect((await get(`${campaignUrl()}/${item.id}`)).statusCode).toBe(404);
       expect((await update(item, { displayOrder: 3 }, ADMIN)).statusCode).toBe(200);
@@ -820,13 +823,13 @@ describe("classes", () => {
       await createSystem();
       await createSystem({}, [ID.otherRuleset]);
 
-      expect((await create({ ...BARBARIAN, rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset] }, ADMIN, systemUrl)).statusCode).toBe(409);
+      expect((await create({ ...BARBARIAN, rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset] }, ADMIN, GLOBAL)).statusCode).toBe(409);
       // Neutral would cover both rulesets.
-      expect((await create({ ...BARBARIAN, rulesetPolicy: "NEUTRAL" }, ADMIN, systemUrl)).statusCode).toBe(409);
+      expect((await create({ ...BARBARIAN, rulesetPolicy: "NEUTRAL" }, ADMIN, GLOBAL)).statusCode).toBe(409);
       expect(await classCount()).toBe(2);
     });
 
-    it("offers the campaign only its own classes and answers the global routes only for administrators", async () => {
+    it("offers the campaign only its own classes", async () => {
       const current = await createSystem();
       await createSystem({}, [ID.otherRuleset]);
       await createSystem({ name: "Wizard", hitDie: "D6", status: "DRAFT" });
@@ -875,13 +878,6 @@ describe("classes", () => {
           })
         ).statusCode,
       ).toBe(404);
-
-      expect((await get(systemUrl, PLAYER)).json().data).toEqual([]);
-      expect((await get(systemUrl, GM)).json().data).toEqual([]);
-      expect((await get(`${systemUrl}/${current.id}`, PLAYER)).statusCode).toBe(404);
-      expect((await get(systemUrl, ADMIN)).json().data).toHaveLength(3);
-      expect((await get(`${systemUrl}?rulesetId=${ID.otherRuleset}`, ADMIN)).json().data).toHaveLength(1);
-      expect((await get(`${systemUrl}/${current.id}`, ADMIN)).statusCode).toBe(200);
     });
 
     it("checks the code against the restored rulesets when an archived class comes back", async () => {

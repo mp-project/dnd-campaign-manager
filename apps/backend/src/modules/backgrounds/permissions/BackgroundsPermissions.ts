@@ -29,27 +29,27 @@ export const backgroundsPermissionDefinitions: readonly PermissionDefinition[] =
     key: BACKGROUNDS_PERMISSIONS.read,
     campaignRoles: ANY_CAMPAIGN_ROLE,
     description:
-      "Read backgrounds; players only active global backgrounds and released custom ones, in the player view",
+      "Read backgrounds of a campaign; players only released ones, in the player view",
   },
   {
     key: BACKGROUNDS_PERMISSIONS.create,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Create backgrounds; global ones administrators only, custom ones per campaign",
+    description: "Create backgrounds of a campaign (GMs and editors)",
   },
   {
     key: BACKGROUNDS_PERMISSIONS.update,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Update backgrounds; global ones administrators only, custom ones per campaign",
+    description: "Update backgrounds of a campaign (GMs and editors)",
   },
   {
     key: BACKGROUNDS_PERMISSIONS.delete,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Archive backgrounds; global ones administrators only, custom ones per campaign",
+    description: "Archive backgrounds of a campaign (GMs and editors)",
   },
   {
     key: BACKGROUNDS_PERMISSIONS.restore,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Restore archived backgrounds; global ones administrators only, custom ones per campaign",
+    description: "Restore archived backgrounds of a campaign (GMs and editors)",
   },
   {
     key: BACKGROUNDS_PERMISSIONS.validate,

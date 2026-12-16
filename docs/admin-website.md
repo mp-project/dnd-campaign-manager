@@ -1,8 +1,7 @@
 # Admin-Website: Schnittstelle
 
 Die Admin-Website ist ein eigenes, privates Projekt mit eigenem Backend auf derselben Datenbank. Dieses Dokument
-beschreibt nur, was diese App ihr bietet und was sie von ihr erwartet. Bereiche, die sie noch nicht übernommen
-hat (globale Regelinhalte und Regelwerke), liegen bis dahin noch hier.
+beschreibt nur, was diese App ihr bietet und was sie von ihr erwartet.
 
 ## Domänen-Kern
 
@@ -55,6 +54,22 @@ Einladungen geschlossen). Eine neue Outbox-Zeile braucht es dafür nicht.
 
 Die Regeln der Kontoverwaltung und die Clerk-Sperre liegen in der Admin-Website. Den Verlauf von `user` zeigt nur
 sie; diese App zeigt ihn niemandem (`hiddenFrom`).
+
+## Globale Regelinhalte
+
+Globale Inhalte (`scope` `SYSTEM`) haben hier keine Routen. Jede Regelart (Merkmale, Klassen, Unterklassen,
+Spezies und Varianten, Talente, Zauber, Zauberlisten, Gegenstände, Hintergründe) meldet ihre eigenen Use Cases
+beim Inhaltskern an: `AssetsModuleDependencies.service.global.writer(<Asset-Typ>)` mit `create`, `update`,
+`archive`, `restore`. Befehle sind die Bodies der Kampagnenrouten der Art (bei `archive` deren Query), Ids die
+Zeilen-Ids der Art; eine Variante nennt bei `create` ihre Spezies als `parentId`. Es gelten alle Regeln der Art
+(Prüfungen, Referenzen, History); nur Administratoren dürfen schreiben.
+
+## Regelwerke
+
+`GET /ruleset` und `GET /ruleset/:rulesetId` bleiben (Kampagne anlegen). Geschrieben wird über
+`RulesetModuleDependencies.writes` (`create`, `update` mit `expectedVersion`, `delete`), mit History; nur
+Administratoren. Ein Regelwerk, das Kampagnen oder globale Inhalte nennen, lässt sich nicht löschen
+(409 `rulesetInUse`).
 
 ## Offizielle Versionen
 

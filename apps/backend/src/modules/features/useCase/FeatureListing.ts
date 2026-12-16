@@ -5,7 +5,6 @@ import { type AssetsService, ContentListing } from "#src/modules/assets/index";
 import type {
   RequestCampaignFeaturesQueryDto,
   RequestFeatureCatalogQueryDto,
-  RequestSystemFeaturesQueryDto,
 } from "#src/modules/features/domain/dto/RequestFeatureDto";
 import {
   type ResponseFeatureListDto,
@@ -23,7 +22,6 @@ import { FeaturesService } from "#src/modules/features/service/FeaturesService";
 type FeatureListTypes = {
   campaignQuery: RequestCampaignFeaturesQueryDto;
   catalogQuery: RequestFeatureCatalogQueryDto;
-  systemQuery: RequestSystemFeaturesQueryDto;
   filter: Omit<FeatureListFilter, "where">;
   page: FeaturePage;
   response: ResponseFeatureListDto;

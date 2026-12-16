@@ -14,6 +14,7 @@ import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { createContentUse } from "#test/helpers/contentUse";
 import { defaultAppModules } from "#src/modules/index";
 import { givePlan } from "#test/helpers/plans";
+import { type GlobalAnswer, globalContent } from "#test/helpers/globalContent";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
@@ -104,7 +105,6 @@ describe("species", () => {
   const campaignUrl = (campaignId: string = ID.campaign) => `/api/v1/campaigns/${campaignId}/species`;
   const catalogUrl = (campaignId: string = ID.campaign) =>
     `/api/v1/campaigns/${campaignId}/catalog/species`;
-  const systemUrl = "/api/v1/species";
 
   const inject = (as: TestActor, method: string, url: string, payload?: unknown) =>
     session.injectAs(as, {
@@ -113,7 +113,9 @@ describe("species", () => {
       ...(payload === undefined ? {} : { payload: payload as Record<string, unknown> }),
     });
 
-  const expectStatus = async <T>(response: Awaited<ReturnType<typeof inject>>, status: number) => {
+  const global = () => globalContent(session.app);
+
+  const expectStatus = async <T>(response: GlobalAnswer, status: number) => {
     expect({ status: response.statusCode, body: response.statusCode === status ? null : response.json() }).toEqual({
       status,
       body: null,
@@ -125,11 +127,17 @@ describe("species", () => {
   const createOk = (payload: Record<string, unknown> = {}, as: TestActor = GM, url = campaignUrl()) =>
     inject(as, "POST", url, { ...ELF, ...payload }).then((response) => expectStatus<SpeciesBody>(response, 201));
 
-  const createSystem = (payload: Record<string, unknown> = {}, rulesetIds: string[] = [ID.ruleset]) =>
-    createOk({ rulesetPolicy: "RESTRICTED", rulesetIds, ...payload }, ADMIN, systemUrl);
+  const createSystem = async (payload: Record<string, unknown> = {}, rulesetIds: string[] = [ID.ruleset]) =>
+    expectStatus<SpeciesBody>(
+      await global().create(ADMIN, "SPECIES", { ...ELF, rulesetPolicy: "RESTRICTED", rulesetIds, ...payload }),
+      201,
+    );
 
-  const itemUrl = (item: { id: string; campaignId: string | null }) =>
-    item.campaignId ? `${campaignUrl(item.campaignId)}/${item.id}` : `${systemUrl}/${item.id}`;
+  const itemUrl = (item: { id: string; campaignId: string | null }) => {
+    if (!item.campaignId) throw new Error("Global species have no routes");
+
+    return `${campaignUrl(item.campaignId)}/${item.id}`;
+  };
 
   const variantsUrl = (item: { id: string; campaignId: string | null }) => `${itemUrl(item)}/variants`;
 
@@ -145,8 +153,13 @@ describe("species", () => {
   const restore = (url: string, item: { assetVersion: number }, as: TestActor = GM) =>
     inject(as, "POST", `${url}/restore`, { expectedAssetVersion: item.assetVersion });
 
-  const createVariant = (item: SpeciesBody, payload: Record<string, unknown> = {}, as: TestActor = GM) =>
-    inject(as, "POST", variantsUrl(item), { name: "Drow", variantGroupCode: "lineage", ...payload });
+  const createVariant = (item: SpeciesBody, payload: Record<string, unknown> = {}, as: TestActor = GM) => {
+    const command = { name: "Drow", variantGroupCode: "lineage", ...payload };
+
+    return item.campaignId === null
+      ? global().create(as, "SPECIES_VARIANT", command, item.id)
+      : inject(as, "POST", variantsUrl(item), command);
+  };
 
   const createVariantOk = async (item: SpeciesBody, payload: Record<string, unknown> = {}, as: TestActor = GM) =>
     expectStatus<VariantBody>(await createVariant(item, payload, as), 201);
@@ -161,8 +174,17 @@ describe("species", () => {
       201,
     );
 
-  const createSystemFeature = (rulesetIds: string[] = [ID.ruleset], payload: Record<string, unknown> = {}) =>
-    createFeature({ rulesetPolicy: "RESTRICTED", rulesetIds, ...payload }, ADMIN, "/api/v1/features");
+  const createSystemFeature = async (rulesetIds: string[] = [ID.ruleset], payload: Record<string, unknown> = {}) =>
+    expectStatus<FeatureBody>(
+      await global().create(ADMIN, "FEATURE", {
+        name: "Darkvision",
+        featureType: "PASSIVE",
+        rulesetPolicy: "RESTRICTED",
+        rulesetIds,
+        ...payload,
+      }),
+      201,
+    );
 
   const speciesCount = async () => (await db.select().from(species)).length;
   const speciesAssetCount = async () =>
@@ -609,7 +631,7 @@ describe("species", () => {
 
       await createSystem(grant(systemOld.assetId), [ID.oldRuleset]);
       expect(
-        (await inject(ADMIN, "POST", systemUrl, { ...ELF, code: "neutral-elf", ...grant(systemOld.assetId) }))
+        (await global().create(ADMIN, "SPECIES", { ...ELF, code: "neutral-elf", ...grant(systemOld.assetId) }))
           .statusCode,
       ).toBe(409);
     });
@@ -674,7 +696,7 @@ describe("species", () => {
       const grant = (featureAssetId: string) => ({ featureGrants: [{ key: "darkvision", featureAssetId }] });
       const item = await createOk();
 
-      expect((await inject(ADMIN, "POST", systemUrl, { ...ELF, rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset], ...grant(oldFeature.assetId) })).statusCode).toBe(409);
+      expect((await global().create(ADMIN, "SPECIES", { ...ELF, rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset], ...grant(oldFeature.assetId) })).statusCode).toBe(409);
       await createSystem(grant(globalFeature.assetId));
       expect((await inject(GM, "POST", campaignUrl(), { ...ELF, code: "w", ...grant(globalFeature.assetId) })).statusCode).toBe(404);
       expect((await inject(GM, "POST", campaignUrl(), { ...ELF, code: "x", ...grant(oldFeature.assetId) })).statusCode).toBe(404);
@@ -742,17 +764,23 @@ describe("species", () => {
 
   describe("global species and the catalog", () => {
     it("lets only administrators write global species and keeps codes unique per ruleset", async () => {
-      expect((await inject(GM, "POST", systemUrl, ELF)).statusCode).toBe(403);
+      expect((await global().create(GM, "SPECIES", ELF)).statusCode).toBe(403);
 
       const modern = await createSystem();
 
       expect(modern).toMatchObject({ scope: "SYSTEM", campaignId: null, rulesetIds: [ID.ruleset] });
       await createSystem({}, [ID.oldRuleset]);
-      expect((await inject(ADMIN, "POST", systemUrl, { ...ELF, rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset] })).statusCode).toBe(409);
-      expect((await update(itemUrl(modern), modern, { creatureType: "FEY" }, GM)).statusCode).toBe(403);
+      expect((await global().create(ADMIN, "SPECIES", { ...ELF, rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset] })).statusCode).toBe(409);
+      expect(
+        (await global().update(GM, "SPECIES", modern.id, {
+          expectedVersion: modern.version,
+          expectedAssetVersion: modern.assetVersion,
+          creatureType: "FEY",
+        })).statusCode,
+      ).toBe(403);
     });
 
-    it("offers the campaign only its own species and answers the global routes only for administrators", async () => {
+    it("offers the campaign only its own species", async () => {
       const dwarf = await createSystem({ name: "Dwarf", code: "dwarf" });
       await createSystem({ name: "Old Dwarf", code: "old-dwarf" }, [ID.oldRuleset]);
       await createSystem({ name: "Draft", code: "draft", status: "DRAFT" });
@@ -772,12 +800,6 @@ describe("species", () => {
       expect(await codes(`${catalogUrl()}?size=SMALL&size=MEDIUM`)).toEqual(["sea-elf"]);
       expect(await codes(`${catalogUrl()}?creatureType=FEY,HUMANOID`)).toEqual(["sea-elf"]);
       expect(await codes(`${catalogUrl()}?creatureType=FEY`)).toEqual([]);
-
-      expect(await codes(systemUrl, GM)).toEqual([]);
-      expect(await codes(systemUrl, PLAYER)).toEqual([]);
-      expect((await inject(PLAYER, "GET", `${systemUrl}/${dwarf.id}`)).statusCode).toBe(404);
-      expect(await codes(`${systemUrl}?rulesetId=${ID.oldRuleset}`, ADMIN)).toEqual(["old-dwarf"]);
-      expect((await inject(ADMIN, "GET", `${systemUrl}/${dwarf.id}`)).statusCode).toBe(200);
     });
   });
 

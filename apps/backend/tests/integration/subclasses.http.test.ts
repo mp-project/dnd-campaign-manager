@@ -13,6 +13,7 @@ import {
 } from "#core/db/schema";
 import { defaultAppModules } from "#src/modules/index";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
+import { type GlobalAnswer, globalContent } from "#test/helpers/globalContent";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
@@ -111,12 +112,14 @@ describe("subclasses", () => {
     `/api/v1/campaigns/${campaignId}/catalog/subclasses`;
   const classSubclassesUrl = (classId: string, campaignId: string = ID.campaign) =>
     `/api/v1/campaigns/${campaignId}/catalog/classes/${classId}/subclasses`;
-  const systemUrl = "/api/v1/subclasses";
+  /** Global classes and subclasses have no routes; the admin website writes them through the kernel. */
+  const GLOBAL = "global";
+  const global = () => globalContent(session.app);
 
   const inject = (as: TestActor, method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", url: string, payload?: unknown) =>
     session.injectAs(as, { method, url, ...(payload !== undefined ? { payload: payload as Record<string, unknown> } : {}) });
 
-  const expectStatus = async <T>(response: Awaited<ReturnType<typeof inject>>, status: number): Promise<T> => {
+  const expectStatus = async <T>(response: GlobalAnswer, status: number): Promise<T> => {
     expect({ status: response.statusCode, body: response.statusCode === status ? null : response.json() }).toEqual({
       status,
       body: null,
@@ -128,8 +131,11 @@ describe("subclasses", () => {
   const createClass = (payload: Record<string, unknown> = {}, as: TestActor = GM, url = `/api/v1/campaigns/${ID.campaign}/classes`) =>
     inject(as, "POST", url, barbarian(payload)).then((response) => expectStatus<ClassBody>(response, 201));
 
-  const createSystemClass = (payload: Record<string, unknown> = {}, rulesetIds: string[] = [ID.ruleset]) =>
-    createClass({ rulesetPolicy: "RESTRICTED", rulesetIds, ...payload }, ADMIN, "/api/v1/classes");
+  const createSystemClass = async (payload: Record<string, unknown> = {}, rulesetIds: string[] = [ID.ruleset]) =>
+    expectStatus<ClassBody>(
+      await global().create(ADMIN, "CLASS", barbarian({ rulesetPolicy: "RESTRICTED", rulesetIds, ...payload })),
+      201,
+    );
 
   const createFeature = async (as: TestActor = GM, url = `/api/v1/campaigns/${ID.campaign}/features`, payload: Record<string, unknown> = {}) =>
     expectStatus<{ id: string; assetId: string }>(
@@ -137,34 +143,33 @@ describe("subclasses", () => {
       201,
     );
 
-  const create = (payload: Record<string, unknown>, as: TestActor = GM, url = campaignUrl()) =>
-    inject(as, "POST", url, { name: "Path of the Berserker", ...payload });
+  const create = (payload: Record<string, unknown>, as: TestActor = GM, url = campaignUrl()) => {
+    const command = { name: "Path of the Berserker", ...payload };
+
+    return url === GLOBAL ? global().create(as, "SUBCLASS", command) : inject(as, "POST", url, command);
+  };
 
   const createOk = async (payload: Record<string, unknown>, as: TestActor = GM, url = campaignUrl()) =>
     expectStatus<Body>(await create(payload, as, url), 201);
 
-  const itemUrl = (item: Body) =>
-    item.campaignId ? `${campaignUrl(item.campaignId)}/${item.id}` : `${systemUrl}/${item.id}`;
+  const itemUrl = (item: Body) => `${campaignUrl(item.campaignId ?? undefined)}/${item.id}`;
 
-  const update = (item: Body, payload: Record<string, unknown>, as: TestActor = GM) =>
-    inject(as, "PATCH", itemUrl(item), {
-      expectedVersion: item.version,
-      expectedAssetVersion: item.assetVersion,
-      ...payload,
-    });
+  const update = (item: Body, payload: Record<string, unknown>, as: TestActor = GM) => {
+    const command = { expectedVersion: item.version, expectedAssetVersion: item.assetVersion, ...payload };
+
+    return item.campaignId ? inject(as, "PATCH", itemUrl(item), command) : global().update(as, "SUBCLASS", item.id, command);
+  };
 
   const remove = (item: { assetVersion: number }, url: string, as: TestActor = GM) =>
     inject(as, "DELETE", `${url}?expectedAssetVersion=${item.assetVersion}`);
 
-  const classUrl = (item: ClassBody) =>
-    item.campaignId ? `/api/v1/campaigns/${item.campaignId}/classes/${item.id}` : `/api/v1/classes/${item.id}`;
+  const classUrl = (item: ClassBody) => `/api/v1/campaigns/${item.campaignId}/classes/${item.id}`;
 
-  const updateClass = (item: ClassBody, payload: Record<string, unknown>, as: TestActor = GM) =>
-    inject(as, "PATCH", classUrl(item), {
-      expectedVersion: item.version,
-      expectedAssetVersion: item.assetVersion,
-      ...payload,
-    });
+  const updateClass = (item: ClassBody, payload: Record<string, unknown>, as: TestActor = GM) => {
+    const command = { expectedVersion: item.version, expectedAssetVersion: item.assetVersion, ...payload };
+
+    return item.campaignId ? inject(as, "PATCH", classUrl(item), command) : global().update(as, "CLASS", item.id, command);
+  };
 
   const subclassCount = async () => (await db.select().from(subclasses)).length;
   const subclassAssetCount = async () =>
@@ -255,7 +260,7 @@ describe("subclasses", () => {
 
     it("refuses custom subclasses of global classes and keeps global subclasses out of campaigns", async () => {
       const global = await createSystemClass();
-      const champion = await createOk({ classId: global.id, name: "Champion" }, ADMIN, systemUrl);
+      const champion = await createOk({ classId: global.id, name: "Champion" }, ADMIN, GLOBAL);
 
       const refused = await create({ classId: global.id });
 
@@ -267,12 +272,6 @@ describe("subclasses", () => {
       expect((await inject(GM, "GET", `${catalogUrl()}/${champion.id}`)).statusCode).toBe(404);
       expect((await inject(GM, "GET", `${catalogUrl()}?assetId=${champion.assetId}`)).json().data).toEqual([]);
       expect((await inject(GM, "POST", `/api/v1/campaigns/${ID.campaign}/catalog/classes/${global.id}/fork`, {})).statusCode).toBe(404);
-
-      expect((await inject(GM, "GET", systemUrl)).json().data).toEqual([]);
-      expect((await inject(PLAYER, "GET", `${systemUrl}/${champion.id}`)).statusCode).toBe(404);
-      expect(((await inject(ADMIN, "GET", `${systemUrl}?classId=${global.id}`)).json().data as Body[]).map((item) => item.id)).toEqual([
-        champion.id,
-      ]);
     });
 
     it("refuses invalid input, missing rights, foreign campaigns and foreign classes", async () => {
@@ -387,17 +386,17 @@ describe("subclasses", () => {
       const custom = await createClass();
 
       // Without a policy the subclass takes the rulesets of the class.
-      const inherited = await createOk({ classId: global.id }, ADMIN, systemUrl);
+      const inherited = await createOk({ classId: global.id }, ADMIN, GLOBAL);
 
       expect(inherited).toMatchObject({ campaignId: null, rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset] });
 
-      expect((await create({ classId: custom.id, code: "x" }, ADMIN, systemUrl)).statusCode).toBe(404);
-      expect((await create({ classId: global.id, code: "y" }, GM, systemUrl)).statusCode).toBe(403);
+      expect((await create({ classId: custom.id, code: "x" }, ADMIN, GLOBAL)).statusCode).toBe(404);
+      expect((await create({ classId: global.id, code: "y" }, GM, GLOBAL)).statusCode).toBe(403);
 
       const wrongRuleset = await create(
         { classId: global.id, code: "z", rulesetPolicy: "RESTRICTED", rulesetIds: [ID.otherRuleset] },
         ADMIN,
-        systemUrl,
+        GLOBAL,
       );
 
       expect(wrongRuleset.statusCode).toBe(409);
@@ -483,7 +482,7 @@ describe("subclasses", () => {
     it("keeps admins from narrowing or drafting a global class that global subclasses build on", async () => {
       const global = await createSystemClass({}, [ID.ruleset, ID.otherRuleset]);
 
-      await createOk({ classId: global.id }, ADMIN, systemUrl);
+      await createOk({ classId: global.id }, ADMIN, GLOBAL);
 
       const narrowed = await updateClass(global, { rulesetIds: [ID.otherRuleset] }, ADMIN);
 

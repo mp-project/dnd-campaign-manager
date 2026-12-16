@@ -211,11 +211,6 @@ export class SpeciesService {
     return this.content.requireIn(db, path.campaignId, path.speciesId);
   }
 
-  /** A global species; custom species are 404 here. */
-  async requireSystemSpecies(db: AppDatabase, speciesId: string): Promise<SpeciesWithAsset> {
-    return this.content.requireIn(db, null, speciesId);
-  }
-
   /** The species of a write route: a custom one of the campaign, or a global one without it. */
   async requireForWrite(
     db: AppDatabase,

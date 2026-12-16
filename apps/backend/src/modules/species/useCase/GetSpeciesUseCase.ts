@@ -17,7 +17,7 @@ export class GetSpeciesUseCase {
 
   async execute(
     context: RequestContext,
-    input: { campaignId?: string | undefined; speciesId: string },
+    input: { campaignId: string; speciesId: string },
   ): Promise<ResponseSpeciesDto> {
     const readable = await this.reader.read(context, this.mode, input);
 

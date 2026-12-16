@@ -1,15 +1,12 @@
 import type { PublicService } from "#core/app/publicService";
 import type { ContentReadPurpose } from "#core/content/access";
 import type { RequestContext } from "#core/http/requestContext";
-import { isSysAdminRole } from "#core/permissions/roles";
 import type { AssetRow, AssetsService, ContentAccess } from "#src/modules/assets/index";
 import type {
   RequestCampaignSpellListsQueryDto,
   RequestCampaignSpellsQueryDto,
   RequestSpellCatalogQueryDto,
   RequestSpellListCatalogQueryDto,
-  RequestSystemSpellListsQueryDto,
-  RequestSystemSpellsQueryDto,
 } from "#src/modules/spells/domain/dto/RequestSpellDto";
 import {
   type ResponseSpellListDto,
@@ -67,23 +64,6 @@ export class SpellListing {
     return this.listInCampaign(context, input.campaignId, input.query, "CATALOG");
   }
 
-  async listSystem(context: RequestContext, query: RequestSystemSpellsQueryDto): Promise<ResponseSpellListDto> {
-    this.assetsService.assertAuthenticated(context);
-
-    const { db, repository } = this.spellsService;
-    const page = await repository.listPage(db, {
-      ...this.baseFilter(query),
-      where: this.assetsService.globalListWhere(context, query),
-    });
-
-    const admin = isSysAdminRole(context.systemRole);
-
-    // Outside a campaign: the global lists the viewer reads there.
-    return this.toResponse(page, admin, query.limit, async (lists) =>
-      new Set(lists.filter((list) => this.assetsService.readableGlobally(context, list)).map((list) => list.id)),
-    );
-  }
-
   async listCampaignLists(
     context: RequestContext,
     input: { campaignId: string; query: RequestCampaignSpellListsQueryDto },
@@ -96,23 +76,6 @@ export class SpellListing {
     input: { campaignId: string; query: RequestSpellListCatalogQueryDto },
   ): Promise<ResponseSpellListListDto> {
     return this.listListsInCampaign(context, input.campaignId, input.query, "CATALOG");
-  }
-
-  async listSystemLists(
-    context: RequestContext,
-    query: RequestSystemSpellListsQueryDto,
-  ): Promise<ResponseSpellListListDto> {
-    this.assetsService.assertAuthenticated(context);
-
-    const { db, listRepository } = this.spellsService;
-    const page = await listRepository.listPage(db, {
-      limit: query.limit,
-      cursor: query.cursor,
-      search: query.search,
-      where: this.assetsService.globalListWhere(context, query),
-    });
-
-    return this.toListResponse(page, isSysAdminRole(context.systemRole), query.limit);
   }
 
   private async listInCampaign(

@@ -4,6 +4,7 @@ import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import { assets, campaignMemberships, campaigns, feats, rulesets, users } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { givePlan } from "#test/helpers/plans";
+import { globalContent } from "#test/helpers/globalContent";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
@@ -90,7 +91,9 @@ describe("feats", () => {
 
   const campaignUrl = (campaignId: string = ID.campaign) => `/api/v1/campaigns/${campaignId}/feats`;
   const catalogUrl = (campaignId: string = ID.campaign) => `/api/v1/campaigns/${campaignId}/catalog/feats`;
-  const systemUrl = "/api/v1/feats";
+  /** Global feats have no routes; the admin website writes them through the kernel. */
+  const GLOBAL = "global";
+  const global = () => globalContent(session.app);
 
   const inject = (as: TestActor, method: string, url: string, payload?: unknown) =>
     session.injectAs(as, {
@@ -99,7 +102,7 @@ describe("feats", () => {
       ...(payload === undefined ? {} : { payload: payload as Record<string, unknown> }),
     });
 
-  const expectStatus = async <T>(response: Awaited<ReturnType<typeof inject>>, status: number) => {
+  const expectStatus = async <T>(response: { statusCode: number; json(): unknown }, status: number) => {
     expect({ status: response.statusCode, body: response.statusCode === status ? null : response.json() }).toEqual({
       status,
       body: null,
@@ -109,23 +112,23 @@ describe("feats", () => {
   };
 
   const create = (payload: Record<string, unknown> = {}, as: TestActor = GM, url = campaignUrl()) =>
-    inject(as, "POST", url, { ...ALERT, ...payload });
+    url === GLOBAL ? global().create(as, "FEAT", { ...ALERT, ...payload }) : inject(as, "POST", url, { ...ALERT, ...payload });
 
   const createOk = async (payload: Record<string, unknown> = {}, as: TestActor = GM, url = campaignUrl()) =>
     expectStatus<FeatBody>(await create(payload, as, url), 201);
 
   const createSystem = (payload: Record<string, unknown> = {}, rulesetIds: string[] = [ID.ruleset]) =>
-    createOk({ rulesetPolicy: "RESTRICTED", rulesetIds, ...payload }, ADMIN, systemUrl);
+    createOk({ rulesetPolicy: "RESTRICTED", rulesetIds, ...payload }, ADMIN, GLOBAL);
 
-  const itemUrl = (item: { id: string; campaignId: string | null }) =>
-    item.campaignId ? `${campaignUrl(item.campaignId)}/${item.id}` : `${systemUrl}/${item.id}`;
+  const itemUrl = (item: { id: string; campaignId: string | null }) => `${campaignUrl(item.campaignId ?? undefined)}/${item.id}`;
 
-  const update = (item: FeatBody, payload: Record<string, unknown>, as: TestActor = GM) =>
-    inject(as, "PATCH", itemUrl(item), {
-      expectedVersion: item.version,
-      expectedAssetVersion: item.assetVersion,
-      ...payload,
-    });
+  const update = (item: FeatBody, payload: Record<string, unknown>, as: TestActor = GM) => {
+    const command = { expectedVersion: item.version, expectedAssetVersion: item.assetVersion, ...payload };
+
+    return item.campaignId
+      ? inject(as, "PATCH", itemUrl(item), command)
+      : global().update(as, "FEAT", item.id, command);
+  };
 
   const remove = (url: string, item: { assetVersion: number }, as: TestActor = GM) =>
     inject(as, "DELETE", `${url}?expectedAssetVersion=${item.assetVersion}`);
@@ -391,14 +394,14 @@ describe("feats", () => {
       expect((await create({ category: "ORIGIN" }, GM, campaignUrl(ID.oldCampaign))).statusCode).toBe(409);
       expect((await create({ category: "GENERAL" }, GM, campaignUrl(ID.oldCampaign))).statusCode).toBe(201);
       expect(
-        (await create({ category: "EPIC_BOON", rulesetPolicy: "NEUTRAL" }, ADMIN, systemUrl)).statusCode,
+        (await create({ category: "EPIC_BOON", rulesetPolicy: "NEUTRAL" }, ADMIN, GLOBAL)).statusCode,
       ).toBe(409);
       expect(
         (
           await create(
             { category: "EPIC_BOON", rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset, ID.oldRuleset] },
             ADMIN,
-            systemUrl,
+            GLOBAL,
           )
         ).statusCode,
       ).toBe(409);
@@ -466,24 +469,22 @@ describe("feats", () => {
 
   describe("global feats", () => {
     it("are changed by administrators only and keep codes unique per ruleset", async () => {
-      expect((await create({}, GM, systemUrl)).statusCode).toBe(403);
+      expect((await create({}, GM, GLOBAL)).statusCode).toBe(403);
 
       const modern = await createSystem();
 
       expect(modern).toMatchObject({ campaignId: null, rulesetIds: [ID.ruleset] });
-      expect((await create({ rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset] }, ADMIN, systemUrl)).statusCode).toBe(409);
+      expect((await create({ rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset] }, ADMIN, GLOBAL)).statusCode).toBe(409);
       expect((await createSystem({}, [ID.oldRuleset])).code).toBe("alert");
-
-      const asAdmin = await expectStatus<FeatBody>(await inject(ADMIN, "GET", itemUrl(modern)), 200);
-
-      expect(asAdmin.view).toBe("FULL");
+      expect(modern.view).toBe("FULL");
       expect((await update(modern, { description: "x" }, GM)).statusCode).toBe(403);
+      expect((await update(modern, { description: "x" }, ADMIN)).statusCode).toBe(200);
     });
   });
 
   describe("catalog and player view", () => {
     it("shows players released custom feats and never global ones", async () => {
-      const global = await createSystem({ name: "Global" });
+      const globalFeat = await createSystem({ name: "Global" });
       const custom = await createOk({ name: "Custom" });
 
       const before = await expectStatus<{ data: FeatBody[] }>(await inject(PLAYER, "GET", catalogUrl()), 200);
@@ -496,17 +497,15 @@ describe("feats", () => {
       const after = await expectStatus<{ data: FeatBody[] }>(await inject(PLAYER, "GET", catalogUrl()), 200);
 
       expect(after.data.map((item) => [item.name, item.view])).toEqual([["Custom", "PLAYER"]]);
-      expect((await inject(PLAYER, "GET", `${catalogUrl()}/${global.id}`)).statusCode).toBe(404);
-      expect((await inject(GM, "GET", `${catalogUrl()}/${global.id}`)).statusCode).toBe(404);
-      expect((await inject(GM, "GET", itemUrl(global))).statusCode).toBe(404);
+      expect((await inject(PLAYER, "GET", `${catalogUrl()}/${globalFeat.id}`)).statusCode).toBe(404);
+      expect((await inject(GM, "GET", `${catalogUrl()}/${globalFeat.id}`)).statusCode).toBe(404);
+      expect((await inject(GM, "GET", `${campaignUrl()}/${globalFeat.id}`)).statusCode).toBe(404);
 
       const asGm = await expectStatus<{ data: FeatBody[] }>(await inject(GM, "GET", catalogUrl()), 200);
-      const globalList = await expectStatus<{ data: FeatBody[] }>(await inject(GM, "GET", systemUrl), 200);
 
       expect(asGm.data.map((item) => item.name)).toEqual(["Custom"]);
-      expect(globalList.data).toEqual([]);
       expect(
-        (await create({ name: "Needs", prerequisites: { type: "FEAT", assetId: global.assetId } })).statusCode,
+        (await create({ name: "Needs", prerequisites: { type: "FEAT", assetId: globalFeat.assetId } })).statusCode,
       ).toBe(404);
     });
 

@@ -1,12 +1,10 @@
 import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
-import { isSysAdminRole } from "#core/permissions/roles";
 import type { AssetsService } from "#src/modules/assets/index";
 import type { ClassesService } from "#src/modules/classes/index";
 import type {
   RequestCampaignSubclassesQueryDto,
   RequestCatalogSubclassesQueryDto,
-  RequestSystemSubclassesQueryDto,
 } from "#src/modules/subclasses/domain/dto/RequestSubclassDto";
 import {
   type ResponseClassSubclassesDto,
@@ -97,26 +95,6 @@ export class SubclassListing {
       selectionLevel: base.characterClass.subclassSelectionLevel,
       data: await this.toItems(items, access.isFullView),
     };
-  }
-
-  /** Global subclasses; drafts and archived ones for administrators only. */
-  async listSystem(
-    context: RequestContext,
-    query: RequestSystemSubclassesQueryDto,
-  ): Promise<ResponseSubclassListDto> {
-    this.assetsService.assertAuthenticated(context);
-
-    const { db, repository } = this.subclassesService;
-    const page = await repository.listPage(db, {
-      ...this.baseFilter(query),
-      where: this.assetsService.globalListWhere(context, query),
-    });
-
-    return toSubclassListResponse({
-      page,
-      data: await this.toItems(page.items, isSysAdminRole(context.systemRole)),
-      limit: query.limit,
-    });
   }
 
   private baseFilter(query: Pick<RequestCampaignSubclassesQueryDto, "limit" | "cursor" | "classId" | "search">) {

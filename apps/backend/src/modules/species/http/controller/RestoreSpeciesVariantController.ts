@@ -11,11 +11,10 @@ export class RestoreSpeciesVariantController extends AbstractController {
 
   handle = async (request: { params: unknown; body: unknown; requestContext: RequestContext }) =>
     this.execute(async () => {
-      const { campaignId, ...path } = RequestSpeciesVariantParamsSchema.parse(request.params);
+      const path = RequestSpeciesVariantParamsSchema.parse(request.params);
       const command = SpeciesLifecycleCommandSchema.parse(request.body);
 
       return this.ok(await this.useCase.execute(request.requestContext, {
-        campaignId: campaignId ?? null,
         ...path,
         command,
       }));

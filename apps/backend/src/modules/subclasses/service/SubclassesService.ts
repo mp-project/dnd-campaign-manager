@@ -191,11 +191,6 @@ export class SubclassesService {
     return found;
   }
 
-  /** A global subclass; custom subclasses are 404 here. */
-  async requireSystemSubclass(db: AppDatabase, subclassId: string): Promise<SubclassWithAsset> {
-    return this.requireForWrite(db, { campaignId: null, subclassId });
-  }
-
   /**
    * A subclass of the campaign the viewer may read for this purpose: `MANAGE` for the routes of the
    * campaign's own subclasses, `CATALOG` for what the campaign may choose. Players also need to

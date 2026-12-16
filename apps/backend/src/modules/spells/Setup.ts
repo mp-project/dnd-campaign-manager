@@ -42,8 +42,6 @@ import { ListCampaignSpellsController } from "#src/modules/spells/http/controlle
 import { ListSpellCatalogController } from "#src/modules/spells/http/controller/ListSpellCatalogController";
 import { ListSpellListCatalogController } from "#src/modules/spells/http/controller/ListSpellListCatalogController";
 import { ListSpellListSpellsController } from "#src/modules/spells/http/controller/ListSpellListSpellsController";
-import { ListSystemSpellListsController } from "#src/modules/spells/http/controller/ListSystemSpellListsController";
-import { ListSystemSpellsController } from "#src/modules/spells/http/controller/ListSystemSpellsController";
 import { ResolveSpellController } from "#src/modules/spells/http/controller/ResolveSpellController";
 import { RestoreSpellController } from "#src/modules/spells/http/controller/RestoreSpellController";
 import { RestoreSpellListController } from "#src/modules/spells/http/controller/RestoreSpellListController";
@@ -73,8 +71,6 @@ import { ListCampaignSpellsUseCase } from "#src/modules/spells/useCase/ListCampa
 import { ListSpellCatalogUseCase } from "#src/modules/spells/useCase/ListSpellCatalogUseCase";
 import { ListSpellListCatalogUseCase } from "#src/modules/spells/useCase/ListSpellListCatalogUseCase";
 import { ListSpellListSpellsUseCase } from "#src/modules/spells/useCase/ListSpellListSpellsUseCase";
-import { ListSystemSpellListsUseCase } from "#src/modules/spells/useCase/ListSystemSpellListsUseCase";
-import { ListSystemSpellsUseCase } from "#src/modules/spells/useCase/ListSystemSpellsUseCase";
 import { ResolveSpellUseCase } from "#src/modules/spells/useCase/ResolveSpellUseCase";
 import { RestoreSpellListUseCase } from "#src/modules/spells/useCase/RestoreSpellListUseCase";
 import { RestoreSpellUseCase } from "#src/modules/spells/useCase/RestoreSpellUseCase";
@@ -93,6 +89,12 @@ import {
   tableFile,
 } from "#src/modules/import-export/index";
 import { spellLists, spells } from "#src/modules/spells/domain/entities/SpellsTable";
+import { CreateSpellListSchema, CreateSpellSchema } from "#src/modules/spells/domain/dto/CreateSpellDto";
+import {
+  SpellLifecycleCommandSchema,
+  UpdateSpellListSchema,
+  UpdateSpellSchema,
+} from "#src/modules/spells/domain/dto/UpdateSpellDto";
 
 export const SPELLS_MODULE_DEPENDENCIES = "spells.module.dependencies";
 
@@ -164,17 +166,50 @@ async function registerSpellsModule(app: FastifyInstance, container: AppContaine
     return typeof spellcasting?.spellListAssetId === "string" ? spellcasting.spellListAssetId : null;
   });
   const reader = new SpellReader(service, assetsService);
-  const createSpellUseCase = new CreateSpellUseCase(history, service.writer);
-  const updateSpellUseCase = new UpdateSpellUseCase(history, service.writer);
-  const createSpellListUseCase = new CreateSpellListUseCase(history, service.listWriter);
-  const updateSpellListUseCase = new UpdateSpellListUseCase(history, service.listWriter);
+  const createSpell = new CreateSpellUseCase(history, service.writer);
+  const updateSpell = new UpdateSpellUseCase(history, service.writer);
+  const archiveSpell = new DeleteSpellUseCase(history, service.writer);
+  const restoreSpell = new RestoreSpellUseCase(history, service.writer);
+  const createSpellList = new CreateSpellListUseCase(history, service.listWriter);
+  const updateSpellList = new UpdateSpellListUseCase(history, service.listWriter);
+  const archiveSpellList = new DeleteSpellListUseCase(history, service.listWriter);
+  const restoreSpellList = new RestoreSpellListUseCase(history, service.listWriter);
+
+  assetsService.global.register("SPELL", {
+    create: (context, command) => createSpell.execute(context, { campaignId: null, command: CreateSpellSchema.parse(command) }),
+    update: (context, spellId, command) =>
+      updateSpell.execute(context, { campaignId: null, spellId, command: UpdateSpellSchema.parse(command) }),
+    archive: (context, spellId, command) =>
+      archiveSpell.execute(context, { campaignId: null, spellId, command: SpellLifecycleCommandSchema.parse(command) }),
+    restore: (context, spellId, command) =>
+      restoreSpell.execute(context, { campaignId: null, spellId, command: SpellLifecycleCommandSchema.parse(command) }),
+  });
+  assetsService.global.register("SPELL_LIST", {
+    create: (context, command) =>
+      createSpellList.execute(context, { campaignId: null, command: CreateSpellListSchema.parse(command) }),
+    update: (context, spellListId, command) =>
+      updateSpellList.execute(context, { campaignId: null, spellListId, command: UpdateSpellListSchema.parse(command) }),
+    archive: (context, spellListId, command) =>
+      archiveSpellList.execute(context, {
+        campaignId: null,
+        spellListId,
+        command: SpellLifecycleCommandSchema.parse(command),
+      }),
+    restore: (context, spellListId, command) =>
+      restoreSpellList.execute(context, {
+        campaignId: null,
+        spellListId,
+        command: SpellLifecycleCommandSchema.parse(command),
+      }),
+  });
+
   const controllers: SpellsRouteControllers = {
     listCampaignSpells: new ListCampaignSpellsController(new ListCampaignSpellsUseCase(listing)),
-    createCampaignSpell: new CreateSpellController(createSpellUseCase),
+    createCampaignSpell: new CreateSpellController(createSpell),
     getCampaignSpell: new GetSpellController(new GetSpellUseCase(service, reader, "campaign")),
-    updateCampaignSpell: new UpdateSpellController(updateSpellUseCase),
-    deleteCampaignSpell: new DeleteSpellController(new DeleteSpellUseCase(history, service.writer)),
-    restoreCampaignSpell: new RestoreSpellController(new RestoreSpellUseCase(history, service.writer)),
+    updateCampaignSpell: new UpdateSpellController(updateSpell),
+    deleteCampaignSpell: new DeleteSpellController(archiveSpell),
+    restoreCampaignSpell: new RestoreSpellController(restoreSpell),
     validateCampaignSpell: new ValidateSpellController(new ValidateSpellUseCase(service)),
     getCampaignSpellUsages: new GetSpellUsagesController(new GetSpellUsagesUseCase(reader, service, true)),
     listSpellCatalog: new ListSpellCatalogController(new ListSpellCatalogUseCase(listing)),
@@ -184,20 +219,13 @@ async function registerSpellsModule(app: FastifyInstance, container: AppContaine
     getCatalogSpellUsages: new GetSpellUsagesController(new GetSpellUsagesUseCase(reader, service, false)),
     resolveSpell: new ResolveSpellController(new ResolveSpellUseCase(reader)),
     forkSpell: new ForkSpellController(new ForkSpellUseCase(history, service.writer, service, assetsService, media.service)),
-    listSystemSpells: new ListSystemSpellsController(new ListSystemSpellsUseCase(listing)),
-    createSystemSpell: new CreateSpellController(new CreateSpellUseCase(history, service.writer)),
-    getSystemSpell: new GetSpellController(new GetSpellUseCase(service, reader, "system")),
-    updateSystemSpell: new UpdateSpellController(new UpdateSpellUseCase(history, service.writer)),
-    deleteSystemSpell: new DeleteSpellController(new DeleteSpellUseCase(history, service.writer)),
-    restoreSystemSpell: new RestoreSpellController(new RestoreSpellUseCase(history, service.writer)),
-    validateSystemSpell: new ValidateSpellController(new ValidateSpellUseCase(service)),
 
     listCampaignSpellLists: new ListCampaignSpellListsController(new ListCampaignSpellListsUseCase(listing)),
-    createCampaignSpellList: new CreateSpellListController(createSpellListUseCase),
+    createCampaignSpellList: new CreateSpellListController(createSpellList),
     getCampaignSpellList: new GetSpellListController(new GetSpellListUseCase(service, reader, "campaign")),
-    updateCampaignSpellList: new UpdateSpellListController(updateSpellListUseCase),
-    deleteCampaignSpellList: new DeleteSpellListController(new DeleteSpellListUseCase(history, service.listWriter)),
-    restoreCampaignSpellList: new RestoreSpellListController(new RestoreSpellListUseCase(history, service.listWriter)),
+    updateCampaignSpellList: new UpdateSpellListController(updateSpellList),
+    deleteCampaignSpellList: new DeleteSpellListController(archiveSpellList),
+    restoreCampaignSpellList: new RestoreSpellListController(restoreSpellList),
     validateCampaignSpellList: new ValidateSpellListController(new ValidateSpellListUseCase(service)),
     getCampaignSpellListUsages: new GetSpellListUsagesController(
       new GetSpellListUsagesUseCase(reader, service, true),
@@ -208,13 +236,6 @@ async function registerSpellsModule(app: FastifyInstance, container: AppContaine
     getCatalogSpellListUsages: new GetSpellListUsagesController(
       new GetSpellListUsagesUseCase(reader, service, false),
     ),
-    listSystemSpellLists: new ListSystemSpellListsController(new ListSystemSpellListsUseCase(listing)),
-    createSystemSpellList: new CreateSpellListController(new CreateSpellListUseCase(history, service.listWriter)),
-    getSystemSpellList: new GetSpellListController(new GetSpellListUseCase(service, reader, "system")),
-    updateSystemSpellList: new UpdateSpellListController(new UpdateSpellListUseCase(history, service.listWriter)),
-    deleteSystemSpellList: new DeleteSpellListController(new DeleteSpellListUseCase(history, service.listWriter)),
-    restoreSystemSpellList: new RestoreSpellListController(new RestoreSpellListUseCase(history, service.listWriter)),
-    validateSystemSpellList: new ValidateSpellListController(new ValidateSpellListUseCase(service)),
   };
 
   campaigns.purge.register({ module: "spells", purge: purgeCampaignSpells });
@@ -227,10 +248,10 @@ async function registerSpellsModule(app: FastifyInstance, container: AppContaine
   importExport.exports.registerFile(tableFile("spells", "spells", spells, { content: true }));
   importExport.exports.registerFile(tableFile("spells", "spell-lists", spellLists, { content: true }));
   registerSpellImports(importExport, service, {
-    create: createSpellUseCase,
-    update: updateSpellUseCase,
-    createList: createSpellListUseCase,
-    updateList: updateSpellListUseCase,
+    create: createSpell,
+    update: updateSpell,
+    createList: createSpellList,
+    updateList: updateSpellList,
   });
 }
 

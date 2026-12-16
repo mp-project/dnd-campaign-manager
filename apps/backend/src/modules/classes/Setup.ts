@@ -26,7 +26,6 @@ import { GetClassSectionController } from "#src/modules/classes/http/controller/
 import { GetClassUsagesController } from "#src/modules/classes/http/controller/GetClassUsagesController";
 import { ListCampaignClassesController } from "#src/modules/classes/http/controller/ListCampaignClassesController";
 import { ListClassCatalogController } from "#src/modules/classes/http/controller/ListClassCatalogController";
-import { ListSystemClassesController } from "#src/modules/classes/http/controller/ListSystemClassesController";
 import { RestoreClassController } from "#src/modules/classes/http/controller/RestoreClassController";
 import { UpdateClassController } from "#src/modules/classes/http/controller/UpdateClassController";
 import { ValidateClassController } from "#src/modules/classes/http/controller/ValidateClassController";
@@ -43,7 +42,6 @@ import { GetClassUseCase } from "#src/modules/classes/useCase/GetClassUseCase";
 import { ClassListing } from "#src/modules/classes/useCase/ClassListing";
 import { ListCampaignClassesUseCase } from "#src/modules/classes/useCase/ListCampaignClassesUseCase";
 import { ListClassCatalogUseCase } from "#src/modules/classes/useCase/ListClassCatalogUseCase";
-import { ListSystemClassesUseCase } from "#src/modules/classes/useCase/ListSystemClassesUseCase";
 import { RestoreClassUseCase } from "#src/modules/classes/useCase/RestoreClassUseCase";
 import { UpdateClassUseCase } from "#src/modules/classes/useCase/UpdateClassUseCase";
 import { ValidateClassUseCase } from "#src/modules/classes/useCase/ValidateClassUseCase";
@@ -62,6 +60,8 @@ import {
   tableFile,
 } from "#src/modules/import-export/index";
 import { classes } from "#src/modules/classes/domain/entities/ClassesTable";
+import { CreateClassSchema } from "#src/modules/classes/domain/dto/CreateClassDto";
+import { ClassLifecycleCommandSchema, UpdateClassSchema } from "#src/modules/classes/domain/dto/UpdateClassDto";
 
 export const CLASSES_MODULE_DEPENDENCIES = "classes.module.dependencies";
 
@@ -131,6 +131,21 @@ async function registerClassesModule(
     ]),
   ) as Record<ClassSection, GetClassSectionController>;
 
+  const create = new CreateClassUseCase(history, service.writer);
+  const update = new UpdateClassUseCase(history, service.writer);
+  const archive = new DeleteClassUseCase(history, service.writer);
+  const restore = new RestoreClassUseCase(history, service.writer);
+
+  assetsService.global.register("CLASS", {
+    create: (context, command) => create.execute(context, { campaignId: null, command: CreateClassSchema.parse(command) }),
+    update: (context, classId, command) =>
+      update.execute(context, { campaignId: null, classId, command: UpdateClassSchema.parse(command) }),
+    archive: (context, classId, command) =>
+      archive.execute(context, { campaignId: null, classId, command: ClassLifecycleCommandSchema.parse(command) }),
+    restore: (context, classId, command) =>
+      restore.execute(context, { campaignId: null, classId, command: ClassLifecycleCommandSchema.parse(command) }),
+  });
+
   campaigns.purge.register({ module: "classes", purge: purgeCampaignClasses });
   container.ports.eventBus.register(new PublishClassChangesHandler(container.ports.realtime));
 
@@ -142,25 +157,17 @@ async function registerClassesModule(
       listClassCatalogController: new ListClassCatalogController(
         new ListClassCatalogUseCase(listing),
       ),
-      listSystemClassesController: new ListSystemClassesController(
-        new ListSystemClassesUseCase(listing),
-      ),
       getCampaignClassController: new GetClassController(
         new GetClassUseCase(service, reader, "campaign"),
       ),
       getCatalogClassController: new GetClassController(
         new GetClassUseCase(service, reader, "catalog"),
       ),
-      getSystemClassController: new GetClassController(
-        new GetClassUseCase(service, reader, "system"),
-      ),
       catalogSectionControllers,
-      createClassController: new CreateClassController(new CreateClassUseCase(history, service.writer)),
-      updateClassController: new UpdateClassController(new UpdateClassUseCase(history, service.writer)),
-      deleteClassController: new DeleteClassController(new DeleteClassUseCase(history, service.writer)),
-      restoreClassController: new RestoreClassController(
-        new RestoreClassUseCase(history, service.writer),
-      ),
+      createClassController: new CreateClassController(create),
+      updateClassController: new UpdateClassController(update),
+      deleteClassController: new DeleteClassController(archive),
+      restoreClassController: new RestoreClassController(restore),
       validateClassController: new ValidateClassController(new ValidateClassUseCase(service)),
       getCampaignClassUsagesController: new GetClassUsagesController(
         new GetClassUsagesUseCase(service, assetsService, true),
@@ -176,10 +183,7 @@ async function registerClassesModule(
 
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   importExport.exports.registerFile(tableFile("classes", "classes", classes, { content: true }));
-  registerClassImport(importExport, service, {
-    create: new CreateClassUseCase(history, service.writer),
-    update: new UpdateClassUseCase(history, service.writer),
-  });
+  registerClassImport(importExport, service, { create, update });
 }
 
 export const classesModule: AppModule = {

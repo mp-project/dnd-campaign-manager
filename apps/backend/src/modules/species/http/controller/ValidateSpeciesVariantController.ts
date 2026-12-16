@@ -10,8 +10,8 @@ export class ValidateSpeciesVariantController extends AbstractController {
 
   handle = async (request: { params: unknown; requestContext: RequestContext }) =>
     this.execute(async () => {
-      const { campaignId, ...path } = RequestSpeciesVariantParamsSchema.parse(request.params);
+      const path = RequestSpeciesVariantParamsSchema.parse(request.params);
 
-      return this.ok(await this.useCase.execute(request.requestContext, { campaignId: campaignId ?? null, ...path }));
+      return this.ok(await this.useCase.execute(request.requestContext, path));
     });
 }

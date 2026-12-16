@@ -5,7 +5,6 @@ import { type AssetsService, ContentListing } from "#src/modules/assets/index";
 import type {
   RequestCampaignItemsQueryDto,
   RequestItemCatalogQueryDto,
-  RequestSystemItemsQueryDto,
 } from "#src/modules/items/domain/dto/RequestItemDto";
 import {
   type ResponseItemListDto,
@@ -20,7 +19,7 @@ import type { ItemsService } from "#src/modules/items/service/ItemsService";
 type ItemListTypes = {
   campaignQuery: RequestCampaignItemsQueryDto;
   catalogQuery: RequestItemCatalogQueryDto;
-  systemQuery: RequestSystemItemsQueryDto;
+  /** Global items are listed nowhere: the admin website reads them itself. */
   filter: Omit<ItemListFilter, "where">;
   page: ItemPage;
   response: ResponseItemListDto;

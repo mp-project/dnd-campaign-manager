@@ -27,27 +27,27 @@ export const featuresPermissionDefinitions: readonly PermissionDefinition[] = [
     key: FEATURES_PERMISSIONS.read,
     campaignRoles: ANY_CAMPAIGN_ROLE,
     description:
-      "Read and resolve features; players only active global features and released custom ones, in the player view",
+      "Read and resolve features of a campaign; players only released ones, in the player view",
   },
   {
     key: FEATURES_PERMISSIONS.create,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Create features; global ones administrators only, custom ones per campaign",
+    description: "Create features of a campaign (GMs and editors)",
   },
   {
     key: FEATURES_PERMISSIONS.update,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Update features; global ones administrators only, custom ones per campaign",
+    description: "Update features of a campaign (GMs and editors)",
   },
   {
     key: FEATURES_PERMISSIONS.delete,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Archive features; global ones administrators only, custom ones per campaign",
+    description: "Archive features of a campaign (GMs and editors)",
   },
   {
     key: FEATURES_PERMISSIONS.restore,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Restore archived features; global ones administrators only, custom ones per campaign",
+    description: "Restore archived features of a campaign (GMs and editors)",
   },
   {
     key: FEATURES_PERMISSIONS.validate,

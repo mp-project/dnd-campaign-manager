@@ -6,6 +6,7 @@ import type { DomainEvent } from "#core/events/DomainEvent";
 import { appContainerOf } from "#src/app";
 import { IMPORT_EXPORT_MODULE_DEPENDENCIES, type ImportExportModuleDependencies } from "#src/modules/import-export/index";
 import { marketplaceDecisions } from "#test/helpers/marketplaceDecisions";
+import { globalContent } from "#test/helpers/globalContent";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
@@ -91,10 +92,11 @@ describe("updates of content a campaign took over", () => {
   }
 
   async function createGlobal(payload: Record<string, unknown>): Promise<FeatureBody> {
-    const response = await session.injectAs(ADMIN, {
-      method: "POST",
-      url: "/api/v1/features",
-      payload: { featureType: "PASSIVE", rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset], ...payload },
+    const response = await globalContent(session.app).create(ADMIN, "FEATURE", {
+      featureType: "PASSIVE",
+      rulesetPolicy: "RESTRICTED",
+      rulesetIds: [ID.ruleset],
+      ...payload,
     });
 
     expect(response.statusCode).toBe(201);
@@ -209,8 +211,14 @@ describe("updates of content a campaign took over", () => {
     await patch(GM, `/api/v1/campaigns/${campaign}/features/${keenCopy.id}`, keenCopy, { summary: "Eigene Fassung" });
 
     // A new release changes both, adds one.
-    await patch(ADMIN, `/api/v1/features/${toughness.id}`, toughness, { summary: "Neu" });
-    await patch(ADMIN, `/api/v1/features/${keen.id}`, keen, { summary: "Neu" });
+    for (const feature of [toughness, keen]) {
+      const changed = await globalContent(session.app).update(ADMIN, "FEATURE", feature.id, {
+        expectedVersion: feature.version,
+        expectedAssetVersion: feature.assetVersion,
+        summary: "Neu",
+      });
+      expect(changed.statusCode).toBe(200);
+    }
     await createGlobal({ name: "Wachsamkeit", code: "alert" });
     await updates().release({ rulesetCode: "UPDATES_2024", label: "2026.2", note: "Errata", actorId: null });
     await runDurableHandlers();

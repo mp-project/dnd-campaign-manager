@@ -25,14 +25,12 @@ import { ListCampaignAssetsUseCase } from "#src/modules/assets/useCase/ListCampa
 import { GetAssetByIdUseCase } from "#src/modules/assets/useCase/GetAssetByIdUseCase";
 import { ListCampaignCatalogUseCase } from "#src/modules/assets/useCase/ListCampaignCatalogUseCase";
 import { ListCatalogUseCase } from "#src/modules/assets/useCase/ListCatalogUseCase";
-import { UpdateAssetUseCase } from "#src/modules/assets/useCase/UpdateAssetUseCase";
 import { LookupCampaignAssetsController } from "#src/modules/assets/http/controller/LookupCampaignAssetsController";
 import { LookupCampaignAssetsUseCase } from "#src/modules/assets/useCase/LookupCampaignAssetsUseCase";
 import { ListCampaignAssetsController } from "#src/modules/assets/http/controller/ListCampaignAssetsController";
 import { GetAssetByIdController } from "#src/modules/assets/http/controller/GetAssetByIdController";
 import { ListCampaignCatalogController } from "#src/modules/assets/http/controller/ListCampaignCatalogController";
 import { ListCatalogController } from "#src/modules/assets/http/controller/ListCatalogController";
-import { UpdateAssetController } from "#src/modules/assets/http/controller/UpdateAssetController";
 import { purgeCampaignAssets } from "#src/modules/assets/purge/purgeCampaignAssets";
 
 export const ASSETS_MODULE_DEPENDENCIES = "assets.module.dependencies";
@@ -123,7 +121,6 @@ async function registerAssetsModule(
   const getAssetByIdUseCase = new GetAssetByIdUseCase(service);
   const listCampaignCatalogUseCase = new ListCampaignCatalogUseCase(service);
   const listCatalogUseCase = new ListCatalogUseCase(service);
-  const updateAssetUseCase = new UpdateAssetUseCase(history, service);
 
   container.dependencies.set<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES, {
     service,
@@ -146,9 +143,6 @@ async function registerAssetsModule(
         listCampaignCatalogUseCase,
       ),
       listCatalogController: new ListCatalogController(listCatalogUseCase),
-      updateAssetController: new UpdateAssetController(
-        updateAssetUseCase,
-      ),
     });
   });
 

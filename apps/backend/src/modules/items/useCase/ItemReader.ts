@@ -40,14 +40,10 @@ export class ItemReader {
   async read(
     context: RequestContext,
     mode: ItemReadMode,
-    input: { campaignId?: string | undefined; itemId: string },
+    input: { campaignId: string; itemId: string },
   ): Promise<ReadableItem> {
-    const { db } = this.itemsService;
-
     return readContent(this.assetsService, context, mode, input.campaignId, {
-      global: () => this.itemsService.requireScopedItem(db, { campaignId: null, itemId: input.itemId }),
       readable: (access, purpose) => this.itemsService.requireReadableItem(access, input.itemId, purpose),
-      notFound: "Item not found",
     });
   }
 

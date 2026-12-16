@@ -18,6 +18,7 @@ import {
   type AssetsModuleDependencies,
 } from "#src/modules/assets/index";
 import { defaultAppModules } from "#src/modules/index";
+import { assetMetadataModule } from "#test/helpers/assetMetadata";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
@@ -122,7 +123,7 @@ describe("tags", () => {
       .where(and(eq(assetTags.assetId, assetId), isNull(assetTags.deletedAt)));
 
   beforeAll(async () => {
-    session = buildTestApp({ modules: [...defaultAppModules, visibilityModule] });
+    session = buildTestApp({ modules: [...defaultAppModules, visibilityModule, assetMetadataModule] });
     await session.app.ready();
   });
 
@@ -698,7 +699,7 @@ describe("tags", () => {
     it("does not let a GM undo other changes of an asset because of this", async () => {
       await session.injectAs(ADMIN, {
         method: "PATCH",
-        url: `/api/v1/assets/${ID.shared}`,
+        url: `/api/v1/test-assets/${ID.shared}/metadata`,
         payload: { title: "Renamed", expectedVersion: await assetVersion(ID.shared) },
       });
 

@@ -175,11 +175,6 @@ export class FeatsService {
     return this.content.requireIn(db, path.campaignId, path.featId);
   }
 
-  /** A global feat; custom feats are 404 here. */
-  async requireSystemFeat(db: AppDatabase, featId: string): Promise<FeatWithAsset> {
-    return this.content.requireIn(db, null, featId);
-  }
-
   /** The feat of a write route: a custom one of the campaign, or a global one without it. */
   async requireForWrite(
     db: AppDatabase,

@@ -5,12 +5,8 @@ import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { reportError } from "#core/log/reportError";
 import { rulesetPermissionDefinitions } from "#src/modules/ruleset/permissions/RulesetPermissions";
-import { CreateRulesetController } from "#src/modules/ruleset/http/controller/CreateRulesetController";
-import { DeleteRulesetController } from "#src/modules/ruleset/http/controller/DeleteRulesetController";
 import { GetRulesetByIdController } from "#src/modules/ruleset/http/controller/GetRulesetByIdController";
 import { ListRulesetsController } from "#src/modules/ruleset/http/controller/ListRulesetsController";
-import { UpdateRulesetController } from "#src/modules/ruleset/http/controller/UpdateRulesetController";
-import { ValidateRulesetController } from "#src/modules/ruleset/http/controller/ValidateRulesetController";
 import { trackedRuleset } from "#src/modules/ruleset/history/TrackedRuleset";
 import { RulesetRepository } from "#src/modules/ruleset/domain/repository/RulesetRepository";
 import { registerRulesetRoutes } from "#src/modules/ruleset/http/routes/v1/RulesetRoutes";
@@ -21,7 +17,7 @@ import { DeleteRulesetUseCase } from "#src/modules/ruleset/useCase/DeleteRuleset
 import { GetRulesetByIdUseCase } from "#src/modules/ruleset/useCase/GetRulesetByIdUseCase";
 import { ListRulesetsUseCase } from "#src/modules/ruleset/useCase/ListRulesetsUseCase";
 import { UpdateRulesetUseCase } from "#src/modules/ruleset/useCase/UpdateRulesetUseCase";
-import { ValidateRulesetUseCase } from "#src/modules/ruleset/useCase/ValidateRulesetUseCase";
+import { rulesetWrites, type RulesetWrites } from "#src/modules/ruleset/useCase/RulesetWrites";
 
 export const RULESET_MODULE_DEPENDENCIES = "ruleset.module.dependencies";
 
@@ -29,6 +25,8 @@ const DEFAULT_RULESETS_RETRY_MS = 30_000;
 
 export type RulesetModuleDependencies = {
   service: PublicService<RulesetService>;
+  /** For the admin website, which writes rulesets through the kernel. */
+  writes: RulesetWrites;
 };
 
 async function registerRulesetModule(
@@ -49,6 +47,11 @@ async function registerRulesetModule(
 
   container.dependencies.set<RulesetModuleDependencies>(RULESET_MODULE_DEPENDENCIES, {
     service,
+    writes: rulesetWrites({
+      create: new CreateRulesetUseCase(history, service),
+      update: new UpdateRulesetUseCase(history, service),
+      delete: new DeleteRulesetUseCase(history, service),
+    }),
   });
 
   // The default rulesets, so a campaign can be created without a manual seed. A database that
@@ -86,10 +89,6 @@ async function registerRulesetModule(
     registerRulesetRoutes(rulesetApp, {
       listRulesetsController: new ListRulesetsController(new ListRulesetsUseCase(service)),
       getRulesetByIdController: new GetRulesetByIdController(new GetRulesetByIdUseCase(service)),
-      createRulesetController: new CreateRulesetController(new CreateRulesetUseCase(history, service)),
-      updateRulesetController: new UpdateRulesetController(new UpdateRulesetUseCase(history, service)),
-      deleteRulesetController: new DeleteRulesetController(new DeleteRulesetUseCase(history, service)),
-      validateRulesetController: new ValidateRulesetController(new ValidateRulesetUseCase(service)),
     });
   });
 }

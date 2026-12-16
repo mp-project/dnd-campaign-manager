@@ -170,11 +170,6 @@ export class FeaturesService {
     return this.content.requireIn(db, path.campaignId, path.featureId);
   }
 
-  /** A global feature; custom features are 404 here. */
-  async requireSystemFeature(db: AppDatabase, featureId: string): Promise<FeatureWithAsset> {
-    return this.content.requireIn(db, null, featureId);
-  }
-
   /**
    * A feature of the campaign the viewer may read for this purpose (`ContentReadPurpose`): `MANAGE`
    * for the routes of the campaign's own features, `CATALOG` for what the campaign may use.
@@ -210,7 +205,6 @@ export class FeaturesService {
 
     return this.assets.referenceVisibility(access, ids, db);
   }
-
 
   /**
    * Parameters of the features behind these assets, for source modules that bind them. Assets
@@ -539,7 +533,6 @@ export class FeaturesService {
     ];
   }
 
-
   // ---------------------------------------------------------------------------
   // Rules that need the database
   // ---------------------------------------------------------------------------
@@ -800,7 +793,6 @@ export class FeaturesService {
       })),
     );
   }
-
 
   private async checkAssetSelections(
     graph: FeatureGraph,

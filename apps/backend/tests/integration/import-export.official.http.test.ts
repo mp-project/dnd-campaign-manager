@@ -4,6 +4,7 @@ import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import { assetOrigins, assets, campaignImports, eventOutbox, features, rulesets, users } from "#core/db/schema";
 import type { DomainEvent } from "#core/events/DomainEvent";
 import { appContainerOf } from "#src/app";
+import { globalContent } from "#test/helpers/globalContent";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
@@ -52,10 +53,11 @@ describe("the official package of a new campaign", () => {
   }
 
   async function createGlobal(payload: Record<string, unknown>): Promise<FeatureBody> {
-    const response = await session.injectAs(ADMIN, {
-      method: "POST",
-      url: "/api/v1/features",
-      payload: { featureType: "PASSIVE", rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset], ...payload },
+    const response = await globalContent(session.app).create(ADMIN, "FEATURE", {
+      featureType: "PASSIVE",
+      rulesetPolicy: "RESTRICTED",
+      rulesetIds: [ID.ruleset],
+      ...payload,
     });
 
     expect(response.statusCode).toBe(201);
@@ -159,20 +161,17 @@ describe("the official package of a new campaign", () => {
     expect(await catalog(campaign.id)).toEqual([]);
   });
 
-  it("shows global content to administrators only, never in a campaign", async () => {
-    const global = await createGlobal({ name: "Zähigkeit", code: "toughness" });
+  it("never shows global content in a campaign", async () => {
+    const globalFeature = await createGlobal({ name: "Zähigkeit", code: "toughness" });
     const campaign = await createCampaign({ officialContent: false });
 
-    expect((await session.injectAs(GM, { method: "GET", url: "/api/v1/features" })).json<{ data: unknown[] }>().data).toEqual([]);
-    expect((await session.injectAs(GM, { method: "GET", url: `/api/v1/features/${global.id}` })).statusCode).toBe(404);
-    expect((await session.injectAs(ADMIN, { method: "GET", url: `/api/v1/features/${global.id}` })).statusCode).toBe(200);
     expect(await catalog(campaign.id)).toEqual([]);
 
     // A campaign's content can't name global content either.
     const response = await session.injectAs(GM, {
       method: "POST",
       url: `/api/v1/campaigns/${campaign.id}/features`,
-      payload: { name: "Mehr", featureType: "PASSIVE", supersedes: [{ targetAssetId: global.assetId, mode: "UPGRADE" }] },
+      payload: { name: "Mehr", featureType: "PASSIVE", supersedes: [{ targetAssetId: globalFeature.assetId, mode: "UPGRADE" }] },
     });
 
     expect(response.statusCode).toBe(404);

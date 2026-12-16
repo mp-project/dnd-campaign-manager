@@ -1,6 +1,6 @@
 import { AbstractController } from "#core/http/controller/AbstractController";
 import type { RequestContext } from "#core/http/requestContext";
-import { RequestSubclassParamsSchema } from "#src/modules/subclasses/domain/dto/RequestSubclassDto";
+import { RequestCampaignSubclassParamsSchema } from "#src/modules/subclasses/domain/dto/RequestSubclassDto";
 import { SubclassLifecycleCommandSchema } from "#src/modules/subclasses/domain/dto/UpdateSubclassDto";
 import type { DeleteSubclassUseCase } from "#src/modules/subclasses/useCase/DeleteSubclassUseCase";
 
@@ -11,7 +11,7 @@ export class DeleteSubclassController extends AbstractController {
 
   handle = async (request: { params: unknown; query: unknown; requestContext: RequestContext }) =>
     this.execute(async () => {
-      const { campaignId, subclassId } = RequestSubclassParamsSchema.parse(request.params);
+      const { campaignId, subclassId } = RequestCampaignSubclassParamsSchema.parse(request.params);
       const command = SubclassLifecycleCommandSchema.parse(request.query);
 
       return this.ok(await this.useCase.execute(request.requestContext, {

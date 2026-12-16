@@ -17,13 +17,6 @@ const ResponseAssetFullSchema = baseEntityResponseDto
   .extend({ view: z.literal("FULL") });
 
 /**
- * `merged` lists fields whose newer value from somebody else was kept instead of the sent one.
- */
-export const ResponseUpdateAssetSchema = ResponseAssetFullSchema.extend({
-  merged: z.array(z.string()),
-});
-
-/**
  * Reduced view for players; contains no lifecycle, audit or GM-only metadata.
  */
 export const ResponseAssetPlayerSchema = AssetBaseSchema.pick({
@@ -42,7 +35,6 @@ export const ResponseAssetSchema = z.discriminatedUnion("view", [
 export const ResponseAssetListSchema = standardListResponseDto(ResponseAssetSchema);
 
 type ResponseAssetFullDto = z.infer<typeof ResponseAssetFullSchema>;
-export type ResponseUpdateAssetDto = z.infer<typeof ResponseUpdateAssetSchema>;
 type ResponseAssetPlayerDto = z.infer<typeof ResponseAssetPlayerSchema>;
 export type ResponseAssetDto = z.infer<typeof ResponseAssetSchema>;
 export type ResponseAssetListDto = z.infer<typeof ResponseAssetListSchema>;
@@ -71,12 +63,6 @@ export function toAssetFullResponse({ asset, rulesetIds }: AssetRecord): Respons
     sourceReference: (asset.sourceReference ?? null) as Record<string, unknown> | null,
     releasedToPlayers: asset.releasedToPlayers,
   };
-}
-
-export function toUpdateAssetResponse(
-  record: AssetRecord & { merged: string[] },
-): ResponseUpdateAssetDto {
-  return { ...toAssetFullResponse(record), merged: record.merged };
 }
 
 export function toAssetPlayerResponse({ asset }: AssetRecord): ResponseAssetPlayerDto {

@@ -19,9 +19,8 @@ export class DeleteRulesetUseCase extends MutationUseCase<DeleteRulesetInput, vo
     super(history);
   }
 
-  /** Rulesets are global, so the permission on the route is the whole check. */
   protected async authorize(context: RequestContext): Promise<Authorization> {
-    this.rulesetService.assertAuthenticated(context);
+    this.rulesetService.assertAdministrator(context);
 
     return authorized();
   }

@@ -1,7 +1,4 @@
-import {
-  RULESET_PERMISSION_KEYS,
-  RULESET_READ_PERMISSION_KEYS,
-} from "#src/modules/ruleset/permissions/RulesetPermissions";
+import { RULESET_PERMISSION_KEYS } from "#src/modules/ruleset/permissions/RulesetPermissions";
 import {
   CAMPAIGNS_PERMISSION_KEYS,
   CAMPAIGNS_USER_PERMISSION_KEYS,
@@ -98,7 +95,7 @@ import {
 
 export const APPLICATION_USER_PERMISSIONS: readonly Permission[] = [
   ...USERS_SELF_SERVICE_PERMISSION_KEYS,
-  ...RULESET_READ_PERMISSION_KEYS,
+  ...RULESET_PERMISSION_KEYS,
   ...CAMPAIGNS_USER_PERMISSION_KEYS,
   ...CAMPAIGN_MEMBERSHIP_USER_PERMISSION_KEYS,
   ...CAMPAIGN_INVITATION_PERMISSION_KEYS,

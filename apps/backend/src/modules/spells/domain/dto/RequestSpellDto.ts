@@ -18,19 +18,6 @@ export const RequestCampaignSpellParamsSchema = RequestCampaignParamsSchema.exte
   spellId: uuidDto,
 });
 
-export const RequestSystemSpellParamsSchema = z.strictObject({
-  spellId: uuidDto,
-});
-
-/** Params of routes shared by custom and global content; without a campaign it is global. */
-export const RequestScopeParamsSchema = z.strictObject({
-  campaignId: uuidDto.optional(),
-});
-
-export const RequestSpellParamsSchema = RequestScopeParamsSchema.extend({
-  spellId: uuidDto,
-});
-
 const levelQueryDto = z.coerce.number().int().min(0).max(SPELL_MAX_LEVEL);
 
 /** Most spell lists one query may name (`list`). */
@@ -80,12 +67,6 @@ export const RequestSpellCatalogQuerySchema = z
   })
   .extend(paginationDto.shape);
 
-/** `status` other than ACTIVE only applies to administrators. */
-export const RequestSystemSpellsQuerySchema = z
-  .strictObject(listFilterShape)
-  .extend({ rulesetId: uuidDto.optional() })
-  .extend(paginationDto.shape);
-
 /**
  * What the caster brings, to resolve a spell without storing anything. `slotLevel` is the slot the
  * spell is cast with: none for cantrips, otherwise at least the spell level (default). Missing
@@ -108,7 +89,6 @@ export const ResolveSpellSchema = z.strictObject({
 
 export type RequestCampaignSpellsQueryDto = z.infer<typeof RequestCampaignSpellsQuerySchema>;
 export type RequestSpellCatalogQueryDto = z.infer<typeof RequestSpellCatalogQuerySchema>;
-export type RequestSystemSpellsQueryDto = z.infer<typeof RequestSystemSpellsQuerySchema>;
 export type ResolveSpellDto = z.infer<typeof ResolveSpellSchema>;
 
 // ---------------------------------------------------------------------------
@@ -116,14 +96,6 @@ export type ResolveSpellDto = z.infer<typeof ResolveSpellSchema>;
 // ---------------------------------------------------------------------------
 
 export const RequestCampaignSpellListParamsSchema = RequestCampaignParamsSchema.extend({
-  spellListId: uuidDto,
-});
-
-export const RequestSystemSpellListParamsSchema = z.strictObject({
-  spellListId: uuidDto,
-});
-
-export const RequestSpellListParamsSchema = RequestScopeParamsSchema.extend({
   spellListId: uuidDto,
 });
 
@@ -141,11 +113,5 @@ export const RequestSpellListCatalogQuerySchema = z
   .extend({ scope: AssetBaseSchema.shape.scope.optional() })
   .extend(paginationDto.shape);
 
-export const RequestSystemSpellListsQuerySchema = z
-  .strictObject(spellListFilterShape)
-  .extend({ rulesetId: uuidDto.optional() })
-  .extend(paginationDto.shape);
-
 export type RequestCampaignSpellListsQueryDto = z.infer<typeof RequestCampaignSpellListsQuerySchema>;
 export type RequestSpellListCatalogQueryDto = z.infer<typeof RequestSpellListCatalogQuerySchema>;
-export type RequestSystemSpellListsQueryDto = z.infer<typeof RequestSystemSpellListsQuerySchema>;

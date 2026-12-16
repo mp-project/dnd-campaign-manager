@@ -1,6 +1,6 @@
 import { AbstractController } from "#core/http/controller/AbstractController";
 import type { RequestContext } from "#core/http/requestContext";
-import { RequestSpellParamsSchema } from "#src/modules/spells/domain/dto/RequestSpellDto";
+import { RequestCampaignSpellParamsSchema } from "#src/modules/spells/domain/dto/RequestSpellDto";
 import { UpdateSpellSchema } from "#src/modules/spells/domain/dto/UpdateSpellDto";
 import type { UpdateSpellUseCase } from "#src/modules/spells/useCase/UpdateSpellUseCase";
 
@@ -15,12 +15,12 @@ export class UpdateSpellController extends AbstractController {
     requestContext: RequestContext;
   }) =>
     this.execute(async () => {
-      const { campaignId, spellId } = RequestSpellParamsSchema.parse(request.params);
+      const { campaignId, spellId } = RequestCampaignSpellParamsSchema.parse(request.params);
       const command = UpdateSpellSchema.parse(request.body);
 
       return this.ok(
         await this.useCase.execute(request.requestContext, {
-          campaignId: campaignId ?? null,
+          campaignId,
           spellId,
           command,
         }),

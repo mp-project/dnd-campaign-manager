@@ -14,10 +14,6 @@ import {
   RequestCampaignSpellsQuerySchema,
   RequestSpellCatalogQuerySchema,
   RequestSpellListCatalogQuerySchema,
-  RequestSystemSpellListParamsSchema,
-  RequestSystemSpellListsQuerySchema,
-  RequestSystemSpellParamsSchema,
-  RequestSystemSpellsQuerySchema,
   ResolveSpellSchema,
 } from "#src/modules/spells/domain/dto/RequestSpellDto";
 import {
@@ -60,13 +56,6 @@ export type SpellsRouteControllers = Record<
   | "getCatalogSpellUsages"
   | "resolveSpell"
   | "forkSpell"
-  | "listSystemSpells"
-  | "createSystemSpell"
-  | "getSystemSpell"
-  | "updateSystemSpell"
-  | "deleteSystemSpell"
-  | "restoreSystemSpell"
-  | "validateSystemSpell"
   | "listCampaignSpellLists"
   | "createCampaignSpellList"
   | "getCampaignSpellList"
@@ -78,14 +67,7 @@ export type SpellsRouteControllers = Record<
   | "listSpellListCatalog"
   | "getCatalogSpellList"
   | "listCatalogSpellListSpells"
-  | "getCatalogSpellListUsages"
-  | "listSystemSpellLists"
-  | "createSystemSpellList"
-  | "getSystemSpellList"
-  | "updateSystemSpellList"
-  | "deleteSystemSpellList"
-  | "restoreSystemSpellList"
-  | "validateSystemSpellList",
+  | "getCatalogSpellListUsages",
   Handler
 >;
 
@@ -120,14 +102,12 @@ type RouteSpec = {
   errors: Record<number, ZodType>;
 };
 
-/** The routes of one kind of content in one place: campaign, catalog or global. */
+/** The routes of one kind of the campaign's own content. */
 function contentRoutes(input: {
   kind: "Spell" | "SpellList";
   tag: RouteSpec["tag"];
   base: string;
   idParam: string;
-  campaign: boolean;
-  params: ZodType;
   itemParams: ZodType;
   listQuery: ZodType;
   list: ZodType;
@@ -137,18 +117,17 @@ function contentRoutes(input: {
   update: ZodType;
   updated: ZodType;
 }): RouteSpec[] {
-  const scope = input.campaign ? "Campaign" : "System";
   const item = `${input.base}/:${input.idParam}`;
-  const id = (name: string) => `${name}${scope}${input.kind}` as keyof SpellsRouteControllers;
-  const withParams = input.campaign ? { params: input.params } : {};
-  const routes: RouteSpec[] = [
+  const id = (name: string) => `${name}Campaign${input.kind}` as keyof SpellsRouteControllers;
+
+  return [
     {
       method: "GET",
       url: input.base,
-      operationId: `list${scope}${input.kind === "Spell" ? "Spells" : "SpellLists"}` as keyof SpellsRouteControllers,
-      permission: input.campaign ? campaignRead : { key: P.read },
+      operationId: `listCampaign${input.kind === "Spell" ? "Spells" : "SpellLists"}` as keyof SpellsRouteControllers,
+      permission: campaignRead,
       tag: input.tag,
-      ...withParams,
+      params: RequestCampaignParamsSchema,
       querystring: input.listQuery,
       response: input.list,
       errors: readErrorResponses,
@@ -159,7 +138,7 @@ function contentRoutes(input: {
       operationId: id("create"),
       permission: { key: P.create },
       tag: input.tag,
-      ...withParams,
+      params: RequestCampaignParamsSchema,
       body: input.create,
       status: 201,
       response: input.full,
@@ -169,7 +148,7 @@ function contentRoutes(input: {
       method: "GET",
       url: item,
       operationId: id("get"),
-      permission: input.campaign ? campaignRead : { key: P.read },
+      permission: campaignRead,
       tag: input.tag,
       params: input.itemParams,
       response: input.detail,
@@ -219,10 +198,7 @@ function contentRoutes(input: {
       response: ResponseValidationSchema,
       errors: readErrorResponses,
     },
-  ];
-
-  if (input.campaign) {
-    routes.push({
+    {
       method: "GET",
       url: `${item}/usages`,
       operationId: `getCampaign${input.kind}Usages` as keyof SpellsRouteControllers,
@@ -231,47 +207,39 @@ function contentRoutes(input: {
       params: input.itemParams,
       response: ResponseAssetUsagesSchema,
       errors: readErrorResponses,
-    });
-  }
-
-  return routes;
+    },
+  ];
 }
 
-const spellRoutes = (campaign: boolean) =>
-  contentRoutes({
-    kind: "Spell",
-    tag: "Spells",
-    base: campaign ? "/campaigns/:campaignId/spells" : "/spells",
-    idParam: "spellId",
-    campaign,
-    params: RequestCampaignParamsSchema,
-    itemParams: campaign ? RequestCampaignSpellParamsSchema : RequestSystemSpellParamsSchema,
-    listQuery: campaign ? RequestCampaignSpellsQuerySchema : RequestSystemSpellsQuerySchema,
-    list: ResponseSpellListSchema,
-    create: CreateSpellSchema,
-    full: ResponseSpellFullSchema,
-    detail: ResponseSpellSchema,
-    update: UpdateSpellSchema,
-    updated: ResponseUpdateSpellSchema,
-  });
+const spellRoutes = contentRoutes({
+  kind: "Spell",
+  tag: "Spells",
+  base: "/campaigns/:campaignId/spells",
+  idParam: "spellId",
+  itemParams: RequestCampaignSpellParamsSchema,
+  listQuery: RequestCampaignSpellsQuerySchema,
+  list: ResponseSpellListSchema,
+  create: CreateSpellSchema,
+  full: ResponseSpellFullSchema,
+  detail: ResponseSpellSchema,
+  update: UpdateSpellSchema,
+  updated: ResponseUpdateSpellSchema,
+});
 
-const spellListRoutes = (campaign: boolean) =>
-  contentRoutes({
-    kind: "SpellList",
-    tag: "Spell lists",
-    base: campaign ? "/campaigns/:campaignId/spell-lists" : "/spell-lists",
-    idParam: "spellListId",
-    campaign,
-    params: RequestCampaignParamsSchema,
-    itemParams: campaign ? RequestCampaignSpellListParamsSchema : RequestSystemSpellListParamsSchema,
-    listQuery: campaign ? RequestCampaignSpellListsQuerySchema : RequestSystemSpellListsQuerySchema,
-    list: ResponseSpellListListSchema,
-    create: CreateSpellListSchema,
-    full: ResponseSpellListFullSchema,
-    detail: ResponseSpellListDetailSchema,
-    update: UpdateSpellListSchema,
-    updated: ResponseUpdateSpellListSchema,
-  });
+const spellListRoutes = contentRoutes({
+  kind: "SpellList",
+  tag: "Spell lists",
+  base: "/campaigns/:campaignId/spell-lists",
+  idParam: "spellListId",
+  itemParams: RequestCampaignSpellListParamsSchema,
+  listQuery: RequestCampaignSpellListsQuerySchema,
+  list: ResponseSpellListListSchema,
+  create: CreateSpellListSchema,
+  full: ResponseSpellListFullSchema,
+  detail: ResponseSpellListDetailSchema,
+  update: UpdateSpellListSchema,
+  updated: ResponseUpdateSpellListSchema,
+});
 
 const catalogSpell = "/campaigns/:campaignId/catalog/spells/:spellId";
 const catalogSpellList = "/campaigns/:campaignId/catalog/spell-lists/:spellListId";
@@ -400,18 +368,11 @@ const catalogRoutes: RouteSpec[] = [
 /**
  * Custom spells and lists under `/campaigns/:campaignId/spells` and `/spell-lists`, the catalog of
  * what a campaign may use under `/campaigns/:campaignId/catalog/…` (with sections and the
- * resolution of a cast), global content under `/spells` and `/spell-lists`. Global content uses the
- * same permissions; the use case only lets administrators change it. The parts of a definition are
- * replaced with `PATCH`, there are no separate routes per part.
+ * resolution of a cast). The parts of a definition are replaced with `PATCH`, there are no separate
+ * routes per part.
  */
 export function registerSpellsRoutes(app: FastifyInstance, controllers: SpellsRouteControllers): void {
-  const routes = [
-    ...spellRoutes(true),
-    ...catalogRoutes,
-    ...spellRoutes(false),
-    ...spellListRoutes(true),
-    ...spellListRoutes(false),
-  ];
+  const routes = [...spellRoutes, ...catalogRoutes, ...spellListRoutes];
 
   for (const route of routes) {
     const controller = controllers[route.operationId];

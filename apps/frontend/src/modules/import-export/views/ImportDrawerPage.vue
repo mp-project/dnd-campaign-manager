@@ -131,7 +131,13 @@ const importable = computed(() => row.value?.preview?.entries.filter((entry) => 
 
 <template>
   <EditorDrawer
-    :title="row?.contentType === 'package' ? t('import-export.import.packageTitle', { name: row.fileName }) : t('import-export.import.title', { kind: t(importKindKey(contentType)) })"
+    :title="
+      row?.contentType === 'package'
+        ? t('import-export.import.packageTitle', { name: row.fileName })
+        : row?.contentType === 'update'
+          ? t('import-export.import.updateTitle', { name: row.fileName })
+          : t('import-export.import.title', { kind: t(importKindKey(contentType)) })
+    "
     :sections="[{ id: 'import', label: t('import-export.import.steps.file') }]"
     icon="aktion-import"
     :close-to="closeTo"

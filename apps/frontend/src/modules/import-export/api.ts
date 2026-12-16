@@ -209,3 +209,22 @@ export function confirmOwnCampaignImport(importId: string, body: { name: string;
 export async function deleteOwnCampaignImport(importId: string): Promise<void> {
   await unwrap(api.DELETE("/api/v1/me/campaign-imports/{importId}", { params: { path: { importId } } }));
 }
+
+export type ContentInstall = ApiData<"listContentUpdates">["data"][number];
+
+/** The packages the campaign took over (official per ruleset, marketplace per package) with the version held and the newest. */
+export async function listContentUpdates(campaignId: string): Promise<ContentInstall[]> {
+  return (await unwrap(api.GET("/api/v1/campaigns/{campaignId}/content-updates", { params: { path: { campaignId } } }))).data;
+}
+
+/** Starts the import of an install's newest version; it is checked like a file and confirmed in the drawer. */
+export function startContentUpdate(campaignId: string, installId: string): Promise<CampaignImport> {
+  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/content-updates/{installId}", { params: { path: { campaignId, installId } } }));
+}
+
+export type ContentOrigin = ApiData<"listContentOrigins">["data"][number];
+
+/** Where readable content came from (at most 100 ids); content of the campaign's own has no entry. */
+export async function listContentOrigins(campaignId: string, assetIds: string[]): Promise<ContentOrigin[]> {
+  return (await unwrap(api.POST("/api/v1/campaigns/{campaignId}/content-origins", { params: { path: { campaignId } }, body: { assetIds } }))).data;
+}

@@ -13,6 +13,7 @@ import PinContentButton from "@/components/content/PinContentButton.vue";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentChain } from "@/core/content/contentChain";
 import { useAppI18n } from "@/core/i18n";
+import ContentOriginNote from "@/modules/import-export/components/ContentOriginNote.vue";
 
 import { questQuery } from "../queries";
 import QuestContent from "./QuestContent.vue";
@@ -48,6 +49,11 @@ provideContentChain(() => quest.value?.assetId);
         @pinned="open = false"
       />
     </template>
+    <ContentOriginNote
+      v-if="quest"
+      :campaign-id="campaignId"
+      :asset-id="quest.assetId"
+    />
     <QuestContent
       :campaign-id="campaignId"
       :quest-id="questId"

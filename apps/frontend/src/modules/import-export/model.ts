@@ -88,13 +88,15 @@ const IMPORT_KINDS = [
   { contentType: "content", list: "campaign-settings-data", icon: "aktion-import" },
   // A marketplace package adopted into the campaign: started in the marketplace, shown in the same drawer.
   { contentType: "package", list: "campaign-settings-data", icon: "nav-marketplace" },
+  // A newer version of a package the campaign holds: started from the list of updates, shown in the same drawer.
+  { contentType: "update", list: "campaign-settings-data", icon: "ui-refresh" },
 ] as const satisfies readonly { contentType: string; list: string; icon: IconName }[];
 
 export type ImportKind = (typeof IMPORT_KINDS)[number];
 export type ImportContentType = ImportKind["contentType"];
 
 /** Imports of several kinds at once, shown in the drawer of `content` (the settings tab „Daten“). */
-const MIXED_IMPORTS: ReadonlySet<string> = new Set(["content", "package"]);
+const MIXED_IMPORTS: ReadonlySet<string> = new Set(["content", "package", "update"]);
 
 /** Whether the drawer of `contentType` shows an import of `rowContentType`. */
 export function drawerShows(contentType: string, rowContentType: string): boolean {

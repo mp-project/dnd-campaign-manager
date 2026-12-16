@@ -13,6 +13,7 @@ import PinContentButton from "@/components/content/PinContentButton.vue";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentChain } from "@/core/content/contentChain";
 import { useAppI18n } from "@/core/i18n";
+import ContentOriginNote from "@/modules/import-export/components/ContentOriginNote.vue";
 
 import { encounterQuery } from "../queries";
 import EncounterContent from "./EncounterContent.vue";
@@ -48,6 +49,11 @@ provideContentChain(() => encounter.value?.assetId);
         @pinned="open = false"
       />
     </template>
+    <ContentOriginNote
+      v-if="encounter"
+      :campaign-id="campaignId"
+      :asset-id="encounter.assetId"
+    />
     <EncounterContent
       :campaign-id="campaignId"
       :encounter-id="encounterId"

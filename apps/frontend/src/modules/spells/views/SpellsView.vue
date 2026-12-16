@@ -47,6 +47,8 @@ import { SPELL_LEVELS, SPELL_SCHOOL_ICON, SPELL_SCHOOLS } from "../model";
 import { LIST_FILTER_MAX, spellListOptionsQuery, spellsQuery } from "../queries";
 import { useImportMenu } from "@/modules/import-export/importEntry";
 import { usePublishAction } from "@/modules/marketplace/publishAction";
+import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
+import { useContentOrigins } from "@/modules/import-export/origins";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
@@ -101,6 +103,8 @@ const filter = computed<SpellCatalogFilter & { archived?: boolean }>(() => {
   };
 });
 const spells = useCampaignInfiniteQuery(campaignId, (id) => spellsQuery(id, filter.value));
+/** Where taken-over content came from (official or a marketplace package), marked beside its name. */
+const origins = useContentOrigins(campaignId, () => (spells.data.value?.pages ?? []).flatMap((page) => page.data.map((row) => row.assetId)));
 const rows = computed<SpellListItem[]>(() => spells.data.value?.pages.flatMap((page) => page.data) ?? []);
 const filtered = computed(() => !!search.value || Object.values(active.value).some((values) => values.length > 0));
 /** The cover pictures, one request per loaded page (a page is within the route's limit). */
@@ -343,6 +347,11 @@ const importMenu = useImportMenu("spells");
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <p
               v-if="row.summary"
               class="line-clamp-2 text-[0.875rem] leading-snug text-ink-2"
@@ -452,6 +461,11 @@ const importMenu = useImportMenu("spells");
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <p class="meta">
               {{ format.level(row.level) }} · {{ t(`spells.schools.${row.school}`) }}
             </p>

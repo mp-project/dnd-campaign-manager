@@ -60,6 +60,8 @@ import {
 import { factionsQuery } from "../queries";
 import { useImportMenu } from "@/modules/import-export/importEntry";
 import { usePublishAction } from "@/modules/marketplace/publishAction";
+import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
+import { useContentOrigins } from "@/modules/import-export/origins";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
@@ -82,6 +84,8 @@ const archived = computed(() => chosen("status").includes("archived"));
 const sort = ref("name");
 
 const factions = useCampaignQuery(campaignId, (id) => factionsQuery(id, archived.value));
+/** Where taken-over content came from (official or a marketplace package), marked beside its name. */
+const origins = useContentOrigins(campaignId, () => (factions.data.value ?? []).map((row) => row.assetId));
 
 /** The group's reputation with each faction: a column, filter and sort for game master and editors while the campaign keeps it. */
 const features = useCampaignFeatures();
@@ -370,6 +374,11 @@ const importMenu = useImportMenu("factions");
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <p
               v-if="row.epithet"
               class="text-[0.875rem] text-ink-2 italic"

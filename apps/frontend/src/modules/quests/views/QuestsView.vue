@@ -48,6 +48,8 @@ import { questsQuery } from "../queries";
 import { useQuestStateChange } from "../stateChange";
 import { useImportMenu } from "@/modules/import-export/importEntry";
 import { usePublishAction } from "@/modules/marketplace/publishAction";
+import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
+import { useContentOrigins } from "@/modules/import-export/origins";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
@@ -72,6 +74,8 @@ const archived = computed(() => chosen("status").includes("archived"));
 const sort = ref("name");
 
 const quests = useCampaignQuery(campaignId, (id) => questsQuery(id, archived.value));
+/** Where taken-over content came from (official or a marketplace package), marked beside its name. */
+const origins = useContentOrigins(campaignId, () => (quests.data.value ?? []).map((row) => row.assetId));
 
 /** The pictures, one request per hundred quests (the route's limit). */
 const COVER_BATCH = 100;
@@ -360,6 +364,11 @@ const importMenu = useImportMenu("quests");
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <p
               v-if="row.summary"
               class="line-clamp-2 text-[0.875rem] leading-snug text-ink-2"

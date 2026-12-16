@@ -92,7 +92,8 @@
     "exportRunning": "Ein Export dieser Kampagne läuft gerade.",
     "exportNotReady": "Dieser Export ist noch nicht fertig.",
     "importRunning": "In dieser Kampagne läuft gerade ein anderer Import. Schließe oder verwirf ihn zuerst.",
-    "importNotChecked": "Dieser Import ist nicht mehr bereit zum Starten."
+    "importNotChecked": "Dieser Import ist nicht mehr bereit zum Starten.",
+    "noUpdate": "Für dieses Paket gibt es keine neuere Version mehr."
   },
   "menu": {
     "label": "Übernehmen",
@@ -114,7 +115,8 @@
     "other": "Inhalte",
     "content": "Inhalte",
     "official": "Offizielle Inhalte",
-    "package": "Marktplatz-Paket"
+    "package": "Marktplatz-Paket",
+    "update": "Update"
   },
   "import": {
     "title": "{kind} importieren",
@@ -158,7 +160,8 @@
     "entryActions": {
       "CREATE": "Anlegen",
       "LEAVE_OUT": "Auslassen",
-      "DEFAULT": "Vorgabe ({choice})"
+      "DEFAULT": "Vorgabe ({choice})",
+      "SUGGESTED": "Vorschlag ({choice})"
     },
     "entryChoice": "Was mit „{name}“ geschieht",
     "will": {
@@ -220,7 +223,8 @@
     "introMixed": "Wähle den Export einer Kampagne (ZIP) oder eine ausgefüllte Datei (JSON) mit mehreren Arten. Orte, Personen, Quests und alles Weitere kommen zusammen und dürfen einander nennen.",
     "kind": "Art",
     "allKinds": "Alle Arten",
-    "packageTitle": "Übernehmen: {name}"
+    "packageTitle": "Übernehmen: {name}",
+    "updateTitle": "Update: {name}"
   },
   "imports": {
     "title": "Importe",
@@ -353,5 +357,54 @@
       "kindHint": "Felder und Beispiel"
     },
     "exampleFile": "beispielabenteuer.json"
+  },
+  "origin": {
+    "official": "Offiziell",
+    "package": "Paket",
+    "changedShort": "geändert",
+    "changed": "In der Kampagne geändert",
+    "fromOfficial": "Aus den offiziellen Inhalten ({source})",
+    "fromOfficialVersion": "Aus den offiziellen Inhalten ({source}), Version {version}",
+    "fromPackage": "Aus dem Marktplatz-Paket „{source}“",
+    "fromPackageVersion": "Aus dem Marktplatz-Paket „{source}“, Version {version}"
+  },
+  "updates": {
+    "title": "Pakete und Updates",
+    "subtitle": "Offizielle Inhalte und Marktplatz-Pakete, die die Kampagne übernommen hat.",
+    "empty": "Die Kampagne hat noch kein Paket übernommen.",
+    "official": "Offizielle Inhalte · {name}",
+    "installed": "Version {version}, übernommen am {date}",
+    "installedWithout": "Übernommen am {date}",
+    "available": "Version {version} ist erschienen ({date}).",
+    "newVersion": "Neue Version",
+    "update": "Aktualisieren",
+    "current": "Aktuell",
+    "letterCurrent": "Die Kampagne ist inzwischen auf dem neuesten Stand.",
+    "toUpdates": "Zu den Updates der Kampagne"
+  },
+  "update": {
+    "fromTo": "Update von Version {from} auf {to}.",
+    "to": "Update auf Version {to}.",
+    "hint": "Jeder Eintrag startet mit einem Vorschlag: Neues wird angelegt, im Paket Geändertes überschrieben, außer es wurde auch hier geändert; der Rest bleibt, wie er ist.",
+    "counts": {
+      "added": "Neu im Paket",
+      "changed": "Im Paket geändert",
+      "local": "Hier geändert",
+      "unchanged": "Unverändert"
+    },
+    "filters": {
+      "changed": "Neu oder geändert",
+      "local": "Hier geändert"
+    },
+    "change": {
+      "NEW": "Neu",
+      "CHANGED": "Im Paket geändert",
+      "UNCHANGED": "Unverändert"
+    },
+    "sourceFields": "Geändert: {fields}",
+    "sourceUnknown": "Was sich geändert hat, lässt sich nicht mehr vergleichen.",
+    "localChanges": "In der Kampagne geändert: {fields}. Überschreiben ersetzt diese Änderungen.",
+    "droppedTitle": "Nicht mehr im Paket",
+    "droppedHint": "Die neue Version enthält diese Inhalte nicht mehr. Sie bleiben in der Kampagne; brauchst du sie nicht, archiviere sie in ihrer Liste."
   }
 }

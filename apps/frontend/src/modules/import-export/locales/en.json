@@ -92,7 +92,8 @@
     "exportRunning": "An export of this campaign is under way.",
     "exportNotReady": "This export isn't ready yet.",
     "importRunning": "Another import is running in this campaign. Finish or discard it first.",
-    "importNotChecked": "This import is no longer ready to start."
+    "importNotChecked": "This import is no longer ready to start.",
+    "noUpdate": "There is no newer version of this package any more."
   },
   "menu": {
     "label": "Bring in",
@@ -114,7 +115,8 @@
     "other": "Content",
     "content": "Content",
     "official": "Official content",
-    "package": "Marketplace package"
+    "package": "Marketplace package",
+    "update": "Update"
   },
   "import": {
     "title": "Import {kind}",
@@ -158,7 +160,8 @@
     "entryActions": {
       "CREATE": "Create",
       "LEAVE_OUT": "Leave out",
-      "DEFAULT": "Default ({choice})"
+      "DEFAULT": "Default ({choice})",
+      "SUGGESTED": "Suggestion ({choice})"
     },
     "entryChoice": "What happens to “{name}”",
     "will": {
@@ -220,7 +223,8 @@
     "introMixed": "Choose a campaign's export (ZIP) or a filled-in file (JSON) with several kinds. Places, persons, quests and everything else come together and may name each other.",
     "kind": "Kind",
     "allKinds": "All kinds",
-    "packageTitle": "Adopt: {name}"
+    "packageTitle": "Adopt: {name}",
+    "updateTitle": "Update: {name}"
   },
   "imports": {
     "title": "Imports",
@@ -353,5 +357,54 @@
       "kindHint": "Fields and example"
     },
     "exampleFile": "example-adventure.json"
+  },
+  "origin": {
+    "official": "Official",
+    "package": "Package",
+    "changedShort": "changed",
+    "changed": "Changed in the campaign",
+    "fromOfficial": "From the official content ({source})",
+    "fromOfficialVersion": "From the official content ({source}), version {version}",
+    "fromPackage": "From the marketplace package “{source}”",
+    "fromPackageVersion": "From the marketplace package “{source}”, version {version}"
+  },
+  "updates": {
+    "title": "Packages and updates",
+    "subtitle": "Official content and marketplace packages the campaign took over.",
+    "empty": "The campaign hasn't taken over a package yet.",
+    "official": "Official content · {name}",
+    "installed": "Version {version}, taken over on {date}",
+    "installedWithout": "Taken over on {date}",
+    "available": "Version {version} is out ({date}).",
+    "newVersion": "New version",
+    "update": "Update",
+    "current": "Up to date",
+    "letterCurrent": "The campaign is up to date by now.",
+    "toUpdates": "To the campaign's updates"
+  },
+  "update": {
+    "fromTo": "Update from version {from} to {to}.",
+    "to": "Update to version {to}.",
+    "hint": "Every entry starts with a suggestion: new content is created, content changed in the package overwritten unless it was changed here too; the rest stays as it is.",
+    "counts": {
+      "added": "New in the package",
+      "changed": "Changed in the package",
+      "local": "Changed here",
+      "unchanged": "Unchanged"
+    },
+    "filters": {
+      "changed": "New or changed",
+      "local": "Changed here"
+    },
+    "change": {
+      "NEW": "New",
+      "CHANGED": "Changed in the package",
+      "UNCHANGED": "Unchanged"
+    },
+    "sourceFields": "Changed: {fields}",
+    "sourceUnknown": "What changed can't be compared any more.",
+    "localChanges": "Changed in the campaign: {fields}. Overwriting replaces these changes.",
+    "droppedTitle": "No longer in the package",
+    "droppedHint": "The new version no longer holds this content. It stays in the campaign; if you don't need it, archive it in its list."
   }
 }

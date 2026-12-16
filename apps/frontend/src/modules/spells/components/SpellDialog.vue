@@ -12,6 +12,7 @@ import PinContentButton from "@/components/content/PinContentButton.vue";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentChain } from "@/core/content/contentChain";
 import { useAppI18n } from "@/core/i18n";
+import ContentOriginNote from "@/modules/import-export/components/ContentOriginNote.vue";
 
 import { spellQuery } from "../queries";
 import SpellContent from "./SpellContent.vue";
@@ -47,6 +48,11 @@ provideContentChain(() => spell.value?.assetId);
         @pinned="open = false"
       />
     </template>
+    <ContentOriginNote
+      v-if="spell"
+      :campaign-id="campaignId"
+      :asset-id="spell.assetId"
+    />
     <SpellContent
       :campaign-id="campaignId"
       :spell-id="spellId"

@@ -1,10 +1,13 @@
+import type { QueryClient } from "@tanstack/vue-query";
 import { defineAsyncComponent } from "vue";
 
 import { campaignKey, meKey } from "@/core/api/queryClient";
 import { localizedRoutes } from "@/core/i18n/localizedRoutes";
+import type { LetterSubject } from "@/core/letters";
 import { defineFrontendModule } from "@/core/modules";
 
 import { exportsChanged, importsChanged } from "./model";
+import { contentUpdatesQuery } from "./queries";
 
 /**
  * Exports and imports of a campaign: the settings tab „Daten“ (`/k/<campaign>/einstellungen/daten`,
@@ -16,6 +19,14 @@ import { exportsChanged, importsChanged } from "./model";
  * „Inhalte importieren“ in the tab brings every kind of a file at once. The format (fields, example
  * adventure, AI instruction) is `importGuide.json`, shown in the drawer and on `/importformat`.
  */
+/** A letter offering a newer version shows whether the campaign still waits for it. */
+async function prepareUpdates(letter: LetterSubject, queryClient: QueryClient): Promise<unknown> {
+  if (!letter.campaignId) return null;
+  const query = contentUpdatesQuery(letter.campaignId);
+  await queryClient.invalidateQueries({ queryKey: query.queryKey });
+  return queryClient.fetchQuery(query);
+}
+
 export const importExportModule = defineFrontendModule({
   name: "import-export",
   routes: {
@@ -34,6 +45,7 @@ export const importExportModule = defineFrontendModule({
       permission: "importExport.export",
     },
   ],
+  letters: [{ kind: "CONTENT_UPDATE", prepare: prepareUpdates, component: defineAsyncComponent(() => import("./components/ContentUpdateLetter.vue")) }],
   realtime: [
     {
       resource: "exports",

@@ -13,6 +13,7 @@ import PinContentButton from "@/components/content/PinContentButton.vue";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentChain } from "@/core/content/contentChain";
 import { useAppI18n } from "@/core/i18n";
+import ContentOriginNote from "@/modules/import-export/components/ContentOriginNote.vue";
 
 import { factionQuery } from "../queries";
 import FactionContent from "./FactionContent.vue";
@@ -48,6 +49,11 @@ provideContentChain(() => faction.value?.assetId);
         @pinned="open = false"
       />
     </template>
+    <ContentOriginNote
+      v-if="faction"
+      :campaign-id="campaignId"
+      :asset-id="faction.assetId"
+    />
     <FactionContent
       :campaign-id="campaignId"
       :faction-id="factionId"

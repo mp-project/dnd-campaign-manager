@@ -3,7 +3,16 @@ import { queryOptions } from "@tanstack/vue-query";
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { campaignKey, meKey } from "@/core/api/queryClient";
 
-import { getCampaignImport, getOwnCampaignImport, listCampaignExports, listCampaignImports, listOwnCampaignImports, previewCampaignExport } from "./api";
+import {
+  getCampaignImport,
+  getOwnCampaignImport,
+  listCampaignExports,
+  listCampaignImports,
+  listContentOrigins,
+  listContentUpdates,
+  listOwnCampaignImports,
+  previewCampaignExport,
+} from "./api";
 
 /** The campaign's exports, newest first; realtime `exports` reloads them while the worker builds. */
 export function campaignExportsQuery(campaignId: string) {
@@ -53,6 +62,34 @@ export function ownCampaignImportQuery(importId: string) {
   return queryOptions({
     queryKey: meKey("campaign-imports", importId),
     queryFn: () => getOwnCampaignImport(importId),
+    ...cachePolicy("live"),
+  });
+}
+
+/** The packages the campaign took over with their newest version; below `imports`, so a finished update reloads it. */
+export function contentUpdatesQuery(campaignId: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "imports", "updates"),
+    queryFn: () => listContentUpdates(campaignId),
+    ...cachePolicy("list"),
+  });
+}
+
+/**
+ * Where content came from, asked anew whenever it is shown (`changed` follows every edit of the
+ * content, which no realtime message names here); below `imports`, so an import reloads it too.
+ */
+export function contentOriginsQuery(campaignId: string, assetIds: readonly string[]) {
+  const ids = [...new Set(assetIds)].sort();
+
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "imports", "origins", ids),
+    queryFn: async () => {
+      const chunks = Array.from({ length: Math.ceil(ids.length / 100) }, (_, index) => ids.slice(index * 100, index * 100 + 100));
+
+      return (await Promise.all(chunks.map((chunk) => listContentOrigins(campaignId, chunk)))).flat();
+    },
+    enabled: ids.length > 0,
     ...cachePolicy("live"),
   });
 }

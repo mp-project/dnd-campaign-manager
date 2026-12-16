@@ -54,6 +54,8 @@ import {
 import { locationsQuery } from "../queries";
 import { useImportMenu } from "@/modules/import-export/importEntry";
 import { usePublishAction } from "@/modules/marketplace/publishAction";
+import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
+import { useContentOrigins } from "@/modules/import-export/origins";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
@@ -75,6 +77,8 @@ const chosen = (key: string) => active.value[key] ?? [];
 const archived = computed(() => chosen("status").includes("archived"));
 
 const places = useCampaignQuery(campaignId, (id) => locationsQuery(id, archived.value));
+/** Where taken-over content came from (official or a marketplace package), marked beside its name. */
+const origins = useContentOrigins(campaignId, () => (places.data.value ?? []).map((row) => row.assetId));
 /** Who sees a place is its share; only game master and editors ask. */
 const shares = useCampaignQuery(campaignId, (id) => contentSharesQuery(id), () => !player.value);
 
@@ -310,6 +314,11 @@ const importMenu = useImportMenu("locations");
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <p
               v-if="row.epithet"
               class="text-[0.875rem] text-ink-2 italic"

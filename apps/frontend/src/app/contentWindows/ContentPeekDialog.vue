@@ -16,6 +16,7 @@ import { type ContentView, type PeekEntry, useContentOfAsset } from "@/core/cont
 import { usePinnedContent } from "@/core/content/pinnedContent";
 import { useReferences } from "@/core/content/references";
 import { useAppI18n } from "@/core/i18n";
+import ContentOriginNote from "@/modules/import-export/components/ContentOriginNote.vue";
 
 const props = defineProps<{ entry: PeekEntry; view: ContentView }>();
 const emit = defineEmits<{ close: []; missing: [] }>();
@@ -65,6 +66,10 @@ const open = computed({
         @click="pins.pin(entry, entry.key)"
       />
     </template>
+    <ContentOriginNote
+      :campaign-id="entry.campaignId"
+      :asset-id="entry.assetId"
+    />
     <component
       :is="view.body"
       :campaign-id="entry.campaignId"

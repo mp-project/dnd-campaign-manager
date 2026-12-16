@@ -3,7 +3,7 @@
  * Settings › Daten (game master and editors): one export of the whole campaign as ZIP file, with or
  * without its pictures and music, what it would hold now, and the exports of the last week with
  * their progress (live over realtime), download, retry and delete; below, the imports of the last
- * week (`ImportsCard`) with „Inhalte importieren“ (every kind of a file, drawer over the tab); imports of one
+ * week (`ImportsCard`) after the packages the campaign holds with their updates (`ContentUpdatesCard`) with „Inhalte importieren“ (every kind of a file, drawer over the tab); imports of one
  * kind start at the content's list. The owner publishes the whole campaign in the marketplace from here.
  */
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
@@ -32,6 +32,7 @@ import { membersQuery } from "@/modules/campaign-memberships/queries";
 import { usePublishAction } from "@/modules/marketplace/publishAction";
 
 import { type CampaignExport, createCampaignExport, deleteCampaignExport, downloadCampaignExport } from "../api";
+import ContentUpdatesCard from "../components/ContentUpdatesCard.vue";
 import ImportsCard from "../components/ImportsCard.vue";
 import { useExportErrorText } from "../errors";
 import { areaCount, EXPORT_AREAS, isUnderWay, progressShare, rememberPendingExport } from "../model";
@@ -344,6 +345,7 @@ function facts(row: CampaignExport): string {
     </SkeletonSwitch>
   </SectionCard>
 
+  <ContentUpdatesCard />
   <ImportsCard />
   <SectionCard
     v-if="publishAction.available()"

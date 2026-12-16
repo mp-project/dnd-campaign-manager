@@ -12,6 +12,7 @@ import PinContentButton from "@/components/content/PinContentButton.vue";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentChain } from "@/core/content/contentChain";
 import { useAppI18n } from "@/core/i18n";
+import ContentOriginNote from "@/modules/import-export/components/ContentOriginNote.vue";
 
 import { itemQuery } from "../queries";
 import ItemContent from "./ItemContent.vue";
@@ -47,6 +48,11 @@ provideContentChain(() => item.value?.assetId);
         @pinned="open = false"
       />
     </template>
+    <ContentOriginNote
+      v-if="item"
+      :campaign-id="campaignId"
+      :asset-id="item.assetId"
+    />
     <ItemContent
       :campaign-id="campaignId"
       :item-id="itemId"

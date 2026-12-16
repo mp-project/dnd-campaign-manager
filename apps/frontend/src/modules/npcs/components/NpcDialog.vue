@@ -13,6 +13,7 @@ import PinContentButton from "@/components/content/PinContentButton.vue";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentChain } from "@/core/content/contentChain";
 import { useAppI18n } from "@/core/i18n";
+import ContentOriginNote from "@/modules/import-export/components/ContentOriginNote.vue";
 
 import { npcQuery } from "../queries";
 import NpcContent from "./NpcContent.vue";
@@ -48,6 +49,11 @@ provideContentChain(() => npc.value?.assetId);
         @pinned="open = false"
       />
     </template>
+    <ContentOriginNote
+      v-if="npc"
+      :campaign-id="campaignId"
+      :asset-id="npc.assetId"
+    />
     <NpcContent
       :campaign-id="campaignId"
       :npc-id="npcId"

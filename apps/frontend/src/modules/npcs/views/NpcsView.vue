@@ -60,6 +60,8 @@ import {
 import { npcsQuery } from "../queries";
 import { useImportMenu } from "@/modules/import-export/importEntry";
 import { usePublishAction } from "@/modules/marketplace/publishAction";
+import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
+import { useContentOrigins } from "@/modules/import-export/origins";
 
 const { t } = useAppI18n();
 const { term: glossary } = useGlossary();
@@ -84,6 +86,8 @@ const archived = computed(() => chosen("status").includes("archived"));
 const sort = ref("name");
 
 const npcs = useCampaignQuery(campaignId, (id) => npcsQuery(id, archived.value));
+/** Where taken-over content came from (official or a marketplace package), marked beside its name. */
+const origins = useContentOrigins(campaignId, () => (npcs.data.value ?? []).map((row) => row.assetId));
 /** Who sees a person is its share; only game master and editors ask. */
 const shares = useCampaignQuery(campaignId, (id) => contentSharesQuery(id), () => !player.value);
 
@@ -485,6 +489,11 @@ const importMenu = useImportMenu("npcs");
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <span
               v-if="row.view === 'FULL' && row.hasStatBlock"
               class="ml-1.5 inline-flex align-middle text-ink-2"

@@ -3,7 +3,10 @@
  * Second step of an import: while the worker checks the file, a note; then what it found: counts,
  * the default for duplicates and each entry with what will happen to it (new ones can be left out,
  * a duplicate can take another choice than the default) and its notes (references not found, pictures
- * missing, values the content refuses: such an entry stays out).
+ * missing, values the content refuses: such an entry stays out). An update of a package the campaign
+ * holds compares each entry with the version held: new, changed in the package (which fields), and
+ * what was changed here since; every entry starts with the server's suggestion instead of one default,
+ * and copies the new version left out are named (they stay).
  */
 import { computed, ref } from "vue";
 
@@ -15,6 +18,7 @@ import SelectInput from "@/components/base/SelectInput.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
+import { historyFieldKey } from "@/modules/history/fields";
 
 import type { CampaignImport, ImportEntryAction, ImportPreviewEntry, ImportStrategy } from "../api";
 import { importKindKey } from "../model";
@@ -27,14 +31,24 @@ const actions = defineModel<Record<string, ImportEntryAction>>("actions", { requ
 // i18n-dynamic: import-export.import.strategies.*
 // i18n-dynamic: import-export.import.match.*
 // i18n-dynamic: import-export.import.counts.*
+// i18n-dynamic: import-export.update.counts.*, import-export.update.change.*
 const { t } = useAppI18n();
 const format = useFormat();
-const filter = ref<"all" | "duplicates" | "notes">("all");
+const filter = ref<"all" | "duplicates" | "notes" | "changed" | "local">("all");
 /** An import of several kinds: the kind shown (empty: every one). */
 const kindFilter = ref("");
 
 const STRATEGIES = ["SKIP", "OVERWRITE", "COPY"] as const;
 const entries = computed(() => props.row.preview?.entries ?? []);
+/** The versions of an update (`from` null: the version held isn't known any more). */
+const update = computed(() => props.row.preview?.update ?? null);
+const dropped = computed(() => props.row.preview?.dropped ?? []);
+const updateCounts = computed(() => ({
+  added: entries.value.filter((entry) => entry.update?.change === "NEW").length,
+  changed: entries.value.filter((entry) => entry.update?.change === "CHANGED").length,
+  local: entries.value.filter((entry) => (entry.update?.localChanges.length ?? 0) > 0).length,
+  unchanged: entries.value.filter((entry) => entry.update?.change === "UNCHANGED").length,
+}));
 const counts = computed(() => ({
   fresh: entries.value.filter((entry) => entry.status === "NEW" && !entry.invalid).length,
   duplicates: entries.value.filter((entry) => entry.status === "DUPLICATE" && !entry.invalid).length,
@@ -50,7 +64,15 @@ const shown = computed(() =>
   entries.value.filter(
     (entry) =>
       (kindFilter.value === "" || entry.file === kindFilter.value) &&
-      (filter.value === "duplicates" ? entry.status === "DUPLICATE" : filter.value === "notes" ? entry.issues.length > 0 : true),
+      (filter.value === "duplicates"
+        ? entry.status === "DUPLICATE"
+        : filter.value === "notes"
+          ? entry.issues.length > 0
+          : filter.value === "changed"
+            ? entry.update?.change === "CHANGED" || entry.update?.change === "NEW"
+            : filter.value === "local"
+              ? (entry.update?.localChanges.length ?? 0) > 0
+              : true),
   ),
 );
 const strategyOptions = computed(() => STRATEGIES.map((value) => ({ value, label: t(`import-export.import.strategies.${value}`) })));
@@ -64,7 +86,9 @@ function optionsOf(entry: ImportPreviewEntry) {
     ];
   }
   return [
-    { value: "", label: t("import-export.import.entryActions.DEFAULT", { choice: t(`import-export.import.strategies.${strategy.value}`) }) },
+    entry.suggested && entry.suggested !== "CREATE"
+      ? { value: "", label: t("import-export.import.entryActions.SUGGESTED", { choice: t(`import-export.import.strategies.${entry.suggested}`) }) }
+      : { value: "", label: t("import-export.import.entryActions.DEFAULT", { choice: t(`import-export.import.strategies.${strategy.value}`) }) },
     ...STRATEGIES.map((value) => ({ value, label: t(`import-export.import.strategies.${value}`) })),
   ];
 }
@@ -83,13 +107,25 @@ function choose(entry: ImportPreviewEntry, value: string): void {
 /** What happens to an entry with the choices made now. */
 function outcomeOf(entry: ImportPreviewEntry): { label: string; tone: "ok" | "warn" | "neutral" | "danger" } {
   if (entry.invalid) return { label: t("import-export.import.will.invalid"), tone: "danger" };
-  const action = actions.value[entry.key] ?? (entry.status === "NEW" ? "CREATE" : strategy.value);
+  const action = actions.value[entry.key] ?? entry.suggested ?? (entry.status === "NEW" ? "CREATE" : strategy.value);
 
   if (action === "SKIP") return { label: t("import-export.import.will.skip"), tone: "neutral" };
   if (action === "OVERWRITE") return { label: t("import-export.import.will.overwrite"), tone: "warn" };
   if (action === "COPY") return { label: t("import-export.import.will.copy"), tone: "ok" };
   return { label: t("import-export.import.will.create"), tone: "ok" };
 }
+
+/** The fields named as words, each once; fields the history doesn't name read as one "other". */
+function fieldWords(fields: readonly { entityType: string; field: string }[]): string {
+  // i18n-dynamic: history.fields.*
+  return format.list([...new Set(fields.map((entry) => t(historyFieldKey(entry.entityType, entry.field) as never)))]);
+}
+
+const UPDATE_LOOK = {
+  NEW: { tone: "ok", icon: "ui-plus" },
+  CHANGED: { tone: "info", icon: "ui-refresh" },
+  UNCHANGED: { tone: "neutral", icon: "ui-check" },
+} as const;
 </script>
 
 <template>
@@ -139,7 +175,48 @@ function outcomeOf(entry: ImportPreviewEntry): { label: string; tone: "ok" | "wa
       </Badge>
     </div>
 
-    <ul class="grid grid-cols-2 gap-2 md:grid-cols-4">
+    <InfoNote
+      v-if="update"
+      icon="ui-refresh"
+    >
+      {{ update.from ? t("import-export.update.fromTo", { from: update.from, to: update.to }) : t("import-export.update.to", { to: update.to }) }}
+      {{ t("import-export.update.hint") }}
+    </InfoNote>
+    <ul
+      v-if="update"
+      class="grid grid-cols-2 gap-2 md:grid-cols-4"
+    >
+      <li
+        v-for="item in [
+          { key: 'added', icon: 'ui-plus', tone: 'text-ok' },
+          { key: 'changed', icon: 'ui-refresh', tone: 'text-info' },
+          { key: 'local', icon: 'ui-alert', tone: 'text-warn' },
+          { key: 'unchanged', icon: 'ui-check', tone: 'text-ink-3' },
+        ] as const"
+        :key="item.key"
+        class="flex items-center gap-2.5 rounded-card border border-line bg-parchment-card p-2.5"
+      >
+        <Icon
+          :name="item.icon"
+          :size="22"
+          :class="item.tone"
+          class="shrink-0"
+        />
+        <div>
+          <p class="num text-[1.125rem] leading-none font-semibold text-heading">
+            {{ updateCounts[item.key] }}
+          </p>
+          <p class="text-[0.875rem] text-ink-2">
+            {{ t(`import-export.update.counts.${item.key}`) }}
+          </p>
+        </div>
+      </li>
+    </ul>
+
+    <ul
+      v-else
+      class="grid grid-cols-2 gap-2 md:grid-cols-4"
+    >
       <li
         v-for="item in [
           { key: 'fresh', icon: 'ui-check-circle', tone: 'text-ok' },
@@ -168,7 +245,7 @@ function outcomeOf(entry: ImportPreviewEntry): { label: string; tone: "ok" | "wa
     </ul>
 
     <FormField
-      v-if="counts.duplicates > 0"
+      v-if="counts.duplicates > 0 && !update"
       v-slot="field"
       :label="t('import-export.import.strategy')"
       :hint="t('import-export.import.strategyHint')"
@@ -197,11 +274,20 @@ function outcomeOf(entry: ImportPreviewEntry): { label: string; tone: "ok" | "wa
           <SegmentedControl
             v-model="filter"
             :label="t('import-export.import.filter')"
-            :options="[
-              { value: 'all', label: t('import-export.import.filters.all') },
-              { value: 'duplicates', label: t('import-export.import.filters.duplicates') },
-              { value: 'notes', label: t('import-export.import.filters.notes') },
-            ]"
+            :options="
+              update
+                ? [
+                  { value: 'all', label: t('import-export.import.filters.all') },
+                  { value: 'changed', label: t('import-export.update.filters.changed') },
+                  { value: 'local', label: t('import-export.update.filters.local') },
+                  { value: 'notes', label: t('import-export.import.filters.notes') },
+                ]
+                : [
+                  { value: 'all', label: t('import-export.import.filters.all') },
+                  { value: 'duplicates', label: t('import-export.import.filters.duplicates') },
+                  { value: 'notes', label: t('import-export.import.filters.notes') },
+                ]
+            "
           />
         </div>
       </div>
@@ -230,8 +316,41 @@ function outcomeOf(entry: ImportPreviewEntry): { label: string; tone: "ok" | "wa
             >
               {{ t(importKindKey(entry.file)) }}
             </p>
+            <div
+              v-if="entry.update"
+              class="mt-1 grid gap-0.5"
+            >
+              <Badge
+                class="justify-self-start"
+                :tone="UPDATE_LOOK[entry.update.change].tone"
+                :icon="UPDATE_LOOK[entry.update.change].icon"
+              >
+                {{ t(`import-export.update.change.${entry.update.change}`) }}
+              </Badge>
+              <p
+                v-if="entry.update.change === 'CHANGED'"
+                class="text-[0.875rem] text-ink-2"
+              >
+                {{
+                  entry.update.sourceFields?.length
+                    ? t("import-export.update.sourceFields", { fields: fieldWords(entry.update.sourceFields.map((field) => ({ entityType: "", field }))) })
+                    : t("import-export.update.sourceUnknown")
+                }}
+              </p>
+              <p
+                v-if="entry.update.localChanges.length"
+                class="flex items-start gap-1.5 text-[0.875rem] text-warn"
+              >
+                <Icon
+                  name="ui-alert"
+                  :size="16"
+                  class="mt-0.5 shrink-0"
+                />
+                <span>{{ t("import-export.update.localChanges", { fields: fieldWords(entry.update.localChanges) }) }}</span>
+              </p>
+            </div>
             <p
-              v-if="entry.match"
+              v-else-if="entry.match"
               class="meta"
             >
               {{ t(`import-export.import.match.${entry.match.by}`, { name: entry.match.name }) }}
@@ -277,6 +396,27 @@ function outcomeOf(entry: ImportPreviewEntry): { label: string; tone: "ok" | "wa
         </li>
       </ul>
     </div>
+    <section
+      v-if="dropped.length"
+      class="grid gap-1"
+    >
+      <h3 class="section-title">
+        {{ t("import-export.update.droppedTitle") }}
+      </h3>
+      <p class="text-[0.9375rem] text-ink-2">
+        {{ t("import-export.update.droppedHint") }}
+      </p>
+      <ul class="divide-y divide-line rounded-card border border-line bg-parchment-card">
+        <li
+          v-for="entry in dropped"
+          :key="entry.assetId"
+          class="flex flex-wrap items-baseline gap-x-2 px-3 py-2"
+        >
+          <span class="font-semibold text-heading">{{ entry.name }}</span>
+          <span class="meta">{{ t(importKindKey(entry.file)) }}</span>
+        </li>
+      </ul>
+    </section>
     <InfoNote>
       {{ t("import-export.import.leftBehind") }}
     </InfoNote>

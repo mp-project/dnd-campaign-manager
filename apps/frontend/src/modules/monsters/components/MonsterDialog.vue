@@ -13,6 +13,7 @@ import PinContentButton from "@/components/content/PinContentButton.vue";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentChain } from "@/core/content/contentChain";
 import { useAppI18n } from "@/core/i18n";
+import ContentOriginNote from "@/modules/import-export/components/ContentOriginNote.vue";
 
 import { monsterQuery } from "../queries";
 import MonsterContent from "./MonsterContent.vue";
@@ -48,6 +49,11 @@ provideContentChain(() => monster.value?.assetId);
         @pinned="open = false"
       />
     </template>
+    <ContentOriginNote
+      v-if="monster"
+      :campaign-id="campaignId"
+      :asset-id="monster.assetId"
+    />
     <MonsterContent
       :campaign-id="campaignId"
       :monster-id="monsterId"

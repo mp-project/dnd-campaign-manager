@@ -43,6 +43,8 @@ import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnl
 import { ABILITIES } from "@/core/rules/vocabulary";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
 import { usePublishAction } from "@/modules/marketplace/publishAction";
+import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
+import { useContentOrigins } from "@/modules/import-export/origins";
 
 import { archiveClass, type CastingType, type ClassCatalogFilter, type ClassListItem, forkClass, type HitDie, restoreClass, setClassReleased } from "../api";
 import { useClassFormat } from "../format";
@@ -84,6 +86,8 @@ const filter = computed<ClassCatalogFilter & { archived?: boolean }>(() => {
   };
 });
 const classes = useCampaignInfiniteQuery(campaignId, (id) => classesQuery(id, filter.value));
+/** Where taken-over content came from (official or a marketplace package), marked beside its name. */
+const origins = useContentOrigins(campaignId, () => (classes.data.value?.pages ?? []).flatMap((page) => page.data.map((row) => row.assetId)));
 const rows = computed<ClassListItem[]>(() => classes.data.value?.pages.flatMap((page) => page.data) ?? []);
 const filtered = computed(() => !!search.value || Object.values(active.value).some((values) => values.length > 0));
 /** The cover pictures, one request per loaded page. */
@@ -309,6 +313,11 @@ const visibilityOf = (item: FullClass) => (item.releasedToPlayers ? ("all" as co
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <p
               v-if="row.summary"
               class="line-clamp-2 text-[0.875rem] leading-snug text-ink-2"
@@ -394,6 +403,11 @@ const visibilityOf = (item: FullClass) => (item.releasedToPlayers ? ("all" as co
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <p
               v-if="row.summary"
               class="mt-0.5 line-clamp-2 text-ink-2"

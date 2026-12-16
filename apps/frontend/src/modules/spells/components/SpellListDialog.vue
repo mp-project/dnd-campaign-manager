@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * One spell list to look at, in the view the viewer gets: source, status, short description,
+ * One spell list to look at, in the view the viewer gets: status, short description,
  * description and the spells it holds that the viewer may read (by level, then code), each linking
  * to its spell dialog.
  */
@@ -75,18 +75,11 @@ const rows = computed(() => spells.data.value?.pages.flatMap((page) => page.data
         class="grid gap-6"
       >
         <div class="flex flex-col gap-3">
-          <div class="flex flex-wrap items-center gap-2">
-            <Badge
-              :tone="list.scope === 'SYSTEM' ? 'gold' : 'violet'"
-              :icon="list.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
-            >
-              {{ t(`spells.source.${list.scope}`) }}
-            </Badge>
-            <StatusBadge
-              v-if="list.view === 'FULL' && list.status !== 'ACTIVE'"
-              :status="list.status"
-            />
-          </div>
+          <StatusBadge
+            v-if="list.view === 'FULL' && list.status !== 'ACTIVE'"
+            :status="list.status"
+            class="self-start"
+          />
           <p
             v-if="list.summary"
             class="border-t border-gold-soft pt-3 font-heading text-[1.125rem] leading-snug text-heading italic"
@@ -184,7 +177,7 @@ const rows = computed(() => spells.data.value?.pages.flatMap((page) => page.data
     </SkeletonSwitch>
     <template #footer>
       <BaseButton
-        v-if="editTo && list?.view === 'FULL' && list.scope === 'CAMPAIGN' && list.status !== 'ARCHIVED'"
+        v-if="editTo && list?.view === 'FULL' && list.status !== 'ARCHIVED'"
         icon="aktion-bearbeiten"
         :to="editTo"
       >

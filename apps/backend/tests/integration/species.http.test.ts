@@ -667,14 +667,17 @@ describe("species", () => {
       expect((await inject(GM, "POST", `/api/v1/history/events/${clearing?.eventId}/revert`, {})).statusCode).toBe(409);
     });
 
-    it("refuses features of other rulesets, other campaigns and other types", async () => {
+    it("refuses global features, features of other campaigns and other types; global species only fitting global features", async () => {
       const oldFeature = await createSystemFeature([ID.oldRuleset]);
+      const globalFeature = await createSystemFeature([ID.ruleset], { name: "Infravision" });
       const foreign = await createFeature({}, FOREIGN_GM, `/api/v1/campaigns/${ID.foreignCampaign}/features`);
       const grant = (featureAssetId: string) => ({ featureGrants: [{ key: "darkvision", featureAssetId }] });
       const item = await createOk();
 
       expect((await inject(ADMIN, "POST", systemUrl, { ...ELF, rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset], ...grant(oldFeature.assetId) })).statusCode).toBe(409);
-      expect((await inject(GM, "POST", campaignUrl(), { ...ELF, code: "x", ...grant(oldFeature.assetId) })).statusCode).toBe(409);
+      await createSystem(grant(globalFeature.assetId));
+      expect((await inject(GM, "POST", campaignUrl(), { ...ELF, code: "w", ...grant(globalFeature.assetId) })).statusCode).toBe(404);
+      expect((await inject(GM, "POST", campaignUrl(), { ...ELF, code: "x", ...grant(oldFeature.assetId) })).statusCode).toBe(404);
       expect((await inject(GM, "POST", campaignUrl(), { ...ELF, code: "y", ...grant(foreign.assetId) })).statusCode).toBe(404);
       expect((await inject(GM, "POST", campaignUrl(), { ...ELF, code: "z", ...grant(item.assetId) })).statusCode).toBe(409);
     });
@@ -749,35 +752,42 @@ describe("species", () => {
       expect((await update(itemUrl(modern), modern, { creatureType: "FEY" }, GM)).statusCode).toBe(403);
     });
 
-    it("offers active global species for the campaign ruleset next to the campaign's own", async () => {
-      await createSystem({ name: "Dwarf", code: "dwarf" });
+    it("offers the campaign only its own species and answers the global routes only for administrators", async () => {
+      const dwarf = await createSystem({ name: "Dwarf", code: "dwarf" });
       await createSystem({ name: "Old Dwarf", code: "old-dwarf" }, [ID.oldRuleset]);
       await createSystem({ name: "Draft", code: "draft", status: "DRAFT" });
       await createOk({ name: "Sea Elf" });
 
-      const codes = async (url: string) =>
-        (await expectStatus<{ data: { code: string }[] }>(await inject(GM, "GET", url), 200)).data.map(
+      const codes = async (url: string, as: TestActor = GM) =>
+        (await expectStatus<{ data: { code: string }[] }>(await inject(as, "GET", url), 200)).data.map(
           (item) => item.code,
         );
 
-      expect(await codes(catalogUrl())).toEqual(["dwarf", "sea-elf"]);
-      expect(await codes(`${catalogUrl()}?scope=SYSTEM`)).toEqual(["dwarf"]);
+      expect(await codes(catalogUrl())).toEqual(["sea-elf"]);
+      expect(await codes(`${catalogUrl()}?scope=SYSTEM`)).toEqual([]);
+      expect(await codes(`${catalogUrl()}?assetId=${dwarf.assetId}`)).toEqual([]);
+      expect((await inject(GM, "GET", `${catalogUrl()}/${dwarf.id}`)).statusCode).toBe(404);
       expect(await codes(campaignUrl())).toEqual(["sea-elf"]);
       expect(await codes(`${catalogUrl()}?size=SMALL`)).toEqual([]);
-      expect(await codes(`${catalogUrl()}?size=SMALL&size=MEDIUM`)).toEqual(["dwarf", "sea-elf"]);
-      expect(await codes(`${catalogUrl()}?creatureType=FEY,HUMANOID`)).toEqual(["dwarf", "sea-elf"]);
+      expect(await codes(`${catalogUrl()}?size=SMALL&size=MEDIUM`)).toEqual(["sea-elf"]);
+      expect(await codes(`${catalogUrl()}?creatureType=FEY,HUMANOID`)).toEqual(["sea-elf"]);
       expect(await codes(`${catalogUrl()}?creatureType=FEY`)).toEqual([]);
-      expect(await codes(`${systemUrl}?rulesetId=${ID.oldRuleset}`)).toEqual(["old-dwarf"]);
+
+      expect(await codes(systemUrl, GM)).toEqual([]);
+      expect(await codes(systemUrl, PLAYER)).toEqual([]);
+      expect((await inject(PLAYER, "GET", `${systemUrl}/${dwarf.id}`)).statusCode).toBe(404);
+      expect(await codes(`${systemUrl}?rulesetId=${ID.oldRuleset}`, ADMIN)).toEqual(["old-dwarf"]);
+      expect((await inject(ADMIN, "GET", `${systemUrl}/${dwarf.id}`)).statusCode).toBe(200);
     });
   });
 
   describe("copies", () => {
-    it("copies a species with its usable variants and pictures into a custom draft with the next free code", async () => {
-      const source = await createSystem({ name: "Elf", code: "elf" });
-      const drow = await createVariantOk(source, { name: "Drow", code: "drow", description: "Of the *Underdark*" }, ADMIN);
-      await createVariantOk(source, { name: "Draft lineage", code: "draft-lineage", status: "DRAFT" }, ADMIN);
-      const gone = await createVariantOk(source, { name: "High Elf", code: "high-elf" }, ADMIN);
-      expect((await remove(variantUrl(gone), gone, ADMIN)).statusCode).toBe(200);
+    it("copies a species with its non-archived variants into an unreleased draft with the next free code", async () => {
+      const source = await createOk({ name: "Elf", code: "elf", releasedToPlayers: true });
+      const drow = await createVariantOk(source, { name: "Drow", code: "drow", description: "Of the *Underdark*" });
+      await createVariantOk(source, { name: "Sea", code: "sea", status: "DRAFT", releasedToPlayers: false });
+      const gone = await createVariantOk(source, { name: "High Elf", code: "high-elf" });
+      expect((await remove(variantUrl(gone), gone)).statusCode).toBe(200);
 
       expect((await inject(PLAYER, "POST", `${catalogUrl()}/${source.id}/fork`, {})).statusCode).toBe(403);
 
@@ -790,7 +800,7 @@ describe("species", () => {
         campaignId: ID.campaign,
         scope: "CAMPAIGN",
         name: "Elf (house)",
-        code: "elf",
+        code: "elf-2",
         status: "DRAFT",
         releasedToPlayers: false,
       });
@@ -798,25 +808,14 @@ describe("species", () => {
         expect(fork[part]).toEqual((source as Record<string, unknown>)[part]);
       }
 
-      // Active global variants come along; drafts of global content and archived ones do not.
+      // Variants keep their status and whether they go with the species or stay with the game master.
       const variants = await expectStatus<{ data: VariantBody[] }>(await inject(GM, "GET", variantsUrl(fork)), 200);
-      expect(variants.data.map((variant) => [variant.code, variant.campaignId])).toEqual([["drow", ID.campaign]]);
-      // Copied variants go with the (unreleased) copy, as new custom variants do.
-      expect(variants.data[0]).toMatchObject({ name: "Drow", status: "ACTIVE", releasedToPlayers: true });
+      expect(variants.data.map((variant) => [variant.code, variant.campaignId, variant.status, variant.releasedToPlayers])).toEqual([
+        ["drow", ID.campaign, "ACTIVE", true],
+        ["sea", ID.campaign, "DRAFT", false],
+      ]);
       expect(variants.data[0]?.descriptionHtml).toEqual(drow.descriptionHtml);
 
-      // Copies of the campaign's own species take the next free code, own drafts included.
-      await createVariantOk(fork, { name: "Sea", code: "sea", status: "DRAFT", releasedToPlayers: false });
-      const again = await expectStatus<SpeciesBody>(await inject(GM, "POST", `${catalogUrl()}/${fork.id}/fork`, {}), 201);
-      expect(again).toMatchObject({ name: "Elf (house)", code: "elf-2" });
-      const copied = await expectStatus<{ data: VariantBody[] }>(await inject(GM, "GET", variantsUrl(again)), 200);
-      // Own variants keep whether they go with the species or stay with the game master.
-      expect(copied.data.map((variant) => [variant.code, variant.status, variant.releasedToPlayers])).toEqual([
-        ["drow", "ACTIVE", true],
-        ["sea", "DRAFT", false],
-      ]);
-
-      // A code given by hand that is taken says so.
       const taken = await inject(GM, "POST", `${catalogUrl()}/${source.id}/fork`, { code: "elf" });
       expect(taken.statusCode).toBe(409);
       expect(taken.json().error.details).toEqual({ reason: "codeTaken" });
@@ -973,31 +972,28 @@ describe("species", () => {
   });
 
   describe("players", () => {
-    it("see global species and released custom ones in the player view", async () => {
-      const global = await createSystem({ name: "Dwarf", code: "dwarf" });
+    it("see only released custom species, in the player view", async () => {
       const own = await createOk();
 
       expect((await inject(PLAYER, "GET", `${catalogUrl()}/${own.id}`)).statusCode).toBe(404);
+      expect((await expectStatus<{ data: unknown[] }>(await inject(PLAYER, "GET", catalogUrl()), 200)).data).toEqual([]);
 
-      const playerGlobal = await expectStatus<Record<string, unknown>>(
-        await inject(PLAYER, "GET", `${catalogUrl()}/${global.id}`),
+      await expectStatus(await update(itemUrl(own), own, { releasedToPlayers: true }), 200);
+
+      const detail = await expectStatus<Record<string, unknown>>(
+        await inject(PLAYER, "GET", `${catalogUrl()}/${own.id}`),
         200,
       );
 
-      expect(playerGlobal).toMatchObject({ view: "PLAYER", code: "dwarf" });
-      expect(playerGlobal).not.toHaveProperty("rulesetIds");
-      expect(playerGlobal).not.toHaveProperty("releasedToPlayers");
-
-      await expectStatus(await update(itemUrl(own), own, { releasedToPlayers: true }), 200);
+      expect(detail).toMatchObject({ view: "PLAYER", code: "elf" });
+      expect(detail).not.toHaveProperty("rulesetIds");
+      expect(detail).not.toHaveProperty("releasedToPlayers");
 
       const codes = (
         await expectStatus<{ data: { code: string; view: string }[] }>(await inject(PLAYER, "GET", catalogUrl()), 200)
       ).data;
 
-      expect(codes).toEqual([
-        expect.objectContaining({ code: "dwarf", view: "PLAYER" }),
-        expect.objectContaining({ code: "elf", view: "PLAYER" }),
-      ]);
+      expect(codes).toEqual([expect.objectContaining({ code: "elf", view: "PLAYER" })]);
       expect((await inject(PLAYER, "PATCH", itemUrl(own), { expectedVersion: 1, expectedAssetVersion: 1, name: "X" })).statusCode).toBe(403);
     });
 

@@ -285,20 +285,10 @@ describe("assets service port and persistence", () => {
     expect((await deps.service.resolveVariant({ assetFamilyId: FAMILY, rulesetId: RULESET_2024 }))
       ?.asset.id).toBe(fireball2024.asset.id);
 
+    // Global content reaches a campaign only as a copy: it is never selected there itself.
     await expect(
-      deps.service.assertAvailable({
-        assetId: fireball2014.asset.id,
-        campaignId: CAMPAIGN_A,
-        rulesetId: RULESET_2024,
-      }),
-    ).rejects.toBeInstanceOf(ConflictError);
-    await expect(
-      deps.service.assertAvailable({
-        assetId: fireball2024.asset.id,
-        campaignId: CAMPAIGN_A,
-        rulesetId: RULESET_2024,
-      }),
-    ).resolves.toMatchObject({ asset: { id: fireball2024.asset.id } });
+      deps.service.assertAvailable({ assetId: fireball2024.asset.id, campaignId: CAMPAIGN_A }),
+    ).rejects.toBeInstanceOf(NotFoundError);
   });
 
   it("rejects archived and cross-campaign assets for new selections but keeps them resolvable", async () => {
@@ -314,7 +304,6 @@ describe("assets service port and persistence", () => {
       deps.service.assertAvailable({
         assetId: homebrew.asset.id,
         campaignId: CAMPAIGN_B,
-        rulesetId: RULESET_2024,
       }),
     ).rejects.toBeInstanceOf(NotFoundError);
 
@@ -329,7 +318,6 @@ describe("assets service port and persistence", () => {
       deps.service.assertAvailable({
         assetId: homebrew.asset.id,
         campaignId: CAMPAIGN_A,
-        rulesetId: RULESET_2024,
       }),
     ).rejects.toBeInstanceOf(ConflictError);
     expect((await deps.service.get(homebrew.asset.id))?.asset.status).toBe("ARCHIVED");

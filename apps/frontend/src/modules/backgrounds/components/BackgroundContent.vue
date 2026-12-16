@@ -72,7 +72,7 @@ const roll = (option: { rollMin: number | null; rollMax: number | null }) =>
 /** A feature that no longer works for the campaign, said to those who may change the background. */
 const warning = (assetId: string) => (background.value?.view === "FULL" ? warningOf(references.get(assetId)) : null);
 
-// i18n-dynamic: backgrounds.proficiencyTypes.*, backgrounds.grantOperations.*, backgrounds.promptTypes.*, backgrounds.source.*
+// i18n-dynamic: backgrounds.proficiencyTypes.*, backgrounds.grantOperations.*, backgrounds.promptTypes.*
 </script>
 
 <template>
@@ -126,12 +126,6 @@ const warning = (assetId: string) => (background.value?.view === "FULL" ? warnin
           </div>
           <div class="flex min-w-0 flex-col gap-3">
             <div class="flex flex-wrap gap-2">
-              <Badge
-                :tone="background.scope === 'SYSTEM' ? 'gold' : 'violet'"
-                :icon="background.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
-              >
-                {{ t(`backgrounds.source.${background.scope}`) }}
-              </Badge>
               <Badge
                 v-if="background.customizationMode === 'RULESET_CUSTOMIZABLE'"
                 tone="sand"

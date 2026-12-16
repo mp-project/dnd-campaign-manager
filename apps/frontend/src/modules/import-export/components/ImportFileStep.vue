@@ -16,7 +16,7 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 
-import { type ImportContentType, importKindOf, importUnderWay, importKindKey } from "../model";
+import { type ImportContentType, importKindOf, importUnderWay, importKindKey, OFFICIAL_IMPORT } from "../model";
 import { campaignImportsQuery } from "../queries";
 import ImportGuidePanel from "./ImportGuidePanel.vue";
 
@@ -59,7 +59,11 @@ function onDrop(event: DragEvent): void {
       tone="warn"
     >
       <p>
-        {{ t("import-export.import.openOne", { file: open.fileName, kind: t(importKindKey(open.contentType)) }) }}
+        {{
+          open.contentType === OFFICIAL_IMPORT
+            ? t("import-export.import.openOfficial")
+            : t("import-export.import.openOne", { file: open.fileName, kind: t(importKindKey(open.contentType)) })
+        }}
       </p>
       <div class="mt-2 flex flex-wrap gap-2">
         <BaseButton

@@ -123,7 +123,7 @@ export class MonstersService {
   ): Promise<MonsterWithAsset> {
     const found = await this.requireCampaignMonster(db, path);
 
-    await access.require("MANAGE", found.asset, NOT_FOUND, db);
+    await access.require("MANAGE", found.asset, NOT_FOUND);
 
     return found;
   }
@@ -137,7 +137,7 @@ export class MonstersService {
     return this.repository.list(db, {
       campaignId: input.campaignId,
       assetIds: input.assetId ? [input.assetId] : undefined,
-      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }, db),
+      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }),
     });
   }
 
@@ -378,7 +378,6 @@ export class MonstersService {
       {
         assetId: asset.id,
         campaignId: asset.campaignId,
-        campaignRulesetId: asset.campaignId ? await this.campaignAccess.findRulesetId(asset.campaignId, db) : null,
       },
       references.map((reference) => ({ assetId: reference.assetId, path: [...reference.path], assetTypes: ["ITEM"] })),
     );

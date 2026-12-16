@@ -158,7 +158,7 @@ export class LocationsService {
   ): Promise<LocationWithAsset> {
     const found = await this.requireCampaignLocation(db, path);
 
-    await access.require("MANAGE", found.asset, NOT_FOUND, db);
+    await access.require("MANAGE", found.asset, NOT_FOUND);
 
     return found;
   }
@@ -172,7 +172,7 @@ export class LocationsService {
     return this.repository.list(db, {
       campaignId: input.campaignId,
       assetId: input.assetId,
-      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }, db),
+      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }),
     });
   }
 
@@ -341,7 +341,7 @@ export class LocationsService {
     }
 
     const rows = await this.assets.findMany([...nodes.values()].map((node) => node.assetId), db);
-    const readable = await access.readableIds("MANAGE", [...rows.values()], db);
+    const readable = await access.readableIds("MANAGE", [...rows.values()]);
 
     return (node) => readable.has(node.assetId);
   }

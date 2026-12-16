@@ -3,8 +3,8 @@
     "feats": "Talente"
   },
   "title": "Talente",
-  "subtitle": "Talente des Regelwerks und eigene Talente der Kampagne",
-  "playerSubtitle": "Talente aus dem Regelwerk und die, die deine Spielleitung freigegeben hat.",
+  "subtitle": "Talente der Kampagne, aus dem Regelwerk übernommen oder selbst angelegt",
+  "playerSubtitle": "Talente, die deine Spielleitung freigegeben hat.",
   "search": {
     "placeholder": "Talente durchsuchen …",
     "page": "Talente",
@@ -16,12 +16,8 @@
     "repeatable": "Wiederholbar",
     "repeatableYes": "Wiederholbar",
     "repeatableNo": "Einmalig",
-    "source": "Quelle",
+    "status": "Status",
     "archived": "Archiviert"
-  },
-  "source": {
-    "SYSTEM": "Regelwerk",
-    "CAMPAIGN": "Eigener Inhalt"
   },
   "categories": {
     "ORIGIN": "Herkunftstalent",
@@ -35,7 +31,7 @@
     "prerequisites": "Voraussetzung",
     "hasPrerequisites": "weitere Bedingungen",
     "repeatability": "Wiederholung",
-    "source": "Quelle"
+    "visibility": "Sichtbarkeit"
   },
   "fromLevel": "ab Stufe {level}",
   "repeatable": "Wiederholbar",
@@ -127,7 +123,7 @@
   "count": "Ein Talent | {count} Talente",
   "shown": "{count} Talent angezeigt | {count} Talente angezeigt",
   "loadMore": "Mehr laden",
-  "empty": "Noch keine Talente. Das Regelwerk bringt keine mit; lege dein erstes eigenes Talent an.",
+  "empty": "Noch keine Talente. Lege dein erstes eigenes Talent an.",
   "emptyFilter": "Kein Talent passt zu Suche und Filtern.",
   "emptyPlayer": "Noch keine Talente sichtbar.",
   "caption": "Talente der Kampagne",

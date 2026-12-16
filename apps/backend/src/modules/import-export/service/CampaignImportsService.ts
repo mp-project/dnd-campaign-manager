@@ -16,7 +16,12 @@ import type { ImportOptions, ImportPreview } from "#src/modules/import-export/do
 import { lockForKey } from "#core/db/advisoryLock";
 import { CreateCampaignSchema } from "#src/modules/campaigns/domain/dto/CreateCampaignDto";
 import { EXAMPLE_ADVENTURE } from "#src/modules/import-export/imports/exampleAdventure";
-import { CAMPAIGN_IMPORT_TYPE, type CampaignImportRow, MIXED_IMPORT_TYPE } from "#src/modules/import-export/domain/entities/CampaignImportsTable";
+import {
+  CAMPAIGN_IMPORT_TYPE,
+  type CampaignImportRow,
+  MIXED_IMPORT_TYPE,
+  OFFICIAL_IMPORT_TYPE,
+} from "#src/modules/import-export/domain/entities/CampaignImportsTable";
 import type { CampaignImportsRepository } from "#src/modules/import-export/domain/repository/CampaignImportsRepository";
 import {
   CAMPAIGN_IMPORT_CONFIRMED_EVENT,
@@ -26,7 +31,13 @@ import {
 } from "#src/modules/import-export/events/CampaignImportEvents";
 import type { CampaignImportRunner } from "#src/modules/import-export/imports/CampaignImportRunner";
 import type { CampaignImports } from "#src/modules/import-export/imports/CampaignImports";
-import { IMPORT_FORMAT, IMPORT_FORMAT_VERSION, ImportFileError, openImportArchive } from "#src/modules/import-export/imports/ImportArchive";
+import {
+  IMPORT_FORMAT,
+  IMPORT_FORMAT_VERSION,
+  type ImportArchive,
+  ImportFileError,
+  openImportArchive,
+} from "#src/modules/import-export/imports/ImportArchive";
 import type { UsersModuleDependencies } from "#src/modules/users/index";
 
 /** S3 needs at least 5 MiB per part except the last; the same size as media uploads. */
@@ -69,7 +80,50 @@ export class CampaignImportsService {
     private readonly lifecycle: Pick<CampaignsModuleDependencies, "create" | "discard">,
     /** Whether a data file is one an export writes (read lazily: modules register after this one). */
     private readonly isDataFile: (name: string) => boolean,
+    /** The official package of a ruleset as an import reads it: the global rule content fitting it. */
+    private readonly officialPackage: (db: AppDatabase, rulesetId: string) => Promise<ImportArchive>,
   ) {}
+
+  /**
+   * Hands the official package of a new campaign to the worker, in the action creating it: the
+   * campaign is read-only (`IMPORTING`) until its copy of the global rule content is there. A
+   * ruleset without official content, or a campaign created without it, gets nothing.
+   */
+  async startOfficialPackage(
+    tx: AppDatabase,
+    created: { campaignId: string; campaignName: string; rulesetId: string; actorId: string; officialContent: boolean; occurredAt: Date },
+  ): Promise<void> {
+    if (!created.officialContent) return;
+    const total = (await this.imports.parts().content.listOfficialContent(tx, created.rulesetId)).length;
+
+    if (total === 0) return;
+    const row = await this.repository.create(tx, {
+      campaignId: created.campaignId,
+      requestedBy: created.actorId,
+      contentType: OFFICIAL_IMPORT_TYPE,
+      fileName: OFFICIAL_IMPORT_TYPE,
+      mimeType: "application/json",
+      sizeBytes: 1,
+      partSizeBytes: 1,
+      storageKey: "",
+      status: "APPLYING",
+      preview: { entries: [], mediaFiles: 0, mediaBytes: 0 },
+      options: { strategy: "SKIP", actions: {}, campaign: { name: created.campaignName, rulesetId: created.rulesetId } },
+      progressTotal: total,
+      startedAt: created.occurredAt,
+      expiresAt: new Date(created.occurredAt.getTime() + OPEN_KEEP_MS),
+    });
+    const event: CampaignImportConfirmedEvent = {
+      id: randomUUID(),
+      name: CAMPAIGN_IMPORT_CONFIRMED_EVENT,
+      occurredAt: created.occurredAt,
+      campaignId: created.campaignId,
+      actorId: created.actorId,
+      payload: { importId: row.id },
+    };
+
+    await this.eventBus.record(tx, [event]);
+  }
 
   /**
    * Checks and writes run one at a time in this process: each holds its file's data parsed in
@@ -349,9 +403,11 @@ export class CampaignImportsService {
     if (row.status !== "CHECKED" || !row.preview || !campaignPreview) {
       throw new ConflictError("The import is not waiting for a decision", { reason: "importNotChecked" });
     }
+    // The export brings its own copies of the rule content it uses.
     const input = CreateCampaignSchema.parse({
       name: choice.name,
       rulesetId: choice.rulesetId,
+      officialContent: false,
       description: campaignPreview.description?.slice(0, 2000) || undefined,
     });
     const campaign = await this.lifecycle.create.execute(viewer, input);
@@ -488,13 +544,16 @@ export class CampaignImportsService {
 
       if (!user || user.status !== "ACTIVE") throw new ImportFileError("unexpected", "The person who confirmed is gone");
 
-      const archive = await openImportArchive(this.storage, row.storageKey, row.mimeType, this.isDataFile);
+      const official = row.contentType === OFFICIAL_IMPORT_TYPE;
+      const archive = official
+        ? await this.officialPackage(this.db, options.campaign?.rulesetId as string)
+        : await openImportArchive(this.storage, row.storageKey, row.mimeType, this.isDataFile);
       const progress = this.progressWriter(row);
 
       try {
-        const writer = { context: { actorId: user.id, systemRole: user.systemRole }, campaignId, db: this.db };
+        const writer = { context: { actorId: user.id, systemRole: user.systemRole }, campaignId, db: this.db, release: official };
         const result =
-          row.contentType === CAMPAIGN_IMPORT_TYPE
+          row.contentType === CAMPAIGN_IMPORT_TYPE || official
             ? await this.runner.applyCampaign({ archive, writer, progress: progress.report })
             : row.contentType === MIXED_IMPORT_TYPE
               ? await this.runner.applyMixed({ archive, preview, options, writer, progress: progress.report })
@@ -585,6 +644,8 @@ export class CampaignImportsService {
 
   /** Deletes an import's file or aborts its open upload; best effort (the campaign purge too). */
   async removeFile(row: Pick<CampaignImportRow, "storageKey" | "storageUploadId" | "campaignId">): Promise<void> {
+    // The official package has no file.
+    if (!row.storageKey) return;
     try {
       if (row.storageUploadId) await this.storage.abortMultipartUpload(row.storageKey, row.storageUploadId);
       else await this.storage.delete(row.storageKey);
@@ -680,6 +741,10 @@ export class CampaignImportsService {
   private announce(row: Pick<CampaignImportRow, "contentType" | "campaignId" | "requestedBy">): void {
     const message = { resource: "imports", campaignId: row.campaignId } as const;
     if (row.requestedBy) this.realtime.invalidate({ kind: "user", userId: row.requestedBy }, message);
+    // A campaign the official package fills is read-only until then: its members load it again.
+    if (row.contentType === OFFICIAL_IMPORT_TYPE && row.campaignId) {
+      this.realtime.invalidate({ kind: "campaignMembers", campaignId: row.campaignId }, { resource: "campaign", campaignId: row.campaignId });
+    }
     if (row.contentType !== CAMPAIGN_IMPORT_TYPE && row.campaignId) {
       this.realtime.invalidate({ kind: "campaignEditors", campaignId: row.campaignId }, message);
     }

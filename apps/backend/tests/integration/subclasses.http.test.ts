@@ -253,20 +253,26 @@ describe("subclasses", () => {
       expect((await inject(EDITOR, "GET", `${campaignUrl()}/${item.id}`)).statusCode).toBe(200);
     });
 
-    it("builds custom subclasses on global classes and takes their ruleset policy", async () => {
+    it("refuses custom subclasses of global classes and keeps global subclasses out of campaigns", async () => {
       const global = await createSystemClass();
-      const item = await createOk({ classId: global.id });
+      const champion = await createOk({ classId: global.id, name: "Champion" }, ADMIN, systemUrl);
 
-      expect(item).toMatchObject({
-        classId: global.id,
-        rulesetPolicy: "RESTRICTED",
-        rulesetIds: [ID.ruleset],
-      });
+      const refused = await create({ classId: global.id });
 
-      // Custom subclasses of global classes are campaign content: the global list doesn't show them.
-      const list = (await inject(ADMIN, "GET", `${systemUrl}?classId=${global.id}`)).json().data as Body[];
+      expect(refused.statusCode).toBe(404);
+      expect(refused.json().error.message).toBe("Class not found");
+      expect(await subclassCount()).toBe(1);
 
-      expect(list).toEqual([]);
+      expect((await inject(GM, "GET", classSubclassesUrl(global.id))).statusCode).toBe(404);
+      expect((await inject(GM, "GET", `${catalogUrl()}/${champion.id}`)).statusCode).toBe(404);
+      expect((await inject(GM, "GET", `${catalogUrl()}?assetId=${champion.assetId}`)).json().data).toEqual([]);
+      expect((await inject(GM, "POST", `/api/v1/campaigns/${ID.campaign}/catalog/classes/${global.id}/fork`, {})).statusCode).toBe(404);
+
+      expect((await inject(GM, "GET", systemUrl)).json().data).toEqual([]);
+      expect((await inject(PLAYER, "GET", `${systemUrl}/${champion.id}`)).statusCode).toBe(404);
+      expect(((await inject(ADMIN, "GET", `${systemUrl}?classId=${global.id}`)).json().data as Body[]).map((item) => item.id)).toEqual([
+        champion.id,
+      ]);
     });
 
     it("refuses invalid input, missing rights, foreign campaigns and foreign classes", async () => {
@@ -396,12 +402,6 @@ describe("subclasses", () => {
 
       expect(wrongRuleset.statusCode).toBe(409);
       expect(JSON.stringify(wrongRuleset.json())).toContain("not available for all rulesets");
-
-      const old = await createSystemClass({ code: "barbarian-2014" }, [ID.otherRuleset]);
-      const forOtherRuleset = await create({ classId: old.id, code: "old" });
-
-      expect(forOtherRuleset.statusCode).toBe(409);
-      expect(JSON.stringify(forOtherRuleset.json())).toContain("not available for the campaign ruleset");
     });
 
     it("refuses class changes that break a subclass, at the end of the class's action", async () => {
@@ -480,15 +480,15 @@ describe("subclasses", () => {
       expect(JSON.stringify(later.json())).toContain("Broken Elsewhere");
     });
 
-    it("keeps admins from narrowing or drafting a global class that campaigns build on", async () => {
+    it("keeps admins from narrowing or drafting a global class that global subclasses build on", async () => {
       const global = await createSystemClass({}, [ID.ruleset, ID.otherRuleset]);
 
-      await createOk({ classId: global.id });
+      await createOk({ classId: global.id }, ADMIN, systemUrl);
 
       const narrowed = await updateClass(global, { rulesetIds: [ID.otherRuleset] }, ADMIN);
 
       expect(narrowed.statusCode).toBe(409);
-      expect(JSON.stringify(narrowed.json())).toContain("not available for the campaign ruleset");
+      expect(JSON.stringify(narrowed.json())).toContain("not available for all rulesets");
 
       expect((await updateClass(global, { status: "DRAFT" }, ADMIN)).statusCode).toBe(409);
     });
@@ -696,28 +696,24 @@ describe("subclasses", () => {
   describe("copying a class", () => {
     const forkUrl = (classId: string) => `/api/v1/campaigns/${ID.campaign}/catalog/classes/${classId}/fork`;
 
-    it("copies a global class with the subclasses the campaign may use, unreleased, with the next free code", async () => {
-      const global = await createSystemClass({ name: "Barbarian", code: "barbarian", summary: "Rage" });
-      const feature = await createFeature(ADMIN, "/api/v1/features");
-      await createOk(
-        {
-          classId: global.id,
-          name: "Champion",
-          code: "champion",
-          levels: [{ level: 3, featureGrants: [grant("crit", feature.assetId)] }],
-        },
-        ADMIN,
-        systemUrl,
-      );
-      await createOk({ classId: global.id, name: "Hidden", code: "hidden", status: "DRAFT" }, ADMIN, systemUrl);
-      const archived = await createOk({ classId: global.id, name: "Old", code: "old" });
+    it("copies a class with its non-archived subclasses, unreleased, with the next free code", async () => {
+      const base = await createClass({ name: "Barbarian", code: "barbarian", summary: "Rage", releasedToPlayers: true });
+      const feature = await createFeature();
+      await createOk({
+        classId: base.id,
+        name: "Champion",
+        code: "champion",
+        releasedToPlayers: true,
+        levels: [{ level: 3, featureGrants: [grant("crit", feature.assetId)] }],
+      });
+      const archived = await createOk({ classId: base.id, name: "Old", code: "old" });
       await expectStatus(await remove(archived, itemUrl(archived)), 200);
-      await createOk({ classId: global.id, name: "Homebrew", code: "homebrew", status: "DRAFT" });
+      await createOk({ classId: base.id, name: "Homebrew", code: "homebrew", status: "DRAFT" });
 
-      expect((await inject(PLAYER, "POST", forkUrl(global.id), {})).statusCode).toBe(403);
+      expect((await inject(PLAYER, "POST", forkUrl(base.id), {})).statusCode).toBe(403);
 
       const copy = await expectStatus<ClassBody & Record<string, unknown>>(
-        await inject(GM, "POST", forkUrl(global.id), {}),
+        await inject(GM, "POST", forkUrl(base.id), {}),
         201,
       );
 
@@ -725,7 +721,7 @@ describe("subclasses", () => {
         scope: "CAMPAIGN",
         campaignId: ID.campaign,
         name: "Barbarian",
-        code: "barbarian",
+        code: "barbarian-2",
         summary: "Rage",
         status: "DRAFT",
         releasedToPlayers: false,
@@ -745,61 +741,49 @@ describe("subclasses", () => {
       ]);
 
       const again = await expectStatus<ClassBody & Record<string, unknown>>(
-        await inject(GM, "POST", forkUrl(copy.id), { name: "Barbarian (house)" }),
+        await inject(GM, "POST", forkUrl(base.id), { name: "Barbarian (house)" }),
         201,
       );
 
-      expect(again).toMatchObject({ name: "Barbarian (house)", code: "barbarian-2" });
-      expect((await inject(GM, "POST", forkUrl(global.id), { code: "barbarian" })).statusCode).toBe(409);
-    });
-
-    it("gives a custom subclass sharing a global one's code the next free code in the copy", async () => {
-      const global = await createSystemClass({ name: "Fighter", code: "fighter" });
-      await createOk({ classId: global.id, name: "Champion", code: "champion" }, ADMIN, systemUrl);
-      await createOk({ classId: global.id, name: "Champion (house)", code: "champion" });
-
-      const copy = await expectStatus<ClassBody>(await inject(GM, "POST", forkUrl(global.id), {}), 201);
-      const copied = (await inject(GM, "GET", classSubclassesUrl(copy.id))).json().data as (Body & Record<string, unknown>)[];
-
-      expect(copied.map((item) => item.code).sort()).toEqual(["champion", "champion-2"]);
+      expect(again).toMatchObject({ name: "Barbarian (house)", code: "barbarian-3" });
+      expect((await inject(GM, "POST", forkUrl(base.id), { code: "barbarian" })).statusCode).toBe(409);
     });
   });
 
   describe("catalog", () => {
-    it("lists the subclasses of a class: global ones and the campaign's own, for players only released ones", async () => {
-      const global = await createSystemClass();
-      const champion = await createOk({ classId: global.id, name: "Champion" }, ADMIN, systemUrl);
-      const draft = await createOk({ classId: global.id, name: "Draft", status: "DRAFT" }, ADMIN, systemUrl);
-      const own = await createOk({ classId: global.id, name: "Homebrew" });
+    it("lists the subclasses of a class, for players only released ones", async () => {
+      const base = await createClass({ releasedToPlayers: true });
+      const champion = await createOk({ classId: base.id, name: "Champion", releasedToPlayers: true });
+      await createOk({ classId: base.id, name: "Draft", status: "DRAFT" });
+      const own = await createOk({ classId: base.id, name: "Homebrew" });
       const listed = async (as: TestActor) =>
-        ((await inject(as, "GET", classSubclassesUrl(global.id))).json().data as Body[]).map((item) => item.name);
+        ((await inject(as, "GET", classSubclassesUrl(base.id))).json().data as Body[]).map((item) => item.name);
 
-      expect(await listed(GM)).toEqual(["Champion", "Homebrew"]);
+      expect(await listed(GM)).toEqual(["Champion", "Draft", "Homebrew"]);
       expect(await listed(PLAYER)).toEqual(["Champion"]);
-      expect(draft.status).toBe("DRAFT");
 
       await expectStatus(await update(own, { releasedToPlayers: true }), 200);
 
       expect(await listed(PLAYER)).toEqual(["Champion", "Homebrew"]);
 
-      const response = (await inject(PLAYER, "GET", classSubclassesUrl(global.id))).json();
+      const response = (await inject(PLAYER, "GET", classSubclassesUrl(base.id))).json();
 
-      expect(response).toMatchObject({ classId: global.id, classAssetId: global.assetId, selectionLevel: 3 });
+      expect(response).toMatchObject({ classId: base.id, classAssetId: base.assetId, selectionLevel: 3 });
       expect(response.data[0]).toEqual({
         view: "PLAYER",
         id: champion.id,
         assetId: champion.assetId,
-        scope: "SYSTEM",
+        scope: "CAMPAIGN",
         name: "Champion",
         summary: null,
-        classId: global.id,
-        classAssetId: global.assetId,
+        classId: base.id,
+        classAssetId: base.assetId,
         code: "champion",
         displayOrder: 0,
         selectionLevel: 3,
         selectable: true,
       });
-      expect((await inject(OUTSIDER, "GET", classSubclassesUrl(global.id))).statusCode).toBe(404);
+      expect((await inject(OUTSIDER, "GET", classSubclassesUrl(base.id))).statusCode).toBe(404);
     });
 
     it("hides released subclasses of classes the player can't see, and what they grant", async () => {

@@ -170,7 +170,7 @@ export class ItemInstancesService {
     }
 
     const asset = await this.assets.assertAvailable(
-      { assetId: command.itemDefinitionAssetId, campaignId: params.campaignId, rulesetId },
+      { assetId: command.itemDefinitionAssetId, campaignId: params.campaignId },
       db,
     );
 

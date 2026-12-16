@@ -343,8 +343,6 @@
     "change": "Change selection",
     "remove": "Remove selection",
     "hint": "Pick from the list or search by name.",
-    "rulebook": "Rulebook",
-    "own": "Own content",
     "unknownInline": "unavailable content"
   },
   "rules": {

@@ -40,6 +40,8 @@
     "ruleset": "Regelwerk",
     "rulesetRequired": "Bitte wähle ein Regelwerk.",
     "rulesetHint": "Das Regelwerk bestimmt Standardinhalte und Berechnungen und kann später nicht mehr gewechselt werden.",
+    "officialContent": "Offizielle D&D-Inhalte übernehmen",
+    "officialContentHint": "Klassen, Spezies, Zauber, Gegenstände … des Regelwerks werden als eigene, für Spieler freigegebene Inhalte in die Kampagne kopiert. Ohne sie beginnt die Kampagne ohne Regelinhalte.",
     "edition": "Regeln von {year}",
     "noRulesets": "Es ist noch kein Regelwerk verfügbar. Wende dich an die Administration.",
     "description": "Kurzbeschreibung",

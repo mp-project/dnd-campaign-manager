@@ -55,7 +55,7 @@ export class ItemInstancePresenter {
       rows.flatMap((row) => (row.ownerAssetId === null ? [] : [row.ownerAssetId])),
       db,
     )).values()];
-    const visibleOwners = await access.readableIds("READ", owners, db);
+    const visibleOwners = await access.readableIds("READ", owners);
     const entries = rows.flatMap((row) => {
       const found = definitions.get(row.itemAssetId);
       const known = effectiveKnowledge(knowledge.get(row.id) ?? [], access.viewer.actorId);

@@ -13,9 +13,19 @@ import { CAMPAIGN_ACTIONS } from "#src/modules/campaigns/history/TrackedCampaign
 import type { CampaignPlanLimits } from "#src/modules/campaigns/service/CampaignPlanLimits";
 import { CampaignsService } from "#src/modules/campaigns/service/CampaignsService";
 
+/**
+ * Work another module does in the action that creates a campaign (import-export: the official
+ * package), with the campaign row and its owner's membership written.
+ */
+type CampaignCreateStep = (
+  tx: ActionScope["tx"],
+  created: { campaignId: string; campaignName: string; rulesetId: string; actorId: string; officialContent: boolean; occurredAt: Date },
+) => Promise<void>;
+
 /** Creates a campaign for the actor (administrators for another owner) within the owner's plan. */
 export class CreateCampaignUseCase extends MutationUseCase<CreateCampaignDto, ResponseCampaignDto, number> {
   protected readonly action = CAMPAIGN_ACTIONS.create;
+  private readonly steps: CampaignCreateStep[] = [];
 
   constructor(
     history: HistoryPort,
@@ -23,6 +33,10 @@ export class CreateCampaignUseCase extends MutationUseCase<CreateCampaignDto, Re
     private readonly planLimits: CampaignPlanLimits,
   ) {
     super(history);
+  }
+
+  registerStep(step: CampaignCreateStep): void {
+    this.steps.push(step);
   }
 
   protected override async prepare(
@@ -61,7 +75,7 @@ export class CreateCampaignUseCase extends MutationUseCase<CreateCampaignDto, Re
     activeLimit: number,
   ): Promise<ResponseCampaignDto> {
     const { trackedCampaign, trackedMembership } = this.campaignsService;
-    const { ownerUserId: requestedOwnerUserId, ...campaignInput } = input;
+    const { ownerUserId: requestedOwnerUserId, officialContent, ...campaignInput } = input;
     const actorId = context.actorId as string;
     const ownerUserId = requestedOwnerUserId ?? actorId;
     const slug = this.campaignsService.slugify(campaignInput.slug ?? campaignInput.name);
@@ -86,6 +100,10 @@ export class CreateCampaignUseCase extends MutationUseCase<CreateCampaignDto, Re
       userId: ownerUserId,
       role: "EDITOR",
     });
+
+    for (const step of this.steps) {
+      await step(scope.tx, { campaignId: campaign.id, campaignName: campaign.name, rulesetId: campaign.rulesetId, actorId, officialContent: officialContent ?? true, occurredAt: new Date() });
+    }
 
     return toCampaignResponse(
       await this.campaignsService.toAggregate(scope.tx, context, campaign),

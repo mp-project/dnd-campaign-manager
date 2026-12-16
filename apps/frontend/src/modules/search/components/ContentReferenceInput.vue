@@ -55,7 +55,7 @@ const hits = computed(() =>
       name: hit.name,
       detail: [
         hit.status === "DRAFT" ? t("common.status.DRAFT") : null,
-        hit.summary ?? t(hit.scope === "SYSTEM" ? "common.reference.rulebook" : "common.reference.own"),
+        hit.summary,
       ]
         .filter(Boolean)
         .join(" · "),

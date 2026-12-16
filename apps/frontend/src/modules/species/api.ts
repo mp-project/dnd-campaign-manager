@@ -3,19 +3,19 @@ import type { operations } from "@/core/api/generated/schema";
 
 export type SpeciesListItem = ApiData<"listSpeciesCatalog">["data"][number];
 export type SpeciesCatalogFilter = Partial<
-  Omit<NonNullable<operations["listSpeciesCatalog"]["parameters"]["query"]>, "cursor" | "limit">
+  Omit<NonNullable<operations["listSpeciesCatalog"]["parameters"]["query"]>, "cursor" | "limit" | "scope">
 >;
 export type SpeciesDetail = ApiData<"getCatalogSpecies">;
 export type SpeciesVariant = ApiData<"listCatalogSpeciesVariants">["data"][number];
 type Paging = { limit: number; cursor?: string };
 
-/** What the campaign may use: global species for its ruleset and its own ones (players: the released ones). */
+/** What the campaign may use: its own species (players: the released ones). */
 export function listSpeciesCatalog(campaignId: string, query: SpeciesCatalogFilter & Paging) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/catalog/species", { params: { path: { campaignId }, query } }));
 }
 
 /** The campaign's own species, for the archived ones (the catalog leaves them out). */
-export function listCampaignSpecies(campaignId: string, query: Omit<SpeciesCatalogFilter, "scope"> & Paging) {
+export function listCampaignSpecies(campaignId: string, query: SpeciesCatalogFilter & Paging) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/species", { params: { path: { campaignId }, query } }));
 }
 

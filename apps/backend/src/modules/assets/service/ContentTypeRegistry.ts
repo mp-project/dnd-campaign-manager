@@ -371,6 +371,11 @@ export class ContentTypeRegistry {
     return this.releasableTypes.has(assetType);
   }
 
+  /** Every registered rule type (`RULE`). */
+  ruleTypes(): AssetType[] {
+    return [...this.releasableTypes];
+  }
+
   /** The type of the asset lets members write their own content of it (`AUTHORED`). */
   isAuthored(assetType: AssetType): boolean {
     return this.types.get(assetType)?.kind === "AUTHORED";

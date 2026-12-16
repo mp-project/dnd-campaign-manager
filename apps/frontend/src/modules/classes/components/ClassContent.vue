@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
  * One class to look at, in the view the viewer gets. Top: the cover picture (or the classes
- * symbol), source, kind of spellcasting, status and the short description; tiles with hit die, hit
+ * symbol), kind of spellcasting, status and the short description; tiles with hit die, hit
  * points, primary ability and saving throws. Below, each under its own heading: proficiencies
  * (starting class and as another class), starting equipment, the class table (proficiency bonus,
  * features by their current name, the class's own columns), spellcasting with its table, the
  * choices, multiclassing, the subclasses and the description. Shared by the list's dialog, peeks
  * and pinned windows; character sheets will open it as well. A subclass's name opens its short
- * overview. The game master manages the campaign's own subclasses here (of global classes too):
+ * overview. The game master manages the campaign's subclasses here:
  * add, edit, a switch "Aktiv" (deactivated ones stay in place, dimmed; nobody chooses them anew,
  * players don't see them) and delete, which only works while nothing uses or links the subclass
  * and otherwise offers to deactivate it.
@@ -83,11 +83,11 @@ const subclasses = computed<SubclassListItem[]>(() => {
 });
 const opener = useContentOpener();
 const openSubclass = (subclass: SubclassListItem) => opener.open({ id: subclass.assetId, assetType: "SUBCLASS" });
-const isOwn = (subclass: SubclassListItem) => manages.value && subclass.view === "FULL" && subclass.scope === "CAMPAIGN";
+const managesSubclass = (subclass: SubclassListItem) => manages.value && subclass.view === "FULL";
 const isDeactivated = (subclass: SubclassListItem) => subclass.view === "FULL" && subclass.status === "ARCHIVED";
-/** Who sees a subclass: global ones every player, own ones once released (and not deactivated). */
+/** Who sees a subclass: every player once released (and not deactivated). */
 const visibilityOf = (subclass: SubclassListItem) =>
-  subclass.view === "FULL" && !isDeactivated(subclass) && (subclass.scope === "SYSTEM" || subclass.releasedToPlayers) ? "all" : "gm";
+  subclass.view === "FULL" && !isDeactivated(subclass) && subclass.releasedToPlayers ? "all" : "gm";
 
 const toast = useToast();
 const errorText = useErrorText();
@@ -300,12 +300,6 @@ const multiclass = computed(() => {
           </div>
           <div class="flex min-w-0 flex-col gap-3">
             <div class="flex flex-wrap gap-2">
-              <Badge
-                :tone="item.scope === 'SYSTEM' ? 'gold' : 'violet'"
-                :icon="item.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
-              >
-                {{ t(`classes.source.${item.scope}`) }}
-              </Badge>
               <Badge
                 v-if="spellcasting && spellcasting.castingType !== 'NONE'"
                 :tone="CASTING_TONE[spellcasting.castingType]"
@@ -784,7 +778,7 @@ const multiclass = computed(() => {
                   </p>
                 </div>
                 <div
-                  v-if="isOwn(subclass)"
+                  v-if="managesSubclass(subclass)"
                   class="flex items-center gap-1"
                 >
                   <ToggleSwitch

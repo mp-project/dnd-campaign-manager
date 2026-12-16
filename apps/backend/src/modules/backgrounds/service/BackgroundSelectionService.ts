@@ -283,7 +283,7 @@ export class BackgroundSelectionService {
       const rows = [...(await feats.findByAssetIds(db, filter.featAssetIds)).values()].filter(
         (row) => row.asset.status === "ACTIVE" && filter.categories.includes(row.feat.category),
       );
-      const readable = await access.readableIds("CATALOG", rows.map((row) => row.asset), db);
+      const readable = await access.readableIds("CATALOG", rows.map((row) => row.asset));
 
       return {
         items: rows.filter((row) => readable.has(row.asset.id)).sort((a, b) => a.feat.code.localeCompare(b.feat.code)),
@@ -333,7 +333,7 @@ export class BackgroundSelectionService {
 
     const path = ["customization", "featureBackgroundAssetId"];
     const other = (await this.backgrounds.repository.findByAssetIds(db, [otherId])).get(otherId);
-    const readable = other ? await input.access.allows("CATALOG", other.asset, db) : false;
+    const readable = other ? await input.access.allows("CATALOG", other.asset) : false;
 
     if (!other || !readable) {
       issues.push({ path, message: "Background not found" });
@@ -375,7 +375,7 @@ export class BackgroundSelectionService {
     const { issues } = report;
     const ids = selection.feats.map((feat) => feat.featAssetId);
     const rows = await this.backgrounds.feats.findByAssetIds(db, ids);
-    const readable = await access.readableIds("CATALOG", [...rows.values()].map(({ asset }) => asset), db);
+    const readable = await access.readableIds("CATALOG", [...rows.values()].map(({ asset }) => asset));
     // Fixed feats first, so a choice that repeats one of them is the one refused.
     const ordered = [...selection.feats].sort((a, b) => Number(a.chosen) - Number(b.chosen));
     const taken = countOccurrences(command.existingFeatAssetIds);
@@ -446,7 +446,7 @@ export class BackgroundSelectionService {
     const equipment = selection.equipment?.items ?? [];
     const ids = [...tools.map((tool) => tool.assetId as string), ...equipment.map((item) => item.itemAssetId)];
     const rows = await this.backgrounds.items.findByAssetIds(db, ids);
-    const readable = await access.readableIds("CATALOG", [...rows.values()].map(({ asset }) => asset), db);
+    const readable = await access.readableIds("CATALOG", [...rows.values()].map(({ asset }) => asset));
     const usable = (assetId: string): { category: string; toolCategory: string | null; asset: AssetRow } | null => {
       const row = rows.get(assetId);
 

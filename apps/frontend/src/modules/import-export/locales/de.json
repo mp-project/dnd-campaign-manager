@@ -112,7 +112,8 @@
     "feats": "Talente",
     "backgrounds": "Hintergründe",
     "other": "Inhalte",
-    "content": "Inhalte"
+    "content": "Inhalte",
+    "official": "Offizielle Inhalte"
   },
   "import": {
     "title": "{kind} importieren",
@@ -133,6 +134,7 @@
     "checkedFirst": "Die Datei wird zuerst geprüft. Geschrieben wird erst, wenn du den Import startest.",
     "checkFile": "Datei prüfen",
     "openOne": "Der Import von „{file}“ ({kind}) ist noch offen. Pro Kampagne läuft immer nur ein Import.",
+    "openOfficial": "Die offiziellen Inhalte des Regelwerks werden gerade in die Kampagne kopiert. Pro Kampagne läuft immer nur ein Import.",
     "openIt": "Öffnen",
     "discard": "Verwerfen",
     "checking": "Die Datei wird geprüft …",

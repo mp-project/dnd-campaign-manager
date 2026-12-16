@@ -31,7 +31,7 @@ import { membersQuery } from "@/modules/campaign-memberships/queries";
 
 import { type CampaignImport, deleteCampaignImport } from "../api";
 import { useImportErrorText } from "../errors";
-import { forgetPendingImport, importKindOf, importUnderWay, outcomeCounts, importKindKey } from "../model";
+import { forgetPendingImport, importKindOf, importUnderWay, outcomeCounts, importKindKey, OFFICIAL_IMPORT } from "../model";
 import { campaignImportsQuery } from "../queries";
 
 const { t } = useAppI18n();
@@ -66,9 +66,13 @@ const remove = useMutation({
   },
 });
 
+/** The official content has no file: its name stands in the title, the line names when and by whom. */
+const isOfficial = (row: CampaignImport) => row.contentType === OFFICIAL_IMPORT;
+
 /** The line below an import's file: its kind, when, by whom, its size. */
 function facts(row: CampaignImport): string {
-  return [t(importKindKey(row.contentType)), format.date(row.createdAt, "dateTime"), nameOf(row.requestedBy), format.bytes(row.sizeBytes)].join(" · ");
+  const when = [format.date(row.createdAt, "dateTime"), nameOf(row.requestedBy)];
+  return (isOfficial(row) ? when : [t(importKindKey(row.contentType)), ...when, format.bytes(row.sizeBytes)]).join(" · ");
 }
 
 /** What came of a written import, in short. */
@@ -139,13 +143,13 @@ function openTo(row: CampaignImport) {
           class="flex flex-wrap items-start gap-3 py-3"
         >
           <Icon
-            :name="importKindOf(row.contentType)?.icon ?? 'ui-file'"
+            :name="isOfficial(row) ? 'nav-regelwerk' : (importKindOf(row.contentType)?.icon ?? 'ui-file')"
             :size="24"
             class="mt-0.5 shrink-0"
           />
           <div class="min-w-0 flex-1 basis-60">
             <p class="font-semibold break-all text-heading">
-              {{ row.fileName }}
+              {{ isOfficial(row) ? t(importKindKey(row.contentType)) : row.fileName }}
             </p>
             <p class="meta">
               {{ facts(row) }}

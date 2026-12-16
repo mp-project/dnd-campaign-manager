@@ -54,7 +54,7 @@ const readable = useCampaignQuery(
   () => !!speciesId.value,
 );
 /** Deactivated variants only show in the campaign's own list, which the game master reads. */
-const own = computed(() => species.data.value?.view === "FULL" && species.data.value.scope === "CAMPAIGN");
+const own = computed(() => species.data.value?.view === "FULL");
 const editable = useCampaignQuery(
   () => props.campaignId,
   (id) => editableVariantsQuery(id, speciesId.value ?? ""),

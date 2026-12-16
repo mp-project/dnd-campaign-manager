@@ -474,18 +474,23 @@ describe("items", () => {
   });
 
   describe("catalog and player view", () => {
-    it("shows players global items and released custom ones, without GM notes", async () => {
+    it("shows players released custom items without GM notes, and nobody global ones", async () => {
       const global = await createOk({ ...LONGSWORD, rulesetPolicy: "NEUTRAL" }, ADMIN, systemUrl);
       const custom = await createOk(RAPIER);
-      const names = async () =>
-        (await expectStatus<Page<ItemBody>>(await inject(PLAYER, "GET", catalogUrl()), 200)).data.map((item) => item.name);
+      const names = async (as: TestActor = PLAYER, url = catalogUrl()) =>
+        (await expectStatus<Page<ItemBody>>(await inject(as, "GET", url), 200)).data.map((item) => item.name);
 
-      expect(await names()).toEqual(["Longsword"]);
+      expect(await names()).toEqual([]);
       expect((await inject(PLAYER, "GET", `${catalogUrl()}/${custom.id}`)).statusCode).toBe(404);
 
       await expectStatus(await update(custom, { releasedToPlayers: true }), 200);
 
-      expect(await names()).toEqual(["Longsword", "Rapier +1"]);
+      expect(await names()).toEqual(["Rapier +1"]);
+      expect(await names(GM)).toEqual(["Rapier +1"]);
+      expect(await names(GM, systemUrl)).toEqual([]);
+      expect((await inject(GM, "GET", `${catalogUrl()}/${global.id}`)).statusCode).toBe(404);
+      expect((await inject(GM, "GET", itemUrl(global))).statusCode).toBe(404);
+      expect((await inject(ADMIN, "GET", itemUrl(global))).statusCode).toBe(200);
 
       const view = await expectStatus<ItemBody>(await inject(PLAYER, "GET", `${catalogUrl()}/${custom.id}`), 200);
 
@@ -493,7 +498,6 @@ describe("items", () => {
       expect(view).not.toHaveProperty("gmNotes");
       expect(view).not.toHaveProperty("releasedToPlayers");
       expect(view.magicBonus).toBe(1);
-      expect(global.code).toBe("longsword");
     });
 
     it("filters by category, magic and attunement, each by one or more values", async () => {
@@ -518,31 +522,30 @@ describe("items", () => {
     });
 
     it("forks an item of the catalog into a custom copy", async () => {
-      const global = await createOk({ ...RAPIER, rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset] }, ADMIN, systemUrl);
+      const source = await createOk(RAPIER);
 
-      expect((await inject(PLAYER, "POST", `${catalogUrl()}/${global.id}/fork`, {})).statusCode).toBe(403);
+      expect((await inject(PLAYER, "POST", `${catalogUrl()}/${source.id}/fork`, {})).statusCode).toBe(403);
 
       const fork = await expectStatus<ItemBody>(
-        await inject(GM, "POST", `${catalogUrl()}/${global.id}/fork`, { name: "Duelist's Rapier" }),
+        await inject(GM, "POST", `${catalogUrl()}/${source.id}/fork`, { name: "Duelist's Rapier" }),
         201,
       );
 
       expect(fork).toMatchObject({
         campaignId: ID.campaign,
         name: "Duelist's Rapier",
-        code: "rapier-1",
+        code: "rapier-1-2",
         status: "DRAFT",
         magicBonus: 1,
         damageType: "PIERCING",
-        forkedFromAssetId: global.assetId,
-        rulesetIds: [ID.ruleset],
+        forkedFromAssetId: source.assetId,
       });
 
       // Copies of the campaign's own item get the next free code instead of a conflict.
       const again = await expectStatus<ItemBody>(await inject(GM, "POST", `${catalogUrl()}/${fork.id}/fork`, {}), 201);
       const third = await expectStatus<ItemBody>(await inject(GM, "POST", `${catalogUrl()}/${fork.id}/fork`, {}), 201);
 
-      expect([again.code, third.code]).toEqual(["rapier-1-2", "rapier-1-3"]);
+      expect([again.code, third.code]).toEqual(["rapier-1-2-2", "rapier-1-2-3"]);
 
       // A copy of the campaign's own item keeps its pictures: the same files, nothing uploaded again.
       const [picture] = await db

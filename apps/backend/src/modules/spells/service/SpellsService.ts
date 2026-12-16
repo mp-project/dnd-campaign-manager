@@ -242,11 +242,11 @@ export class SpellsService {
   ): Promise<SpellWithAsset & { definition: SpellDefinition }> {
     const found = await this.requireSpell(db, spellId);
 
-    if (found.asset.status !== "ACTIVE" && (await access.allows("READ", found.asset, db))) {
+    if (found.asset.status !== "ACTIVE" && (await access.allows("READ", found.asset))) {
       throw new ConflictError("Only active spells can be chosen", { spellId, status: found.asset.status });
     }
 
-    await access.require("CATALOG", found.asset, "Spell not found", db);
+    await access.require("CATALOG", found.asset, "Spell not found");
 
     if (found.asset.status !== "ACTIVE") {
       throw new ConflictError("Only active spells can be chosen", { spellId, status: found.asset.status });
@@ -370,7 +370,7 @@ export class SpellsService {
   ): Promise<SpellListWithAsset | null> {
     const found = (await this.listRepository.findByAssetIds(db, [listAssetId])).get(listAssetId);
 
-    return found && (await access.allows("CATALOG", found.asset, db)) ? found : null;
+    return found && (await access.allows("CATALOG", found.asset)) ? found : null;
   }
 
   async loadListRecord(db: AppDatabase, found: SpellListWithAsset): Promise<SpellListRecord> {
@@ -403,7 +403,7 @@ export class SpellsService {
       all.set(item.asset.id, item);
     }
 
-    const readable = await access.readableIds("CATALOG", [...all.values()].map(({ asset }) => asset), db);
+    const readable = await access.readableIds("CATALOG", [...all.values()].map(({ asset }) => asset));
 
     return [...all.values()]
       .filter(({ asset }) => readable.has(asset.id))
@@ -936,12 +936,10 @@ export class SpellsService {
     owner: Pick<Owner, "assetId" | "campaignId">,
     references: readonly AssetReference[],
   ): Promise<{ missing: DefinitionIssue[]; issues: DefinitionIssue[] }> {
-    const campaignRulesetId =
-      owner.campaignId === null ? null : await this.campaignAccess.findRulesetId(owner.campaignId, db);
 
     return this.assets.collectReferenceIssues(
       db,
-      { assetId: owner.assetId, campaignId: owner.campaignId, campaignRulesetId },
+      { assetId: owner.assetId, campaignId: owner.campaignId },
       references,
     );
   }

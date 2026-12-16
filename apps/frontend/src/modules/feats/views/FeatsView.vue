@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * The feats of the campaign's catalog: global feats for its ruleset and its own ones. Game master
- * and editors (`/k/<campaign>/kompendium/talente`) see every one with its source, release and
- * status, release custom feats to players, copy any feat into a custom draft and archive/restore
- * their own; own feats are written in the editor drawer (`…/neu`, `…/:feat/bearbeiten`). Players
+ * The feats of the campaign's catalog, all of them its own (the ruleset's official ones are copies
+ * too). Game master and editors (`/k/<campaign>/kompendium/talente`) see every one with its release
+ * and status, release feats to players, copy any feat into a new draft and archive/restore them;
+ * feats are written in the editor drawer (`…/neu`, `…/:feat/bearbeiten`). Players
  * (`…/spiel/kompendium/talente`) see the player view of what they may read. A
  * row opens the feat dialog (`…/:feat`). Search and filters ask the server; ordered by code.
  */
@@ -67,16 +67,13 @@ const active = ref<Record<string, string[]>>({});
 const chosen = <T extends string>(key: string) => (active.value[key] ?? []) as T[];
 
 const filter = computed<FeatCatalogFilter & { archived?: boolean }>(() => {
-  const sources = chosen<"SYSTEM" | "CAMPAIGN" | "archived">("source");
   const category = chosen<FeatCategory>("category");
   const repeatable = chosen<"yes" | "no">("repeatable");
-  // Archived feats are all the campaign's own, so "Archiviert" shows only them.
-  const scopes = sources.filter((value) => value !== "archived");
   return {
     ...(search.value ? { search: search.value } : {}),
     ...(category.length ? { category } : {}),
     ...(repeatable.length === 1 ? { repeatable: repeatable[0] === "yes" } : {}),
-    ...(sources.includes("archived") ? { archived: true } : scopes.length === 1 ? { scope: scopes[0] } : {}),
+    ...(chosen("status").includes("archived") ? { archived: true } : {}),
   };
 });
 const feats = useCampaignInfiniteQuery(campaignId, (id) => featsQuery(id, filter.value));
@@ -101,7 +98,7 @@ const coverOf = (row: FeatListItem) => {
 const categories = useCampaignQuery(campaignId, (id) => featCategoriesQuery(id));
 const categoryOptions = computed(() => categories.data.value?.categories ?? FEAT_CATEGORIES);
 
-// i18n-dynamic: feats.categories.*, feats.source.*
+// i18n-dynamic: feats.categories.*
 const filters = computed(() => [
   ...(categoryOptions.value.length > 1
     ? [{ key: "category", label: t("feats.filter.category"), options: categoryOptions.value.map((value) => ({ value, label: t(`feats.categories.${value}`) })) }]
@@ -114,15 +111,7 @@ const filters = computed(() => [
       { value: "no", label: t("feats.filter.repeatableNo") },
     ],
   },
-  {
-    key: "source",
-    label: t("feats.filter.source"),
-    options: [
-      { value: "SYSTEM", label: t("feats.source.SYSTEM") },
-      { value: "CAMPAIGN", label: t("feats.source.CAMPAIGN") },
-      ...(player.value ? [] : [{ value: "archived", label: t("feats.filter.archived") }]),
-    ],
-  },
+  ...(player.value ? [] : [{ key: "status", label: t("feats.filter.status"), options: [{ value: "archived", label: t("feats.filter.archived") }] }]),
 ]);
 
 const columns = computed<TableColumn[]>(() => [
@@ -130,7 +119,7 @@ const columns = computed<TableColumn[]>(() => [
   { key: "category", label: t("feats.columns.category") },
   { key: "prerequisites", label: t("feats.columns.prerequisites") },
   { key: "repeatability", label: t("feats.columns.repeatability") },
-  { key: "source", label: t("feats.columns.source") },
+  ...(player.value ? [] : [{ key: "visibility", label: t("feats.columns.visibility") }]),
 ]);
 
 const params = computed(() => ({ campaign: segment.value ?? "" }));
@@ -223,11 +212,10 @@ function menu(feat: FeatListItem): DropdownItem[] {
       ? [...head, { label: t("feats.actions.restore"), icon: "ui-refresh", action: () => void restore(feat, feat.assetVersion, id) }]
       : head;
   }
-  const own = feat.scope === "CAMPAIGN";
   return [
     ...head,
-    ...(own && can("feats.update") ? [{ label: t("feats.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(feat) }] : []),
-    ...(own && can("feats.update")
+    ...(can("feats.update") ? [{ label: t("feats.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(feat) }] : []),
+    ...(can("feats.update")
       ? [
           feat.releasedToPlayers
             ? { label: t("feats.actions.withdraw"), icon: "ui-eye-off" as const, action: () => void release(feat, false, id) }
@@ -249,14 +237,14 @@ function menu(feat: FeatListItem): DropdownItem[] {
           },
         ]
       : []),
-    ...(own && can("feats.delete")
+    ...(can("feats.delete")
       ? [{ divider: true } as const, { label: t("feats.actions.archive"), icon: "orig-truhe" as const, danger: true, action: () => (archiving.value = feat) }]
       : []),
   ];
 }
 
-/** Who sees the feat: global ones every player, own ones once released. */
-const visibilityOf = (feat: FullFeat) => (feat.scope === "SYSTEM" || feat.releasedToPlayers ? ("all" as const) : ("gm" as const));
+/** Who sees the feat: every player once released. */
+const visibilityOf = (feat: FullFeat) => (feat.releasedToPlayers ? ("all" as const) : ("gm" as const));
 
 const importMenu = useImportMenu("feats");
 </script>
@@ -374,27 +362,21 @@ const importMenu = useImportMenu("feats");
           class="text-ink-3"
         >–</span>
       </template>
-      <template #cell-source="{ row }">
-        <div class="flex flex-col items-start gap-1">
-          <Badge
-            :tone="row.scope === 'SYSTEM' ? 'gold' : 'violet'"
-            :icon="row.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
-            class="whitespace-nowrap"
-          >
-            {{ t(`feats.source.${row.scope}`) }}
-          </Badge>
-          <template v-if="row.view === 'FULL'">
-            <VisibilityLabel
-              :value="visibilityOf(row)"
-              short
-              :size="16"
-              class="text-[0.8125rem] text-ink-2"
-            />
-            <StatusBadge
-              v-if="row.status !== 'ACTIVE'"
-              :status="row.status"
-            />
-          </template>
+      <template #cell-visibility="{ row }">
+        <div
+          v-if="row.view === 'FULL'"
+          class="flex flex-col items-start gap-1"
+        >
+          <VisibilityLabel
+            :value="visibilityOf(row)"
+            short
+            :size="16"
+            class="text-[0.8125rem] text-ink-2"
+          />
+          <StatusBadge
+            v-if="row.status !== 'ACTIVE'"
+            :status="row.status"
+          />
         </div>
       </template>
       <template #actions="{ row }">

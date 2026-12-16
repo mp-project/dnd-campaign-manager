@@ -9,13 +9,12 @@ const PAGE_SIZE = 50;
 
 /** Pages of the catalog, ordered by code (the name as typed); the archived ones come from the campaign list. */
 export function itemsQuery(campaignId: string, filter: ItemCatalogFilter & { archived?: boolean }) {
-  // The archived ones are all the campaign's own; `scope` only applies to the catalog.
-  const { archived, scope, ...query } = filter;
+  const { archived, ...query } = filter;
   return infiniteQueryOptions({
     queryKey: campaignKey(campaignId, "items", "list", filter),
     queryFn: ({ pageParam }) => {
       const paging = { limit: PAGE_SIZE, ...(pageParam ? { cursor: pageParam } : {}) };
-      if (!archived) return listItemCatalog(campaignId, { ...query, ...(scope ? { scope } : {}), ...paging });
+      if (!archived) return listItemCatalog(campaignId, { ...query, ...paging });
       return listCampaignItems(campaignId, { ...query, status: "ARCHIVED", ...paging });
     },
     initialPageParam: "",

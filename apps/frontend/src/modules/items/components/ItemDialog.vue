@@ -53,7 +53,7 @@ provideContentChain(() => item.value?.assetId);
     />
     <template #footer>
       <BaseButton
-        v-if="editTo && item?.view === 'FULL' && item.scope === 'CAMPAIGN'"
+        v-if="editTo && item?.view === 'FULL'"
         icon="aktion-bearbeiten"
         :to="editTo"
       >

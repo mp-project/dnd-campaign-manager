@@ -61,7 +61,7 @@ export type QuestContent = {
 };
 
 /** Content a quest names that must exist when it is written (not references: it stays archivable). */
-type NamedCheck = { assetId: string; path: (string | number)[]; types: readonly string[]; global?: boolean; active?: boolean };
+type NamedCheck = { assetId: string; path: (string | number)[]; types: readonly string[]; active?: boolean };
 
 /**
  * The quests of a campaign, each an asset of type `QUEST` (`STORY` content: players learn of a quest
@@ -134,7 +134,7 @@ export class QuestsService {
   ): Promise<QuestWithAsset> {
     const found = await this.requireCampaignQuest(db, path);
 
-    await access.require("MANAGE", found.asset, NOT_FOUND, db);
+    await access.require("MANAGE", found.asset, NOT_FOUND);
 
     return found;
   }
@@ -148,7 +148,7 @@ export class QuestsService {
     // A player learns nothing about content they don't read through the filter.
     if (input.involvedAssetId && !access.isFullView) {
       const involved = await this.assets.findMany([input.involvedAssetId], db);
-      const readable = await access.readableIds("READ", [...involved.values()], db);
+      const readable = await access.readableIds("READ", [...involved.values()]);
 
       if (!readable.has(input.involvedAssetId)) {
         return [];
@@ -159,7 +159,7 @@ export class QuestsService {
       campaignId: input.campaignId,
       involvedAssetId: input.involvedAssetId,
       assetIds: input.assetId ? [input.assetId] : undefined,
-      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }, db),
+      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }),
     });
   }
 
@@ -173,7 +173,7 @@ export class QuestsService {
     let readable: Readable = null;
 
     if (!full) {
-      const ids = await access.readableIds("READ", [...candidates.values()], db);
+      const ids = await access.readableIds("READ", [...candidates.values()]);
       readable = (asset) => ids.has(asset.id);
     }
 
@@ -202,7 +202,7 @@ export class QuestsService {
     }
 
     const visible = await this.visibleToAll(input.campaignId, input.readerIds, db);
-    const readable = (asset: AssetRow) => asset.status === "ACTIVE" && (asset.campaignId === null || visible.has(asset.id));
+    const readable = (asset: AssetRow) => asset.status === "ACTIVE" && visible.has(asset.id);
     const ids = namedIds(found.quest, false);
 
     return toQuestPlayerResponse(found, this.toNamed(ids, await this.assets.findMany(ids, db), readable));
@@ -472,7 +472,7 @@ export class QuestsService {
 
   /**
    * Giver, hand-in, place, prerequisites and the subjects of reputation rewards must name content of
-   * the right kind in this campaign (items of prerequisites may be global). Giver, hand-in and place
+   * the right kind in this campaign. Giver, hand-in and place
    * must be active; prerequisites and rewards are only shown or booked later, so archived ones pass.
    */
   private async assertNamed(db: AppDatabase, campaignId: string, ownAssetId: string | null, checks: NamedCheck[]): Promise<void> {
@@ -484,7 +484,7 @@ export class QuestsService {
     );
     const issues = checks.flatMap((check) => {
       const asset = found.get(check.assetId);
-      const ownCampaign = asset && (asset.campaignId === campaignId || (check.global === true && asset.campaignId === null));
+      const ownCampaign = asset && asset.campaignId === campaignId;
 
       if (!asset || !ownCampaign || !check.types.includes(asset.assetType) || asset.id === ownAssetId) {
         return [{ path: check.path, code: "REFERENCE_MISSING", message: "The content doesn't exist" }];
@@ -531,7 +531,6 @@ export class QuestsService {
       {
         assetId: asset.id,
         campaignId: asset.campaignId,
-        campaignRulesetId: asset.campaignId ? await this.campaignAccess.findRulesetId(asset.campaignId, db) : null,
       },
       references.map((reference) => ({ assetId: reference.assetId, path: [...reference.path], assetTypes: ["ITEM"] })),
     );
@@ -593,7 +592,7 @@ function namedChecks(input: {
   (input.prerequisites ?? []).forEach((entry, index) => {
     const path = ["prerequisites", index];
     if (entry.kind === "QUEST") checks.push({ assetId: entry.questAssetId, path: [...path, "questAssetId"], types: ["QUEST"] });
-    if (entry.kind === "ITEM") checks.push({ assetId: entry.itemAssetId, path: [...path, "itemAssetId"], types: ["ITEM"], global: true });
+    if (entry.kind === "ITEM") checks.push({ assetId: entry.itemAssetId, path: [...path, "itemAssetId"], types: ["ITEM"] });
     if (entry.kind === "REPUTATION") {
       checks.push({ assetId: entry.subjectAssetId, path: [...path, "subjectAssetId"], types: REPUTATION_SUBJECTS });
     }

@@ -26,11 +26,7 @@ export class GetAssetByIdUseCase {
     }
 
     if (asset.scope === "SYSTEM") {
-      if (asset.status !== "ACTIVE") {
-        throw new NotFoundError("Asset not found");
-      }
-
-      return toAssetPlayerResponse(record);
+      throw new NotFoundError("Asset not found");
     }
 
     const access = await this.assetsService

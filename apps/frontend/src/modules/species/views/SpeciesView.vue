@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * The species of the campaign's catalog: global species for its ruleset and its own ones. Game
- * master and editors (`/k/<campaign>/kompendium/spezies`) see every one with its source, release
- * and status, release custom species to players, copy any species with its variants into a custom
- * draft and archive/restore their own. Players (`…/spiel/kompendium/spezies`) see the player view
+ * The species of the campaign's catalog, all of them its own (the ruleset's official ones are
+ * copies too). Game master and editors (`/k/<campaign>/kompendium/spezies`) see every one with its
+ * release and status, release species to players, copy any species with its variants into a new
+ * draft and archive/restore them. Players (`…/spiel/kompendium/spezies`) see the player view
  * of what they may read. A row opens the species dialog (`…/:species`). Search and filters ask the
  * server; ordered by code. The page is called by the edition's term (2014 "Volk").
  */
@@ -12,7 +12,6 @@ import { useMutation, useQueries, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
-import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import DropdownMenu, { type DropdownItem } from "@/components/base/DropdownMenu.vue";
 import Icon from "@/components/base/Icon.vue";
@@ -76,16 +75,13 @@ const chosen = <T extends string>(key: string) => (active.value[key] ?? []) as T
 type Size = (typeof SPECIES_SIZES)[number];
 type CreatureType = (typeof CREATURE_TYPES)[number];
 const filter = computed<SpeciesCatalogFilter & { archived?: boolean }>(() => {
-  const sources = chosen<"SYSTEM" | "CAMPAIGN" | "archived">("source");
   const size = chosen<Size>("size");
   const creatureType = chosen<CreatureType>("creatureType");
-  // Archived species are all the campaign's own, so "Archiviert" shows only them.
-  const scopes = sources.filter((value) => value !== "archived");
   return {
     ...(search.value ? { search: search.value } : {}),
     ...(size.length ? { size } : {}),
     ...(creatureType.length ? { creatureType } : {}),
-    ...(sources.includes("archived") ? { archived: true } : scopes.length === 1 ? { scope: scopes[0] } : {}),
+    ...(chosen("status").includes("archived") ? { archived: true } : {}),
   };
 });
 const speciesList = useCampaignInfiniteQuery(campaignId, (id) => speciesListQuery(id, filter.value));
@@ -106,19 +102,10 @@ const coverOf = (row: SpeciesListItem) => {
   }
   return null;
 };
-// i18n-dynamic: species.source.*
 const filters = computed(() => [
   { key: "size", label: t("species.filter.size"), options: SPECIES_SIZES.map((value) => ({ value, label: format.size(value) })) },
   { key: "creatureType", label: t("species.filter.creatureType"), options: CREATURE_TYPES.map((value) => ({ value, label: format.creatureType(value) })) },
-  {
-    key: "source",
-    label: t("species.filter.source"),
-    options: [
-      { value: "SYSTEM", label: t("species.source.SYSTEM") },
-      { value: "CAMPAIGN", label: t("species.source.CAMPAIGN") },
-      ...(player.value ? [] : [{ value: "archived", label: t("species.filter.archived") }]),
-    ],
-  },
+  ...(player.value ? [] : [{ key: "status", label: t("species.filter.status"), options: [{ value: "archived", label: t("species.filter.archived") }] }]),
 ]);
 
 const columns = computed<TableColumn[]>(() => [
@@ -126,7 +113,7 @@ const columns = computed<TableColumn[]>(() => [
   { key: "creatureType", label: t("species.columns.creatureType") },
   { key: "size", label: t("species.columns.size") },
   { key: "speed", label: t("species.columns.speed") },
-  { key: "source", label: t("species.columns.source") },
+  ...(player.value ? [] : [{ key: "visibility", label: t("species.columns.visibility") }]),
 ]);
 
 const params = computed(() => ({ campaign: segment.value ?? "" }));
@@ -215,11 +202,10 @@ function menu(species: SpeciesListItem): DropdownItem[] {
       ? [...head, { label: t("species.actions.restore"), icon: "ui-refresh", action: () => void restore(species, species.assetVersion, id) }]
       : head;
   }
-  const own = species.scope === "CAMPAIGN";
   return [
     ...head,
-    ...(own && can("species.update") ? [{ label: t("species.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(species) }] : []),
-    ...(own && can("species.update")
+    ...(can("species.update") ? [{ label: t("species.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(species) }] : []),
+    ...(can("species.update")
       ? [
           species.releasedToPlayers
             ? { label: t("species.actions.withdraw"), icon: "ui-eye-off" as const, action: () => void release(species, false, id) }
@@ -241,14 +227,14 @@ function menu(species: SpeciesListItem): DropdownItem[] {
           },
         ]
       : []),
-    ...(own && can("species.delete")
+    ...(can("species.delete")
       ? [{ divider: true } as const, { label: t("species.actions.archive"), icon: "orig-truhe" as const, danger: true, action: () => (archiving.value = species) }]
       : []),
   ];
 }
 
-/** Who sees the species: global ones every player, own ones once released. */
-const visibilityOf = (species: FullSpecies) => (species.scope === "SYSTEM" || species.releasedToPlayers ? ("all" as const) : ("gm" as const));
+/** Who sees the species: every player once released. */
+const visibilityOf = (species: FullSpecies) => (species.releasedToPlayers ? ("all" as const) : ("gm" as const));
 </script>
 
 <template>
@@ -343,27 +329,21 @@ const visibilityOf = (species: FullSpecies) => (species.scope === "SYSTEM" || sp
       <template #cell-speed="{ row }">
         <span class="num whitespace-nowrap">{{ speedOf(row) }}</span>
       </template>
-      <template #cell-source="{ row }">
-        <div class="flex flex-col items-start gap-1">
-          <Badge
-            :tone="row.scope === 'SYSTEM' ? 'gold' : 'violet'"
-            :icon="row.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
-            class="whitespace-nowrap"
-          >
-            {{ t(`species.source.${row.scope}`) }}
-          </Badge>
-          <template v-if="row.view === 'FULL'">
-            <VisibilityLabel
-              :value="visibilityOf(row)"
-              short
-              :size="16"
-              class="text-[0.8125rem] text-ink-2"
-            />
-            <StatusBadge
-              v-if="row.status !== 'ACTIVE'"
-              :status="row.status"
-            />
-          </template>
+      <template #cell-visibility="{ row }">
+        <div
+          v-if="row.view === 'FULL'"
+          class="flex flex-col items-start gap-1"
+        >
+          <VisibilityLabel
+            :value="visibilityOf(row)"
+            short
+            :size="16"
+            class="text-[0.8125rem] text-ink-2"
+          />
+          <StatusBadge
+            v-if="row.status !== 'ACTIVE'"
+            :status="row.status"
+          />
         </div>
       </template>
       <template #actions="{ row }">

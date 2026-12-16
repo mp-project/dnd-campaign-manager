@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import {
@@ -49,7 +49,7 @@ async function referencedAssets(context: ExportContext, assetIds: readonly strin
     .selectDistinct({ id: assetReferences.targetAssetId, sourceId: assetReferences.sourceAssetId })
     .from(assetReferences)
     .innerJoin(source, eq(source.id, assetReferences.sourceAssetId))
-    .where(eq(source.campaignId, context.campaignId));
+    .where(context.campaignId === null ? isNull(source.campaignId) : eq(source.campaignId, context.campaignId));
 
   return rows.filter((row) => exported.has(row.sourceId)).map((row) => row.id);
 }

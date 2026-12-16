@@ -678,11 +678,9 @@ export class ClassesService {
       definition.progressionTracks,
       definition.choices,
     );
-    const campaignRulesetId =
-      row.campaignId === null ? null : await this.campaignAccess.findRulesetId(row.campaignId, db);
     const result = await this.assets.collectReferenceIssues(
       db,
-      { assetId: row.assetId, campaignId: row.campaignId, campaignRulesetId },
+      { assetId: row.assetId, campaignId: row.campaignId },
       [...collectClassReferences(definition), ...bindings.references],
     );
 

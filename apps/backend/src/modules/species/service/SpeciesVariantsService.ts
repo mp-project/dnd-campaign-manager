@@ -53,7 +53,6 @@ export class SpeciesVariantsService {
     const readable = await access.readableIds(
       purpose,
       variants.map(({ asset }) => asset),
-      db,
     );
 
     return variants.filter(({ asset }) => readable.has(asset.id));

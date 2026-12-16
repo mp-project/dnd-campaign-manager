@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * The spells of the campaign's catalog: global spells for its ruleset and its own ones. Game
- * master and editors (`/k/<campaign>/kompendium/zauber`) see every one with its source, release
- * and status, release custom spells to players, copy any spell into a custom draft and
- * archive/restore their own. Players (`…/spiel/kompendium/zauber`) see the player view of what
+ * The spells of the campaign's catalog, all of them its own (the ruleset's official ones are
+ * copies too). Game master and editors (`/k/<campaign>/kompendium/zauber`) see every one with its
+ * release and status, release spells to players, copy any spell into a new draft and
+ * archive/restore them. Players (`…/spiel/kompendium/zauber`) see the player view of what
  * they may read. A row opens the spell dialog (`…/:spell`). Search and filters ask the server;
  * the list is ordered by level, then code. The second tab holds the spell lists (`SpellListsView`).
  */
@@ -83,15 +83,11 @@ watch(
 );
 
 const filter = computed<SpellCatalogFilter & { archived?: boolean }>(() => {
-  const sources = chosen<"SYSTEM" | "CAMPAIGN" | "archived">("source");
   const level = chosen<string>("level").map(Number);
   const school = chosen<NonNullable<SpellCatalogFilter["school"]>[number]>("school");
   const list = chosen<string>("list");
   const ritual = yesNo("ritual");
   const concentration = yesNo("concentration");
-  // Archived spells are all the campaign's own, so "Archiviert" shows only them; one of the two
-  // sources narrows the catalog, both together are the whole catalog.
-  const scopes = sources.filter((value) => value !== "archived");
   return {
     ...(search.value ? { search: search.value } : {}),
     ...(level.length ? { level } : {}),
@@ -99,7 +95,7 @@ const filter = computed<SpellCatalogFilter & { archived?: boolean }>(() => {
     ...(list.length ? { list } : {}),
     ...(ritual !== undefined ? { ritual } : {}),
     ...(concentration !== undefined ? { concentration } : {}),
-    ...(sources.includes("archived") ? { archived: true } : scopes.length === 1 ? { scope: scopes[0] } : {}),
+    ...(chosen("status").includes("archived") ? { archived: true } : {}),
   };
 });
 const spells = useCampaignInfiniteQuery(campaignId, (id) => spellsQuery(id, filter.value));
@@ -124,7 +120,7 @@ const listOptions = useQuery(
   computed(() => ({ ...spellListOptionsQuery(campaignId.value ?? ""), enabled: !!campaignId.value })),
 );
 
-// i18n-dynamic: spells.schools.*, spells.source.*
+// i18n-dynamic: spells.schools.*
 const filters = computed(() => [
   { key: "level", label: t("spells.filter.level"), options: SPELL_LEVELS.map((level) => ({ value: String(level), label: format.level(level) })) },
   { key: "school", label: t("spells.filter.school"), options: SPELL_SCHOOLS.map((value) => ({ value, label: t(`spells.schools.${value}`) })) },
@@ -133,15 +129,7 @@ const filters = computed(() => [
     : []),
   { key: "ritual", label: t("spells.filter.ritual"), options: [{ value: "yes", label: t("spells.filter.yes") }, { value: "no", label: t("spells.filter.no") }] },
   { key: "concentration", label: t("spells.filter.concentration"), options: [{ value: "yes", label: t("spells.filter.yes") }, { value: "no", label: t("spells.filter.no") }] },
-  {
-    key: "source",
-    label: t("spells.filter.source"),
-    options: [
-      { value: "SYSTEM", label: t("spells.source.SYSTEM") },
-      { value: "CAMPAIGN", label: t("spells.source.CAMPAIGN") },
-      ...(player.value ? [] : [{ value: "archived", label: t("spells.filter.archived") }]),
-    ],
-  },
+  ...(player.value ? [] : [{ key: "status", label: t("spells.filter.status"), options: [{ value: "archived", label: t("spells.filter.archived") }] }]),
 ]);
 
 const columns = computed<TableColumn[]>(() => [
@@ -153,7 +141,7 @@ const columns = computed<TableColumn[]>(() => [
   { key: "duration", label: t("spells.columns.duration") },
   // Only on wide screens: below that the table would scroll; the filter and the dialog still show it.
   { key: "lists", label: t("spells.columns.lists"), class: "hidden 2xl:table-cell" },
-  { key: "source", label: t("spells.columns.source") },
+  ...(player.value ? [] : [{ key: "visibility", label: t("spells.columns.visibility") }]),
 ]);
 
 const params = computed(() => ({ campaign: segment.value ?? "" }));
@@ -239,11 +227,10 @@ function menu(spell: SpellListItem): DropdownItem[] {
       ? [...head, { label: t("spells.actions.restore"), icon: "ui-refresh", action: () => void restore(spell, spell.assetVersion, id) }]
       : head;
   }
-  const own = spell.scope === "CAMPAIGN";
   return [
     ...head,
-    ...(own && can("spells.update") ? [{ label: t("spells.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(spell) }] : []),
-    ...(own && can("spells.update")
+    ...(can("spells.update") ? [{ label: t("spells.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(spell) }] : []),
+    ...(can("spells.update")
       ? [
           spell.releasedToPlayers
             ? { label: t("spells.actions.withdraw"), icon: "ui-eye-off" as const, action: () => void release(spell, false, id) }
@@ -265,14 +252,14 @@ function menu(spell: SpellListItem): DropdownItem[] {
           },
         ]
       : []),
-    ...(own && can("spells.delete")
+    ...(can("spells.delete")
       ? [{ divider: true } as const, { label: t("spells.actions.archive"), icon: "orig-truhe" as const, danger: true, action: () => (archiving.value = spell) }]
       : []),
   ];
 }
 
-/** Who sees the spell: global ones every player, own ones once released (or through a released list). */
-const visibilityOf = (spell: FullSpell) => (spell.scope === "SYSTEM" || spell.releasedToPlayers ? ("all" as const) : ("gm" as const));
+/** Who sees the spell: every player once released (or through a released list). */
+const visibilityOf = (spell: FullSpell) => (spell.releasedToPlayers ? ("all" as const) : ("gm" as const));
 
 const importMenu = useImportMenu("spells");
 </script>
@@ -414,27 +401,21 @@ const importMenu = useImportMenu("spells");
           class="text-ink-3"
         >–</span>
       </template>
-      <template #cell-source="{ row }">
-        <div class="flex flex-col items-start gap-1">
-          <Badge
-            :tone="row.scope === 'SYSTEM' ? 'gold' : 'violet'"
-            :icon="row.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
-            class="whitespace-nowrap"
-          >
-            {{ t(`spells.source.${row.scope}`) }}
-          </Badge>
-          <template v-if="row.view === 'FULL'">
-            <VisibilityLabel
-              :value="visibilityOf(row)"
-              short
-              :size="16"
-              class="text-[0.8125rem] text-ink-2"
-            />
-            <StatusBadge
-              v-if="row.status !== 'ACTIVE'"
-              :status="row.status"
-            />
-          </template>
+      <template #cell-visibility="{ row }">
+        <div
+          v-if="row.view === 'FULL'"
+          class="flex flex-col items-start gap-1"
+        >
+          <VisibilityLabel
+            :value="visibilityOf(row)"
+            short
+            :size="16"
+            class="text-[0.8125rem] text-ink-2"
+          />
+          <StatusBadge
+            v-if="row.status !== 'ACTIVE'"
+            :status="row.status"
+          />
         </div>
       </template>
       <template #actions="{ row }">

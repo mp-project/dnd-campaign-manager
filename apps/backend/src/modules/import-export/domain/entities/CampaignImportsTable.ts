@@ -33,6 +33,12 @@ export const CAMPAIGN_IMPORT_TYPE = "campaign";
 export const MIXED_IMPORT_TYPE = "content";
 
 /**
+ * `content_type` of the official package a new campaign takes over: the global rule content fitting
+ * its ruleset, copied in by the worker. No file: the worker reads the global content itself.
+ */
+export const OFFICIAL_IMPORT_TYPE = "official";
+
+/**
  * Imports of one kind of content into a campaign: the file is uploaded in parts, checked by the
  * worker (a preview per entry), and after the decision written by the worker through the modules'
  * use cases, each entry its own action with its own history. Job state, no history; the file is

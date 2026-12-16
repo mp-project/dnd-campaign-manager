@@ -181,7 +181,7 @@ export class CharactersService {
   async requireReadableCharacter(access: ContentAccess, path: CharacterPath, db: AppDatabase = this.db): Promise<CharacterWithAsset> {
     const found = await this.requireCharacter(db, path);
 
-    await access.require("MANAGE", found.asset, NOT_FOUND, db);
+    await access.require("MANAGE", found.asset, NOT_FOUND);
 
     return found;
   }
@@ -193,7 +193,7 @@ export class CharactersService {
     db: AppDatabase = this.db,
   ): Promise<CharacterWithAsset[]> {
     return this.repository.list(db, input.campaignId, {
-      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }, db),
+      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }),
       playerId: input.playerId,
       assetId: input.assetId,
     });
@@ -314,7 +314,7 @@ export class CharactersService {
         .map((source) => source.assetId),
     );
     const assets = await this.assets.findMany(ids, db);
-    const readable = await access.readableIds("READ", [...assets.values()], db);
+    const readable = await access.readableIds("READ", [...assets.values()]);
     const ref = (assetId: string | null | undefined) => {
       const asset = assetId ? assets.get(assetId) : undefined;
       return asset && readable.has(asset.id) ? { assetId: asset.id, name: asset.title } : null;
@@ -792,7 +792,6 @@ export class CharactersService {
       {
         assetId: asset.id,
         campaignId: found.character.campaignId,
-        campaignRulesetId: await this.campaignAccess.findRulesetId(found.character.campaignId, db),
       },
       sources.map((source) => ({ assetId: source.assetId, path: source.path.map(String), assetTypes: [source.type] })),
     );

@@ -697,7 +697,7 @@ describe("backgrounds", () => {
       ).toBe(409);
     });
 
-    it("lists global backgrounds of the campaign ruleset next to the campaign's own", async () => {
+    it("lists only the campaign's own backgrounds; global ones stay with administrators", async () => {
       const f = await fixtures();
       const global = await createOk(
         {
@@ -709,24 +709,28 @@ describe("backgrounds", () => {
         ADMIN,
         systemUrl,
       );
-      const own = await createOk(acolyte2024(f));
+      const own = await createOk({ ...acolyte2024(f), releasedToPlayers: true });
       const catalog = await expectStatus<{ data: { id: string }[] }>(await inject(PLAYER, "GET", catalogUrl()), 200);
 
-      expect(catalog.data.map((entry) => entry.id)).toEqual([global.id]);
+      expect(catalog.data.map((entry) => entry.id)).toEqual([own.id]);
 
       const gm = await expectStatus<{ data: { id: string }[] }>(await inject(GM, "GET", catalogUrl()), 200);
 
-      expect(gm.data.map((entry) => entry.id).sort()).toEqual([global.id, own.id].sort());
+      expect(gm.data.map((entry) => entry.id)).toEqual([own.id]);
 
       const section = await expectStatus<{ abilityRule: { mode: string } }>(
-        await inject(PLAYER, "GET", `${catalogUrl()}/${global.id}/abilities`),
+        await inject(PLAYER, "GET", `${catalogUrl()}/${own.id}/abilities`),
         200,
       );
 
       expect(section.abilityRule.mode).toBe("CHOOSE_2024");
-      // Global backgrounds are changed by administrators only.
+      expect((await inject(GM, "GET", `${catalogUrl()}/${global.id}/abilities`)).statusCode).toBe(404);
+      expect((await inject(GM, "GET", `${catalogUrl()}/${global.id}`)).statusCode).toBe(404);
+      // Global backgrounds are read and changed by administrators only.
       expect((await inject(GM, "POST", systemUrl, { name: "Sailor" })).statusCode).toBe(403);
-      expect((await inject(PLAYER, "GET", `${systemUrl}/${global.id}`)).statusCode).toBe(200);
+      expect((await inject(PLAYER, "GET", `${systemUrl}/${global.id}`)).statusCode).toBe(404);
+      expect((await expectStatus<{ data: unknown[] }>(await inject(GM, "GET", systemUrl), 200)).data).toEqual([]);
+      expect((await inject(ADMIN, "GET", `${systemUrl}/${global.id}`)).statusCode).toBe(200);
     });
   });
 });

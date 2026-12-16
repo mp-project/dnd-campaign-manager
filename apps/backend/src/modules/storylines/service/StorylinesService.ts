@@ -233,7 +233,7 @@ export class StorylinesService {
   ): Promise<StorylineWithAsset> {
     const found = await this.requireCampaignStoryline(db, path);
 
-    await access.require("MANAGE", found.asset, STORYLINE_NOT_FOUND, db);
+    await access.require("MANAGE", found.asset, STORYLINE_NOT_FOUND);
 
     return found;
   }
@@ -266,7 +266,7 @@ export class StorylinesService {
   ): Promise<StorylineSectionWithAsset> {
     const found = await this.requireCampaignSection(db, path);
 
-    await access.require("MANAGE", found.asset, SECTION_NOT_FOUND, db);
+    await access.require("MANAGE", found.asset, SECTION_NOT_FOUND);
 
     return found;
   }
@@ -280,7 +280,7 @@ export class StorylinesService {
     return this.repository.listStorylines(db, {
       campaignId: input.campaignId,
       assetIds: input.assetId ? [input.assetId] : undefined,
-      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }, db),
+      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }),
     });
   }
 
@@ -313,7 +313,7 @@ export class StorylinesService {
       campaignId: input.campaignId,
       assetIds: input.assetId ? [input.assetId] : undefined,
       involvedAssetId: input.involvedAssetId,
-      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }, db),
+      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }),
     });
   }
 
@@ -966,7 +966,6 @@ export class StorylinesService {
       {
         assetId: asset.id,
         campaignId: asset.campaignId,
-        campaignRulesetId: asset.campaignId ? await this.campaignAccess.findRulesetId(asset.campaignId, db) : null,
       },
       items.map((item) => ({ ...item, assetTypes: ["ITEM"] })),
     );

@@ -323,6 +323,14 @@ export class AssetsService {
   }
 
   /**
+   * The official package of a ruleset: every active global rule content fitting it, which a new
+   * campaign takes over as its own copy.
+   */
+  listOfficialContent(db: AppDatabase, rulesetId: string): Promise<string[]> {
+    return this.repository.listActiveSystemIds(db, rulesetId, this.types.ruleTypes());
+  }
+
+  /**
    * Keeps assets from being archived until the transaction ends, for callers that make them depend
    * on each other. Does not block other callers of this method.
    */
@@ -331,30 +339,17 @@ export class AssetsService {
   }
 
   /**
-   * Asserts that an asset may be newly selected in a campaign: not archived, owned by the campaign
-   * or global, and neutral or compatible with the campaign ruleset.
+   * Asserts that an asset may be newly selected in a campaign: the campaign's own and not archived
+   * (global content reaches a campaign only as a copy).
    */
-  async assertAvailable(
-    input: { assetId: string; campaignId: string; rulesetId: string },
-    db: AppDatabase = this.db,
-  ): Promise<AssetRecord> {
+  async assertAvailable(input: { assetId: string; campaignId: string }, db: AppDatabase = this.db): Promise<AssetRecord> {
     const asset = await this.requireAsset(db, input.assetId);
 
-    this.assertSameCampaign(asset, input.campaignId);
-
-    if (asset.status === "ARCHIVED") {
-      throw new ConflictError("Archived assets cannot be selected", { assetId: asset.id });
-    }
-
-    if (asset.scope === "SYSTEM" && asset.status !== "ACTIVE") {
+    if (asset.campaignId !== input.campaignId) {
       throw new NotFoundError("Asset not found");
     }
-
-    if (!(await this.repository.isCompatible(db, asset.id, input.rulesetId))) {
-      throw new ConflictError("Asset is not available for the campaign ruleset", {
-        assetId: asset.id,
-        rulesetId: input.rulesetId,
-      });
+    if (asset.status === "ARCHIVED") {
+      throw new ConflictError("Archived assets cannot be selected", { assetId: asset.id });
     }
 
     return this.toRecord(db, asset);
@@ -364,12 +359,12 @@ export class AssetsService {
    * Checks the assets a stored definition refers to, for rule content modules. `missing` holds
    * unknown assets, assets of other campaigns and unpublished global ones (404 for the caller);
    * `issues` wrong types, self references, archived and incompatible assets (409). A global owner
-   * may only refer to active global assets that cover all of its rulesets; a campaign owner to its
-   * own assets and active global ones, compatible with the campaign ruleset.
+   * may only refer to active global assets that cover all of its rulesets; a campaign owner only to
+   * its own assets.
    */
   async collectReferenceIssues(
     db: AppDatabase,
-    owner: { assetId: string; campaignId: string | null; campaignRulesetId: string | null },
+    owner: { assetId: string; campaignId: string | null },
     references: readonly AssetReference[],
   ): Promise<{ missing: AssetReferenceIssue[]; issues: AssetReferenceIssue[] }> {
     const missing: AssetReferenceIssue[] = [];
@@ -389,7 +384,7 @@ export class AssetsService {
       const target = referenced.get(reference.assetId);
       const report = (message: string) => issues.push({ path: reference.path, message });
 
-      if (!target || (target.campaignId !== null && target.campaignId !== owner.campaignId)) {
+      if (!target || target.campaignId !== owner.campaignId) {
         missing.push({ path: reference.path, message: "Asset not found" });
         continue;
       }
@@ -416,19 +411,6 @@ export class AssetsService {
           report("The asset is not available for all rulesets of the referring content");
         }
 
-        continue;
-      }
-
-      if (target.scope === "SYSTEM" && target.status !== "ACTIVE") {
-        missing.push({ path: reference.path, message: "Asset not found" });
-        continue;
-      }
-
-      if (
-        owner.campaignRulesetId &&
-        !(await this.repository.isCompatible(db, target.id, owner.campaignRulesetId))
-      ) {
-        report("The asset is not available for the campaign ruleset");
       }
     }
 
@@ -438,11 +420,6 @@ export class AssetsService {
   /** Rulesets of each asset; a neutral asset has none. For modules that show or compare them. */
   listRulesetIds(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, string[]>> {
     return this.repository.listRulesetIds(db, assetIds);
-  }
-
-  /** Whether the asset may be used with the ruleset (neutral, or restricted to it). */
-  isCompatible(db: AppDatabase, assetId: string, rulesetId: string): Promise<boolean> {
-    return this.repository.isCompatible(db, assetId, rulesetId);
   }
 
   /** The assets whose stored references point at the target, with the reference. */
@@ -623,7 +600,7 @@ export class AssetsService {
   ): Promise<(assetId: string) => boolean> {
     const referenced = [...(await this.findMany(assetIds, db)).values()];
     const visible = access
-      ? await access.readableIds("READ", referenced, db)
+      ? await access.readableIds("READ", referenced)
       : new Set(
           referenced
             .filter((asset) => asset.scope === "SYSTEM" && asset.status === "ACTIVE")
@@ -749,7 +726,7 @@ export class AssetsService {
         db,
       );
 
-      for (const id of await access.readableIds("READ", assetsOfCampaign, db)) readable.add(id);
+      for (const id of await access.readableIds("READ", assetsOfCampaign)) readable.add(id);
     }
 
     return readable;
@@ -828,8 +805,8 @@ export class AssetsService {
 
   /**
    * Global content outside a campaign, as a condition on `assets` for the global list routes:
-   * administrators get drafts and active content (archived when asked for), everybody else active
-   * content only. `rulesetId` narrows it to what fits that ruleset.
+   * administrators get drafts and active content (archived when asked for), everybody else
+   * nothing. `rulesetId` narrows it to what fits that ruleset.
    */
   globalListWhere(
     context: RequestContext,
@@ -847,13 +824,13 @@ export class AssetsService {
     return asset.campaignId === null && this.globalStatuses(context).includes(asset.status);
   }
 
-  /** Global content outside a campaign: administrators read drafts too, everybody else active content. */
+  /** Global content outside a campaign is the administrators' alone: the official package's source. */
   private globalStatuses(context: RequestContext, status?: AssetStatus): readonly AssetStatus[] {
-    if (isSysAdminRole(context.systemRole)) {
-      return status ? [status] : ["DRAFT", "ACTIVE"];
+    if (!isSysAdminRole(context.systemRole)) {
+      return [];
     }
 
-    return status === undefined || status === "ACTIVE" ? ["ACTIVE"] : [];
+    return status ? [status] : ["DRAFT", "ACTIVE"];
   }
 
   /**
@@ -896,7 +873,6 @@ export class AssetsService {
       readableUsers = await new ContentAccess(viewer, visibleAssetIds, new Set(), deps, authored).readableIds(
         "READ",
         users,
-        db,
       );
     }
 

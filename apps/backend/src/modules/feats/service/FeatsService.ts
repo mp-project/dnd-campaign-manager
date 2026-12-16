@@ -215,14 +215,14 @@ export class FeatsService {
   ): Promise<FeatWithAsset & { definition: FeatDefinition }> {
     const found = await this.requireFeat(db, featId);
 
-    if (found.asset.status !== "ACTIVE" && (await access.allows("READ", found.asset, db))) {
+    if (found.asset.status !== "ACTIVE" && (await access.allows("READ", found.asset))) {
       throw new ConflictError("Only active feats can be chosen", {
         featId,
         status: found.asset.status,
       });
     }
 
-    await access.require("CATALOG", found.asset, "Feat not found", db);
+    await access.require("CATALOG", found.asset, "Feat not found");
 
     if (found.asset.status !== "ACTIVE") {
       throw new ConflictError("Only active feats can be chosen", { featId, status: found.asset.status });
@@ -690,11 +690,9 @@ export class FeatsService {
       ...collectChoiceReferences(definition.choices),
     ];
     const bindingIssues = await this.collectBindingIssues(db, definition, references, options);
-    const campaignRulesetId =
-      owner.campaignId === null ? null : await this.campaignAccess.findRulesetId(owner.campaignId, db);
     const result = await this.assets.collectReferenceIssues(
       db,
-      { assetId: owner.assetId, campaignId: owner.campaignId, campaignRulesetId },
+      { assetId: owner.assetId, campaignId: owner.campaignId },
       references,
     );
 

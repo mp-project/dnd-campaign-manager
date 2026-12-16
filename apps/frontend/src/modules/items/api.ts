@@ -5,17 +5,17 @@ export type ItemListItem = ApiData<"listItemCatalog">["data"][number];
 export type ItemCategory = ItemListItem["category"];
 export type ItemRarity = NonNullable<ItemListItem["rarity"]>;
 export type ItemCatalogFilter = Partial<
-  Omit<NonNullable<operations["listItemCatalog"]["parameters"]["query"]>, "cursor" | "limit">
+  Omit<NonNullable<operations["listItemCatalog"]["parameters"]["query"]>, "cursor" | "limit" | "scope">
 >;
 type Paging = { limit: number; cursor?: string };
 
-/** What the campaign may use: global items for its ruleset and its own ones (players: the released ones). */
+/** What the campaign may use: its own items (players: the released ones). */
 export function listItemCatalog(campaignId: string, query: ItemCatalogFilter & Paging) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/catalog/items", { params: { path: { campaignId }, query } }));
 }
 
 /** The campaign's own items, for the archived ones (the catalog leaves them out). */
-export function listCampaignItems(campaignId: string, query: Omit<ItemCatalogFilter, "scope"> & Paging) {
+export function listCampaignItems(campaignId: string, query: ItemCatalogFilter & Paging) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/items", { params: { path: { campaignId }, query } }));
 }
 

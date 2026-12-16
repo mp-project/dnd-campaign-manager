@@ -7,7 +7,6 @@ import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import {
   assetLinks,
   assetReferences,
-  assetRulesets,
   assets,
   campaignMemberships,
   campaigns,
@@ -40,7 +39,6 @@ const TEST_DB_URL =
 
 const ID = {
   ruleset: "10000000-0000-4000-8000-000000002024",
-  otherRuleset: "10000000-0000-4000-8000-000000002014",
   gm: "a0000000-0000-4000-8000-000000000001",
   player: "a0000000-0000-4000-8000-000000000002",
   outsider: "a0000000-0000-4000-8000-000000000003",
@@ -55,8 +53,8 @@ const ID = {
   archivedNote: "e0000000-0000-4000-8000-000000000004",
   sharedNote: "e0000000-0000-4000-8000-000000000005",
   foreignNote: "e0000000-0000-4000-8000-000000000006",
-  systemMonster: "e0000000-0000-4000-8000-000000000007",
-  otherRulesetMonster: "e0000000-0000-4000-8000-000000000008",
+  monster: "e0000000-0000-4000-8000-000000000007",
+  globalMonster: "e0000000-0000-4000-8000-000000000008",
   draftNote: "e0000000-0000-4000-8000-000000000009",
   unknownAsset: "e0000000-0000-4000-8000-00000000000f",
 } as const;
@@ -241,19 +239,15 @@ describe("asset links", () => {
     typedUsageItems = [];
     contentUse.reset();
 
-    await db.insert(rulesets).values(
-      [
-        { id: ID.ruleset, code: "LINKS_MAIN" },
-        { id: ID.otherRuleset, code: "LINKS_OTHER" },
-      ].map((ruleset) => ({
-        ...ruleset,
-        name: "Ruleset",
-        status: "ACTIVE" as const,
-        editionYear: 2024,
-        sourceReference: {},
-        licenseCode: "TEST",
-      })),
-    );
+    await db.insert(rulesets).values({
+      id: ID.ruleset,
+      code: "LINKS_MAIN",
+      name: "Ruleset",
+      status: "ACTIVE",
+      editionYear: 2024,
+      sourceReference: {},
+      licenseCode: "TEST",
+    });
     await db.insert(users).values(
       [ID.gm, ID.player, ID.outsider, ID.admin, ID.editor, ID.foreignGm].map((id) => ({
         id,
@@ -289,8 +283,6 @@ describe("asset links", () => {
     ]);
 
     const own = { scope: "CAMPAIGN", origin: "CUSTOM", campaignId: ID.campaign } as const;
-    const system = { scope: "SYSTEM", origin: "DEFAULT", campaignId: null } as const;
-
     await db.insert(assets).values([
       { ...own, id: ID.location, assetType: "LOCATION", title: "Tavern", slug: "tavern", status: "ACTIVE" },
       { ...own, id: ID.item, assetType: "INTERACTION", title: "Sword", slug: "sword", status: "ACTIVE" },
@@ -308,20 +300,26 @@ describe("asset links", () => {
         slug: "foreign",
         status: "ACTIVE",
       },
-      { ...system, id: ID.systemMonster, assetType: "MONSTER_DEFINITION", title: "Light", slug: "light", status: "ACTIVE" },
       {
-        ...system,
-        id: ID.otherRulesetMonster,
+        ...own,
+        id: ID.monster,
         assetType: "MONSTER_DEFINITION",
-        title: "Old rules",
-        slug: "old-rules",
+        title: "Light",
+        slug: "light",
         status: "ACTIVE",
-        rulesetPolicy: "RESTRICTED",
+        releasedToPlayers: true,
+      },
+      {
+        scope: "SYSTEM",
+        origin: "DEFAULT",
+        campaignId: null,
+        id: ID.globalMonster,
+        assetType: "MONSTER_DEFINITION",
+        title: "Global",
+        slug: "global",
+        status: "ACTIVE",
       },
     ]);
-    await db
-      .insert(assetRulesets)
-      .values({ assetId: ID.otherRulesetMonster, rulesetId: ID.otherRuleset });
   });
 
   afterAll(async () => {
@@ -354,8 +352,8 @@ describe("asset links", () => {
       expect((await create(ID.location, relatedTo(ID.hiddenNote), ADMIN)).statusCode).toBe(201);
     });
 
-    it("links to compatible global assets and drafts of the campaign", async () => {
-      expect((await create(ID.location, relatedTo(ID.systemMonster))).statusCode).toBe(201);
+    it("links to rule content and drafts of the campaign", async () => {
+      expect((await create(ID.location, relatedTo(ID.monster))).statusCode).toBe(201);
       expect((await create(ID.location, relatedTo(ID.draftNote))).statusCode).toBe(201);
     });
 
@@ -370,7 +368,7 @@ describe("asset links", () => {
       ["target of another campaign", { targetAssetId: ID.foreignNote, relationType: "RELATED_TO" }, 404],
       ["missing target", { targetAssetId: ID.unknownAsset, relationType: "RELATED_TO" }, 404],
       ["archived target", { targetAssetId: ID.archivedNote, relationType: "RELATED_TO" }, 409],
-      ["global target of another ruleset", { targetAssetId: ID.otherRulesetMonster, relationType: "RELATED_TO" }, 409],
+      ["global target", { targetAssetId: ID.globalMonster, relationType: "RELATED_TO" }, 404],
     ])("rejects %s", async (_name, payload, status) => {
       const response = await create(ID.location, payload);
 
@@ -379,7 +377,7 @@ describe("asset links", () => {
     });
 
     it("rejects sources that are global, archived or in another campaign", async () => {
-      expect((await create(ID.systemMonster, relatedTo(ID.item))).statusCode).toBe(409);
+      expect((await create(ID.globalMonster, relatedTo(ID.item))).statusCode).toBe(409);
       expect((await create(ID.archivedNote, relatedTo(ID.item))).statusCode).toBe(409);
       expect((await create(ID.foreignNote, relatedTo(ID.item))).statusCode).toBe(404);
     });
@@ -542,20 +540,6 @@ describe("asset links", () => {
       expect((await list(ID.location, GM, "?cursor=nonsense")).statusCode).toBe(400);
     });
 
-    it("shows links of a global asset only for the own campaign", async () => {
-      await createOk(ID.location, relatedTo(ID.systemMonster));
-
-      expect((await list(ID.systemMonster)).json().data).toHaveLength(1);
-      expect(
-        (
-          await session.injectAs(FOREIGN_GM, {
-            method: "GET",
-            url: linksUrl(ID.systemMonster, ID.foreignCampaign),
-          })
-        ).json().data,
-      ).toEqual([]);
-    });
-
     it("hides assets of other campaigns and from non-members", async () => {
       expect((await list(ID.foreignNote)).statusCode).toBe(404);
       expect((await list(ID.location, OUTSIDER)).statusCode).toBe(404);
@@ -566,15 +550,15 @@ describe("asset links", () => {
       await createOk(ID.location, { targetAssetId: ID.item, relationType: "CONTAINS", metadata: { quantity: 1 } });
       await createOk(ID.location, relatedTo(ID.sharedNote));
       await createOk(ID.location, relatedTo(ID.hiddenNote));
-      await createOk(ID.location, { targetAssetId: ID.systemMonster, relationType: "SECRET_OF" });
-      await createOk(ID.location, relatedTo(ID.systemMonster));
+      await createOk(ID.location, { targetAssetId: ID.monster, relationType: "SECRET_OF" });
+      await createOk(ID.location, relatedTo(ID.monster));
 
       const response = await list(ID.location, PLAYER);
       const data = response.json().data as Record<string, unknown>[];
 
       expect(response.statusCode).toBe(200);
       expect(data.map((link) => (link.relatedAsset as { id: string }).id).sort()).toEqual(
-        [ID.sharedNote, ID.systemMonster].sort(),
+        [ID.sharedNote, ID.monster].sort(),
       );
 
       for (const link of data) {
@@ -761,71 +745,67 @@ describe("asset links", () => {
     const setStatus = (id: string, status: "DRAFT" | "ARCHIVED") =>
       db.update(assets).set({ status }).where(eq(assets.id, id));
 
-    it("hides links to global drafts from GMs, not from administrators", async () => {
-      await createOk(ID.location, relatedTo(ID.systemMonster));
-      await setStatus(ID.systemMonster, "DRAFT");
+    it("shows links to drafts to the full view, not to players", async () => {
+      await createOk(ID.location, relatedTo(ID.monster));
+      await setStatus(ID.monster, "DRAFT");
 
-      expect((await usages(ID.location)).json().outgoing).toEqual([]);
-      expect((await usages(ID.location, ADMIN)).json().outgoing).toEqual([
-        expect.objectContaining({ assetId: ID.systemMonster }),
+      expect((await usages(ID.location)).json().outgoing).toEqual([
+        expect.objectContaining({ assetId: ID.monster }),
       ]);
+      expect((await usages(ID.location, PLAYER)).json().outgoing).toEqual([]);
     });
 
-    it("gives only administrators edit routes to global content", async () => {
-      await createOk(ID.location, relatedTo(ID.systemMonster));
-      typedUsageItems = [usageOf(ID.systemMonster, "/monster-definitions/edit")];
+    it("gives edit routes only to the full view", async () => {
+      await createOk(ID.location, relatedTo(ID.monster));
+      typedUsageItems = [usageOf(ID.monster, "/monster-definitions/edit")];
 
       const asGm = (await usages(ID.location)).json();
-      const asAdmin = (await usages(ID.location, ADMIN)).json();
+      const asPlayer = (await usages(ID.location, PLAYER)).json();
 
-      expect(asGm.outgoing).toEqual([expect.objectContaining({ assetId: ID.systemMonster, editRoute: null })]);
-      expect(asGm.typedUsages).toEqual([expect.objectContaining({ editRoute: null })]);
-      expect(asAdmin.outgoing).toEqual([
-        expect.objectContaining({ editRoute: `/campaigns/${ID.campaign}/monster-definitions/${ID.systemMonster}` }),
+      expect(asGm.outgoing).toEqual([
+        expect.objectContaining({ editRoute: `/campaigns/${ID.campaign}/monster-definitions/${ID.monster}` }),
       ]);
-      expect(asAdmin.typedUsages).toEqual([expect.objectContaining({ editRoute: "/monster-definitions/edit" })]);
+      expect(asGm.typedUsages).toEqual([expect.objectContaining({ editRoute: "/monster-definitions/edit" })]);
+      expect(asPlayer.outgoing).toEqual([expect.objectContaining({ assetId: ID.monster, editRoute: null })]);
+      expect(asPlayer.typedUsages).toEqual([expect.objectContaining({ editRoute: null })]);
     });
 
-    it("keeps the edit route of items about the global asset itself, such as its share", async () => {
-      typedUsageItems = [usageOf(ID.systemMonster, `/campaigns/${ID.campaign}/shares/1`)];
-
-      expect((await usages(ID.systemMonster)).json().typedUsages).toEqual([
-        expect.objectContaining({ editRoute: `/campaigns/${ID.campaign}/shares/1` }),
-      ]);
-    });
-
-    it("shows players archived global content only while the campaign uses it", async () => {
-      typedUsageItems = [usageOf(ID.systemMonster, "/monster-definitions/edit")];
-      await setStatus(ID.systemMonster, "ARCHIVED");
+    it("shows players archived content in typed usages only while the campaign uses it", async () => {
+      typedUsageItems = [usageOf(ID.monster, "/monster-definitions/edit")];
+      await setStatus(ID.monster, "ARCHIVED");
 
       expect((await usages(ID.location, PLAYER)).json().typedUsages).toEqual([]);
 
-      await contentUse.use(ID.campaign, ID.systemMonster);
+      await contentUse.use(ID.campaign, ID.monster);
 
       expect((await usages(ID.location, PLAYER)).json().typedUsages).toEqual([
-        expect.objectContaining({ assetId: ID.systemMonster, editRoute: null }),
+        expect.objectContaining({ assetId: ID.monster, editRoute: null }),
       ]);
     });
 
-    it("shows the same link ends in links and usages", async () => {
-      await createOk(ID.location, relatedTo(ID.systemMonster));
+    it("never shows global content, not even through a link stored before campaigns held only their own", async () => {
       await createOk(ID.location, relatedTo(ID.item));
-      // The global spell moves to another ruleset: no longer part of this campaign.
-      await db.update(assets).set({ rulesetPolicy: "RESTRICTED" }).where(eq(assets.id, ID.systemMonster));
-      await db.insert(assetRulesets).values({ assetId: ID.systemMonster, rulesetId: ID.otherRuleset });
+      await db.insert(assetLinks).values({
+        campaignId: ID.campaign,
+        sourceAssetId: ID.location,
+        targetAssetId: ID.globalMonster,
+        relationType: "RELATED_TO",
+      });
 
-      const listed = (await list(ID.location)).json().data as { relatedAsset: { id: string } }[];
-      const used = (await usages(ID.location)).json().outgoing as { assetId: string }[];
+      for (const viewer of [GM, ADMIN]) {
+        const listed = (await list(ID.location, viewer)).json().data as { relatedAsset: { id: string } }[];
+        const used = (await usages(ID.location, viewer)).json().outgoing as { assetId: string }[];
 
-      expect(listed.map((link) => link.relatedAsset.id)).toEqual([ID.item]);
-      expect(used.map((item) => item.assetId)).toEqual([ID.item]);
-      expect((await usages(ID.systemMonster)).statusCode).toBe(404);
-      expect((await usages(ID.systemMonster, ADMIN)).statusCode).toBe(200);
+        expect(listed.map((link) => link.relatedAsset.id)).toEqual([ID.item]);
+        expect(used.map((item) => item.assetId)).toEqual([ID.item]);
+        expect((await list(ID.globalMonster, viewer)).statusCode).toBe(404);
+        expect((await usages(ID.globalMonster, viewer)).statusCode).toBe(404);
+      }
     });
 
     it("shows players archived content the campaign uses in links and its own usages", async () => {
-      await createOk(ID.location, relatedTo(ID.systemMonster));
-      await setStatus(ID.systemMonster, "ARCHIVED");
+      await createOk(ID.location, relatedTo(ID.monster));
+      await setStatus(ID.monster, "ARCHIVED");
 
       const linkedIds = async () =>
         ((await list(ID.location, PLAYER)).json().data as { relatedAsset: { id: string } }[]).map(
@@ -833,12 +813,12 @@ describe("asset links", () => {
         );
 
       expect(await linkedIds()).toEqual([]);
-      expect((await usages(ID.systemMonster, PLAYER)).statusCode).toBe(404);
+      expect((await usages(ID.monster, PLAYER)).statusCode).toBe(404);
 
-      await contentUse.use(ID.campaign, ID.systemMonster);
+      await contentUse.use(ID.campaign, ID.monster);
 
-      expect(await linkedIds()).toEqual([ID.systemMonster]);
-      expect((await usages(ID.systemMonster, PLAYER)).statusCode).toBe(200);
+      expect(await linkedIds()).toEqual([ID.monster]);
+      expect((await usages(ID.monster, PLAYER)).statusCode).toBe(200);
     });
   });
 

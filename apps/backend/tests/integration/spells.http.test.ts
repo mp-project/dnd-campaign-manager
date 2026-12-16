@@ -416,27 +416,31 @@ describe("spells", () => {
       ).toBe(409);
       expect((await createSystem({}, [ID.oldRuleset])).code).toBe("fire-bolt");
 
-      const asPlayer = await expectStatus<SpellBody>(await inject(PLAYER, "GET", itemUrl(modern)), 200);
+      const asAdmin = await expectStatus<SpellBody>(await inject(ADMIN, "GET", itemUrl(modern)), 200);
 
-      expect(asPlayer.view).toBe("PLAYER");
+      expect(asAdmin.view).toBe("FULL");
       expect((await update(modern, { description: "x" }, GM)).statusCode).toBe(403);
     });
   });
 
   describe("catalog and player view", () => {
-    it("shows players global spells of the ruleset and released custom ones", async () => {
+    it("shows players released custom spells and never global ones", async () => {
       const global = await createSystem({ name: "Global" });
-      await createSystem({ name: "Old" }, [ID.oldRuleset]);
       const custom = await createOk({ name: "Custom" });
 
-      expect(await names(catalogUrl(), PLAYER)).toEqual(["Global"]);
+      expect(await names(catalogUrl(), PLAYER)).toEqual([]);
       expect((await inject(PLAYER, "GET", `${catalogUrl()}/${custom.id}`)).statusCode).toBe(404);
 
       await expectStatus(await update(custom, { releasedToPlayers: true }), 200);
 
-      expect(await names(catalogUrl(), PLAYER)).toEqual(["Custom", "Global"]);
+      expect(await names(catalogUrl(), PLAYER)).toEqual(["Custom"]);
+      expect(await names(catalogUrl(), GM)).toEqual(["Custom"]);
+      expect((await inject(GM, "GET", `${catalogUrl()}/${global.id}`)).statusCode).toBe(404);
+      expect((await inject(GM, "GET", itemUrl(global))).statusCode).toBe(404);
+      expect(await names(systemUrl, GM)).toEqual([]);
+      expect((await inject(GM, "POST", listCampaignUrl(), { name: "L", spellIds: [global.assetId] })).statusCode).toBe(404);
 
-      const view = await expectStatus<SpellBody>(await inject(PLAYER, "GET", `${catalogUrl()}/${global.id}`), 200);
+      const view = await expectStatus<SpellBody>(await inject(PLAYER, "GET", `${catalogUrl()}/${custom.id}`), 200);
 
       expect(view.view).toBe("PLAYER");
       expect(view).not.toHaveProperty("releasedToPlayers");
@@ -444,12 +448,12 @@ describe("spells", () => {
     });
 
     it("copies a spell of the catalog into a custom draft with the next free code", async () => {
-      const global = await createSystem(FIREBALL);
+      const source = await createOk(FIREBALL);
 
-      expect((await inject(PLAYER, "POST", `${catalogUrl()}/${global.id}/fork`, {})).statusCode).toBe(403);
+      expect((await inject(PLAYER, "POST", `${catalogUrl()}/${source.id}/fork`, {})).statusCode).toBe(403);
 
       const fork = await expectStatus<SpellBody>(
-        await inject(GM, "POST", `${catalogUrl()}/${global.id}/fork`, { name: "Fireball (house)" }),
+        await inject(GM, "POST", `${catalogUrl()}/${source.id}/fork`, { name: "Fireball (house)" }),
         201,
       );
 
@@ -457,15 +461,15 @@ describe("spells", () => {
         campaignId: ID.campaign,
         scope: "CAMPAIGN",
         name: "Fireball (house)",
-        code: global.code,
+        code: `${source.code}-2`,
         status: "DRAFT",
         releasedToPlayers: false,
         level: 3,
         school: FIREBALL.school,
       });
 
-      const again = await expectStatus<SpellBody>(await inject(GM, "POST", `${catalogUrl()}/${fork.id}/fork`, {}), 201);
-      expect(again).toMatchObject({ name: "Fireball (house)", code: `${global.code}-2` });
+      const again = await expectStatus<SpellBody>(await inject(GM, "POST", `${catalogUrl()}/${source.id}/fork`, {}), 201);
+      expect(again).toMatchObject({ name: "Fireball", code: `${source.code}-3` });
     });
 
     it("filters by level, school, ritual, concentration, component and effect", async () => {
@@ -526,17 +530,15 @@ describe("spells", () => {
 
   describe("spell lists", () => {
     it("contain their own entries and the spells that name them, per campaign", async () => {
-      const fireBolt = await createSystem();
-      const fireball = await createSystem(FIREBALL);
-      const wizard = await createList(
-        { rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset], spellIds: [fireBolt.assetId] },
-        ADMIN,
-        listSystemUrl,
-      );
-      // A custom spell joins the global list for its campaign only.
+      const fireBolt = await createOk();
+      const fireball = await createOk(FIREBALL);
+      const wizard = await createList({ spellIds: [fireBolt.assetId] });
       const custom = await createOk({ ...SHIELD, spellListIds: [wizard.assetId] });
 
-      await createOk({ ...SHIELD, spellListIds: [wizard.assetId] }, FOREIGN_GM, campaignUrl(ID.foreignCampaign));
+      expect(
+        (await create({ ...SHIELD, spellListIds: [wizard.assetId] }, FOREIGN_GM, campaignUrl(ID.foreignCampaign)))
+          .statusCode,
+      ).toBe(404);
 
       expect(await names(`${catalogUrl()}?list=${wizard.id}`)).toEqual(["Fire Bolt", "Shield"]);
       expect(await names(`${listCatalogUrl()}/${wizard.id}/spells`)).toEqual(["Fire Bolt", "Shield"]);
@@ -562,22 +564,20 @@ describe("spells", () => {
       expect(listsOf("Fireball")).toEqual([[]]);
 
       // Several lists: spells of any of them.
-      const cleric = await createList({ name: "Cleric", rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset], spellIds: [fireball.assetId] }, ADMIN, listSystemUrl);
+      const cleric = await createList({ name: "Cleric", spellIds: [fireball.assetId] });
       expect(await names(`${catalogUrl()}?list=${wizard.id}&list=${cleric.id}`)).toEqual(["Fire Bolt", "Shield", "Fireball"]);
       expect((await inject(GM, "GET", `${catalogUrl()}?list=${ID.unknown}`)).statusCode).toBe(404);
     });
 
-    it("check entries by type, campaign and ruleset", async () => {
+    it("check entries by type and campaign", async () => {
       const feature = await expectStatus<{ assetId: string }>(
         await inject(GM, "POST", `/api/v1/campaigns/${ID.campaign}/features`, { name: "Tough", featureType: "PASSIVE" }),
         201,
       );
       const foreign = await createOk({}, FOREIGN_GM, campaignUrl(ID.foreignCampaign));
-      const old = await createSystem({ name: "Old" }, [ID.oldRuleset]);
 
       expect((await inject(GM, "POST", listCampaignUrl(), { name: "L", spellIds: [feature.assetId] })).statusCode).toBe(409);
       expect((await inject(GM, "POST", listCampaignUrl(), { name: "L", spellIds: [foreign.assetId] })).statusCode).toBe(404);
-      expect((await inject(GM, "POST", listCampaignUrl(), { name: "L", spellIds: [old.assetId] })).statusCode).toBe(409);
       expect(
         (await inject(GM, "POST", listCampaignUrl(), { name: "L", spellIds: [ID.unknown, ID.unknown] })).statusCode,
       ).toBe(400);

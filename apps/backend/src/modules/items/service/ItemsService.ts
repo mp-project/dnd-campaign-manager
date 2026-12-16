@@ -576,11 +576,9 @@ export class ItemsService {
       ...collectSpellReferences(definition.spells),
     ];
     const bindingIssues = await this.collectBindingIssues(db, definition.featureGrants, references, options);
-    const campaignRulesetId =
-      item.campaignId === null ? null : await this.campaignAccess.findRulesetId(item.campaignId, db);
     const { missing, issues } = await this.assets.collectReferenceIssues(
       db,
-      { assetId: item.assetId, campaignId: item.campaignId, campaignRulesetId },
+      { assetId: item.assetId, campaignId: item.campaignId },
       references,
     );
     const spellRows = await this.spells.findByAssetIds(

@@ -495,11 +495,8 @@ describe("tags", () => {
       expect(await assignedNames(ID.shared)).toEqual(["A"]);
     });
 
-    it("gives global assets an empty list to read", async () => {
-      const response = await readAssetTags(ID.systemAsset);
-
-      expect(response.statusCode).toBe(200);
-      expect(response.json().tags).toEqual([]);
+    it("treats global assets as outside the campaign", async () => {
+      expect((await readAssetTags(ID.systemAsset)).statusCode).toBe(404);
     });
 
     it("hides the assets of other campaigns", async () => {

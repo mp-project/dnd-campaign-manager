@@ -14,7 +14,7 @@ import { notes } from "#src/modules/notes/domain/entities/NotesTable";
  * private note, the exporting actor's own included: an export is a campaign object every game master and editor can download, and a
  * private note is read by its author alone.
  */
-async function hiddenNotes(context: Omit<ExportContext, "hiddenAssetIds">, access: CampaignAccessPort): Promise<string[]> {
+async function hiddenNotes(context: Omit<ExportContext, "hiddenAssetIds"> & { campaignId: string }, access: CampaignAccessPort): Promise<string[]> {
   const authors = new Map(
     (await campaignRows(context.db, assets, context.campaignId)).map((row) => [row.id as string, row.createdBy as string | null]),
   );

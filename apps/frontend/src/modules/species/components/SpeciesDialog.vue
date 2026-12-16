@@ -61,7 +61,7 @@ provideContentChain(() => species.value?.assetId);
       <span />
       <div class="flex flex-wrap gap-2">
         <BaseButton
-          v-if="editTo && species?.view === 'FULL' && species.scope === 'CAMPAIGN' && species.status !== 'ARCHIVED'"
+          v-if="editTo && species?.view === 'FULL' && species.status !== 'ARCHIVED'"
           icon="aktion-bearbeiten"
           :to="editTo"
         >

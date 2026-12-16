@@ -9506,6 +9506,8 @@ export interface operations {
                     rulesetId: string;
                     /** Format: uuid */
                     ownerUserId?: string;
+                    /** @default true */
+                    officialContent?: boolean;
                 };
             };
         };

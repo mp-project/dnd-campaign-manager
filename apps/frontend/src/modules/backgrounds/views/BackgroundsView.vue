@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * The backgrounds of the campaign's catalog: global backgrounds for its ruleset and its own ones.
- * Game master and editors (`/k/<campaign>/kompendium/hintergruende`) see every one with its
- * source, release and status, release custom backgrounds to players, copy any background into a
- * custom draft and archive/restore their own. Players (`…/spiel/kompendium/hintergruende`) see the
+ * The backgrounds of the campaign's catalog, all of them its own (the ruleset's official ones are
+ * copies too). Game master and editors (`/k/<campaign>/kompendium/hintergruende`) see every one
+ * with its release and status, release backgrounds to players, copy any background into a new
+ * draft and archive/restore them. Players (`…/spiel/kompendium/hintergruende`) see the
  * player view of what they may read. A row opens the background dialog (`…/:background`). Search
  * and filters ask the server; ordered by code.
  */
@@ -76,14 +76,11 @@ const active = ref<Record<string, string[]>>({});
 const chosen = <T extends string>(key: string) => (active.value[key] ?? []) as T[];
 
 const filter = computed<BackgroundCatalogFilter & { archived?: boolean }>(() => {
-  const sources = chosen<"SYSTEM" | "CAMPAIGN" | "archived">("source");
   const ability = chosen<Ability>("ability");
-  // Archived backgrounds are all the campaign's own, so "Archiviert" shows only them.
-  const scopes = sources.filter((value) => value !== "archived");
   return {
     ...(search.value ? { search: search.value } : {}),
     ...(ability.length ? { ability } : {}),
-    ...(sources.includes("archived") ? { archived: true } : scopes.length === 1 ? { scope: scopes[0] } : {}),
+    ...(chosen("status").includes("archived") ? { archived: true } : {}),
   };
 });
 const backgrounds = useCampaignInfiniteQuery(campaignId, (id) => backgroundsQuery(id, filter.value));
@@ -104,25 +101,16 @@ const coverOf = (row: BackgroundListItem) => {
   }
   return null;
 };
-// i18n-dynamic: backgrounds.source.*
 const filters = computed(() => [
   { key: "ability", label: t("backgrounds.filter.ability"), options: ABILITIES.map((value) => ({ value, label: rules.ability(value) })) },
-  {
-    key: "source",
-    label: t("backgrounds.filter.source"),
-    options: [
-      { value: "SYSTEM", label: t("backgrounds.source.SYSTEM") },
-      { value: "CAMPAIGN", label: t("backgrounds.source.CAMPAIGN") },
-      ...(player.value ? [] : [{ value: "archived", label: t("backgrounds.filter.archived") }]),
-    ],
-  },
+  ...(player.value ? [] : [{ key: "status", label: t("backgrounds.filter.status"), options: [{ value: "archived", label: t("backgrounds.filter.archived") }] }]),
 ]);
 
 const columns = computed<TableColumn[]>(() => [
   { key: "name", label: t("backgrounds.columns.name"), width: "34%" },
   { key: "abilities", label: t("backgrounds.columns.abilities") },
   { key: "skills", label: t("backgrounds.columns.skills") },
-  { key: "source", label: t("backgrounds.columns.source") },
+  ...(player.value ? [] : [{ key: "visibility", label: t("backgrounds.columns.visibility") }]),
 ]);
 
 const params = computed(() => ({ campaign: segment.value ?? "" }));
@@ -211,13 +199,12 @@ function menu(background: BackgroundListItem): DropdownItem[] {
       ? [...head, { label: t("backgrounds.actions.restore"), icon: "ui-refresh", action: () => void restore(background, background.assetVersion, id) }]
       : head;
   }
-  const own = background.scope === "CAMPAIGN";
   return [
     ...head,
-    ...(own && can("backgrounds.update")
+    ...(can("backgrounds.update")
       ? [{ label: t("backgrounds.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(background) }]
       : []),
-    ...(own && can("backgrounds.update")
+    ...(can("backgrounds.update")
       ? [
           background.releasedToPlayers
             ? { label: t("backgrounds.actions.withdraw"), icon: "ui-eye-off" as const, action: () => void release(background, false, id) }
@@ -239,14 +226,14 @@ function menu(background: BackgroundListItem): DropdownItem[] {
           },
         ]
       : []),
-    ...(own && can("backgrounds.delete")
+    ...(can("backgrounds.delete")
       ? [{ divider: true } as const, { label: t("backgrounds.actions.archive"), icon: "orig-truhe" as const, danger: true, action: () => (archiving.value = background) }]
       : []),
   ];
 }
 
-/** Who sees the background: global ones every player, own ones once released. */
-const visibilityOf = (background: FullBackground) => (background.scope === "SYSTEM" || background.releasedToPlayers ? ("all" as const) : ("gm" as const));
+/** Who sees the background: every player once released. */
+const visibilityOf = (background: FullBackground) => (background.releasedToPlayers ? ("all" as const) : ("gm" as const));
 
 const importMenu = useImportMenu("backgrounds");
 </script>
@@ -360,27 +347,21 @@ const importMenu = useImportMenu("backgrounds");
           class="text-ink-3"
         >–</span>
       </template>
-      <template #cell-source="{ row }">
-        <div class="flex flex-col items-start gap-1">
-          <Badge
-            :tone="row.scope === 'SYSTEM' ? 'gold' : 'violet'"
-            :icon="row.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
-            class="whitespace-nowrap"
-          >
-            {{ t(`backgrounds.source.${row.scope}`) }}
-          </Badge>
-          <template v-if="row.view === 'FULL'">
-            <VisibilityLabel
-              :value="visibilityOf(row)"
-              short
-              :size="16"
-              class="text-[0.8125rem] text-ink-2"
-            />
-            <StatusBadge
-              v-if="row.status !== 'ACTIVE'"
-              :status="row.status"
-            />
-          </template>
+      <template #cell-visibility="{ row }">
+        <div
+          v-if="row.view === 'FULL'"
+          class="flex flex-col items-start gap-1"
+        >
+          <VisibilityLabel
+            :value="visibilityOf(row)"
+            short
+            :size="16"
+            class="text-[0.8125rem] text-ink-2"
+          />
+          <StatusBadge
+            v-if="row.status !== 'ACTIVE'"
+            :status="row.status"
+          />
         </div>
       </template>
       <template #actions="{ row }">

@@ -178,7 +178,7 @@ export class FeatSelectionService {
       }
 
       const assets = await this.assets.findMany(values, db);
-      const readable = await input.access.readableIds("CATALOG", [...assets.values()], db);
+      const readable = await input.access.readableIds("CATALOG", [...assets.values()]);
 
       for (const value of values) {
         const asset = assets.get(value);

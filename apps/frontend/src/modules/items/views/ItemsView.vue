@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * The items of the campaign's catalog: global items for its ruleset and its own ones. Game master
- * and editors (`/k/<campaign>/kompendium/gegenstaende`) see every one with its source, release and
- * status, release custom items to players, copy any item into a custom draft and archive/restore
- * their own. Players (`…/spiel/kompendium/gegenstaende`) see the player view of what they may
+ * The items of the campaign's catalog, all of them its own (the ruleset's official ones are copies
+ * too). Game master and editors (`/k/<campaign>/kompendium/gegenstaende`) see every one with its
+ * release and status, release items to players, copy any item into a new draft and archive/restore
+ * them. Players (`…/spiel/kompendium/gegenstaende`) see the player view of what they may
  * read. A row opens the item dialog (`…/:item`). Search and filters ask the server.
  */
 import { toRefSegment } from "@dnd/contracts";
@@ -66,19 +66,15 @@ const active = ref<Record<string, string[]>>({});
 const chosen = <T extends string>(key: string) => (active.value[key] ?? []) as T[];
 
 const filter = computed<ItemCatalogFilter & { archived?: boolean }>(() => {
-  const sources = chosen<"SYSTEM" | "CAMPAIGN" | "archived">("source");
   const category = chosen<NonNullable<ItemCatalogFilter["category"]>[number]>("category");
   const rarity = chosen<NonNullable<ItemCatalogFilter["rarity"]>[number]>("rarity");
   const attunement = chosen<NonNullable<ItemCatalogFilter["attunement"]>[number]>("attunement");
-  // Archived items are all the campaign's own, so "Archiviert" shows only them; one of the two
-  // sources narrows the catalog, both together are the whole catalog.
-  const scopes = sources.filter((value) => value !== "archived");
   return {
     ...(search.value ? { search: search.value } : {}),
     ...(category.length ? { category } : {}),
     ...(rarity.length ? { rarity } : {}),
     ...(attunement.length ? { attunement } : {}),
-    ...(sources.includes("archived") ? { archived: true } : scopes.length === 1 ? { scope: scopes[0] } : {}),
+    ...(chosen("status").includes("archived") ? { archived: true } : {}),
   };
 });
 const items = useCampaignInfiniteQuery(campaignId, (id) => itemsQuery(id, filter.value));
@@ -100,20 +96,12 @@ const coverOf = (row: ItemListItem) => {
   return null;
 };
 
-// i18n-dynamic: items.categories.*, items.rarities.*, items.source.*
+// i18n-dynamic: items.categories.*, items.rarities.*
 const filters = computed(() => [
   { key: "category", label: t("items.filter.category"), options: ITEM_CATEGORIES.map((value) => ({ value, label: t(`items.categories.${value}`) })) },
   { key: "rarity", label: t("items.filter.rarity"), options: ITEM_RARITIES.map((value) => ({ value, label: t(`items.rarities.${value}`) })) },
   { key: "attunement", label: t("items.filter.attunement"), options: [{ value: ATTUNEMENT_REQUIRED, label: t(ATTUNEMENT_LABEL) }] },
-  {
-    key: "source",
-    label: t("items.filter.source"),
-    options: [
-      { value: "SYSTEM", label: t("items.source.SYSTEM") },
-      { value: "CAMPAIGN", label: t("items.source.CAMPAIGN") },
-      ...(player.value ? [] : [{ value: "archived", label: t("items.filter.archived") }]),
-    ],
-  },
+  ...(player.value ? [] : [{ key: "status", label: t("items.filter.status"), options: [{ value: "archived", label: t("items.filter.archived") }] }]),
 ]);
 
 const columns = computed<TableColumn[]>(() => [
@@ -123,7 +111,7 @@ const columns = computed<TableColumn[]>(() => [
   // Only on wide screens: below that the table would scroll; the filter and the dialog still show it.
   { key: "attunement", label: t("items.columns.attunement"), class: "hidden 2xl:table-cell" },
   { key: "cost", label: t("items.columns.cost") },
-  { key: "source", label: t("items.columns.source") },
+  ...(player.value ? [] : [{ key: "visibility", label: t("items.columns.visibility") }]),
 ]);
 
 const params = computed(() => ({ campaign: segment.value ?? "" }));
@@ -215,13 +203,12 @@ function menu(item: ItemListItem): DropdownItem[] {
       ? [...head, { label: t("items.actions.restore"), icon: "ui-refresh", action: () => void restore(item, item.assetVersion, id) }]
       : head;
   }
-  const own = item.scope === "CAMPAIGN";
   return [
     ...head,
-    ...(own && can("items.update")
+    ...(can("items.update")
       ? [{ label: t("items.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(item) }]
       : []),
-    ...(own && can("items.update")
+    ...(can("items.update")
       ? [
           item.releasedToPlayers
             ? { label: t("items.actions.withdraw"), icon: "ui-eye-off" as const, action: () => void release(item, false, id) }
@@ -243,15 +230,14 @@ function menu(item: ItemListItem): DropdownItem[] {
           },
         ]
       : []),
-    ...(own && can("items.delete")
+    ...(can("items.delete")
       ? [{ divider: true } as const, { label: t("items.actions.archive"), icon: "orig-truhe" as const, danger: true, action: () => (archiving.value = item) }]
       : []),
   ];
 }
 
-/** Who sees the item: global ones every player, own ones once released. */
-const visibilityOf = (item: Extract<ItemListItem, { view: "FULL" }>) =>
-  item.scope === "SYSTEM" || item.releasedToPlayers ? ("all" as const) : ("gm" as const);
+/** Who sees the item: every player once released. */
+const visibilityOf = (item: Extract<ItemListItem, { view: "FULL" }>) => (item.releasedToPlayers ? ("all" as const) : ("gm" as const));
 
 const importMenu = useImportMenu("items");
 </script>
@@ -381,27 +367,21 @@ const importMenu = useImportMenu("items");
           class="text-ink-3"
         >–</span>
       </template>
-      <template #cell-source="{ row }">
-        <div class="flex flex-col items-start gap-1">
-          <Badge
-            :tone="row.scope === 'SYSTEM' ? 'gold' : 'violet'"
-            :icon="row.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
-            class="whitespace-nowrap"
-          >
-            {{ t(`items.source.${row.scope}`) }}
-          </Badge>
-          <template v-if="row.view === 'FULL'">
-            <VisibilityLabel
-              :value="visibilityOf(row)"
-              short
-              :size="16"
-              class="text-[0.8125rem] text-ink-2"
-            />
-            <StatusBadge
-              v-if="row.status !== 'ACTIVE'"
-              :status="row.status"
-            />
-          </template>
+      <template #cell-visibility="{ row }">
+        <div
+          v-if="row.view === 'FULL'"
+          class="flex flex-col items-start gap-1"
+        >
+          <VisibilityLabel
+            :value="visibilityOf(row)"
+            short
+            :size="16"
+            class="text-[0.8125rem] text-ink-2"
+          />
+          <StatusBadge
+            v-if="row.status !== 'ACTIVE'"
+            :status="row.status"
+          />
         </div>
       </template>
       <template #actions="{ row }">

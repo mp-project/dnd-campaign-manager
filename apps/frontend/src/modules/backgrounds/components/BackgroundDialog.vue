@@ -53,7 +53,7 @@ provideContentChain(() => background.value?.assetId);
     />
     <template #footer>
       <BaseButton
-        v-if="editTo && background?.view === 'FULL' && background.scope === 'CAMPAIGN' && background.status !== 'ARCHIVED'"
+        v-if="editTo && background?.view === 'FULL' && background.status !== 'ARCHIVED'"
         icon="aktion-bearbeiten"
         :to="editTo"
       >

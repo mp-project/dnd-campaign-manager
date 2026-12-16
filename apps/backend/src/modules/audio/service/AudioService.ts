@@ -167,7 +167,7 @@ export class AudioService {
   ): Promise<PlaylistWithAsset> {
     const found = await this.requireCampaignPlaylist(db, path);
 
-    await access.require("MANAGE", found.asset, PLAYLIST_NOT_FOUND, db);
+    await access.require("MANAGE", found.asset, PLAYLIST_NOT_FOUND);
 
     return found;
   }
@@ -179,7 +179,7 @@ export class AudioService {
   ): Promise<SoundWithAsset> {
     const found = await this.requireCampaignSound(db, path);
 
-    await access.require("MANAGE", found.asset, SOUND_NOT_FOUND, db);
+    await access.require("MANAGE", found.asset, SOUND_NOT_FOUND);
 
     return found;
   }
@@ -193,7 +193,7 @@ export class AudioService {
     return this.repository.playlists.list(db, {
       campaignId: input.campaignId,
       assetIds: input.assetId ? [input.assetId] : undefined,
-      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }, db),
+      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }),
     });
   }
 
@@ -206,7 +206,7 @@ export class AudioService {
       campaignId: input.campaignId,
       assetIds: input.assetId ? [input.assetId] : undefined,
       kinds: input.kind,
-      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }, db),
+      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }),
     });
   }
 

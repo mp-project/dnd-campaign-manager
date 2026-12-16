@@ -59,31 +59,8 @@ const SHARED: Name[] = ["ownActiveShared", "ownDraft", "foreignActive"];
 const IN_USE: Name[] = ["ownArchivedInUse", "globalArchivedInUse", "globalArchivedInUseOtherRuleset"];
 
 const OWN: Name[] = ["ownDraft", "ownActive", "ownActiveShared", "ownArchived", "ownArchivedInUse"];
-const OFFERED_GLOBAL: Name[] = [
-  "globalActive",
-  "globalActiveOfRuleset",
-  "globalArchived",
-  "globalArchivedInUse",
-];
-const CATALOG: Name[] = [
-  "ownDraft",
-  "ownActive",
-  "ownActiveShared",
-  "ownArchivedInUse",
-  "globalActive",
-  "globalActiveOfRuleset",
-  "globalArchivedInUse",
-];
-const PLAYER_SEES: Name[] = [
-  "ownActiveShared",
-  "ownArchivedInUse",
-  "globalActive",
-  "globalActiveOfRuleset",
-  "globalArchivedInUse",
-];
-const ALL_GLOBAL = (Object.keys(FIXTURES) as Name[]).filter(
-  (name) => FIXTURES[name].scope === "SYSTEM",
-);
+const CATALOG: Name[] = ["ownDraft", "ownActive", "ownActiveShared", "ownArchivedInUse"];
+const PLAYER_SEES: Name[] = ["ownActiveShared", "ownArchivedInUse"];
 
 const viewer = (
   campaignRole: ContentViewer["campaignRole"],
@@ -99,14 +76,10 @@ const viewer = (
 });
 
 const MATRIX: [string, ContentViewer, Record<ContentReadPurpose, Name[]>][] = [
-  ["owner", viewer("OWNER"), { READ: [...OWN, ...OFFERED_GLOBAL], CATALOG, MANAGE: OWN }],
-  ["editor", viewer("EDITOR"), { READ: [...OWN, ...OFFERED_GLOBAL], CATALOG, MANAGE: OWN }],
-  ["administrator", viewer(null, true), { READ: [...OWN, ...ALL_GLOBAL], CATALOG, MANAGE: OWN }],
-  [
-    "player",
-    viewer("PLAYER", false, PLAYER),
-    { READ: PLAYER_SEES, CATALOG: PLAYER_SEES, MANAGE: ["ownActiveShared", "ownArchivedInUse"] },
-  ],
+  ["owner", viewer("OWNER"), { READ: OWN, CATALOG, MANAGE: OWN }],
+  ["editor", viewer("EDITOR"), { READ: OWN, CATALOG, MANAGE: OWN }],
+  ["administrator", viewer(null, true), { READ: OWN, CATALOG, MANAGE: OWN }],
+  ["player", viewer("PLAYER", false, PLAYER), { READ: PLAYER_SEES, CATALOG: PLAYER_SEES, MANAGE: PLAYER_SEES }],
 ];
 
 describe("content access", () => {

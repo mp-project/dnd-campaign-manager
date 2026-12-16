@@ -423,12 +423,12 @@ describe("feats", () => {
 
   describe("copies", () => {
     it("copies a feat of the catalog into a custom draft with the next free code", async () => {
-      const global = await createSystem({ ...ELEMENTAL_ADEPT });
+      const source = await createOk({ ...ELEMENTAL_ADEPT });
 
-      expect((await inject(PLAYER, "POST", `${catalogUrl()}/${global.id}/fork`, {})).statusCode).toBe(403);
+      expect((await inject(PLAYER, "POST", `${catalogUrl()}/${source.id}/fork`, {})).statusCode).toBe(403);
 
       const fork = await expectStatus<FeatBody>(
-        await inject(GM, "POST", `${catalogUrl()}/${global.id}/fork`, { name: "Elemental Adept (house)" }),
+        await inject(GM, "POST", `${catalogUrl()}/${source.id}/fork`, { name: "Elemental Adept (house)" }),
         201,
       );
 
@@ -436,31 +436,31 @@ describe("feats", () => {
         campaignId: ID.campaign,
         scope: "CAMPAIGN",
         name: "Elemental Adept (house)",
-        code: global.code,
+        code: `${source.code}-2`,
         status: "DRAFT",
         releasedToPlayers: false,
-        category: global.category,
+        category: source.category,
       });
       expect(fork).toMatchObject(
-        Object.fromEntries((["repeatability", "choices", "prerequisites", "minimumCharacterLevel"] as const).map((key) => [key, (global as Record<string, unknown>)[key]])),
+        Object.fromEntries((["repeatability", "choices", "prerequisites", "minimumCharacterLevel"] as const).map((key) => [key, (source as Record<string, unknown>)[key]])),
       );
 
-      const again = await expectStatus<FeatBody>(await inject(GM, "POST", `${catalogUrl()}/${fork.id}/fork`, {}), 201);
-      expect(again).toMatchObject({ name: "Elemental Adept (house)", code: `${global.code}-2` });
+      const again = await expectStatus<FeatBody>(await inject(GM, "POST", `${catalogUrl()}/${source.id}/fork`, {}), 201);
+      expect(again).toMatchObject({ name: source.name, code: `${source.code}-3` });
 
       // A code given by hand that is taken says so.
-      const taken = await inject(GM, "POST", `${catalogUrl()}/${global.id}/fork`, { code: global.code });
+      const taken = await inject(GM, "POST", `${catalogUrl()}/${source.id}/fork`, { code: source.code });
       expect(taken.statusCode).toBe(409);
       expect(taken.json().error.details).toEqual({ reason: "codeTaken" });
     });
 
     it("numbers copies of a code of the maximum length one after another", async () => {
-      const long = await createSystem({ ...ELEMENTAL_ADEPT, code: "a".repeat(100) });
+      const long = await createOk({ ...ELEMENTAL_ADEPT, code: "a".repeat(100) });
       const first = await expectStatus<FeatBody>(await inject(GM, "POST", `${catalogUrl()}/${long.id}/fork`, {}), 201);
       const second = await expectStatus<FeatBody>(await inject(GM, "POST", `${catalogUrl()}/${long.id}/fork`, {}), 201);
       const third = await expectStatus<FeatBody>(await inject(GM, "POST", `${catalogUrl()}/${long.id}/fork`, {}), 201);
 
-      expect([first.code, second.code, third.code]).toEqual(["a".repeat(100), `${"a".repeat(98)}-2`, `${"a".repeat(98)}-3`]);
+      expect([first.code, second.code, third.code]).toEqual([2, 3, 4].map((n) => `${"a".repeat(98)}-${n}`));
     });
   });
 
@@ -474,33 +474,40 @@ describe("feats", () => {
       expect((await create({ rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset] }, ADMIN, systemUrl)).statusCode).toBe(409);
       expect((await createSystem({}, [ID.oldRuleset])).code).toBe("alert");
 
-      const asPlayer = await expectStatus<FeatBody>(await inject(PLAYER, "GET", itemUrl(modern)), 200);
+      const asAdmin = await expectStatus<FeatBody>(await inject(ADMIN, "GET", itemUrl(modern)), 200);
 
-      expect(asPlayer.view).toBe("PLAYER");
+      expect(asAdmin.view).toBe("FULL");
       expect((await update(modern, { description: "x" }, GM)).statusCode).toBe(403);
     });
   });
 
   describe("catalog and player view", () => {
-    it("shows players global feats of the ruleset and released custom ones", async () => {
+    it("shows players released custom feats and never global ones", async () => {
       const global = await createSystem({ name: "Global" });
-      await createSystem({ name: "Old" }, [ID.oldRuleset]);
       const custom = await createOk({ name: "Custom" });
 
       const before = await expectStatus<{ data: FeatBody[] }>(await inject(PLAYER, "GET", catalogUrl()), 200);
 
-      expect(before.data.map((item) => item.name)).toEqual(["Global"]);
+      expect(before.data).toEqual([]);
       expect((await inject(PLAYER, "GET", `${catalogUrl()}/${custom.id}`)).statusCode).toBe(404);
 
       await expectStatus(await update(custom, { releasedToPlayers: true }), 200);
 
       const after = await expectStatus<{ data: FeatBody[] }>(await inject(PLAYER, "GET", catalogUrl()), 200);
 
-      expect(after.data.map((item) => [item.name, item.view])).toEqual([
-        ["Custom", "PLAYER"],
-        ["Global", "PLAYER"],
-      ]);
-      expect((await inject(PLAYER, "GET", `${catalogUrl()}/${global.id}`)).statusCode).toBe(200);
+      expect(after.data.map((item) => [item.name, item.view])).toEqual([["Custom", "PLAYER"]]);
+      expect((await inject(PLAYER, "GET", `${catalogUrl()}/${global.id}`)).statusCode).toBe(404);
+      expect((await inject(GM, "GET", `${catalogUrl()}/${global.id}`)).statusCode).toBe(404);
+      expect((await inject(GM, "GET", itemUrl(global))).statusCode).toBe(404);
+
+      const asGm = await expectStatus<{ data: FeatBody[] }>(await inject(GM, "GET", catalogUrl()), 200);
+      const globalList = await expectStatus<{ data: FeatBody[] }>(await inject(GM, "GET", systemUrl), 200);
+
+      expect(asGm.data.map((item) => item.name)).toEqual(["Custom"]);
+      expect(globalList.data).toEqual([]);
+      expect(
+        (await create({ name: "Needs", prerequisites: { type: "FEAT", assetId: global.assetId } })).statusCode,
+      ).toBe(404);
     });
 
     it("hides references and options the player may not see; granted features come with the release", async () => {

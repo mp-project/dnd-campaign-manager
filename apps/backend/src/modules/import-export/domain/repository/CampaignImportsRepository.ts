@@ -4,6 +4,7 @@ import type { AppDatabase } from "#core/db/pool";
 import {
   assetOrigins,
   CAMPAIGN_IMPORT_TYPE,
+  OFFICIAL_IMPORT_TYPE,
   type CampaignImportRow,
   campaignImports,
 } from "#src/modules/import-export/domain/entities/CampaignImportsTable";
@@ -126,7 +127,7 @@ export class CampaignImportsRepository {
       .from(campaignImports)
       .where(
         and(
-          eq(campaignImports.contentType, CAMPAIGN_IMPORT_TYPE),
+          inArray(campaignImports.contentType, [CAMPAIGN_IMPORT_TYPE, OFFICIAL_IMPORT_TYPE]),
           eq(campaignImports.status, "APPLYING"),
           inArray(campaignImports.campaignId, [...new Set(campaignIds)]),
         ),

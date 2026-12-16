@@ -2,19 +2,19 @@ import { api, type ApiData, unwrap } from "@/core/api/client";
 import type { operations } from "@/core/api/generated/schema";
 
 export type ClassListItem = ApiData<"listClassCatalog">["data"][number];
-export type ClassCatalogFilter = Partial<Omit<NonNullable<operations["listClassCatalog"]["parameters"]["query"]>, "cursor" | "limit">>;
+export type ClassCatalogFilter = Partial<Omit<NonNullable<operations["listClassCatalog"]["parameters"]["query"]>, "cursor" | "limit" | "scope">>;
 export type ClassDetail = ApiData<"getCatalogClass">;
 export type HitDie = ClassListItem["hitDie"];
 export type CastingType = ClassListItem["spellcastingType"];
 type Paging = { limit: number; cursor?: string };
 
-/** What the campaign may use: global classes for its ruleset and its own ones (players: the released ones). */
+/** What the campaign may use: its own classes (players: the released ones). */
 export function listClassCatalog(campaignId: string, query: ClassCatalogFilter & Paging) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/catalog/classes", { params: { path: { campaignId }, query } }));
 }
 
 /** The campaign's own classes, for the archived ones (the catalog leaves them out). */
-export function listCampaignClasses(campaignId: string, query: Omit<ClassCatalogFilter, "scope"> & Paging) {
+export function listCampaignClasses(campaignId: string, query: ClassCatalogFilter & Paging) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/classes", { params: { path: { campaignId }, query } }));
 }
 

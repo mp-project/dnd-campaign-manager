@@ -6,7 +6,8 @@ import type { AppDatabase } from "#core/db/pool";
 /** What an export reads with: the campaign, who asked, and whether files go along. */
 export type ExportContext = {
   db: AppDatabase;
-  campaignId: string;
+  /** Null for the official package: global content instead of a campaign's. */
+  campaignId: string | null;
   /** The game master or editor who asked for the export. */
   actorId: string;
   includeMedia: boolean;
@@ -83,7 +84,7 @@ type ExportSystemAssetDescriber = (context: ExportContext, assetIds: readonly st
 /** Content of a module that stays out of the export, with everything attached to it. */
 type ExportHiddenAssets = {
   module: string;
-  of(context: ExportRequest): Promise<string[]>;
+  of(context: ExportRequest & { campaignId: string }): Promise<string[]>;
 };
 
 /** Tables with campaign rows that stay out of every export, each with its reason. */
@@ -179,13 +180,13 @@ export class CampaignExports {
 type CampaignTableColumns = { campaignId: PgColumn; deletedAt?: PgColumn; createdAt?: PgColumn; id?: PgColumn };
 
 /**
- * The rows of a table that belong to the campaign, without soft-deleted ones, oldest first (so
- * parents tend to come before what hangs below them). `where` narrows them further.
+ * The rows of a table that belong to the campaign (null: global rows), without soft-deleted ones,
+ * oldest first (so parents tend to come before what hangs below them). `where` narrows them further.
  */
 export async function campaignRows(
   db: AppDatabase,
   table: PgTable,
-  campaignId: string,
+  campaignId: string | null,
   where?: SQL,
 ): Promise<ExportRecord[]> {
   const columns = getTableColumns(table) as unknown as CampaignTableColumns;
@@ -194,7 +195,7 @@ export async function campaignRows(
   return (await db
     .select()
     .from(table)
-    .where(and(eq(columns.campaignId, campaignId), columns.deletedAt ? isNull(columns.deletedAt) : undefined, where))
+    .where(and(campaignId === null ? isNull(columns.campaignId) : eq(columns.campaignId, campaignId), columns.deletedAt ? isNull(columns.deletedAt) : undefined, where))
     .orderBy(...order.map((column) => asc(column)))) as ExportRecord[];
 }
 

@@ -151,6 +151,26 @@ export class AssetsRepository {
   }
 
   /** The campaign's assets of these types whose title matches one of the names regardless of case. */
+  /** Ids of active global content of these types that fits the ruleset, oldest first. */
+  async listActiveSystemIds(db: AppDatabase, rulesetId: string, assetTypes: readonly string[]): Promise<string[]> {
+    if (assetTypes.length === 0) return [];
+    const rows = await db
+      .select({ id: assets.id })
+      .from(assets)
+      .where(
+        and(
+          eq(assets.scope, "SYSTEM"),
+          isNull(assets.deletedAt),
+          eq(assets.status, "ACTIVE"),
+          inArray(assets.assetType, [...assetTypes] as AssetType[]),
+          this.compatibleWith(db, rulesetId),
+        ),
+      )
+      .orderBy(asc(assets.createdAt), asc(assets.id));
+
+    return rows.map((row) => row.id);
+  }
+
   async listByTitles(
     db: AppDatabase,
     campaignId: string,
@@ -352,34 +372,6 @@ export class AssetsRepository {
         sql`case when ${assets.scope} = 'CAMPAIGN' then 0 else 1 end`,
         asc(assets.createdAt),
       );
-  }
-
-  async isCompatible(db: AppDatabase, assetId: string, rulesetId: string): Promise<boolean> {
-    const [row] = await db
-      .select({ id: assets.id })
-      .from(assets)
-      .where(and(eq(assets.id, assetId), this.compatibleWith(db, rulesetId)))
-      .limit(1);
-
-    return Boolean(row);
-  }
-
-  /** Those of the assets that fit the ruleset. */
-  async listCompatibleIds(
-    db: AppDatabase,
-    assetIds: readonly string[],
-    rulesetId: string,
-  ): Promise<Set<string>> {
-    if (assetIds.length === 0) {
-      return new Set();
-    }
-
-    const rows = await db
-      .select({ id: assets.id })
-      .from(assets)
-      .where(and(inArray(assets.id, [...new Set(assetIds)]), this.compatibleWith(db, rulesetId)));
-
-    return new Set(rows.map((row) => row.id));
   }
 
   /**

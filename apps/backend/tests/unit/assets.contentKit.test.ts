@@ -277,15 +277,10 @@ describe("readContent", () => {
     expect(readable).toEqual({ found: { asset: { status: "DRAFT" } }, view: "FULL", access: null });
   });
 
-  it("gives everybody else the player view of active global content and 404 otherwise", async () => {
+  it("answers 404 to everybody else, also for active global content", async () => {
     const { assets } = buildAssets(false);
 
-    await expect(readContent(assets, CONTEXT, "system", undefined, lookups("ACTIVE", []))).resolves.toEqual({
-      found: { asset: { status: "ACTIVE" } },
-      view: "PLAYER",
-      access: null,
-    });
-    await expect(readContent(assets, CONTEXT, "system", undefined, lookups("DRAFT", []))).rejects.toThrow(
+    await expect(readContent(assets, CONTEXT, "system", undefined, lookups("ACTIVE", []))).rejects.toThrow(
       "Sample not found",
     );
   });

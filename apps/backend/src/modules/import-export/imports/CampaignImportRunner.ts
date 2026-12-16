@@ -387,10 +387,8 @@ export class CampaignImportRunner {
   }) {
     const { archive, writer, steps, storedMedia } = params;
     const run: CampaignRun = { pendingFiles: new Set(steps.map((step) => step.file)), rows: new Map(), built: new Map() };
-    /** Asset ids of the export → assets built here (or global content found for it). */
-    const assets = new Map(
-      await this.imports.parts().content.findSystemCounterparts(writer.db, writer.campaignId, archive.systemReferences),
-    );
+    /** Asset ids of the export → assets built here (or the campaign's copy of global content it names). */
+    const assets = await this.copiesOf(writer.db, writer.campaignId, archive.systemReferences);
     const reported: ImportResultEntry[] = [];
     const all: ImportResultEntry[] = [];
     const files: NonNullable<ImportResult["files"]> = [];
@@ -993,6 +991,27 @@ export class CampaignImportRunner {
    * Content of the campaign for ids of the file: the same content (its id, or an origin it came
    * from), else content of the same kind and name; for ids that aren't entries also global content.
    */
+  /**
+   * The campaign's copies of global content a file describes (an export from before campaigns held
+   * copies): its counterpart in the campaign's ruleset, then the copy the official package made of
+   * it. Answers by the described id; what has no copy is missing.
+   */
+  private async copiesOf(db: AppDatabase, campaignId: string, described: readonly SystemReference[]): Promise<Map<string, string>> {
+    const counterparts = await this.assets.findSystemCounterparts(db, campaignId, described);
+    const copies = new Map(
+      (await this.repository.findByOrigins(db, campaignId, [...counterparts.values()])).map((row) => [row.originAssetId, row.assetId]),
+    );
+    const result = new Map<string, string>();
+
+    for (const [named, counterpart] of counterparts) {
+      const copy = copies.get(counterpart);
+
+      if (copy) result.set(named, copy);
+    }
+
+    return result;
+  }
+
   private async match(
     campaignId: string,
     ids: string[],
@@ -1003,11 +1022,11 @@ export class CampaignImportRunner {
   ): Promise<Map<string, Match>> {
     const matches = new Map<string, Match>();
     const typeOf = (id: string) => (keys.has(id) ? entryType : index.get(id)?.assetType ?? null);
-    // Global content the file describes: its counterpart in the campaign's ruleset (another
-    // edition's copy, or the same content of another installation), never an entry.
+    // Global content the file describes: the campaign's copy of its counterpart in the campaign's
+    // ruleset (another edition's, or the same content of another installation), never an entry.
     const wanted = new Set(ids);
     const described = systemReferences.filter((reference) => wanted.has(reference.assetId) && !keys.has(reference.assetId));
-    const counterparts = await this.assets.findSystemCounterparts(this.db, campaignId, described);
+    const counterparts = await this.copiesOf(this.db, campaignId, described);
     const counterpartRows = await this.assets.findMany([...new Set(counterparts.values())], this.db);
 
     for (const reference of described) {
@@ -1025,9 +1044,7 @@ export class CampaignImportRunner {
       const expected = typeOf(id);
 
       if (!asset || (expected && asset.assetType !== expected)) continue;
-      // The same content still in this campaign, or global content (never an entry's duplicate).
       if (asset.campaignId === campaignId) matches.set(id, { assetId: asset.id, name: asset.title, assetType: asset.assetType, by: "ORIGIN" });
-      else if (asset.scope === "SYSTEM" && !keys.has(id)) matches.set(id, { assetId: asset.id, name: asset.title, assetType: asset.assetType, by: "ID" });
     }
 
     const open = ids.filter((id) => !matches.has(id) && !describedIds.has(id));

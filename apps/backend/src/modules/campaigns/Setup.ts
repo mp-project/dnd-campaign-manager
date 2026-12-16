@@ -61,6 +61,8 @@ export type CampaignsModuleDependencies = {
   purge: CampaignPurge;
   /** Creating a campaign as the owner would (plan limit, slug), for a campaign built from an export. */
   create: Pick<CreateCampaignUseCase, "execute">;
+  /** Work in the action that creates a campaign (the official package). */
+  registerCreateStep: CreateCampaignUseCase["registerStep"];
   /** Deleting one for good as its game master would (a campaign whose import failed). */
   discard: Pick<PurgeCampaignUseCase, "execute">;
   /** Campaigns being built from an export are read-only (`IMPORTING`); import-export says which. */
@@ -147,6 +149,7 @@ async function registerCampaignsModule(
     service,
     purge,
     create: createCampaign,
+    registerCreateStep: (step) => createCampaign.registerStep(step),
     discard: purgeCampaign,
     registerImporting: (source) => planLimits.registerImporting(source),
   });

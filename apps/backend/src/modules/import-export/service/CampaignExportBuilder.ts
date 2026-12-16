@@ -67,7 +67,7 @@ export class CampaignExportBuilder {
    * What an export would hold now, without building it: records per data file (the same rows and
    * rules as the export) and the media files with their size.
    */
-  async preview(request: ExportRequest): Promise<{ counts: Record<string, number>; mediaFiles: number; mediaBytes: number }> {
+  async preview(request: ExportRequest & { campaignId: string }): Promise<{ counts: Record<string, number>; mediaFiles: number; mediaBytes: number }> {
     const context = await this.contextOf({ ...request, includeMedia: true });
     const counts: Record<string, number> = {};
 
@@ -82,14 +82,53 @@ export class CampaignExportBuilder {
     };
   }
 
-  private async contextOf(request: ExportRequest): Promise<ExportContext> {
+  /**
+   * The official package for one ruleset: the records of the rule content files, as an export
+   * would write them, of the global content in `assetIds` (active and fitting the ruleset, chosen
+   * by the caller), each with its asset parts. Nothing is stored; the import builds from it.
+   */
+  async officialPackage(
+    db: ExportContext["db"],
+    files: ReadonlySet<string>,
+    assetIds: ReadonlySet<string>,
+  ): Promise<Map<string, ExportRecord[]>> {
+    const context: ExportContext = { db, campaignId: null, actorId: "", includeMedia: false, hiddenAssetIds: new Set() };
+    const data = new Map<string, ExportRecord[]>();
+
+    for (const file of this.exports.files()) {
+      if (!file.content || !files.has(file.name)) continue;
+      const records = (await file.rows(context)).filter((row) => assetIds.has(row.assetId as string)).map(exportedRecord);
+
+      if (records.length > 0) data.set(file.name, records);
+    }
+    await this.attachParts(context, [...data.values()].flat());
+
+    return data;
+  }
+
+  private async attachParts(context: ExportContext, records: readonly ExportRecord[]): Promise<void> {
+    const assetIds = [...new Set(records.map((record) => record.assetId as string))];
+    const parts = await Promise.all(
+      this.exports.assetParts().map(async (part) => [part.key, await part.of(context, assetIds)] as const),
+    );
+
+    for (const record of records) {
+      for (const [key, values] of parts) {
+        const value = values.get(record.assetId as string);
+
+        if (value !== undefined) record[key] = value;
+      }
+    }
+  }
+
+  private async contextOf(request: ExportRequest & { campaignId: string }): Promise<ExportContext> {
     const hidden = await Promise.all(this.exports.hiddenAssets().map((definition) => definition.of(request)));
 
     return { ...request, hiddenAssetIds: new Set(hidden.flat()) };
   }
 
   async build(
-    request: ExportRequest,
+    request: ExportRequest & { campaignId: string },
     input: { key: string; campaign: ExportedCampaign; exportedAt: Date },
     onProgress: Progress,
   ): Promise<BuiltCampaignExport> {
@@ -125,19 +164,11 @@ export class CampaignExportBuilder {
     }
 
     const assetIds = [...contentAssetIds];
-    const parts = await Promise.all(
-      this.exports.assetParts().map(async (part) => [part.key, await part.of(context, assetIds)] as const),
+
+    await this.attachParts(
+      context,
+      data.filter((entry) => entry.content).flatMap((file) => file.records.filter((record) => contentAssetIds.has(record.assetId as string))),
     );
-
-    for (const file of data.filter((entry) => entry.content)) {
-      for (const record of file.records) {
-        for (const [key, values] of parts) {
-          const value = values.get(record.assetId as string);
-
-          if (value !== undefined) record[key] = value;
-        }
-      }
-    }
 
     const systemReferences = await this.exports.systemReferences(context, assetIds);
     const manifest: CampaignExportManifest = {

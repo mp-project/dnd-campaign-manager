@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Tab "Zauberlisten" of the spells page: the spell lists of the campaign's catalog (global ones for
- * its ruleset and its own). Game master and editors (`…/kompendium/zauber/listen`) see each with
- * its source, release, status and number of spells, write their own in the drawer
+ * Tab "Zauberlisten" of the spells page: the spell lists of the campaign's catalog, all of them its
+ * own. Game master and editors (`…/kompendium/zauber/listen`) see each with its release, status
+ * and number of spells, write them in the drawer
  * (`…/listen/neu`, `…/listen/:list/bearbeiten`), release, archive and restore them. Players
  * (`…/spiel/kompendium/zauber/listen`) see the lists they may read. A row opens the list
  * (`…/listen/:list`) with its spells.
@@ -12,7 +12,6 @@ import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 
-import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import DropdownMenu, { type DropdownItem } from "@/components/base/DropdownMenu.vue";
 import Icon from "@/components/base/Icon.vue";
@@ -59,35 +58,23 @@ const search = useSettledTerm(term);
 const active = ref<Record<string, string[]>>({});
 
 const filter = computed<SpellListFilter & { archived?: boolean }>(() => {
-  const sources = (active.value.source ?? []) as Array<"SYSTEM" | "CAMPAIGN" | "archived">;
-  // Archived lists are all the campaign's own, so "Archiviert" shows only them.
-  const scopes = sources.filter((value) => value !== "archived");
   return {
     ...(search.value ? { search: search.value } : {}),
-    ...(sources.includes("archived") ? { archived: true } : scopes.length === 1 ? { scope: scopes[0] } : {}),
+    ...(active.value.status?.includes("archived") ? { archived: true } : {}),
   };
 });
 const lists = useCampaignInfiniteQuery(campaignId, (id) => spellListsQuery(id, filter.value));
 const rows = computed<SpellListListItem[]>(() => lists.data.value?.pages.flatMap((page) => page.data) ?? []);
 const filtered = computed(() => !!search.value || Object.values(active.value).some((values) => values.length > 0));
 
-// i18n-dynamic: spells.source.*
-const filters = computed(() => [
-  {
-    key: "source",
-    label: t("spells.filter.source"),
-    options: [
-      { value: "SYSTEM", label: t("spells.source.SYSTEM") },
-      { value: "CAMPAIGN", label: t("spells.source.CAMPAIGN") },
-      ...(player.value ? [] : [{ value: "archived", label: t("spells.filter.archived") }]),
-    ],
-  },
-]);
+const filters = computed(() =>
+  player.value ? [] : [{ key: "status", label: t("spells.filter.status"), options: [{ value: "archived", label: t("spells.filter.archived") }] }],
+);
 
 const columns = computed<TableColumn[]>(() => [
   { key: "name", label: t("spells.lists.columns.name"), width: "50%" },
   ...(player.value ? [] : [{ key: "entries", label: t("spells.lists.columns.entries"), class: "text-center" }]),
-  { key: "source", label: t("spells.columns.source") },
+  ...(player.value ? [] : [{ key: "visibility", label: t("spells.columns.visibility") }]),
 ]);
 
 const params = computed(() => ({ campaign: segment.value ?? "" }));
@@ -168,7 +155,7 @@ async function confirmArchive(): Promise<void> {
 function menu(list: SpellListListItem): DropdownItem[] {
   const view: DropdownItem = { label: t("spells.actions.view"), icon: "aktion-ansehen", to: viewRoute(list) };
   const id = campaignId.value;
-  if (list.view !== "FULL" || !writable.value || !id || list.scope !== "CAMPAIGN") return [view];
+  if (list.view !== "FULL" || !writable.value || !id) return [view];
   if (list.status === "ARCHIVED") {
     return can("spells.restore")
       ? [view, { label: t("spells.actions.restore"), icon: "ui-refresh", action: () => void restore(list, list.assetVersion, id) }]
@@ -190,8 +177,8 @@ function menu(list: SpellListListItem): DropdownItem[] {
   ];
 }
 
-/** Who sees the list: global ones every player, own ones once released. */
-const visibilityOf = (list: FullList) => (list.scope === "SYSTEM" || list.releasedToPlayers ? ("all" as const) : ("gm" as const));
+/** Who sees the list: every player once released. */
+const visibilityOf = (list: FullList) => (list.releasedToPlayers ? ("all" as const) : ("gm" as const));
 
 const importMenu = useImportMenu("spell-lists");
 </script>
@@ -277,27 +264,21 @@ const importMenu = useImportMenu("spell-lists");
           class="num"
         >{{ number(row.entryCount) }}</span>
       </template>
-      <template #cell-source="{ row }">
-        <div class="flex flex-col items-start gap-1">
-          <Badge
-            :tone="row.scope === 'SYSTEM' ? 'gold' : 'violet'"
-            :icon="row.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
-            class="whitespace-nowrap"
-          >
-            {{ t(`spells.source.${row.scope}`) }}
-          </Badge>
-          <template v-if="row.view === 'FULL'">
-            <VisibilityLabel
-              :value="visibilityOf(row)"
-              short
-              :size="16"
-              class="text-[0.8125rem] text-ink-2"
-            />
-            <StatusBadge
-              v-if="row.status !== 'ACTIVE'"
-              :status="row.status"
-            />
-          </template>
+      <template #cell-visibility="{ row }">
+        <div
+          v-if="row.view === 'FULL'"
+          class="flex flex-col items-start gap-1"
+        >
+          <VisibilityLabel
+            :value="visibilityOf(row)"
+            short
+            :size="16"
+            class="text-[0.8125rem] text-ink-2"
+          />
+          <StatusBadge
+            v-if="row.status !== 'ACTIVE'"
+            :status="row.status"
+          />
         </div>
       </template>
       <template #actions="{ row }">
@@ -321,10 +302,11 @@ const importMenu = useImportMenu("spell-lists");
             >
               {{ row.name }}
             </RouterLink>
-            <p class="meta">
-              {{ t(`spells.source.${row.scope}`) }}<template v-if="row.view === 'FULL'">
-                · {{ t("spells.lists.entries", row.entryCount, { count: number(row.entryCount) }) }}
-              </template>
+            <p
+              v-if="row.view === 'FULL'"
+              class="meta"
+            >
+              {{ t("spells.lists.entries", row.entryCount, { count: number(row.entryCount) }) }}
             </p>
             <p
               v-if="row.summary"

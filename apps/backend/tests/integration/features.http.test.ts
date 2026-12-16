@@ -761,7 +761,7 @@ describe("features", () => {
       await createSystem({ code: "fits", rulesetIds: [ID.otherRuleset], ...option(ID.systemFeat) });
     });
 
-    it("offers global features for the campaign ruleset next to the campaign's own", async () => {
+    it("keeps global features out of campaigns and answers the global routes only for administrators", async () => {
       const current = await createSystem({ code: "rage-2024", name: "Rage 2024" });
       const old = await createSystem({ code: "rage-2014", name: "Rage 2014", rulesetIds: [ID.otherRuleset] });
       const neutral = await createSystem({ code: "lucky", rulesetPolicy: "NEUTRAL", rulesetIds: undefined });
@@ -771,32 +771,34 @@ describe("features", () => {
       const catalog = await get(catalogUrl());
 
       expect(catalog.statusCode).toBe(200);
-      expect((catalog.json().data as FeatureBody[]).map((item) => item.code)).toEqual([
-        "lucky",
-        "own",
-        "rage-2024",
-      ]);
-      expect((await get(`${catalogUrl()}?scope=CAMPAIGN`)).json().data).toHaveLength(1);
-      // Grants name features by their asset: the catalog finds the feature of one asset, if readable.
-      expect((await get(`${catalogUrl()}?assetId=${current.assetId}`)).json().data.map((item: FeatureBody) => item.code)).toEqual(["rage-2024"]);
-      expect((await get(`${catalogUrl()}?assetId=${old.assetId}`)).json().data).toEqual([]);
-      expect((await get(`${catalogUrl()}/${current.id}`)).statusCode).toBe(200);
-      expect((await get(`${catalogUrl()}/${old.id}`)).statusCode).toBe(404);
-      expect((await get(`${catalogUrl()}/${draft.id}`)).statusCode).toBe(404);
-      expect((await get(`${catalogUrl()}/${neutral.id}`)).statusCode).toBe(200);
+      expect((catalog.json().data as FeatureBody[]).map((item) => item.code)).toEqual(["own"]);
+      expect((await get(`${catalogUrl()}?assetId=${current.assetId}`)).json().data).toEqual([]);
+      expect((await get(`${catalogUrl()}?assetId=${own.assetId}`)).json().data.map((item: FeatureBody) => item.code)).toEqual(["own"]);
+      expect((await get(`${catalogUrl()}/${current.id}`)).statusCode).toBe(404);
+      expect((await get(`${catalogUrl()}/${neutral.id}`)).statusCode).toBe(404);
       expect((await get(`${catalogUrl()}/${own.id}`)).statusCode).toBe(200);
+      expect(
+        (
+          await create({
+            name: "Named",
+            featureType: "RULE",
+            supersedes: [{ targetAssetId: current.assetId, mode: "REPLACE" }],
+          })
+        ).statusCode,
+      ).toBe(404);
 
-      const forUsers = await get(systemUrl, PLAYER);
-
-      expect((forUsers.json().data as FeatureBody[]).map((item) => item.code)).toEqual([
+      expect((await get(systemUrl, PLAYER)).json().data).toEqual([]);
+      expect((await get(systemUrl, GM)).json().data).toEqual([]);
+      expect((await get(`${systemUrl}/${current.id}`, PLAYER)).statusCode).toBe(404);
+      expect(((await get(systemUrl, ADMIN)).json().data as FeatureBody[]).map((item) => item.code)).toEqual([
+        "draft",
         "lucky",
         "rage-2014",
         "rage-2024",
       ]);
-      expect((forUsers.json().data as FeatureBody[])[0]?.view).toBe("PLAYER");
       expect((await get(`${systemUrl}?status=DRAFT`, ADMIN)).json().data).toHaveLength(1);
       expect((await get(`${systemUrl}?rulesetId=${ID.otherRuleset}`, ADMIN)).json().data).toHaveLength(2);
-      expect((await get(`${systemUrl}/${draft.id}`, PLAYER)).statusCode).toBe(404);
+      expect((await get(`${systemUrl}/${old.id}`, ADMIN)).statusCode).toBe(200);
       expect((await get(`${systemUrl}/${draft.id}`, ADMIN)).json().view).toBe("FULL");
     });
 
@@ -837,6 +839,8 @@ describe("features", () => {
 
   describe("players", () => {
     it("only see released custom features, in the player view without hidden references", async () => {
+      await db.update(assets).set({ releasedToPlayers: true }).where(eq(assets.id, ID.feat));
+
       const feature = await createOk({
         choices: [
           {
@@ -847,7 +851,7 @@ describe("features", () => {
             displayOrder: 0,
             options: [
               { code: "hidden", label: "Hidden", linkedAssetId: ID.hiddenFeat },
-              { code: "global", label: "Global", linkedAssetId: ID.systemFeat },
+              { code: "released", label: "Released", linkedAssetId: ID.feat },
             ],
           },
         ],
@@ -867,7 +871,7 @@ describe("features", () => {
       expect(view.json()).not.toHaveProperty("releasedToPlayers");
       // The hidden option is left out with its label, not only its link.
       expect((view.json() as FeatureBody).choices[0]?.options).toEqual([
-        expect.objectContaining({ code: "global", linkedAssetId: ID.systemFeat }),
+        expect.objectContaining({ code: "released", linkedAssetId: ID.feat }),
       ]);
       expect((await get(catalogUrl(), PLAYER)).json().data).toEqual([
         expect.objectContaining({ id: feature.id, view: "PLAYER" }),
@@ -890,13 +894,11 @@ describe("features", () => {
       expect((await get(`${campaignUrl()}/${feature.id}`, PLAYER)).statusCode).toBe(404);
     });
 
-    it("see global features always and cannot get them released or shared", async () => {
+    it("never see global features, and neither global nor custom features can be shared", async () => {
       const global = await createSystem();
 
-      expect((await get(`${catalogUrl()}/${global.id}`, PLAYER)).json()).toMatchObject({
-        view: "PLAYER",
-        id: global.id,
-      });
+      expect((await get(`${catalogUrl()}/${global.id}`, PLAYER)).statusCode).toBe(404);
+      expect((await get(`${systemUrl}/${global.id}`, PLAYER)).statusCode).toBe(404);
       expect((await update(global, { releasedToPlayers: true }, ADMIN)).statusCode).toBe(400);
       expect(
         (
@@ -911,15 +913,17 @@ describe("features", () => {
       const custom = await createOk({ releasedToPlayers: true });
 
       expect((await get(`${campaignUrl()}/${custom.id}`, PLAYER)).statusCode).toBe(200);
-      expect(
-        (
-          await session.injectAs(GM, {
-            method: "POST",
-            url: `/api/v1/campaigns/${ID.campaign}/shares`,
-            payload: { assetId: custom.assetId, audience: "ALL_PLAYERS" },
-          })
-        ).statusCode,
-      ).toBeGreaterThanOrEqual(400);
+      for (const assetId of [custom.assetId, global.assetId]) {
+        expect(
+          (
+            await session.injectAs(GM, {
+              method: "POST",
+              url: `/api/v1/campaigns/${ID.campaign}/shares`,
+              payload: { assetId, audience: "ALL_PLAYERS" },
+            })
+          ).statusCode,
+        ).toBeGreaterThanOrEqual(400);
+      }
     });
   });
 
@@ -987,15 +991,15 @@ describe("features", () => {
       expect((await resolve(feature, { bindings: { choices: { feat: [ID.feat] } } })).statusCode).toBe(400);
 
       const ok = await resolve(feature, {
-        bindings: { parameters: { weapon: ID.feat }, choices: { feat: [ID.systemFeat] } },
+        bindings: { parameters: { weapon: ID.feat }, choices: { feat: [ID.feat] } },
       });
 
       expect(ok.statusCode).toBe(200);
       expect(ok.json().choices).toEqual([
-        { key: "feat", selections: [{ code: null, label: null, value: null, assetId: ID.systemFeat }] },
+        { key: "feat", selections: [{ code: null, label: null, value: null, assetId: ID.feat }] },
       ]);
 
-      for (const chosen of [ID.foreignFeat, ID.archivedFeat, ID.unknown]) {
+      for (const chosen of [ID.foreignFeat, ID.archivedFeat, ID.systemFeat, ID.unknown]) {
         expect(
           (
             await resolve(feature, {
@@ -1007,6 +1011,7 @@ describe("features", () => {
 
       // Players may resolve what they see, but only choose what they see, even when the GM's
       // result for the same bindings is cached.
+      await db.update(assets).set({ releasedToPlayers: true }).where(eq(assets.id, ID.feat));
       await release(
         (await get(`${campaignUrl()}/${feature.id}`)).json() as FeatureBody,
       );
@@ -1030,7 +1035,7 @@ describe("features", () => {
         (
           await resolve(
             feature,
-            { bindings: { parameters: { weapon: ID.feat }, choices: { feat: [ID.systemFeat] } } },
+            { bindings: { parameters: { weapon: ID.feat }, choices: { feat: [ID.feat] } } },
             PLAYER,
           )
         ).statusCode,

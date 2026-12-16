@@ -65,7 +65,7 @@ describe("RuleContentRules", () => {
 
     await rules.requireReadable(access, "g", "CATALOG", db);
 
-    expect(require).toHaveBeenCalledWith("CATALOG", global.asset, "Thing not found", db);
+    expect(require).toHaveBeenCalledWith("CATALOG", global.asset, "Thing not found");
   });
 
   it("adds the rulesets of each asset", async () => {

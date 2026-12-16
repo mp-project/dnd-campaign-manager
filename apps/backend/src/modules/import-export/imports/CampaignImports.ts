@@ -30,7 +30,13 @@ export type ImportMediaAssignment = {
 export type ImportRecord = Record<string, unknown>;
 
 /** Who writes and where: the person who confirmed the import, in the import's campaign. */
-export type ImportWriter = { context: RequestContext & { actorId: string }; campaignId: string; db: AppDatabase };
+export type ImportWriter = {
+  context: RequestContext & { actorId: string };
+  campaignId: string;
+  db: AppDatabase;
+  /** Rule content is created released to the players (the official package). */
+  release?: boolean;
+};
 
 /**
  * How a module's command names other content: every id goes through here, so ids of the file
@@ -128,6 +134,8 @@ type ImportParts = {
       campaignId: string,
       named: readonly SystemReference[],
     ): Promise<Map<string, string>>;
+    /** Ids of the official package of a ruleset (active global rule content fitting it). */
+    listOfficialContent(db: AppDatabase, rulesetId: string): Promise<string[]>;
     /** Refuses unless the context may write the campaign's content. */
     assertCanWrite(context: RequestContext, campaignId: string, db: AppDatabase): Promise<void>;
   };
@@ -410,7 +418,7 @@ export function ruleImportType<Command extends { status?: unknown; code?: unknow
       const code = command.code;
       const free = typeof code === "string" ? nextFreeCode(code, await takenCodes(writer.db, writer.campaignId, code), RULE_CODE_MAX_LENGTH) : code;
 
-      return type.create(writer, { ...command, code: free }, record);
+      return type.create(writer, { ...command, code: free, ...(writer.release ? { releasedToPlayers: true } : {}) }, record);
     },
   };
 }

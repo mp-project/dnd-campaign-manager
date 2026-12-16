@@ -95,8 +95,15 @@ export function importKindOf(contentType: string): ImportKind | undefined {
   return IMPORT_KINDS.find((kind) => kind.contentType === contentType);
 }
 
+/**
+ * The import the server starts itself when a campaign is created with official content: the
+ * ruleset's official rule content copied in. It has no file, no list to open it from and no checks.
+ */
+export const OFFICIAL_IMPORT = "official";
+
 /** The name of a kind for sentences; a kind this app doesn't know (newer server) reads as content. */
 export function importKindKey(contentType: string) {
+  if (contentType === OFFICIAL_IMPORT) return "import-export.kinds.official" as const;
   const kind = importKindOf(contentType);
 
   // i18n-dynamic: import-export.kinds.*

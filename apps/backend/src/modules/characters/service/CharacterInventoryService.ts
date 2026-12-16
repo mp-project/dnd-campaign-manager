@@ -83,7 +83,7 @@ export class CharacterInventoryService {
         tx,
         result.items.filter((item) => item.filter).map((item) => item.itemAssetId),
       );
-      const readable = await input.access.readableIds("CATALOG", [...picked.values()].map((row) => row.asset), tx);
+      const readable = await input.access.readableIds("CATALOG", [...picked.values()].map((row) => row.asset));
 
       for (const item of result.items) {
         if (item.filter) {
@@ -165,7 +165,7 @@ export class CharacterInventoryService {
     if (await this.states.isArchived(tx, found.asset.id)) throw archivedConflict();
 
     const item = await this.items.service.findByAsset(tx, command.itemAssetId);
-    await access.require("CATALOG", item?.asset, "Item not found", tx);
+    await access.require("CATALOG", item?.asset, "Item not found");
 
     await this.items.instances.create(
       scope,
@@ -333,7 +333,7 @@ export class CharacterInventoryService {
     if (access.isFullView) return { identified: new Set(items.map(({ row }) => row.id)), names: new Map() };
 
     const assets = items.flatMap(({ found }) => (found ? [found.asset] : []));
-    const readable = await access.readableIds("CATALOG", assets, db);
+    const readable = await access.readableIds("CATALOG", assets);
     const knowledge = await this.items.instances.knowledgeOf(db, items.map(({ row }) => row.id));
     const identified = new Set<string>();
     const names = new Map<string, string | null>();

@@ -859,7 +859,7 @@ export class SpeciesService {
 
     const result = await this.assets.collectReferenceIssues(
       db,
-      { assetId: owner.assetId, campaignId: owner.campaignId, campaignRulesetId },
+      { assetId: owner.assetId, campaignId: owner.campaignId },
       references,
     );
 

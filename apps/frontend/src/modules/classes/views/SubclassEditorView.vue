@@ -2,7 +2,7 @@
 /**
  * Creating and changing one of the campaign's own subclasses in the editor drawer, opened from the
  * class dialog (`…/:class/unterklassen/neu`, `…/:class/unterklassen/:subclass/bearbeiten`), back
- * to the class dialog afterwards. The subclass may belong to a global class as well. Sections:
+ * to the class dialog afterwards. Sections:
  * basics, the cover picture, the table's own columns, features by level, choices, spellcasting
  * (only for a class that doesn't cast itself), granted spells, description and links. Levels run
  * from the class's subclass level to its highest level.

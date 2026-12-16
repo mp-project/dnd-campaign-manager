@@ -211,14 +211,14 @@ export class BackgroundsService {
 
     // An inactive background the viewer can read exists but can't be chosen; one it can't read is
     // missing, like everything outside the catalog.
-    if (found.asset.status !== "ACTIVE" && (await access.allows("READ", found.asset, db))) {
+    if (found.asset.status !== "ACTIVE" && (await access.allows("READ", found.asset))) {
       throw new ConflictError("Only active backgrounds can be chosen", {
         backgroundAssetId,
         status: found.asset.status,
       });
     }
 
-    await access.require("CATALOG", found.asset, "Background not found", db);
+    await access.require("CATALOG", found.asset, "Background not found");
 
     if (found.asset.status !== "ACTIVE") {
       throw new NotFoundError("Background not found");
@@ -622,7 +622,7 @@ export class BackgroundsService {
     definition: BackgroundDefinition,
     options: { lock: boolean } = { lock: true },
   ): Promise<{ missing: DefinitionIssue[]; issues: DefinitionIssue[] }> {
-    const { editions, campaignRulesetId, uses2024 } = await this.editionsOf(db, owner);
+    const { editions, uses2024 } = await this.editionsOf(db, owner);
     const rules = collectRuleReferences(definition, uses2024);
     const references: AssetReference[] = [...rules];
     const ids = (type: "FEATURE" | "FEAT" | "ITEM") =>
@@ -650,7 +650,7 @@ export class BackgroundsService {
     ];
     const result = await this.assets.collectReferenceIssues(
       db,
-      { assetId: owner.assetId, campaignId: owner.campaignId, campaignRulesetId },
+      { assetId: owner.assetId, campaignId: owner.campaignId },
       references,
     );
 

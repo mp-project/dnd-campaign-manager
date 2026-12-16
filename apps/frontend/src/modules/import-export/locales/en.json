@@ -112,7 +112,8 @@
     "feats": "Feats",
     "backgrounds": "Backgrounds",
     "other": "Content",
-    "content": "Content"
+    "content": "Content",
+    "official": "Official content"
   },
   "import": {
     "title": "Import {kind}",
@@ -133,6 +134,7 @@
     "checkedFirst": "The file is checked first. Nothing is written until you start the import.",
     "checkFile": "Check file",
     "openOne": "The import of “{file}” ({kind}) is still open. A campaign runs one import at a time.",
+    "openOfficial": "The ruleset's official content is being copied into the campaign. A campaign runs one import at a time.",
     "openIt": "Open",
     "discard": "Discard",
     "checking": "Checking the file …",

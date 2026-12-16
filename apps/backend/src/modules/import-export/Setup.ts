@@ -2,10 +2,12 @@ import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
 import type { AppModule } from "#core/app/moduleSystem";
+import type { AppDatabase } from "#core/db/pool";
 import { CAMPAIGNS_MODULE_DEPENDENCIES, type CampaignsModuleDependencies } from "#src/modules/campaigns/index";
 import { CampaignExportsRepository } from "#src/modules/import-export/domain/repository/CampaignExportsRepository";
 import { BuildCampaignExportHandler } from "#src/modules/import-export/events/BuildCampaignExportHandler";
 import { CampaignExports } from "#src/modules/import-export/exports/CampaignExports";
+import type { ImportArchive } from "#src/modules/import-export/imports/ImportArchive";
 import { DeleteCampaignExportController } from "#src/modules/import-export/http/controller/DeleteCampaignExportController";
 import { CreateCampaignExportController } from "#src/modules/import-export/http/controller/CreateCampaignExportController";
 import { GetCampaignExportController } from "#src/modules/import-export/http/controller/GetCampaignExportController";
@@ -44,7 +46,7 @@ import { DeleteOwnCampaignImportUseCase } from "#src/modules/import-export/useCa
 import { registerOwnCampaignImportsRoutes } from "#src/modules/import-export/http/routes/v1/OwnCampaignImportsRoutes";
 import { registerCampaignImportsRoutes } from "#src/modules/import-export/http/routes/v1/CampaignImportsRoutes";
 import { CampaignImportRunner } from "#src/modules/import-export/imports/CampaignImportRunner";
-import { CampaignImports } from "#src/modules/import-export/imports/CampaignImports";
+import { CampaignImports, type ImportRecord, RULE_ASSET_TYPES } from "#src/modules/import-export/imports/CampaignImports";
 import { campaignImportsPurge } from "#src/modules/import-export/purge/campaignImportsPurge";
 import { CampaignImportsService } from "#src/modules/import-export/service/CampaignImportsService";
 import { CompleteCampaignImportUploadUseCase } from "#src/modules/import-export/useCase/CompleteCampaignImportUploadUseCase";
@@ -70,6 +72,31 @@ import { ListCampaignExportsUseCase } from "#src/modules/import-export/useCase/L
 import { PreviewCampaignExportUseCase } from "#src/modules/import-export/useCase/PreviewCampaignExportUseCase";
 import { RULESET_MODULE_DEPENDENCIES, type RulesetModuleDependencies } from "#src/modules/ruleset/index";
 
+/**
+ * The official package of a ruleset in the shape an import reads: the rule content files of an
+ * export, holding the active global content that fits the ruleset (as JSON would bring it).
+ */
+async function officialPackage(
+  db: AppDatabase,
+  rulesetId: string,
+  imports: CampaignImports,
+  builder: CampaignExportBuilder,
+): Promise<ImportArchive> {
+  const ruleTypes = new Set<string>(RULE_ASSET_TYPES);
+  const files = new Set(imports.types().filter((type) => ruleTypes.has(type.assetType)).map((type) => type.file));
+  const assetIds = new Set(await imports.parts().content.listOfficialContent(db, rulesetId));
+  const data = await builder.officialPackage(db, files, assetIds);
+
+  return {
+    files: new Map([...data].map(([name, records]) => [name, JSON.parse(JSON.stringify(records)) as ImportRecord[]])),
+    campaign: null,
+    systemReferences: [],
+    media: () => null,
+    mediaPaths: () => [],
+    close: async () => {},
+  };
+}
+
 export const IMPORT_EXPORT_MODULE_DEPENDENCIES = "import-export.module.dependencies";
 
 /**
@@ -94,11 +121,12 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
   const rulesets = container.dependencies.require<RulesetModuleDependencies>(RULESET_MODULE_DEPENDENCIES);
   const storage = container.ports.storagePort;
   const exports = new CampaignExports();
+  const builder = new CampaignExportBuilder(exports, storage);
   const service = new CampaignExportsService(
     container.db,
     container.transactionManager,
     new CampaignExportsRepository(),
-    new CampaignExportBuilder(exports, storage),
+    builder,
     storage,
     container.ports.realtime,
     container.ports.eventBus,
@@ -151,7 +179,9 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
     ),
     campaigns,
     (name) => exports.files().some((file) => file.name === name),
+    (db, rulesetId) => officialPackage(db, rulesetId, imports, builder),
   );
+  campaigns.registerCreateStep((tx, created) => importsService.startOfficialPackage(tx, created));
   // Campaigns an import is building are read-only until it is done.
   campaigns.registerImporting((campaignIds) => importsService.building(campaignIds));
 

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 /**
  * "Kampagne erstellen": name and ruleset are required, a short description is optional. The
- * ruleset can't be changed later. Afterwards the new campaign opens. Templates from the
+ * ruleset can't be changed later. With "Offizielle D&D-Inhalte übernehmen" (on by default) the
+ * ruleset's official rule content is copied into the campaign as its own, released content; the
+ * campaign stays read-only while that runs. Afterwards the new campaign opens. Templates from the
  * marketplace follow with it.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
@@ -15,6 +17,7 @@ import FormField from "@/components/base/FormField.vue";
 import Icon from "@/components/base/Icon.vue";
 import RadioCard from "@/components/base/RadioCard.vue";
 import TextInput from "@/components/base/TextInput.vue";
+import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
@@ -33,7 +36,7 @@ const router = useRouter();
 const queryClient = useQueryClient();
 const rulesets = useQuery(rulesetsQuery);
 
-const form = reactive({ name: "", rulesetId: "", description: "" });
+const form = reactive({ name: "", rulesetId: "", description: "", officialContent: true });
 const errors = reactive({ name: "", rulesetId: "" });
 const failure = ref("");
 const busy = ref(false);
@@ -46,7 +49,7 @@ function preselectRuleset(): void {
 
 watch(open, (isOpen) => {
   if (!isOpen) return;
-  Object.assign(form, { name: "", rulesetId: "", description: "" });
+  Object.assign(form, { name: "", rulesetId: "", description: "", officialContent: true });
   Object.assign(errors, { name: "", rulesetId: "" });
   failure.value = "";
   preselectRuleset();
@@ -68,7 +71,12 @@ async function submit(): Promise<void> {
   busy.value = true;
   try {
     const description = form.description.trim();
-    const campaign = await createMutation.mutateAsync({ name, rulesetId: form.rulesetId, ...(description ? { description } : {}) });
+    const campaign = await createMutation.mutateAsync({
+      name,
+      rulesetId: form.rulesetId,
+      officialContent: form.officialContent,
+      ...(description ? { description } : {}),
+    });
     await queryClient.invalidateQueries({ queryKey: myCampaignsQuery.queryKey });
     open.value = false;
     await router.push(campaignHomePath(campaign));
@@ -169,6 +177,12 @@ async function submit(): Promise<void> {
         </p>
       </fieldset>
       <InfoNote>{{ t("campaigns.create.rulesetHint") }}</InfoNote>
+
+      <ToggleSwitch
+        v-model="form.officialContent"
+        :label="t('campaigns.create.officialContent')"
+        :description="t('campaigns.create.officialContentHint')"
+      />
 
       <FormField
         v-slot="field"

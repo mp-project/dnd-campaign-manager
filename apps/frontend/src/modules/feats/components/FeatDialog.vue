@@ -53,7 +53,7 @@ provideContentChain(() => feat.value?.assetId);
     />
     <template #footer>
       <BaseButton
-        v-if="editTo && feat?.view === 'FULL' && feat.scope === 'CAMPAIGN' && feat.status !== 'ARCHIVED'"
+        v-if="editTo && feat?.view === 'FULL' && feat.status !== 'ARCHIVED'"
         icon="aktion-bearbeiten"
         :to="editTo"
       >

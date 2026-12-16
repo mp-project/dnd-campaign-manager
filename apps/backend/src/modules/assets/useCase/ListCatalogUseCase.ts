@@ -8,6 +8,7 @@ import {
 } from "#src/modules/assets/domain/dto/ResponseAssetDto";
 import { AssetsService } from "#src/modules/assets/service/AssetsService";
 
+/** The global catalog of one kind: the administrators' (an empty list for everybody else). */
 export class ListCatalogUseCase {
   constructor(private readonly assetsService: AssetsService) {}
 
@@ -17,6 +18,10 @@ export class ListCatalogUseCase {
     query: RequestAssetDto["catalogQuery"],
   ): Promise<ResponseAssetListDto> {
     this.assetsService.assertAuthenticated(context);
+
+    if (!isSysAdminRole(context.systemRole)) {
+      return toAssetListResponse({ page: { items: [], hasMore: false }, view: "PLAYER", limit: query.limit });
+    }
 
     const page = await this.assetsService.repository.listCatalog(this.assetsService.db, {
       assetType,
@@ -28,7 +33,7 @@ export class ListCatalogUseCase {
 
     return toAssetListResponse({
       page,
-      view: isSysAdminRole(context.systemRole) ? "FULL" : "PLAYER",
+      view: "FULL",
       limit: query.limit,
     });
   }

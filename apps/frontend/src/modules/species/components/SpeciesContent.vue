@@ -90,9 +90,9 @@ const tiles = computed(() => {
   ];
 });
 const grants = computed(() => byOrder(species.value?.featureGrants));
-/** The game master and editors manage the variants of the campaign's own species here. */
+/** The game master and editors manage the variants of the species here. */
 const manages = computed(
-  () => !!props.variantEditTo && species.value?.view === "FULL" && species.value.scope === "CAMPAIGN" && species.value.status !== "ARCHIVED",
+  () => !!props.variantEditTo && species.value?.view === "FULL" && species.value.status !== "ARCHIVED",
 );
 const allVariants = useCampaignQuery(
   () => props.campaignId,
@@ -190,7 +190,7 @@ const sections = computed(() => {
   return byOrder(it.textSections).map((section) => ({ ...section, html: html.get(section.key) ?? "" }));
 });
 
-// i18n-dynamic: species.grantOperations.*, species.source.*
+// i18n-dynamic: species.grantOperations.*
 </script>
 
 <template>
@@ -243,18 +243,11 @@ const sections = computed(() => {
             />
           </div>
           <div class="flex min-w-0 flex-col gap-3">
-            <div class="flex flex-wrap gap-2">
-              <Badge
-                :tone="species.scope === 'SYSTEM' ? 'gold' : 'violet'"
-                :icon="species.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
-              >
-                {{ t(`species.source.${species.scope}`) }}
-              </Badge>
-              <StatusBadge
-                v-if="species.view === 'FULL' && species.status !== 'ACTIVE'"
-                :status="species.status"
-              />
-            </div>
+            <StatusBadge
+              v-if="species.view === 'FULL' && species.status !== 'ACTIVE'"
+              :status="species.status"
+              class="self-start"
+            />
             <p
               v-if="species.summary"
               class="border-t border-gold-soft pt-3 font-heading text-[1.125rem] leading-snug text-heading italic"

@@ -70,8 +70,8 @@ const references = useContentReferences(
 );
 const { nameOf } = references;
 const warning = (assetId: string) => (item.value?.view === "FULL" ? warningOf(references.get(assetId)) : null);
-/** Who sees it: global ones everybody, own ones once released. */
-const visibility = computed(() => (item.value?.view === "FULL" && (item.value.scope === "SYSTEM" || item.value.releasedToPlayers) ? "all" : "gm"));
+/** Who sees it: every player once released. */
+const visibility = computed(() => (item.value?.view === "FULL" && item.value.releasedToPlayers ? "all" : "gm"));
 
 const tracks = computed(() => format.ordered(item.value?.progressionTracks ?? []));
 const spellGrants = computed(() => format.ordered(item.value?.spellGrants ?? []));
@@ -158,12 +158,6 @@ const choices = computed(() =>
               {{ t("classes.subclasses.of", { name: nameOf(item.classAssetId), level: number(item.selectionLevel) }) }}
             </p>
             <div class="flex flex-wrap items-center gap-2">
-              <Badge
-                :tone="item.scope === 'SYSTEM' ? 'gold' : 'violet'"
-                :icon="item.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
-              >
-                {{ t(`classes.source.${item.scope}`) }}
-              </Badge>
               <Badge
                 v-if="spellcasting"
                 tone="blue"

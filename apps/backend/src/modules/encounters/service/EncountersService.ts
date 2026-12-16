@@ -153,7 +153,7 @@ export class EncountersService {
   ): Promise<EncounterWithAsset> {
     const found = await this.requireCampaignEncounter(db, path);
 
-    await access.require("MANAGE", found.asset, NOT_FOUND, db);
+    await access.require("MANAGE", found.asset, NOT_FOUND);
 
     return found;
   }
@@ -169,7 +169,7 @@ export class EncountersService {
     if (input.involvedAssetId && !access.isFullView) {
       const involved = await this.assets.findMany([input.involvedAssetId], db);
       const asset = involved.get(input.involvedAssetId);
-      const readable = await access.readableIds("READ", [...involved.values()], db);
+      const readable = await access.readableIds("READ", [...involved.values()]);
 
       if (!asset || asset.assetType === "MONSTER" || !readable.has(input.involvedAssetId)) {
         return [];
@@ -180,7 +180,7 @@ export class EncountersService {
       campaignId: input.campaignId,
       involvedAssetId: input.involvedAssetId,
       assetIds: input.assetId ? [input.assetId] : undefined,
-      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }, db),
+      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }),
     });
   }
 
@@ -198,7 +198,7 @@ export class EncountersService {
     let readable: Readable = null;
 
     if (!full) {
-      const ids = await access.readableIds("READ", [...candidates.values()], db);
+      const ids = await access.readableIds("READ", [...candidates.values()]);
       readable = (asset) => ids.has(asset.id);
     }
 
@@ -268,7 +268,7 @@ export class EncountersService {
     }
 
     const visible = await this.visibleToAll(input.campaignId, input.readerIds, db);
-    const readable = (asset: AssetRow) => asset.status === "ACTIVE" && (asset.campaignId === null || visible.has(asset.id));
+    const readable = (asset: AssetRow) => asset.status === "ACTIVE" && visible.has(asset.id);
     const ids = namedIds(found.encounter, false);
 
     return toEncounterPlayerResponse(found, this.toNamed(ids, await this.assets.findMany(ids, db), readable));
@@ -625,7 +625,6 @@ export class EncountersService {
       {
         assetId: asset.id,
         campaignId: asset.campaignId,
-        campaignRulesetId: asset.campaignId ? await this.campaignAccess.findRulesetId(asset.campaignId, db) : null,
       },
       rewards.items.map((item, index) => ({
         assetId: item.itemAssetId,

@@ -3,8 +3,8 @@
     "spells": "Zauber"
   },
   "title": "Zauber",
-  "subtitle": "Zauber des Regelwerks und eigene Zauber der Kampagne",
-  "playerSubtitle": "Zauber aus dem Regelwerk und die, die deine Spielleitung freigegeben hat.",
+  "subtitle": "Zauber der Kampagne, aus dem Regelwerk übernommen oder selbst angelegt",
+  "playerSubtitle": "Zauber, die deine Spielleitung freigegeben hat.",
   "search": {
     "placeholder": "Zauber durchsuchen …",
     "page": "Zauber",
@@ -17,7 +17,7 @@
     "list": "Zauberliste",
     "ritual": "Ritual",
     "concentration": "Konzentration",
-    "source": "Quelle",
+    "status": "Status",
     "archived": "Archiviert",
     "yes": "Ja",
     "no": "Nein",
@@ -31,19 +31,15 @@
     "range": "Reichweite",
     "duration": "Wirkungsdauer",
     "lists": "Zauberlisten",
-    "source": "Quelle"
+    "visibility": "Sichtbarkeit"
   },
   "count": "Ein Zauber | {count} Zauber",
   "shown": "{count} Zauber angezeigt | {count} Zauber angezeigt",
   "loadMore": "Mehr laden",
-  "empty": "Noch keine Zauber. Das Regelwerk bringt keine mit; lege deinen ersten eigenen Zauber an.",
+  "empty": "Noch keine Zauber. Lege deinen ersten eigenen Zauber an.",
   "emptyPlayer": "Noch keine Zauber sichtbar.",
   "emptyFilter": "Kein Zauber passt zu Suche und Filtern.",
   "caption": "Zauber der Kampagne",
-  "source": {
-    "SYSTEM": "Regelwerk",
-    "CAMPAIGN": "Eigener Inhalt"
-  },
   "actions": {
     "menu": "Aktionen für {name}",
     "view": "Ansehen",

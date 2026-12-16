@@ -543,35 +543,53 @@ describe("campaign imports", () => {
     expect(copiedItem?.code).toBe("rope-2");
   }, SEVERAL_IMPORTS_MS);
 
-  it("finds global content a file names in the campaign's edition, and empties what has none", async () => {
+  it("finds the campaign's copy of global content a file names, in the campaign's edition, and empties what has none", async () => {
     const family = "f3000000-0000-4000-8000-000000000001";
     const lists = {
       old: { asset: "f3000000-0000-4000-8000-000000000002", row: "f3000000-0000-4000-8000-000000000003", ruleset: ID.otherRuleset, code: "wizard-2014" },
       current: { asset: "f3000000-0000-4000-8000-000000000004", row: "f3000000-0000-4000-8000-000000000005", ruleset: ID.ruleset, code: "wizard-2024" },
+      uncopied: { asset: "f3000000-0000-4000-8000-000000000006", row: "f3000000-0000-4000-8000-000000000007", ruleset: ID.ruleset, code: "cleric-2024" },
+      undescribed: { asset: "f3000000-0000-4000-8000-00000000000a", row: "f3000000-0000-4000-8000-00000000000b", ruleset: ID.ruleset, code: "druid-2024" },
     };
+    const copy = { asset: "f3000000-0000-4000-8000-000000000008", row: "f3000000-0000-4000-8000-000000000009" };
 
     await db.insert(assetFamilies).values({ id: family, assetType: "SPELL_LIST", code: "wizard-list", name: "Wizard" });
     for (const list of Object.values(lists)) {
       await db.insert(assets).values({
         id: list.asset,
         assetType: "SPELL_LIST",
-        title: "Wizard spells",
+        title: "Global spells",
         slug: list.code,
         scope: "SYSTEM",
         origin: "DEFAULT",
         status: "ACTIVE",
-        assetFamilyId: family,
+        assetFamilyId: list === lists.old || list === lists.current ? family : null,
         rulesetPolicy: "RESTRICTED",
       });
       await db.insert(assetRulesets).values({ assetId: list.asset, rulesetId: list.ruleset });
       await db.insert(spellLists).values({ id: list.row, assetId: list.asset, code: list.code });
     }
+    await db.insert(assets).values({
+      id: copy.asset,
+      assetType: "SPELL_LIST",
+      title: "Wizard spells",
+      slug: "wizard",
+      scope: "CAMPAIGN",
+      origin: "CUSTOM",
+      campaignId: ID.foreignCampaign,
+      status: "ACTIVE",
+    });
+    await db.insert(spellLists).values({ id: copy.row, assetId: copy.asset, campaignId: ID.foreignCampaign, code: "wizard" });
+    await db.insert(assetOrigins).values({ assetId: copy.asset, campaignId: ID.foreignCampaign, originAssetId: lists.current.asset });
     const missing = "f3000000-0000-4000-8000-0000000000ff";
     const file = Buffer.from(
       JSON.stringify({
         format: "questaria.campaign-export",
         formatVersion: 1,
-        systemReferences: [{ assetId: lists.old.asset, assetType: "SPELL_LIST", slug: lists.old.code, family: "wizard-list", rulesets: [] }],
+        systemReferences: [
+          { assetId: lists.old.asset, assetType: "SPELL_LIST", slug: lists.old.code, family: "wizard-list", rulesets: [] },
+          { assetId: lists.uncopied.asset, assetType: "SPELL_LIST", slug: lists.uncopied.code, family: null, rulesets: [] },
+        ],
         files: {
           spells: [
             {
@@ -583,7 +601,7 @@ describe("campaign imports", () => {
               rangeType: "TOUCH",
               durationType: "INSTANTANEOUS",
               description: "A spark.",
-              spellListIds: [lists.old.asset, missing],
+              spellListIds: [lists.old.asset, lists.uncopied.asset, lists.undescribed.asset, missing],
             },
           ],
         },
@@ -591,10 +609,14 @@ describe("campaign imports", () => {
     );
     const checked = await upload(FOREIGN_GM, ID.foreignCampaign, file, "application/json", "spells");
 
-    expect(checked.preview?.entries[0]?.issues).toEqual([{ path: "spellListIds.1", code: "REFERENCE_MISSING" }]);
+    expect(checked.preview?.entries[0]?.issues).toEqual([
+      { path: "spellListIds.1", code: "REFERENCE_MISSING" },
+      { path: "spellListIds.2", code: "REFERENCE_MISSING" },
+      { path: "spellListIds.3", code: "REFERENCE_MISSING" },
+    ]);
     const done = await confirm(FOREIGN_GM, ID.foreignCampaign, checked.id, { strategy: "SKIP" });
     const [spark] = await db.select().from(spells).where(eq(spells.assetId, done.result?.entries[0]?.assetId ?? ""));
 
-    expect(spark?.spellListIds).toEqual([lists.current.asset]);
+    expect(spark?.spellListIds).toEqual([copy.asset]);
   });
 });

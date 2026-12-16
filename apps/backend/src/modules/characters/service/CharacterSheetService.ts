@@ -643,7 +643,7 @@ export class CharacterSheetService {
       found.size > 0
         ? await this.deps.spells.service.listsOfSpells(
             [...found.values()],
-            (assets) => run.access.readableIds("CATALOG", assets, run.db),
+            (assets) => run.access.readableIds("CATALOG", assets),
             run.db,
           )
         : new Map();
@@ -805,7 +805,7 @@ export class CharacterSheetService {
       anew.map((source) => source.assetId),
       db,
     );
-    const readable = await access.readableIds("CATALOG", [...assets.values()], db);
+    const readable = await access.readableIds("CATALOG", [...assets.values()]);
 
     for (const source of anew) {
       const asset = assets.get(source.assetId);

@@ -279,7 +279,7 @@ export class ClassSelectionService {
       answers.map((answer) => answer.assetId).filter((id) => uuid.test(id)),
       db,
     );
-    const readable = await access.readableIds("CATALOG", [...found.values()], db);
+    const readable = await access.readableIds("CATALOG", [...found.values()]);
 
     return answers.filter((answer) => {
       const asset = found.get(answer.assetId);

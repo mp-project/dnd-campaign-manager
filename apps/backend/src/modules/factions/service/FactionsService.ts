@@ -135,7 +135,7 @@ export class FactionsService {
   ): Promise<FactionWithAsset> {
     const found = await this.requireCampaignFaction(db, path);
 
-    await access.require("MANAGE", found.asset, NOT_FOUND, db);
+    await access.require("MANAGE", found.asset, NOT_FOUND);
 
     return found;
   }
@@ -161,7 +161,7 @@ export class FactionsService {
       if (!access.isFullView) {
         const [person] = (await this.assets.findMany([input.memberAssetId], db)).values();
 
-        if (!person || !(await access.allows("READ", person, db))) return { rows: [], memberships };
+        if (!person || !(await access.allows("READ", person))) return { rows: [], memberships };
       }
 
       const links = await this.links.linksOfRelation(
@@ -186,7 +186,7 @@ export class FactionsService {
     const rows = await this.repository.list(db, {
       campaignId: input.campaignId,
       assetIds,
-      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }, db),
+      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }),
     });
 
     return { rows, memberships };
@@ -209,7 +209,7 @@ export class FactionsService {
   ): Promise<Map<string, FactionNamed>> {
     const loaded = await this.loadNamed(rows, db);
 
-    return this.toNamed(rows, loaded, await this.readableOf(access, loaded.candidates, db));
+    return this.toNamed(rows, loaded, await this.readableOf(access, loaded.candidates));
   }
 
   /**
@@ -239,7 +239,7 @@ export class FactionsService {
 
     const visible = await this.visibleToAll(input.campaignId, input.readerIds, db);
     const readable = (asset: AssetRow) =>
-      asset.status === "ACTIVE" && (asset.campaignId === null || visible.has(asset.id));
+      asset.status === "ACTIVE" && visible.has(asset.id);
     const loaded = await this.loadNamed([found], db);
 
     return toFactionPlayerResponse(
@@ -288,12 +288,12 @@ export class FactionsService {
     return { seats, members, relationships, candidates };
   }
 
-  private async readableOf(access: ContentAccess, candidates: readonly AssetRow[], db: AppDatabase): Promise<Readable> {
+  private async readableOf(access: ContentAccess, candidates: readonly AssetRow[]): Promise<Readable> {
     if (access.isFullView) {
       return null;
     }
 
-    const readable = await access.readableIds("READ", candidates, db);
+    const readable = await access.readableIds("READ", candidates);
 
     return (asset) => readable.has(asset.id);
   }

@@ -147,7 +147,7 @@ export class AssetLinksService {
     }
 
     const { asset: target } = await this.assets.assertAvailable(
-      { assetId: input.targetAssetId, campaignId: params.campaignId, rulesetId: campaign.rulesetId },
+      { assetId: input.targetAssetId, campaignId: params.campaignId },
       db,
     );
 

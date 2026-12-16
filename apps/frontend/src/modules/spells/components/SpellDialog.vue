@@ -53,7 +53,7 @@ provideContentChain(() => spell.value?.assetId);
     />
     <template #footer>
       <BaseButton
-        v-if="editTo && spell?.view === 'FULL' && spell.scope === 'CAMPAIGN' && spell.status !== 'ARCHIVED'"
+        v-if="editTo && spell?.view === 'FULL' && spell.status !== 'ARCHIVED'"
         icon="aktion-bearbeiten"
         :to="editTo"
       >

@@ -29,7 +29,7 @@ function fireball(view: "FULL" | "PLAYER") {
     view,
     id: SPELL,
     assetId: SPELL,
-    scope: "SYSTEM",
+    scope: "CAMPAIGN",
     name: "Feuerball",
     summary: "Eine Kugel aus Flammen.",
     code: "fireball",

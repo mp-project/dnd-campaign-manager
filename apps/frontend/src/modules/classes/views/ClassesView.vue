@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * The classes of the campaign's catalog: global classes for its ruleset and its own ones. Game
- * master and editors (`/k/<campaign>/kompendium/klassen`) see every one with its source, release
- * and status, release custom classes to players, copy any class with its subclasses into a custom
- * draft and archive/restore their own. Players (`…/spiel/kompendium/klassen`) see the player view
+ * The classes of the campaign's catalog, all of them its own (the ruleset's official ones are
+ * copies too). Game master and editors (`/k/<campaign>/kompendium/klassen`) see every one with its
+ * release and status, release classes to players, copy any class with its subclasses into a new
+ * draft and archive/restore them. Players (`…/spiel/kompendium/klassen`) see the player view
  * of what they may read. A row opens the class dialog (`…/:class`). Search and filters ask the
  * server; ordered by code.
  */
@@ -70,18 +70,15 @@ const active = ref<Record<string, string[]>>({});
 const chosen = <T extends string>(key: string) => (active.value[key] ?? []) as T[];
 
 const filter = computed<ClassCatalogFilter & { archived?: boolean }>(() => {
-  const sources = chosen<"SYSTEM" | "CAMPAIGN" | "archived">("source");
   const hitDie = chosen<HitDie>("hitDie");
   const primaryAbility = chosen<(typeof ABILITIES)[number]>("primaryAbility");
   const spellcastingType = chosen<CastingType>("casting");
-  // Archived classes are all the campaign's own, so "Archiviert" shows only them.
-  const scopes = sources.filter((value) => value !== "archived");
   return {
     ...(search.value ? { search: search.value } : {}),
     ...(hitDie.length ? { hitDie } : {}),
     ...(primaryAbility.length ? { primaryAbility } : {}),
     ...(spellcastingType.length ? { spellcastingType } : {}),
-    ...(sources.includes("archived") ? { archived: true } : scopes.length === 1 ? { scope: scopes[0] } : {}),
+    ...(chosen("status").includes("archived") ? { archived: true } : {}),
   };
 });
 const classes = useCampaignInfiniteQuery(campaignId, (id) => classesQuery(id, filter.value));
@@ -102,20 +99,11 @@ const coverOf = (row: ClassListItem) => {
   }
   return null;
 };
-// i18n-dynamic: classes.source.*
 const filters = computed(() => [
   { key: "hitDie", label: t("classes.filter.hitDie"), options: HIT_DICE.map((value) => ({ value, label: format.hitDie(value) })) },
   { key: "primaryAbility", label: t("classes.filter.primaryAbility"), options: ABILITIES.map((value) => ({ value, label: rules.ability(value) })) },
   { key: "casting", label: t("classes.filter.casting"), options: CASTING_TYPES.map((value) => ({ value, label: format.casting(value) })) },
-  {
-    key: "source",
-    label: t("classes.filter.source"),
-    options: [
-      { value: "SYSTEM", label: t("classes.source.SYSTEM") },
-      { value: "CAMPAIGN", label: t("classes.source.CAMPAIGN") },
-      ...(player.value ? [] : [{ value: "archived", label: t("classes.filter.archived") }]),
-    ],
-  },
+  ...(player.value ? [] : [{ key: "status", label: t("classes.filter.status"), options: [{ value: "archived", label: t("classes.filter.archived") }] }]),
 ]);
 
 const columns = computed<TableColumn[]>(() => [
@@ -124,7 +112,7 @@ const columns = computed<TableColumn[]>(() => [
   { key: "primary", label: t("classes.columns.primary") },
   { key: "saves", label: t("classes.columns.saves"), class: "hidden 2xl:table-cell" },
   { key: "casting", label: t("classes.columns.casting") },
-  { key: "source", label: t("classes.columns.source") },
+  ...(player.value ? [] : [{ key: "visibility", label: t("classes.columns.visibility") }]),
 ]);
 
 const params = computed(() => ({ campaign: segment.value ?? "" }));
@@ -210,11 +198,10 @@ function menu(item: ClassListItem): DropdownItem[] {
       ? [...head, { label: t("classes.actions.restore"), icon: "ui-refresh", action: () => void restore(item, item.assetVersion, id) }]
       : head;
   }
-  const own = item.scope === "CAMPAIGN";
   return [
     ...head,
-    ...(own && can("classes.update") ? [{ label: t("classes.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(item) }] : []),
-    ...(own && can("classes.update")
+    ...(can("classes.update") ? [{ label: t("classes.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(item) }] : []),
+    ...(can("classes.update")
       ? [
           item.releasedToPlayers
             ? { label: t("classes.actions.withdraw"), icon: "ui-eye-off" as const, action: () => void release(item, false, id) }
@@ -236,14 +223,14 @@ function menu(item: ClassListItem): DropdownItem[] {
           },
         ]
       : []),
-    ...(own && can("classes.delete")
+    ...(can("classes.delete")
       ? [{ divider: true } as const, { label: t("classes.actions.archive"), icon: "orig-truhe" as const, danger: true, action: () => (archiving.value = item) }]
       : []),
   ];
 }
 
-/** Who sees the class: global ones every player, own ones once released. */
-const visibilityOf = (item: FullClass) => (item.scope === "SYSTEM" || item.releasedToPlayers ? ("all" as const) : ("gm" as const));
+/** Who sees the class: every player once released. */
+const visibilityOf = (item: FullClass) => (item.releasedToPlayers ? ("all" as const) : ("gm" as const));
 </script>
 
 <template>
@@ -356,27 +343,21 @@ const visibilityOf = (item: FullClass) => (item.scope === "SYSTEM" || item.relea
           class="text-ink-3"
         >–</span>
       </template>
-      <template #cell-source="{ row }">
-        <div class="flex flex-col items-start gap-1">
-          <Badge
-            :tone="row.scope === 'SYSTEM' ? 'gold' : 'violet'"
-            :icon="row.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
-            class="whitespace-nowrap"
-          >
-            {{ t(`classes.source.${row.scope}`) }}
-          </Badge>
-          <template v-if="row.view === 'FULL'">
-            <VisibilityLabel
-              :value="visibilityOf(row)"
-              short
-              :size="16"
-              class="text-[0.8125rem] text-ink-2"
-            />
-            <StatusBadge
-              v-if="row.status !== 'ACTIVE'"
-              :status="row.status"
-            />
-          </template>
+      <template #cell-visibility="{ row }">
+        <div
+          v-if="row.view === 'FULL'"
+          class="flex flex-col items-start gap-1"
+        >
+          <VisibilityLabel
+            :value="visibilityOf(row)"
+            short
+            :size="16"
+            class="text-[0.8125rem] text-ink-2"
+          />
+          <StatusBadge
+            v-if="row.status !== 'ACTIVE'"
+            :status="row.status"
+          />
         </div>
       </template>
       <template #actions="{ row }">

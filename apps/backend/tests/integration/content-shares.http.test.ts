@@ -5,7 +5,6 @@ import type { AppModule } from "#core/app/moduleSystem";
 import { ConflictError } from "#core/error/http/index";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import {
-  assetRulesets,
   assets,
   campaignMemberships,
   campaigns,
@@ -27,7 +26,6 @@ const TEST_DB_URL =
 
 const ID = {
   ruleset: "10000000-0000-4000-8000-000000002024",
-  otherRuleset: "10000000-0000-4000-8000-000000002014",
   gm: "a0000000-0000-4000-8000-000000000001",
   player: "a0000000-0000-4000-8000-000000000002",
   otherPlayer: "a0000000-0000-4000-8000-000000000003",
@@ -83,7 +81,7 @@ const shareableModule: AppModule = {
       playerView: {
         schema: z.object({ title: z.string(), content: z.string() }),
         load: async ({ assetId }) => ({
-          title: assetId === ID.globalNote ? "Rules" : "Note",
+          title: "Note",
           content: `Content of ${assetId}`,
           gmNotes: "The baron lies",
         }),
@@ -364,41 +362,10 @@ describe("content shares", () => {
       expect(await db.select().from(contentShares)).toEqual([]);
     });
 
-    it("refuses content of other campaigns and unknown content", async () => {
+    it("refuses content of other campaigns, global content and unknown content", async () => {
       expect((await share({ assetId: ID.foreignNote, audience: "ALL_PLAYERS" })).statusCode).toBe(404);
+      expect((await share({ assetId: ID.globalNote, audience: "ALL_PLAYERS" })).statusCode).toBe(404);
       expect((await share({ assetId: ID.unknown, audience: "ALL_PLAYERS" })).statusCode).toBe(404);
-    });
-
-    it("shares global content to draw attention to it, separately per campaign", async () => {
-      const created = await shareTo([ID.playerMember], ID.globalNote);
-
-      expect(created).toMatchObject({ assetId: ID.globalNote, asset: { title: "Rules" } });
-      expect((await list(PLAYER)).data.map((item) => item.assetId)).toEqual([ID.globalNote]);
-      expect((await list(OTHER_PLAYER)).data).toEqual([]);
-      expect(
-        (await share({ assetId: ID.globalNote, audience: "ALL_PLAYERS" }, FOREIGN_GM, ID.foreignCampaign))
-          .statusCode,
-      ).toBe(201);
-      expect((await share({ assetId: ID.globalNote, audience: "ALL_PLAYERS" })).statusCode).toBe(409);
-    });
-
-    it("refuses global content that does not fit the ruleset of the campaign", async () => {
-      await db.insert(rulesets).values({
-        id: ID.otherRuleset,
-        code: "SHARES_OTHER",
-        name: "Other",
-        status: "ACTIVE",
-        editionYear: 2014,
-        sourceReference: {},
-        licenseCode: "TEST",
-      });
-      await db
-        .update(assets)
-        .set({ rulesetPolicy: "RESTRICTED" })
-        .where(eq(assets.id, ID.globalNote));
-      await db.insert(assetRulesets).values({ assetId: ID.globalNote, rulesetId: ID.otherRuleset });
-
-      expect((await share({ assetId: ID.globalNote, audience: "ALL_PLAYERS" })).statusCode).toBe(409);
     });
 
     it("shares several contents at the same time", async () => {
@@ -801,15 +768,6 @@ describe("content shares", () => {
         content: { title: "Note", content: `Content of ${ID.note}` },
       });
       expect(response.body).not.toContain("baron");
-    });
-
-    it("works for global content as well", async () => {
-      const created = await shareToAll(ID.globalNote);
-
-      expect((await content(created.id, PLAYER)).json()).toMatchObject({
-        assetType: "MONSTER_DEFINITION",
-        content: { title: "Rules" },
-      });
     });
 
     it("gives editors the same view as a preview", async () => {

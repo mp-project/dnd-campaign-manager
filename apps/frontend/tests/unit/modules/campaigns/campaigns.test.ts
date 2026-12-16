@@ -220,7 +220,7 @@ describe("dashboard", () => {
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/k/${toRefSegment(created.id, created.slug)}`));
 
     // The only ruleset is chosen by itself.
-    expect(server.calls.find((call) => call.method === "POST")?.body).toEqual({ name: "Der Kupferkrug", rulesetId: RULESET.id });
+    expect(server.calls.find((call) => call.method === "POST")?.body).toEqual({ name: "Der Kupferkrug", rulesetId: RULESET.id, officialContent: true });
   });
 });
 

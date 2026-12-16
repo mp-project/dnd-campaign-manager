@@ -111,7 +111,7 @@ export class LocationMapService {
     const targetIds = [...new Set(rows.flatMap((row) => (row.targetAssetId ? [row.targetAssetId] : [])))];
     const targets = await this.assets.findMany(targetIds, db);
 
-    return access.readableIds("READ", [...targets.values()], db);
+    return access.readableIds("READ", [...targets.values()]);
   }
 
   /**

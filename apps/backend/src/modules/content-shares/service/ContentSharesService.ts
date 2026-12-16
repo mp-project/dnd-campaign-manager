@@ -204,8 +204,8 @@ export class ContentSharesService {
   }
 
   /**
-   * The shared assets a share still reveals: active, of a shareable type, of the campaign or
-   * global. A share grants the asset itself, so no other grant is needed.
+   * The shared assets a share still reveals: active, of a shareable type, of the campaign. A share
+   * grants the asset itself, so no other grant is needed.
    */
   async findVisibleAsset(
     viewer: Pick<ContentViewer, "campaignId">,
@@ -216,7 +216,7 @@ export class ContentSharesService {
     return new Map(
       [...assets].filter(
         ([, asset]) =>
-          (asset.campaignId === null || asset.campaignId === viewer.campaignId) &&
+          asset.campaignId === viewer.campaignId &&
           this.isShareable(asset.assetType) &&
           asset.status === "ACTIVE",
       ),
@@ -306,10 +306,8 @@ export class ContentSharesService {
     // this share or the share sees the archived asset (like links).
     await this.assets.lockForUse([input.assetId], tx);
 
-    // Own content of the campaign, or global content that fits its ruleset. Players see global
-    // content anyway; sharing it draws their attention to it.
     const { asset } = await this.assets.assertAvailable(
-      { assetId: input.assetId, campaignId: params.campaignId, rulesetId: params.rulesetId },
+      { assetId: input.assetId, campaignId: params.campaignId },
       tx,
     );
 

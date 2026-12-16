@@ -155,7 +155,7 @@ export class SessionsService {
   async requireReadableSession(access: ContentAccess, path: SessionPath, db: AppDatabase = this.db): Promise<SessionWithAsset> {
     const found = await this.requireCampaignSession(db, path);
 
-    await access.require("MANAGE", found.asset, NOT_FOUND, db);
+    await access.require("MANAGE", found.asset, NOT_FOUND);
 
     return found;
   }
@@ -169,7 +169,7 @@ export class SessionsService {
     return this.repository.list(db, {
       campaignId: input.campaignId,
       assetIds: input.assetId ? [input.assetId] : undefined,
-      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }, db),
+      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }),
     });
   }
 

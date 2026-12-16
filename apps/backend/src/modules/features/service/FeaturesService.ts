@@ -615,8 +615,6 @@ export class FeaturesService {
       references.map((reference) => reference.assetId),
       db,
     );
-    const rulesetId =
-      row.campaignId === null ? null : await this.campaignAccess.findRulesetId(row.campaignId, db);
     const ownRulesets =
       row.campaignId === null
         ? await this.ownRulesets(db, row.assetId)
@@ -625,7 +623,7 @@ export class FeaturesService {
     for (const reference of references) {
       const target = referenced.get(reference.assetId);
 
-      if (!target || (target.campaignId !== null && target.campaignId !== row.campaignId)) {
+      if (!target || target.campaignId !== row.campaignId) {
         missing.push({ path: reference.path, message: "Asset not found" });
         continue;
       }
@@ -658,16 +656,6 @@ export class FeaturesService {
           issues.push({ path: reference.path, message: "The asset is not available for the rulesets of the feature" });
         }
 
-        continue;
-      }
-
-      if (target.scope === "SYSTEM" && target.status !== "ACTIVE") {
-        missing.push({ path: reference.path, message: "Asset not found" });
-        continue;
-      }
-
-      if (rulesetId && !(await this.assets.isCompatible(db, target.id, rulesetId))) {
-        issues.push({ path: reference.path, message: "The asset is not available for the campaign ruleset" });
       }
     }
 
@@ -850,7 +838,7 @@ export class FeaturesService {
       (asset) => candidates.get(asset.id)?.has(asset.assetType) === true && asset.status === "ACTIVE",
     );
 
-    return input.access.readableIds("CATALOG", eligible, db);
+    return input.access.readableIds("CATALOG", eligible);
   }
 
   // ---------------------------------------------------------------------------

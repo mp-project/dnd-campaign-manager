@@ -275,42 +275,36 @@ describe("assets HTTP routes", () => {
   });
 
   describe("catalogs", () => {
-    it("merges compatible system and campaign definitions without duplicates", async () => {
+    it("offers only the campaign's own definitions, never global ones", async () => {
       const response = await injectAs(GM, {
         method: "GET",
         url: `/api/v1/campaigns/${ID.campaignA}/catalog/SPELL`,
       });
 
       expect(response.statusCode).toBe(200);
-      expect(titles(response.json())).toEqual([
-        "Ember Lance",
-        "Fireball (2024)",
-        "Light",
-        "Secret Draft",
-        "Shield",
-      ]);
+      expect(titles(response.json())).toEqual(["Ember Lance", "Secret Draft"]);
     });
 
-    it("limits the player catalog to active system and shared campaign definitions", async () => {
+    it("limits the player catalog to shared active campaign definitions", async () => {
       const response = await injectAs(PLAYER, {
         method: "GET",
         url: `/api/v1/campaigns/${ID.campaignA}/catalog/SPELL`,
       });
 
-      expect(titles(response.json())).toEqual(["Ember Lance", "Fireball (2024)", "Light", "Shield"]);
+      expect(titles(response.json())).toEqual(["Ember Lance"]);
       expect(response.json().data.every((item: { view: string }) => item.view === "PLAYER")).toBe(
         true,
       );
     });
 
-    it("filters the global catalog by ruleset and paginates with cursors", async () => {
-      const filtered = await injectAs(PLAYER, {
+    it("gives administrators the global catalog, filtered by ruleset and paged with cursors, and nobody else", async () => {
+      const filtered = await injectAs(ADMIN, {
         method: "GET",
         url: `/api/v1/catalog/SPELL?ruleset=${ID.ruleset2014}`,
       });
       expect(titles(filtered.json())).toEqual(["Fireball (2014)", "Light", "Shield"]);
 
-      const firstPage = await injectAs(PLAYER, {
+      const firstPage = await injectAs(ADMIN, {
         method: "GET",
         url: "/api/v1/catalog/SPELL?limit=3",
       });
@@ -318,12 +312,16 @@ describe("assets HTTP routes", () => {
       expect(titles(firstBody)).toEqual(["Fireball (2014)", "Fireball (2024)", "Light"]);
       expect(firstBody.pageInfo.nextCursor).toEqual(expect.any(String));
 
-      const secondPage = await injectAs(PLAYER, {
+      const secondPage = await injectAs(ADMIN, {
         method: "GET",
         url: `/api/v1/catalog/SPELL?limit=3&cursor=${firstBody.pageInfo.nextCursor}`,
       });
       expect(titles(secondPage.json())).toEqual(["Shield"]);
       expect(secondPage.json().pageInfo.nextCursor).toBeNull();
+
+      const player = await injectAs(PLAYER, { method: "GET", url: "/api/v1/catalog/SPELL" });
+      expect(player.statusCode).toBe(200);
+      expect(titles(player.json())).toEqual([]);
     });
   });
 
@@ -357,14 +355,15 @@ describe("assets HTTP routes", () => {
       }
     });
 
-    it("returns active system definitions to any authenticated user", async () => {
-      const response = await injectAs(OUTSIDER, {
-        method: "GET",
-        url: `/api/v1/assets/${ID.systemFireball2024}`,
-      });
+    it("returns system definitions to administrators only", async () => {
+      for (const actor of [OUTSIDER, PLAYER, GM]) {
+        const response = await injectAs(actor, { method: "GET", url: `/api/v1/assets/${ID.systemFireball2024}` });
+        expect(response.statusCode).toBe(404);
+      }
 
-      expect(response.statusCode).toBe(200);
-      expect(response.json()).toMatchObject({ view: "PLAYER", title: "Fireball (2024)" });
+      const admin = await injectAs(ADMIN, { method: "GET", url: `/api/v1/assets/${ID.systemFireball2024}` });
+      expect(admin.statusCode).toBe(200);
+      expect(admin.json()).toMatchObject({ view: "FULL", title: "Fireball (2024)" });
     });
   });
 

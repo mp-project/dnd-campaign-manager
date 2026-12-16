@@ -10,9 +10,13 @@ export const CreateCampaignSchema = CampaignBaseSchema.pick({
   ownerUserId: true,
 })
   .partial({ slug: true, description: true, ownerUserId: true })
+  .extend({
+    /** Take over the official rule content fitting the ruleset as the campaign's own copy. */
+    officialContent: z.boolean().default(true),
+  })
   .transform((value) => ({
     ...value,
     description: value.description ?? null,
   }));
 
-export type CreateCampaignDto = z.infer<typeof CreateCampaignSchema>;
+export type CreateCampaignDto = Omit<z.infer<typeof CreateCampaignSchema>, "officialContent"> & { officialContent?: boolean };

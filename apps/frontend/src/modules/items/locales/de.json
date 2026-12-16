@@ -4,7 +4,7 @@
   },
   "title": "Gegenstände",
   "subtitle": "Ausrüstung, Schätze und magische Gegenstände der Kampagne",
-  "playerSubtitle": "Gegenstände aus dem Regelwerk und die, die deine Spielleitung freigegeben hat.",
+  "playerSubtitle": "Gegenstände, die deine Spielleitung freigegeben hat.",
   "search": {
     "placeholder": "Gegenstände durchsuchen …",
     "page": "Gegenstände",
@@ -15,7 +15,7 @@
     "category": "Kategorie",
     "rarity": "Seltenheit",
     "attunement": "Einstimmung",
-    "source": "Quelle",
+    "status": "Status",
     "archived": "Archiviert"
   },
   "columns": {
@@ -24,19 +24,15 @@
     "rarity": "Seltenheit",
     "attunement": "Einstimmung",
     "cost": "Preis",
-    "source": "Quelle"
+    "visibility": "Sichtbarkeit"
   },
   "count": "Ein Gegenstand | {count} Gegenstände",
   "shown": "{count} Gegenstand angezeigt | {count} Gegenstände angezeigt",
   "loadMore": "Mehr laden",
-  "empty": "Noch keine Gegenstände. Das Regelwerk bringt keine mit; lege deinen ersten eigenen Gegenstand an.",
+  "empty": "Noch keine Gegenstände. Lege deinen ersten eigenen Gegenstand an.",
   "emptyPlayer": "Noch keine Gegenstände sichtbar.",
   "emptyFilter": "Kein Gegenstand passt zu Suche und Filtern.",
   "caption": "Gegenstände der Kampagne",
-  "source": {
-    "SYSTEM": "Regelwerk",
-    "CAMPAIGN": "Eigener Inhalt"
-  },
   "actions": {
     "menu": "Aktionen für {name}",
     "view": "Ansehen",

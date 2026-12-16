@@ -2,8 +2,8 @@
   "nav": {
     "species": "Spezies"
   },
-  "subtitle": "Spezies des Regelwerks und eigene Spezies der Kampagne, mit ihren Varianten",
-  "playerSubtitle": "Spezies aus dem Regelwerk und die, die deine Spielleitung freigegeben hat.",
+  "subtitle": "Spezies der Kampagne mit ihren Varianten, aus dem Regelwerk übernommen oder selbst angelegt",
+  "playerSubtitle": "Spezies, die deine Spielleitung freigegeben hat.",
   "search": {
     "placeholder": "Spezies durchsuchen …",
     "page": "Spezies",
@@ -13,19 +13,15 @@
   "filter": {
     "size": "Größe",
     "creatureType": "Kreaturentyp",
-    "source": "Quelle",
+    "status": "Status",
     "archived": "Archiviert"
-  },
-  "source": {
-    "SYSTEM": "Regelwerk",
-    "CAMPAIGN": "Eigener Inhalt"
   },
   "columns": {
     "name": "Name",
     "creatureType": "Kreaturentyp",
     "size": "Größe",
     "speed": "Geschwindigkeit",
-    "source": "Quelle"
+    "visibility": "Sichtbarkeit"
   },
   "actions": {
     "menu": "Aktionen für {name}",
@@ -53,7 +49,7 @@
   "count": "Eine Spezies | {count} Spezies",
   "shown": "{count} Spezies angezeigt | {count} Spezies angezeigt",
   "caption": "Spezies der Kampagne",
-  "empty": "Noch keine Spezies. Das Regelwerk bringt keine mit.",
+  "empty": "Noch keine Spezies.",
   "emptyPlayer": "Noch keine Spezies sichtbar.",
   "emptyFilter": "Keine Spezies passt zu Suche und Filtern.",
   "loadMore": "Mehr laden",
@@ -241,8 +237,8 @@
       "nav": {
         "species": "Völker"
       },
-      "subtitle": "Völker des Regelwerks und eigene Völker der Kampagne, mit ihren Varianten",
-      "playerSubtitle": "Völker aus dem Regelwerk und die, die deine Spielleitung freigegeben hat.",
+      "subtitle": "Völker der Kampagne mit ihren Varianten, aus dem Regelwerk übernommen oder selbst angelegt",
+      "playerSubtitle": "Völker, die deine Spielleitung freigegeben hat.",
       "search": {
         "placeholder": "Völker durchsuchen …"
       },
@@ -253,7 +249,7 @@
       "count": "Ein Volk | {count} Völker",
       "shown": "{count} Volk angezeigt | {count} Völker angezeigt",
       "caption": "Völker der Kampagne",
-      "empty": "Noch keine Völker. Das Regelwerk bringt keine mit.",
+      "empty": "Noch keine Völker.",
       "emptyPlayer": "Noch keine Völker sichtbar.",
       "emptyFilter": "Kein Volk passt zu Suche und Filtern.",
       "dialog": {

@@ -130,7 +130,7 @@ export class SpellListing {
       where: access.listWhere(purpose, { scope: query.scope, status: query.status }),
     });
 
-    return this.toResponse(page, access.isFullView, query.limit, (lists) => access.readableIds("CATALOG", lists, db));
+    return this.toResponse(page, access.isFullView, query.limit, (lists) => access.readableIds("CATALOG", lists));
   }
 
   /**

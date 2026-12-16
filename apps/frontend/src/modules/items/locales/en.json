@@ -4,7 +4,7 @@
   },
   "title": "Items",
   "subtitle": "Equipment, treasure and magic items of the campaign",
-  "playerSubtitle": "Items of the ruleset and the ones your game master has released.",
+  "playerSubtitle": "Items your game master has released.",
   "search": {
     "placeholder": "Search items …",
     "page": "Items",
@@ -15,7 +15,7 @@
     "category": "Category",
     "rarity": "Rarity",
     "attunement": "Attunement",
-    "source": "Source",
+    "status": "Status",
     "archived": "Archived"
   },
   "columns": {
@@ -24,19 +24,15 @@
     "rarity": "Rarity",
     "attunement": "Attunement",
     "cost": "Cost",
-    "source": "Source"
+    "visibility": "Visibility"
   },
   "count": "One item | {count} items",
   "shown": "{count} item shown | {count} items shown",
   "loadMore": "Load more",
-  "empty": "No items yet. The ruleset brings none; create your first own item.",
+  "empty": "No items yet. Create your first own item.",
   "emptyPlayer": "No items visible yet.",
   "emptyFilter": "No item matches the search and filters.",
   "caption": "Items of the campaign",
-  "source": {
-    "SYSTEM": "Rulebook",
-    "CAMPAIGN": "Own content"
-  },
   "actions": {
     "menu": "Actions for {name}",
     "view": "View",

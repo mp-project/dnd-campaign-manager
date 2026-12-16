@@ -3,8 +3,8 @@
     "feats": "Feats"
   },
   "title": "Feats",
-  "subtitle": "Feats of the ruleset and the campaign's own feats",
-  "playerSubtitle": "Feats of the ruleset and those your game master released.",
+  "subtitle": "The campaign's feats, taken over from the ruleset or made yourself",
+  "playerSubtitle": "Feats your game master has released.",
   "search": {
     "placeholder": "Search feats …",
     "page": "Feats",
@@ -16,12 +16,8 @@
     "repeatable": "Repeatable",
     "repeatableYes": "Repeatable",
     "repeatableNo": "Once",
-    "source": "Source",
+    "status": "Status",
     "archived": "Archived"
-  },
-  "source": {
-    "SYSTEM": "Ruleset",
-    "CAMPAIGN": "Own content"
   },
   "categories": {
     "ORIGIN": "Origin feat",
@@ -35,7 +31,7 @@
     "prerequisites": "Prerequisite",
     "hasPrerequisites": "further conditions",
     "repeatability": "Repeatability",
-    "source": "Source"
+    "visibility": "Visibility"
   },
   "fromLevel": "from level {level}",
   "repeatable": "Repeatable",
@@ -127,7 +123,7 @@
   "count": "One feat | {count} feats",
   "shown": "{count} feat shown | {count} feats shown",
   "loadMore": "Load more",
-  "empty": "No feats yet. The ruleset brings none; create your first own feat.",
+  "empty": "No feats yet. Create your first own feat.",
   "emptyFilter": "No feat matches search and filters.",
   "emptyPlayer": "No feats visible yet.",
   "caption": "Feats of the campaign",

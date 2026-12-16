@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 import type { PublicService } from "#core/app/publicService";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
@@ -714,61 +714,28 @@ describe("classes", () => {
   });
 
   describe("global classes and the catalog", () => {
-    it("shows campaigns only the global classes they are offered as usages", async () => {
-      const feature = await createSystemFeature();
-      const grants = { progressionTracks: [rages], levels: levelsWith({ 1: [rageGrant(feature.assetId)] }) };
-      const draft = await createSystem({ ...grants, code: "draft", status: "DRAFT" });
-      const active = await createSystem({ ...grants, code: "active" });
-      const elsewhere = await createSystem({ ...grants, code: "elsewhere" });
-
-      // Moved to the other ruleset; the feature must cover it, so it goes neutral first.
-      expect(
-        (await update(elsewhere, { rulesetIds: [ID.otherRuleset] }, ADMIN)).statusCode,
-      ).toBe(409);
-
-      const usagesUrl = `/api/v1/campaigns/${ID.campaign}/assets/${feature.assetId}/usages`;
-      const asGm = (await get(usagesUrl)).json().typedUsages as { id: string; editRoute: string | null }[];
-      const asAdmin = (await get(usagesUrl, ADMIN)).json().typedUsages as { id: string }[];
-
-      expect(asGm.map((usage) => usage.id).sort()).toEqual([active.assetId, elsewhere.assetId].sort());
-      expect(asGm.every((usage) => usage.editRoute === null)).toBe(true);
-      expect(asAdmin.map((usage) => usage.id)).toEqual(expect.arrayContaining([draft.assetId, active.assetId]));
-
-      await db
-        .update(assets)
-        .set({ rulesetPolicy: "RESTRICTED" })
-        .where(eq(assets.id, elsewhere.assetId));
-      await db.execute(
-        sql`update asset_rulesets set ruleset_id = ${ID.otherRuleset} where asset_id = ${elsewhere.assetId}`,
-      );
-
-      const afterMove = (await get(usagesUrl)).json().typedUsages as { id: string }[];
-
-      expect(afterMove.map((usage) => usage.id)).toEqual([active.assetId]);
-    });
-
     it("counts only real references as usages, not text that looks like an id", async () => {
       await createOk({
         choices: [
           subclassChoice,
-          { ...totemChoice(ID.systemAxe), options: [{ code: "named", label: ID.systemAxe }] },
+          { ...totemChoice(ID.axe), options: [{ code: "named", label: ID.axe }] },
         ],
       });
 
-      const usages = await get(`/api/v1/campaigns/${ID.campaign}/assets/${ID.systemAxe}/usages`);
+      const usages = await get(`/api/v1/campaigns/${ID.campaign}/assets/${ID.axe}/usages`);
 
       expect(usages.json().typedUsages).toEqual([]);
     });
 
     it("checks the content only when it changes, not on a release or a new name", async () => {
-      const feature = await createSystemFeature();
+      const feature = await createFeature();
       const item = await createOk({
         progressionTracks: [rages],
         levels: levelsWith({ 1: [rageGrant(feature.assetId)] }),
       });
 
-      // The global feature goes back to draft meanwhile: no longer valid as a grant.
-      await db.update(assets).set({ status: "DRAFT" }).where(eq(assets.id, feature.assetId));
+      // The feature is archived meanwhile, past the reference check: no longer valid as a grant.
+      await db.update(assets).set({ status: "ARCHIVED" }).where(eq(assets.id, feature.assetId));
 
       const released = await update(item, { releasedToPlayers: true, name: "Berserker" });
 
@@ -777,7 +744,7 @@ describe("classes", () => {
       // A change of the definition is checked again.
       const body = released.json() as ClassBody;
 
-      expect((await update(body, { hitDie: "D10" })).statusCode).toBe(404);
+      expect((await update(body, { hitDie: "D10" })).statusCode).toBe(409);
     });
 
     it("refuses choices bound to a feature's parameter that can never fill it", async () => {
@@ -816,13 +783,13 @@ describe("classes", () => {
           1: [
             rageGrant(feature.assetId, [
               usesBinding,
-              { parameterKey, bindingSource: "STATIC", staticValue: ID.systemAxe },
+              { parameterKey, bindingSource: "STATIC", staticValue: ID.axe },
             ]),
           ],
         }),
       });
       const usagesOfAxe = async () =>
-        (await get(`/api/v1/campaigns/${ID.campaign}/assets/${ID.systemAxe}/usages`)).json()
+        (await get(`/api/v1/campaigns/${ID.campaign}/assets/${ID.axe}/usages`)).json()
           .typedUsages as { assetId: string }[];
 
       await createOk({ code: "labelled", name: "Labelled", ...grant("label") });
@@ -859,16 +826,19 @@ describe("classes", () => {
       expect(await classCount()).toBe(2);
     });
 
-    it("offers active global classes for the campaign ruleset next to the campaign's own", async () => {
+    it("offers the campaign only its own classes and answers the global routes only for administrators", async () => {
       const current = await createSystem();
       await createSystem({}, [ID.otherRuleset]);
       await createSystem({ name: "Wizard", hitDie: "D6", status: "DRAFT" });
+      const barbarian = await createOk();
       const custom = await createOk({ name: "Blood Hunter", hitDie: "D10" });
 
       const catalog = (await get(catalogUrl())).json();
 
-      expect(catalog.data.map((item: ClassBody) => item.id).sort()).toEqual([current.id, custom.id].sort());
-      expect((await get(`${catalogUrl()}?scope=SYSTEM`)).json().data).toHaveLength(1);
+      expect(catalog.data.map((item: ClassBody) => item.id).sort()).toEqual([barbarian.id, custom.id].sort());
+      expect((await get(`${catalogUrl()}?scope=SYSTEM`)).json().data).toHaveLength(0);
+      expect((await get(`${catalogUrl()}/${current.id}`)).statusCode).toBe(404);
+      expect((await get(`${catalogUrl()}?assetId=${current.assetId}`)).json().data).toEqual([]);
       expect((await get(`${catalogUrl()}?hitDie=D10`)).json().data).toEqual([
         expect.objectContaining({ id: custom.id, spellcastingType: "NONE" }),
       ]);
@@ -882,10 +852,36 @@ describe("classes", () => {
         expect.objectContaining({ id: custom.id }),
       ]);
 
-      // Everybody may read active global classes outside a campaign; drafts only administrators.
-      expect((await get(systemUrl, PLAYER)).json().data).toHaveLength(2);
+      const globalFeature = await createSystemFeature();
+
+      expect(
+        (
+          await create({
+            ...BARBARIAN,
+            code: "granted",
+            progressionTracks: [rages],
+            levels: levelsWith({ 1: [rageGrant(globalFeature.assetId)] }),
+          })
+        ).statusCode,
+      ).toBe(404);
+      expect(
+        (
+          await create({
+            ...BARBARIAN,
+            code: "equipped",
+            startingEquipment: [
+              { code: "kit", name: "Kit", optionType: "EQUIPMENT", displayOrder: 0, entries: [{ entryType: "FIXED_ITEM", itemAssetId: ID.systemAxe }] },
+            ],
+          })
+        ).statusCode,
+      ).toBe(404);
+
+      expect((await get(systemUrl, PLAYER)).json().data).toEqual([]);
+      expect((await get(systemUrl, GM)).json().data).toEqual([]);
+      expect((await get(`${systemUrl}/${current.id}`, PLAYER)).statusCode).toBe(404);
       expect((await get(systemUrl, ADMIN)).json().data).toHaveLength(3);
-      expect((await get(`${systemUrl}?rulesetId=${ID.otherRuleset}`, PLAYER)).json().data).toHaveLength(1);
+      expect((await get(`${systemUrl}?rulesetId=${ID.otherRuleset}`, ADMIN)).json().data).toHaveLength(1);
+      expect((await get(`${systemUrl}/${current.id}`, ADMIN)).statusCode).toBe(200);
     });
 
     it("checks the code against the restored rulesets when an archived class comes back", async () => {
@@ -922,22 +918,15 @@ describe("classes", () => {
       expect(restored.statusCode).toBe(409);
       expect(restored.json().error.message).toBe("Class code is already used for one of these rulesets");
     });
-
-    it("hides global classes of another ruleset from the campaign", async () => {
-      const other = await createSystem({}, [ID.otherRuleset]);
-
-      expect((await get(`${catalogUrl()}/${other.id}`)).statusCode).toBe(404);
-    });
   });
 
   describe("players", () => {
-    it("see global classes and released custom classes in the player view", async () => {
-      const global = await createSystem();
+    it("see only released custom classes, in the player view", async () => {
       const custom = await createOk({ name: "Blood Hunter", startingEquipment: [
         { code: "kit", name: "Kit", optionType: "EQUIPMENT", displayOrder: 0, entries: [{ entryType: "FIXED_ITEM", itemAssetId: ID.axe }] },
       ] });
 
-      expect((await get(catalogUrl(), PLAYER)).json().data.map((item: ClassBody) => item.id)).toEqual([global.id]);
+      expect((await get(catalogUrl(), PLAYER)).json().data).toEqual([]);
       expect((await get(`${catalogUrl()}/${custom.id}`, PLAYER)).statusCode).toBe(404);
       expect((await create(BARBARIAN, PLAYER)).statusCode).toBe(403);
 
@@ -954,7 +943,7 @@ describe("classes", () => {
       expect(view.json()).not.toHaveProperty("version");
       // The custom item is not released, so the player does not learn about it.
       expect((view.json() as ClassBody).startingEquipment[0]?.entries[0]?.itemAssetId).toBeNull();
-      expect((await get(catalogUrl(), PLAYER)).json().data).toHaveLength(2);
+      expect((await get(catalogUrl(), PLAYER)).json().data.map((item: ClassBody) => item.id)).toEqual([custom.id]);
     });
 
     it("see custom features through a released class that grants them", async () => {

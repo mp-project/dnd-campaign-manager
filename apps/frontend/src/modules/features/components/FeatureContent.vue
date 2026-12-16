@@ -34,9 +34,9 @@ const query = useCampaignQuery(() => props.campaignId, (id) => featureQuery(id, 
 const feature = computed(() => query.data.value);
 const { can } = useCan();
 const campaign = useCampaignQuery(() => props.campaignId, campaignQuery);
-/** Own features of the campaign, for those who may change them while the campaign is writable. */
+/** Changeable for those who may change features while the campaign is writable. */
 const editable = computed(
-  () => feature.value?.view === "FULL" && feature.value.scope === "CAMPAIGN" && can("features.update") && campaign.data.value?.readOnly === null,
+  () => feature.value?.view === "FULL" && can("features.update") && campaign.data.value?.readOnly === null,
 );
 // i18n-dynamic: features.types.*
 const sections = computed(() => [...(feature.value?.sections ?? [])].sort((a, b) => a.displayOrder - b.displayOrder));
@@ -84,7 +84,7 @@ const sections = computed(() => [...(feature.value?.sections ?? [])].sort((a, b)
               />
               <VisibilityLabel
                 v-if="feature.view === 'FULL'"
-                :value="feature.scope === 'SYSTEM' || feature.releasedToPlayers ? 'all' : 'gm'"
+                :value="feature.releasedToPlayers ? 'all' : 'gm'"
                 short
                 :size="16"
                 class="text-[0.8125rem] text-ink-2"

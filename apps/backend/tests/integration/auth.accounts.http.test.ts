@@ -3,7 +3,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { userSettings, users } from "#core/db/schema";
+import { accountSignIns, userSettings, users } from "#core/db/schema";
 import { accountChanges } from "#test/helpers/accountChanges";
 import { buildTestApp, clearTestCaches } from "#test/helpers/buildTestApp";
 
@@ -134,6 +134,21 @@ describe("accounts behind Clerk identities", () => {
     // Known from now on: no second call to the provider.
     expect((await me("user_lea")).statusCode).toBe(200);
     expect(identity.loadCount).toBe(1);
+  });
+
+  it("records each new session once as a sign-in and forgets those older than half a year", async () => {
+    identity.addUser({ externalUserId: "user_mira", email: "mira@example.test", displayName: "Mira" });
+    expect((await injectAsIdentity("user_mira", { method: "GET", url: "/api/v1/me" }, "sess_1")).statusCode).toBe(200);
+    const account = await findByClerkId("user_mira");
+    await db.insert(accountSignIns).values({ userId: account!.id, session: "0000000000000000", signedInAt: new Date("2020-01-01") });
+
+    await injectAsIdentity("user_mira", { method: "GET", url: "/api/v1/me" }, "sess_1");
+    await injectAsIdentity("user_mira", { method: "GET", url: "/api/v1/me" }, "sess_2");
+
+    const rows = await db.select().from(accountSignIns).where(eq(accountSignIns.userId, account!.id));
+    expect(rows).toHaveLength(2);
+    expect(new Set(rows.map((row) => row.session)).size).toBe(2);
+    expect((await findByClerkId("user_mira"))?.lastLoginAt).not.toBeNull();
   });
 
   it("drops a language and time zone the server doesn't accept", async () => {

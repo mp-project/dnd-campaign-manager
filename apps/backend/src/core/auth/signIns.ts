@@ -23,7 +23,7 @@ function sessionHash(sessionId: string): string {
 }
 
 /**
- * Logs `account.signedIn` for the first request of a session the API sees. Clerk handles the
+ * Logs `account.signedIn` (and `record`s it) for the first request of a session the API sees. Clerk handles the
  * sign-in itself and only reports it by webhook (which doesn't reach a local machine), so the
  * first request with a new session is where the app learns of it. Sessions are remembered in the
  * cache store (Redis across instances, else per process); without Redis a restarted process
@@ -33,6 +33,7 @@ export async function noteSignIn(
   cache: CacheStore,
   identity: ExternalIdentity,
   actor: ResolvedActor,
+  record?: (accountId: string, session: string) => Promise<void>,
 ): Promise<void> {
   const key = `auth:session:${sessionHash(`${identity.externalUserId}:${identity.sessionId}`)}`;
   let recent = recentByCache.get(cache);
@@ -51,9 +52,7 @@ export async function noteSignIn(
   if (await cache.get<boolean>(key)) return;
 
   await cache.set(key, true, { ttlSeconds: SEEN_TTL_SECONDS });
-  logEvent(
-    LOG_EVENTS.account.signedIn,
-    { id: actor.actorId, session: sessionHash(identity.sessionId) },
-    { actor: { id: actor.actorId, role: actor.systemRole } },
-  );
+  const session = sessionHash(identity.sessionId);
+  logEvent(LOG_EVENTS.account.signedIn, { id: actor.actorId, session }, { actor: { id: actor.actorId, role: actor.systemRole } });
+  await record?.(actor.actorId, session);
 }

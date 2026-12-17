@@ -22,6 +22,7 @@ const UNTRACKED_TABLES: Record<string, string> = {
   event_outbox: "Events waiting for their durable handlers; deleted once relayed",
   notifications: "Letters belong to their recipient, who reads, files and deletes them",
   kept_campaigns: "An owner's choice which campaigns stay writable over the plan limit; a ranking, not campaign content",
+  account_sign_ins: "A record of sessions for the admin website's account activity; written once per session, never changed",
   subscriptions: "Set only by the operators' script (later payment webhooks), never through routes; every change is logged as subscription.changed",
   // Decided against: nothing worth restoring, and the row records its own course.
   media_files: "Nobody can edit a file; the status only records the course of the upload",

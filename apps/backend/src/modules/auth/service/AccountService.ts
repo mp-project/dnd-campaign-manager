@@ -58,6 +58,9 @@ const REFUSAL_LIMIT = 10_000;
  * The local account behind a provider identity. `users.id` stays the key everywhere; the provider
  * id links the two (`users.clerk_user_id`). Role and status are only ever read from here.
  */
+/** How long sign-ins are kept for the account activity. */
+const SIGN_IN_RETENTION_MS = 180 * 24 * 60 * 60 * 1000;
+
 export class AccountService implements AccountPort {
   constructor(
     private readonly db: AppDatabase,
@@ -102,6 +105,19 @@ export class AccountService implements AccountPort {
    * identity yet is linked), because the webhook arrives late or, locally, not at all. Identities
    * without an account are not cached, so the next request can still create it.
    */
+  /**
+   * A new session of the account (`noteSignIn`): recorded for the admin website's account activity
+   * (older than 180 days dropped) and as the last sign-in, also where Clerk's webhook doesn't arrive.
+   */
+  async noteSignIn(accountId: string, session: string): Promise<void> {
+    const now = new Date();
+    await this.transactionManager.inTransaction(async (tx) => {
+      await this.repository.createSignIn(tx, { userId: accountId, session, signedInAt: now });
+      await this.repository.deleteSignInsBefore(tx, accountId, new Date(now.getTime() - SIGN_IN_RETENTION_MS));
+      await this.repository.update(tx, accountId, { lastLoginAt: now });
+    });
+  }
+
   async resolveActor(identity: ExternalIdentity): Promise<ResolvedActor | null> {
     const cached = await this.cache.get(identity.externalUserId);
 

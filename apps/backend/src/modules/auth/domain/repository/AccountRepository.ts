@@ -1,8 +1,9 @@
-import { and, count, eq, isNull, sql } from "drizzle-orm";
+import { and, count, eq, isNull, lt, sql } from "drizzle-orm";
 
 import { toAuditActorId } from "#core/db/auditActor";
 import type { AppDatabase } from "#core/db/pool";
 import type { SystemRole } from "#core/permissions/roles";
+import { accountSignIns } from "#src/modules/auth/domain/entities/AccountSignInsTable";
 import { users, userSettings } from "#src/modules/users/domain/entities/UsersTable";
 
 export type AccountRow = typeof users.$inferSelect;
@@ -12,6 +13,14 @@ export type AccountRow = typeof users.$inferSelect;
  * provider and keeping the copied address in step. They have no history (see CLAUDE.md, History).
  */
 export class AccountRepository {
+  async createSignIn(db: AppDatabase, values: { userId: string; session: string; signedInAt: Date }): Promise<void> {
+    await db.insert(accountSignIns).values(values);
+  }
+
+  async deleteSignInsBefore(db: AppDatabase, userId: string, before: Date): Promise<void> {
+    await db.delete(accountSignIns).where(and(eq(accountSignIns.userId, userId), lt(accountSignIns.signedInAt, before)));
+  }
+
   async findByClerkUserId(db: AppDatabase, clerkUserId: string): Promise<AccountRow | null> {
     const [row] = await db
       .select()

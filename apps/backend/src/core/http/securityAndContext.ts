@@ -150,7 +150,7 @@ async function authenticate(
   request.authSessionId = identity.sessionId;
 
   try {
-    await noteSignIn(container.ports.cacheStore, identity, actor);
+    await noteSignIn(container.ports.cacheStore, identity, actor, accountPort.noteSignIn?.bind(accountPort));
   } catch (error) {
     // Logging a sign-in must never refuse the request it came with.
     warnFallback(error, "Could not note the sign-in");

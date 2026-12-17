@@ -30,6 +30,8 @@ export {
   userSystemRoleEnum,
 } from "../../../modules/users/domain/entities/UsersTable.js";
 
+export { accountSignIns } from "../../../modules/auth/domain/entities/AccountSignInsTable.js";
+
 export {
   campaigns,
   campaignMemberships,

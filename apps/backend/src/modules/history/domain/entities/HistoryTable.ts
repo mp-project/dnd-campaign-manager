@@ -44,6 +44,8 @@ export const entityChangeEvents = pgTable(
     index("entity_change_events_action_id_idx").on(table.actionId),
     index("entity_change_events_root_idx").on(table.rootType, table.rootId, table.seq),
     index("entity_change_events_campaign_idx").on(table.campaignId, table.seq),
+    // What an account did (the admin website's account activity).
+    index("entity_change_events_actor_idx").on(table.actorId, table.seq),
     index("entity_change_events_reverts_idx")
       .on(table.revertsEventId)
       .where(sql`${table.revertsEventId} is not null`),

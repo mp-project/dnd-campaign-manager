@@ -52,4 +52,6 @@ export type ResolvedActor = {
  */
 export type AccountPort = {
   resolveActor(identity: ExternalIdentity): Promise<ResolvedActor | null>;
+  /** Records a new session of the account (`session`: its short hash); test doubles may leave it out. */
+  noteSignIn?(accountId: string, session: string): Promise<void>;
 };

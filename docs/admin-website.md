@@ -55,6 +55,14 @@ Einladungen geschlossen). Eine neue Outbox-Zeile braucht es dafür nicht.
 Die Regeln der Kontoverwaltung und die Clerk-Sperre liegen in der Admin-Website. Den Verlauf von `user` zeigt nur
 sie; diese App zeigt ihn niemandem (`hiddenFrom`).
 
+Der Verlauf eines Kontos in der Admin-Website zeigt, was das Konto getan hat. Er liest direkt aus diesen Tabellen:
+- `account_sign_ins`: eine Zeile je neuer Sitzung (`AccountService.noteSignIn`, 180 Tage).
+- `entity_change_events` nach `actor_id`, eine Zeile je Aktion (Index `entity_change_events_actor_idx`).
+- Einladungen, Marktplatz-Versionen, Meldungen und Übernahmen.
+- Exporte und Importe sowie Antworten auf Sessions.
+- Dazu die Änderungen von Admins am Konto.
+Inhalte nennt er nur mit Art und Kampagne. Benennt eine dieser Tabellen ihre Spalten um, muss die Admin-Website mitziehen.
+
 Ob ein Konto gerade online ist, liest die Admin-Website über `container.ports.presence` (Kern-Export
 `PresencePort`, `isOnline`): Das Realtime-Gateway notiert verbundene Konten in Redis (`realtime:presence`),
 online heißt eine offene App in den letzten 90 s. Ohne Redis gilt niemand als online.

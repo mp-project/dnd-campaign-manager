@@ -210,7 +210,9 @@
       "up": "Move “{name}” forward",
       "down": "Move “{name}” back",
       "reset": "Reset order"
-    }
+    },
+    "officialCampaign": "Official campaign · {name}",
+    "officialLibrary": "Official library"
   },
   "own": {
     "usage": "Published packages",
@@ -232,7 +234,7 @@
       "storageFull": "Your storage can't hold this version. Delete files or library entries and save again."
     },
     "fromLetter": "To my packages",
-    "fromWorkbench": "From an official workbench: every administrator keeps this package. New versions come from the workbench.",
+    "fromWorkbench": "From an official workbench or campaign: every administrator keeps this package. New versions are made there.",
     "section": "Published in the marketplace",
     "sectionHint": "Your packages, their versions and how their reviews went.",
     "publish": "Publish a package",

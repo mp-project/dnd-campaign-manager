@@ -3,11 +3,12 @@ import { defineAsyncComponent } from "vue";
 import { defineFrontendModule } from "@/core/modules";
 
 /**
- * The official content (`/offiziell`, administrators only): rulesets with their workbench (a
- * campaign every administrator keeps the official rule content and monsters in, with the app's
- * editors) and the official versions released from it, which new campaigns take and campaigns
- * holding an older one are offered. A ruleset's page (`/offiziell/:ruleset`) shows what changed
- * since the newest version, releases one and keeps the ruleset; `…/neu` creates a ruleset.
+ * The official content (`/offiziell`, administrators only), in tabs: „Inhalte“ (each ruleset's
+ * workbench, a campaign every administrator keeps official content of every kind in), „Kampagnen“
+ * (official campaigns, `…/kampagnen/neu` creates one), „Pakete“ (official marketplace packages,
+ * offered to new campaigns or not) and „Regelwerke“ (`…/regelwerke/neu`; a ruleset's page
+ * `…/regelwerke/:ruleset` shows what changed since the newest version, releases one and keeps the
+ * ruleset). Workbenches and official campaigns show `WorkbenchNotice` in the top bar.
  */
 export const officialModule = defineFrontendModule({
   name: "official",
@@ -15,13 +16,27 @@ export const officialModule = defineFrontendModule({
     account: [
       {
         path: "offiziell",
-        name: "official",
         component: () => import("./views/OfficialView.vue"),
         meta: { nav: "official" },
-        children: [{ path: "neu", name: "official-ruleset-new", component: () => import("./views/RulesetCreateView.vue") }],
+        children: [
+          { path: "", name: "official", component: () => import("./views/OfficialContentsTab.vue") },
+          {
+            path: "kampagnen",
+            name: "official-campaigns",
+            component: () => import("./views/OfficialCampaignsTab.vue"),
+            children: [{ path: "neu", name: "official-campaign-new", component: () => import("./views/OfficialCampaignCreateView.vue") }],
+          },
+          { path: "pakete", name: "official-packages", component: () => import("./views/OfficialPackagesTab.vue") },
+          {
+            path: "regelwerke",
+            name: "official-rulesets",
+            component: () => import("./views/OfficialRulesetsTab.vue"),
+            children: [{ path: "neu", name: "official-ruleset-new", component: () => import("./views/RulesetCreateView.vue") }],
+          },
+        ],
       },
       {
-        path: "offiziell/:ruleset",
+        path: "offiziell/regelwerke/:ruleset",
         name: "official-ruleset",
         component: () => import("./views/OfficialRulesetView.vue"),
         meta: { nav: "official" },

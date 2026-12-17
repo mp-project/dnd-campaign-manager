@@ -175,7 +175,7 @@ const remove = useMutation({
   onSuccess: async () => {
     const name = ruleset.value?.name ?? "";
     deleting.value = false;
-    await router.push({ name: "official" });
+    await router.push({ name: "official-rulesets" });
     await reloadOfficial();
     toast.show(t("official.rulesets.deletedToast", { name }));
   },
@@ -214,6 +214,7 @@ const remove = useMutation({
         :breadcrumb="[
           { label: t('official.breadcrumb.account'), to: '/dashboard' },
           { label: t('official.title'), to: { name: 'official' } },
+          { label: t('official.tabs.rulesets'), to: { name: 'official-rulesets' } },
           { label: ruleset.name },
         ]"
       >

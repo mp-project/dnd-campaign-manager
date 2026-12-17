@@ -10,7 +10,7 @@ import { campaignKindEnum, campaignStatusEnum } from "#src/modules/campaigns/dom
 export const CampaignBaseSchema = baseEntityResponseDto.extend({
   ownerUserId: uuidDto,
   rulesetId: uuidDto,
-  /** `WORKBENCH`: an official workbench of a ruleset (administrators only); else `CAMPAIGN`. */
+  /** `WORKBENCH`: an official workbench of a ruleset; `OFFICIAL`: an official campaign (both administrators only); `LIBRARY`: an account's library; else `CAMPAIGN`. */
   kind: z.enum(campaignKindEnum.enumValues),
   name: z.string().trim().min(1).max(160),
   slug: z

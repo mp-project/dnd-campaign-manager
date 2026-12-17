@@ -110,6 +110,11 @@ export class CampaignsService {
     return rulesetId ? all.filter((workbench) => workbench.rulesetId === rulesetId) : all;
   }
 
+  /** The official campaigns administrators keep for the marketplace. */
+  listOfficial(db: AppDatabase = this.db) {
+    return this.repository.listOfficial(db);
+  }
+
   findMembershipCampaign(db: AppDatabase, campaignId: string) {
     return this.repository.findMembershipCampaign(db, campaignId);
   }
@@ -138,10 +143,26 @@ export class CampaignsService {
   async findExportedCampaign(
     db: AppDatabase,
     campaignId: string,
-  ): Promise<{ name: string; description: string | null; rulesetId: string; kind: CampaignKind } | null> {
+  ): Promise<{ name: string; description: string | null; rulesetId: string; kind: CampaignKind; official: boolean } | null> {
     const campaign = await this.repository.findById(db, campaignId);
 
-    return campaign ? { name: campaign.name, description: campaign.description, rulesetId: campaign.rulesetId, kind: campaign.kind } : null;
+    if (!campaign) return null;
+    return {
+      name: campaign.name,
+      description: campaign.description,
+      rulesetId: campaign.rulesetId,
+      kind: campaign.kind,
+      official: await this.isOfficialContainer(campaign),
+    };
+  }
+
+  /**
+   * Whether a container keeps official content, which every administrator maintains: a ruleset's
+   * workbench, an official campaign or the official library (the system account's library).
+   */
+  async isOfficialContainer(campaign: { kind: CampaignKind; ownerUserId: string }): Promise<boolean> {
+    if (campaign.kind === "WORKBENCH" || campaign.kind === "OFFICIAL") return true;
+    return campaign.kind === "LIBRARY" && (await this.usersDependencies.service.isSystemAccount(campaign.ownerUserId));
   }
 
   /**

@@ -4,7 +4,8 @@ import type { RequestContext } from "#core/http/requestContext";
 import { isSysAdminRole } from "#core/permissions/roles";
 import type { CampaignsModuleDependencies } from "#src/modules/campaigns/index";
 import type { ImportExportModuleDependencies } from "#src/modules/import-export/index";
-import type { OfficialReleaseDto } from "#src/modules/official/domain/dto/OfficialDto";
+import type { MarketplaceModuleDependencies } from "#src/modules/marketplace/index";
+import type { OfficialCampaignDto, OfficialReleaseDto } from "#src/modules/official/domain/dto/OfficialDto";
 import type { RulesetModuleDependencies } from "#src/modules/ruleset/index";
 import type { UsersModuleDependencies } from "#src/modules/users/index";
 
@@ -19,7 +20,35 @@ export class OfficialService {
     readonly rulesets: RulesetModuleDependencies,
     readonly users: UsersModuleDependencies,
     readonly updates: ImportExportModuleDependencies["updates"],
+    readonly marketplace: MarketplaceModuleDependencies,
   ) {}
+
+  /** The official campaigns with their rulesets. */
+  async officialCampaigns(): Promise<OfficialCampaignDto[]> {
+    const rows = await this.campaigns.service.listOfficial(this.db);
+    const rulesets = new Map(
+      await Promise.all(
+        [...new Set(rows.map((row) => row.rulesetId))].map(
+          async (id) => [id, (await this.rulesets.service.loadAggregate(this.db, id)).ruleset] as const,
+        ),
+      ),
+    );
+
+    return rows.map((row) => {
+      const ruleset = rulesets.get(row.rulesetId);
+
+      return {
+        id: row.id,
+        slug: row.slug,
+        name: row.name,
+        description: row.description,
+        ruleset: { id: row.rulesetId, name: ruleset?.name ?? "", editionYear: ruleset?.editionYear ?? 0 },
+        archivedAt: row.archivedAt?.toISOString() ?? null,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+      };
+    });
+  }
 
   /** The routes ask for `official.manage`; the use cases refuse everybody else themselves too. */
   assertAdministrator(context: RequestContext): string {
@@ -53,6 +82,11 @@ export class OfficialService {
       createdAt: row.createdAt.toISOString(),
       readyAt: row.readyAt?.toISOString() ?? null,
     }));
+  }
+
+  /** The official library: the system account's library, null until set up. */
+  async library() {
+    return this.campaigns.service.findLibraryOf(await this.users.service.systemAccountId());
   }
 
   workbenchOf(rulesetId: string, db: AppDatabase = this.db) {

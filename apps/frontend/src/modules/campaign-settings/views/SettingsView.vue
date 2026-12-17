@@ -21,6 +21,8 @@ const { can } = useCan();
 
 /** A workbench keeps official content and a library the account's own: neither plays a game. */
 const inWorkbench = computed(() => campaign.value?.kind === "WORKBENCH" || campaign.value?.kind === "LIBRARY");
+/** An official campaign has no players: no player rights. */
+const official = computed(() => campaign.value?.kind === "OFFICIAL");
 
 /** Editors reach only the data tab; the others are the game master's. A workbench keeps official content, no game: only data. */
 const tabs = computed<TabItem[]>(() => [
@@ -32,7 +34,9 @@ const tabs = computed<TabItem[]>(() => [
 const settingsTabs = computed<TabItem[]>(() => [
   { id: "general", label: t("campaign-settings.tabs.general"), icon: "nav-kampagne", to: { name: "campaign-settings-general" } },
   { id: "table-rules", label: t("campaign-settings.tabs.tableRules"), icon: "orig-buch", to: { name: "campaign-settings-table-rules" } },
-  { id: "player-rights", label: t("campaign-settings.tabs.playerRights"), icon: "ui-key", to: { name: "campaign-settings-player-rights" } },
+  ...(official.value
+    ? []
+    : [{ id: "player-rights", label: t("campaign-settings.tabs.playerRights"), icon: "ui-key", to: { name: "campaign-settings-player-rights" } } as const]),
   { id: "reputation", label: t("campaign-settings.tabs.reputation"), icon: "ui-scale", to: { name: "campaign-settings-reputation" } },
   { id: "party", label: t("campaign-settings.tabs.party"), icon: "ui-users", to: { name: "campaign-settings-party" } },
   { id: "progression", label: t("campaign-settings.tabs.progression"), icon: "ui-star", to: { name: "campaign-settings-progression" } },

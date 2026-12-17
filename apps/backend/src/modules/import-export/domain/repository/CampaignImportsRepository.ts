@@ -1,10 +1,12 @@
 import { notifyAccountActivity } from "#core/events/adminChanges";
-import { and, desc, eq, inArray, isNull, lt, notInArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, ne, notExists, notInArray, or, sql } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
+import { assets } from "#src/modules/assets/domain/entities/AssetsTable";
 import {
   assetOrigins,
   CAMPAIGN_IMPORT_TYPE,
+  contentInstalls,
   OFFICIAL_IMPORT_TYPE,
   type CampaignImportRow,
   campaignImports,
@@ -20,6 +22,32 @@ const LIST_LIMIT = 10;
 const OPEN_STATUSES = ["UPLOADING", "CHECKING", "CHECKED", "APPLYING"] as const;
 
 export class CampaignImportsRepository {
+  /**
+   * A campaign's own content of these types, not archived: copies of official content (those
+   * belonging to an official install) left out.
+   */
+  async listOwnContentOfTypes(db: AppDatabase, campaignId: string, assetTypes: readonly string[]): Promise<string[]> {
+    const officialCopy = db
+      .select({ one: sql`1` })
+      .from(assetOrigins)
+      .innerJoin(contentInstalls, eq(contentInstalls.id, assetOrigins.installId))
+      .where(and(eq(assetOrigins.assetId, assets.id), eq(contentInstalls.sourceKind, "OFFICIAL")));
+    const rows = await db
+      .select({ id: assets.id })
+      .from(assets)
+      .where(
+        and(
+          eq(assets.campaignId, campaignId),
+          isNull(assets.deletedAt),
+          ne(assets.status, "ARCHIVED"),
+          inArray(assets.assetType, assetTypes as (typeof assets.assetType.enumValues)[number][]),
+          notExists(officialCopy),
+        ),
+      );
+
+    return rows.map((row) => row.id);
+  }
+
   async create(db: AppDatabase, values: NewCampaignImport): Promise<CampaignImportRow> {
     const [row] = await db.insert(campaignImports).values(values).returning();
     await notifyAccountActivity(db, [values.requestedBy]);
@@ -129,8 +157,11 @@ export class CampaignImportsRepository {
       .from(campaignImports)
       .where(
         and(
-          inArray(campaignImports.contentType, [CAMPAIGN_IMPORT_TYPE, OFFICIAL_IMPORT_TYPE]),
-          eq(campaignImports.status, "APPLYING"),
+          or(
+            and(inArray(campaignImports.contentType, [CAMPAIGN_IMPORT_TYPE, OFFICIAL_IMPORT_TYPE]), eq(campaignImports.status, "APPLYING")),
+            // Packages chosen with the campaign, built one after another.
+            and(eq(campaignImports.autoConfirm, true), inArray(campaignImports.status, ["CHECKING", "APPLYING"])),
+          ),
           inArray(campaignImports.campaignId, [...new Set(campaignIds)]),
         ),
       );

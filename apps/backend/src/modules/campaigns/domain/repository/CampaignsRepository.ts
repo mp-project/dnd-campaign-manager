@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm";
 
 import type { CampaignViewReadOnly } from "#core/campaign/campaignWrites";
 import type { AppDatabase } from "#core/db/pool";
@@ -62,6 +62,15 @@ export class CampaignsRepository {
       .select({ id: campaigns.id, rulesetId: campaigns.rulesetId, slug: campaigns.slug, name: campaigns.name })
       .from(campaigns)
       .where(and(eq(campaigns.kind, "WORKBENCH"), isNull(campaigns.deletedAt)));
+  }
+
+  /** The official campaigns (`OFFICIAL`), archived ones too, newest change first. */
+  async listOfficial(db: AppDatabase): Promise<CampaignRow[]> {
+    return db
+      .select()
+      .from(campaigns)
+      .where(and(eq(campaigns.kind, "OFFICIAL"), isNull(campaigns.deletedAt)))
+      .orderBy(desc(campaigns.updatedAt), desc(campaigns.id));
   }
 
   /** The account's library (`LIBRARY`), if it has one. */

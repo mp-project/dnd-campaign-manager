@@ -1,7 +1,7 @@
 {
   "nav": "Offizielle Inhalte",
   "title": "Offizielle Inhalte",
-  "subtitle": "Regelwerke und ihre offiziellen Inhalte: in der Werkbank gepflegt, als Version freigegeben. Neue Kampagnen übernehmen die neueste Version, Kampagnen mit einer älteren bekommen sie angeboten.",
+  "subtitle": "Die offizielle Bibliothek für Inhalte ohne Edition und je Regelwerk eine Werkbank mit Regelinhalten und Monstern, dem Grundpaket neuer Kampagnen.",
   "breadcrumb": {
     "account": "Dein Konto"
   },
@@ -69,19 +69,22 @@
       "copyFromHint": "Füllt Stufentabelle und Zauberplätze mit denen eines anderen Regelwerks.",
       "copyFromPlaceholder": "Regelwerk wählen",
       "copy": "Übernehmen"
-    }
+    },
+    "subtitle": "Regelwerke mit Stufen- und Zauberplatztabellen und ihren freigegebenen Versionen. Neue Kampagnen übernehmen die neueste Version, Kampagnen mit einer älteren bekommen sie angeboten."
   },
   "workbench": {
     "setUp": "Werkbank einrichten",
     "setUpToast": "Die Werkbank für „{name}“ ist eingerichtet und übernimmt die offiziellen Inhalte.",
     "open": "Werkbank öffnen",
     "chip": "Offizielle Werkbank",
-    "notice": "Hier pflegen alle Administratoren die offiziellen Inhalte dieses Regelwerks. Freigegeben wird unter „Offizielle Inhalte“.",
+    "notice": "Hier pflegen alle Administratoren die Regelinhalte und Monster dieses Regelwerks, das Grundpaket neuer Kampagnen. Freigegeben wird unter „Offizielle Inhalte“.",
     "title": "Werkbank · {name}",
     "subtitle": "Offizielle Inhalte dieses Regelwerks, von allen Administratoren gepflegt",
     "toRuleset": "Regelwerk und Versionen",
     "parts": "Bereiche der Werkbank",
-    "data": "Daten und Pakete"
+    "data": "Daten und Pakete",
+    "sectionTitle": "Grundpaket je Regelwerk",
+    "sectionHint": "Regelinhalte und Monster der Werkbank übernimmt jede neue Kampagne dieses Regelwerks als Grundpaket."
   },
   "changes": {
     "title": "Änderungen",
@@ -126,6 +129,59 @@
     "workbenchExists": "Dieses Regelwerk hat schon eine Werkbank.",
     "labelTaken": "Eine Version mit diesem Namen gibt es schon.",
     "noOfficialContent": "Die Werkbank hat noch keine aktiven Inhalte.",
-    "rulesetInUse": "Das Regelwerk wird noch genutzt ({campaigns} Kampagnen, {content} globale Inhalte) und lässt sich nicht löschen."
+    "rulesetInUse": "Das Regelwerk wird noch genutzt ({campaigns} Kampagnen, {content} globale Inhalte) und lässt sich nicht löschen.",
+    "notOfferable": "Nur offizielle, öffentliche Inhaltspakete lassen sich neuen Kampagnen anbieten.",
+    "rulesetArchived": "Dieses Regelwerk ist archiviert."
+  },
+  "tabs": {
+    "label": "Bereiche der offiziellen Inhalte",
+    "contents": "Inhalte",
+    "campaigns": "Kampagnen",
+    "packages": "Pakete",
+    "rulesets": "Regelwerke"
+  },
+  "campaigns": {
+    "subtitle": "Offizielle Abenteuer: von allen Administratoren gepflegt, ohne Spieler, als offizielles Kampagnenpaket im Marktplatz veröffentlicht.",
+    "create": "Kampagne anlegen",
+    "newTitle": "Neue offizielle Kampagne",
+    "ruleset": "{name} · Edition {year}",
+    "archived": "Archiviert",
+    "changed": "Zuletzt geändert am {date}",
+    "open": "Öffnen",
+    "publish": "Im Marktplatz veröffentlichen",
+    "empty": "Noch keine offizielle Kampagne angelegt.",
+    "createdToast": "„{name}“ ist angelegt.",
+    "chip": "Offizielle Kampagne",
+    "notice": "Diese Kampagne pflegen alle Administratoren. Sie hat keine Spieler; veröffentlicht wird sie als offizielles Kampagnenpaket.",
+    "overviewSubtitle": "Offizielle Kampagne · {name}",
+    "form": {
+      "basics": "Grunddaten",
+      "note": "Die Kampagne gehört dem Systemkonto: alle Administratoren pflegen sie, sie zählt zu keinem Limit und nimmt keine Spieler auf.",
+      "name": "Name",
+      "ruleset": "Regelwerk",
+      "rulesetHint": "Lässt sich später nicht mehr ändern.",
+      "chooseRuleset": "Regelwerk wählen",
+      "rulesetRequired": "Bitte ein Regelwerk wählen.",
+      "officialContent": "Offizielle Regelinhalte übernehmen",
+      "officialContentHint": "Übernimmt Regelinhalte und Monster des Regelwerks, damit das Abenteuer auf sie verweisen kann.",
+      "description": "Kurzbeschreibung"
+    }
+  },
+  "packages": {
+    "subtitle": "Alle offiziellen Pakete im Marktplatz. Inhaltspakete lassen sich neuen Kampagnen ihrer Edition zum Anlegen anbieten.",
+    "publish": "Paket veröffentlichen",
+    "offered": "Beim Anlegen anbieten",
+    "offeredHint": "Neue Kampagnen derselben Edition können dieses Paket beim Anlegen gleich mit übernehmen.",
+    "offeredToast": "„{name}“ wird neuen Kampagnen angeboten.",
+    "notOfferedToast": "„{name}“ wird neuen Kampagnen nicht mehr angeboten.",
+    "empty": "Noch kein offizielles Paket veröffentlicht. Pakete entstehen aus einer Werkbank oder einer offiziellen Kampagne."
+  },
+  "library": {
+    "chip": "Offizielle Bibliothek",
+    "subtitle": "Inhalte ohne Edition: Orte, Personen, Fraktionen, Quests, Storylines, Encounter, Musik … und Regelinhalte, die ihre Regelwerke selbst nennen. Veröffentlicht wird von hier als offizielles Paket.",
+    "notice": "Hier pflegen alle Administratoren die offiziellen Inhalte, die zu keinem Regelwerk gehören. Veröffentlicht werden sie als offizielle Pakete.",
+    "open": "Bibliothek öffnen",
+    "setUp": "Bibliothek einrichten",
+    "setUpToast": "Die offizielle Bibliothek ist eingerichtet."
   }
 }

@@ -1,7 +1,7 @@
 import { errorMessageKey, isApiError } from "@/core/api/errors";
 import { useAppI18n } from "@/core/i18n";
 
-const REASONS = new Set(["workbenchExists", "labelTaken", "noOfficialContent", "rulesetInUse"]);
+const REASONS = new Set(["workbenchExists", "labelTaken", "noOfficialContent", "rulesetInUse", "notOfferable", "rulesetArchived"]);
 
 /** The reason of a 409, if it names one. */
 export function reasonOf(error: unknown): string | undefined {

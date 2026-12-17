@@ -46,7 +46,9 @@
     "noRulesets": "No ruleset is available yet. Please contact the administration.",
     "description": "Short description",
     "descriptionHint": "Optional – visible to all members.",
-    "descriptionPlaceholder": "What is your campaign about?"
+    "descriptionPlaceholder": "What is your campaign about?",
+    "packages": "Additional official packages",
+    "packagesHint": "Taken over one after another once the campaign exists; it stays read-only until then."
   },
   "overview": {
     "eyebrow": "Campaign · {ruleset}",

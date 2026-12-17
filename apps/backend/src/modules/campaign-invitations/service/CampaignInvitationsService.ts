@@ -279,7 +279,7 @@ export class CampaignInvitationsService {
   async assertOwnerOrSysAdmin(
     context: RequestContext,
     campaignId: string,
-  ): Promise<{ actorId: string; actorEmail: string; campaignName: string; kind: "CAMPAIGN" | "WORKBENCH" | "LIBRARY" }> {
+  ): Promise<{ actorId: string; actorEmail: string; campaignName: string; kind: "CAMPAIGN" | "WORKBENCH" | "OFFICIAL" | "LIBRARY" }> {
     const user = await this.requireAuthenticatedUser(context);
     const campaign = await this.campaignsService.findMembershipCampaign(this.db, campaignId);
 

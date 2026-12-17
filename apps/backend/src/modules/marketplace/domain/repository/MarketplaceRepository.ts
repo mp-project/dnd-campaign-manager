@@ -32,6 +32,7 @@ type PackageListFilter = {
   editionYear?: number[] | undefined;
   tag?: string | undefined;
   official?: boolean | undefined;
+  offered?: boolean | undefined;
   sort: MarketplaceSort;
   after?: { value: string | number; id: string } | undefined;
   limit: number;
@@ -132,6 +133,9 @@ export class MarketplaceRepository {
       conditions.push(or(inArray(marketplacePackages.editionYear, filter.editionYear), isNull(marketplacePackages.editionYear)) as SQL);
     }
     if (filter.official) conditions.push(eq(marketplacePackages.official, true));
+    if (filter.offered) {
+      conditions.push(eq(marketplacePackages.offeredOnCreate, true), eq(marketplacePackages.official, true), eq(marketplacePackages.kind, "CONTENT"));
+    }
     if (filter.tag) {
       conditions.push(sql`exists (select 1 from unnest(${marketplacePackages.tags}) as tag where lower(tag) = lower(${filter.tag}))`);
     }
@@ -280,6 +284,34 @@ export class MarketplaceRepository {
       .innerJoin(users, eq(users.id, marketplacePackages.authorId))
       .innerJoin(marketplacePackageVersions, eq(marketplacePackageVersions.id, marketplacePackages.listedVersionId))
       .where(and(inArray(marketplacePackages.id, [...packageIds]), this.listedWhere()));
+  }
+
+  /**
+   * Of these packages, the listed official content packages offered to new campaigns that fit an
+   * edition (neutral ones fit every edition), with the version others see.
+   */
+  async listOffered(
+    db: AppDatabase,
+    ids: readonly string[],
+    editionYear: number,
+  ): Promise<{ row: MarketplacePackageRow; version: MarketplacePackageVersionRow }[]> {
+    if (ids.length === 0) return [];
+    return db
+      .select({ row: marketplacePackages, version: marketplacePackageVersions })
+      .from(marketplacePackages)
+      .innerJoin(users, eq(users.id, marketplacePackages.authorId))
+      .innerJoin(marketplacePackageVersions, eq(marketplacePackageVersions.id, marketplacePackages.listedVersionId))
+      .where(
+        and(
+          inArray(marketplacePackages.id, [...ids]),
+          this.listedWhere(),
+          eq(marketplacePackages.visibility, "PUBLIC"),
+          eq(marketplacePackages.kind, "CONTENT"),
+          eq(marketplacePackages.official, true),
+          eq(marketplacePackages.offeredOnCreate, true),
+          or(eq(marketplacePackages.editionYear, editionYear), isNull(marketplacePackages.editionYear)),
+        ),
+      );
   }
 
   async findVersion(db: AppDatabase, id: string): Promise<MarketplacePackageVersionRow | null> {

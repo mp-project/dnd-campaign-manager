@@ -156,6 +156,13 @@ const marketplace = {
     subject: "marketplacePackage",
     schema: z.object({ id, versionId: id, importId: id, intoCampaign: z.boolean() }),
   }),
+  /** An administrator offered an official package to new campaigns, or stopped offering it. */
+  offered: defineLogEvent({
+    type: "marketplacePackage.offered",
+    category: "change",
+    subject: "marketplacePackage",
+    schema: z.object({ id, offered: z.boolean() }),
+  }),
   savedToLibrary: defineLogEvent({
     type: "campaignImport.savedToLibrary",
     category: "change",

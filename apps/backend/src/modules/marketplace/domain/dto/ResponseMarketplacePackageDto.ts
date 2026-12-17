@@ -90,6 +90,8 @@ const ResponseMarketplacePackageListItemSchema = z.strictObject({
   adoptionCount: base.adoptionCount,
   /** Marked as official by the administrators. */
   official: z.boolean(),
+  /** An official content package new campaigns may take along. */
+  offeredOnCreate: z.boolean(),
   author: z.strictObject({ id: uuidDto, displayName: z.string() }),
   /** The listed version's label. */
   versionLabel: base.label,
@@ -184,7 +186,9 @@ export const ResponseOwnMarketplacePackageSchema = z.strictObject({
   withdrawnAt: isoDateTimeDto.nullable(),
   adoptionCount: base.adoptionCount,
   official: z.boolean(),
-  /** Built from an official workbench: kept by every administrator, without review. */
+  /** An official content package new campaigns may take along. */
+  offeredOnCreate: z.boolean(),
+  /** Built from an official workbench or campaign: kept by every administrator, without review. */
   fromWorkbench: z.boolean(),
   createdAt: base.createdAt,
   versions: z.array(OwnVersionSchema),
@@ -269,6 +273,7 @@ export function toMarketplacePackageListItem(
     editionYear: row.editionYear,
     adoptionCount: row.adoptionCount,
     official: row.official,
+    offeredOnCreate: row.offeredOnCreate,
     author: { id: row.authorId, displayName: row.authorName },
     versionLabel: row.versionLabel,
     updatedAt: (row.listedAt ?? row.createdAt).toISOString(),
@@ -339,6 +344,7 @@ export function toOwnMarketplacePackageResponse(
     withdrawnAt: row.withdrawnAt?.toISOString() ?? null,
     adoptionCount: row.adoptionCount,
     official: row.official,
+    offeredOnCreate: row.offeredOnCreate,
     fromWorkbench: row.fromWorkbench,
     createdAt: row.createdAt.toISOString(),
     versions: versions.map((version) => ({

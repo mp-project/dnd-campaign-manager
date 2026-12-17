@@ -159,11 +159,19 @@ export type ImportExportModuleDependencies = {
     /** A built package file opened for reading its pictures and music (closed by the caller). */
     open: PackageInspector["open"];
     startImport: CampaignImportsService["startPackageImport"];
+    /** Queues package versions chosen with a new campaign (in its create action), built one after another. */
+    queueImports: CampaignImportsService["queuePackageImports"];
     /**
      * The newest history entry of the chosen content and everything going along with it: a library
      * entry built at an older one is behind its content.
      */
     sourceSequence(db: AppDatabase, campaignId: string, actorId: string, assetIds: readonly string[]): Promise<number>;
+    /**
+     * The rule content a package of the campaign brings of its own (copies of official content left
+     * out, the adopting campaign takes its own): the chosen content's for a content package, the
+     * campaign's for a whole campaign. Its rulesets decide the package's edition.
+     */
+    ownRuleContent(db: AppDatabase, input: { campaignId: string; actorId: string; kind: "CONTENT" | "CAMPAIGN"; assetIds: readonly string[] }): Promise<string[]>;
   };
   /**
    * Updates of what campaigns took over: the marketplace tells how its versions are found and
@@ -334,6 +342,7 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
       inspect: (storageKey) => inspector.inspect(storageKey),
       open: (storageKey) => inspector.open(storageKey),
       startImport: (input) => importsService.startPackageImport(input),
+      queueImports: (tx, input) => importsService.queuePackageImports(tx, input),
       sourceSequence: async (db, campaignId, actorId, assetIds) => {
         const { included } = await snapshots.selection(db, campaignId, actorId, assetIds);
         const sequences = await container.requirePort("history").latestAssetSequences(
@@ -342,6 +351,13 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
         );
 
         return Math.max(0, ...sequences.values());
+      },
+      ownRuleContent: async (db, input) => {
+        if (input.kind === "CAMPAIGN") return importsRepository.listOwnContentOfTypes(db, input.campaignId, RULE_ASSET_TYPES);
+        const { included } = await snapshots.selection(db, input.campaignId, input.actorId, input.assetIds);
+        const ruleTypes: ReadonlySet<string> = new Set(RULE_ASSET_TYPES);
+
+        return included.filter((entry) => ruleTypes.has(entry.assetType)).map((entry) => entry.assetId);
       },
     },
     updates: {

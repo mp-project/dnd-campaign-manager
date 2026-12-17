@@ -222,7 +222,8 @@
     "signOutEverywhere": "Sign out everywhere",
     "cookieSettings": "Cookie settings",
     "breadcrumb": "Breadcrumb",
-    "libraryHint": "Your own content"
+    "libraryHint": "Your own content",
+    "officialLibraryHint": "Official content without an edition"
   },
   "notFound": {
     "title": "Page not found",

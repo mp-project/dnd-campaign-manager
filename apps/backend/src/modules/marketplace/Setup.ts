@@ -68,6 +68,10 @@ async function registerMarketplaceModule(app: FastifyInstance, container: AppCon
     container.config.STORAGE_DOWNLOAD_URL_TTL_SECONDS,
   );
 
+  campaigns.registerCreateStep((tx, created) => service.takeAlong(tx, created));
+  container.dependencies.set<MarketplaceModuleDependencies>(MARKETPLACE_MODULE_DEPENDENCIES, {
+    offers: { set: (packageId, offered) => service.setOffered(packageId, offered) },
+  });
   service.registerUsage();
   service.registerLibraryStorage();
   service.registerUpdateSource();
@@ -115,6 +119,14 @@ async function registerMarketplaceModule(app: FastifyInstance, container: AppCon
     });
   });
 }
+
+export const MARKETPLACE_MODULE_DEPENDENCIES = "marketplace.module.dependencies";
+
+/** What other modules use of the marketplace. */
+export type MarketplaceModuleDependencies = {
+  /** The official module: which official content packages new campaigns may take along. */
+  offers: { set: MarketplaceService["setOffered"] };
+};
 
 /**
  * The marketplace: game masters publish content of their campaign or the whole campaign as

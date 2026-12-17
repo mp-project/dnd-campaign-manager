@@ -1,8 +1,10 @@
 <script setup lang="ts">
 /**
- * Start page of a workbench in place of the campaign overview: what the workbench is for, every part
- * of it that keeps official content (the compendium's kinds, monsters, the data tab) and the way back
- * to the ruleset's page, where versions are released.
+ * Start page of a workbench, an official campaign or the official library in place of the campaign
+ * overview: what it is for, every part of it the navigation offers (each kind of content, the data
+ * tab) and the way back: a workbench to its ruleset's page, where versions are released; an official
+ * campaign to the official campaigns, with publishing it as an official campaign package; the
+ * official library to the official content.
  */
 import { toShortId } from "@dnd/contracts";
 import { computed } from "vue";
@@ -34,23 +36,49 @@ const parts = computed<NavLink[]>(() =>
     ),
 );
 const rulesetName = computed(() => ruleset.data.value?.name ?? "");
+const official = computed(() => props.campaign.kind === "OFFICIAL");
+const library = computed(() => props.campaign.kind === "LIBRARY");
+const publishTarget = computed(() => ({
+  name: "marketplace-publish",
+  query: { kampagne: props.campaign.id, art: "CAMPAIGN", zurueck: "/offiziell/kampagnen" },
+}));
 const rulesetPage = computed(() => ({ name: "official-ruleset", params: { ruleset: toShortId(props.campaign.rulesetId) } }));
-const breadcrumb = computed(() => [
-  { label: t("official.title"), to: { name: "official" } },
-  { label: rulesetName.value, to: rulesetPage.value },
-  { label: t("official.workbench.chip") },
-]);
+const breadcrumb = computed(() =>
+  library.value
+    ? [{ label: t("official.title"), to: { name: "official" } }, { label: t("official.library.chip") }]
+    : official.value
+    ? [
+        { label: t("official.title"), to: { name: "official" } },
+        { label: t("official.tabs.campaigns"), to: { name: "official-campaigns" } },
+        { label: props.campaign.name },
+      ]
+    : [
+        { label: t("official.title"), to: { name: "official" } },
+        { label: rulesetName.value, to: rulesetPage.value },
+        { label: t("official.workbench.chip") },
+      ],
+);
 </script>
 
 <template>
   <PageHeader
-    :title="t('official.workbench.title', { name: rulesetName })"
+    :title="library ? t('official.library.chip') : official ? campaign.name : t('official.workbench.title', { name: rulesetName })"
     icon="nav-inhalte"
-    :subtitle="t('official.workbench.subtitle')"
+    :subtitle="library ? t('official.library.subtitle') : official ? t('official.campaigns.overviewSubtitle', { name: rulesetName }) : t('official.workbench.subtitle')"
     :breadcrumb="breadcrumb"
   >
     <template #actions>
       <BaseButton
+        v-if="official"
+        variant="secondary"
+        icon="nav-marketplace"
+        :to="publishTarget"
+        data-track="official.campaign.publishOverview"
+      >
+        {{ t("official.campaigns.publish") }}
+      </BaseButton>
+      <BaseButton
+        v-else-if="!library"
         variant="secondary"
         icon="orig-buch"
         :to="rulesetPage"
@@ -61,7 +89,7 @@ const breadcrumb = computed(() => [
     </template>
   </PageHeader>
   <InfoNote class="mb-5">
-    {{ t("official.workbench.notice") }}
+    {{ library ? t("official.library.notice") : official ? t("official.campaigns.notice") : t("official.workbench.notice") }}
   </InfoNote>
   <section
     :aria-label="t('official.workbench.parts')"

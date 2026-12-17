@@ -3,7 +3,13 @@ import { api, type ApiData, unwrap } from "@/core/api/client";
 type CampaignListItem = ApiData<"listCampaigns">["data"][number];
 export type CampaignSearchMatch = NonNullable<CampaignListItem["searchMatch"]>;
 
-export function createCampaign(body: { name: string; rulesetId: string; description?: string; officialContent?: boolean }) {
+export function createCampaign(body: {
+  name: string;
+  rulesetId: string;
+  description?: string;
+  officialContent?: boolean;
+  officialPackages?: string[];
+}) {
   return unwrap(api.POST("/api/v1/campaigns", { body }));
 }
 

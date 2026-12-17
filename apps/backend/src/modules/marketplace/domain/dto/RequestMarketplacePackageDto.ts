@@ -23,6 +23,8 @@ export const RequestMarketplacePackageListQuerySchema = paginationDto.extend({
   tag: MarketplacePackageBaseSchema.shape.tags.element.optional(),
   /** Only packages marked as official. */
   official: booleanQueryDto.optional(),
+  /** Only official content packages new campaigns may take along. */
+  offered: booleanQueryDto.optional(),
   sort: z.enum(MARKETPLACE_SORTS).default("popular"),
 });
 

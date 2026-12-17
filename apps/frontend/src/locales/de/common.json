@@ -222,7 +222,8 @@
     "signOutEverywhere": "Überall abmelden",
     "cookieSettings": "Cookie-Einstellungen",
     "breadcrumb": "Brotkrumen",
-    "libraryHint": "Deine eigenen Inhalte"
+    "libraryHint": "Deine eigenen Inhalte",
+    "officialLibraryHint": "Offizielle Inhalte ohne Edition"
   },
   "notFound": {
     "title": "Seite nicht gefunden",

@@ -365,7 +365,7 @@ function facts(row: CampaignExport): string {
         {{ t("marketplace.publish.open") }}
       </BaseButton>
       <BaseButton
-        v-if="campaign?.kind !== 'WORKBENCH'"
+        v-if="campaign?.kind !== 'WORKBENCH' && campaign?.kind !== 'OFFICIAL' && !(campaign?.kind === 'LIBRARY' && !campaign.isOwner)"
         icon="nav-bibliothek"
         :to="publishAction.target({ art: 'CAMPAIGN' }, 'library-save')"
         data-track="marketplace.library.campaign"

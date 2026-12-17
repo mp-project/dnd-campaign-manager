@@ -6012,6 +6012,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/official/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The official library (administrators): edition-free official content; `library` null until set up. */
+        get: operations["getOfficialLibrary"];
+        put?: never;
+        /** @description Sets up the official library, the system account's library every administrator keeps (201 new, 200 existing); 409 `noRuleset` without an active ruleset. */
+        post: operations["setUpOfficialLibrary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/official/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The official campaigns (administrators), archived ones included. */
+        get: operations["listOfficialCampaigns"];
+        put?: never;
+        /** @description Creates an official campaign of the system account (administrators): every administrator keeps it, it has no players and counts towards no limit; its packages are official. Archived rulesets 409 `rulesetArchived`. */
+        post: operations["createOfficialCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/official/packages/{packageId}/offered": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Offers an official content package to new campaigns, which may take it along when they are created (administrators); other packages 409 `notOfferable`. */
+        put: operations["setOfficialPackageOffered"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/official/workbenches": {
         parameters: {
             query?: never;
@@ -8183,7 +8236,7 @@ export interface operations {
                             /** Format: uuid */
                             rulesetId: string;
                             /** @enum {string} */
-                            kind: "CAMPAIGN" | "WORKBENCH" | "LIBRARY";
+                            kind: "CAMPAIGN" | "WORKBENCH" | "OFFICIAL" | "LIBRARY";
                             name: string;
                             slug: string;
                             description: string | null;
@@ -8272,6 +8325,8 @@ export interface operations {
                     ownerUserId?: string;
                     /** @default true */
                     officialContent?: boolean;
+                    /** @default [] */
+                    officialPackages?: string[];
                 };
             };
         };
@@ -8301,7 +8356,7 @@ export interface operations {
                         /** Format: uuid */
                         rulesetId: string;
                         /** @enum {string} */
-                        kind: "CAMPAIGN" | "WORKBENCH" | "LIBRARY";
+                        kind: "CAMPAIGN" | "WORKBENCH" | "OFFICIAL" | "LIBRARY";
                         name: string;
                         slug: string;
                         description: string | null;
@@ -8439,7 +8494,7 @@ export interface operations {
                         /** Format: uuid */
                         rulesetId: string;
                         /** @enum {string} */
-                        kind: "CAMPAIGN" | "WORKBENCH" | "LIBRARY";
+                        kind: "CAMPAIGN" | "WORKBENCH" | "OFFICIAL" | "LIBRARY";
                         name: string;
                         slug: string;
                         description: string | null;
@@ -8642,7 +8697,7 @@ export interface operations {
                         /** Format: uuid */
                         rulesetId: string;
                         /** @enum {string} */
-                        kind: "CAMPAIGN" | "WORKBENCH" | "LIBRARY";
+                        kind: "CAMPAIGN" | "WORKBENCH" | "OFFICIAL" | "LIBRARY";
                         name: string;
                         slug: string;
                         description: string | null;
@@ -8985,7 +9040,7 @@ export interface operations {
                         /** Format: uuid */
                         rulesetId: string;
                         /** @enum {string} */
-                        kind: "CAMPAIGN" | "WORKBENCH" | "LIBRARY";
+                        kind: "CAMPAIGN" | "WORKBENCH" | "OFFICIAL" | "LIBRARY";
                         name: string;
                         slug: string;
                         description: string | null;
@@ -9147,7 +9202,7 @@ export interface operations {
                         /** Format: uuid */
                         rulesetId: string;
                         /** @enum {string} */
-                        kind: "CAMPAIGN" | "WORKBENCH" | "LIBRARY";
+                        kind: "CAMPAIGN" | "WORKBENCH" | "OFFICIAL" | "LIBRARY";
                         name: string;
                         slug: string;
                         description: string | null;
@@ -18419,7 +18474,7 @@ export interface operations {
                             /** Format: uuid */
                             rulesetId: string;
                             /** @enum {string} */
-                            kind: "CAMPAIGN" | "WORKBENCH" | "LIBRARY";
+                            kind: "CAMPAIGN" | "WORKBENCH" | "OFFICIAL" | "LIBRARY";
                             name: string;
                             slug: string;
                             description: string | null;
@@ -100867,7 +100922,8 @@ export interface operations {
                 language?: ("de" | "en")[];
                 editionYear?: number[];
                 tag?: string;
-                official?: boolean | ("true" | "false");
+                official?: boolean;
+                offered?: boolean;
                 sort?: "popular" | "updated" | "name";
             };
             header?: never;
@@ -100896,6 +100952,7 @@ export interface operations {
                             editionYear: number | null;
                             adoptionCount: number;
                             official: boolean;
+                            offeredOnCreate: boolean;
                             author: {
                                 /** Format: uuid */
                                 id: string;
@@ -101004,6 +101061,7 @@ export interface operations {
                         editionYear: number | null;
                         adoptionCount: number;
                         official: boolean;
+                        offeredOnCreate: boolean;
                         author: {
                             /** Format: uuid */
                             id: string;
@@ -101656,6 +101714,7 @@ export interface operations {
                             withdrawnAt: string | null;
                             adoptionCount: number;
                             official: boolean;
+                            offeredOnCreate: boolean;
                             fromWorkbench: boolean;
                             /** Format: date-time */
                             createdAt: string;
@@ -101916,6 +101975,7 @@ export interface operations {
                         withdrawnAt: string | null;
                         adoptionCount: number;
                         official: boolean;
+                        offeredOnCreate: boolean;
                         fromWorkbench: boolean;
                         /** Format: date-time */
                         createdAt: string;
@@ -102963,6 +103023,469 @@ export interface operations {
             };
             /** @description Default Response */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getOfficialLibrary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        library: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            /** Format: uuid */
+                            rulesetId: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    setUpOfficialLibrary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        library: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            /** Format: uuid */
+                            rulesetId: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        library: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            /** Format: uuid */
+                            rulesetId: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    listOfficialCampaigns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            name: string;
+                            description: string | null;
+                            ruleset: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                editionYear: number;
+                            };
+                            /** Format: date-time */
+                            archivedAt: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    createOfficialCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** @default null */
+                    description?: string | null;
+                    /** Format: uuid */
+                    rulesetId: string;
+                    /** @default true */
+                    officialContent?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        name: string;
+                        description: string | null;
+                        ruleset: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            editionYear: number;
+                        };
+                        /** Format: date-time */
+                        archivedAt: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    setOfficialPackageOffered: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                packageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    offered: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": null;
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

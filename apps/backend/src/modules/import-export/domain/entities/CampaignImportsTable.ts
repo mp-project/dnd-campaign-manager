@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   bigint,
+  boolean,
   check,
   index,
   integer,
@@ -21,6 +22,15 @@ import { campaigns } from "../../../campaigns/domain/entities/CampaignsTable.js"
 import { rulesets } from "../../../ruleset/domain/entities/RulesetTable.js";
 import { users } from "../../../users/domain/entities/UsersTable.js";
 import type { ImportOptions, ImportPreview, ImportResult } from "../CampaignImport.js";
+
+/** A marketplace package version waiting to be imported after another import of the campaign. */
+export type QueuedPackageImport = {
+  packageId: string;
+  packageVersionId: string;
+  storageKey: string;
+  sizeBytes: number;
+  fileName: string;
+};
 
 /**
  * `UPLOADING` while the parts arrive, `CHECKING` while the worker reads the file, `CHECKED` with a
@@ -87,6 +97,14 @@ export const campaignImports = pgTable(
     packageId: uuid("package_id"),
     /** The official release the import reads (the official package, or an update to it); its file stays. */
     officialReleaseId: uuid("official_release_id").references((): AnyPgColumn => officialReleases.id, { onDelete: "set null" }),
+    /**
+     * Started by the app rather than a person's choice (packages chosen when the campaign was
+     * created): confirmed right after its check with nothing doubled, while the campaign stays
+     * read-only `IMPORTING`.
+     */
+    autoConfirm: boolean("auto_confirm").notNull().default(false),
+    /** Marketplace package versions to import after this one, one after another (see `autoConfirm`). */
+    followUps: jsonb("follow_ups").$type<QueuedPackageImport[]>().notNull().default(sql`'[]'::jsonb`),
     /** For an update: what the campaign took over and is brought to the new version. */
     updateInstallId: uuid("update_install_id").references((): AnyPgColumn => contentInstalls.id, { onDelete: "set null" }),
     /** The storage's multipart upload while parts arrive; null once joined. */

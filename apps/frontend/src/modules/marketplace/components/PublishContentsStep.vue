@@ -50,11 +50,27 @@ const preset = useQuery(
       !ownCampaigns.value.some((campaign) => campaign.id === form.value.campaignId),
   })),
 );
-const workbench = computed(() => (preset.data.value?.kind === "WORKBENCH" ? preset.data.value : null));
+/** The workbench or official campaign the drawer was opened from (administrators): offered as the source. */
+const workbench = computed(() => {
+  const found = preset.data.value;
+  return found && (found.kind === "WORKBENCH" || found.kind === "OFFICIAL" || (found.kind === "LIBRARY" && !found.isOwner)) ? found : null;
+});
 const campaignOptions = computed(() => [
   { value: "", label: t("marketplace.publish.chooseCampaign") },
   ...(library.data.value && !workbench.value ? [{ value: library.data.value.id, label: t("marketplace.publish.fromLibrary") }] : []),
-  ...(workbench.value ? [{ value: workbench.value.id, label: t("marketplace.publish.workbench", { name: workbench.value.name }) }] : []),
+  ...(workbench.value
+    ? [
+        {
+          value: workbench.value.id,
+          label:
+            workbench.value.kind === "OFFICIAL"
+              ? t("marketplace.publish.officialCampaign", { name: workbench.value.name })
+              : workbench.value.kind === "LIBRARY"
+                ? t("marketplace.publish.officialLibrary")
+                : t("marketplace.publish.workbench", { name: workbench.value.name }),
+        },
+      ]
+    : []),
   ...ownCampaigns.value.map((campaign) => ({ value: campaign.id, label: campaign.name })),
 ]);
 

@@ -6,7 +6,8 @@
  * page asks first); the menu views it in the marketplace and submits a new version (not while one
  * is built or reviewed). An entry of the library (`library`) has no review: its versions read as
  * saved, its menu opens it in the library, saves a new version and publishes it in the marketplace
- * as a package of its own.
+ * as a package of its own. The default slot takes controls of the package below its state (the
+ * official area's "Beim Anlegen anbieten").
  */
 import { toRefSegment } from "@dnd/contracts";
 import { computed } from "vue";
@@ -153,6 +154,7 @@ function failureText(failure: string | null): string {
       >
         {{ t("marketplace.own.lockReason", { reason: entry.lockReason }) }}
       </p>
+      <slot />
       <ol class="grid gap-2 border-t border-line pt-3">
         <li
           v-for="version in entry.versions"

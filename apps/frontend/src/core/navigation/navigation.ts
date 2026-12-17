@@ -180,20 +180,30 @@ export function useActiveNavEntry(id: MaybeRefOrGetter<string | null>): void {
  * The navigation for the current page. `campaignMode` says which campaign navigation applies:
  * the player view in its own area and for players everywhere, the full one otherwise.
  */
-/** What a workbench (a ruleset's official content, kept by administrators) holds: overview, compendium, monsters, settings. */
+/** What a ruleset's workbench holds: its rule content (the compendium) and monsters, which form the base package. */
 const WORKBENCH_ENTRIES: ReadonlySet<string> = new Set(["campaign-overview", "campaign-monsters", "campaign-settings"]);
 
 function inWorkbench(item: NavItem): boolean {
   return ("section" in item && item.section === "compendium") || WORKBENCH_ENTRIES.has(item.id);
 }
 
+/**
+ * What an official campaign or the official library (kept by administrators, without players)
+ * holds: its content (start, world, adventure, compendium) and the settings, nothing of playing or sharing.
+ */
+function inOfficialContainer(item: NavItem): boolean {
+  return item.id === "campaign-settings" || ("section" in item && item.section !== "play" && item.section !== "manage");
+}
+
 /** What an account's library holds so far: the kinds of content written there. */
 const LIBRARY_ENTRIES: ReadonlySet<string> = new Set(LIBRARY_KINDS.map((kind) => kind.nav));
 
-/** Campaign entries a container shows: a workbench and a library hold only some kinds. */
-function shownIn(kind: string | undefined, item: NavItem): boolean {
+/** Campaign entries a container shows: workbenches, official containers and the own library hold only some. */
+function shownIn(campaign: { kind?: string; isOwner?: boolean } | null | undefined, item: NavItem): boolean {
   if (item.area !== "campaign" && item.area !== "player") return true;
+  const kind = campaign?.kind;
   if (kind === "WORKBENCH") return item.area !== "campaign" || inWorkbench(item);
+  if (kind === "OFFICIAL" || (kind === "LIBRARY" && campaign?.isOwner === false)) return item.area === "campaign" && inOfficialContainer(item);
   if (kind === "LIBRARY") return item.area === "campaign" && LIBRARY_ENTRIES.has(item.id);
   return true;
 }
@@ -211,7 +221,7 @@ export function useNavigation() {
   const visible: Visible = (item) =>
     (!item.permission || (item.area === "account" ? canGlobally(item.permission) : canInCampaign(item.permission))) &&
     (!item.feature || features.isOn(item.feature)) &&
-    shownIn(campaign.value?.kind, item);
+    shownIn(campaign.value, item);
 
   const campaignMode = computed<"campaign" | "player">(() =>
     route.meta.area === "player" || (route.meta.area !== "campaign" && role.value === "PLAYER") ? "player" : "campaign",
@@ -231,7 +241,7 @@ export function useNavigation() {
     playerBottom: computed(() => (segment.value ? playerBottomTargets(items, visible, t, segment.value) : [])),
     /** Game master, editors and administrators switch between the campaign area and the player view. */
     viewSwitch: computed(() => {
-      if (!segment.value || role.value === "PLAYER" || campaign.value?.kind === "WORKBENCH" || campaign.value?.kind === "LIBRARY") return null;
+      if (!segment.value || role.value === "PLAYER" || (campaign.value?.kind && campaign.value.kind !== "CAMPAIGN")) return null;
       const base = `/k/${segment.value}`;
       if (route.meta.area === "campaign") return { label: t("common.shell.playerView"), to: `${base}/spiel` };
       if (route.meta.area === "player") return { label: t("common.shell.campaignView"), to: base };

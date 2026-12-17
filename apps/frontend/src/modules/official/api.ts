@@ -7,11 +7,38 @@ export type OfficialRuleset = ApiData<"listOfficialRulesets">["data"][number];
 export type OfficialRelease = ApiData<"listOfficialReleases">["data"][number];
 export type CreateRulesetBody = BodyOf<"createOfficialRuleset">;
 export type UpdateRulesetBody = BodyOf<"updateOfficialRuleset">;
+export type OfficialCampaign = ApiData<"listOfficialCampaigns">["data"][number];
+export type CreateOfficialCampaignBody = BodyOf<"createOfficialCampaign">;
 export type RulesetTables = Pick<ApiData<"getRulesetById">, "levelProgressions" | "spellSlotProgressions">;
 
 /** Every ruleset (archived ones too) with its workbench, newest official version and usage. */
 export function listOfficialRulesets() {
   return unwrap(api.GET("/api/v1/official/rulesets"));
+}
+
+/** The official library (edition-free official content); `library` null until set up. */
+export function getOfficialLibrary() {
+  return unwrap(api.GET("/api/v1/official/library"));
+}
+
+/** Sets up the official library, kept by every administrator. */
+export function setUpOfficialLibrary() {
+  return unwrap(api.POST("/api/v1/official/library"));
+}
+
+/** The official campaigns (archived ones too) with their ruleset. */
+export function listOfficialCampaigns() {
+  return unwrap(api.GET("/api/v1/official/campaigns"));
+}
+
+/** Creates an official campaign of the system account, which every administrator keeps. */
+export function createOfficialCampaign(body: CreateOfficialCampaignBody) {
+  return unwrap(api.POST("/api/v1/official/campaigns", { body }));
+}
+
+/** Offers an official content package to new campaigns, or stops offering it. */
+export function setPackageOffered(packageId: string, offered: boolean) {
+  return unwrap(api.PUT("/api/v1/official/packages/{packageId}/offered", { params: { path: { packageId } }, body: { offered } }));
 }
 
 /** Sets up the ruleset's workbench, which takes over its official content as it is. */

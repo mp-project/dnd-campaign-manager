@@ -157,7 +157,8 @@ export class MarketplaceService {
     const limit = (await this.entitlements.forAccount(actorId))[PACKAGES];
     const storageLimit = await this.accountStorage.findLimit(actorId);
     const ruleset = await this.rulesetOf(campaignId);
-    const workbench = ruleset.kind === "WORKBENCH";
+    // Official workbenches, campaigns and the official library publish official packages, kept by every administrator.
+    const workbench = ruleset.official;
 
     if (workbench && command.visibility === "PRIVATE") {
       throw new ConflictError("Official content isn't kept in a library", { reason: "visibilityChanged" });
@@ -176,6 +177,7 @@ export class MarketplaceService {
       }
     }
 
+    const editionYear = await this.editionOf(campaignId, actorId, command.kind, command.assetIds);
     const sourceSequence =
       ruleset.kind === "LIBRARY" && command.kind === "CONTENT"
         ? await this.packages.sourceSequence(this.db, campaignId, actorId, command.assetIds)
@@ -219,7 +221,7 @@ export class MarketplaceService {
           summary: command.summary,
           language: command.language,
           tags: command.tags,
-          editionYear: ruleset.editionYear,
+          editionYear,
           createdAt: now,
         });
       }
@@ -247,7 +249,7 @@ export class MarketplaceService {
         pictureOrder: [...new Set(command.pictureAssetIds ?? [])],
         sourceCampaignId: campaignId,
         rulesetCode: ruleset.code,
-        editionYear: ruleset.editionYear,
+        editionYear,
         status: "BUILDING",
         sourceSequence,
         submittedBy: actorId,
@@ -289,15 +291,45 @@ export class MarketplaceService {
     }
   }
 
-  private async rulesetOf(
-    campaignId: string,
-  ): Promise<{ code: string; editionYear: number; name: string; description: string | null; kind: "CAMPAIGN" | "WORKBENCH" | "LIBRARY" }> {
+  private async rulesetOf(campaignId: string): Promise<{
+    code: string;
+    editionYear: number;
+    name: string;
+    description: string | null;
+    kind: "CAMPAIGN" | "WORKBENCH" | "OFFICIAL" | "LIBRARY";
+    official: boolean;
+  }> {
     const campaign = await this.campaigns.findExportedCampaign(this.db, campaignId);
 
     if (!campaign) throw new NotFoundError("Campaign not found");
     const { ruleset } = await this.rulesets.loadAggregate(this.db, campaign.rulesetId);
 
-    return { code: ruleset.code, editionYear: ruleset.editionYear, name: campaign.name, description: campaign.description, kind: campaign.kind };
+    return {
+      code: ruleset.code,
+      editionYear: ruleset.editionYear,
+      name: campaign.name,
+      description: campaign.description,
+      kind: campaign.kind,
+      official: campaign.official,
+    };
+  }
+
+  /**
+   * The edition a package fits: that of the rule content it brings of its own, when all of it
+   * belongs to one edition; null (every edition) for story content only, edition-free rule content
+   * or rule content of several editions.
+   */
+  private async editionOf(campaignId: string, actorId: string, kind: "CONTENT" | "CAMPAIGN", assetIds: readonly string[]): Promise<number | null> {
+    const own = await this.packages.ownRuleContent(this.db, { campaignId, actorId, kind, assetIds });
+
+    if (own.length === 0) return null;
+    const rulesets = await this.assets.rulesetsOfContents(this.db, own.map((assetId) => ({ campaignId, assetId })));
+    const rulesetIds = [...new Set([...rulesets.values()].flatMap((ids) => ids ?? []))];
+    const years = new Set(
+      await Promise.all(rulesetIds.map(async (id) => (await this.rulesets.loadAggregate(this.db, id)).ruleset.editionYear)),
+    );
+
+    return years.size === 1 ? ([...years][0] as number) : null;
   }
 
   /**
@@ -533,6 +565,7 @@ export class MarketplaceService {
       editionYear: query.editionYear,
       tag: query.tag,
       official: query.official,
+      offered: query.offered,
       sort: query.sort,
       after,
       limit: query.limit + 1,
@@ -626,6 +659,60 @@ export class MarketplaceService {
   }
 
   /** Reports a listed package (409 `ownPackage` for the author's own, `alreadyReported` once more). */
+  /**
+   * Offers an official content package to new campaigns (or stops): only public, official content
+   * packages, else 409 `notOfferable`.
+   */
+  async setOffered(packageId: string, offered: boolean): Promise<void> {
+    const row = await this.repository.findPackage(this.db, packageId);
+
+    if (!row) throw new NotFoundError("Package not found");
+    if (!row.official || row.kind !== "CONTENT" || row.visibility !== "PUBLIC") {
+      throw new ConflictError("Only official content packages are offered to new campaigns", { reason: "notOfferable" });
+    }
+    if (row.offeredOnCreate === offered) return;
+    await this.repository.updatePackage(this.db, row.id, { offeredOnCreate: offered });
+    logEvent(LOG_EVENTS.marketplace.offered, { id: row.id, offered });
+    this.realtime.invalidate({ kind: "user", userId: row.authorId }, { resource: "marketplace", campaignId: null });
+  }
+
+  /**
+   * In the action creating a campaign: the official content packages chosen to come along, queued
+   * after the official package (409 `packageNotOffered` with `packageIds` for any not offered for
+   * the campaign's edition). Each counts as adopted by the creator.
+   */
+  async takeAlong(
+    tx: AppDatabase,
+    created: { campaignId: string; rulesetId: string; actorId: string; packageIds: readonly string[]; occurredAt: Date },
+  ): Promise<void> {
+    if (created.packageIds.length === 0) return;
+    const { ruleset } = await this.rulesets.loadAggregate(tx, created.rulesetId);
+    const offered = await this.repository.listOffered(tx, created.packageIds, ruleset.editionYear);
+    const found = new Map(offered.map((entry) => [entry.row.id, entry]));
+    const missing = created.packageIds.filter((id) => !found.has(id) || !found.get(id)?.version.storageKey);
+
+    if (missing.length > 0) {
+      throw new ConflictError("Packages not offered to this campaign", { reason: "packageNotOffered", packageIds: missing });
+    }
+    const chosen = created.packageIds.map((id) => found.get(id) as (typeof offered)[number]);
+
+    await this.packages.queueImports(tx, {
+      campaignId: created.campaignId,
+      actorId: created.actorId,
+      items: chosen.map(({ row, version }) => ({
+        packageId: row.id,
+        packageVersionId: version.id,
+        storageKey: version.storageKey as string,
+        sizeBytes: version.sizeBytes ?? 1,
+        fileName: `${row.title} ${version.label}.zip`,
+      })),
+      now: created.occurredAt,
+    });
+    for (const { row, version } of chosen) {
+      if (row.authorId !== created.actorId) await this.repository.recordAdoption(tx, { packageId: row.id, userId: created.actorId, versionId: version.id });
+    }
+  }
+
   async report(packageId: string, actorId: string, input: { reason: MarketplaceReportRow["reason"]; text?: string | undefined }, now: Date) {
     const row = await this.repository.findListed(this.db, packageId, actorId);
 

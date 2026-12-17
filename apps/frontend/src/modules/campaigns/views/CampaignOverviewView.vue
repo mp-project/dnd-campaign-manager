@@ -128,7 +128,7 @@ const breadcrumb = computed(() => [
 
 <template>
   <WorkbenchOverview
-    v-if="campaign?.kind === 'WORKBENCH'"
+    v-if="campaign && (campaign.kind === 'WORKBENCH' || campaign.kind === 'OFFICIAL' || campaign.kind === 'LIBRARY')"
     :campaign="campaign"
   />
   <template v-else-if="campaign">

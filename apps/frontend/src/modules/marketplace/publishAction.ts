@@ -47,6 +47,8 @@ export function usePublishAction() {
         track: "marketplace.publish.fromList",
       };
 
+      // The official library's packages are official and public: no copies into campaigns from there.
+      if (inLibrary() && campaign.value?.isOwner === false) return [publish];
       if (inLibrary()) {
         return [
           {
@@ -58,8 +60,8 @@ export function usePublishAction() {
           publish,
         ];
       }
-      // A workbench's packages are official and public: nothing of it goes into a library.
-      if (campaign.value?.kind === "WORKBENCH") return [publish];
+      // Packages of a workbench or an official campaign are official and public: nothing of it goes into a library.
+      if (campaign.value?.kind === "WORKBENCH" || campaign.value?.kind === "OFFICIAL") return [publish];
       return [
         publish,
         {

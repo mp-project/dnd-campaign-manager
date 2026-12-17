@@ -69,7 +69,7 @@ const campaignItems = computed<DropdownItem[]>(() => [
         </template>
       </DropdownMenu>
       <span
-        v-if="campaign.kind === 'LIBRARY'"
+        v-if="campaign.kind === 'LIBRARY' && campaign.isOwner"
         class="shell-chip"
       ><Icon
         name="nav-bibliothek"
@@ -77,7 +77,7 @@ const campaignItems = computed<DropdownItem[]>(() => [
         class="text-gold-light"
       />{{ t("common.shell.libraryHint") }}</span>
       <span
-        v-else-if="ruleset.data.value"
+        v-else-if="ruleset.data.value && campaign.kind !== 'LIBRARY'"
         class="shell-chip"
         :title="t('common.shell.ruleset')"
       ><Icon

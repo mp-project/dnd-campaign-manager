@@ -46,7 +46,9 @@
     "noRulesets": "Es ist noch kein Regelwerk verfügbar. Wende dich an die Administration.",
     "description": "Kurzbeschreibung",
     "descriptionHint": "Optional – sichtbar für alle Mitglieder.",
-    "descriptionPlaceholder": "Worum geht es in deiner Kampagne?"
+    "descriptionPlaceholder": "Worum geht es in deiner Kampagne?",
+    "packages": "Zusätzliche offizielle Pakete",
+    "packagesHint": "Werden nach dem Anlegen nacheinander übernommen; die Kampagne bleibt so lange schreibgeschützt."
   },
   "overview": {
     "eyebrow": "Kampagne · {ruleset}",

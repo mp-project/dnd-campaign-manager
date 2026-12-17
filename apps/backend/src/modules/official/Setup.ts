@@ -4,6 +4,17 @@ import type { AppContainer } from "#core/app/container";
 import type { AppModule } from "#core/app/moduleSystem";
 import { CAMPAIGNS_MODULE_DEPENDENCIES, type CampaignsModuleDependencies } from "#src/modules/campaigns/index";
 import { IMPORT_EXPORT_MODULE_DEPENDENCIES, type ImportExportModuleDependencies } from "#src/modules/import-export/index";
+import { MARKETPLACE_MODULE_DEPENDENCIES, type MarketplaceModuleDependencies } from "#src/modules/marketplace/index";
+import { CreateOfficialCampaignController } from "#src/modules/official/http/controller/CreateOfficialCampaignController";
+import { ListOfficialCampaignsController } from "#src/modules/official/http/controller/ListOfficialCampaignsController";
+import { SetPackageOfferedController } from "#src/modules/official/http/controller/SetPackageOfferedController";
+import { GetOfficialLibraryController } from "#src/modules/official/http/controller/GetOfficialLibraryController";
+import { SetUpOfficialLibraryController } from "#src/modules/official/http/controller/SetUpOfficialLibraryController";
+import { GetOfficialLibraryUseCase } from "#src/modules/official/useCase/GetOfficialLibraryUseCase";
+import { SetUpOfficialLibraryUseCase } from "#src/modules/official/useCase/SetUpOfficialLibraryUseCase";
+import { CreateOfficialCampaignUseCase } from "#src/modules/official/useCase/CreateOfficialCampaignUseCase";
+import { ListOfficialCampaignsUseCase } from "#src/modules/official/useCase/ListOfficialCampaignsUseCase";
+import { SetPackageOfferedUseCase } from "#src/modules/official/useCase/SetPackageOfferedUseCase";
 import { CreateOfficialRulesetController } from "#src/modules/official/http/controller/CreateOfficialRulesetController";
 import { DeleteOfficialRulesetController } from "#src/modules/official/http/controller/DeleteOfficialRulesetController";
 import { UpdateOfficialRulesetController } from "#src/modules/official/http/controller/UpdateOfficialRulesetController";
@@ -30,7 +41,9 @@ import { USERS_MODULE_DEPENDENCIES, type UsersModuleDependencies } from "#src/mo
 
 /**
  * The official content, kept by administrators in the app: one workbench per ruleset (a campaign
- * of the system account that the app never lists) and the official versions built from it.
+ * of the system account that the app never lists) and the official versions built from it, official
+ * campaigns (adventures published as official campaign packages), the official library
+ * (edition-free official content) and which official content packages new campaigns may take along.
  */
 async function registerOfficialModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("official", officialPermissionDefinitions);
@@ -41,6 +54,7 @@ async function registerOfficialModule(app: FastifyInstance, container: AppContai
     container.dependencies.require<RulesetModuleDependencies>(RULESET_MODULE_DEPENDENCIES),
     container.dependencies.require<UsersModuleDependencies>(USERS_MODULE_DEPENDENCIES),
     container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES).updates,
+    container.dependencies.require<MarketplaceModuleDependencies>(MARKETPLACE_MODULE_DEPENDENCIES),
   );
 
   app.register(async (officialApp) => {
@@ -54,12 +68,17 @@ async function registerOfficialModule(app: FastifyInstance, container: AppContai
       createOfficialRuleset: new CreateOfficialRulesetController(new CreateOfficialRulesetUseCase(service)),
       updateOfficialRuleset: new UpdateOfficialRulesetController(new UpdateOfficialRulesetUseCase(service)),
       deleteOfficialRuleset: new DeleteOfficialRulesetController(new DeleteOfficialRulesetUseCase(service)),
+      listOfficialCampaigns: new ListOfficialCampaignsController(new ListOfficialCampaignsUseCase(service)),
+      createOfficialCampaign: new CreateOfficialCampaignController(new CreateOfficialCampaignUseCase(service)),
+      setPackageOffered: new SetPackageOfferedController(new SetPackageOfferedUseCase(service)),
+      getOfficialLibrary: new GetOfficialLibraryController(new GetOfficialLibraryUseCase(service)),
+      setUpOfficialLibrary: new SetUpOfficialLibraryController(new SetUpOfficialLibraryUseCase(service)),
     });
   });
 }
 
 export const officialModule: AppModule = {
   name: "official",
-  dependencies: ["system", "auth", "users", "ruleset", "campaigns", "import-export"],
+  dependencies: ["system", "auth", "users", "ruleset", "campaigns", "import-export", "marketplace"],
   register: registerOfficialModule,
 };

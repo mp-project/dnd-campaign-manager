@@ -27,7 +27,7 @@ export class CreateCampaignInvitationUseCase {
     const { actorId, actorEmail, campaignName, kind } =
       await this.invitationsService.assertOwnerOrSysAdmin(context, campaignId);
 
-    if (kind === "WORKBENCH") {
+    if (kind === "WORKBENCH" || kind === "OFFICIAL") {
       throw new ConflictError("An official workbench has no members", { reason: "workbench" });
     }
 

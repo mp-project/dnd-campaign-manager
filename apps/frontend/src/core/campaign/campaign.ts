@@ -46,17 +46,25 @@ export function useMyCampaigns() {
   return useQuery(myCampaignsQuery);
 }
 
-/** URL segment of a campaign; only the short id counts, the slug is for people. A library has its fixed one. */
-export function campaignSegment(campaign: Pick<Campaign, "id" | "slug"> & { kind?: Campaign["kind"] }): string {
-  return campaign.kind === "LIBRARY" ? LIBRARY_SEGMENT : toRefSegment(campaign.id, campaign.slug);
+/**
+ * The account's own library (the official library, kept by administrators, is another
+ * account's): it has its fixed address `/bibliothek`.
+ */
+export function isOwnLibrary(campaign: { kind?: Campaign["kind"]; isOwner?: boolean }): boolean {
+  return campaign.kind === "LIBRARY" && campaign.isOwner !== false;
+}
+
+/** URL segment of a campaign; only the short id counts, the slug is for people. The own library has its fixed one. */
+export function campaignSegment(campaign: Pick<Campaign, "id" | "slug"> & { kind?: Campaign["kind"]; isOwner?: boolean }): string {
+  return isOwnLibrary(campaign) ? LIBRARY_SEGMENT : toRefSegment(campaign.id, campaign.slug);
 }
 
 /**
  * Players get the player view; game master, editors and administrators the campaign area; a
  * library leads to the library page.
  */
-export function campaignHomePath(campaign: Pick<Campaign, "id" | "slug" | "role"> & { kind?: Campaign["kind"] }): string {
-  if (campaign.kind === "LIBRARY") return "/bibliothek";
+export function campaignHomePath(campaign: Pick<Campaign, "id" | "slug" | "role"> & { kind?: Campaign["kind"]; isOwner?: boolean }): string {
+  if (isOwnLibrary(campaign)) return "/bibliothek";
   const base = `/k/${campaignSegment(campaign)}`;
   return campaign.role === "PLAYER" ? `${base}/spiel` : base;
 }
@@ -90,6 +98,11 @@ export function campaignIdOfParam(param: unknown): string | null {
   return typeof param === "string" ? (parseRefSegment(param)?.id ?? null) : null;
 }
 
+/** A campaign that is played: not an official workbench or campaign, not a library. */
+export function isPlayedCampaign(campaign: Pick<Campaign, "kind">): boolean {
+  return campaign.kind !== "WORKBENCH" && campaign.kind !== "OFFICIAL" && campaign.kind !== "LIBRARY";
+}
+
 /**
  * The current campaign: the one in the URL, else the one opened last. `inUrl` tells which;
  * a remembered campaign that can't be loaded any more (left, archived, deleted) is forgotten.
@@ -111,9 +124,9 @@ export function useCurrentCampaign() {
     return isApiError(error) && (error.status === 403 || error.status === 404);
   });
   const loaded = computed(() => (campaignId.value && !gone.value ? (query.data.value ?? null) : null));
-  // An archived campaign, a workbench or a library is only current where its address is open; remembered, it is dropped.
-  const onlyInUrl = (current: Campaign | null) =>
-    Boolean(current?.archivedAt || current?.kind === "WORKBENCH" || current?.kind === "LIBRARY");
+  // An archived campaign, an official workbench or campaign, or a library is only current where its
+  // address is open; remembered, it is dropped.
+  const onlyInUrl = (current: Campaign | null) => Boolean(current && (current.archivedAt || !isPlayedCampaign(current)));
   const campaign = computed(() => (onlyInUrl(loaded.value) && !fromUrl.value ? null : loaded.value));
 
   watch(

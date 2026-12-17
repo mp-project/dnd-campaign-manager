@@ -694,6 +694,13 @@
       "when": 1797542561313,
       "tag": "0098_package_overview",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1797544698344,
+      "tag": "0099_official_campaigns",
+      "breakpoints": true
     }
   ]
 }

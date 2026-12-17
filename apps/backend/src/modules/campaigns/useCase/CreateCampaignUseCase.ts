@@ -20,8 +20,20 @@ import { CampaignsService } from "#src/modules/campaigns/service/CampaignsServic
  */
 type CampaignCreateStep = (
   tx: ActionScope["tx"],
-  created: { campaignId: string; campaignName: string; rulesetId: string; actorId: string; officialContent: boolean; occurredAt: Date },
+  created: CreatedCampaign,
 ) => Promise<void>;
+
+/** What create steps learn of a new campaign. */
+type CreatedCampaign = {
+  campaignId: string;
+  campaignName: string;
+  rulesetId: string;
+  actorId: string;
+  officialContent: boolean;
+  /** Official content packages chosen to come along (marketplace package ids). */
+  packageIds: readonly string[];
+  occurredAt: Date;
+};
 
 /** A route's command, or (other modules) a workbench: `kind` is never read from a request. */
 type CreateCampaignInput = CreateCampaignDto & { kind?: CampaignKind };
@@ -79,7 +91,7 @@ export class CreateCampaignUseCase extends MutationUseCase<CreateCampaignInput, 
     activeLimit: number,
   ): Promise<ResponseCampaignDto> {
     const { trackedCampaign, trackedMembership } = this.campaignsService;
-    const { ownerUserId: requestedOwnerUserId, officialContent, kind, ...campaignInput } = input;
+    const { ownerUserId: requestedOwnerUserId, officialContent, officialPackages, kind, ...campaignInput } = input;
     const actorId = context.actorId as string;
     const ownerUserId = requestedOwnerUserId ?? actorId;
     const slug = this.campaignsService.slugify(campaignInput.slug ?? campaignInput.name);
@@ -107,9 +119,17 @@ export class CreateCampaignUseCase extends MutationUseCase<CreateCampaignInput, 
       role: "EDITOR",
     });
 
-    for (const step of this.steps) {
-      await step(scope.tx, { campaignId: campaign.id, campaignName: campaign.name, rulesetId: campaign.rulesetId, actorId, officialContent: officialContent ?? true, occurredAt: new Date() });
-    }
+    const created: CreatedCampaign = {
+      campaignId: campaign.id,
+      campaignName: campaign.name,
+      rulesetId: campaign.rulesetId,
+      actorId,
+      officialContent: officialContent ?? true,
+      packageIds: [...new Set(officialPackages ?? [])],
+      occurredAt: new Date(),
+    };
+
+    for (const step of this.steps) await step(scope.tx, created);
 
     return toCampaignResponse(
       await this.campaignsService.toAggregate(scope.tx, context, campaign),

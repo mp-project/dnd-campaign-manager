@@ -57,8 +57,11 @@ const basis = computed(() => (basisId.value ? own.data.value?.data.find((entry) 
 const language = (PACKAGE_LANGUAGES as readonly string[]).includes(locale.value) ? (locale.value as PackageLanguage) : "de";
 const form = ref(blankForm(language));
 const sourceCampaign = useQuery(computed(() => ({ ...campaignQuery(form.value.campaignId), enabled: !!form.value.campaignId })));
-/** Published from a workbench: official, listed at once without review. */
-const official = computed(() => !library && sourceCampaign.data.value?.kind === "WORKBENCH");
+/** Published from a workbench, an official campaign or the official library: official, listed at once without review. */
+const official = computed(() => {
+  const source = sourceCampaign.data.value;
+  return !library && !!source && (source.kind === "WORKBENCH" || source.kind === "OFFICIAL" || (source.kind === "LIBRARY" && !source.isOwner));
+});
 const started = ref(false);
 const initial = ref("");
 

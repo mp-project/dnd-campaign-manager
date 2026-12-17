@@ -22,6 +22,7 @@ import {
   MIXED_IMPORT_TYPE,
   OFFICIAL_IMPORT_TYPE,
   PACKAGE_IMPORT_TYPE,
+  type QueuedPackageImport,
   UPDATE_IMPORT_TYPE,
 } from "#src/modules/import-export/domain/entities/CampaignImportsTable";
 import type { CampaignImportsRepository } from "#src/modules/import-export/domain/repository/CampaignImportsRepository";
@@ -148,6 +149,75 @@ export class CampaignImportsService {
     };
 
     await this.eventBus.record(tx, [event]);
+  }
+
+  /**
+   * Hands marketplace package versions chosen with a new campaign to the worker, in the action
+   * creating it: after the import under way (the official package), else at once, one after another;
+   * each is checked and then written without asking (nothing doubled), and the campaign stays
+   * read-only `IMPORTING` until the last is done.
+   */
+  async queuePackageImports(
+    tx: AppDatabase,
+    input: { campaignId: string; actorId: string; items: readonly QueuedPackageImport[]; now: Date },
+  ): Promise<void> {
+    const [first, ...rest] = input.items;
+
+    if (!first) return;
+    const running = await this.repository.findOpen(tx, input.campaignId, input.now);
+
+    if (running) {
+      await this.repository.update(tx, running.id, { followUps: [...running.followUps, ...input.items] });
+      return;
+    }
+    await this.startQueued(tx, { campaignId: input.campaignId, actorId: input.actorId, item: first, rest, now: input.now });
+  }
+
+  /** Starts the next queued package import of a campaign, carrying the rest of the queue along. */
+  private async startQueued(
+    tx: AppDatabase,
+    input: { campaignId: string; actorId: string; item: QueuedPackageImport; rest: readonly QueuedPackageImport[]; now: Date },
+  ): Promise<CampaignImportRow> {
+    const created = await this.repository.create(tx, {
+      campaignId: input.campaignId,
+      requestedBy: input.actorId,
+      contentType: PACKAGE_IMPORT_TYPE,
+      fileName: input.item.fileName.slice(0, 255) || "package",
+      mimeType: "application/zip",
+      sizeBytes: Math.max(1, input.item.sizeBytes),
+      partSizeBytes: PART_SIZE_BYTES,
+      storageKey: input.item.storageKey,
+      packageId: input.item.packageId,
+      packageVersionId: input.item.packageVersionId,
+      autoConfirm: true,
+      followUps: [...input.rest],
+      status: "CHECKING",
+      createdAt: input.now,
+      startedAt: input.now,
+      expiresAt: new Date(input.now.getTime() + OPEN_KEEP_MS),
+    });
+    const event: CampaignImportUploadedEvent = {
+      id: randomUUID(),
+      name: CAMPAIGN_IMPORT_UPLOADED_EVENT,
+      occurredAt: input.now,
+      campaignId: input.campaignId,
+      actorId: input.actorId,
+      payload: { importId: created.id },
+    };
+
+    await this.eventBus.record(tx, [event]);
+    return created;
+  }
+
+  /**
+   * Once an import of a campaign ended (done or failed), the next package queued behind it starts,
+   * in the same transaction, so the campaign never leaves `IMPORTING` in between.
+   */
+  private async startFollowUp(tx: AppDatabase, ended: CampaignImportRow, now: Date): Promise<void> {
+    const [next, ...rest] = ended.followUps;
+
+    if (!next || !ended.campaignId || !ended.requestedBy) return;
+    await this.startQueued(tx, { campaignId: ended.campaignId, actorId: ended.requestedBy, item: next, rest, now });
   }
 
   /**
@@ -516,12 +586,14 @@ export class CampaignImportsService {
               : row.contentType === MIXED_IMPORT_TYPE || row.contentType === PACKAGE_IMPORT_TYPE
                 ? await this.runner.checkMixed({ campaignId: row.campaignId as string, archive, files: this.packageFilesOf(row) })
                 : await this.runner.check({ campaignId: row.campaignId as string, contentType: row.contentType, archive });
-        const checked = await this.repository.updateFrom(this.db, row.id, ["CHECKING"], {
-          status: "CHECKED",
-          preview,
-          checkedAt: new Date(),
-          expiresAt: new Date(Date.now() + OPEN_KEEP_MS),
-        });
+        const checked = row.autoConfirm
+          ? await this.confirmQueued(row, preview)
+          : await this.repository.updateFrom(this.db, row.id, ["CHECKING"], {
+            status: "CHECKED",
+            preview,
+            checkedAt: new Date(),
+            expiresAt: new Date(Date.now() + OPEN_KEEP_MS),
+          });
 
         if (checked) {
           logEvent(
@@ -615,13 +687,18 @@ export class CampaignImportsService {
             : result.entries.filter((entry) => entry.outcome === outcome).length;
 
         // Only while still writing: a run judged interrupted meanwhile stays failed.
-        const done = await this.repository.updateFrom(this.db, row.id, ["APPLYING"], {
-          status: "DONE",
-          result,
-          progressDone: progress.total(),
-          progressTotal: progress.total(),
-          finishedAt,
-          expiresAt: new Date(finishedAt.getTime() + DONE_KEEP_MS),
+        const done = await this.transactionManager.inTransaction(async (tx) => {
+          const changed = await this.repository.updateFrom(tx, row.id, ["APPLYING"], {
+            status: "DONE",
+            result,
+            progressDone: progress.total(),
+            progressTotal: progress.total(),
+            finishedAt,
+            expiresAt: new Date(finishedAt.getTime() + DONE_KEEP_MS),
+          });
+
+          if (changed) await this.startFollowUp(tx, changed, finishedAt);
+          return changed;
         });
         logEvent(
           LOG_EVENTS.campaignImport.completed,
@@ -653,11 +730,16 @@ export class CampaignImportsService {
    */
   async cleanup(now: Date): Promise<void> {
     for (const row of await this.repository.listStale(this.db, new Date(now.getTime() - DAY_MS))) {
-      const failed = await this.repository.updateFrom(this.db, row.id, ["CHECKING", "APPLYING"], {
-        status: "FAILED",
-        failure: "stale",
-        finishedAt: now,
-        expiresAt: new Date(now.getTime() + DONE_KEEP_MS),
+      const failed = await this.transactionManager.inTransaction(async (tx) => {
+        const changed = await this.repository.updateFrom(tx, row.id, ["CHECKING", "APPLYING"], {
+          status: "FAILED",
+          failure: "stale",
+          finishedAt: now,
+          expiresAt: new Date(now.getTime() + DONE_KEEP_MS),
+        });
+
+        if (changed) await this.startFollowUp(tx, changed, now);
+        return changed;
       });
 
       if (failed) {
@@ -789,14 +871,70 @@ export class CampaignImportsService {
     }
   }
 
+  /**
+   * Confirms a queued package import right after its check, as the person who created the
+   * campaign: everything new is created, duplicates are skipped. Files that don't fit the campaign's
+   * space fail it (`storageFull`).
+   */
+  private async confirmQueued(row: CampaignImportRow, preview: ImportPreview): Promise<CampaignImportRow | null> {
+    const options: ImportOptions = { strategy: "SKIP", actions: {} };
+    const user = row.requestedBy ? await this.users.getOneBy({ userId: row.requestedBy }) : null;
+
+    if (!user || user.status !== "ACTIVE" || !row.campaignId) throw new ImportFileError("unexpected", "The person who created the campaign is gone");
+    try {
+      await this.imports.parts().media.assertRoomFor({
+        campaignId: row.campaignId,
+        viewer: { actorId: user.id, systemRole: user.systemRole },
+        totalBytes: this.runner.mediaToStore(preview, options).bytes,
+      });
+    } catch (error) {
+      if (!(error instanceof StorageError && error.code === "STORAGE_QUOTA_EXCEEDED")) throw error;
+      throw new ImportFileError("storageFull", "The package's files don't fit the campaign's space");
+    }
+    const now = new Date();
+    const campaignId = row.campaignId;
+
+    return this.transactionManager.inTransaction(async (tx) => {
+      const changed = await this.repository.updateFrom(tx, row.id, ["CHECKING"], {
+        status: "APPLYING",
+        preview,
+        options,
+        checkedAt: now,
+        progressDone: 0,
+        progressTotal: preview.entries.length,
+        startedAt: now,
+        expiresAt: new Date(now.getTime() + OPEN_KEEP_MS),
+      });
+
+      if (changed) {
+        const event: CampaignImportConfirmedEvent = {
+          id: randomUUID(),
+          name: CAMPAIGN_IMPORT_CONFIRMED_EVENT,
+          occurredAt: now,
+          campaignId,
+          actorId: user.id,
+          payload: { importId: row.id },
+        };
+
+        await this.eventBus.record(tx, [event]);
+      }
+      return changed;
+    });
+  }
+
   private async fail(row: CampaignImportRow, error: unknown, message: string): Promise<void> {
     const failure = error instanceof ImportFileError ? error.failure : error instanceof StorageError ? "storage" : "unexpected";
     const now = new Date();
-    const failed = await this.repository.updateFrom(this.db, row.id, ["CHECKING", "APPLYING"], {
-      status: "FAILED",
-      failure,
-      finishedAt: now,
-      expiresAt: new Date(now.getTime() + DONE_KEEP_MS),
+    const failed = await this.transactionManager.inTransaction(async (tx) => {
+      const changed = await this.repository.updateFrom(tx, row.id, ["CHECKING", "APPLYING"], {
+        status: "FAILED",
+        failure,
+        finishedAt: now,
+        expiresAt: new Date(now.getTime() + DONE_KEEP_MS),
+      });
+
+      if (changed) await this.startFollowUp(tx, changed, now);
+      return changed;
     });
 
     if (!failed) return;

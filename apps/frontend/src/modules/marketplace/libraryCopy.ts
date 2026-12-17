@@ -18,7 +18,7 @@ const PREPARING_LIMIT_MS = 120_000;
 /** The library entry wasn't built in time; the copy can be started again later. */
 class LibraryCopyTimeout extends Error {}
 
-type Target = { id: string; slug: string; kind?: "CAMPAIGN" | "WORKBENCH" | "LIBRARY" };
+type Target = { id: string; slug: string; kind?: "CAMPAIGN" | "WORKBENCH" | "OFFICIAL" | "LIBRARY" };
 
 /**
  * Copies library content into a campaign (`copyFromLibrary`): while the library entry holding it is

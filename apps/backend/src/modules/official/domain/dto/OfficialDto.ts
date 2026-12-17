@@ -31,6 +31,44 @@ export const ResponseOfficialRulesetsSchema = z.strictObject({ data: z.array(Off
 
 export const SetUpWorkbenchSchema = z.strictObject({ rulesetId: uuidDto });
 
+/** An official campaign: an adventure the administrators keep and publish as an official campaign package. */
+export const OfficialCampaignSchema = z.strictObject({
+  id: uuidDto,
+  slug: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  ruleset: z.strictObject({ id: uuidDto, name: z.string(), editionYear: z.number().int() }),
+  archivedAt: isoDateTimeDto.nullable(),
+  createdAt: isoDateTimeDto,
+  updatedAt: isoDateTimeDto,
+});
+
+export const ResponseOfficialCampaignsSchema = z.strictObject({ data: z.array(OfficialCampaignSchema) });
+
+export const CreateOfficialCampaignSchema = z.strictObject({
+  name: z.string().trim().min(1).max(160),
+  description: z.string().trim().max(2000).nullable().default(null),
+  rulesetId: uuidDto,
+  /** Start with the ruleset's official rule content and monsters, as a new campaign would. */
+  officialContent: z.boolean().default(true),
+});
+
+/** The official library: edition-free official content (story content; rule content naming its rulesets). */
+const OfficialLibrarySchema = z.strictObject({ id: uuidDto, slug: z.string(), rulesetId: uuidDto });
+
+/** `library` null until it is set up. */
+export const ResponseOfficialLibrarySchema = z.strictObject({ library: OfficialLibrarySchema.nullable() });
+
+export type OfficialLibraryDto = z.infer<typeof OfficialLibrarySchema>;
+
+export const RequestOfficialPackageParamsSchema = z.strictObject({ packageId: uuidDto });
+
+/** Whether new campaigns may take an official content package along. */
+export const SetPackageOfferedSchema = z.strictObject({ offered: z.boolean() });
+
+export type OfficialCampaignDto = z.infer<typeof OfficialCampaignSchema>;
+export type CreateOfficialCampaignDto = z.infer<typeof CreateOfficialCampaignSchema>;
+
 export type OfficialRulesetDto = z.infer<typeof OfficialRulesetSchema>;
 export type OfficialWorkbenchDto = z.infer<typeof OfficialWorkbenchSchema>;
 export type SetUpWorkbenchDto = z.infer<typeof SetUpWorkbenchSchema>;

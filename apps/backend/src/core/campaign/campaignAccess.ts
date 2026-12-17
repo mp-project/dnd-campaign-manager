@@ -7,7 +7,7 @@ export type CampaignRoleFacts = CampaignMembershipFacts & {
   /** The campaign's ruleset; a library's is only the default of its content, which names its own. */
   rulesetId: string;
   /** `LIBRARY`: an account's library, whose content names its own rulesets. */
-  kind: "CAMPAIGN" | "WORKBENCH" | "LIBRARY";
+  kind: "CAMPAIGN" | "WORKBENCH" | "OFFICIAL" | "LIBRARY";
 };
 
 /**

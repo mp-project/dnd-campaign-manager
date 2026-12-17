@@ -41,7 +41,7 @@ export function adoptAsCampaign(packageId: string) {
 
 export type OwnPackage = ApiData<"listOwnMarketplacePackages">["data"][number];
 export type PackageCover = MarketplacePackage["cover"];
-export type PackageDetail = ApiData<"getMarketplacePackage">;
+type PackageDetail = ApiData<"getMarketplacePackage">;
 /** A picture of content a package holds, in the author's order. */
 export type PackagePicture = PackageDetail["pictures"][number];
 /** One kind of content a package holds, with its first names. */

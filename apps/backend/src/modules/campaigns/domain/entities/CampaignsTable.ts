@@ -21,12 +21,14 @@ const campaignMemberRoles = ["EDITOR", "PLAYER"] as const;
 
 /**
  * `WORKBENCH`: the official workbench of a ruleset, where administrators keep the official content
- * (owned by the system account, in no list, plan or search; one per ruleset). `LIBRARY`: an
+ * (owned by the system account, in no list, plan or search; one per ruleset). `OFFICIAL`: an official
+ * campaign (an adventure administrators keep for the marketplace, owned by the system account like a
+ * workbench, any number of them, never the base of new campaigns). `LIBRARY`: an
  * account's library, its own content outside any campaign (one per account, only its owner and
  * administrators; in no campaign list, limit or search; its content names its own rulesets, the
  * row's ruleset is only the default). Never changes.
  */
-const CAMPAIGN_KINDS = ["CAMPAIGN", "WORKBENCH", "LIBRARY"] as const;
+const CAMPAIGN_KINDS = ["CAMPAIGN", "WORKBENCH", "OFFICIAL", "LIBRARY"] as const;
 export type CampaignKind = (typeof CAMPAIGN_KINDS)[number];
 export const campaignKindEnum = pgEnum("campaign_kind", CAMPAIGN_KINDS);
 

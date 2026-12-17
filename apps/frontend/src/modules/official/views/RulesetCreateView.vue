@@ -128,7 +128,7 @@ async function save(): Promise<void> {
     :sections="sections"
     icon="nav-regelwerk"
     :save-label="t('official.rulesets.create')"
-    :close-to="{ name: 'official' }"
+    :close-to="{ name: 'official-rulesets' }"
     :busy="busy"
     :unsaved="unsaved"
     @save="save"

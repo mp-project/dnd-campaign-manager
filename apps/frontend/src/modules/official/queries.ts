@@ -3,7 +3,19 @@ import { queryOptions } from "@tanstack/vue-query";
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { globalKey } from "@/core/api/queryClient";
 
-import { getOfficialChanges, listOfficialReleases, listOfficialRulesets } from "./api";
+import { getOfficialChanges, getOfficialLibrary, listOfficialCampaigns, listOfficialReleases, listOfficialRulesets } from "./api";
+
+export const officialLibraryQuery = queryOptions({
+  queryKey: globalKey("official", "library"),
+  queryFn: getOfficialLibrary,
+  ...cachePolicy("list"),
+});
+
+export const officialCampaignsQuery = queryOptions({
+  queryKey: globalKey("official", "campaigns"),
+  queryFn: listOfficialCampaigns,
+  ...cachePolicy("list"),
+});
 
 export const officialRulesetsQuery = queryOptions({
   queryKey: globalKey("official", "rulesets"),

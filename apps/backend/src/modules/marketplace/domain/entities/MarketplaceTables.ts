@@ -80,6 +80,8 @@ export const marketplacePackages = pgTable(
      * it counts towards nobody's limit.
      */
     fromWorkbench: boolean("from_workbench").notNull().default(false),
+    /** An official content package new campaigns may take along when they are created (set by administrators). */
+    offeredOnCreate: boolean("offered_on_create").notNull().default(false),
     /** Locked by a maintainer: hidden from everybody but its author, until unlocked. */
     lockedAt: timestamp("locked_at", { withTimezone: true }),
     lockReason: text("lock_reason"),

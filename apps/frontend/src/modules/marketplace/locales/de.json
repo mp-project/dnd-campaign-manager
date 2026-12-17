@@ -210,7 +210,9 @@
       "up": "„{name}“ nach vorn",
       "down": "„{name}“ nach hinten",
       "reset": "Reihenfolge zurücksetzen"
-    }
+    },
+    "officialCampaign": "Offizielle Kampagne · {name}",
+    "officialLibrary": "Offizielle Bibliothek"
   },
   "own": {
     "usage": "Veröffentlichte Pakete",
@@ -232,7 +234,7 @@
       "storageFull": "Dein Speicher reicht für diese Version nicht. Lösche Dateien oder Bibliothekseinträge und speichere erneut."
     },
     "fromLetter": "Zu meinen Paketen",
-    "fromWorkbench": "Aus einer offiziellen Werkbank: alle Administratoren pflegen dieses Paket. Neue Versionen entstehen in der Werkbank.",
+    "fromWorkbench": "Aus einer offiziellen Werkbank oder Kampagne: alle Administratoren pflegen dieses Paket. Neue Versionen entstehen dort.",
     "section": "Im Marktplatz veröffentlicht",
     "sectionHint": "Deine Pakete, ihre Versionen und wie die Prüfung ausging.",
     "publish": "Paket veröffentlichen",

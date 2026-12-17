@@ -13,7 +13,18 @@ import {
   ResponseOfficialReleasesSchema,
   ResponseOfficialRulesetsSchema,
   SetUpWorkbenchSchema,
+  CreateOfficialCampaignSchema,
+  OfficialCampaignSchema,
+  RequestOfficialPackageParamsSchema,
+  ResponseOfficialCampaignsSchema,
+  SetPackageOfferedSchema,
+  ResponseOfficialLibrarySchema,
 } from "#src/modules/official/domain/dto/OfficialDto";
+import type { GetOfficialLibraryController } from "#src/modules/official/http/controller/GetOfficialLibraryController";
+import type { SetUpOfficialLibraryController } from "#src/modules/official/http/controller/SetUpOfficialLibraryController";
+import type { CreateOfficialCampaignController } from "#src/modules/official/http/controller/CreateOfficialCampaignController";
+import type { ListOfficialCampaignsController } from "#src/modules/official/http/controller/ListOfficialCampaignsController";
+import type { SetPackageOfferedController } from "#src/modules/official/http/controller/SetPackageOfferedController";
 import { CreateRulesetSchema } from "#src/modules/ruleset/domain/dto/CreateRulesetDto";
 import { ResponseRulesetSchema } from "#src/modules/ruleset/domain/dto/ResponseRulesetDto";
 import { UpdateRulesetSchema } from "#src/modules/ruleset/domain/dto/UpdateRulesetDto";
@@ -41,6 +52,11 @@ type OfficialControllers = {
   createOfficialRuleset: CreateOfficialRulesetController;
   updateOfficialRuleset: UpdateOfficialRulesetController;
   deleteOfficialRuleset: DeleteOfficialRulesetController;
+  listOfficialCampaigns: ListOfficialCampaignsController;
+  createOfficialCampaign: CreateOfficialCampaignController;
+  setPackageOffered: SetPackageOfferedController;
+  getOfficialLibrary: GetOfficialLibraryController;
+  setUpOfficialLibrary: SetUpOfficialLibraryController;
 };
 
 export function registerOfficialRoutes(app: FastifyInstance, controllers: OfficialControllers): void {
@@ -59,6 +75,87 @@ export function registerOfficialRoutes(app: FastifyInstance, controllers: Offici
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.listOfficialRulesets.handle(request)),
+  );
+
+  app.get(
+    "/official/library",
+    {
+      config: { permission },
+      schema: {
+        tags,
+        operationId: "getOfficialLibrary",
+        description: "The official library (administrators): edition-free official content; `library` null until set up.",
+        security,
+        response: { 200: ResponseOfficialLibrarySchema, ...errorResponses(401, 403) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.getOfficialLibrary.handle(request)),
+  );
+
+  app.post(
+    "/official/library",
+    {
+      config: { permission },
+      schema: {
+        tags,
+        operationId: "setUpOfficialLibrary",
+        description:
+          "Sets up the official library, the system account's library every administrator keeps (201 new, 200 existing); 409 `noRuleset` without an active ruleset.",
+        security,
+        response: { 200: ResponseOfficialLibrarySchema, 201: ResponseOfficialLibrarySchema, ...errorResponses(401, 403, 409) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.setUpOfficialLibrary.handle(request)),
+  );
+
+  app.get(
+    "/official/campaigns",
+    {
+      config: { permission },
+      schema: {
+        tags,
+        operationId: "listOfficialCampaigns",
+        description: "The official campaigns (administrators), archived ones included.",
+        security,
+        response: { 200: ResponseOfficialCampaignsSchema, ...errorResponses(401, 403) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.listOfficialCampaigns.handle(request)),
+  );
+
+  app.post(
+    "/official/campaigns",
+    {
+      config: { permission },
+      schema: {
+        tags,
+        operationId: "createOfficialCampaign",
+        description:
+          "Creates an official campaign of the system account (administrators): every administrator keeps it, it has no players and counts towards no limit; its packages are official. Archived rulesets 409 `rulesetArchived`.",
+        security,
+        body: CreateOfficialCampaignSchema,
+        response: { 201: OfficialCampaignSchema, ...errorResponses(400, 401, 403, 404, 409) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.createOfficialCampaign.handle(request)),
+  );
+
+  app.put(
+    "/official/packages/:packageId/offered",
+    {
+      config: { permission },
+      schema: {
+        tags,
+        operationId: "setOfficialPackageOffered",
+        description:
+          "Offers an official content package to new campaigns, which may take it along when they are created (administrators); other packages 409 `notOfferable`.",
+        security,
+        params: RequestOfficialPackageParamsSchema,
+        body: SetPackageOfferedSchema,
+        response: { 204: z.null(), ...errorResponses(400, 401, 403, 404, 409) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.setPackageOffered.handle(request)),
   );
 
   app.post(

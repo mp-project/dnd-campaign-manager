@@ -6,6 +6,7 @@ import { LookupAssetsSchema, ResponseLookupAssetsSchema } from "#src/modules/ass
 import type { LookupCampaignAssetsController } from "#src/modules/assets/http/controller/LookupCampaignAssetsController";
 
 import { errorResponseDto } from "#core/http/dto";
+import { errorResponses } from "#core/http/errorResponses";
 import {
   RequestAssetParamsSchema,
   RequestCampaignAssetsParamsSchema,
@@ -25,12 +26,16 @@ import { ListCampaignCatalogController } from "#src/modules/assets/http/controll
 import { ListCatalogController } from "#src/modules/assets/http/controller/ListCatalogController";
 import { ASSETS_PERMISSIONS } from "#src/modules/assets/permissions/AssetsPermissions";
 
+import type { ListMyRecentContentController } from "#src/modules/assets/http/controller/ListMyRecentContentController";
+import { ResponseRecentContentSchema } from "#src/modules/assets/domain/dto/ResponseRecentContentDto";
+
 type AssetsRouteControllers = {
   listCampaignAssetsController: ListCampaignAssetsController;
   lookupCampaignAssetsController: LookupCampaignAssetsController;
   getAssetByIdController: GetAssetByIdController;
   listCampaignCatalogController: ListCampaignCatalogController;
   listCatalogController: ListCatalogController;
+  listMyRecentContentController: ListMyRecentContentController;
 };
 
 const security = [{ bearerAuth: [] }] as const;
@@ -45,6 +50,22 @@ export function registerAssetsRoutes(
   app: FastifyInstance,
   controllers: AssetsRouteControllers,
 ): void {
+  app.get(
+    "/me/recent-content",
+    {
+      config: { cache: "private", permission: { key: ASSETS_PERMISSIONS.read } },
+      schema: {
+        tags: ["Assets"],
+        operationId: "listMyRecentContent",
+        description:
+          "Content the viewer changed lately in their active campaigns (from the history), not archived and still readable to them, most recent first (at most 8).",
+        security,
+        response: { 200: ResponseRecentContentSchema, ...errorResponses(401, 403) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.listMyRecentContentController.handle(request)),
+  );
+
   app.get(
     "/campaigns/:campaignId/assets",
     {

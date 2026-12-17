@@ -35,6 +35,8 @@ import type { GetSessionCalendarController } from "#src/modules/sessions/http/co
 import type { GetSessionController } from "#src/modules/sessions/http/controller/GetSessionController";
 import type { GetSessionUsagesController } from "#src/modules/sessions/http/controller/GetSessionUsagesController";
 import type { InviteSessionController } from "#src/modules/sessions/http/controller/InviteSessionController";
+import type { ListMySessionsController } from "#src/modules/sessions/http/controller/ListMySessionsController";
+import { ResponseMySessionsSchema } from "#src/modules/sessions/domain/dto/ResponseMySessionsDto";
 import type { ListSessionsController } from "#src/modules/sessions/http/controller/ListSessionsController";
 import type { RemindSessionController } from "#src/modules/sessions/http/controller/RemindSessionController";
 import type { RespondSessionController } from "#src/modules/sessions/http/controller/RespondSessionController";
@@ -43,6 +45,7 @@ import type { UpdateSessionController } from "#src/modules/sessions/http/control
 import { SESSIONS_PERMISSIONS } from "#src/modules/sessions/permissions/SessionsPermissions";
 
 type SessionsRouteControllers = {
+  listMySessionsController: ListMySessionsController;
   cancelSessionController: CancelSessionController;
   closeSessionController: CloseSessionController;
   createSessionController: CreateSessionController;
@@ -66,6 +69,22 @@ const readErrorResponses = errorResponses(401, 403, 404);
 const writeErrorResponses = errorResponses(400, 401, 403, 404, 409, 412);
 
 export function registerSessionsRoutes(app: FastifyInstance, controllers: SessionsRouteControllers): void {
+  app.get(
+    "/me/sessions",
+    {
+      config: { cache: "private", permission: { key: SESSIONS_PERMISSIONS.read } },
+      schema: {
+        tags,
+        operationId: "listMySessions",
+        description:
+          "Sessions across the viewer's active campaigns for the dashboard: those still to come (game master and editors also their drafts), soonest first, and per campaign when it is played next and was played last.",
+        security,
+        response: { 200: ResponseMySessionsSchema, ...errorResponses(401, 403) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.listMySessionsController.handle(request)),
+  );
+
   app.get(
     "/campaigns/:campaignId/sessions",
     {

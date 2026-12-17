@@ -41,9 +41,14 @@ export type CampaignAggregate = {
   effectivePermissions: string[];
   /** Active members with an active account, the game master included; only lists count them. */
   memberCount?: number;
+  /** The first members by name, the game master first; only lists name them. */
+  members?: Array<{ userId: string; displayName: string; isOwner: boolean }>;
   /** Why nothing may change; set where it was looked up (reads), else derived from `archivedAt`. */
   readOnly?: CampaignViewReadOnly | null;
 };
+
+/** Members a campaign card shows by name; the rest are counted. */
+const CARD_MEMBERS = 5;
 
 export class CampaignsRepository {
   /** Campaigns made with a ruleset, archived ones too; its official workbench doesn't count. */
@@ -181,11 +186,24 @@ export class CampaignsRepository {
       where counted.campaign_id = ${campaigns.id} and counted.status = 'ACTIVE' and counted.deleted_at is null
         and member.status = 'ACTIVE' and member.deleted_at is null
     )`;
+    const members = sql<Array<{ userId: string; displayName: string; isOwner: boolean }>>`(
+      select coalesce(json_agg(json_build_object('userId', shown.id, 'displayName', shown.display_name, 'isOwner', shown.is_owner)), '[]'::json)
+      from (
+        select member.id, member.display_name, member.id = ${campaigns.ownerUserId} as is_owner
+        from ${campaignMemberships} as listed
+        join ${users} as member on member.id = listed.user_id
+        where listed.campaign_id = ${campaigns.id} and listed.status = 'ACTIVE' and listed.deleted_at is null
+          and member.status = 'ACTIVE' and member.deleted_at is null
+        order by member.id = ${campaigns.ownerUserId} desc, member.display_name
+        limit ${CARD_MEMBERS}
+      ) as shown
+    )`;
     const rows = await db
       .select({
         campaign: campaigns,
         membership: campaignMemberships,
         memberCount,
+        members,
       })
       .from(campaigns)
       .leftJoin(
@@ -213,6 +231,7 @@ export class CampaignsRepository {
       role: null,
       effectivePermissions: [],
       memberCount: Number(row.memberCount),
+      members: row.members,
     }));
   }
 
@@ -226,6 +245,28 @@ export class CampaignsRepository {
         and(
           eq(campaignMemberships.userId, actorId),
           eq(campaignMemberships.role, "EDITOR"),
+          eq(campaignMemberships.status, "ACTIVE"),
+          isNull(campaignMemberships.deletedAt),
+          eq(campaigns.kind, "CAMPAIGN"),
+          isNull(campaigns.archivedAt),
+          isNull(campaigns.deletedAt),
+        ),
+      )
+      .orderBy(asc(campaigns.name));
+  }
+
+  /** The actor's active, unarchived campaigns (kind CAMPAIGN) with their role, by name. */
+  async listMembershipsOf(
+    db: AppDatabase,
+    actorId: string,
+  ): Promise<Array<{ id: string; slug: string; name: string; role: "EDITOR" | "PLAYER" }>> {
+    return db
+      .select({ id: campaigns.id, slug: campaigns.slug, name: campaigns.name, role: campaignMemberships.role })
+      .from(campaigns)
+      .innerJoin(campaignMemberships, eq(campaignMemberships.campaignId, campaigns.id))
+      .where(
+        and(
+          eq(campaignMemberships.userId, actorId),
           eq(campaignMemberships.status, "ACTIVE"),
           isNull(campaignMemberships.deletedAt),
           eq(campaigns.kind, "CAMPAIGN"),

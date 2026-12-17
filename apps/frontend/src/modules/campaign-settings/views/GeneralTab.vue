@@ -2,7 +2,8 @@
 /**
  * General settings of the campaign: name, description and where the game stands (status); the
  * ruleset is fixed once the campaign exists. The status saves as soon as it is chosen; name and
- * description save with the button, which also sends a status that didn't go through. Archiving is apart from the status: the campaign
+ * description save with the button, which also sends a status that didn't go through. The campaign's
+ * picture (dashboard cards, the overview's banner) saves at once (`CampaignPictureField`). Archiving is apart from the status: the campaign
  * leaves the lists and is read-only until it is restored from the dashboard. The danger zone at the
  * end deletes it for good (game master only, archived or not). Save sits right below the general
  * fields; archiving and the danger zone are their own sections outside the form.
@@ -33,6 +34,7 @@ import { useToast } from "@/core/ui/toast";
 import { archiveCampaign, type CampaignStatus, restoreCampaign, updateCampaign } from "@/modules/campaigns/api";
 import PurgeCampaignDialog from "@/modules/campaigns/components/PurgeCampaignDialog.vue";
 import { archivedCampaignsQuery, rulesetsQuery } from "@/modules/campaigns/queries";
+import CampaignPictureField from "@/modules/media/components/CampaignPictureField.vue";
 import UnitsCard from "../components/UnitsCard.vue";
 
 const STATUSES: CampaignStatus[] = ["PREPARING", "ACTIVE", "PAUSED", "COMPLETED"];
@@ -304,6 +306,25 @@ const confirmPurge = ref(false);
         @discard="editing.discard()"
       />
     </form>
+
+    <section
+      v-if="campaign && can('media.campaignPicture')"
+      id="bild"
+      class="card p-4 md:grid md:grid-cols-[15rem_1fr] md:p-5"
+      :aria-label="t('media.campaignPicture.title')"
+    >
+      <div class="flex flex-col gap-2 border-b border-line pb-4 md:border-r md:border-b-0 md:pr-5 md:pb-0">
+        <h2 class="section-title text-brand">
+          {{ t("media.campaignPicture.title") }}
+        </h2>
+      </div>
+      <div class="pt-4 md:pt-0 md:pl-6">
+        <CampaignPictureField
+          :campaign-id="campaign.id"
+          :disabled="readOnly"
+        />
+      </div>
+    </section>
 
     <UnitsCard />
 

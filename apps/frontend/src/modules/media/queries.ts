@@ -1,9 +1,51 @@
 import { queryOptions } from "@tanstack/vue-query";
 
 import { cachePolicy } from "@/core/api/cachePolicy";
-import { campaignKey } from "@/core/api/queryClient";
+import { campaignKey, meKey } from "@/core/api/queryClient";
 
-import { type AssetCover, listAssetCovers, listAssetMedia, type MediaVariant, type PictureRole } from "./api";
+import {
+  type AssetCover,
+  getCampaignPicture,
+  listAssetCovers,
+  listAssetMedia,
+  listMyCampaignPictures,
+  type MediaLink,
+  type MediaVariant,
+  type PictureRole,
+} from "./api";
+
+/** Without a link: ask again soon, a picture may become ready meanwhile. */
+const NO_LINK_SECONDS = 60;
+/** Without any picture: nothing to renew; choosing one reloads the list anyway. */
+const NO_PICTURES_SECONDS = 3600;
+
+/**
+ * The pictures of the account's active campaigns, by campaign id (dashboard cards); kept until the
+ * first of their links is about to end.
+ */
+export const myCampaignPicturesQuery = queryOptions({
+  queryKey: meKey("campaign-pictures"),
+  queryFn: async () => {
+    const { data } = await listMyCampaignPictures();
+    return {
+      links: new Map<string, MediaLink>(data.map((entry) => [entry.campaignId, entry.link])),
+      expiresInSeconds: Math.min(NO_PICTURES_SECONDS, ...data.map((entry) => entry.link.expiresInSeconds)),
+    };
+  },
+  ...cachePolicy("signedUrl"),
+});
+
+/** The campaign's picture (overview banner, settings); `mediaId` only for game master and editors. */
+export function campaignPictureQuery(campaignId: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "media", "picture"),
+    queryFn: async () => {
+      const picture = await getCampaignPicture(campaignId);
+      return { ...picture, expiresInSeconds: picture.link?.expiresInSeconds ?? NO_LINK_SECONDS };
+    },
+    ...cachePolicy("signedUrl"),
+  });
+}
 import { loadMediaLink } from "./linkLoader";
 
 /** The link of a file for `<img src>` and the like; kept until shortly before it expires. */

@@ -6,7 +6,6 @@
   "dashboard": {
     "title": "Dashboard",
     "subtitle": "Your campaigns and next adventures at a glance.",
-    "mobileSubtitle": "Your adventures at a glance.",
     "breadcrumb": "My content",
     "search": "Search campaigns …",
     "filter": "Filter campaigns",
@@ -24,12 +23,18 @@
     "matchedGameMaster": "Found by the game master {name}",
     "matchedMember": "Found by {name}",
     "searchLabel": "Search campaign, player or game master",
-    "count": "{count} campaign | {count} campaigns"
+    "count": "{count} campaign | {count} campaigns",
+    "greeting": "Welcome back, {name}",
+    "summaryNext": "Up next: “{name}” in {campaign} on {date}.",
+    "summaryInvitations": "No invitation is waiting. | One invitation is waiting for your answer. | {count} invitations are waiting for your answer."
   },
   "card": {
     "open": "Open",
     "openLabel": "Open {name}",
-    "members": "{count} member | {count} members"
+    "members": "{count} member | {count} members",
+    "nextSession": "Next session: {date}",
+    "noSession": "No session planned",
+    "lastPlayed": "Last played {when}"
   },
   "create": {
     "action": "Create campaign",

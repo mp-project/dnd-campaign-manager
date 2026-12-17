@@ -213,3 +213,19 @@ export const assetMedia = pgTable(
     ),
   ],
 );
+
+/**
+ * The picture of a campaign (dashboard card, overview banner): one of the campaign's image files,
+ * chosen by its game master. Every member sees it, as its display variant. Untracked, like the
+ * files themselves: choosing again is the way back.
+ */
+export const campaignPictures = pgTable("campaign_pictures", {
+  campaignId: uuid("campaign_id")
+    .primaryKey()
+    .references(() => campaigns.id, { onDelete: "cascade" }),
+  mediaId: uuid("media_id")
+    .notNull()
+    .references(() => mediaFiles.id, { onDelete: "cascade" }),
+  updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

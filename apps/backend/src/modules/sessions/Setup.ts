@@ -34,6 +34,8 @@ import { DeleteSessionController } from "#src/modules/sessions/http/controller/D
 import { GetSessionController } from "#src/modules/sessions/http/controller/GetSessionController";
 import { GetSessionUsagesController } from "#src/modules/sessions/http/controller/GetSessionUsagesController";
 import { InviteSessionController } from "#src/modules/sessions/http/controller/InviteSessionController";
+import { ListMySessionsController } from "#src/modules/sessions/http/controller/ListMySessionsController";
+import { ListMySessionsUseCase } from "#src/modules/sessions/useCase/ListMySessionsUseCase";
 import { ListSessionsController } from "#src/modules/sessions/http/controller/ListSessionsController";
 import { RespondSessionController } from "#src/modules/sessions/http/controller/RespondSessionController";
 import { RestoreSessionController } from "#src/modules/sessions/http/controller/RestoreSessionController";
@@ -141,6 +143,7 @@ async function registerSessionsModule(app: FastifyInstance, container: AppContai
   app.register(async (sessionsApp) => {
     registerSessionsRoutes(sessionsApp, {
       listSessionsController: new ListSessionsController(new ListSessionsUseCase(service, assetsService)),
+      listMySessionsController: new ListMySessionsController(new ListMySessionsUseCase(service, assetsService, campaigns.service)),
       createSessionController: new CreateSessionController(useCases.create),
       getSessionController: new GetSessionController(new GetSessionUseCase(service, assetsService)),
       updateSessionController: new UpdateSessionController(useCases.update),

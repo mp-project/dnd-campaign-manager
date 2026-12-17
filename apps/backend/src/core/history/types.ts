@@ -393,6 +393,16 @@ export type HistoryPort = {
    * assets without history are left out. No rights check: for bookkeeping of other modules.
    */
   latestAssetSequences(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, number>>;
+  /**
+   * The assets an account changed in the given campaigns (own row or rows hanging off it), the
+   * most recently changed first. No rights check: the caller reads them by its own rule.
+   */
+  listRecentAssetsOf(
+    db: AppDatabase,
+    actorId: string,
+    campaignIds: readonly string[],
+    limit: number,
+  ): Promise<Array<{ assetId: string; campaignId: string; changedAt: Date }>>;
   /** Fields changed in each asset's history after the given `seq`; assets without such changes are left out. */
   assetFieldsChangedAfter(
     db: AppDatabase,

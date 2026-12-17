@@ -230,5 +230,9 @@
   "version": "State {version}",
   "sectionHint": "Who changed what and when",
   "before": "before:",
-  "after": "after:"
+  "after": "after:",
+  "dashboard": {
+    "title": "Recently edited",
+    "none": "Nothing edited yet. What you create or change in your campaigns shows here."
+  }
 }

@@ -1,9 +1,16 @@
 import { queryOptions } from "@tanstack/vue-query";
 
 import { cachePolicy } from "@/core/api/cachePolicy";
-import { campaignKey } from "@/core/api/queryClient";
+import { campaignKey, meKey } from "@/core/api/queryClient";
 
-import { getFullSession, getSession, listSessions } from "./api";
+import { getFullSession, getSession, listMySessions, listSessions } from "./api";
+
+/** Sessions across the account's campaigns (dashboard); reloaded with every campaign's sessions. */
+export const mySessionsQuery = queryOptions({
+  queryKey: meKey("sessions"),
+  queryFn: listMySessions,
+  ...cachePolicy("private"),
+});
 
 /** Every session the viewer reads; `archived` the archived ones. */
 export function sessionsQuery(campaignId: string, archived = false) {

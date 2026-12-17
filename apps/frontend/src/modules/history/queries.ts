@@ -1,9 +1,16 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/vue-query";
 
 import { cachePolicy } from "@/core/api/cachePolicy";
-import { campaignKey } from "@/core/api/queryClient";
+import { campaignKey, meKey } from "@/core/api/queryClient";
 
-import { getVersion, listHistory } from "./api";
+import { getVersion, listHistory, listMyRecentContent } from "./api";
+
+/** Content the account changed lately across its campaigns (dashboard). */
+export const myRecentContentQuery = queryOptions({
+  queryKey: meKey("recent-content"),
+  queryFn: async () => (await listMyRecentContent()).data,
+  ...cachePolicy("private"),
+});
 
 /**
  * The history of a piece of content (its asset with every row belonging to it), page by page.

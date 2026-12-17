@@ -120,3 +120,11 @@ export async function downloadSessionCalendar(campaignId: string, sessionId: str
   // Firefox and Safari read the address only after the click returned: it goes a moment later.
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export type UpcomingSession = ApiData<"listMySessions">["upcoming"][number];
+export type CampaignSessionDates = ApiData<"listMySessions">["campaigns"][number];
+
+/** The dashboard's sessions across the account's campaigns: those to come, and per campaign next and last played. */
+export function listMySessions() {
+  return unwrap(api.GET("/api/v1/me/sessions"));
+}

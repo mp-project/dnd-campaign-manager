@@ -28,6 +28,7 @@ const UNTRACKED_TABLES: Record<string, string> = {
   // Decided against: nothing worth restoring, and the row records its own course.
   media_files: "Nobody can edit a file; the status only records the course of the upload",
   media_uploads: "A running upload; nothing to restore",
+  campaign_pictures: "Points at one of the campaign's files, like the files themselves; choosing again is the way back",
   media_variants: "Generated from the file and can be generated again",
   asset_references: "Derived from the stored content and rebuilt from it",
   campaign_invitations: "Nothing to restore; an expired invitation is sent again",

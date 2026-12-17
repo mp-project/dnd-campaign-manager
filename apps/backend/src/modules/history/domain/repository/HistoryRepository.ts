@@ -69,6 +69,38 @@ export class HistoryRepository {
     return new Map(rows.map((row) => [row.assetId, Number(row.seq)]));
   }
 
+  /**
+   * The assets (own row or rows hanging off it) an account changed in the given campaigns, the
+   * most recently changed first, with when it changed them last.
+   */
+  async listRecentAssetsOf(
+    db: AppDatabase,
+    actorId: string,
+    campaignIds: readonly string[],
+    limit: number,
+  ): Promise<Array<{ assetId: string; campaignId: string; changedAt: Date }>> {
+    if (campaignIds.length === 0) return [];
+    const asset = sql<string>`case when ${entityChangeEvents.rootType} = 'asset' then ${entityChangeEvents.rootId} else ${entityChangeEvents.entityId} end`;
+    const changedAt = sql<Date>`max(${entityChangeEvents.createdAt})`;
+    const rows = await db
+      .select({ assetId: asset, campaignId: sql<string>`(array_agg(${entityChangeEvents.campaignId}))[1]`, changedAt })
+      .from(entityChangeEvents)
+      .where(
+        and(
+          eq(entityChangeEvents.actorId, actorId),
+          inArray(entityChangeEvents.campaignId, [...campaignIds]),
+          // Recent work only: keeps the scan on the actor's newest rows.
+          sql`${entityChangeEvents.createdAt} > now() - interval '90 days'`,
+          or(eq(entityChangeEvents.entityType, "asset"), eq(entityChangeEvents.rootType, "asset")),
+        ),
+      )
+      .groupBy(asset)
+      .orderBy(desc(changedAt))
+      .limit(limit);
+
+    return rows.map((row) => ({ assetId: row.assetId, campaignId: row.campaignId, changedAt: new Date(row.changedAt) }));
+  }
+
   /** The fields changed in each asset's history after the given `seq` (baselines left out). */
   async assetFieldsChangedAfter(
     db: AppDatabase,

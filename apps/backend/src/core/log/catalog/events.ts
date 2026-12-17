@@ -180,6 +180,13 @@ const campaign = {
     security: true,
     schema: z.object({ id, members: z.number().int() }),
   }),
+  /** The game master chose the campaign's picture (`removed`: took it away). */
+  pictureChanged: defineLogEvent({
+    type: "campaign.pictureChanged",
+    category: "change",
+    subject: "campaign",
+    schema: z.object({ id, removed: z.boolean() }),
+  }),
   /** An administrator opened a campaign they don't belong to (`editing`: with changes unlocked); once an hour. */
   supportOpened: defineLogEvent({
     type: "campaign.supportOpened",

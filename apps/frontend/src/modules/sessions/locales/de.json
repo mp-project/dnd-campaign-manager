@@ -250,5 +250,11 @@
     "title": "Vergangene Sessions",
     "count": "Noch keine gespielt | 1 Session gespielt | {count} Sessions gespielt",
     "open": "Session ansehen"
+  },
+  "dashboard": {
+    "title": "Nächste Sessions",
+    "none": "Keine Session geplant.",
+    "draft": "Entwurf, noch nicht eingeladen",
+    "answers": "{yes} zugesagt · {open} offen"
   }
 }

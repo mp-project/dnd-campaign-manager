@@ -6,7 +6,6 @@
   "dashboard": {
     "title": "Dashboard",
     "subtitle": "Deine Kampagnen und nächsten Abenteuer im Blick.",
-    "mobileSubtitle": "Deine Abenteuer im Blick.",
     "breadcrumb": "Meine Inhalte",
     "search": "Kampagnen durchsuchen …",
     "filter": "Kampagnen filtern",
@@ -24,12 +23,18 @@
     "matchedGameMaster": "Gefunden über die Spielleitung {name}",
     "matchedMember": "Gefunden über {name}",
     "searchLabel": "Kampagne, Spieler oder Spielleitung suchen",
-    "count": "{count} Kampagne | {count} Kampagnen"
+    "count": "{count} Kampagne | {count} Kampagnen",
+    "greeting": "Willkommen zurück, {name}",
+    "summaryNext": "Als Nächstes: „{name}“ in {campaign} am {date}.",
+    "summaryInvitations": "Keine Einladung wartet. | Eine Einladung wartet auf deine Antwort. | {count} Einladungen warten auf deine Antwort."
   },
   "card": {
     "open": "Öffnen",
     "openLabel": "{name} öffnen",
-    "members": "{count} Mitglied | {count} Mitglieder"
+    "members": "{count} Mitglied | {count} Mitglieder",
+    "nextSession": "Nächste Session: {date}",
+    "noSession": "Keine Session geplant",
+    "lastPlayed": "Zuletzt gespielt {when}"
   },
   "create": {
     "action": "Kampagne erstellen",

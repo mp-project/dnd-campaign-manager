@@ -130,4 +130,9 @@ export function registerMediaExports(importExport: ImportExportModuleDependencie
     tables: ["media_uploads"],
     reason: "Uploads under way; only finished files go along",
   });
+  importExport.exports.exclude({
+    module: "media",
+    tables: ["campaign_pictures"],
+    reason: "The campaign's picture is chosen by its game master; a campaign built from an export chooses its own",
+  });
 }

@@ -36,5 +36,15 @@
     "blocked": "Blocked",
     "blockedHint": "Malware was found in the file. It was deleted; please remove it and use another file.",
     "blockedNamed": "{name} (blocked: malware found)"
+  },
+  "campaignPicture": {
+    "title": "Campaign picture",
+    "hint": "Shown on the dashboard card and in the overview's banner, for every member.",
+    "upload": "Upload picture",
+    "replace": "Replace picture",
+    "remove": "Remove picture",
+    "change": "Change campaign picture",
+    "types": "PNG, JPEG, WebP or GIF; landscape works best.",
+    "preparing": "Picture is being prepared"
   }
 }

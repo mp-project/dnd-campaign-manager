@@ -250,5 +250,11 @@
     "title": "Past sessions",
     "count": "None played yet | 1 session played | {count} sessions played",
     "open": "View session"
+  },
+  "dashboard": {
+    "title": "Next sessions",
+    "none": "No session planned.",
+    "draft": "Draft, not sent yet",
+    "answers": "{yes} yes · {open} open"
   }
 }

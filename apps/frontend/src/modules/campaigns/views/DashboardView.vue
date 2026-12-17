@@ -1,13 +1,15 @@
 <script setup lang="ts">
 /**
- * Start page after signing in: the account's campaigns, split into those it leads (game master)
- * and those it joined, with search and a filter; "Kampagne erstellen" for accounts allowed to.
- * Owned campaigns open the game master's area, joined ones as player the player view. Pending
- * invitations show in the side column (`MyInvitationsCard` of `campaign-invitations`; below `lg` first
- * while any wait, and the welcome text points to them), archived
- * campaigns at the end to restore them (`ArchivedCampaignsCard`). Cards (as in the clickdummy; one,
- * two or three side by side by the column's width, which the sidebar, pinned windows and the
- * invitations beside it change) or a list (`CampaignTable`); the choice is remembered in this
+ * Start page after signing in: a greeting with what comes next (the next session, waiting
+ * invitations), then the account's campaigns, split into those it leads (game master) and those it
+ * joined, with search and a filter; "Kampagne erstellen" for accounts allowed to. Owned campaigns
+ * open the game master's area, joined ones as player the player view. The side column holds the
+ * next sessions across campaigns (`UpcomingSessionsCard`), what the account changed lately
+ * (`RecentContentCard`), library and marketplace (`LibraryShortcutCard`) and, only while any wait,
+ * the pending invitations (`MyInvitationsCard`; below `lg` first, and the welcome text points to
+ * them); archived campaigns at the end to restore them (`ArchivedCampaignsCard`). Cards (as in the
+ * clickdummy, with the campaign's picture and its next and last session; one, two or three side by
+ * side by the column's width) or a list (`CampaignTable`); the choice is remembered in this
  * browser. „Aus Export importieren“ builds a new campaign from an export (`ImportCampaignDialog`);
  * such imports show above the campaigns until built (`CampaignImportsCard`), the campaign meanwhile
  * as „Wird importiert“.
@@ -31,11 +33,17 @@ import { errorMessageKey } from "@/core/api/errors";
 import { meKey } from "@/core/api/queryClient";
 import { type Campaign, useMyCampaigns } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
+import { useFormat } from "@/core/i18n/format";
 import { useMe } from "@/core/auth/session";
 import { useCan } from "@/core/permissions/useCan";
 import { logger } from "@/core/log";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import MyInvitationsCard from "@/modules/campaign-invitations/components/MyInvitationsCard.vue";
+import RecentContentCard from "@/modules/history/components/RecentContentCard.vue";
+import LibraryShortcutCard from "@/modules/marketplace/components/LibraryShortcutCard.vue";
+import { myCampaignPicturesQuery } from "@/modules/media/queries";
+import UpcomingSessionsCard from "@/modules/sessions/components/UpcomingSessionsCard.vue";
+import { mySessionsQuery } from "@/modules/sessions/queries";
 import CampaignImportsCard from "@/modules/import-export/components/CampaignImportsCard.vue";
 import ImportCampaignDialog from "@/modules/import-export/components/ImportCampaignDialog.vue";
 
@@ -53,6 +61,10 @@ const { t } = useAppI18n();
 const { canGlobally } = useCan();
 const campaigns = useMyCampaigns();
 const rulesets = useQuery(rulesetsQuery);
+const pictures = useQuery(myCampaignPicturesQuery);
+const sessions = useQuery(mySessionsQuery);
+const format = useFormat();
+const me = useMe();
 
 const query = ref("");
 const filter = ref<Filter>("all");
@@ -60,6 +72,27 @@ const createOpen = ref(false);
 /** Pending invitations (reported by `MyInvitationsCard`): they come first on narrow screens. */
 const pendingInvitations = ref(0);
 const canCreate = computed(() => canGlobally("campaigns.create"));
+const canMarketplace = computed(() => canGlobally("marketplace.publish") || canGlobally("marketplace.adopt"));
+const dates = computed(() => new Map((sessions.data.value?.campaigns ?? []).map((entry) => [entry.campaignId, entry])));
+
+/** "Willkommen zurück, Lea" once the profile is there. */
+const greeting = computed(() => {
+  const name = me.data.value?.displayName;
+  return name ? t("campaigns.dashboard.greeting", { name }) : t("campaigns.dashboard.title");
+});
+/** What comes next in one line: the next session, waiting invitations; the general text without either. */
+const summary = computed(() => {
+  const next = sessions.data.value?.upcoming[0];
+  const parts = [
+    ...(next
+      ? [t("campaigns.dashboard.summaryNext", { name: next.name, campaign: next.campaign.name, date: format.date(next.startsAt, "dayLong") })]
+      : []),
+    ...(pendingInvitations.value > 0
+      ? [t("campaigns.dashboard.summaryInvitations", pendingInvitations.value, { count: pendingInvitations.value })]
+      : []),
+  ];
+  return parts.length ? parts.join(" ") : t("campaigns.dashboard.subtitle");
+});
 const canImport = computed(() => canCreate.value && canGlobally("importExport.importCampaign"));
 /** „Aus Export importieren“: open, and the import it goes on with (null: a new file). */
 const importOpen = ref(false);
@@ -74,7 +107,6 @@ function openImport(id: string | null = null): void {
 // when the profile (and with it the right to create) has loaded.
 const route = useRoute();
 const router = useRouter();
-const me = useMe();
 watch(
   [() => route.query.neu, () => me.data.value],
   ([neu, profile]) => {
@@ -148,10 +180,10 @@ function reset(): void {
 
 <template>
   <PageHeader
-    :title="t('campaigns.dashboard.title')"
+    :title="greeting"
     icon="nav-dashboard"
-    :subtitle="t('campaigns.dashboard.subtitle')"
-    :mobile-subtitle="t('campaigns.dashboard.mobileSubtitle')"
+    :subtitle="summary"
+    :mobile-subtitle="summary"
     :breadcrumb="[{ label: t('campaigns.dashboard.breadcrumb') }, { label: t('campaigns.dashboard.title') }]"
   >
     <template
@@ -324,6 +356,8 @@ function reset(): void {
                   :campaign="campaign"
                   :ruleset-name="rulesetNames.get(campaign.rulesetId)"
                   :match="matchOf.get(campaign.id)"
+                  :picture="pictures.data.value?.links.get(campaign.id)"
+                  :dates="dates.get(campaign.id)"
                 />
               </li>
             </ul>
@@ -364,6 +398,8 @@ function reset(): void {
                   :campaign="campaign"
                   :ruleset-name="rulesetNames.get(campaign.rulesetId)"
                   :match="matchOf.get(campaign.id)"
+                  :picture="pictures.data.value?.links.get(campaign.id)"
+                  :dates="dates.get(campaign.id)"
                   show-role
                 />
               </li>
@@ -408,7 +444,15 @@ function reset(): void {
       class="flex min-w-0 flex-col gap-5 lg:order-none"
       :class="pendingInvitations > 0 && 'order-first'"
     >
-      <MyInvitationsCard @count="pendingInvitations = $event" />
+      <MyInvitationsCard
+        v-show="pendingInvitations > 0"
+        @count="pendingInvitations = $event"
+      />
+      <template v-if="all.length > 0">
+        <UpcomingSessionsCard />
+        <RecentContentCard />
+      </template>
+      <LibraryShortcutCard v-if="canMarketplace" />
     </aside>
   </div>
 

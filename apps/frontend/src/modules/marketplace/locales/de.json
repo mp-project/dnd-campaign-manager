@@ -408,5 +408,11 @@
     "encounters": "Encounter",
     "plot": "Handlung",
     "plotValue": "{storylines} Storylines · {acts} Akte · {scenes} Szenen · {endings} Enden"
+  },
+  "dashboard": {
+    "title": "Bibliothek & Marktplatz",
+    "latest": "Neu im Marktplatz",
+    "library": "Bibliothek",
+    "marketplace": "Marktplatz"
   }
 }

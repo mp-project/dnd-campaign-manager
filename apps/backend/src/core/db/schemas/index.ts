@@ -74,6 +74,7 @@ export {
   assetMedia,
   assetMediaRoleEnum,
   assetMediaVisibilityEnum,
+  campaignPictures,
   mediaFiles,
   mediaScopeEnum,
   mediaStatusEnum,

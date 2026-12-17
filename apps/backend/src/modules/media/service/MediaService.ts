@@ -7,6 +7,7 @@ import { campaignRoleOf } from "#core/content/viewer";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import { ConflictError, NotFoundError } from "#core/error/http/index";
+import { type ResponseMediaLinkDto, toMediaLinkResponse } from "#src/modules/media/domain/dto/MediaLinkDto";
 import type { ActionScope, ChangeResult } from "#core/history/types";
 import { downloadUrlWindow, normalizeFilename, type StoragePort } from "#core/storage/index";
 import type {
@@ -137,6 +138,44 @@ export class MediaService {
       if (key && !keys.has(row.assignment.assetId)) keys.set(row.assignment.assetId, key);
     }
     return keys;
+  }
+
+  /**
+   * Links to the display variant of these campaigns' pictures, by campaign id; pictures whose
+   * variant isn't ready yet are left out. Every member sees the picture, only ever as its variant.
+   */
+  async campaignPictureLinks(campaignIds: readonly string[]): Promise<Map<string, ResponseMediaLinkDto>> {
+    const files = await this.repository.listCampaignPictures(this.db, campaignIds);
+    const targets = await this.resolveContentTargets([...files.values()], "DISPLAY", { variantsOnly: true });
+    const links = new Map<string, ResponseMediaLinkDto>();
+
+    for (const [campaignId, file] of files) {
+      const target = targets.get(file.id);
+      if (!target) continue;
+      links.set(campaignId, toMediaLinkResponse({ mediaId: file.id, mimeType: target.mimeType, ...(await this.createContentLink(target)) }));
+    }
+    return links;
+  }
+
+  /** The chosen picture file of a campaign, also before its variant is ready; null without one. */
+  async campaignPictureId(campaignId: string): Promise<string | null> {
+    return (await this.repository.listCampaignPictures(this.db, [campaignId])).get(campaignId)?.id ?? null;
+  }
+
+  /**
+   * Chooses one of the campaign's image files as its picture (null: none). A file of another
+   * campaign is 404; one that isn't an image or was blocked by the scan is 409 `notPicture`.
+   */
+  async setCampaignPicture(campaignId: string, mediaId: string | null, actorId: string): Promise<void> {
+    if (mediaId !== null) {
+      const file = await this.repository.findFileById(this.db, mediaId);
+
+      if (!file || file.scope !== "CAMPAIGN" || file.campaignId !== campaignId) throw new NotFoundError("Media not found");
+      if (!file.mimeType.startsWith("image/") || file.status === "QUARANTINED" || file.status === "FAILED") {
+        throw new ConflictError("Only an image of the campaign can be its picture", { reason: "notPicture" });
+      }
+    }
+    await this.repository.setCampaignPicture(this.db, campaignId, mediaId, actorId);
   }
 
   /** Players only get ready files attached for them to an asset they may see. */

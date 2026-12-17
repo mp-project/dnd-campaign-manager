@@ -345,6 +345,10 @@ export class HistoryService implements HistoryPort {
     return this.repository.deleteCampaignHistory(tx, campaignId);
   }
 
+  listRecentAssetsOf(db: AppDatabase, actorId: string, campaignIds: readonly string[], limit: number) {
+    return this.repository.listRecentAssetsOf(db, actorId, campaignIds, limit);
+  }
+
   latestAssetSequences(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, number>> {
     return this.repository.latestAssetSequences(db, assetIds);
   }

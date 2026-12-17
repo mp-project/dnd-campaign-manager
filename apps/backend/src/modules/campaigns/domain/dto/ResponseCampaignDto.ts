@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { CAMPAIGN_VIEW_READ_ONLY_REASONS } from "#core/campaign/campaignWrites";
-import { standardListResponseDto } from "#core/http/dto";
+import { standardListResponseDto, uuidDto } from "#core/http/dto";
 import { createStandardListResponse } from "#core/http/listResponse";
 import { renderSafeMarkdown } from "#core/text/safeMarkdown";
 import { CampaignBaseSchema } from "#src/modules/campaigns/domain/dto/BaseCampaignDto";
@@ -38,6 +38,8 @@ export const ResponseCampaignListItemSchema = ResponseCampaignSchema.extend({
   searchMatch: CampaignSearchMatchSchema.nullable(),
   /** Active members with an active account, the game master included (dashboard cards). */
   memberCount: z.number().int().min(0),
+  /** The first five of them by name, the game master first (avatars on the card). */
+  members: z.array(z.strictObject({ userId: uuidDto, displayName: z.string(), isOwner: z.boolean() })),
 });
 
 export const ResponseCampaignListSchema = standardListResponseDto(ResponseCampaignListItemSchema);
@@ -91,6 +93,7 @@ export function toCampaignListResponse(
       ...toCampaignResponse(aggregate),
       searchMatch: matches.get(aggregate.campaign.id) ?? null,
       memberCount: aggregate.memberCount ?? 0,
+      members: aggregate.members ?? [],
     })),
     limit,
     nextCursor: null,

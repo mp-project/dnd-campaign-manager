@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/vue-query";
 import { defineAsyncComponent } from "vue";
 
-import { campaignKey } from "@/core/api/queryClient";
+import { campaignKey, meKey } from "@/core/api/queryClient";
 import { defineContentView } from "@/core/content/contentPeek";
 import type { LetterSubject } from "@/core/letters";
 import { defineFrontendModule } from "@/core/modules";
@@ -11,8 +11,10 @@ import { listSessions } from "./api";
 import { sessionQuery } from "./queries";
 
 /** Loads the campaign's sessions again after a realtime message about them or a scene they name. */
-const reloadSessions: RealtimeHandler["invalidate"] = (message, queryClient) =>
-  message.campaignId ? queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "sessions") }) : undefined;
+const reloadSessions: RealtimeHandler["invalidate"] = async (message, queryClient) => {
+  await queryClient.invalidateQueries({ queryKey: meKey("sessions") });
+  if (message.campaignId) await queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "sessions") });
+};
 
 const list = () => import("./views/SessionsView.vue");
 const detail = () => import("./views/SessionDetailView.vue");

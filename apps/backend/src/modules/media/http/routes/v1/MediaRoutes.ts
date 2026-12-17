@@ -57,7 +57,20 @@ import { UpdateAssetMediaController } from "#src/modules/media/http/controller/U
 import { UploadMediaPartController } from "#src/modules/media/http/controller/UploadMediaPartController";
 import { MEDIA_PERMISSIONS } from "#src/modules/media/permissions/MediaPermissions";
 
+import type { SetCampaignPictureController } from "#src/modules/media/http/controller/SetCampaignPictureController";
+import type { GetCampaignPictureController } from "#src/modules/media/http/controller/GetCampaignPictureController";
+import type { ListMyCampaignPicturesController } from "#src/modules/media/http/controller/ListMyCampaignPicturesController";
+import {
+  RequestCampaignPictureParamsSchema,
+  ResponseCampaignPictureSchema,
+  ResponseMyCampaignPicturesSchema,
+  SetCampaignPictureSchema,
+} from "#src/modules/media/domain/dto/CampaignPictureDto";
+
 type MediaRouteControllers = {
+  setCampaignPictureController: SetCampaignPictureController;
+  getCampaignPictureController: GetCampaignPictureController;
+  listMyCampaignPicturesController: ListMyCampaignPicturesController;
   listMediaController: ListMediaController;
   createMediaUploadController: CreateMediaUploadController;
   getMediaUploadController: GetMediaUploadController;
@@ -261,6 +274,55 @@ export function registerMediaRoutes(
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.getMediaLinkController.handle(request)),
+  );
+
+  app.get(
+    "/me/campaign-pictures",
+    {
+      config: { cache: "private", permission: { key: MEDIA_PERMISSIONS.read }, rateLimit: MEDIA_READ_ROUTE_RATE_LIMIT },
+      schema: {
+        tags,
+        operationId: "listMyCampaignPictures",
+        description: "Links to the pictures of the viewer's active campaigns (display variant), for the dashboard; pictures not ready yet are left out.",
+        security,
+        response: { 200: ResponseMyCampaignPicturesSchema, ...errorResponses(401, 403) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.listMyCampaignPicturesController.handle(request)),
+  );
+
+  app.get(
+    "/campaigns/:campaignId/picture",
+    {
+      config: { cache: "private", permission: { key: MEDIA_PERMISSIONS.read }, rateLimit: MEDIA_READ_ROUTE_RATE_LIMIT },
+      schema: {
+        tags,
+        operationId: "getCampaignPicture",
+        description: "The campaign's picture: a link to its display variant once ready (every member), the chosen file's id for game master and editors.",
+        security,
+        params: RequestCampaignPictureParamsSchema,
+        response: { 200: ResponseCampaignPictureSchema, ...readErrorResponses },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.getCampaignPictureController.handle(request)),
+  );
+
+  app.put(
+    "/campaigns/:campaignId/picture",
+    {
+      config: { permission: { key: MEDIA_PERMISSIONS.campaignPicture } },
+      schema: {
+        tags,
+        operationId: "setCampaignPicture",
+        description:
+          "Chooses one of the campaign's image files as its picture, or none (`mediaId` null); game master only. 404 for a file of another campaign, 409 `notPicture` for a file that isn't an image or was blocked.",
+        security,
+        params: RequestCampaignPictureParamsSchema,
+        body: SetCampaignPictureSchema,
+        response: { 204: z.null(), 400: errorResponseDto, ...errorResponses(401, 403, 404, 409) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.setCampaignPictureController.handle(request)),
   );
 
   app.post(

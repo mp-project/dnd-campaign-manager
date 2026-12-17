@@ -408,5 +408,11 @@
     "encounters": "Encounters",
     "plot": "Plot",
     "plotValue": "{storylines} storylines · {acts} acts · {scenes} scenes · {endings} endings"
+  },
+  "dashboard": {
+    "title": "Library & marketplace",
+    "latest": "New in the marketplace",
+    "library": "Library",
+    "marketplace": "Marketplace"
   }
 }

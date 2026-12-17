@@ -36,5 +36,15 @@
     "blocked": "Blockiert",
     "blockedHint": "In der Datei wurde Schadsoftware gefunden. Sie wurde gelöscht; bitte entfernen und eine andere Datei verwenden.",
     "blockedNamed": "{name} (blockiert: Schadsoftware gefunden)"
+  },
+  "campaignPicture": {
+    "title": "Kampagnenbild",
+    "hint": "Erscheint auf der Karte im Dashboard und im Banner der Übersicht, für alle Mitglieder.",
+    "upload": "Bild hochladen",
+    "replace": "Bild ersetzen",
+    "remove": "Bild entfernen",
+    "change": "Kampagnenbild ändern",
+    "types": "PNG, JPEG, WebP oder GIF; am besten im Querformat.",
+    "preparing": "Bild wird vorbereitet"
   }
 }

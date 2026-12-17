@@ -18,6 +18,8 @@ import {
   type CampaignsModuleDependencies,
 } from "#src/modules/campaigns/index";
 import { AssetsRepository } from "#src/modules/assets/domain/repository/AssetsRepository";
+import { ListMyRecentContentController } from "#src/modules/assets/http/controller/ListMyRecentContentController";
+import { ListMyRecentContentUseCase } from "#src/modules/assets/useCase/ListMyRecentContentUseCase";
 import { registerAssetsRoutes } from "#src/modules/assets/http/routes/v1/AssetsRoutes";
 import { assetsPermissionDefinitions } from "#src/modules/assets/permissions/AssetsPermissions";
 import { AssetsService } from "#src/modules/assets/service/AssetsService";
@@ -143,6 +145,9 @@ async function registerAssetsModule(
         listCampaignCatalogUseCase,
       ),
       listCatalogController: new ListCatalogController(listCatalogUseCase),
+      listMyRecentContentController: new ListMyRecentContentController(
+        new ListMyRecentContentUseCase(service, history, campaignsDependencies.service),
+      ),
     });
   });
 

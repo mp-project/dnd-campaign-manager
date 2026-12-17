@@ -31,14 +31,23 @@ export const CORE_REALTIME_HANDLERS: readonly RealtimeHandler[] = [
         queryClient.invalidateQueries({ queryKey: meKey("campaigns") }),
         // Archived campaigns are a list of their own (restored, deleted for good).
         queryClient.invalidateQueries({ queryKey: meKey("campaigns-archived") }),
+        // The campaign's picture (chosen, taken off) on its overview and the dashboard's cards.
+        queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "media", "picture") }),
+        queryClient.invalidateQueries({ queryKey: meKey("campaign-pictures") }),
       ]);
     },
   },
   {
     // Pictures and files of every kind of content: links, covers, maps, lists of a campaign.
     resource: "media",
-    invalidate: (message, queryClient) =>
-      message.campaignId ? queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "media") }) : undefined,
+    invalidate: async (message, queryClient) => {
+      if (!message.campaignId) return;
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "media") }),
+        // A campaign picture whose variant became ready shows on the dashboard's cards too.
+        queryClient.invalidateQueries({ queryKey: meKey("campaign-pictures") }),
+      ]);
+    },
   },
 ];
 

@@ -9,7 +9,7 @@ import { useAppI18n } from "@/core/i18n";
 import type { SessionAnswer } from "../api";
 import { ANSWER_LOOK, SESSION_ANSWERS } from "../model";
 
-defineProps<{ current: SessionAnswer | null; busy?: boolean }>();
+withDefaults(defineProps<{ current: SessionAnswer | null; busy?: boolean; size?: "sm" | "md" }>(), { busy: false, size: "md" });
 const emit = defineEmits<{ answer: [response: SessionAnswer] }>();
 
 // i18n-dynamic: sessions.answer.*
@@ -25,7 +25,7 @@ const { t } = useAppI18n();
     <BaseButton
       v-for="response in SESSION_ANSWERS"
       :key="response"
-      size="md"
+      :size="size"
       :variant="current === response ? 'primary' : 'secondary'"
       :icon="ANSWER_LOOK[response].icon"
       :aria-pressed="current === response"

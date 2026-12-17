@@ -33,6 +33,12 @@ import { ListMediaLinksController } from "#src/modules/media/http/controller/Lis
 import { UpdateAssetMediaController } from "#src/modules/media/http/controller/UpdateAssetMediaController";
 import { UploadMediaPartController } from "#src/modules/media/http/controller/UploadMediaPartController";
 import { MediaWriteRules } from "#src/modules/media/service/MediaWriteRules";
+import { GetCampaignPictureController } from "#src/modules/media/http/controller/GetCampaignPictureController";
+import { ListMyCampaignPicturesController } from "#src/modules/media/http/controller/ListMyCampaignPicturesController";
+import { SetCampaignPictureController } from "#src/modules/media/http/controller/SetCampaignPictureController";
+import { GetCampaignPictureUseCase } from "#src/modules/media/useCase/GetCampaignPictureUseCase";
+import { ListMyCampaignPicturesUseCase } from "#src/modules/media/useCase/ListMyCampaignPicturesUseCase";
+import { SetCampaignPictureUseCase } from "#src/modules/media/useCase/SetCampaignPictureUseCase";
 import { registerMediaRoutes } from "#src/modules/media/http/routes/v1/MediaRoutes";
 import { mediaPermissionDefinitions } from "#src/modules/media/permissions/MediaPermissions";
 import { MediaCleanupService } from "#src/modules/media/service/MediaCleanupService";
@@ -160,6 +166,11 @@ async function registerMediaModule(
     });
 
     registerMediaRoutes(mediaApp, {
+      setCampaignPictureController: new SetCampaignPictureController(new SetCampaignPictureUseCase(service, container.ports.realtime)),
+      getCampaignPictureController: new GetCampaignPictureController(new GetCampaignPictureUseCase(service, assetsService)),
+      listMyCampaignPicturesController: new ListMyCampaignPicturesController(
+        new ListMyCampaignPicturesUseCase(service, campaignsDependencies.service),
+      ),
       listMediaController: new ListMediaController(new ListMediaUseCase(service, assetsService, quota)),
       createMediaUploadController: new CreateMediaUploadController(
         new CreateMediaUploadUseCase(uploadService, assetsService, quota, writeRules),

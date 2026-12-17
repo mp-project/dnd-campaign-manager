@@ -125,6 +125,14 @@ export class CampaignsService {
     return this.repository.listLedBy(db, actorId);
   }
 
+  /**
+   * The actor's active, unarchived campaigns with their role (`EDITOR` covers the game master),
+   * for overviews across campaigns (the dashboard).
+   */
+  async listMembershipsOf(actorId: string, db: AppDatabase = this.db) {
+    return this.repository.listMembershipsOf(db, actorId);
+  }
+
   async findLibraryOf(ownerUserId: string): Promise<{ id: string; slug: string; rulesetId: string } | null> {
     const library = await this.repository.findLibraryOf(this.db, ownerUserId);
 

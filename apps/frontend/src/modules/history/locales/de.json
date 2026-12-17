@@ -230,5 +230,9 @@
   "version": "Stand {version}",
   "sectionHint": "Wer was wann geändert hat",
   "before": "vorher:",
-  "after": "nachher:"
+  "after": "nachher:",
+  "dashboard": {
+    "title": "Zuletzt bearbeitet",
+    "none": "Noch nichts bearbeitet. Was du in deinen Kampagnen anlegst oder änderst, steht hier."
+  }
 }

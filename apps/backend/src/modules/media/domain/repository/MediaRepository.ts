@@ -6,6 +6,7 @@ import { decodeStringCursor } from "#core/http/listResponse";
 import { campaigns } from "#src/modules/campaigns/domain/entities/CampaignsTable";
 import {
   assetMedia,
+  campaignPictures,
   mediaFiles,
   mediaUploads,
   mediaVariants,
@@ -30,6 +31,29 @@ const WITH_ASSET = "WITH_ASSET";
  * there is nothing to restore, and their status only records the course of the upload.
  */
 export class MediaRepository {
+  /** The pictures of these campaigns whose file isn't deleted, by campaign id. */
+  async listCampaignPictures(db: AppDatabase, campaignIds: readonly string[]): Promise<Map<string, MediaFileRow>> {
+    if (campaignIds.length === 0) return new Map();
+    const rows = await db
+      .select({ campaignId: campaignPictures.campaignId, file: mediaFiles })
+      .from(campaignPictures)
+      .innerJoin(mediaFiles, eq(mediaFiles.id, campaignPictures.mediaId))
+      .where(and(inArray(campaignPictures.campaignId, [...campaignIds]), isNull(mediaFiles.deletedAt)));
+
+    return new Map(rows.map((row) => [row.campaignId, row.file]));
+  }
+
+  async setCampaignPicture(db: AppDatabase, campaignId: string, mediaId: string | null, actorId: string): Promise<void> {
+    if (mediaId === null) {
+      await db.delete(campaignPictures).where(eq(campaignPictures.campaignId, campaignId));
+      return;
+    }
+    await db
+      .insert(campaignPictures)
+      .values({ campaignId, mediaId, updatedBy: actorId })
+      .onConflictDoUpdate({ target: campaignPictures.campaignId, set: { mediaId, updatedBy: actorId, updatedAt: new Date() } });
+  }
+
   async findFileById(db: AppDatabase, mediaId: string): Promise<MediaFileRow | null> {
     const [row] = await db
       .select()

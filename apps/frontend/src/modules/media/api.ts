@@ -108,3 +108,18 @@ export function detachMedia(campaignId: string, assetId: string, assignmentId: s
     }),
   );
 }
+
+/** The campaign's picture: a link to its display variant once ready, the chosen file for game master and editors. */
+export function getCampaignPicture(campaignId: string) {
+  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/picture", { params: { path: { campaignId } } }));
+}
+
+/** The pictures of the account's active campaigns that are ready to show (dashboard). */
+export function listMyCampaignPictures() {
+  return unwrap(api.GET("/api/v1/me/campaign-pictures"));
+}
+
+/** The game master chooses one of the campaign's image files as its picture (null: none). */
+export function setCampaignPicture(campaignId: string, mediaId: string | null) {
+  return unwrap(api.PUT("/api/v1/campaigns/{campaignId}/picture", { params: { path: { campaignId } }, body: { mediaId } }));
+}

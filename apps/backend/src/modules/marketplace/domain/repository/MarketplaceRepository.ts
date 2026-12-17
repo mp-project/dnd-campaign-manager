@@ -11,10 +11,19 @@ import {
   type MarketplacePackageRow,
   type MarketplacePackageVersionRow,
   type MarketplaceReportRow,
+  type PackagePicture,
 } from "#src/modules/marketplace/domain/entities/MarketplaceTables";
 import { users } from "#src/modules/users/domain/entities/UsersTable";
 
-export type ListedPackage = MarketplacePackageRow & { authorName: string; versionLabel: string; coverKey: string | null };
+export type ListedPackage = MarketplacePackageRow & {
+  authorName: string;
+  versionLabel: string;
+  coverKey: string | null;
+  /** The first picture of the listed version's content: its cover when it has none of its own. */
+  firstPicture: PackagePicture | null;
+  /** How many pieces of content the listed version holds. */
+  contentCount: number;
+};
 
 type PackageListFilter = {
   q?: string | undefined;
@@ -48,6 +57,8 @@ export class MarketplaceRepository {
       authorName: users.displayName,
       versionLabel: marketplacePackageVersions.label,
       coverKey: marketplacePackageVersions.coverKey,
+      firstPicture: sql<PackagePicture | null>`${marketplacePackageVersions.pictures} -> 0`,
+      contentCount: sql<number>`coalesce((select sum((part ->> 'count')::int) from jsonb_array_elements(coalesce(${marketplacePackageVersions.contents}, '[]'::jsonb)) part), 0)::int`,
     };
   }
 
@@ -97,7 +108,7 @@ export class MarketplaceRepository {
         ),
       );
 
-    return row ? { ...row.row, authorName: row.authorName, versionLabel: row.versionLabel, coverKey: row.coverKey } : null;
+    return row ? { ...row.row, authorName: row.authorName, versionLabel: row.versionLabel, coverKey: row.coverKey, firstPicture: row.firstPicture, contentCount: row.contentCount } : null;
   }
 
   /** One page of the listed packages, in the order asked for (keyset over that order and the id). */
@@ -147,7 +158,7 @@ export class MarketplaceRepository {
       .orderBy(...order)
       .limit(filter.limit);
 
-    return rows.map((row) => ({ ...row.row, authorName: row.authorName, versionLabel: row.versionLabel, coverKey: row.coverKey }));
+    return rows.map((row) => ({ ...row.row, authorName: row.authorName, versionLabel: row.versionLabel, coverKey: row.coverKey, firstPicture: row.firstPicture, contentCount: row.contentCount }));
   }
 
   /** The value a package sorts by, as its cursor carries it. */

@@ -22,7 +22,9 @@ const packageId = computed(() => (typeof route.params.package === "string" ? par
 const campaignImportId = ref<string | null>(null);
 
 function close(): void {
-  void router.push({ name: props.back, query: route.query });
+  const query = { ...route.query };
+  delete query.bereich;
+  void router.push({ name: props.back, query });
 }
 
 const open = computed({
@@ -45,6 +47,7 @@ const building = computed({
     v-model="open"
     :package-id="packageId"
     :preferred-target="preferredTarget"
+    :initial-part="typeof $route.query.bereich === 'string' ? $route.query.bereich : undefined"
     @adopted-campaign="campaignImportId = $event"
   />
   <ImportCampaignDialog

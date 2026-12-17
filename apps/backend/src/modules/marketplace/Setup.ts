@@ -88,7 +88,7 @@ async function registerMarketplaceModule(app: FastifyInstance, container: AppCon
     registerMarketplaceRoutes(marketplaceApp, {
       copyFromLibraryController: new CopyFromLibraryController(new CopyFromLibraryUseCase(service, campaigns.service)),
       saveToLibraryController: new SaveToLibraryController(new SaveToLibraryUseCase(service, campaigns.service)),
-      listMarketplacePackagesController: new ListMarketplacePackagesController(new ListMarketplacePackagesUseCase(service)),
+      listMarketplacePackagesController: new ListMarketplacePackagesController(new ListMarketplacePackagesUseCase(service, campaigns.service)),
       getMarketplacePackageController: new GetMarketplacePackageController(new GetMarketplacePackageUseCase(service, campaigns.service)),
       getMarketplaceCoverController: new GetMarketplaceCoverController(new GetMarketplaceCoverUseCase(service)),
       listOwnMarketplacePackagesController: new ListOwnMarketplacePackagesController(

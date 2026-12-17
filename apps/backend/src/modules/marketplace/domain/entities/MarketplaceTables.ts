@@ -18,6 +18,7 @@ import {
 
 import { campaigns } from "../../../campaigns/domain/entities/CampaignsTable.js";
 import { users } from "../../../users/domain/entities/UsersTable.js";
+import type { PackageOverview } from "../../../import-export/service/PackagePreviews.js";
 import type { PackageContents } from "../../../import-export/service/PackageSnapshots.js";
 
 /** A content package brings content into a campaign; a campaign package starts a new campaign. */
@@ -98,6 +99,9 @@ export const marketplacePackages = pgTable(
   ],
 );
 
+/** A frozen copy of the cover of one piece of content a version holds. */
+export type PackagePicture = { assetId: string; file: string; name: string; key: string };
+
 /**
  * One version of a package: its listing and the frozen file in the export format, built by the
  * worker from the campaign when it is submitted (later changes in the campaign don't touch it).
@@ -137,6 +141,12 @@ export const marketplacePackageVersions = pgTable(
     counts: jsonb("counts").$type<Record<string, number>>(),
     /** What it holds per kind, with names, for its page. */
     contents: jsonb("contents").$type<PackageContents>(),
+    /** What the content adds up to (challenge and level range, quests, the plot's size); null before built and in older versions. */
+    overview: jsonb("overview").$type<PackageOverview>(),
+    /** Content whose pictures come first on its page, in this order (the author's choice). */
+    pictureOrder: uuid("picture_order").array().notNull().default(sql`'{}'::uuid[]`),
+    /** Frozen copies (WebP) of the covers of what it holds, in the order shown on its page. */
+    pictures: jsonb("pictures").$type<PackagePicture[]>(),
     /** Why building failed (`campaignGone`, `storage`, `unexpected`). */
     failure: varchar("failure", { length: 60 }),
     submittedBy: uuid("submitted_by").references(() => users.id, { onDelete: "set null" }),

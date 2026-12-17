@@ -37,9 +37,12 @@
   "resetFilters": "Filter zurücksetzen",
   "loadMore": "Weitere laden",
   "card": {
-    "by": "von {name}",
     "version": "Version {label}",
-    "adoptions": "noch nicht übernommen | einmal übernommen | {count}-mal übernommen"
+    "adoptions": "noch nicht übernommen | einmal übernommen | {count}-mal übernommen",
+    "contents": "ein Inhalt | {count} Inhalte",
+    "fromYou": "Von dir",
+    "usedIn": "Genutzt in {names}",
+    "view": "Ansehen"
   },
   "dialog": {
     "gone": "Dieses Paket ist nicht mehr im Marktplatz.",
@@ -57,7 +60,8 @@
     "adopted": "Schon übernommen",
     "own": "Dein Paket",
     "otherContent": "{count} weiterer Inhalt | {count} weitere Inhalte",
-    "publishedBy": "Veröffentlicht von {name}"
+    "publishedBy": "Veröffentlicht von {name}",
+    "usedIn": "Bereits genutzt in {names}. Übernehmen bringt nur fehlende oder neuere Inhalte."
   },
   "adopt": {
     "open": "Übernehmen",
@@ -198,7 +202,15 @@
       "empty": "Keine passenden Inhalte in dieser Kampagne.",
       "more": "Es werden die ersten {count} angezeigt. Suche oder wähle eine Art, um weitere zu finden."
     },
-    "fromLibrary": "Meine Bibliothek"
+    "fromLibrary": "Meine Bibliothek",
+    "pictures": {
+      "label": "Reihenfolge der Bilder",
+      "hint": "So zeigt die Paketseite die Bilder der Inhalte. Ohne Wahl nach Art und Name.",
+      "none": "Die Inhalte haben noch keine Bilder. Ohne Bilder zeigt die Paketseite das Zeichen ihrer Art.",
+      "up": "„{name}“ nach vorn",
+      "down": "„{name}“ nach hinten",
+      "reset": "Reihenfolge zurücksetzen"
+    }
   },
   "own": {
     "usage": "Veröffentlichte Pakete",
@@ -284,5 +296,115 @@
     "preparing": "Die Inhalte werden für die Kampagne vorbereitet …",
     "timeout": "Das Vorbereiten dauert länger als erwartet. Versuche es gleich noch einmal.",
     "start": "Kopieren"
+  },
+  "gallery": {
+    "label": "Bilder aus {name}",
+    "picture": "Bild {index} von {count}",
+    "previous": "Vorheriges Bild",
+    "next": "Nächstes Bild"
+  },
+  "categories": {
+    "open": "{name} ansehen",
+    "all": "Alle Bereiche"
+  },
+  "shelf": {
+    "title": "Offizielle Inhalte",
+    "subtitle": "Regeln und Abenteuer von Questaria, sorgfältig gepflegt und bereit für deine Kampagne.",
+    "view": "Paket ansehen",
+    "more": "Weitere offizielle Pakete",
+    "areas": "Bereiche"
+  },
+  "community": {
+    "title": "Kampagnen & Community",
+    "text": "Pakete anderer Spielleitungen, vor der Veröffentlichung geprüft."
+  },
+  "facts": {
+    "level": "Grad",
+    "school": "Schule",
+    "castingTime": "Zeitaufwand",
+    "range": "Reichweite",
+    "area": "Bereich",
+    "components": "Komponenten",
+    "duration": "Wirkungsdauer",
+    "damage": "Schaden",
+    "healing": "Heilung",
+    "resolution": "Wurf",
+    "higherLevels": "Auf höheren Graden",
+    "category": "Kategorie",
+    "rarity": "Seltenheit",
+    "attunement": "Einstimmung",
+    "armorClass": "RK",
+    "magicBonus": "Magischer Bonus",
+    "charges": "Ladungen",
+    "effects": "Wirkungen",
+    "cost": "Preis",
+    "weight": "Gewicht",
+    "challenge": "HG",
+    "creature": "Kreatur",
+    "alignment": "Gesinnung",
+    "hitPoints": "TP",
+    "speed": "Bewegung",
+    "habitats": "Lebensräume",
+    "role": "Rolle",
+    "species": "Spezies",
+    "place": "Ort",
+    "appearance": "Aussehen",
+    "statBlock": "Werte",
+    "type": "Art",
+    "parent": "Liegt in",
+    "seat": "Sitz",
+    "motto": "Motto",
+    "members": "Mitglieder (ca.)",
+    "giver": "Questgeber",
+    "goals": "Ziele",
+    "minimumLevel": "Stufe",
+    "experience": "Belohnung",
+    "repeatable": "Wiederholbar",
+    "opponents": "Gegner",
+    "phases": "Phasen",
+    "challenges": "Proben",
+    "abilities": "Attribute",
+    "skills": "Fertigkeiten",
+    "feat": "Talent",
+    "hitDie": "Trefferwürfel",
+    "primaryAbilities": "Hauptattribut",
+    "spellcasting": "Zauberwirken",
+    "castingAbility": "Zauberattribut",
+    "subclassLevel": "Unterklasse",
+    "maximumLevel": "Höchste Stufe",
+    "sizes": "Größe",
+    "spells": "Zauber",
+    "structure": "Aufbau",
+    "acts": "Akte",
+    "kind": "Art",
+    "mood": "Stimmung"
+  },
+  "factValues": {
+    "yes": "Ja",
+    "ritual": "Ritual",
+    "save": "Rettungswurf auf {ability}",
+    "attack": "Angriffswurf",
+    "statBlock": "Mit Werteblock (Stufe {level})",
+    "fromLevel": "ab Stufe {level}",
+    "experience": "{amount} EP",
+    "labelled": "{label} {value}"
+  },
+  "entry": {
+    "title": "Vorschau",
+    "secret": "Enthält ein Geheimnis, das erst nach dem Übernehmen sichtbar wird.",
+    "description": "Beschreibung",
+    "values": "Angaben"
+  },
+  "overview": {
+    "title": "Auf einen Blick",
+    "challenge": "Herausforderung",
+    "challengeRange": "HG {min} bis {max}",
+    "challengeOne": "HG {min}",
+    "levels": "Für Stufen",
+    "levelRange": "{min} bis {max}",
+    "quests": "Quests",
+    "encounters": "Encounter",
+    "plot": "Handlung",
+    "plotValue": "{storylines} Storylines · {acts} Akte · {scenes} Szenen · {endings} Enden"
   }
 }

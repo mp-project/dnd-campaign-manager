@@ -37,9 +37,12 @@
   "resetFilters": "Reset filters",
   "loadMore": "Load more",
   "card": {
-    "by": "by {name}",
     "version": "Version {label}",
-    "adoptions": "not adopted yet | adopted once | adopted {count} times"
+    "adoptions": "not adopted yet | adopted once | adopted {count} times",
+    "contents": "one piece of content | {count} pieces of content",
+    "fromYou": "By you",
+    "usedIn": "Used in {names}",
+    "view": "View"
   },
   "dialog": {
     "gone": "This package is no longer in the marketplace.",
@@ -57,7 +60,8 @@
     "adopted": "Adopted before",
     "own": "Your package",
     "otherContent": "{count} other entry | {count} other entries",
-    "publishedBy": "Published by {name}"
+    "publishedBy": "Published by {name}",
+    "usedIn": "Already used in {names}. Adopting brings only content that is missing or newer."
   },
   "adopt": {
     "open": "Adopt",
@@ -198,7 +202,15 @@
       "empty": "No matching content in this campaign.",
       "more": "Showing the first {count}. Search or choose a kind to find more."
     },
-    "fromLibrary": "My library"
+    "fromLibrary": "My library",
+    "pictures": {
+      "label": "Order of the pictures",
+      "hint": "How the package's page shows the pictures of its content. Without a choice by kind and name.",
+      "none": "The content has no pictures yet. Without pictures the package's page shows the sign of its kind.",
+      "up": "Move “{name}” forward",
+      "down": "Move “{name}” back",
+      "reset": "Reset order"
+    }
   },
   "own": {
     "usage": "Published packages",
@@ -284,5 +296,115 @@
     "preparing": "Preparing the content for the campaign …",
     "timeout": "Preparing takes longer than expected. Try again in a moment.",
     "start": "Copy"
+  },
+  "gallery": {
+    "label": "Pictures from {name}",
+    "picture": "Picture {index} of {count}",
+    "previous": "Previous picture",
+    "next": "Next picture"
+  },
+  "categories": {
+    "open": "View {name}",
+    "all": "All areas"
+  },
+  "shelf": {
+    "title": "Official content",
+    "subtitle": "Rules and adventures by Questaria, carefully kept and ready for your campaign.",
+    "view": "View package",
+    "more": "More official packages",
+    "areas": "Areas"
+  },
+  "community": {
+    "title": "Campaigns & community",
+    "text": "Packages by other game masters, reviewed before they are published."
+  },
+  "facts": {
+    "level": "Level",
+    "school": "School",
+    "castingTime": "Casting time",
+    "range": "Range",
+    "area": "Area",
+    "components": "Components",
+    "duration": "Duration",
+    "damage": "Damage",
+    "healing": "Healing",
+    "resolution": "Roll",
+    "higherLevels": "At higher levels",
+    "category": "Category",
+    "rarity": "Rarity",
+    "attunement": "Attunement",
+    "armorClass": "AC",
+    "magicBonus": "Magic bonus",
+    "charges": "Charges",
+    "effects": "Effects",
+    "cost": "Cost",
+    "weight": "Weight",
+    "challenge": "CR",
+    "creature": "Creature",
+    "alignment": "Alignment",
+    "hitPoints": "HP",
+    "speed": "Speed",
+    "habitats": "Habitats",
+    "role": "Role",
+    "species": "Species",
+    "place": "Place",
+    "appearance": "Appearance",
+    "statBlock": "Stats",
+    "type": "Kind",
+    "parent": "Lies in",
+    "seat": "Seat",
+    "motto": "Motto",
+    "members": "Members (approx.)",
+    "giver": "Quest giver",
+    "goals": "Goals",
+    "minimumLevel": "Level",
+    "experience": "Reward",
+    "repeatable": "Repeatable",
+    "opponents": "Opponents",
+    "phases": "Phases",
+    "challenges": "Checks",
+    "abilities": "Abilities",
+    "skills": "Skills",
+    "feat": "Feat",
+    "hitDie": "Hit die",
+    "primaryAbilities": "Primary ability",
+    "spellcasting": "Spellcasting",
+    "castingAbility": "Spellcasting ability",
+    "subclassLevel": "Subclass",
+    "maximumLevel": "Highest level",
+    "sizes": "Size",
+    "spells": "Spells",
+    "structure": "Structure",
+    "acts": "Acts",
+    "kind": "Kind",
+    "mood": "Mood"
+  },
+  "factValues": {
+    "yes": "Yes",
+    "ritual": "ritual",
+    "save": "{ability} saving throw",
+    "attack": "Attack roll",
+    "statBlock": "With stat block (level {level})",
+    "fromLevel": "from level {level}",
+    "experience": "{amount} XP",
+    "labelled": "{label} {value}"
+  },
+  "entry": {
+    "title": "Preview",
+    "secret": "Holds a secret that shows only once taken over.",
+    "description": "Description",
+    "values": "Details"
+  },
+  "overview": {
+    "title": "At a glance",
+    "challenge": "Challenge",
+    "challengeRange": "CR {min} to {max}",
+    "challengeOne": "CR {min}",
+    "levels": "For levels",
+    "levelRange": "{min} to {max}",
+    "quests": "Quests",
+    "encounters": "Encounters",
+    "plot": "Plot",
+    "plotValue": "{storylines} storylines · {acts} acts · {scenes} scenes · {endings} endings"
   }
 }

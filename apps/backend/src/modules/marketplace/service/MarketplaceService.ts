@@ -21,7 +21,7 @@ import type { StoragePort } from "#core/storage/port";
 import type { AssetsModuleDependencies } from "#src/modules/assets/index";
 import type { CampaignsModuleDependencies } from "#src/modules/campaigns/index";
 import type { CampaignImportRow } from "#src/modules/import-export/domain/entities/CampaignImportsTable";
-import type { ImportExportModuleDependencies } from "#src/modules/import-export/index";
+import type { ImportExportModuleDependencies, PackageContents } from "#src/modules/import-export/index";
 import type { MediaModuleDependencies } from "#src/modules/media/index";
 import type { CreateMarketplacePackageDto } from "#src/modules/marketplace/domain/dto/CreateMarketplacePackageDto";
 import type { RequestMarketplacePackageListQueryDto } from "#src/modules/marketplace/domain/dto/RequestMarketplacePackageDto";
@@ -29,6 +29,7 @@ import type {
   MarketplacePackageRow,
   MarketplacePackageVersionRow,
   MarketplaceReportRow,
+  PackagePicture,
 } from "#src/modules/marketplace/domain/entities/MarketplaceTables";
 import type { ListedPackage, MarketplaceRepository } from "#src/modules/marketplace/domain/repository/MarketplaceRepository";
 import {
@@ -38,6 +39,9 @@ import {
 import type { RulesetModuleDependencies } from "#src/modules/ruleset/index";
 
 const PACKAGES = "marketplace.packages";
+/** Pictures of the content a version holds, at most per kind (unless the author chose them) and in all. */
+const PICTURES_PER_KIND = 12;
+const PICTURES_TOTAL = 60;
 
 type PackageImports = ImportExportModuleDependencies["packages"];
 type ContentUpdates = ImportExportModuleDependencies["updates"];
@@ -240,6 +244,7 @@ export class MarketplaceService {
         language: command.language,
         tags: [...new Set(command.tags)],
         assetIds: [...new Set(command.assetIds)],
+        pictureOrder: [...new Set(command.pictureAssetIds ?? [])],
         sourceCampaignId: campaignId,
         rulesetCode: ruleset.code,
         editionYear: ruleset.editionYear,
@@ -311,6 +316,7 @@ export class MarketplaceService {
     const key = `marketplace/${row.id}/${version.id}.zip`;
     const coverKey = `marketplace/${row.id}/${version.id}-cover.webp`;
     const startedAt = Date.now();
+    let pictures: PackagePicture[] = [];
 
     if (!version.sourceCampaignId) {
       await this.failBuild(row, version, "campaignGone");
@@ -333,6 +339,7 @@ export class MarketplaceService {
         builtAt: new Date(),
       });
       const cover = version.coverSourceKey ? await this.copyCover(version.coverSourceKey, coverKey) : null;
+      pictures = await this.freezePictures(row.id, version, version.sourceCampaignId, built.contents);
       // Library entries and official workbench packages need no review.
       const direct = row.visibility === "PRIVATE" || row.fromWorkbench;
       const storageLimit = row.visibility === "PRIVATE" ? await this.accountStorage.findLimit(row.authorId) : null;
@@ -348,6 +355,8 @@ export class MarketplaceService {
           sizeBytes: built.sizeBytes,
           counts: built.counts,
           contents: built.contents,
+          overview: built.overview,
+          pictures,
           builtAt,
           reviewedAt: direct ? builtAt : null,
         });
@@ -366,6 +375,7 @@ export class MarketplaceService {
       if (!done || done === "storageFull") {
         await this.removeObject(key);
         if (cover) await this.removeObject(cover);
+        for (const picture of pictures) await this.removeObject(picture.key);
         if (done === "storageFull") await this.failBuild(row, version, "storageFull");
         return;
       }
@@ -380,6 +390,7 @@ export class MarketplaceService {
     } catch (error) {
       await this.removeObject(key);
       await this.removeObject(coverKey);
+      for (const picture of pictures) await this.removeObject(picture.key);
       if (error instanceof NotFoundError) {
         await this.failBuild(row, version, "campaignGone");
         return;
@@ -402,6 +413,41 @@ export class MarketplaceService {
     }
   }
 
+  /**
+   * Copies the covers of the content a version holds next to its file: the author's choice first in
+   * their order, then by kind and name, at most `PICTURES_PER_KIND` per kind that wasn't chosen.
+   */
+  private async freezePictures(
+    packageId: string,
+    version: MarketplacePackageVersionRow,
+    campaignId: string,
+    contents: PackageContents,
+  ): Promise<PackagePicture[]> {
+    const entries = contents.flatMap((kind) =>
+      (kind.assetIds ?? []).map((assetId, index) => ({ assetId, file: kind.file, name: kind.names[index] ?? "" })),
+    );
+    const sources = await this.media.coverVariantKeys(campaignId, entries.map((entry) => entry.assetId));
+    const chosen = new Map(version.pictureOrder.map((assetId, index) => [assetId, index]));
+    const rank = (assetId: string) => chosen.get(assetId) ?? Number.MAX_SAFE_INTEGER;
+    const ordered = entries.filter((entry) => sources.has(entry.assetId)).sort((first, second) => rank(first.assetId) - rank(second.assetId));
+    const perKind = new Map<string, number>();
+    const pictures: PackagePicture[] = [];
+
+    for (const entry of ordered) {
+      if (pictures.length >= PICTURES_TOTAL) break;
+      const taken = perKind.get(entry.file) ?? 0;
+
+      if (taken >= PICTURES_PER_KIND && !chosen.has(entry.assetId)) continue;
+      const key = `marketplace/${packageId}/${version.id}-picture-${pictures.length}.webp`;
+
+      if (await this.copyCover(sources.get(entry.assetId) as string, key)) {
+        perKind.set(entry.file, taken + 1);
+        pictures.push({ ...entry, key });
+      }
+    }
+    return pictures;
+  }
+
   /** Copies the cover into the version's own key; a picture gone meanwhile leaves the version without one. */
   private async copyCover(sourceKey: string, key: string): Promise<string | null> {
     if (!(await this.storage.exists(sourceKey))) return null;
@@ -414,23 +460,43 @@ export class MarketplaceService {
    * a signed link to `GET /marketplace/covers/:token`. Keyed by version id; versions without cover
    * are left out.
    */
-  async coverLinks(versions: readonly { id: string; coverKey: string | null }[]): Promise<Map<string, CoverLink>> {
-    const { expiresAt } = downloadUrlWindow(this.downloadUrlTtlSeconds);
-    const expiresInSeconds = Math.max(0, Math.floor((expiresAt.getTime() - Date.now()) / 1000));
+  async coverLinks(
+    versions: readonly { id: string; coverKey: string | null; pictures?: readonly PackagePicture[] | null }[],
+  ): Promise<Map<string, CoverLink>> {
     const links = new Map<string, CoverLink>();
 
     for (const version of versions) {
-      if (!version.coverKey) continue;
-      const url = this.storage.supportsDirectDownload
-        ? await this.storage.createDownloadUrl(version.coverKey, this.downloadUrlTtlSeconds, {
-            contentType: "image/webp",
-            cacheControl: `private, max-age=${this.downloadUrlTtlSeconds}`,
-          })
-        : `${API_BASE_PATH}/marketplace/covers/${this.linkSigner.sign({ id: version.id, tag: 0, expiresAt: expiresAt.getTime() })}`;
+      // Without a cover of its own the version shows the first picture of its content.
+      const link = version.coverKey
+        ? await this.pictureLink(version.id, version.coverKey, 0)
+        : version.pictures?.[0]
+          ? await this.pictureLink(version.id, version.pictures[0].key, 1)
+          : null;
 
-      links.set(version.id, { url, expiresInSeconds });
+      if (link) links.set(version.id, link);
     }
     return links;
+  }
+
+  /** Links to the pictures of a version's content, in their order. */
+  async pictureLinks(version: { id: string; pictures: readonly PackagePicture[] | null }): Promise<(PackagePicture & CoverLink)[]> {
+    return Promise.all(
+      (version.pictures ?? []).map(async (picture, index) => ({ ...picture, ...(await this.pictureLink(version.id, picture.key, index + 1)) })),
+    );
+  }
+
+  /** A picture of a version (`tag` 0 its cover, n its content's nth picture) as `coverLinks` hands it out. */
+  private async pictureLink(versionId: string, key: string, tag: number): Promise<CoverLink> {
+    const { expiresAt } = downloadUrlWindow(this.downloadUrlTtlSeconds);
+    const expiresInSeconds = Math.max(0, Math.floor((expiresAt.getTime() - Date.now()) / 1000));
+    const url = this.storage.supportsDirectDownload
+      ? await this.storage.createDownloadUrl(key, this.downloadUrlTtlSeconds, {
+          contentType: "image/webp",
+          cacheControl: `private, max-age=${this.downloadUrlTtlSeconds}`,
+        })
+      : `${API_BASE_PATH}/marketplace/covers/${this.linkSigner.sign({ id: versionId, tag, expiresAt: expiresAt.getTime() })}`;
+
+    return { url, expiresInSeconds };
   }
 
   /** The cover behind a link of `coverLinks`; a damaged or expired link, or a cover gone, is a 404. */
@@ -438,8 +504,10 @@ export class MarketplaceService {
     const signed = this.linkSigner.verify(token);
     const version = signed ? await this.repository.findVersion(this.db, signed.id) : null;
 
-    if (!version?.coverKey || !(await this.storage.exists(version.coverKey))) throw new NotFoundError("Cover not found");
-    return this.storage.getStream(version.coverKey);
+    const key = signed && version ? (signed.tag === 0 ? version.coverKey : version.pictures?.[signed.tag - 1]?.key) : null;
+
+    if (!key || !(await this.storage.exists(key))) throw new NotFoundError("Cover not found");
+    return this.storage.getStream(key);
   }
 
   private async failBuild(row: MarketplacePackageRow, version: MarketplacePackageVersionRow, failure: string): Promise<void> {
@@ -505,6 +573,18 @@ export class MarketplaceService {
     };
   }
 
+  /**
+   * Where the viewer already uses these packages: the campaigns they lead or edit holding them,
+   * by package id.
+   */
+  async usedIn(actorId: string, packageIds: readonly string[]): Promise<Map<string, { id: string; slug: string; name: string }[]>> {
+    if (packageIds.length === 0) return new Map();
+    const led = await this.campaigns.listLedBy(actorId);
+    const holding = await this.updates.campaignsHolding(led.map((campaign) => campaign.id), packageIds);
+
+    return new Map([...holding].map(([packageId, campaignIds]) => [packageId, led.filter((campaign) => campaignIds.includes(campaign.id))]));
+  }
+
   /** The author's packages with every version; administrators also keep every official workbench's. */
   async listOwn(actorId: string, administrator = false) {
     const rows = await this.repository.listOwn(this.db, actorId, administrator);
@@ -533,6 +613,7 @@ export class MarketplaceService {
     for (const version of versions) {
       if (version.storageKey) await this.removeObject(version.storageKey);
       if (version.coverKey) await this.removeObject(version.coverKey);
+      for (const picture of version.pictures ?? []) await this.removeObject(picture.key);
     }
     logEvent(LOG_EVENTS.marketplace.deleted, { id: row.id, visibility: row.visibility, versions: versions.length });
     this.announce(row.authorId);

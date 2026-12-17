@@ -18,7 +18,9 @@ export class GetMarketplacePackageUseCase {
     const found = await this.service.get(input.packageId, actorId);
 
     const covers = await this.service.coverLinks([found.listed]);
+    const pictures = await this.service.pictureLinks(found.listed);
+    const usedIn = await this.service.usedIn(actorId, [found.row.id]);
 
-    return toMarketplacePackageResponse(found.row, found.listed, found.approved, found.viewer, covers, found.publishers);
+    return toMarketplacePackageResponse(found.row, found.listed, found.approved, found.viewer, covers, found.publishers, pictures, usedIn);
   }
 }

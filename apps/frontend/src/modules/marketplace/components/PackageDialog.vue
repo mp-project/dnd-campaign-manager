@@ -1,7 +1,9 @@
 <script setup lang="ts">
 /**
- * A package's page as a dialog over the marketplace: what it is, who made it, the version others
- * see with what changed, what it holds by kind and its text. „Übernehmen“ asks where to: a content
+ * A package's page as a dialog over the marketplace: on top a tile per kind of content with its
+ * pictures (one kind: the pictures as a slider), what it is, who made it, the viewer's campaigns
+ * already holding it, the version others see with what changed, what it holds with a picture per
+ * piece where it has one, and its text. „Übernehmen“ asks where to: a content
  * package into one of the viewer's campaigns they lead or edit (the import drawer of that campaign
  * opens with the check), a campaign package as a new campaign (`adoptedCampaign`, the parent opens
  * the dialog that names and builds it). „Melden“ tells the reviewers about a problem, once.
@@ -30,18 +32,25 @@ import { useFormat } from "@/core/i18n/format";
 import { useCan } from "@/core/permissions/useCan";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
-import { EXPORT_AREAS } from "@/modules/import-export/model";
 
-import { adoptAsCampaign, adoptIntoCampaign, reportMarketplacePackage, type ReportReason } from "../api";
+import { adoptAsCampaign, adoptIntoCampaign, type PackageEntry, reportMarketplacePackage, type ReportReason } from "../api";
 import { useMarketplaceErrorText } from "../errors";
+import { usePackageFacts } from "../facts";
 import { useLibraryCopy } from "../libraryCopy";
-import { packageKindIcon, REPORT_REASONS } from "../model";
+import { contentFileIcon, packageKindIcon, REPORT_REASONS } from "../model";
+import { usePartLabel } from "../parts";
 import { marketplacePackageQuery } from "../queries";
-import PackageCover from "./PackageCover.vue";
+import PackageCategories from "./PackageCategories.vue";
+import PackageEntryDialog from "./PackageEntryDialog.vue";
+import PackageGallery from "./PackageGallery.vue";
+import PackageOverview from "./PackageOverview.vue";
 
 const open = defineModel<boolean>({ required: true });
-/** `preferredTarget`: the campaign chosen first, when the viewer may take content into it. */
-const props = defineProps<{ packageId: string; preferredTarget?: string | undefined }>();
+/**
+ * `preferredTarget`: the campaign chosen first, when the viewer may take content into it;
+ * `initialPart`: the kind of content shown open first (a shelf's area tile).
+ */
+const props = defineProps<{ packageId: string; preferredTarget?: string | undefined; initialPart?: string | undefined }>();
 const emit = defineEmits<{ adoptedCampaign: [importId: string] }>();
 
 // i18n-dynamic: marketplace.kinds.*, marketplace.languages.*, marketplace.report.reasons.*
@@ -157,14 +166,22 @@ function submitReport(): void {
   sendReport.mutate();
 }
 
-const KNOWN_FILES: ReadonlySet<string> = new Set(EXPORT_AREAS.flatMap((area) => area.files));
+const partLabel = usePartLabel();
+const openPart = ref<string | null>(props.initialPart ?? null);
+watch(() => props.packageId, () => (openPart.value = null));
 
-/** A kind of content with its count ("3 Orte"); a kind this app doesn't know reads as content. */
-function partLabel(file: string, count: number): string {
-  // i18n-dynamic: import-export.files.*
-  return KNOWN_FILES.has(file)
-    ? t(`import-export.files.${file}` as never, count, { count: format.number(count) })
-    : t("marketplace.dialog.otherContent", count, { count: format.number(count) });
+/** The picture of a named piece of content, matched by kind and name. */
+function pictureOf(file: string, name: string): string | null {
+  return entry.value?.pictures.find((picture) => picture.file === file && picture.name === name)?.url ?? null;
+}
+
+const facts = usePackageFacts();
+const previewOpen = ref(false);
+const preview = ref<{ entry: PackageEntry; file: string } | null>(null);
+
+function openPreview(file: string, entry: PackageEntry): void {
+  preview.value = { entry, file };
+  previewOpen.value = true;
 }
 
 const mayAdopt = computed(() => (entry.value?.kind === "CAMPAIGN" ? canGlobally("marketplace.adoptCampaign") : true));
@@ -183,6 +200,12 @@ const title = computed(() => {
     width="760px"
     :busy="busy"
   >
+    <PackageEntryDialog
+      v-model="previewOpen"
+      :entry="preview?.entry ?? null"
+      :file="preview?.file ?? ''"
+      :picture="preview ? pictureOf(preview.file, preview.entry.name) : null"
+    />
     <SkeletonSwitch :loading="query.isPending.value">
       <template #skeleton>
         <div class="grid gap-3">
@@ -215,18 +238,25 @@ const title = computed(() => {
         v-else-if="entry && mode === 'detail'"
         class="grid gap-5"
       >
-        <PackageCover
-          v-if="entry.cover"
-          class="aspect-[16/7] w-full"
-          :cover="entry.cover"
+        <PackageCategories
+          v-if="entry.version.contents.length > 1"
+          v-model="openPart"
+          :parts="entry.version.contents"
+          :pictures="entry.pictures"
           :kind="entry.kind"
-          alt=""
+        />
+        <PackageGallery
+          v-else
+          :pictures="entry.pictures.length ? entry.pictures : entry.cover ? [{ file: '', name: entry.title, ...entry.cover }] : []"
+          :kind="entry.kind"
+          :icon="entry.version.contents[0] ? contentFileIcon(entry.version.contents[0].file) : undefined"
+          :label="t('marketplace.gallery.label', { name: entry.title })"
         />
         <div class="flex flex-wrap items-center gap-1.5">
           <Badge
             v-if="entry.official"
             tone="gold"
-            icon="nav-regelwerk"
+            icon="ui-shield"
           >
             {{ t("marketplace.official") }}
           </Badge>
@@ -277,6 +307,12 @@ const title = computed(() => {
         <p class="text-[1.0625rem]">
           {{ entry.summary }}
         </p>
+        <InfoNote
+          v-if="entry.usedIn.length"
+          tone="ok"
+        >
+          {{ t("marketplace.dialog.usedIn", { names: format.list(entry.usedIn.map((campaign) => campaign.name)) }) }}
+        </InfoNote>
         <dl class="grid gap-x-6 gap-y-1 text-[0.9375rem] sm:grid-cols-2">
           <div
             v-if="entry.visibility === 'PUBLIC'"
@@ -314,25 +350,99 @@ const title = computed(() => {
           </div>
         </dl>
 
+        <PackageOverview
+          v-if="entry.kind === 'CAMPAIGN' && entry.version.overview"
+          :overview="entry.version.overview"
+        />
+
         <section v-if="entry.version.contents.length">
           <h3 class="section-title mb-2">
             {{ t("marketplace.dialog.contents") }}
           </h3>
-          <ul class="grid gap-2">
-            <li
+          <div class="grid gap-4">
+            <section
               v-for="part in entry.version.contents"
               :key="part.file"
+              :class="openPart && openPart !== part.file && 'hidden'"
             >
-              <p class="font-semibold">
-                {{ partLabel(part.file, part.count) }}
+              <h4 class="mb-2 flex items-center gap-1.5 font-semibold">
+                <Icon
+                  :name="contentFileIcon(part.file)"
+                  :size="16"
+                  class="text-brand"
+                />{{ partLabel(part.file, part.count) }}
+              </h4>
+              <ul
+                v-if="part.entries.length"
+                class="grid gap-2 sm:grid-cols-2"
+              >
+                <li
+                  v-for="item in part.entries"
+                  :key="item.name"
+                >
+                  <button
+                    type="button"
+                    class="entry"
+                    data-track="marketplace.preview"
+                    @click="openPreview(part.file, item)"
+                  >
+                    <img
+                      v-if="pictureOf(part.file, item.name)"
+                      :src="pictureOf(part.file, item.name) ?? ''"
+                      alt=""
+                      class="size-12 shrink-0 rounded-[6px] border border-line object-cover"
+                      loading="lazy"
+                    >
+                    <span
+                      v-else
+                      class="flex size-12 shrink-0 items-center justify-center rounded-[6px] bg-navy-900 text-gold-light"
+                      aria-hidden="true"
+                    ><Icon
+                      :name="contentFileIcon(part.file)"
+                      :size="22"
+                    /></span>
+                    <span class="min-w-0 leading-tight">
+                      <span class="block truncate font-semibold">{{ item.name }}</span>
+                      <span class="block truncate text-[0.8125rem] text-ink-2">{{ facts.line(part.file, item.facts) || item.summary }}</span>
+                    </span>
+                  </button>
+                </li>
+              </ul>
+              <ul
+                v-else
+                class="grid gap-2 sm:grid-cols-2"
+              >
+                <li
+                  v-for="name in part.names"
+                  :key="name"
+                  class="flex min-w-0 items-center gap-2.5"
+                >
+                  <img
+                    v-if="pictureOf(part.file, name)"
+                    :src="pictureOf(part.file, name) ?? ''"
+                    alt=""
+                    class="size-10 shrink-0 rounded-[6px] border border-line object-cover"
+                    loading="lazy"
+                  >
+                  <span
+                    v-else
+                    class="flex size-10 shrink-0 items-center justify-center rounded-[6px] bg-navy-900 text-gold-light"
+                    aria-hidden="true"
+                  ><Icon
+                    :name="contentFileIcon(part.file)"
+                    :size="20"
+                  /></span>
+                  <span class="min-w-0 truncate">{{ name }}</span>
+                </li>
+              </ul>
+              <p
+                v-if="part.count > (part.entries.length || part.names.length)"
+                class="meta mt-1.5"
+              >
+                {{ t("marketplace.dialog.more", { count: part.count - (part.entries.length || part.names.length) }) }}
               </p>
-              <p class="text-[0.9375rem] text-ink-2">
-                {{ format.list(part.names) }}<template v-if="part.count > part.names.length">
-                  {{ t("marketplace.dialog.more", { count: part.count - part.names.length }) }}
-                </template>
-              </p>
-            </li>
-          </ul>
+            </section>
+          </div>
         </section>
 
         <section v-if="entry.descriptionHtml">
@@ -555,3 +665,23 @@ const title = computed(() => {
     </template>
   </ModalDialog>
 </template>
+
+<style scoped>
+.entry {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.375rem 0.5rem 0.375rem 0.375rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-parchment-card);
+  text-align: left;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.entry:hover { border-color: var(--color-gold); background: var(--color-parchment-sunk); }
+
+.entry:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+</style>

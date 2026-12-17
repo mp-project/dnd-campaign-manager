@@ -100902,12 +100902,19 @@ export interface operations {
                                 displayName: string;
                             };
                             versionLabel: string;
+                            contentCount: number;
                             /** Format: date-time */
                             updatedAt: string;
                             cover: {
                                 url: string;
                                 expiresInSeconds: number;
                             } | null;
+                            usedIn: {
+                                /** Format: uuid */
+                                id: string;
+                                slug: string;
+                                name: string;
+                            }[];
                         }[];
                         pageInfo: {
                             limit: number;
@@ -101003,16 +101010,29 @@ export interface operations {
                             displayName: string;
                         };
                         versionLabel: string;
+                        contentCount: number;
                         /** Format: date-time */
                         updatedAt: string;
                         cover: {
                             url: string;
                             expiresInSeconds: number;
                         } | null;
+                        usedIn: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            name: string;
+                        }[];
                         /** @enum {string} */
                         visibility: "PUBLIC" | "PRIVATE";
                         description: string;
                         descriptionHtml: string;
+                        pictures: {
+                            file: string;
+                            name: string;
+                            url: string;
+                            expiresInSeconds: number;
+                        }[];
                         version: {
                             /** Format: uuid */
                             id: string;
@@ -101026,7 +101046,34 @@ export interface operations {
                                 assetType: string;
                                 count: number;
                                 names: string[];
+                                entries: {
+                                    name: string;
+                                    summary: string | null;
+                                    facts: {
+                                        [key: string]: components["schemas"]["JsonValue"];
+                                    };
+                                    descriptionHtml: string | null;
+                                    secret: boolean;
+                                }[];
                             }[];
+                            overview: {
+                                challenge: {
+                                    min: string;
+                                    max: string;
+                                } | null;
+                                levels: {
+                                    min: number;
+                                    max: number;
+                                } | null;
+                                quests: {
+                                    [key: string]: number;
+                                };
+                                encounters: number;
+                                storylines: number;
+                                acts: number;
+                                scenes: number;
+                                endings: number;
+                            } | null;
                             /** Format: date-time */
                             approvedAt: string;
                         };
@@ -101835,6 +101882,7 @@ export interface operations {
                     changelog?: string | null;
                     /** Format: uuid */
                     coverMediaId?: string | null;
+                    pictureAssetIds?: string[];
                 };
             };
         };

@@ -111,6 +111,24 @@ export class ContentUpdatesRepository {
       .where(and(eq(contentInstalls.sourceKind, sourceKind), eq(contentInstalls.sourceId, sourceId)));
   }
 
+  async listPackageInstallsAmong(
+    db: AppDatabase,
+    campaignIds: readonly string[],
+    packageIds: readonly string[],
+  ): Promise<Array<{ campaignId: string; packageId: string }>> {
+    if (campaignIds.length === 0 || packageIds.length === 0) return [];
+    return db
+      .select({ campaignId: contentInstalls.campaignId, packageId: contentInstalls.sourceId })
+      .from(contentInstalls)
+      .where(
+        and(
+          eq(contentInstalls.sourceKind, "PACKAGE"),
+          inArray(contentInstalls.campaignId, [...campaignIds]),
+          inArray(contentInstalls.sourceId, [...packageIds]),
+        ),
+      );
+  }
+
   async deleteInstallsOfCampaign(db: AppDatabase, campaignId: string): Promise<void> {
     await db.delete(contentInstalls).where(eq(contentInstalls.campaignId, campaignId));
   }

@@ -31,6 +31,11 @@ export const CreateMarketplacePackageSchema = MarketplacePackageBaseSchema.pick(
      * before.
      */
     coverMediaId: uuidDto.nullable().optional(),
+    /**
+     * Content whose pictures come first on the package's page, in this order; the pictures of the
+     * rest follow by kind and name. Content without a ready cover is passed over.
+     */
+    pictureAssetIds: z.array(uuidDto).max(60).optional(),
   })
   .superRefine((value, context) => {
     if (value.kind === "CONTENT" && value.assetIds.length === 0) {

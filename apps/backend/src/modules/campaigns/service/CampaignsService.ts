@@ -115,6 +115,11 @@ export class CampaignsService {
   }
 
   /** The account's library, or null before it was set up. */
+  /** The campaigns the actor leads or edits (not archived), by name: where they could take content. */
+  async listLedBy(actorId: string, db: AppDatabase = this.db) {
+    return this.repository.listLedBy(db, actorId);
+  }
+
   async findLibraryOf(ownerUserId: string): Promise<{ id: string; slug: string; rulesetId: string } | null> {
     const library = await this.repository.findLibraryOf(this.db, ownerUserId);
 

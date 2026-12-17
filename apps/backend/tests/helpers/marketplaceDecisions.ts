@@ -82,7 +82,7 @@ export function marketplaceDecisions(app: FastifyInstance) {
         const version = await findVersion(tx, versionId);
         await tx
           .update(marketplacePackageVersions)
-          .set({ status: "REJECTED", reviewedAt: new Date(), reviewReason: reason, storageKey: null, coverKey: null })
+          .set({ status: "REJECTED", reviewedAt: new Date(), reviewReason: reason, storageKey: null, coverKey: null, pictures: null })
           .where(eq(marketplacePackageVersions.id, versionId));
         await decide(version.packageId, version.id, "rejected", tx);
       }),

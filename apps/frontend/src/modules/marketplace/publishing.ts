@@ -43,6 +43,8 @@ export type PublishForm = {
   label: string;
   changelog: string;
   cover: CoverChoice;
+  /** Content whose pictures come first on the package's page, in this order; empty: by kind and name. */
+  pictures: string[];
 };
 
 export type PublishErrors = Partial<Record<keyof PublishForm, string>>;
@@ -75,6 +77,7 @@ export function blankForm(language: PackageLanguage): PublishForm {
     label: "1.0",
     changelog: "",
     cover: "none",
+    pictures: [],
   };
 }
 
@@ -99,6 +102,7 @@ export function formForNewVersion(entry: OwnPackage): PublishForm {
     label: nextLabel(entry.versions.map((version) => version.label)),
     changelog: "",
     cover: entry.versions.some((version) => version.cover) ? "keep" : "none",
+    pictures: [],
   };
 }
 
@@ -167,5 +171,6 @@ export function bodyOf(form: PublishForm, packageId: string | null, library = fa
     ...(packageId ? { packageId } : library ? { visibility: "PRIVATE" as const } : {}),
     ...(packageId && changelog ? { changelog } : {}),
     ...(form.cover === "keep" ? {} : { coverMediaId: form.cover === "none" ? null : form.cover }),
+    ...(form.kind === "CONTENT" && form.pictures.length ? { pictureAssetIds: form.pictures } : {}),
   };
 }

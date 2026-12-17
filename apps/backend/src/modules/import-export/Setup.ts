@@ -177,6 +177,8 @@ export type ImportExportModuleDependencies = {
     releaseFile: ContentUpdatesService["releaseFile"];
     pendingChanges: ContentUpdatesService["pendingChanges"];
     findInstall: ContentUpdatesService["findInstallOf"];
+    /** Which campaigns hold which marketplace packages (the viewer's "used in"). */
+    campaignsHolding: ContentUpdatesService["campaignsHolding"];
     /** Starts updating an install to its newest version (an import, confirmed like any). */
     startUpdate(input: { campaignId: string; installId: string; actorId: string; now: Date }): Promise<CampaignImportRow>;
   };
@@ -350,6 +352,7 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
       releaseFile: (releaseId) => updates.releaseFile(releaseId),
       pendingChanges: (rulesetId) => updates.pendingChanges(rulesetId),
       findInstall: (db, campaignId, sourceKind, sourceId) => updates.findInstallOf(db, campaignId, sourceKind, sourceId),
+      campaignsHolding: (campaignIds, packageIds) => updates.campaignsHolding(campaignIds, packageIds),
       startUpdate: (input) =>
         updates.start(input, (file) =>
           importsService.startPackageImport({

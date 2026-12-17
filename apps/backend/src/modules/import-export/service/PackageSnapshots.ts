@@ -9,6 +9,12 @@ import type {
 import type { CampaignImports, ImportRefs } from "#src/modules/import-export/imports/CampaignImports";
 import { isExportId, referenceKey } from "#src/modules/import-export/imports/ImportArchive";
 import type { CampaignExportBuilder, ExportSelection } from "#src/modules/import-export/service/CampaignExportBuilder";
+import {
+  overviewOf,
+  type PackageOverview,
+  type PackagePreview,
+  previewOf,
+} from "#src/modules/import-export/service/PackagePreviews";
 
 /** A content package holds content of a campaign; a campaign package the whole campaign without the game's state. */
 type PackageKind = "CONTENT" | "CAMPAIGN";
@@ -73,15 +79,28 @@ export type PackageSelection = {
   droppedLinks: number;
 };
 
-/** The package's contents per kind, for its page: how many, and their names. */
-export type PackageContents = { file: string; assetType: string; count: number; names: string[] }[];
+/**
+ * The package's contents per kind, for its page: how many, their names, the ids of the content by
+ * name (the marketplace takes their pictures) and the first by name as previews (older versions
+ * have neither).
+ */
+export type PackageContents = {
+  file: string;
+  assetType: string;
+  count: number;
+  names: string[];
+  assetIds?: string[];
+  entries?: PackagePreview[];
+}[];
 
-type BuiltPackage = { sizeBytes: number; counts: Record<string, number>; contents: PackageContents };
+type BuiltPackage = { sizeBytes: number; counts: Record<string, number>; contents: PackageContents; overview: PackageOverview };
 
 type Indexed = { file: string; record: ExportRecord; assetType: string; title: string };
 
 /** Names listed per kind on a package's page. */
 const NAMES_PER_KIND = 100;
+/** Content shown with its values per kind on a package's page. */
+const PREVIEWS_PER_KIND = 20;
 
 /**
  * Builds the frozen file of a marketplace package version in the export format, so adopting it is
@@ -140,44 +159,92 @@ export class PackageSnapshots {
     }
 
     const built = await this.builder.build(request, { key: input.key, campaign: input.campaign, exportedAt: input.builtAt }, () => {}, selection);
-    const contents = await this.contentsOf(input.db, input.campaignId, input.actorId, built.counts, selection);
+    const { contents, overview } = await this.contentsOf(input.db, input.campaignId, input.actorId, built.counts, selection);
 
-    return { sizeBytes: built.sizeBytes, counts: built.counts, contents };
+    return { sizeBytes: built.sizeBytes, counts: built.counts, contents, overview };
   }
 
-  /** The content kinds of the built file with their names. */
+  /**
+   * The content kinds of the built file with their names and previews of the first by name, and
+   * what the content adds up to.
+   */
   private async contentsOf(
     db: AppDatabase,
     campaignId: string,
     actorId: string,
     counts: Record<string, number>,
     selection: ExportSelection,
-  ): Promise<PackageContents> {
+  ): Promise<{ contents: PackageContents; overview: PackageOverview }> {
     const context = await this.builder.contextOf({ db, campaignId, actorId, includeMedia: false });
+    const rowsByFile = new Map<string, ExportRecord[]>();
+    const kept = async (name: string) => {
+      const cached = rowsByFile.get(name);
+
+      if (cached) return cached;
+      const file = this.exports.files().find((candidate) => candidate.name === name);
+      const rows = file && !selection.skipFiles?.has(name) ? (await file.rows(context)).filter((row) => !selection.keep || selection.keep(name, row)) : [];
+
+      rowsByFile.set(name, rows);
+      return rows;
+    };
+    const files = this.exports.files().filter((file) => file.content && this.imports.find(file.name) && counts[file.name] && !selection.skipFiles?.has(file.name));
+
+    for (const file of files) await kept(file.name);
+    // Rows previews look into: stat blocks, and places a place lies in.
+    const related = new Map<string, Map<string, ExportRecord>>();
+    for (const name of ["actors", "locations"]) related.set(name, new Map((await kept(name)).map((row) => [String(row.id), row])));
+    const actorsByAsset = new Map((await kept("actors")).map((row) => [String(row.assetId), row]));
+    const assets = await this.assetsOf(context, [...rowsByFile.values()].flat().flatMap((row) => (row.assetId ? [row.assetId as string] : [])));
+    const lookup = {
+      nameOf: (assetId: unknown) => (typeof assetId === "string" ? (assets.get(assetId)?.title ?? null) : null),
+      related: (name: string, id: unknown) => related.get(name)?.get(String(id)),
+      byAsset: (name: string, assetId: string) => (name === "actors" ? actorsByAsset.get(assetId) : undefined),
+    };
     const contents: PackageContents = [];
 
-    for (const file of this.exports.files()) {
+    for (const file of files) {
       const definition = this.imports.find(file.name);
 
-      if (!file.content || !definition || !counts[file.name] || selection.skipFiles?.has(file.name)) continue;
-      const rows = (await file.rows(context)).filter((row) => !selection.keep || selection.keep(file.name, row));
-      const titles = await this.titlesOf(db, rows.map((row) => row.assetId as string));
+      if (!definition) continue;
+      const rows = (rowsByFile.get(file.name) ?? []).filter((row) => assets.has(row.assetId as string));
+      const byName = rows
+        .map((row) => ({ row, asset: assets.get(row.assetId as string) as { title: string; summary: string | null } }))
+        .sort((first, second) => first.asset.title.localeCompare(second.asset.title));
+      const named = byName.slice(0, NAMES_PER_KIND);
 
       contents.push({
         file: file.name,
         assetType: definition.assetType,
-        count: rows.length,
-        names: [...titles.values()].sort((first, second) => first.localeCompare(second)).slice(0, NAMES_PER_KIND),
+        count: rowsByFile.get(file.name)?.length ?? 0,
+        names: named.map(({ asset }) => asset.title),
+        assetIds: named.map(({ row }) => row.assetId as string),
+        entries: byName.slice(0, PREVIEWS_PER_KIND).map(({ row, asset }) =>
+          previewOf(file.name, row, { name: asset.title, summary: asset.summary }, lookup),
+        ),
       });
     }
 
-    return contents;
+    return { contents, overview: overviewOf(rowsByFile) };
   }
 
   private async titlesOf(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, string>> {
     const rows = await this.imports.parts().content.findMany(assetIds, db);
 
     return new Map([...rows.values()].map((row) => [row.id, row.title]));
+  }
+
+  /** Name and short text of content, read through the export's own asset part. */
+  private async assetsOf(context: ExportContext, assetIds: readonly string[]): Promise<Map<string, { title: string; summary: string | null }>> {
+    const part = this.exports.assetParts().find((candidate) => candidate.key === "asset");
+    const found = part ? await part.of(context, [...new Set(assetIds)]) : new Map<string, unknown>();
+    const assets = new Map<string, { title: string; summary: string | null }>();
+
+    for (const [assetId, value] of found) {
+      const asset = value as { title?: unknown; summary?: unknown };
+
+      if (typeof asset.title === "string") assets.set(assetId, { title: asset.title, summary: typeof asset.summary === "string" ? asset.summary : null });
+    }
+    return assets;
   }
 
   /**

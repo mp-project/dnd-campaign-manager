@@ -1,0 +1,2 @@
+ALTER TABLE "marketplace_package_versions" ADD COLUMN "picture_order" uuid[] DEFAULT '{}'::uuid[] NOT NULL;--> statement-breakpoint
+ALTER TABLE "marketplace_package_versions" ADD COLUMN "pictures" jsonb;

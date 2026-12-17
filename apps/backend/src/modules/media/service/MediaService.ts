@@ -116,6 +116,29 @@ export class MediaService {
     return variant?.storageKey ?? null;
   }
 
+  /**
+   * The display variant keys of the covers of content of the campaign (the asset's first cover with
+   * a ready variant; shared official files too), by asset id; content without one is left out.
+   */
+  async coverVariantKeys(campaignId: string, assetIds: readonly string[]): Promise<Map<string, string>> {
+    const covers = (await this.repository.listCoversOfAssets(this.db, assetIds)).filter(
+      (row) => row.file.campaignId === campaignId || row.file.scope === "SYSTEM",
+    );
+    const variants = new Map(
+      (await this.repository.listReadyVariants(this.db, [...new Set(covers.map((row) => row.file.id))], "DISPLAY")).map(
+        (variant) => [variant.mediaId, variant.storageKey],
+      ),
+    );
+    const keys = new Map<string, string>();
+
+    for (const row of covers) {
+      const key = variants.get(row.file.id);
+
+      if (key && !keys.has(row.assignment.assetId)) keys.set(row.assignment.assetId, key);
+    }
+    return keys;
+  }
+
   /** Players only get ready files attached for them to an asset they may see. */
   async requireFileForViewer(access: ContentAccess, mediaId: string): Promise<MediaFileRow> {
     const [file] = await this.listFilesForViewer(access, [mediaId]);

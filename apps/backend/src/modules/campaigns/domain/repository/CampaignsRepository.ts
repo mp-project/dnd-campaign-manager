@@ -207,6 +207,26 @@ export class CampaignsRepository {
     }));
   }
 
+  /** The campaigns (not libraries or workbenches, not archived) the actor leads or edits, by name. */
+  async listLedBy(db: AppDatabase, actorId: string): Promise<Array<{ id: string; slug: string; name: string }>> {
+    return db
+      .select({ id: campaigns.id, slug: campaigns.slug, name: campaigns.name })
+      .from(campaigns)
+      .innerJoin(campaignMemberships, eq(campaignMemberships.campaignId, campaigns.id))
+      .where(
+        and(
+          eq(campaignMemberships.userId, actorId),
+          eq(campaignMemberships.role, "EDITOR"),
+          eq(campaignMemberships.status, "ACTIVE"),
+          isNull(campaignMemberships.deletedAt),
+          eq(campaigns.kind, "CAMPAIGN"),
+          isNull(campaigns.archivedAt),
+          isNull(campaigns.deletedAt),
+        ),
+      )
+      .orderBy(asc(campaigns.name));
+  }
+
   async countForActor(
     db: AppDatabase,
     actorId: string,

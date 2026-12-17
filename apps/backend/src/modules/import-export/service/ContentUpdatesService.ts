@@ -392,6 +392,16 @@ export class ContentUpdatesService {
     );
   }
 
+  /** Which of these campaigns hold which of these marketplace packages: campaign ids by package id. */
+  async campaignsHolding(campaignIds: readonly string[], packageIds: readonly string[]): Promise<Map<string, string[]>> {
+    const holding = new Map<string, string[]>();
+
+    for (const row of await this.repository.listPackageInstallsAmong(this.db, campaignIds, packageIds)) {
+      holding.set(row.packageId, [...(holding.get(row.packageId) ?? []), row.campaignId]);
+    }
+    return holding;
+  }
+
   /** What the campaign took over, each with the version it holds and a newer one when there is. */
   async list(campaignId: string) {
     const installs = await this.repository.listInstalls(this.db, campaignId);

@@ -1,8 +1,10 @@
 <script setup lang="ts">
 /**
- * Marktplatz (`/marktplatz`): packages others made, approved by the reviewers. A search over title,
- * summary and tags, filters by kind, language and edition, ordered by adoptions, last update or
- * name; more come page by page. A package opens its page as a dialog (`/marktplatz/:package`),
+ * Marktplatz (`/marktplatz`): packages others made, approved by the reviewers. While nothing is
+ * searched or filtered, the official packages stand on a shelf of their own above „Kampagnen &
+ * Community“; a search over title, summary and tags or filters by kind, language, edition and
+ * origin show every hit in one grid, ordered by adoptions, last update or name; more come page by
+ * page. A package opens its page as a dialog (`/marktplatz/:package`),
  * which adopts it; „Paket veröffentlichen“ opens publishing over the library (closing returns here).
  */
 import { useInfiniteQuery } from "@tanstack/vue-query";
@@ -22,6 +24,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useSettledTerm } from "@/core/search/settledTerm";
 
 import type { MarketplaceFilter, MarketplaceSort, PackageKind, PackageLanguage } from "../api";
+import OfficialShelf from "../components/OfficialShelf.vue";
 import PackageCard from "../components/PackageCard.vue";
 import { MARKETPLACE_SORTS, PACKAGE_EDITIONS, PACKAGE_KINDS, PACKAGE_LANGUAGES } from "../model";
 import { marketplacePackagesQuery } from "../queries";
@@ -77,7 +80,13 @@ const filter = computed<MarketplaceFilter>(() => {
 const filtered = computed(() => !!search.value || Object.values(active.value).some((values) => values.length > 0));
 
 const packages = useInfiniteQuery(computed(() => marketplacePackagesQuery(filter.value)));
-const entries = computed(() => packages.data.value?.pages.flatMap((page) => page.data) ?? []);
+const official = useInfiniteQuery(computed(() => ({ ...marketplacePackagesQuery({ sort: "popular", official: true }), enabled: !filtered.value })));
+const shelf = computed(() => (filtered.value ? [] : (official.data.value?.pages.flatMap((page) => page.data) ?? [])));
+/** Without filters the official packages stand on the shelf, so the grid shows the others. */
+const entries = computed(() => {
+  const all = packages.data.value?.pages.flatMap((page) => page.data) ?? [];
+  return shelf.value.length ? all.filter((entry) => !entry.official) : all;
+});
 
 function resetFilters(): void {
   term.value = "";
@@ -115,7 +124,7 @@ function resetFilters(): void {
   />
   <SkeletonSwitch :loading="packages.isPending.value">
     <template #skeleton>
-      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div class="grid gap-4 min-[420px]:grid-cols-2 xl:grid-cols-3">
         <GridCardSkeleton
           v-for="index in 6"
           :key="index"
@@ -130,6 +139,18 @@ function resetFilters(): void {
       {{ t(errorMessageKey(packages.error.value)) }}
     </InfoNote>
     <template v-else>
+      <OfficialShelf :packages="shelf" />
+      <header
+        v-if="shelf.length"
+        class="mb-2"
+      >
+        <h2 class="section-title">
+          {{ t("marketplace.community.title") }}
+        </h2>
+        <p class="text-[0.9375rem] text-ink-2">
+          {{ t("marketplace.community.text") }}
+        </p>
+      </header>
       <ResultBar
         v-model:sort="sort"
         :text="t('marketplace.count', entries.length, { count: entries.length })"
@@ -137,7 +158,7 @@ function resetFilters(): void {
       />
       <ul
         v-if="entries.length"
-        class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+        class="grid gap-4 min-[420px]:grid-cols-2 xl:grid-cols-3"
       >
         <li
           v-for="entry in entries"
@@ -159,7 +180,7 @@ function resetFilters(): void {
         </template>
       </EmptyState>
       <EmptyState
-        v-else
+        v-else-if="!shelf.length"
         icon="nav-marketplace"
         :text="t('marketplace.empty')"
       />

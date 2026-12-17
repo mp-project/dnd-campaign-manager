@@ -5,7 +5,7 @@ import { AdminChangeListener, type AdminChange } from "#core/events/adminChanges
 import { createLogger } from "#core/log/logger";
 import { Readable } from "node:stream";
 
-import { campaignImports, eventOutbox, marketplacePackageVersions, marketplaceReports, mediaFiles, mediaVariants, notifications, rulesets, users } from "#core/db/schema";
+import { campaignImports, contentInstalls, eventOutbox, marketplacePackageVersions, marketplaceReports, mediaFiles, mediaVariants, notifications, rulesets, users } from "#core/db/schema";
 import type { DomainEvent } from "#core/events/DomainEvent";
 import { appContainerOf } from "#src/app";
 import { IMPORT_EXPORT_MODULE_DEPENDENCIES, type ImportExportModuleDependencies } from "#src/modules/import-export/index";
@@ -44,7 +44,14 @@ type OwnPackage = {
     contents: { file: string; names: string[] }[] | null;
   }[];
 };
-type Listed = { id: string; title: string; adoptionCount: number; versionLabel: string; cover: { url: string; expiresInSeconds: number } | null };
+type Listed = {
+  id: string;
+  title: string;
+  adoptionCount: number;
+  versionLabel: string;
+  cover: { url: string; expiresInSeconds: number } | null;
+  usedIn: { id: string; slug: string; name: string }[];
+};
 type Import = { id: string; status: string; campaignId: string | null; packageVersionId: string | null; contentType: string };
 
 describe("the marketplace", () => {
@@ -101,7 +108,11 @@ describe("the marketplace", () => {
     const harbour = await createIn<{ assetId: string }>(AUTHOR, campaignId, "locations", { name: "Test Hafen", type: "CITY" });
     const innkeeper = await createIn<{ assetId: string }>(AUTHOR, campaignId, "npcs", {
       name: "Test Wirt",
+      role: "MERCHANT",
       locationAssetId: harbour.assetId,
+      description: "Kennt @[Test Hafen](location:" + harbour.assetId + ") wie kein anderer.",
+      gmNotes: "Schmuggelt nachts.",
+      secret: "Ist der Hehler.",
     });
 
     return { harbour, innkeeper };
@@ -279,6 +290,18 @@ describe("the marketplace", () => {
     const page = await session.injectAs(ADOPTER, { method: "GET", url: `/api/v1/marketplace/packages/${created.id}` });
 
     expect(page.json()).toMatchObject({ adoptionCount: 1, adopted: true, own: false, reported: false, author: { displayName: "Test Autorin" } });
+    // Each piece shows what it is before anybody takes it over; game master notes and secrets stay out.
+    const preview = page.json<{ version: { contents: { file: string; entries: Record<string, unknown>[] }[] } }>().version.contents.find(
+      (part) => part.file === "npcs",
+    )?.entries[0];
+    expect(preview).toEqual({
+      name: "Test Wirt",
+      summary: null,
+      facts: expect.objectContaining({ role: "MERCHANT", location: "Test Hafen", statBlock: false }),
+      descriptionHtml: expect.stringContaining("Kennt Test Hafen wie kein anderer."),
+      secret: true,
+    });
+    expect(JSON.stringify(page.json())).not.toMatch(/Schmuggelt|Hehler/);
 
     // A content package doesn't become a campaign.
     const wrongWay = await session.injectAs(ADOPTER, { method: "POST", url: `/api/v1/marketplace/packages/${created.id}/adoptions` });
@@ -664,6 +687,62 @@ describe("the marketplace", () => {
     const [bare] = await db.select().from(marketplacePackageVersions).where(eq(marketplacePackageVersions.id, without.versions[0]!.id));
 
     expect(bare?.coverKey).toBeNull();
+  });
+
+  it("freezes the pictures of the content it holds in the author's order and names the viewer's campaigns holding it", async () => {
+    const source = await createCampaign(AUTHOR, "Test Quelle");
+    const { harbour, innkeeper } = await harbourWithInnkeeper(source);
+    const storage = appContainerOf(session.app).ports.storagePort;
+    const coverOf = async (assetId: string, body: string) => {
+      const [file] = await db
+        .insert(mediaFiles)
+        .values({
+          campaignId: source,
+          scope: "CAMPAIGN",
+          storageKey: `media/${source}/${body}.png`,
+          originalName: `${body}.png`,
+          mimeType: "image/png",
+          sizeBytes: 4,
+          sha256: "c".repeat(64),
+          status: "READY",
+          uploadedBy: ID.author,
+        })
+        .returning({ id: mediaFiles.id });
+      const key = `media/${source}/${file!.id}-display.webp`;
+
+      await db.insert(mediaVariants).values({ mediaId: file!.id, kind: "DISPLAY", storageKey: key, mimeType: "image/webp", status: "READY" });
+      await storage.put({ key, stream: Readable.from(Buffer.from(body)), contentType: "image/webp" });
+      await storage.put({ key: `media/${source}/${body}.png`, stream: Readable.from(Buffer.from("png")), contentType: "image/png" });
+      const attached = await session.injectAs(AUTHOR, {
+        method: "POST",
+        url: `/api/v1/campaigns/${source}/assets/${assetId}/media`,
+        payload: { mediaId: file!.id, role: "COVER", isPrimary: true, visibility: "WITH_ASSET", altText: body },
+      });
+
+      expect({ status: attached.statusCode, body: attached.json() }).toMatchObject({ status: 201 });
+    };
+    await coverOf(harbour.assetId, "webp-hafen");
+    await coverOf(innkeeper.assetId, "webp-wirt");
+
+    const published = await publishApproved(source, { assetIds: [innkeeper.assetId], pictureAssetIds: [innkeeper.assetId] });
+    const target = await createCampaign(ADOPTER, "Test Ziel");
+    await db.insert(contentInstalls).values({ campaignId: target, sourceKind: "PACKAGE", sourceId: published.id });
+    const body = async (url: string) => (await session.app.inject({ method: "GET", url })).body;
+    const [listed] = await browse();
+
+    expect(listed?.usedIn).toEqual([{ id: target, slug: expect.any(String), name: "Test Ziel" }]);
+    // Without a cover of its own, the card shows the first picture of its content.
+    expect(await body(listed!.cover!.url)).toBe("webp-wirt");
+    expect((await browse(AUTHOR))[0]?.usedIn).toEqual([]);
+
+    const page = await session.injectAs(ADOPTER, { method: "GET", url: `/api/v1/marketplace/packages/${published.id}` });
+    const pictures = page.json<{ pictures: { file: string; name: string; url: string }[] }>().pictures;
+
+    expect(pictures.map((picture) => [picture.file, picture.name])).toEqual([
+      ["npcs", "Test Wirt"],
+      ["locations", "Test Hafen"],
+    ]);
+    expect(await Promise.all(pictures.map((picture) => body(picture.url)))).toEqual(["webp-wirt", "webp-hafen"]);
   });
 
   it("lets only the game master publish from a campaign", async () => {

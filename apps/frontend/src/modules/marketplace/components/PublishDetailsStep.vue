@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Step „Details“ of publishing: what others read in the marketplace (title, summary, text,
- * language, tags), the version's name and for a new version what changed, and the cover.
+ * language, tags), the version's name and for a new version what changed, the cover and the order
+ * of the content's pictures on the package's page.
  */
 import FormField from "@/components/base/FormField.vue";
 import SelectInput from "@/components/base/SelectInput.vue";
@@ -13,6 +14,7 @@ import { useAppI18n } from "@/core/i18n";
 import { PACKAGE_LANGUAGES } from "../model";
 import type { PublishErrors, PublishForm } from "../publishing";
 import PackageCoverField from "./PackageCoverField.vue";
+import PackagePicturesField from "./PackagePicturesField.vue";
 
 const form = defineModel<PublishForm>("form", { required: true });
 /** `library`: saving into the own library, which needs no page text, language, tags or cover. */
@@ -148,6 +150,17 @@ const { t } = useAppI18n();
         :campaign-id="form.campaignId"
         :can-keep="canKeepCover"
         :error="errors.cover"
+      />
+    </FormField>
+    <FormField
+      v-if="!library && form.kind === 'CONTENT' && form.campaignId"
+      :label="t('marketplace.publish.pictures.label')"
+      :hint="t('marketplace.publish.pictures.hint')"
+    >
+      <PackagePicturesField
+        v-model="form.pictures"
+        :campaign-id="form.campaignId"
+        :asset-ids="form.assetIds"
       />
     </FormField>
   </div>

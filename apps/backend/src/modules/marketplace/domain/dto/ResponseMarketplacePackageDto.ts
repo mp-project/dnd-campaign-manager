@@ -1,11 +1,12 @@
 import { z } from "zod";
 
-import { isoDateTimeDto, standardListResponseDto, uuidDto } from "#core/http/dto";
+import { isoDateTimeDto, jsonValueDto, standardListResponseDto, uuidDto } from "#core/http/dto";
 import { renderSafeMarkdown } from "#core/text/safeMarkdown";
 import { MarketplacePackageBaseSchema } from "#src/modules/marketplace/domain/dto/BaseMarketplacePackageDto";
 import type {
   MarketplacePackageRow,
   MarketplacePackageVersionRow,
+  PackagePicture,
 } from "#src/modules/marketplace/domain/entities/MarketplaceTables";
 import type { ListedPackage } from "#src/modules/marketplace/domain/repository/MarketplaceRepository";
 import type { CoverLink } from "#src/modules/marketplace/service/MarketplaceService";
@@ -24,8 +25,58 @@ const ContentsSchema = z.array(
   }),
 );
 
+/**
+ * One piece of content as the page shows it before taking it over: its values per kind (codes and
+ * numbers, worded by the page), its description; game master notes and secrets stay out.
+ */
+const EntrySchema = z.strictObject({
+  name: z.string(),
+  summary: z.string().nullable(),
+  facts: z.record(z.string(), jsonValueDto),
+  descriptionHtml: z.string().nullable(),
+  /** It holds a secret the page doesn't tell. */
+  secret: z.boolean(),
+});
+
+/** The kinds with the first of each by name as previews (none in versions built before them). */
+const DetailContentsSchema = z.array(
+  z.strictObject({
+    file: z.string(),
+    assetType: z.string(),
+    count: z.number().int().min(0),
+    names: z.array(z.string()),
+    entries: z.array(EntrySchema),
+  }),
+);
+
+/** What a campaign's content adds up to; null in versions built before it. */
+const OverviewSchema = z
+  .strictObject({
+    challenge: z.strictObject({ min: z.string(), max: z.string() }).nullable(),
+    levels: z.strictObject({ min: z.number().int(), max: z.number().int() }).nullable(),
+    quests: z.record(z.string(), z.number().int()),
+    encounters: z.number().int(),
+    storylines: z.number().int(),
+    acts: z.number().int(),
+    scenes: z.number().int(),
+    endings: z.number().int(),
+  })
+  .nullable();
+
 /** A cover the browser loads by itself (signed link), valid for at least `expiresInSeconds`. */
 const CoverSchema = z.strictObject({ url: z.string(), expiresInSeconds: z.number().int().min(0) }).nullable();
+
+/** The viewer's campaigns (led or edited) that took the package over already. */
+const UsedInSchema = z.array(z.strictObject({ id: uuidDto, slug: z.string(), name: z.string() }));
+
+/** A picture of content the version holds (its cover, frozen when built), in the author's order. */
+const PictureSchema = z.strictObject({
+  /** The kind, named like the export's data file. */
+  file: z.string(),
+  name: z.string(),
+  url: z.string(),
+  expiresInSeconds: z.number().int().min(0),
+});
 
 /** A package as others find it in the marketplace. */
 const ResponseMarketplacePackageListItemSchema = z.strictObject({
@@ -42,9 +93,13 @@ const ResponseMarketplacePackageListItemSchema = z.strictObject({
   author: z.strictObject({ id: uuidDto, displayName: z.string() }),
   /** The listed version's label. */
   versionLabel: base.label,
+  /** How many pieces of content the listed version holds. */
+  contentCount: z.number().int().min(0),
   /** When its listed version was approved. */
   updatedAt: isoDateTimeDto,
+  /** Its own cover, else the first picture of its content. */
   cover: CoverSchema,
+  usedIn: UsedInSchema,
 });
 
 export const ResponseMarketplacePackageListSchema = standardListResponseDto(ResponseMarketplacePackageListItemSchema);
@@ -55,6 +110,7 @@ export const ResponseMarketplacePackageSchema = ResponseMarketplacePackageListIt
   visibility: base.visibility,
   description: base.description,
   descriptionHtml: z.string(),
+  pictures: z.array(PictureSchema),
   version: z.strictObject({
     id: uuidDto,
     label: base.label,
@@ -62,7 +118,8 @@ export const ResponseMarketplacePackageSchema = ResponseMarketplacePackageListIt
     rulesetCode: z.string().nullable(),
     editionYear: base.editionYear,
     sizeBytes: z.number().int().min(0),
-    contents: ContentsSchema,
+    contents: DetailContentsSchema,
+    overview: OverviewSchema,
     approvedAt: isoDateTimeDto,
   }),
   /** The approved versions, newest first, each with who published it. */
@@ -173,7 +230,35 @@ export type ResponseMarketplaceSelectionDto = z.infer<typeof ResponseMarketplace
 
 type Language = ResponseMarketplacePackageListItemDto["language"];
 
-export function toMarketplacePackageListItem(row: ListedPackage, covers: ReadonlyMap<string, CoverLink>): ResponseMarketplacePackageListItemDto {
+type UsedIn = ResponseMarketplacePackageListItemDto["usedIn"];
+
+/** Stored contents without the asset ids the build keeps for the pictures. */
+function contentsOf(contents: MarketplacePackageVersionRow["contents"]) {
+  return contents?.map(({ file, assetType, count, names }) => ({ file, assetType, count, names })) ?? null;
+}
+
+/** Stored contents with their previews, descriptions rendered. */
+function detailContentsOf(contents: MarketplacePackageVersionRow["contents"]) {
+  return (contents ?? []).map(({ file, assetType, count, names, entries }) => ({
+    file,
+    assetType,
+    count,
+    names,
+    entries: (entries ?? []).map((entry) => ({
+      name: entry.name,
+      summary: entry.summary,
+      facts: entry.facts,
+      descriptionHtml: entry.description ? renderSafeMarkdown("MARKDOWN", entry.description) : null,
+      secret: entry.secret,
+    })),
+  }));
+}
+
+export function toMarketplacePackageListItem(
+  row: ListedPackage,
+  covers: ReadonlyMap<string, CoverLink>,
+  usedIn: ReadonlyMap<string, UsedIn> = new Map(),
+): ResponseMarketplacePackageListItemDto {
   return {
     id: row.id,
     kind: row.kind,
@@ -188,6 +273,8 @@ export function toMarketplacePackageListItem(row: ListedPackage, covers: Readonl
     versionLabel: row.versionLabel,
     updatedAt: (row.listedAt ?? row.createdAt).toISOString(),
     cover: (row.listedVersionId && covers.get(row.listedVersionId)) || null,
+    contentCount: row.contentCount,
+    usedIn: usedIn.get(row.id) ?? [],
   };
 }
 
@@ -197,12 +284,15 @@ export function toMarketplacePackageResponse(
   approved: readonly MarketplacePackageVersionRow[],
   viewer: { own: boolean; adopted: boolean; reported: boolean },
   covers: ReadonlyMap<string, CoverLink>,
-  publishers: ReadonlyMap<string, string> = new Map(),
+  publishers: ReadonlyMap<string, string>,
+  pictures: readonly (PackagePicture & CoverLink)[],
+  usedIn: ReadonlyMap<string, UsedIn>,
 ): ResponseMarketplacePackageDto {
   const approvedAt = (version: MarketplacePackageVersionRow) => (version.reviewedAt ?? version.submittedAt).toISOString();
 
   return {
-    ...toMarketplacePackageListItem(row, covers),
+    ...toMarketplacePackageListItem(row, covers, usedIn),
+    pictures: pictures.map(({ file, name, url, expiresInSeconds }) => ({ file, name, url, expiresInSeconds })),
     visibility: row.visibility,
     description: listed.description,
     descriptionHtml: renderSafeMarkdown("MARKDOWN", listed.description),
@@ -213,7 +303,8 @@ export function toMarketplacePackageResponse(
       rulesetCode: listed.rulesetCode,
       editionYear: listed.editionYear,
       sizeBytes: listed.sizeBytes ?? 0,
-      contents: listed.contents ?? [],
+      contents: detailContentsOf(listed.contents),
+      overview: listed.overview ?? null,
       approvedAt: approvedAt(listed),
     },
     versions: approved.map((version) => ({
@@ -264,7 +355,7 @@ export function toOwnMarketplacePackageResponse(
       sourceCampaignId: version.sourceCampaignId,
       editionYear: version.editionYear,
       sizeBytes: version.sizeBytes,
-      contents: version.contents,
+      contents: contentsOf(version.contents),
       cover: covers.get(version.id) ?? null,
       failure: version.failure,
       reviewReason: version.reviewReason,

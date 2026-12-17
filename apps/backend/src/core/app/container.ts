@@ -30,6 +30,7 @@ import type { Redis } from "#core/redis/client";
 import { InProcessEventBus, type EventBus } from "#core/events/EventBus";
 import { createPushPortFromEnv, type PushPort } from "#core/push/index";
 import { createRealtimeBroker, type RealtimeBroker } from "#core/realtime/index";
+import { createPresencePort, type PresencePort } from "#core/realtime/presence";
 import type { CampaignWritesPort } from "#core/campaign/campaignWrites";
 import { createEntitlementsPort, type EntitlementsPort } from "#core/entitlements/index";
 import { createProcessMemory, type ProcessMemory } from "#core/app/processMemory";
@@ -78,6 +79,8 @@ export type AppPublicPorts = {
   pushPort?: PushPort;
   /** What each account's plan allows; the subscriptions module registers where plans come from. */
   entitlements?: EntitlementsPort;
+  /** When accounts were last seen with the app open (realtime presence; nobody without Redis). */
+  presence?: PresencePort;
   /** Whether a campaign is read-only (archived, over its owner's plan); set by the campaigns module. */
   campaignWrites?: CampaignWritesPort;
 };
@@ -100,6 +103,7 @@ type AppPorts = AppPublicPorts & {
   realtime: RealtimeBroker;
   pushPort: PushPort;
   entitlements: EntitlementsPort;
+  presence: PresencePort;
 };
 
 export type AppContainer = {
@@ -182,6 +186,7 @@ export function createAppContainer(params: CreateAppContainerParams): AppContain
   const pushPort = params.publicPorts?.pushPort ?? createPushPortFromEnv(params.config);
 
   const entitlements = params.publicPorts?.entitlements ?? createEntitlementsPort();
+  const presence = params.publicPorts?.presence ?? createPresencePort(params.redis);
 
   const ports: AppPorts = {
     ...params.publicPorts,
@@ -195,6 +200,7 @@ export function createAppContainer(params: CreateAppContainerParams): AppContain
     realtime,
     pushPort,
     entitlements,
+    presence,
   };
 
   return {

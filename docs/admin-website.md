@@ -55,6 +55,10 @@ Einladungen geschlossen). Eine neue Outbox-Zeile braucht es dafür nicht.
 Die Regeln der Kontoverwaltung und die Clerk-Sperre liegen in der Admin-Website. Den Verlauf von `user` zeigt nur
 sie; diese App zeigt ihn niemandem (`hiddenFrom`).
 
+Ob ein Konto gerade online ist, liest die Admin-Website über `container.ports.presence` (Kern-Export
+`PresencePort`, `isOnline`): Das Realtime-Gateway notiert verbundene Konten in Redis (`realtime:presence`),
+online heißt eine offene App in den letzten 90 s. Ohne Redis gilt niemand als online.
+
 ## Offizielle Inhalte
 
 Regelwerke, Werkbänke und offizielle Versionen pflegen Administratoren in dieser App (Modul `official`,

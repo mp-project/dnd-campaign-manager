@@ -12,6 +12,7 @@ import { getEnv } from "#core/env";
 import { createLogger, loggerSettingsFromEnv } from "#core/log/logger";
 import { installProcessErrorHandlers } from "#core/log/processErrors";
 import { REALTIME_PATH } from "#core/realtime/messages";
+import { createPresenceRecorder, PRESENCE_BEAT_MS } from "#core/realtime/presence";
 import { closeRedisClient, createRedisClient } from "#core/redis/client";
 import { warnMissingIntegrations } from "#core/runtime/integrations";
 import { ProcessShutdown, shutdownDeadlineMs } from "#core/runtime/shutdown";
@@ -117,6 +118,19 @@ async function runGateway(): Promise<void> {
     // Without Redis nothing the API sends arrives here.
     isAvailable: () => adapterRedis?.status === "ready",
   });
+
+  // Who has the app open (read by the admin website): marked on connecting, then on every beat.
+  if (cacheRedis) {
+    const presence = createPresenceRecorder(cacheRedis);
+    const note = (accountIds: Iterable<string>) =>
+      presence.seen(accountIds).catch((error: unknown) => logger.warn({ err: error }, "Presence not noted"));
+    io.on("connection", (socket) => void note([socket.data.actorId]));
+    const beat = setInterval(
+      () => void note([...io.of("/").sockets.values()].map((socket) => socket.data.actorId)),
+      PRESENCE_BEAT_MS,
+    );
+    shutdown.add("presence", () => clearInterval(beat));
+  }
 
   httpServer.listen(env.REALTIME_PORT, env.HOST, () => {
     logEvent(LOG_EVENTS.system.processStarted, { service: "realtime", port: env.REALTIME_PORT }, { logger });

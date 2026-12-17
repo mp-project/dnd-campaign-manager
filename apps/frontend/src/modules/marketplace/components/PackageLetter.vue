@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Below a letter about a decision on one of the author's packages (approved, rejected, approval
- * taken back, locked): the way to „Meine Pakete“, where the package and its versions stand.
+ * taken back, locked): the way to the library, where the package and its versions stand („Im Marktplatz veröffentlicht“).
  */
 import { useRouter } from "vue-router";
 
@@ -16,7 +16,7 @@ const { t } = useAppI18n();
 const router = useRouter();
 
 function open(): void {
-  void router.push({ name: "marketplace-own" });
+  void router.push({ name: "library" });
   emit("done");
 }
 </script>

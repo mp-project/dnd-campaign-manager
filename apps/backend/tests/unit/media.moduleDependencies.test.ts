@@ -31,9 +31,10 @@ describe("media module dependency injection", () => {
     await withContainer(async (app, container) => {
       await registerAppModules(app, container);
 
-      expect(
-        container.dependencies.get<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES)?.service,
-      ).toBeDefined();
+      const published = container.dependencies.get<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES);
+
+      expect(published?.service).toBeDefined();
+      expect(published?.accountStorage.assertFits).toBeInstanceOf(Function);
       expect(mediaModule.dependencies).toEqual(["system", "auth", "history", "campaigns", "import-export", "assets"]);
     });
   });

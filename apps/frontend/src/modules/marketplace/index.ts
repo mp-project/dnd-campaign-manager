@@ -27,13 +27,9 @@ export const marketplaceModule = defineFrontendModule({
         meta: { nav: "marketplace" },
         children: [{ path: ":package", name: "marketplace-package", component: () => import("./views/PackageView.vue") }],
       },
-      {
-        path: "marktplatz/meine",
-        name: "marketplace-own",
-        component: () => import("./views/OwnPackagesView.vue"),
-        meta: { nav: "marketplace" },
-        children: [{ path: "veroeffentlichen", name: "marketplace-publish", component: () => import("./views/PublishPackageView.vue") }],
-      },
+      // The own packages moved into the library; older links and letters lead there.
+      { path: "marktplatz/meine", redirect: (to) => ({ path: "/bibliothek", query: to.query }) },
+      { path: "marktplatz/meine/veroeffentlichen", redirect: (to) => ({ name: "marketplace-publish", query: to.query }) },
       {
         path: "bibliothek",
         name: "library",
@@ -41,6 +37,7 @@ export const marketplaceModule = defineFrontendModule({
         meta: { nav: "library" },
         children: [
           { path: "speichern", name: "library-save", component: () => import("./views/PublishPackageView.vue") },
+          { path: "veroeffentlichen", name: "marketplace-publish", component: () => import("./views/PublishPackageView.vue") },
           { path: ":package", name: "library-entry", component: () => import("./views/PackageView.vue"), props: { back: "library" } },
         ],
       },

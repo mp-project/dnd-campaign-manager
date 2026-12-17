@@ -116,7 +116,7 @@ const contentUpdate = {
 
 /**
  * Marketplace packages: a version submitted (its file built by the worker), decided by a reviewer,
- * a package locked, unlocked or withdrawn, reported, adopted.
+ * a package locked or unlocked, deleted by its author, reported, adopted.
  */
 const marketplace = {
   submitted: defineLogEvent({
@@ -138,7 +138,12 @@ const marketplace = {
     level: "warn",
     schema: z.object({ id, versionId: id, failure: z.string() }),
   }),
-  withdrawn: defineLogEvent({ type: "marketplacePackage.withdrawn", category: "change", subject: "marketplacePackage", schema: z.object({ id }) }),
+  deleted: defineLogEvent({
+    type: "marketplacePackage.deleted",
+    category: "change",
+    subject: "marketplacePackage",
+    schema: z.object({ id, visibility: z.string(), versions: z.number().int() }),
+  }),
   reported: defineLogEvent({
     type: "marketplacePackage.reported",
     category: "change",

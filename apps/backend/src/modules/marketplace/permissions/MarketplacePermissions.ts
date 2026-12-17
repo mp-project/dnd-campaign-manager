@@ -14,7 +14,7 @@ export const MARKETPLACE_PERMISSION_KEYS = Object.values(MARKETPLACE_PERMISSIONS
 /** Everybody browses, reports and adopts; publishing is the game master's (from their campaign). */
 export const marketplacePermissionDefinitions: readonly PermissionDefinition[] = [
   { key: MARKETPLACE_PERMISSIONS.read, description: "Browse the marketplace and see the own packages" },
-  { key: MARKETPLACE_PERMISSIONS.manage, description: "Withdraw own marketplace packages" },
+  { key: MARKETPLACE_PERMISSIONS.manage, description: "Delete own marketplace packages and library entries" },
   { key: MARKETPLACE_PERMISSIONS.report, description: "Report a marketplace package" },
   {
     key: MARKETPLACE_PERMISSIONS.publish,

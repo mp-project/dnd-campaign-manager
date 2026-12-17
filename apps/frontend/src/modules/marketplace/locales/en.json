@@ -108,11 +108,6 @@
     "coverUnavailable": "The picture isn't ready yet. Wait a moment or choose another one.",
     "campaignImportRunning": "You are already taking over a campaign. Finish or discard that import on the dashboard first."
   },
-  "tabs": {
-    "label": "Marketplace sections",
-    "discover": "Discover",
-    "own": "My packages"
-  },
   "publish": {
     "open": "Publish package",
     "drawerTitle": "Publish package",
@@ -129,15 +124,15 @@
     "chooseCampaign": "Choose campaign …",
     "campaignHint": "Campaigns you run.",
     "campaignFixed": "A new version comes from the same campaign.",
-    "kind": "Kind",
+    "kind": "What goes into the package?",
     "kindFixed": "A package keeps its kind.",
     "kindHints": {
-      "CONTENT": "Chosen content; what it names comes along.",
+      "CONTENT": "Single pieces of content such as places, persons, items or spells; what they name comes along.",
       "CAMPAIGN": "The whole campaign without its game state, adopted as a new campaign."
     },
     "campaignNote": "The package holds the campaign's world, adventures and own compendium. Characters, sessions, chronicle and reputation stay out.",
     "content": "Content",
-    "contentHint": "Choose places, persons, quests, compendium content and more. What they name comes along.",
+    "contentHint": "Tick places, persons, items, monsters, quests, compendium content and more. What they name comes along.",
     "chosen": "No content chosen | One entry chosen | {count} entries chosen",
     "removeContent": "Remove “{name}”",
     "refused": "Can't go into a package (not in this campaign, or a kind packages don't hold)",
@@ -190,19 +185,24 @@
     "workbench": "Official workbench · {name}",
     "officialNote": "An official package needs no review: it appears in the marketplace at once, and a new version replaces the previous one right away. Every administrator keeps it.",
     "sendOfficial": "Publish",
-    "sentOfficial": "“{name}” is in the marketplace."
+    "sentOfficial": "“{name}” is in the marketplace.",
+    "sourceCampaign": "From which campaign?",
+    "sourceCampaignHint": "Content lives in a campaign. Choose the one it comes from; a package takes content from one campaign.",
+    "picker": {
+      "search": "Search",
+      "searchPlaceholder": "Name, tag …",
+      "kind": "Kind",
+      "allKinds": "All kinds",
+      "list": "Content of the campaign",
+      "empty": "No matching content in this campaign.",
+      "more": "Showing the first {count}. Search or choose a kind to find more."
+    }
   },
   "own": {
-    "subtitle": "Your packages, their versions and how their reviews went",
     "usage": "Published packages",
-    "empty": "You haven't published anything yet. Share content or a whole campaign with other game masters.",
     "actions": "Actions for “{name}”",
     "view": "View in the marketplace",
     "newVersion": "New version",
-    "withdraw": "Withdraw",
-    "withdrawTitle": "Withdraw package?",
-    "withdrawText": "“{name}” leaves the marketplace. Campaigns that adopted it keep their content. A new version brings it back.",
-    "withdrawnToast": "“{name}” is withdrawn.",
     "listed": "In the marketplace",
     "notListed": "Not in the marketplace yet",
     "withdrawn": "Withdrawn",
@@ -214,26 +214,35 @@
     "failures": {
       "campaignGone": "The campaign no longer exists.",
       "storage": "The file couldn't be stored. Submit the version again.",
-      "unexpected": "Something went wrong while building. Submit the version again."
+      "unexpected": "Something went wrong while building. Submit the version again.",
+      "storageFull": "Your storage can't hold this version. Delete files or library entries and save again."
     },
     "fromLetter": "To my packages",
-    "fromWorkbench": "From an official workbench: every administrator keeps this package. New versions come from the workbench."
+    "fromWorkbench": "From an official workbench: every administrator keeps this package. New versions come from the workbench.",
+    "section": "Published in the marketplace",
+    "sectionHint": "Your packages, their versions and how their reviews went.",
+    "publish": "Publish a package",
+    "remove": "Remove",
+    "removeLabel": "Remove “{name}”",
+    "removeTitle": "Remove the package from the marketplace?",
+    "removeText": "“{name}” is deleted from the marketplace for good with every version, a version in review too. Campaigns that adopted it keep their content but get no more updates. Its place in your plan is free again.",
+    "removedToast": "“{name}” was removed from the marketplace."
   },
   "library": {
     "nav": "Library",
     "title": "My library",
-    "subtitle": "Content and campaigns you saved from a campaign. Only you see them and take them into other campaigns.",
+    "subtitle": "What you saved from your campaigns and published in the marketplace.",
     "open": "Save to library",
     "menu": "Save to library",
-    "usage": "Packages and library entries of your plan",
+    "usage": "Your account's storage",
     "empty": "Your library is empty so far. Save content from a campaign to reuse it in other campaigns.",
     "view": "View and take over",
     "newVersion": "Save a new version",
     "publish": "Publish in the marketplace",
     "remove": "Remove",
     "removeTitle": "Remove from the library?",
-    "removeText": "“{name}” disappears from your library. Campaigns that took the entry over keep their copies but get no more updates.",
-    "removedToast": "“{name}” was removed from the library.",
+    "removeText": "“{name}” is deleted for good with every version and frees its storage. Campaigns that took the entry over keep their copies but get no more updates.",
+    "removedToast": "“{name}” was deleted.",
     "drawerTitle": "Save to library",
     "versionTitle": "New version: {name}",
     "save": "Save",
@@ -248,7 +257,10 @@
       "keywords": "library, saved, template, reuse, own content"
     },
     "summaryHint": "A sentence to recognise the entry by in your library, at most 200 characters.",
-    "savedAt": "saved {date}"
+    "savedAt": "saved {date}",
+    "sectionLibrary": "Library",
+    "sectionLibraryHint": "Only you see these entries and take them into other campaigns.",
+    "usageLibrary": "of which library: {size}"
   },
   "official": "Official"
 }

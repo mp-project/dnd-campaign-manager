@@ -2,15 +2,17 @@
 /**
  * An own package with how it stands (in the marketplace, withdrawn, locked by the reviewers with
  * their reason) and every version with its review: being built, in review, approved, rejected with
- * the reviewers' reason, or failed. The menu views it in the marketplace, submits a new version
- * (not while one is built or reviewed) or withdraws it (`withdraw`, the page asks first). An entry
- * of the library (`library`) has no review: its versions read as saved, its menu opens it in the
- * library, saves a new version, publishes it in the marketplace as a package of its own and removes it.
+ * the reviewers' reason, or failed. "Entfernen" beside the menu deletes it for good (`remove`, the
+ * page asks first); the menu views it in the marketplace and submits a new version (not while one
+ * is built or reviewed). An entry of the library (`library`) has no review: its versions read as
+ * saved, its menu opens it in the library, saves a new version and publishes it in the marketplace
+ * as a package of its own.
  */
 import { toRefSegment } from "@dnd/contracts";
 import { computed } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
+import BaseButton from "@/components/base/BaseButton.vue";
 import DropdownMenu, { type DropdownItem } from "@/components/base/DropdownMenu.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
 import { useAppI18n } from "@/core/i18n";
@@ -22,7 +24,7 @@ import PackageCover from "./PackageCover.vue";
 
 /** `target`: the campaign the library was opened for (`?ziel=`), kept when an entry opens. */
 const props = defineProps<{ entry: OwnPackage; library?: boolean; target?: string | undefined }>();
-const emit = defineEmits<{ withdraw: [entry: OwnPackage] }>();
+const emit = defineEmits<{ remove: [entry: OwnPackage] }>();
 
 // i18n-dynamic: marketplace.kinds.*, marketplace.own.failures.*
 const { t } = useAppI18n();
@@ -40,7 +42,6 @@ const libraryMenu = computed<DropdownItem[]>(() => [
   ...(props.entry.listed
     ? [{ label: t("marketplace.library.publish"), icon: "nav-marketplace" as const, to: { name: "marketplace-publish", query: { aus: props.entry.id, zurueck: "/bibliothek" } }, track: "marketplace.library.publish" }]
     : []),
-  { label: t("marketplace.library.remove"), icon: "aktion-loeschen" as const, danger: true, action: () => emit("withdraw", props.entry), track: "marketplace.library.remove" },
 ]);
 const menu = computed<DropdownItem[]>(() => props.library ? libraryMenu.value : [
   ...(props.entry.listed
@@ -49,12 +50,9 @@ const menu = computed<DropdownItem[]>(() => props.library ? libraryMenu.value : 
   ...(pending.value
     ? []
     : [{ label: t("marketplace.own.newVersion"), icon: "aktion-bearbeiten" as const, to: { name: "marketplace-publish", query: { paket: props.entry.id } }, track: "marketplace.own.newVersion" }]),
-  ...(props.entry.withdrawnAt
-    ? []
-    : [{ label: t("marketplace.own.withdraw"), icon: "aktion-loeschen" as const, danger: true, action: () => emit("withdraw", props.entry), track: "marketplace.own.withdraw" }]),
 ]);
 
-const FAILURES = new Set(["campaignGone", "storage", "unexpected"]);
+const FAILURES = new Set(["campaignGone", "storage", "storageFull", "unexpected"]);
 function failureText(failure: string | null): string {
   return t(`marketplace.own.failures.${failure && FAILURES.has(failure) ? failure : "unexpected"}` as never);
 }
@@ -85,11 +83,23 @@ function failureText(failure: string | null): string {
             {{ t("marketplace.own.fromWorkbench") }}
           </p>
         </div>
-        <DropdownMenu
-          v-if="menu.length"
-          :label="t('marketplace.own.actions', { name: entry.title })"
-          :items="menu"
-        />
+        <div class="flex shrink-0 items-center gap-1">
+          <BaseButton
+            variant="ghost"
+            size="sm"
+            icon="aktion-loeschen"
+            :aria-label="t('marketplace.own.removeLabel', { name: entry.title })"
+            :data-track="library ? 'marketplace.library.remove' : 'marketplace.own.remove'"
+            @click="emit('remove', entry)"
+          >
+            {{ t("marketplace.own.remove") }}
+          </BaseButton>
+          <DropdownMenu
+            v-if="menu.length"
+            :label="t('marketplace.own.actions', { name: entry.title })"
+            :items="menu"
+          />
+        </div>
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
         <Badge

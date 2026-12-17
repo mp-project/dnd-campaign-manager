@@ -135,8 +135,14 @@ export const ResponseOwnMarketplacePackageSchema = z.strictObject({
 
 export const ResponseOwnMarketplacePackageListSchema = z.strictObject({
   data: z.array(ResponseOwnMarketplacePackageSchema),
-  /** Packages that count against the plan (not withdrawn) and how many the plan allows. */
+  /** Published packages that count against the plan (not withdrawn) and how many the plan allows. */
   usage: z.strictObject({ used: z.number().int().min(0), limit: z.number().int().min(0) }),
+  /** The account's storage (`media.accountBytes`): everything it holds, the library's share of it, the plan's size. */
+  storage: z.strictObject({
+    usedBytes: z.number().int().min(0),
+    libraryBytes: z.number().int().min(0),
+    limitBytes: z.number().int().min(0),
+  }),
 });
 
 const SelectionEntrySchema = z.strictObject({

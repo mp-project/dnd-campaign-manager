@@ -5816,8 +5816,8 @@ export interface paths {
         get: operations["getMarketplacePackage"];
         put?: never;
         post?: never;
-        /** @description Takes an own package out of the marketplace (idempotent); a new version brings it back. Others' packages are 404. */
-        delete: operations["withdrawMarketplacePackage"];
+        /** @description Deletes an own package or library entry for good: every version with its file, reports and adoptions. Campaigns that took it over keep their copies and get no updates of it; a published package frees its place in the plan's limit. Others' packages are 404. */
+        delete: operations["deleteMarketplacePackage"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5917,7 +5917,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Submits a version for review (the game master's): a new package within the plan's limit (409 `packageLimit`), or with `packageId` a new version of an own one (409 `kindChanged`, `versionPending`, `labelTaken`). Content that can't go along is 409 `contentUnavailable` with `assetIds`. The worker builds its file. */
+        /** @description Submits a version for review (the game master's): a new package within the plan's limit (409 `packageLimit`; a library entry within the account's storage instead, 413 `STORAGE_QUOTA_EXCEEDED`), or with `packageId` a new version of an own one (409 `kindChanged`, `versionPending`, `labelTaken`). Content that can't go along is 409 `contentUnavailable` with `assetIds`. The worker builds its file. */
         post: operations["submitMarketplacePackage"];
         delete?: never;
         options?: never;
@@ -100909,7 +100909,7 @@ export interface operations {
             };
         };
     };
-    withdrawMarketplacePackage: {
+    deleteMarketplacePackage: {
         parameters: {
             query?: never;
             header?: never;
@@ -101449,6 +101449,11 @@ export interface operations {
                         usage: {
                             used: number;
                             limit: number;
+                        };
+                        storage: {
+                            usedBytes: number;
+                            libraryBytes: number;
+                            limitBytes: number;
                         };
                     };
                 };

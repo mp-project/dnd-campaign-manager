@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * Publishing (`/marktplatz/meine/veroeffentlichen`): an editor drawer in three steps, Inhalte,
+ * Publishing (`/bibliothek/veroeffentlichen`): an editor drawer in three steps, Inhalte,
  * Details, Prüfen, that submits a version for review. The same drawer saves into the library
  * (`/bibliothek/speichern`, route `library-save`): a private package without review, page text,
  * language, tags or cover. Query: `paket` a new version of an own package (starting from its
  * newest version), `aus` a new package published from an entry of the library, `kampagne` and
  * `art` (`inhalt`, comma separated asset ids) preset by the campaign's own entries (list menus,
- * settings › Daten), `zurueck` where closing leads (else the own packages or the library).
+ * settings › Daten), `zurueck` where closing leads (else the library).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref, watch } from "vue";
@@ -44,7 +44,7 @@ const queryClient = useQueryClient();
 const errorText = usePublishErrorText();
 
 const library = route.name === "library-save";
-const home = library ? "library" : "marketplace-own";
+const home = "library";
 const packageId = computed(() => (typeof route.query.paket === "string" ? route.query.paket : null));
 const fromLibrary = computed(() => (!library && typeof route.query.aus === "string" ? route.query.aus : null));
 const newVersion = computed(() => packageId.value !== null);

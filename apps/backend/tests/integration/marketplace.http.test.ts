@@ -35,7 +35,14 @@ type OwnPackage = {
   title: string;
   listed: boolean;
   adoptionCount: number;
-  versions: { id: string; label: string; status: string; contents: { file: string; names: string[] }[] | null }[];
+  versions: {
+    id: string;
+    label: string;
+    status: string;
+    sizeBytes: number | null;
+    failure?: string | null;
+    contents: { file: string; names: string[] }[] | null;
+  }[];
 };
 type Listed = { id: string; title: string; adoptionCount: number; versionLabel: string; cover: { url: string; expiresInSeconds: number } | null };
 type Import = { id: string; status: string; campaignId: string | null; packageVersionId: string | null; contentType: string };
@@ -115,7 +122,11 @@ describe("the marketplace", () => {
     return response.json<OwnPackage>();
   }
 
-  async function own(as: TestActor = AUTHOR): Promise<{ data: OwnPackage[]; usage: { used: number; limit: number } }> {
+  async function own(as: TestActor = AUTHOR): Promise<{
+    data: OwnPackage[];
+    usage: { used: number; limit: number };
+    storage: { usedBytes: number; libraryBytes: number; limitBytes: number };
+  }> {
     const response = await session.injectAs(as, { method: "GET", url: "/api/v1/me/marketplace/packages" });
 
     expect(response.statusCode).toBe(200);
@@ -419,9 +430,14 @@ describe("the marketplace", () => {
     });
     expect(refused.statusCode).toBe(404);
 
-    // Library entries share the plan's package limit (Free: one).
-    const second = await submit(AUTHOR, source, { visibility: "PRIVATE", assetIds: [innkeeper.assetId], title: "Test Zweiter Eintrag" });
-    expect(second.json()).toMatchObject({ error: { details: { reason: "packageLimit" } } });
+    // Library entries count towards the account's storage, not the plan's package limit (Free: one).
+    const builtBytes = built.versions[0]?.sizeBytes ?? 0;
+    expect(builtBytes).toBeGreaterThan(0);
+    expect((await own()).storage).toMatchObject({ libraryBytes: builtBytes, usedBytes: builtBytes, limitBytes: 10 * 1024 ** 3 });
+    expect((await own()).usage).toEqual({ used: 0, limit: 1 });
+    await submitted(AUTHOR, source, { visibility: "PRIVATE", assetIds: [innkeeper.assetId], title: "Test Zweiter Eintrag" });
+    await runDurableHandlers();
+    expect((await own()).usage.used).toBe(0);
     const turned = await submit(AUTHOR, source, { packageId: entry.id, visibility: "PUBLIC", assetIds: [innkeeper.assetId], label: "1.1" });
     expect(turned.json()).toMatchObject({ error: { details: { reason: "visibilityChanged" } } });
 
@@ -455,7 +471,7 @@ describe("the marketplace", () => {
     expect((await own()).data[0]?.adoptionCount).toBe(0);
   });
 
-  it("reports, locks and withdraws packages", async () => {
+  it("reports, locks and deletes packages", async () => {
     const source = await createCampaign(AUTHOR, "Test Quelle");
     const { innkeeper } = await harbourWithInnkeeper(source);
     const published = await publishApproved(source, { assetIds: [innkeeper.assetId] });
@@ -481,13 +497,62 @@ describe("the marketplace", () => {
     await runDurableHandlers();
     expect(await db.select().from(notifications).where(eq(notifications.kind, "MARKETPLACE_LOCKED"))).toHaveLength(1);
 
-    expect((await session.injectAs(ADOPTER, { method: "DELETE", url: `/api/v1/marketplace/packages/${published.id}` })).statusCode).toBe(404);
-    expect((await session.injectAs(AUTHOR, { method: "DELETE", url: `/api/v1/marketplace/packages/${published.id}` })).statusCode).toBe(204);
+    const files = await db
+      .select({ storageKey: marketplacePackageVersions.storageKey })
+      .from(marketplacePackageVersions)
+      .where(eq(marketplacePackageVersions.packageId, published.id));
+    const storage = appContainerOf(session.app).ports.storagePort;
+    expect(files).toHaveLength(1);
+    expect(await storage.exists(files[0]?.storageKey as string)).toBe(true);
+
+    const url = `/api/v1/marketplace/packages/${published.id}`;
+    expect((await session.injectAs(ADOPTER, { method: "DELETE", url })).statusCode).toBe(404);
+    expect((await session.injectAs(AUTHOR, { method: "DELETE", url })).statusCode).toBe(204);
     expect(await browse()).toEqual([]);
-    expect((await own()).usage.used).toBe(0);
+    expect(await own()).toMatchObject({ data: [], usage: { used: 0 } });
+    expect(await db.select().from(marketplacePackageVersions).where(eq(marketplacePackageVersions.packageId, published.id))).toEqual([]);
+    expect(await db.select().from(marketplaceReports)).toEqual([]);
+    expect(await storage.exists(files[0]?.storageKey as string)).toBe(false);
+    expect((await session.injectAs(AUTHOR, { method: "DELETE", url })).statusCode).toBe(404);
+
+    // Its place is free again.
+    await submitted(AUTHOR, source, { assetIds: [innkeeper.assetId], title: "Test Neues Paket" });
   });
 
-  it("tells the admin website about submissions, builds, reports and withdrawals at their commit", async () => {
+  it("refuses library entries the account's storage can't hold, before and after building", async () => {
+    const source = await createCampaign(AUTHOR, "Test Quelle");
+    const { innkeeper } = await harbourWithInnkeeper(source);
+    const fill = async (sizeBytes: number) =>
+      db.insert(mediaFiles).values({
+        campaignId: source,
+        scope: "CAMPAIGN",
+        storageKey: `media/${source}/fill-${sizeBytes}.bin`,
+        originalName: "fill.bin",
+        mimeType: "application/octet-stream",
+        sizeBytes,
+        sha256: "c".repeat(64),
+        status: "READY",
+        uploadedBy: ID.author,
+      });
+    const limitBytes = 10 * 1024 ** 3;
+
+    // Room for less than the built file: it is built, then fails.
+    await fill(limitBytes - 10);
+    await submitted(AUTHOR, source, { visibility: "PRIVATE", assetIds: [innkeeper.assetId] });
+    await runDurableHandlers();
+    expect((await own()).data[0]?.versions).toEqual([expect.objectContaining({ status: "FAILED", failure: "storageFull" })]);
+    expect((await own()).storage.libraryBytes).toBe(0);
+
+    // Full: refused when saving.
+    await fill(10);
+    const refused = await submit(AUTHOR, source, { visibility: "PRIVATE", assetIds: [innkeeper.assetId], title: "Test Voll" });
+    expect(refused.statusCode).toBe(413);
+    expect(refused.json()).toMatchObject({
+      error: { code: "STORAGE_QUOTA_EXCEEDED", details: { scope: "account", usedBytes: limitBytes, totalBytes: limitBytes } },
+    });
+  });
+
+  it("tells the admin website about submissions, builds, reports and deletions at their commit", async () => {
     const changes: AdminChange[] = [];
     // Accounts' activity goes on the same channel; this test follows the review's.
     const listener = new AdminChangeListener(pool, createLogger({ level: "silent", pretty: false }), (change) => {
@@ -528,7 +593,7 @@ describe("the marketplace", () => {
       expect(await settled(1)).toEqual([{ resource: "marketplace", packageId: created.id }]);
       await session.injectAs(ADOPTER, { method: "POST", url: reportUrl, payload: { reason: "OTHER" } });
       expect((await session.injectAs(AUTHOR, { method: "DELETE", url: `/api/v1/marketplace/packages/${created.id}` })).statusCode).toBe(204);
-      // The refused second report notified nothing: only the withdrawal follows.
+      // The refused second report notified nothing: only the deletion follows.
       expect(await settled(1)).toEqual([{ resource: "marketplace", packageId: created.id }]);
     } finally {
       await listener.close();

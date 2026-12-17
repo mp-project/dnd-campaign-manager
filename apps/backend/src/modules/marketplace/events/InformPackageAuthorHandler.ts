@@ -18,7 +18,7 @@ import type { NotificationsModuleDependencies } from "#src/modules/notifications
 import type { UsersModuleDependencies } from "#src/modules/users/index";
 
 /** Where the author's packages open in the app. */
-const OWN_PACKAGES_PATH = "/konto/marktplatz";
+const OWN_PACKAGES_PATH = "/bibliothek";
 
 const LETTERS: Record<MarketplaceNews, { kind: "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED"; messageKey: string }> = {
   approved: { kind: "MARKETPLACE_APPROVED", messageKey: "notifications.letters.marketplaceApproved" },

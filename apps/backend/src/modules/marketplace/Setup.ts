@@ -17,7 +17,7 @@ import { ListOwnMarketplacePackagesController } from "#src/modules/marketplace/h
 import { PreviewMarketplaceSelectionController } from "#src/modules/marketplace/http/controller/PreviewMarketplaceSelectionController";
 import { ReportMarketplacePackageController } from "#src/modules/marketplace/http/controller/ReportMarketplacePackageController";
 import { SubmitMarketplacePackageController } from "#src/modules/marketplace/http/controller/SubmitMarketplacePackageController";
-import { WithdrawMarketplacePackageController } from "#src/modules/marketplace/http/controller/WithdrawMarketplacePackageController";
+import { DeleteMarketplacePackageController } from "#src/modules/marketplace/http/controller/DeleteMarketplacePackageController";
 import { registerMarketplaceRoutes } from "#src/modules/marketplace/http/routes/v1/MarketplaceRoutes";
 import { marketplacePermissionDefinitions } from "#src/modules/marketplace/permissions/MarketplacePermissions";
 import { MarketplaceService } from "#src/modules/marketplace/service/MarketplaceService";
@@ -30,7 +30,7 @@ import { ListOwnMarketplacePackagesUseCase } from "#src/modules/marketplace/useC
 import { PreviewMarketplaceSelectionUseCase } from "#src/modules/marketplace/useCase/PreviewMarketplaceSelectionUseCase";
 import { ReportMarketplacePackageUseCase } from "#src/modules/marketplace/useCase/ReportMarketplacePackageUseCase";
 import { SubmitMarketplacePackageUseCase } from "#src/modules/marketplace/useCase/SubmitMarketplacePackageUseCase";
-import { WithdrawMarketplacePackageUseCase } from "#src/modules/marketplace/useCase/WithdrawMarketplacePackageUseCase";
+import { DeleteMarketplacePackageUseCase } from "#src/modules/marketplace/useCase/DeleteMarketplacePackageUseCase";
 import { NOTIFICATIONS_MODULE_DEPENDENCIES, type NotificationsModuleDependencies } from "#src/modules/notifications/index";
 import { RULESET_MODULE_DEPENDENCIES, type RulesetModuleDependencies } from "#src/modules/ruleset/index";
 import { USERS_MODULE_DEPENDENCIES, type UsersModuleDependencies } from "#src/modules/users/index";
@@ -58,10 +58,12 @@ async function registerMarketplaceModule(app: FastifyInstance, container: AppCon
     container.ports.realtime,
     container.ports.eventBus,
     media.service,
+    media.accountStorage,
     container.config.STORAGE_DOWNLOAD_URL_TTL_SECONDS,
   );
 
   service.registerUsage();
+  service.registerLibraryStorage();
   service.registerUpdateSource();
   container.ports.eventBus.register(new BuildPackageVersionHandler(service));
   container.ports.eventBus.register(
@@ -90,8 +92,8 @@ async function registerMarketplaceModule(app: FastifyInstance, container: AppCon
       submitMarketplacePackageController: new SubmitMarketplacePackageController(
         new SubmitMarketplacePackageUseCase(service, campaigns.service),
       ),
-      withdrawMarketplacePackageController: new WithdrawMarketplacePackageController(
-        new WithdrawMarketplacePackageUseCase(service, campaigns.service),
+      deleteMarketplacePackageController: new DeleteMarketplacePackageController(
+        new DeleteMarketplacePackageUseCase(service, campaigns.service),
       ),
       reportMarketplacePackageController: new ReportMarketplacePackageController(
         new ReportMarketplacePackageUseCase(service, campaigns.service),

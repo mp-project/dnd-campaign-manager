@@ -63,6 +63,7 @@ export class MarketplaceService {
     private readonly realtime: RealtimeBroker,
     private readonly eventBus: EventBus,
     private readonly media: MediaModuleDependencies["service"],
+    private readonly accountStorage: MediaModuleDependencies["accountStorage"],
     private readonly downloadUrlTtlSeconds: number,
     private readonly linkSigner: LinkSigner = new LinkSigner(),
   ) {}
@@ -86,7 +87,7 @@ export class MarketplaceService {
     });
   }
 
-  /** Reports the author's packages (library entries included) for the plan page. */
+  /** Reports the author's published packages (library entries count towards storage) for the plan page. */
   registerUsage(): void {
     this.entitlements.registerUsage(PACKAGES, async (accountId) => ({
       used: await this.repository.countPublished(this.db, accountId),
@@ -100,15 +101,25 @@ export class MarketplaceService {
     };
   }
 
+  /** The account's storage with the library's share, for the library page. */
+  async storageOf(accountId: string): Promise<{ usedBytes: number; libraryBytes: number; limitBytes: number }> {
+    return {
+      usedBytes: await this.accountStorage.findUsage(accountId),
+      libraryBytes: await this.repository.sumLibraryBytes(this.db, accountId),
+      limitBytes: await this.accountStorage.findLimit(accountId),
+    };
+  }
+
   selection(campaignId: string, actorId: string, assetIds: readonly string[]) {
     return this.packages.selection(this.db, campaignId, actorId, assetIds);
   }
 
   /**
-   * Submits a version: a new package (within the plan's limit, 409 `packageLimit`; library entries
-   * count too) or a new version of an own one (404 for others' packages; 409 `kindChanged`,
-   * `visibilityChanged`, `versionPending` while one is built or reviewed, `labelTaken`). Content that can't go along is 409
-   * `contentUnavailable` with its `assetIds`. A withdrawn package comes back with it (counting
+   * Submits a version: a new package (published ones within the plan's limit, 409 `packageLimit`;
+   * library entries only need room in the author's storage, 413 `STORAGE_QUOTA_EXCEEDED`) or a new
+   * version of an own one (404 for others' packages; 409 `kindChanged`, `visibilityChanged`,
+   * `versionPending` while one is built or reviewed, `labelTaken`). Content that can't go along is
+   * 409 `contentUnavailable` with its `assetIds`. A withdrawn package comes back with it (counting
    * against the limit again). The worker builds the file (`build`).
    */
   async submit(
@@ -118,6 +129,7 @@ export class MarketplaceService {
     now: Date,
   ): Promise<{ package: MarketplacePackageRow; version: MarketplacePackageVersionRow }> {
     const limit = (await this.entitlements.forAccount(actorId))[PACKAGES];
+    const storageLimit = await this.accountStorage.findLimit(actorId);
     const ruleset = await this.rulesetOf(campaignId);
     const workbench = ruleset.kind === "WORKBENCH";
 
@@ -159,13 +171,13 @@ export class MarketplaceService {
           throw new ConflictError("The package has a version of this name", { reason: "labelTaken" });
         }
         if (found.withdrawnAt) {
-          if (!found.official) await this.assertRoom(tx, actorId, limit);
+          if (!found.official && found.visibility === "PUBLIC") await this.assertRoom(tx, actorId, limit);
           row = (await this.repository.updatePackage(tx, found.id, { withdrawnAt: null })) as MarketplacePackageRow;
         } else {
           row = found;
         }
       } else {
-        if (!workbench) await this.assertRoom(tx, actorId, limit);
+        if (!workbench && command.visibility !== "PRIVATE") await this.assertRoom(tx, actorId, limit);
         row = await this.repository.createPackage(tx, {
           kind: command.kind,
           visibility: command.visibility ?? "PUBLIC",
@@ -182,6 +194,11 @@ export class MarketplaceService {
         });
       }
 
+      // A library entry's versions count towards the author's storage; their size is known once built.
+      if (row.visibility === "PRIVATE") {
+        await this.accountStorage.lock(tx, row.authorId);
+        await this.accountStorage.assertFits(tx, { accountId: row.authorId, limitBytes: storageLimit, sizeBytes: 0, now });
+      }
       const coverSourceKey =
         command.coverMediaId === undefined && command.packageId
           ? await this.repository.findNewestCoverKey(tx, row.id)
@@ -291,8 +308,12 @@ export class MarketplaceService {
       const cover = version.coverSourceKey ? await this.copyCover(version.coverSourceKey, coverKey) : null;
       // Library entries and official workbench packages need no review.
       const direct = row.visibility === "PRIVATE" || row.fromWorkbench;
+      const storageLimit = row.visibility === "PRIVATE" ? await this.accountStorage.findLimit(row.authorId) : null;
       const builtAt = new Date();
       const done = await this.transactionManager.inTransaction(async (tx) => {
+        if (storageLimit !== null && !(await this.fitsStorage(tx, row.authorId, storageLimit, built.sizeBytes, builtAt))) {
+          return "storageFull" as const;
+        }
         const updated = await this.repository.updateVersion(tx, version.id, "BUILDING", {
           status: direct ? "APPROVED" : "IN_REVIEW",
           storageKey: key,
@@ -312,9 +333,10 @@ export class MarketplaceService {
         return updated;
       });
 
-      if (!done) {
+      if (!done || done === "storageFull") {
         await this.removeObject(key);
         if (cover) await this.removeObject(cover);
+        if (done === "storageFull") await this.failBuild(row, version, "storageFull");
         return;
       }
       logEvent(LOG_EVENTS.marketplace.built, {
@@ -334,6 +356,19 @@ export class MarketplaceService {
       }
       await this.failBuild(row, version, error instanceof StorageError ? "storage" : "unexpected");
       reportErrorInContext(error, "Building a marketplace package failed", { task: "marketplace.build" });
+    }
+  }
+
+  /** Whether a built library version fits the author's storage (checked under the storage's lock). */
+  private async fitsStorage(tx: AppDatabase, authorId: string, limitBytes: number, sizeBytes: number, now: Date): Promise<boolean> {
+    await this.accountStorage.lock(tx, authorId);
+    try {
+      await this.accountStorage.assertFits(tx, { accountId: authorId, limitBytes, sizeBytes, now });
+      return true;
+    } catch (error) {
+      // Full: the version fails as `storageFull` instead of being kept.
+      if (error instanceof StorageError) return false;
+      throw error;
     }
   }
 
@@ -449,20 +484,34 @@ export class MarketplaceService {
   }
 
   /**
-   * Takes an own package out of the marketplace (idempotent); a new version brings it back. Every
-   * administrator may take an official workbench's package out.
+   * Deletes an own package for good (a library entry or a published package): every version with
+   * its file and cover, its reports and adoptions; a version being built or reviewed goes too.
+   * Campaigns that took it over keep their copies, no update is offered to them any more, and a
+   * published package frees its place in the plan's limit. Every administrator may delete an
+   * official workbench's package. Imports still reading one of its files fail.
    */
-  async withdraw(packageId: string, actorId: string, now: Date, administrator = false): Promise<void> {
+  async delete(packageId: string, actorId: string, administrator = false): Promise<void> {
     const row = await this.repository.findPackage(this.db, packageId);
 
     if (!row || (row.authorId !== actorId && !(administrator && row.fromWorkbench))) throw new NotFoundError("Package not found");
-    if (row.withdrawnAt) return;
+    const versions = await this.repository.listVersions(this.db, [row.id]);
+
     await this.transactionManager.inTransaction(async (tx) => {
-      await this.repository.updatePackage(tx, row.id, { withdrawnAt: now });
+      await this.repository.deletePackage(tx, row.id);
       await notifyAdminChange(tx, { resource: "marketplace", packageId: row.id });
     });
-    logEvent(LOG_EVENTS.marketplace.withdrawn, { id: row.id });
-    this.announce(actorId);
+    for (const version of versions) {
+      if (version.storageKey) await this.removeObject(version.storageKey);
+      if (version.coverKey) await this.removeObject(version.coverKey);
+    }
+    logEvent(LOG_EVENTS.marketplace.deleted, { id: row.id, visibility: row.visibility, versions: versions.length });
+    this.announce(row.authorId);
+    if (row.authorId !== actorId) this.announce(actorId);
+  }
+
+  /** Library entries' versions count towards their author's storage (`media.accountBytes`). */
+  registerLibraryStorage(): void {
+    this.accountStorage.register((db, accountId) => this.repository.sumLibraryBytes(db, accountId));
   }
 
   /** Reports a listed package (409 `ownPackage` for the author's own, `alreadyReported` once more). */

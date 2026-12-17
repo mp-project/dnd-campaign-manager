@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
+import type { AppDatabase } from "#core/db/pool";
 import { parseMimeAllowlist } from "#core/storage/index";
 import {
   ASSETS_MODULE_DEPENDENCIES,
@@ -36,7 +37,7 @@ import { registerMediaRoutes } from "#src/modules/media/http/routes/v1/MediaRout
 import { mediaPermissionDefinitions } from "#src/modules/media/permissions/MediaPermissions";
 import { MediaCleanupService } from "#src/modules/media/service/MediaCleanupService";
 import { MediaImportService } from "#src/modules/media/service/MediaImportService";
-import { MediaQuotaService } from "#src/modules/media/service/MediaQuotaService";
+import { type AccountStorageSource, MediaQuotaService } from "#src/modules/media/service/MediaQuotaService";
 import { MediaService } from "#src/modules/media/service/MediaService";
 import { MediaUploadService } from "#src/modules/media/service/MediaUploadService";
 import { AbortMediaUploadUseCase } from "#src/modules/media/useCase/AbortMediaUploadUseCase";
@@ -69,9 +70,19 @@ export const MEDIA_MODULE_DEPENDENCIES = "media.module.dependencies";
 /**
  * Public port of the media module. Domain modules use `service` (`attach`, `updateAssignment`,
  * `detach`) inside their own actions. Limits come from `#core/entitlements`, not from here.
+ * `accountStorage` is the account's storage (`media.accountBytes`) for files kept outside a
+ * campaign's media (library entries): `register` counts them in, `findUsage` tells what it holds,
+ * `findLimit` (before a transaction), then `lock` and `assertFits` in it refuse what doesn't fit.
  */
 export type MediaModuleDependencies = {
   service: PublicService<MediaService>;
+  accountStorage: {
+    register: (source: AccountStorageSource) => void;
+    findLimit: (accountId: string) => Promise<number>;
+    findUsage: (accountId: string) => Promise<number>;
+    lock: (db: AppDatabase, accountId: string) => Promise<void>;
+    assertFits: (db: AppDatabase, input: { accountId: string; limitBytes: number; sizeBytes: number; now: Date }) => Promise<void>;
+  };
 };
 
 async function registerMediaModule(
@@ -121,7 +132,16 @@ async function registerMediaModule(
 
   history.register(service.trackedAssignment);
 
-  container.dependencies.set<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES, { service });
+  container.dependencies.set<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES, {
+    service,
+    accountStorage: {
+      register: (source) => quota.registerAccountStorage(source),
+      findLimit: (accountId) => quota.findAccountLimit(accountId),
+      findUsage: (accountId) => quota.accountUsage(container.db, accountId, new Date()),
+      lock: (db, accountId) => quota.lockOwner(db, accountId),
+      assertFits: (db, input) => quota.assertAccountFits(db, input),
+    },
+  });
 
   const mediaImports = new MediaImportService(container.db, container.transactionManager, repository, storage, quota, {
     allowedMimeTypes: parseMimeAllowlist(container.config.STORAGE_ALLOWED_MIME_TYPES),

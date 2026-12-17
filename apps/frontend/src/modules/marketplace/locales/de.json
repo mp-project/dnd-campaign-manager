@@ -108,11 +108,6 @@
     "coverUnavailable": "Das Bild ist noch nicht bereit. Warte einen Moment oder wähle ein anderes.",
     "campaignImportRunning": "Du übernimmst schon eine Kampagne. Schließe diesen Import zuerst auf dem Dashboard ab oder verwirf ihn."
   },
-  "tabs": {
-    "label": "Bereiche des Marktplatzes",
-    "discover": "Entdecken",
-    "own": "Meine Pakete"
-  },
   "publish": {
     "open": "Paket veröffentlichen",
     "drawerTitle": "Paket veröffentlichen",
@@ -129,15 +124,15 @@
     "chooseCampaign": "Kampagne wählen …",
     "campaignHint": "Kampagnen, die du leitest.",
     "campaignFixed": "Eine neue Version kommt aus derselben Kampagne.",
-    "kind": "Art",
+    "kind": "Was soll ins Paket?",
     "kindFixed": "Ein Paket behält seine Art.",
     "kindHints": {
-      "CONTENT": "Ausgewählte Inhalte; was sie nennen, kommt mit.",
+      "CONTENT": "Einzelne Inhalte wie Orte, Personen, Gegenstände oder Zauber; was sie nennen, kommt mit.",
       "CAMPAIGN": "Die ganze Kampagne ohne Spielstand, als neue Kampagne zu übernehmen."
     },
     "campaignNote": "Das Paket enthält Welt, Abenteuer und eigenes Kompendium der Kampagne. Charaktere, Sessions, Chronik und Ruf bleiben draußen.",
     "content": "Inhalte",
-    "contentHint": "Wähle Orte, Personen, Quests, Kompendium-Inhalte und mehr. Was sie nennen, nimmt das Paket mit.",
+    "contentHint": "Hake Orte, Personen, Gegenstände, Monster, Quests, Kompendium-Inhalte und mehr an. Was sie nennen, nimmt das Paket mit.",
     "chosen": "Keine Inhalte gewählt | Ein Inhalt gewählt | {count} Inhalte gewählt",
     "removeContent": "„{name}“ entfernen",
     "refused": "Kann nicht ins Paket (nicht in dieser Kampagne oder eine Art, die Pakete nicht enthalten)",
@@ -190,19 +185,24 @@
     "workbench": "Offizielle Werkbank · {name}",
     "officialNote": "Ein offizielles Paket braucht keine Prüfung: Es erscheint sofort im Marktplatz, eine neue Version löst die bisherige gleich ab. Alle Administratoren pflegen es.",
     "sendOfficial": "Veröffentlichen",
-    "sentOfficial": "„{name}“ ist im Marktplatz."
+    "sentOfficial": "„{name}“ ist im Marktplatz.",
+    "sourceCampaign": "Aus welcher Kampagne?",
+    "sourceCampaignHint": "Inhalte liegen in einer Kampagne. Wähle die, aus der sie kommen; ein Paket nimmt Inhalte aus einer Kampagne.",
+    "picker": {
+      "search": "Suchen",
+      "searchPlaceholder": "Name, Schlagwort …",
+      "kind": "Art",
+      "allKinds": "Alle Arten",
+      "list": "Inhalte der Kampagne",
+      "empty": "Keine passenden Inhalte in dieser Kampagne.",
+      "more": "Es werden die ersten {count} angezeigt. Suche oder wähle eine Art, um weitere zu finden."
+    }
   },
   "own": {
-    "subtitle": "Deine Pakete, ihre Versionen und wie die Prüfung ausging",
     "usage": "Veröffentlichte Pakete",
-    "empty": "Du hast noch nichts veröffentlicht. Teile Inhalte oder eine ganze Kampagne mit anderen Spielleitungen.",
     "actions": "Aktionen für „{name}“",
     "view": "Im Marktplatz ansehen",
     "newVersion": "Neue Version",
-    "withdraw": "Zurückziehen",
-    "withdrawTitle": "Paket zurückziehen?",
-    "withdrawText": "„{name}“ verschwindet aus dem Marktplatz. Kampagnen, die es übernommen haben, behalten ihre Inhalte. Eine neue Version bringt es zurück.",
-    "withdrawnToast": "„{name}“ ist zurückgezogen.",
     "listed": "Im Marktplatz",
     "notListed": "Noch nicht im Marktplatz",
     "withdrawn": "Zurückgezogen",
@@ -214,26 +214,35 @@
     "failures": {
       "campaignGone": "Die Kampagne gibt es nicht mehr.",
       "storage": "Die Datei konnte nicht gespeichert werden. Reiche die Version erneut ein.",
-      "unexpected": "Beim Bauen ging etwas schief. Reiche die Version erneut ein."
+      "unexpected": "Beim Bauen ging etwas schief. Reiche die Version erneut ein.",
+      "storageFull": "Dein Speicher reicht für diese Version nicht. Lösche Dateien oder Bibliothekseinträge und speichere erneut."
     },
     "fromLetter": "Zu meinen Paketen",
-    "fromWorkbench": "Aus einer offiziellen Werkbank: alle Administratoren pflegen dieses Paket. Neue Versionen entstehen in der Werkbank."
+    "fromWorkbench": "Aus einer offiziellen Werkbank: alle Administratoren pflegen dieses Paket. Neue Versionen entstehen in der Werkbank.",
+    "section": "Im Marktplatz veröffentlicht",
+    "sectionHint": "Deine Pakete, ihre Versionen und wie die Prüfung ausging.",
+    "publish": "Paket veröffentlichen",
+    "remove": "Entfernen",
+    "removeLabel": "„{name}“ entfernen",
+    "removeTitle": "Paket aus dem Marktplatz entfernen?",
+    "removeText": "„{name}“ wird mit allen Versionen endgültig aus dem Marktplatz gelöscht, auch eine Version in Prüfung. Kampagnen, die es übernommen haben, behalten ihre Inhalte, bekommen aber keine Updates mehr. Der Platz in deinem Abo wird wieder frei.",
+    "removedToast": "„{name}“ ist aus dem Marktplatz entfernt."
   },
   "library": {
     "nav": "Bibliothek",
     "title": "Meine Bibliothek",
-    "subtitle": "Inhalte und Kampagnen, die du aus einer Kampagne gespeichert hast. Nur du siehst sie und übernimmst sie in andere Kampagnen.",
+    "subtitle": "Was du aus deinen Kampagnen gespeichert und im Marktplatz veröffentlicht hast.",
     "open": "In Bibliothek speichern",
     "menu": "In Bibliothek speichern",
-    "usage": "Pakete und Bibliothekseinträge deines Abos",
+    "usage": "Speicher deines Kontos",
     "empty": "Deine Bibliothek ist noch leer. Speichere Inhalte aus einer Kampagne, um sie in anderen Kampagnen wiederzuverwenden.",
     "view": "Ansehen und übernehmen",
     "newVersion": "Neue Version speichern",
     "publish": "Im Marktplatz veröffentlichen",
     "remove": "Entfernen",
     "removeTitle": "Aus der Bibliothek entfernen?",
-    "removeText": "„{name}“ verschwindet aus deiner Bibliothek. Kampagnen, die den Eintrag übernommen haben, behalten ihre Kopien, bekommen aber keine Updates mehr.",
-    "removedToast": "„{name}“ ist aus der Bibliothek entfernt.",
+    "removeText": "„{name}“ wird mit allen Versionen endgültig gelöscht und gibt seinen Speicher frei. Kampagnen, die den Eintrag übernommen haben, behalten ihre Kopien, bekommen aber keine Updates mehr.",
+    "removedToast": "„{name}“ ist gelöscht.",
     "drawerTitle": "In Bibliothek speichern",
     "versionTitle": "Neue Version: {name}",
     "save": "Speichern",
@@ -248,7 +257,10 @@
       "keywords": "Bibliothek, gespeichert, Vorlage, wiederverwenden, eigene Inhalte"
     },
     "summaryHint": "Ein Satz, an dem du den Eintrag in deiner Bibliothek wiedererkennst, höchstens 200 Zeichen.",
-    "savedAt": "gespeichert {date}"
+    "savedAt": "gespeichert {date}",
+    "sectionLibrary": "Bibliothek",
+    "sectionLibraryHint": "Nur du siehst diese Einträge und übernimmst sie in andere Kampagnen.",
+    "usageLibrary": "davon Bibliothek: {size}"
   },
   "official": "Offiziell"
 }

@@ -1,9 +1,11 @@
 <script setup lang="ts">
 /**
- * Step „Inhalte“ of publishing: which campaign (those the viewer leads; fixed for a new version),
- * whether the package holds chosen content or the whole campaign (fixed for a new version), and
- * for a content package the content: chosen one by one; what it names comes along and official
- * content it uses is only described, both shown as the API answers (`POST …/marketplace/selection`).
+ * Step „Inhalte“ of publishing: first what goes into the package, chosen content (places, persons,
+ * items …) or the whole campaign (fixed for a new version), then the campaign it comes from (those
+ * the viewer leads; fixed for a new version), and for a content package the content, ticked off in
+ * a list of the campaign's content by kind and name (`PublishContentPicker`); what it names comes
+ * along and official content it uses is only described, both shown as the API answers
+ * (`POST …/marketplace/selection`).
  */
 import { useQuery } from "@tanstack/vue-query";
 import { computed, ref, watch } from "vue";
@@ -19,9 +21,9 @@ import { errorMessageKey } from "@/core/api/errors";
 import { campaignQuery, myCampaignsQuery } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
-import ContentReferenceInput from "@/modules/search/components/ContentReferenceInput.vue";
 
 import type { PackageSelection } from "../api";
+import PublishContentPicker from "./PublishContentPicker.vue";
 import { PACKAGE_KINDS } from "../model";
 import { PACKAGE_ASSET_TYPES, type PublishErrors, type PublishForm } from "../publishing";
 import { packageSelectionQuery } from "../queries";
@@ -56,13 +58,6 @@ watch(
   },
 );
 
-const adding = ref<string | null>(null);
-watch(adding, (assetId) => {
-  if (!assetId) return;
-  if (!form.value.assetIds.includes(assetId)) form.value.assetIds = [...form.value.assetIds, assetId];
-  adding.value = null;
-});
-
 function remove(assetId: string): void {
   form.value.assetIds = form.value.assetIds.filter((id) => id !== assetId);
 }
@@ -89,25 +84,6 @@ const unavailable = computed(() => new Set([...(shown.value?.refused ?? []), ...
 <template>
   <div class="grid gap-5">
     <FormField
-      v-slot="field"
-      name="campaignId"
-      :label="t('marketplace.publish.campaign')"
-      :hint="newVersion ? t('marketplace.publish.campaignFixed') : t('marketplace.publish.campaignHint')"
-      :error="errors.campaignId"
-      required
-    >
-      <SelectInput
-        :id="field.id"
-        v-model="form.campaignId"
-        :options="campaignOptions"
-        :disabled="newVersion"
-        :invalid="field.invalid"
-        :aria-describedby="field.describedby"
-        :aria-required="field.required"
-      />
-    </FormField>
-
-    <FormField
       :label="t('marketplace.publish.kind')"
       :hint="newVersion ? t('marketplace.publish.kindFixed') : undefined"
     >
@@ -129,24 +105,38 @@ const unavailable = computed(() => new Set([...(shown.value?.refused ?? []), ...
       </div>
     </FormField>
 
+    <FormField
+      v-slot="field"
+      name="campaignId"
+      :label="form.kind === 'CONTENT' ? t('marketplace.publish.sourceCampaign') : t('marketplace.publish.campaign')"
+      :hint="newVersion ? t('marketplace.publish.campaignFixed') : form.kind === 'CONTENT' ? t('marketplace.publish.sourceCampaignHint') : t('marketplace.publish.campaignHint')"
+      :error="errors.campaignId"
+      required
+    >
+      <SelectInput
+        :id="field.id"
+        v-model="form.campaignId"
+        :options="campaignOptions"
+        :disabled="newVersion"
+        :invalid="field.invalid"
+        :aria-describedby="field.describedby"
+        :aria-required="field.required"
+      />
+    </FormField>
+
     <template v-if="form.kind === 'CONTENT' && form.campaignId">
       <FormField
-        v-slot="field"
         name="assetIds"
         :label="t('marketplace.publish.content')"
         :hint="t('marketplace.publish.contentHint')"
         :error="errors.assetIds"
         required
       >
-        <ContentReferenceInput
-          :id="field.id"
-          v-model="adding"
+        <PublishContentPicker
+          v-model="form.assetIds"
           :campaign-id="form.campaignId"
           :types="PACKAGE_ASSET_TYPES"
-          icon="aktion-hinzufuegen"
-          :exclude="form.assetIds"
-          :invalid="field.invalid"
-          drafts
+          :invalid="!!errors.assetIds"
         />
       </FormField>
 

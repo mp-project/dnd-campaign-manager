@@ -1,10 +1,10 @@
 import { AbstractController } from "#core/http/controller/AbstractController";
 import type { RequestContext } from "#core/http/requestContext";
 import { RequestMarketplacePackageParamsSchema } from "#src/modules/marketplace/domain/dto/RequestMarketplacePackageDto";
-import type { WithdrawMarketplacePackageUseCase } from "#src/modules/marketplace/useCase/WithdrawMarketplacePackageUseCase";
+import type { DeleteMarketplacePackageUseCase } from "#src/modules/marketplace/useCase/DeleteMarketplacePackageUseCase";
 
-export class WithdrawMarketplacePackageController extends AbstractController {
-  constructor(private readonly useCase: WithdrawMarketplacePackageUseCase) {
+export class DeleteMarketplacePackageController extends AbstractController {
+  constructor(private readonly useCase: DeleteMarketplacePackageUseCase) {
     super();
   }
 

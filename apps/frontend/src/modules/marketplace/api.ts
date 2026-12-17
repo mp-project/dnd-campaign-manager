@@ -59,8 +59,8 @@ export function submitPackage(campaignId: string, body: SubmitPackageBody) {
   return unwrap(api.POST("/api/v1/campaigns/{campaignId}/marketplace/packages", { params: { path: { campaignId } }, body }));
 }
 
-/** Takes an own package out of the marketplace; a new version brings it back. */
-export function withdrawPackage(packageId: string) {
+/** Deletes an own package or library entry for good, with every version. */
+export function deletePackage(packageId: string) {
   return unwrap(api.DELETE("/api/v1/marketplace/packages/{packageId}", { params: { path: { packageId } } }));
 }
 

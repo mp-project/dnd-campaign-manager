@@ -82,7 +82,10 @@ export const marketplacePackages = pgTable(
     /** Locked by a maintainer: hidden from everybody but its author, until unlocked. */
     lockedAt: timestamp("locked_at", { withTimezone: true }),
     lockReason: text("lock_reason"),
-    /** Taken back by its author: hidden; a new version brings it back. */
+    /**
+     * Taken back by its author (before packages were deleted instead): hidden, counting towards no
+     * limit; a new version brings it back. Nothing sets it any more.
+     */
     withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     /** When its listed version was approved ("updated"). */

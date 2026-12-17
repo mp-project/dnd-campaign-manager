@@ -7,7 +7,7 @@ import {
 } from "#src/modules/marketplace/domain/dto/ResponseMarketplacePackageDto";
 import type { MarketplaceService } from "#src/modules/marketplace/service/MarketplaceService";
 
-/** The account's packages with every version and how their reviews went, and its plan's limit. */
+/** The account's packages with every version and how their reviews went, its plan's limit and its storage. */
 export class ListOwnMarketplacePackagesUseCase {
   constructor(
     private readonly service: MarketplaceService,
@@ -23,6 +23,7 @@ export class ListOwnMarketplacePackagesUseCase {
       // Only active accounts make requests, so the author is active.
       data: packages.map(({ row, versions }) => toOwnMarketplacePackageResponse(row, versions, true, covers)),
       usage: await this.service.limitOf(actorId),
+      storage: await this.service.storageOf(actorId),
     };
   }
 }

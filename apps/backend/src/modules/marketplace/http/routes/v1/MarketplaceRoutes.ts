@@ -33,7 +33,7 @@ import type { ListOwnMarketplacePackagesController } from "#src/modules/marketpl
 import type { PreviewMarketplaceSelectionController } from "#src/modules/marketplace/http/controller/PreviewMarketplaceSelectionController";
 import type { ReportMarketplacePackageController } from "#src/modules/marketplace/http/controller/ReportMarketplacePackageController";
 import type { SubmitMarketplacePackageController } from "#src/modules/marketplace/http/controller/SubmitMarketplacePackageController";
-import type { WithdrawMarketplacePackageController } from "#src/modules/marketplace/http/controller/WithdrawMarketplacePackageController";
+import type { DeleteMarketplacePackageController } from "#src/modules/marketplace/http/controller/DeleteMarketplacePackageController";
 import { MARKETPLACE_PERMISSIONS } from "#src/modules/marketplace/permissions/MarketplacePermissions";
 
 type MarketplaceRouteControllers = {
@@ -43,7 +43,7 @@ type MarketplaceRouteControllers = {
   listOwnMarketplacePackagesController: ListOwnMarketplacePackagesController;
   previewMarketplaceSelectionController: PreviewMarketplaceSelectionController;
   submitMarketplacePackageController: SubmitMarketplacePackageController;
-  withdrawMarketplacePackageController: WithdrawMarketplacePackageController;
+  deleteMarketplacePackageController: DeleteMarketplacePackageController;
   reportMarketplacePackageController: ReportMarketplacePackageController;
   adoptMarketplacePackageController: AdoptMarketplacePackageController;
   adoptMarketplaceCampaignController: AdoptMarketplaceCampaignController;
@@ -113,14 +113,15 @@ export function registerMarketplaceRoutes(app: FastifyInstance, controllers: Mar
       config: { permission: { key: MARKETPLACE_PERMISSIONS.manage } },
       schema: {
         tags,
-        operationId: "withdrawMarketplacePackage",
-        description: "Takes an own package out of the marketplace (idempotent); a new version brings it back. Others' packages are 404.",
+        operationId: "deleteMarketplacePackage",
+        description:
+          "Deletes an own package or library entry for good: every version with its file, reports and adoptions. Campaigns that took it over keep their copies and get no updates of it; a published package frees its place in the plan's limit. Others' packages are 404.",
         security,
         params: RequestMarketplacePackageParamsSchema,
         response: { 204: z.null(), ...errorResponses(400, 401, 403, 404) },
       },
     },
-    async (request, reply) => sendHttpResponse(reply, await controllers.withdrawMarketplacePackageController.handle(request)),
+    async (request, reply) => sendHttpResponse(reply, await controllers.deleteMarketplacePackageController.handle(request)),
   );
 
   app.post(
@@ -197,7 +198,7 @@ export function registerMarketplaceRoutes(app: FastifyInstance, controllers: Mar
         tags,
         operationId: "submitMarketplacePackage",
         description:
-          "Submits a version for review (the game master's): a new package within the plan's limit (409 `packageLimit`), or with `packageId` a new version of an own one (409 `kindChanged`, `versionPending`, `labelTaken`). Content that can't go along is 409 `contentUnavailable` with `assetIds`. The worker builds its file.",
+          "Submits a version for review (the game master's): a new package within the plan's limit (409 `packageLimit`; a library entry within the account's storage instead, 413 `STORAGE_QUOTA_EXCEEDED`), or with `packageId` a new version of an own one (409 `kindChanged`, `versionPending`, `labelTaken`). Content that can't go along is 409 `contentUnavailable` with `assetIds`. The worker builds its file.",
         security,
         params: RequestMarketplaceCampaignParamsSchema,
         body: CreateMarketplacePackageSchema,

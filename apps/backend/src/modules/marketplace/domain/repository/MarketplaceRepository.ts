@@ -187,16 +187,46 @@ export class MarketplaceRepository {
       .orderBy(desc(marketplacePackages.createdAt), desc(marketplacePackages.id));
   }
 
-  /** Packages that count towards the author's limit: those not withdrawn, official ones left out. */
+  /**
+   * Packages that count towards the author's limit: published ones (library entries count towards
+   * the account's storage instead), not withdrawn, official ones left out.
+   */
   async countPublished(db: AppDatabase, authorId: string): Promise<number> {
     const [row] = await db
       .select({ value: count() })
       .from(marketplacePackages)
       .where(
-        and(eq(marketplacePackages.authorId, authorId), isNull(marketplacePackages.withdrawnAt), eq(marketplacePackages.official, false)),
+        and(
+          eq(marketplacePackages.authorId, authorId),
+          eq(marketplacePackages.visibility, "PUBLIC"),
+          isNull(marketplacePackages.withdrawnAt),
+          eq(marketplacePackages.official, false),
+        ),
       );
 
     return row?.value ?? 0;
+  }
+
+  /** The bytes of every built version of the author's library entries (their share of the account's storage). */
+  async sumLibraryBytes(db: AppDatabase, authorId: string): Promise<number> {
+    const [row] = await db
+      .select({ total: sql<string>`coalesce(sum(${marketplacePackageVersions.sizeBytes}), 0)::text` })
+      .from(marketplacePackageVersions)
+      .innerJoin(marketplacePackages, eq(marketplacePackages.id, marketplacePackageVersions.packageId))
+      .where(
+        and(
+          eq(marketplacePackages.authorId, authorId),
+          eq(marketplacePackages.visibility, "PRIVATE"),
+          isNull(marketplacePackages.withdrawnAt),
+        ),
+      );
+
+    return Number(row?.total ?? 0);
+  }
+
+  /** Deletes a package for good; its versions, reports and adoptions go with it (foreign keys). */
+  async deletePackage(db: AppDatabase, id: string): Promise<void> {
+    await db.delete(marketplacePackages).where(eq(marketplacePackages.id, id));
   }
 
   async createVersion(

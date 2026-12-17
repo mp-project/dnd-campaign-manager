@@ -63,6 +63,7 @@ export function toCampaignResponse(aggregate: CampaignAggregate): ResponseCampai
     updatedBy: campaign.updatedBy,
     ownerUserId: campaign.ownerUserId,
     rulesetId: campaign.rulesetId,
+    kind: campaign.kind,
     name: campaign.name,
     slug: campaign.slug,
     description: campaign.description,

@@ -45,6 +45,13 @@ const { number } = useFormat();
       </p>
       <div class="mt-2 flex flex-wrap items-center gap-1.5">
         <Badge
+          v-if="entry.official"
+          tone="gold"
+          icon="nav-regelwerk"
+        >
+          {{ t("marketplace.official") }}
+        </Badge>
+        <Badge
           tone="outline"
           :icon="packageKindIcon(entry.kind)"
         >

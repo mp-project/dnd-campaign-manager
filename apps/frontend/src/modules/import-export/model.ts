@@ -133,11 +133,24 @@ export function importUnderWay(row: Pick<CampaignImport, "status">): boolean {
   return row.status === "CHECKING" || row.status === "APPLYING";
 }
 
-/** Entries of a finished import per outcome. */
+/**
+ * Entries of a finished import per outcome. Imports built like a whole campaign (the official package)
+ * name no entries, only counts per file: their written records count as created.
+ */
 export function outcomeCounts(row: Pick<CampaignImport, "result">): Record<string, number> {
   const counts: Record<string, number> = {};
+  const add = (outcome: string, amount: number) => {
+    if (amount > 0) counts[outcome] = (counts[outcome] ?? 0) + amount;
+  };
 
-  for (const entry of row.result?.entries ?? []) counts[entry.outcome] = (counts[entry.outcome] ?? 0) + 1;
+  for (const entry of row.result?.entries ?? []) add(entry.outcome, 1);
+  if (!row.result?.entries.length) {
+    for (const file of row.result?.files ?? []) {
+      add("CREATED", file.written);
+      add("SKIPPED", file.skipped);
+      add("FAILED", file.failed);
+    }
+  }
   return counts;
 }
 

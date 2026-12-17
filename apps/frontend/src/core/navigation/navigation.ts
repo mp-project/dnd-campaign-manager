@@ -179,6 +179,13 @@ export function useActiveNavEntry(id: MaybeRefOrGetter<string | null>): void {
  * The navigation for the current page. `campaignMode` says which campaign navigation applies:
  * the player view in its own area and for players everywhere, the full one otherwise.
  */
+/** What a workbench (a ruleset's official content, kept by administrators) holds: overview, compendium, monsters, settings. */
+const WORKBENCH_ENTRIES: ReadonlySet<string> = new Set(["campaign-overview", "campaign-monsters", "campaign-settings"]);
+
+function inWorkbench(item: NavItem): boolean {
+  return ("section" in item && item.section === "compendium") || WORKBENCH_ENTRIES.has(item.id);
+}
+
 export function useNavigation() {
   const items = inject(NAV_ITEMS, []);
   const route = useRoute();
@@ -191,7 +198,8 @@ export function useNavigation() {
   const features = useCampaignFeatures();
   const visible: Visible = (item) =>
     (!item.permission || (item.area === "account" ? canGlobally(item.permission) : canInCampaign(item.permission))) &&
-    (!item.feature || features.isOn(item.feature));
+    (!item.feature || features.isOn(item.feature)) &&
+    (campaign.value?.kind !== "WORKBENCH" || item.area !== "campaign" || inWorkbench(item));
 
   const campaignMode = computed<"campaign" | "player">(() =>
     route.meta.area === "player" || (route.meta.area !== "campaign" && role.value === "PLAYER") ? "player" : "campaign",
@@ -211,7 +219,7 @@ export function useNavigation() {
     playerBottom: computed(() => (segment.value ? playerBottomTargets(items, visible, t, segment.value) : [])),
     /** Game master, editors and administrators switch between the campaign area and the player view. */
     viewSwitch: computed(() => {
-      if (!segment.value || role.value === "PLAYER") return null;
+      if (!segment.value || role.value === "PLAYER" || campaign.value?.kind === "WORKBENCH") return null;
       const base = `/k/${segment.value}`;
       if (route.meta.area === "campaign") return { label: t("common.shell.playerView"), to: `${base}/spiel` };
       if (route.meta.area === "player") return { label: t("common.shell.campaignView"), to: base };

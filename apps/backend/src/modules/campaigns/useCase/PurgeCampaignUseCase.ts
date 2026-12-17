@@ -61,7 +61,8 @@ export class PurgeCampaignUseCase {
           throw new ValidationError("The name does not match the campaign", { reason: "confirmName" });
         }
 
-        const memberIds = await listPurgedCampaignMembers(tx, campaignId);
+        // A workbench's only member is the system account, which reads no letters.
+        const memberIds = campaign.kind === "WORKBENCH" ? [] : await listPurgedCampaignMembers(tx, campaignId);
         const lostLetterRecipientIds = await this.notifications.listRecipientsOfCampaign(tx, campaignId);
         const work = await this.purge.run(tx, campaignId);
 

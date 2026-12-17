@@ -95,27 +95,36 @@ export class CampaignExportBuilder {
   }
 
   /**
-   * The official package for one ruleset: the records of the rule content files, as an export
-   * would write them, of the global content in `assetIds` (active and fitting the ruleset, chosen
-   * by the caller), each with its asset parts. Nothing is stored; the import builds from it.
+   * The official package for one ruleset: the records of the chosen files, as an export would write
+   * them, of the content in `assetIds` (chosen by the caller) and the rows belonging to it (a
+   * monster's stat block), each with its asset parts: global content (`campaignId` null) or a
+   * workbench's. Nothing is stored; the import or a release builds from it.
    */
   async officialPackage(
     db: ExportContext["db"],
     files: ReadonlySet<string>,
     assetIds: ReadonlySet<string>,
+    campaignId: string | null,
   ): Promise<Map<string, ExportRecord[]>> {
-    const context: ExportContext = { db, campaignId: null, actorId: "", includeMedia: false, hiddenAssetIds: new Set() };
+    const request = { db, campaignId, actorId: "", includeMedia: false };
+    const context: ExportContext = campaignId
+      ? await this.contextOf({ ...request, campaignId })
+      : { ...request, hiddenAssetIds: new Set() };
     const data = new Map<string, ExportRecord[]>();
 
     for (const file of this.exports.files()) {
-      if (!file.content || !files.has(file.name)) continue;
+      if (!files.has(file.name)) continue;
       const records = (await file.rows(context)).filter((row) => assetIds.has(row.assetId as string)).map(exportedRecord);
 
       if (records.length > 0) data.set(file.name, records);
     }
-    await this.attachParts(context, [...data.values()].flat());
+    await this.attachParts(context, [...data].filter(([name]) => this.isContentFile(name)).flatMap(([, records]) => records));
 
     return data;
+  }
+
+  private isContentFile(name: string): boolean {
+    return this.exports.files().some((file) => file.name === name && file.content);
   }
 
   private async attachParts(context: ExportContext, records: readonly ExportRecord[]): Promise<void> {
@@ -226,8 +235,9 @@ export class CampaignExportBuilder {
   }
 
   /**
-   * Writes the official package of a ruleset as a file in the export format (no media: global
-   * content has none), so a release of it is frozen like a marketplace version.
+   * Writes the official package of a ruleset as a file in the export format, so a release of it is
+   * frozen like a marketplace version. Its pictures and music are shared files of the app: named in
+   * `media-files`, their bytes stay out.
    */
   async writeOfficialPackage(input: {
     key: string;
@@ -236,14 +246,14 @@ export class CampaignExportBuilder {
     exportedAt: Date;
   }): Promise<{ sizeBytes: number; counts: Record<string, number> }> {
     const modules = new Map(this.exports.files().map((file) => [file.name, file.module]));
-    const data = [...input.data].map(([name, records]) => ({ name, module: modules.get(name) ?? "", content: true, records }));
+    const data = [...input.data].map(([name, records]) => ({ name, module: modules.get(name) ?? "", content: this.isContentFile(name), records }));
     const manifest: CampaignExportManifest = {
       format: CAMPAIGN_EXPORT_FORMAT,
       formatVersion: CAMPAIGN_EXPORT_FORMAT_VERSION,
       exportedAt: input.exportedAt.toISOString(),
       campaign: input.campaign,
       includeMedia: false,
-      files: data.map((file) => ({ name: file.name, path: `data/${file.name}.json`, module: file.module, content: true, records: file.records.length })),
+      files: data.map((file) => ({ name: file.name, path: `data/${file.name}.json`, module: file.module, content: file.content, records: file.records.length })),
       mediaFiles: 0,
       systemReferences: [],
     };

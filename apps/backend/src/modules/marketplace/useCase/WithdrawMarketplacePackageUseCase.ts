@@ -1,3 +1,4 @@
+import { isSysAdminRole } from "#core/permissions/roles";
 import type { RequestContext } from "#core/http/requestContext";
 import type { CampaignsModuleDependencies } from "#src/modules/campaigns/index";
 import type { MarketplaceService } from "#src/modules/marketplace/service/MarketplaceService";
@@ -12,6 +13,6 @@ export class WithdrawMarketplacePackageUseCase {
   async execute(context: RequestContext, input: { packageId: string }): Promise<void> {
     const actorId = await this.campaigns.requireActorId(context);
 
-    await this.service.withdraw(input.packageId, actorId, new Date());
+    await this.service.withdraw(input.packageId, actorId, new Date(), isSysAdminRole(context.systemRole));
   }
 }

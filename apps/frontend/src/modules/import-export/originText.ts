@@ -22,7 +22,9 @@ export function useOriginText() {
         ? (["import-export.origin.fromOfficialVersion", "import-export.origin.fromOfficial"] as const)
         : origin.source.library
           ? (["import-export.origin.fromLibraryVersion", "import-export.origin.fromLibrary"] as const)
-          : (["import-export.origin.fromPackageVersion", "import-export.origin.fromPackage"] as const);
+          : origin.source.official
+            ? (["import-export.origin.fromOfficialPackageVersion", "import-export.origin.fromOfficialPackage"] as const)
+            : (["import-export.origin.fromPackageVersion", "import-export.origin.fromPackage"] as const);
 
     return t(origin.versionLabel ? withVersion : without, params);
   }

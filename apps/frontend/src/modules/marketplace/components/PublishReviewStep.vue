@@ -8,7 +8,7 @@ import { computed } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
-import { myCampaignsQuery } from "@/core/campaign/campaign";
+import { campaignQuery } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
@@ -17,15 +17,19 @@ import { packageKindIcon } from "../model";
 import { type PublishForm, tagsOf } from "../publishing";
 import { packageSelectionQuery } from "../queries";
 
-/** `listed`: others see a version of the package already (a new one only replaces it once approved). */
-const props = defineProps<{ form: PublishForm; listed?: boolean; library?: boolean }>();
+/**
+ * `listed`: others see a version of the package already (a new one only replaces it once approved).
+ * `official`: published from a workbench, listed at once without review.
+ */
+const props = defineProps<{ form: PublishForm; listed?: boolean; library?: boolean; official?: boolean }>();
 
 // i18n-dynamic: marketplace.kinds.*, marketplace.languages.*
 const { t } = useAppI18n();
 const format = useFormat();
 
-const campaigns = useQuery(myCampaignsQuery);
-const campaignName = computed(() => campaigns.data.value?.data.find((campaign) => campaign.id === props.form.campaignId)?.name ?? "");
+// The campaign itself, not the list of own campaigns: a workbench is in no such list.
+const campaign = useQuery(computed(() => ({ ...campaignQuery(props.form.campaignId), enabled: !!props.form.campaignId })));
+const campaignName = computed(() => campaign.data.value?.name ?? "");
 const selection = useQuery(computed(() => packageSelectionQuery(props.form.campaignId, props.form.kind === "CONTENT" ? props.form.assetIds : [])));
 const chosenCover = computed(() => (props.form.cover === "keep" || props.form.cover === "none" ? null : props.form.cover));
 const coverText = computed(() =>
@@ -116,9 +120,11 @@ const coverText = computed(() =>
       {{
         library
           ? t("marketplace.library.saveNote")
-          : listed
-            ? t("marketplace.publish.reviewNoteVersion")
-            : t("marketplace.publish.reviewNote")
+          : official
+            ? t("marketplace.publish.officialNote")
+            : listed
+              ? t("marketplace.publish.reviewNoteVersion")
+              : t("marketplace.publish.reviewNote")
       }}
     </InfoNote>
   </div>

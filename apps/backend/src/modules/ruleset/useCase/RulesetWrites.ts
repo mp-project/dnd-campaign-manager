@@ -12,8 +12,8 @@ import type { DeleteRulesetUseCase } from "#src/modules/ruleset/useCase/DeleteRu
 import type { UpdateRulesetUseCase } from "#src/modules/ruleset/useCase/UpdateRulesetUseCase";
 
 /**
- * Writes of rulesets. There are no routes for them here: the admin website writes rulesets through
- * the kernel. Commands are parsed with the DTO schemas; one they refuse is a `ValidationError`.
+ * Writes of rulesets, routed by the official module (which also keeps the workbenches). Commands
+ * are parsed with the DTO schemas; one they refuse is a `ValidationError`.
  */
 export type RulesetWrites = {
   create(context: RequestContext, command: unknown): Promise<ResponseRulesetDto>;

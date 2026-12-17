@@ -631,6 +631,20 @@
       "when": 1797451576318,
       "tag": "0089_cynical_satana",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1797466886849,
+      "tag": "0090_minor_senator_kelly",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1797468353978,
+      "tag": "0091_panoramic_hellfire_club",
+      "breakpoints": true
     }
   ]
 }

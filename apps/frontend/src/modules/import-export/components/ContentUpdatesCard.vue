@@ -4,7 +4,8 @@
  * content of its ruleset, marketplace packages) with the version it holds and a newer one when
  * there is one, its note and date. „Aktualisieren“ starts the update's import, which opens in the
  * tab's drawer to be checked like a file: what changed in the package, what changed here, and
- * what to take over.
+ * what to take over. A campaign holding no official content (created without it) is offered to
+ * take it over („Offizielle Inhalte übernehmen“, the same way); a workbench is its source and isn't.
  */
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed } from "vue";
@@ -26,7 +27,7 @@ import { useFormat } from "@/core/i18n/format";
 import { useCan } from "@/core/permissions/useCan";
 import { useToast } from "@/core/ui/toast";
 
-import { type ContentInstall, startContentUpdate } from "../api";
+import { type CampaignImport, type ContentInstall, startContentUpdate, startOfficialContent } from "../api";
 import { useImportErrorText } from "../errors";
 import { sourceIcon } from "../originText";
 import { contentUpdatesQuery } from "../queries";
@@ -55,14 +56,31 @@ const sorted = computed(() =>
   ),
 );
 
+function openImport(row: CampaignImport): void {
+  void queryClient.invalidateQueries({ queryKey: campaignKey(campaignId.value as string, "imports") });
+  void router.push({ name: "campaign-settings-data-import", params: route.params, query: { import: row.id } });
+}
+
 const start = useMutation({
   mutationFn: (install: ContentInstall) => startContentUpdate(campaignId.value as string, install.id),
-  onSuccess: (row) => {
-    void queryClient.invalidateQueries({ queryKey: campaignKey(campaignId.value as string, "imports") });
-    void router.push({ name: "campaign-settings-data-import", params: route.params, query: { import: row.id } });
-  },
+  onSuccess: openImport,
   onError: (error) => toast.show(importErrorText(error), { tone: "danger" }),
 });
+
+const offerOfficial = computed(
+  () => canUpdate.value && campaign.value?.kind !== "WORKBENCH" && !!installs.data.value && !installs.data.value.some((install) => install.source.kind === "OFFICIAL"),
+);
+const takeOver = useMutation({
+  mutationFn: () => startOfficialContent(campaignId.value as string),
+  onSuccess: openImport,
+  onError: (error) => toast.show(importErrorText(error), { tone: "danger" }),
+});
+
+function titleOf(install: ContentInstall): string {
+  if (install.source.kind === "OFFICIAL") return t("import-export.updates.official", { name: install.source.title });
+  if (install.source.library) return t("import-export.updates.library", { name: install.source.title });
+  return install.source.official ? t("import-export.updates.officialPackage", { name: install.source.title }) : install.source.title;
+}
 </script>
 
 <template>
@@ -82,85 +100,108 @@ const start = useMutation({
       >
         {{ errorText(installs.error.value) }}
       </InfoNote>
-      <p
-        v-else-if="sorted.length === 0"
-        class="meta"
-      >
-        {{ t("import-export.updates.empty") }}
-      </p>
-      <ul
-        v-else
-        class="divide-y divide-line rounded-card border border-line bg-parchment-card"
-      >
-        <li
-          v-for="install in sorted"
-          :key="install.id"
-          class="flex flex-wrap items-start gap-3 px-3 py-2.5"
+      <template v-else>
+        <div
+          v-if="offerOfficial"
+          class="mb-3 flex flex-wrap items-start gap-3 rounded-card border border-line bg-parchment-card px-3 py-2.5"
         >
           <Icon
-            :name="sourceIcon(install.source)"
+            name="nav-regelwerk"
             :size="24"
             class="mt-0.5 shrink-0 text-earth"
           />
           <div class="min-w-0 flex-1 basis-56">
-            <p class="font-semibold break-words text-heading">
-              {{
-                install.source.kind === "OFFICIAL"
-                  ? t("import-export.updates.official", { name: install.source.title })
-                  : install.source.library
-                    ? t("import-export.updates.library", { name: install.source.title })
-                    : install.source.title
-              }}
+            <p class="font-semibold text-heading">
+              {{ t("import-export.updates.takeOverTitle") }}
             </p>
             <p class="meta">
-              {{
-                install.installed
-                  ? t("import-export.updates.installed", { version: install.installed.label, date: format.date(install.updatedAt, "date") })
-                  : t("import-export.updates.installedWithout", { date: format.date(install.updatedAt, "date") })
-              }}
+              {{ t("import-export.updates.takeOverText") }}
             </p>
-            <template v-if="hasUpdate(install) && install.available">
-              <p class="mt-1 text-[0.9375rem]">
-                {{ t("import-export.updates.available", { version: install.available.label, date: format.date(install.available.releasedAt, "date") }) }}
-              </p>
-              <p
-                v-if="install.available.note"
-                class="mt-0.5 text-[0.875rem] whitespace-pre-line text-ink-2"
-              >
-                {{ install.available.note }}
-              </p>
-            </template>
           </div>
-          <div class="flex shrink-0 flex-col items-end gap-1.5">
-            <template v-if="hasUpdate(install)">
+          <BaseButton
+            size="sm"
+            icon="aktion-import"
+            :loading="takeOver.isPending.value"
+            data-track="import-export.updates.takeOverOfficial"
+            @click="takeOver.mutate()"
+          >
+            {{ t("import-export.updates.takeOver") }}
+          </BaseButton>
+        </div>
+        <p
+          v-if="sorted.length === 0"
+          class="meta"
+        >
+          {{ t("import-export.updates.empty") }}
+        </p>
+        <ul
+          v-else
+          class="divide-y divide-line rounded-card border border-line bg-parchment-card"
+        >
+          <li
+            v-for="install in sorted"
+            :key="install.id"
+            class="flex flex-wrap items-start gap-3 px-3 py-2.5"
+          >
+            <Icon
+              :name="sourceIcon(install.source)"
+              :size="24"
+              class="mt-0.5 shrink-0 text-earth"
+            />
+            <div class="min-w-0 flex-1 basis-56">
+              <p class="font-semibold break-words text-heading">
+                {{ titleOf(install) }}
+              </p>
+              <p class="meta">
+                {{
+                  install.installed
+                    ? t("import-export.updates.installed", { version: install.installed.label, date: format.date(install.updatedAt, "date") })
+                    : t("import-export.updates.installedWithout", { date: format.date(install.updatedAt, "date") })
+                }}
+              </p>
+              <template v-if="hasUpdate(install) && install.available">
+                <p class="mt-1 text-[0.9375rem]">
+                  {{ t("import-export.updates.available", { version: install.available.label, date: format.date(install.available.releasedAt, "date") }) }}
+                </p>
+                <p
+                  v-if="install.available.note"
+                  class="mt-0.5 text-[0.875rem] whitespace-pre-line text-ink-2"
+                >
+                  {{ install.available.note }}
+                </p>
+              </template>
+            </div>
+            <div class="flex shrink-0 flex-col items-end gap-1.5">
+              <template v-if="hasUpdate(install)">
+                <Badge
+                  tone="info"
+                  icon="ui-refresh"
+                >
+                  {{ t("import-export.updates.newVersion") }}
+                </Badge>
+                <BaseButton
+                  v-if="canUpdate"
+                  size="sm"
+                  icon="ui-refresh"
+                  :loading="start.isPending.value && start.variables.value?.id === install.id"
+                  :disabled="start.isPending.value && start.variables.value?.id !== install.id"
+                  data-track="import-export.updates.start"
+                  @click="start.mutate(install)"
+                >
+                  {{ t("import-export.updates.update") }}
+                </BaseButton>
+              </template>
               <Badge
-                tone="info"
-                icon="ui-refresh"
+                v-else
+                tone="ok"
+                icon="ui-check"
               >
-                {{ t("import-export.updates.newVersion") }}
+                {{ t("import-export.updates.current") }}
               </Badge>
-              <BaseButton
-                v-if="canUpdate"
-                size="sm"
-                icon="ui-refresh"
-                :loading="start.isPending.value && start.variables.value?.id === install.id"
-                :disabled="start.isPending.value && start.variables.value?.id !== install.id"
-                data-track="import-export.updates.start"
-                @click="start.mutate(install)"
-              >
-                {{ t("import-export.updates.update") }}
-              </BaseButton>
-            </template>
-            <Badge
-              v-else
-              tone="ok"
-              icon="ui-check"
-            >
-              {{ t("import-export.updates.current") }}
-            </Badge>
-          </div>
-        </li>
-      </ul>
+            </div>
+          </li>
+        </ul>
+      </template>
     </SkeletonSwitch>
   </SectionCard>
 </template>

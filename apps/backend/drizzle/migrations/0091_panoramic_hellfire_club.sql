@@ -1,0 +1,2 @@
+ALTER TABLE "marketplace_packages" ADD COLUMN "official" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "marketplace_packages" ADD COLUMN "from_workbench" boolean DEFAULT false NOT NULL;

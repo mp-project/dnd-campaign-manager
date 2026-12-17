@@ -71,16 +71,16 @@ export class MarketplaceService {
     this.updates.registerPackageSource({
       listed: async (db, packageIds) =>
         new Map(
-          (await this.repository.listListedVersions(db, packageIds)).map(({ version, visibility }) => [
+          (await this.repository.listListedVersions(db, packageIds)).map(({ version, visibility, official }) => [
             version.packageId,
-            versionInfo(version, visibility),
+            versionInfo(version, { visibility, official }),
           ]),
         ),
       version: async (db, versionId) => {
         const version = await this.repository.findVersion(db, versionId);
         const row = version ? await this.repository.findPackage(db, version.packageId) : null;
 
-        return version && row ? versionInfo(version, row.visibility) : null;
+        return version && row ? versionInfo(version, row) : null;
       },
     });
   }
@@ -118,6 +118,11 @@ export class MarketplaceService {
   ): Promise<{ package: MarketplacePackageRow; version: MarketplacePackageVersionRow }> {
     const limit = (await this.entitlements.forAccount(actorId))[PACKAGES];
     const ruleset = await this.rulesetOf(campaignId);
+    const workbench = ruleset.kind === "WORKBENCH";
+
+    if (workbench && command.visibility === "PRIVATE") {
+      throw new ConflictError("Official content isn't kept in a library", { reason: "visibilityChanged" });
+    }
 
     const pictureKey = command.coverMediaId ? await this.media.displayVariantKey(campaignId, command.coverMediaId) : null;
 
@@ -138,7 +143,10 @@ export class MarketplaceService {
       if (command.packageId) {
         const found = await this.repository.findPackage(tx, command.packageId, true);
 
-        if (!found || found.authorId !== actorId) throw new NotFoundError("Package not found");
+        // Every administrator keeps the packages of an official workbench, from that workbench.
+        const maintained = workbench && found?.fromWorkbench && found.sourceCampaignId === campaignId;
+
+        if (!found || (found.authorId !== actorId && !maintained)) throw new NotFoundError("Package not found");
         if (found.kind !== command.kind) throw new ConflictError("A package keeps its kind", { reason: "kindChanged" });
         if (command.visibility && found.visibility !== command.visibility) {
           throw new ConflictError("A package keeps its visibility", { reason: "visibilityChanged" });
@@ -150,16 +158,18 @@ export class MarketplaceService {
           throw new ConflictError("The package has a version of this name", { reason: "labelTaken" });
         }
         if (found.withdrawnAt) {
-          await this.assertRoom(tx, actorId, limit);
+          if (!found.official) await this.assertRoom(tx, actorId, limit);
           row = (await this.repository.updatePackage(tx, found.id, { withdrawnAt: null })) as MarketplacePackageRow;
         } else {
           row = found;
         }
       } else {
-        await this.assertRoom(tx, actorId, limit);
+        if (!workbench) await this.assertRoom(tx, actorId, limit);
         row = await this.repository.createPackage(tx, {
           kind: command.kind,
           visibility: command.visibility ?? "PUBLIC",
+          official: workbench,
+          fromWorkbench: workbench,
           authorId: actorId,
           sourceCampaignId: campaignId,
           title: command.title,
@@ -228,13 +238,15 @@ export class MarketplaceService {
     }
   }
 
-  private async rulesetOf(campaignId: string): Promise<{ code: string; editionYear: number; name: string; description: string | null }> {
+  private async rulesetOf(
+    campaignId: string,
+  ): Promise<{ code: string; editionYear: number; name: string; description: string | null; kind: "CAMPAIGN" | "WORKBENCH" }> {
     const campaign = await this.campaigns.findExportedCampaign(this.db, campaignId);
 
     if (!campaign) throw new NotFoundError("Campaign not found");
     const { ruleset } = await this.rulesets.loadAggregate(this.db, campaign.rulesetId);
 
-    return { code: ruleset.code, editionYear: ruleset.editionYear, name: campaign.name, description: campaign.description };
+    return { code: ruleset.code, editionYear: ruleset.editionYear, name: campaign.name, description: campaign.description, kind: campaign.kind };
   }
 
   /**
@@ -275,21 +287,22 @@ export class MarketplaceService {
         builtAt: new Date(),
       });
       const cover = version.coverSourceKey ? await this.copyCover(version.coverSourceKey, coverKey) : null;
-      const library = row.visibility === "PRIVATE";
+      // Library entries and official workbench packages need no review.
+      const direct = row.visibility === "PRIVATE" || row.fromWorkbench;
       const builtAt = new Date();
       const done = await this.transactionManager.inTransaction(async (tx) => {
         const updated = await this.repository.updateVersion(tx, version.id, "BUILDING", {
-          status: library ? "APPROVED" : "IN_REVIEW",
+          status: direct ? "APPROVED" : "IN_REVIEW",
           storageKey: key,
           coverKey: cover,
           sizeBytes: built.sizeBytes,
           counts: built.counts,
           contents: built.contents,
           builtAt,
-          reviewedAt: library ? builtAt : null,
+          reviewedAt: direct ? builtAt : null,
         });
 
-        if (updated && library) {
+        if (updated && direct) {
           await this.listVersion(tx, row.id, updated, builtAt);
           await this.updates.announce(tx, { sourceKind: "PACKAGE", sourceId: row.id, versionId: updated.id, at: updated.submittedAt });
         }
@@ -380,6 +393,7 @@ export class MarketplaceService {
       languages: query.language,
       editionYear: query.editionYear,
       tag: query.tag,
+      official: query.official,
       sort: query.sort,
       after,
       limit: query.limit + 1,
@@ -402,10 +416,16 @@ export class MarketplaceService {
     const versions = await this.repository.listVersions(this.db, [row.id]);
     const listed = versions.find((version) => version.id === row.listedVersionId) as MarketplacePackageVersionRow;
 
+    const approved = versions.filter((version) => version.status === "APPROVED");
+
     return {
       row,
       listed,
-      approved: versions.filter((version) => version.status === "APPROVED"),
+      approved,
+      publishers: await this.repository.listDisplayNames(
+        this.db,
+        approved.flatMap((version) => (version.submittedBy ? [version.submittedBy] : [])),
+      ),
       viewer: {
         own: row.authorId === actorId,
         adopted: await this.repository.hasAdopted(this.db, row.id, actorId),
@@ -414,19 +434,22 @@ export class MarketplaceService {
     };
   }
 
-  /** The author's packages with every version. */
-  async listOwn(actorId: string) {
-    const rows = await this.repository.listOwn(this.db, actorId);
+  /** The author's packages with every version; administrators also keep every official workbench's. */
+  async listOwn(actorId: string, administrator = false) {
+    const rows = await this.repository.listOwn(this.db, actorId, administrator);
     const versions = await this.repository.listVersions(this.db, rows.map((row) => row.id));
 
     return rows.map((row) => ({ row, versions: versions.filter((version) => version.packageId === row.id) }));
   }
 
-  /** Takes an own package out of the marketplace (idempotent); a new version brings it back. */
-  async withdraw(packageId: string, actorId: string, now: Date): Promise<void> {
+  /**
+   * Takes an own package out of the marketplace (idempotent); a new version brings it back. Every
+   * administrator may take an official workbench's package out.
+   */
+  async withdraw(packageId: string, actorId: string, now: Date, administrator = false): Promise<void> {
     const row = await this.repository.findPackage(this.db, packageId);
 
-    if (!row || row.authorId !== actorId) throw new NotFoundError("Package not found");
+    if (!row || (row.authorId !== actorId && !(administrator && row.fromWorkbench))) throw new NotFoundError("Package not found");
     if (row.withdrawnAt) return;
     await this.repository.updatePackage(this.db, row.id, { withdrawnAt: now });
     logEvent(LOG_EVENTS.marketplace.withdrawn, { id: row.id });
@@ -515,10 +538,11 @@ export class MarketplaceService {
   }
 }
 
-function versionInfo(version: MarketplacePackageVersionRow, visibility: MarketplacePackageRow["visibility"]) {
+function versionInfo(version: MarketplacePackageVersionRow, row: Pick<MarketplacePackageRow, "visibility" | "official">) {
   return {
     packageId: version.packageId,
-    library: visibility === "PRIVATE",
+    library: row.visibility === "PRIVATE",
+    official: row.official,
     versionId: version.id,
     title: version.title,
     label: version.label,

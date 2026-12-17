@@ -48,7 +48,7 @@ const toast = useToast();
 const errorText = useErrorText();
 const exportErrorText = useExportErrorText();
 const queryClient = useQueryClient();
-const { campaignId } = useCurrentCampaign();
+const { campaign, campaignId } = useCurrentCampaign();
 const exportsList = useCampaignQuery(campaignId, campaignExportsQuery);
 const preview = useCampaignQuery(campaignId, campaignExportPreviewQuery);
 const members = useCampaignQuery(campaignId, membersQuery);
@@ -365,6 +365,7 @@ function facts(row: CampaignExport): string {
         {{ t("marketplace.publish.open") }}
       </BaseButton>
       <BaseButton
+        v-if="campaign?.kind !== 'WORKBENCH'"
         icon="nav-bibliothek"
         :to="publishAction.target({ art: 'CAMPAIGN' }, 'library-save')"
         data-track="marketplace.library.campaign"

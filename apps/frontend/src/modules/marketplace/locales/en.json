@@ -13,7 +13,9 @@
   "filter": {
     "kind": "Kind",
     "language": "Language",
-    "edition": "Edition"
+    "edition": "Edition",
+    "origin": "Origin",
+    "onlyOfficial": "Official only"
   },
   "sorts": {
     "popular": "Most popular",
@@ -52,7 +54,8 @@
     "versions": "Versions",
     "adopted": "Adopted before",
     "own": "Your package",
-    "otherContent": "{count} other entry | {count} other entries"
+    "otherContent": "{count} other entry | {count} other entries",
+    "publishedBy": "Published by {name}"
   },
   "adopt": {
     "open": "Adopt",
@@ -180,7 +183,11 @@
     },
     "menu": "Publish in the marketplace",
     "campaignAction": "Pass the campaign on",
-    "campaignActionHint": "The whole campaign without game state as a package: in the marketplace for others, or in your library to take it over again yourself as a new campaign."
+    "campaignActionHint": "The whole campaign without game state as a package: in the marketplace for others, or in your library to take it over again yourself as a new campaign.",
+    "workbench": "Official workbench · {name}",
+    "officialNote": "An official package needs no review: it appears in the marketplace at once, and a new version replaces the previous one right away. Every administrator keeps it.",
+    "sendOfficial": "Publish",
+    "sentOfficial": "“{name}” is in the marketplace."
   },
   "own": {
     "subtitle": "Your packages, their versions and how their reviews went",
@@ -206,7 +213,8 @@
       "storage": "The file couldn't be stored. Submit the version again.",
       "unexpected": "Something went wrong while building. Submit the version again."
     },
-    "fromLetter": "To my packages"
+    "fromLetter": "To my packages",
+    "fromWorkbench": "From an official workbench: every administrator keeps this package. New versions come from the workbench."
   },
   "library": {
     "nav": "Library",
@@ -238,5 +246,6 @@
     },
     "summaryHint": "A sentence to recognise the entry by in your library, at most 200 characters.",
     "savedAt": "saved {date}"
-  }
+  },
+  "official": "Official"
 }

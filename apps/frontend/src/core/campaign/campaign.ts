@@ -105,13 +105,14 @@ export function useCurrentCampaign() {
     return isApiError(error) && (error.status === 403 || error.status === 404);
   });
   const loaded = computed(() => (campaignId.value && !gone.value ? (query.data.value ?? null) : null));
-  // An archived campaign is only current where its address is open; the remembered one is dropped.
-  const campaign = computed(() => (loaded.value?.archivedAt && !fromUrl.value ? null : loaded.value));
+  // An archived campaign or a workbench is only current where its address is open; remembered, it is dropped.
+  const onlyInUrl = (current: Campaign | null) => Boolean(current?.archivedAt || current?.kind === "WORKBENCH");
+  const campaign = computed(() => (onlyInUrl(loaded.value) && !fromUrl.value ? null : loaded.value));
 
   watch(
     loaded,
     (current) => {
-      if (current?.archivedAt && !fromUrl.value) rememberCampaign(null);
+      if (onlyInUrl(current) && !fromUrl.value) rememberCampaign(null);
     },
     { immediate: true },
   );

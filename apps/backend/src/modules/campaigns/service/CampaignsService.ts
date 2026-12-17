@@ -1,3 +1,4 @@
+import type { CampaignKind } from "#src/modules/campaigns/domain/entities/CampaignsTable";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import { campaignRoleOf } from "#core/content/viewer";
 import { RFC_UUID_PATTERN } from "#core/uuid";
@@ -103,6 +104,12 @@ export class CampaignsService {
     });
   }
 
+  /** The official workbenches; `rulesetId` names the one of a ruleset. */
+  async listWorkbenches(db: AppDatabase = this.db, rulesetId?: string) {
+    const all = await this.repository.listWorkbenches(db);
+    return rulesetId ? all.filter((workbench) => workbench.rulesetId === rulesetId) : all;
+  }
+
   findMembershipCampaign(db: AppDatabase, campaignId: string) {
     return this.repository.findMembershipCampaign(db, campaignId);
   }
@@ -111,10 +118,10 @@ export class CampaignsService {
   async findExportedCampaign(
     db: AppDatabase,
     campaignId: string,
-  ): Promise<{ name: string; description: string | null; rulesetId: string } | null> {
+  ): Promise<{ name: string; description: string | null; rulesetId: string; kind: CampaignKind } | null> {
     const campaign = await this.repository.findById(db, campaignId);
 
-    return campaign ? { name: campaign.name, description: campaign.description, rulesetId: campaign.rulesetId } : null;
+    return campaign ? { name: campaign.name, description: campaign.description, rulesetId: campaign.rulesetId, kind: campaign.kind } : null;
   }
 
   /**

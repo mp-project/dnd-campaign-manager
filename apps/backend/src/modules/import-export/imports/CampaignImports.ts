@@ -134,8 +134,8 @@ type ImportParts = {
       campaignId: string,
       named: readonly SystemReference[],
     ): Promise<Map<string, string>>;
-    /** Ids of the official package of a ruleset (active global rule content fitting it). */
-    listOfficialContent(db: AppDatabase, rulesetId: string): Promise<string[]>;
+    /** Ids of the official package of a ruleset: its workbench's active rule content and monsters, else the global rule content fitting it. */
+    listOfficialContent(db: AppDatabase, rulesetId: string, workbenchId: string | null): Promise<string[]>;
     /** The ids among these the context reads (`READ`). */
     readableAmong(context: RequestContext, assetIds: readonly string[], db: AppDatabase): Promise<Set<string>>;
     /** Refuses unless the context may write the campaign's content. */
@@ -161,6 +161,13 @@ type ImportParts = {
         open: () => Promise<Readable>;
       };
     }): Promise<string>;
+    /** The shared (global) files among these ids, which content refers to as they are. */
+    sharedAmong(mediaIds: readonly string[]): Promise<Set<string>>;
+    /**
+     * Freezes delivered files of a campaign as shared files (an official version's pictures and
+     * music); answers each one's shared file as `media-files` names it.
+     */
+    freezeShared(params: { campaignId: string; mediaIds: readonly string[]; actorId: string }): Promise<Map<string, ImportRecord>>;
     /** Assigns a stored file to content as the file showed it; false when the assignment isn't valid. */
     attach(scope: ActionScope, params: { campaignId: string; assetId: string; assignment: ImportMediaAssignment }): Promise<boolean>;
   };

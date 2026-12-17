@@ -7,7 +7,7 @@ import { useCan } from "@/core/permissions/useCan";
 
 /**
  * „Im Marktplatz veröffentlichen“ and „In Bibliothek speichern“ for the game master who owns the open
- * campaign (`marketplace.publish`, also while it is read-only): opens publishing (or saving into the
+ * campaign (`marketplace.publish`, also while it is read-only; in a workbench administrators, only publishing): opens publishing (or saving into the
  * library, `route` `library-save`) with the campaign and the content preset, closing leads back to the
  * page it came from.
  */
@@ -31,12 +31,17 @@ export function usePublishAction() {
       available()
         ? [
             { label: t("marketplace.publish.menu"), icon: "nav-marketplace", to: target({ inhalt: content.assetId }), track: "marketplace.publish.fromList" },
-            {
-              label: t("marketplace.library.menu"),
-              icon: "nav-bibliothek",
-              to: target({ inhalt: content.assetId }, "library-save"),
-              track: "marketplace.library.fromList",
-            },
+            // A workbench's packages are official and public: they never go into a library.
+            ...(campaign.value?.kind === "WORKBENCH"
+              ? []
+              : [
+                  {
+                    label: t("marketplace.library.menu"),
+                    icon: "nav-bibliothek" as const,
+                    to: target({ inhalt: content.assetId }, "library-save"),
+                    track: "marketplace.library.fromList",
+                  },
+                ]),
           ]
         : [],
   };

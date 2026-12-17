@@ -1,3 +1,4 @@
+import { isSysAdminRole } from "#core/permissions/roles";
 import type { RequestContext } from "#core/http/requestContext";
 import type { CampaignsModuleDependencies } from "#src/modules/campaigns/index";
 import {
@@ -15,7 +16,7 @@ export class ListOwnMarketplacePackagesUseCase {
 
   async execute(context: RequestContext): Promise<ResponseOwnMarketplacePackageListDto> {
     const actorId = await this.campaigns.requireActorId(context);
-    const packages = await this.service.listOwn(actorId);
+    const packages = await this.service.listOwn(actorId, isSysAdminRole(context.systemRole));
     const covers = await this.service.coverLinks(packages.flatMap(({ versions }) => versions));
 
     return {

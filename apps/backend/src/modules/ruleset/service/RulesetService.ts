@@ -50,6 +50,16 @@ export class RulesetService implements RulesetEditionPort {
     }
   }
 
+  /** What names the ruleset: campaigns (archived ones too) and global content. */
+  async usageOf(db: AppDatabase, rulesetId: string): Promise<{ campaigns: number; content: number }> {
+    const counts = { campaigns: 0, content: 0 };
+
+    for (const usage of this.usages) {
+      counts[usage.kind] += await usage.count(db, rulesetId);
+    }
+    return counts;
+  }
+
   /**
    * Refuses to delete a ruleset that campaigns (archived ones too) or global content still name:
    * their sheets, exports and edition rules read it, and a deletion can't be undone.
@@ -59,11 +69,7 @@ export class RulesetService implements RulesetEditionPort {
       throw new NotFoundError("Ruleset not found");
     }
 
-    const counts = { campaigns: 0, content: 0 };
-
-    for (const usage of this.usages) {
-      counts[usage.kind] += await usage.count(db, rulesetId);
-    }
+    const counts = await this.usageOf(db, rulesetId);
 
     if (counts.campaigns > 0 || counts.content > 0) {
       throw new ConflictError("Ruleset is still in use", { reason: "rulesetInUse", ...counts });
@@ -83,6 +89,11 @@ export class RulesetService implements RulesetEditionPort {
     }
 
     return ruleset;
+  }
+
+  /** Every ruleset that isn't deleted, archived ones too (the official content's overview). */
+  listAll(db: AppDatabase = this.db) {
+    return this.repository.listAll(db);
   }
 
   /** Code, name and edition of rulesets (deleted ones are missing), for other modules' texts and scripts. */

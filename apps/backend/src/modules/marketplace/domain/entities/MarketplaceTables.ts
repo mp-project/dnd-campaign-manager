@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   check,
   index,
   integer,
@@ -71,6 +72,13 @@ export const marketplacePackages = pgTable(
     tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
     editionYear: integer("edition_year"),
     adoptionCount: integer("adoption_count").notNull().default(0),
+    /** Marked as official by the administrators; packages of an official workbench always are. */
+    official: boolean("official").notNull().default(false),
+    /**
+     * Built from an official workbench: its versions skip review, every administrator keeps it, and
+     * it counts towards nobody's limit.
+     */
+    fromWorkbench: boolean("from_workbench").notNull().default(false),
     /** Locked by a maintainer: hidden from everybody but its author, until unlocked. */
     lockedAt: timestamp("locked_at", { withTimezone: true }),
     lockReason: text("lock_reason"),

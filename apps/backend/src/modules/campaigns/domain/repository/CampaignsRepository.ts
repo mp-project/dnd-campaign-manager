@@ -45,14 +45,22 @@ export type CampaignAggregate = {
 };
 
 export class CampaignsRepository {
-  /** Campaigns made with a ruleset, archived ones too. */
+  /** Campaigns made with a ruleset, archived ones too; its official workbench doesn't count. */
   async countByRuleset(db: AppDatabase, rulesetId: string): Promise<number> {
     const [row] = await db
       .select({ count: sql<number>`count(*)::int` })
       .from(campaigns)
-      .where(and(eq(campaigns.rulesetId, rulesetId), isNull(campaigns.deletedAt)));
+      .where(and(eq(campaigns.rulesetId, rulesetId), eq(campaigns.kind, "CAMPAIGN"), isNull(campaigns.deletedAt)));
 
     return row?.count ?? 0;
+  }
+
+  /** The official workbenches (one per ruleset at most). */
+  async listWorkbenches(db: AppDatabase): Promise<Array<{ id: string; rulesetId: string; slug: string; name: string }>> {
+    return db
+      .select({ id: campaigns.id, rulesetId: campaigns.rulesetId, slug: campaigns.slug, name: campaigns.name })
+      .from(campaigns)
+      .where(and(eq(campaigns.kind, "WORKBENCH"), isNull(campaigns.deletedAt)));
   }
 
   async findMembershipCampaign(db: AppDatabase, campaignId: string) {
@@ -61,6 +69,7 @@ export class CampaignsRepository {
         id: campaigns.id,
         ownerUserId: campaigns.ownerUserId,
         rulesetId: campaigns.rulesetId,
+        kind: campaigns.kind,
         name: campaigns.name,
       })
       .from(campaigns)
@@ -275,7 +284,7 @@ export class CampaignsRepository {
   }
 
   private buildListWhere(filter: CampaignListFilter) {
-    const where = [isNull(campaigns.deletedAt)];
+    const where = [isNull(campaigns.deletedAt), eq(campaigns.kind, "CAMPAIGN")];
 
     if (filter.status) {
       where.push(eq(campaigns.status, filter.status));

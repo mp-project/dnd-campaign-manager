@@ -198,6 +198,13 @@ const title = computed(() => {
         />
         <div class="flex flex-wrap items-center gap-1.5">
           <Badge
+            v-if="entry.official"
+            tone="gold"
+            icon="nav-regelwerk"
+          >
+            {{ t("marketplace.official") }}
+          </Badge>
+          <Badge
             tone="outline"
             :icon="packageKindIcon(entry.kind)"
           >
@@ -320,6 +327,12 @@ const title = computed(() => {
             >
               <p class="font-semibold">
                 {{ t("marketplace.dialog.versionOf", { label: version.label, date: format.date(version.approvedAt, "date") }) }}
+              </p>
+              <p
+                v-if="version.publishedBy"
+                class="meta"
+              >
+                {{ t("marketplace.dialog.publishedBy", { name: version.publishedBy }) }}
               </p>
               <p
                 v-if="version.changelog"

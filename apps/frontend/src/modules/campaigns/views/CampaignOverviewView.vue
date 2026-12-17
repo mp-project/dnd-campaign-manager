@@ -30,6 +30,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
 import ActiveQuests from "@/modules/quests/components/ActiveQuests.vue";
+import WorkbenchOverview from "@/modules/official/components/WorkbenchOverview.vue";
 import NextSession from "@/modules/sessions/components/NextSession.vue";
 
 import CampaignBanner from "../components/CampaignBanner.vue";
@@ -126,7 +127,11 @@ const breadcrumb = computed(() => [
 </script>
 
 <template>
-  <template v-if="campaign">
+  <WorkbenchOverview
+    v-if="campaign?.kind === 'WORKBENCH'"
+    :campaign="campaign"
+  />
+  <template v-else-if="campaign">
     <AppBreadcrumb :items="breadcrumb" />
     <CampaignBanner
       :campaign="campaign"

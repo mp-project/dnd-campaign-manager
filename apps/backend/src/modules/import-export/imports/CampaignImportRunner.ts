@@ -65,6 +65,8 @@ type Prepared = {
   files: ReadonlyMap<string, ImportRecord[]>;
   /** Whether the ZIP holds media at all (an export without media brings none, without a word). */
   hasMedia: boolean;
+  /** Shared (official) files of this app the file names: content refers to them, nothing is stored. */
+  shared: ReadonlySet<string>;
   /** While a whole campaign is built: what other kinds are still to come and their rows so far. */
   run: CampaignRun | null;
 };
@@ -254,7 +256,7 @@ export class CampaignImportRunner {
         for (const issue of parsed.error.issues) issues.push({ path: issue.path.join("."), code: "INVALID" });
       }
 
-      const media = this.mediaOf(prepared, entry.record, archive, issues);
+      const media = this.mediaOf(prepared, entry.record, archive, issues).flatMap((file) => (file.shared ? [] : [file]));
       const duplicate = prepared.matches.get(entry.key);
 
       mediaFiles += media.length;
@@ -554,6 +556,15 @@ export class CampaignImportRunner {
     return steps.filter((step) => step.records > 0).sort((first, second) => rank(first.file) - rank(second.file));
   }
 
+  /** Files the archive names as shared (official) that this app holds. */
+  private async sharedMediaOf(archive: ImportArchive): Promise<Set<string>> {
+    const ids = (archive.files.get("media-files") ?? []).flatMap((record) =>
+      record.scope === "SYSTEM" && typeof record.id === "string" ? [record.id] : [],
+    );
+
+    return ids.length > 0 ? this.media.sharedAmong(ids) : new Set();
+  }
+
   /** The media files the archive holds (described in `media-files` and present in the ZIP). */
   private campaignMedia(archive: ImportArchive) {
     return (archive.files.get("media-files") ?? []).flatMap((record) => {
@@ -566,9 +577,10 @@ export class CampaignImportRunner {
   /** Media files of the export no content uses (a music library): stored as files of the campaign. */
   private async storeUnusedMedia(archive: ImportArchive, writer: ImportWriter, stored: Map<string, string>): Promise<number> {
     let count = 0;
+    const shared = await this.sharedMediaOf(archive);
 
     for (const file of this.campaignMedia(archive)) {
-      if (stored.has(file.id)) continue;
+      if (stored.has(file.id) || shared.has(file.id)) continue;
       try {
         stored.set(file.id, await this.media.store({ campaignId: writer.campaignId, viewer: writer.context, file: mediaFileOf(file.record, file) }));
         count += 1;
@@ -749,6 +761,10 @@ export class CampaignImportRunner {
     let count = 0;
 
     for (const file of this.mediaOf(prepared, entry.record, archive, issues)) {
+      if (file.shared) {
+        media.push({ ...file.assignment, mediaId: file.mediaId });
+        continue;
+      }
       let mediaId = stored.get(file.mediaId);
 
       if (!mediaId) {
@@ -778,6 +794,10 @@ export class CampaignImportRunner {
     const files = [];
 
     for (const assignment of assignments) {
+      if (typeof assignment?.mediaId === "string" && prepared.shared.has(assignment.mediaId)) {
+        files.push({ mediaId: assignment.mediaId, assignment, shared: true as const });
+        continue;
+      }
       const file = typeof assignment?.mediaId === "string" ? prepared.mediaFiles.get(assignment.mediaId) : undefined;
       const content = file ? archive.media(file.path) : null;
 
@@ -786,7 +806,7 @@ export class CampaignImportRunner {
         if (prepared.hasMedia) issues.push({ path: "media", code: "MEDIA_MISSING" });
         continue;
       }
-      files.push({ mediaId: assignment.mediaId, assignment, ...file, sizeBytes: content.sizeBytes, open: content.open });
+      files.push({ mediaId: assignment.mediaId, assignment, shared: false as const, ...file, sizeBytes: content.sizeBytes, open: content.open });
     }
 
     return files;
@@ -946,7 +966,8 @@ export class CampaignImportRunner {
     }
 
     const hasMedia = [...mediaFiles.values()].some((file) => archive.media(file.path) !== null);
-    const prepared: Prepared = { definition, entries, index, rows, matches: new Map(), mediaFiles, files: archive.files, hasMedia, run };
+    const shared = await this.sharedMediaOf(archive);
+    const prepared: Prepared = { definition, entries, index, rows, matches: new Map(), mediaFiles, files: archive.files, hasMedia, shared, run };
 
     // Every id the entries name (and the entries themselves) looked up once in the campaign.
     const named = new Set<string>(entries.map((entry) => entry.key));

@@ -48,6 +48,8 @@ async function registerUsersModule(
     container.ports.permissionService,
   );
 
+  container.ports.entitlements.registerUnlimited((accountId) => service.isSystemAccount(accountId));
+
   container.dependencies.set<UsersModuleDependencies>(USERS_MODULE_DEPENDENCIES, {
     service,
     useCases: {

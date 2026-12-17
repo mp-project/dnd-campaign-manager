@@ -75,6 +75,29 @@ export class RulesetRepository {
     return rows[0] ?? null;
   }
 
+  /** Every ruleset that isn't deleted (archived ones too), by edition and name. */
+  async listAll(
+    db: AppDatabase,
+  ): Promise<
+    Pick<RulesetRow, "id" | "code" | "name" | "editionYear" | "status" | "description" | "attribution" | "licenseCode" | "version">[]
+  > {
+    return db
+      .select({
+        id: rulesets.id,
+        code: rulesets.code,
+        name: rulesets.name,
+        editionYear: rulesets.editionYear,
+        status: rulesets.status,
+        description: rulesets.description,
+        attribution: rulesets.attribution,
+        licenseCode: rulesets.licenseCode,
+        version: rulesets.version,
+      })
+      .from(rulesets)
+      .where(isNull(rulesets.deletedAt))
+      .orderBy(asc(rulesets.editionYear), asc(rulesets.name), asc(rulesets.id));
+  }
+
   /** Code, name and edition of rulesets by id or by code (active ones for codes); deleted ones are missing. */
   async listSummaries(
     db: AppDatabase,

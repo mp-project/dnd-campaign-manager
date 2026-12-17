@@ -11,9 +11,10 @@ import type { TestActor } from "#test/helpers/buildTestApp";
 export type GlobalAnswer = { statusCode: number; json<T = any>(): T };
 
 /**
- * Stands in for the admin website's writes of global rule content: the kinds' own use cases
- * through the kernel's writers (`AssetsService.global`), with the actor's rights. Errors come back
- * as the status and payload a route would have answered.
+ * Global rule content from before the workbenches (the official package of a ruleset without one,
+ * and what a workbench takes over when it is set up), written with the kinds' own use cases
+ * through `AssetsService.global` and the actor's rights. Errors come back as the status and
+ * payload a route would have answered.
  */
 export function globalContent(app: FastifyInstance) {
   const writer = (assetType: string) =>

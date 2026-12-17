@@ -24,8 +24,13 @@ export class CreateCampaignInvitationUseCase {
     campaignId: string,
     input: CreateCampaignInvitationDto,
   ): Promise<CampaignInvitationResponseDto> {
-    const { actorId, actorEmail, campaignName } =
+    const { actorId, actorEmail, campaignName, kind } =
       await this.invitationsService.assertOwnerOrSysAdmin(context, campaignId);
+
+    if (kind === "WORKBENCH") {
+      throw new ConflictError("An official workbench has no members", { reason: "workbench" });
+    }
+
     const target = await this.invitationsService.resolveTarget(input);
     this.invitationsService.assertNotSelf(target, { actorId, actorEmail });
     const mail = await this.invitationsService.planInvitationMail(target, actorId);

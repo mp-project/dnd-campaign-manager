@@ -40,6 +40,33 @@ export class MediaRepository {
     return row ?? null;
   }
 
+  /**
+   * Shared (global) files: delivered, not deleted. `sha256` and `mimeType` find the one holding
+   * these bytes, `ids` those among these ids.
+   */
+  async listSharedFiles(
+    db: AppDatabase,
+    by: { ids: readonly string[] } | { sha256: string; mimeType: string },
+  ): Promise<MediaFileRow[]> {
+    if ("ids" in by && by.ids.length === 0) return [];
+
+    return db
+      .select()
+      .from(mediaFiles)
+      .where(
+        and(
+          eq(mediaFiles.scope, "SYSTEM"),
+          eq(mediaFiles.status, "READY"),
+          isNull(mediaFiles.deletedAt),
+          isNull(mediaFiles.objectDeletedAt),
+          "ids" in by
+            ? inArray(mediaFiles.id, [...new Set(by.ids)])
+            : and(eq(mediaFiles.sha256, by.sha256), eq(mediaFiles.mimeType, by.mimeType)),
+        ),
+      )
+      .orderBy(asc(mediaFiles.createdAt), asc(mediaFiles.id));
+  }
+
   async listFilesByIds(db: AppDatabase, mediaIds: string[]): Promise<MediaFileRow[]> {
     if (mediaIds.length === 0) {
       return [];

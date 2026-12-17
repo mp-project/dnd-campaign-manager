@@ -37,6 +37,8 @@ const ResponseMarketplacePackageListItemSchema = z.strictObject({
   tags: base.tags,
   editionYear: base.editionYear,
   adoptionCount: base.adoptionCount,
+  /** Marked as official by the administrators. */
+  official: z.boolean(),
   author: z.strictObject({ id: uuidDto, displayName: z.string() }),
   /** The listed version's label. */
   versionLabel: base.label,
@@ -63,8 +65,16 @@ export const ResponseMarketplacePackageSchema = ResponseMarketplacePackageListIt
     contents: ContentsSchema,
     approvedAt: isoDateTimeDto,
   }),
-  /** The approved versions, newest first. */
-  versions: z.array(z.strictObject({ id: uuidDto, label: base.label, changelog: base.changelog, approvedAt: isoDateTimeDto })),
+  /** The approved versions, newest first, each with who published it. */
+  versions: z.array(
+    z.strictObject({
+      id: uuidDto,
+      label: base.label,
+      changelog: base.changelog,
+      approvedAt: isoDateTimeDto,
+      publishedBy: z.string().nullable(),
+    }),
+  ),
   /** The viewer's own package. */
   own: z.boolean(),
   /** The viewer adopted it before (any version). */
@@ -116,6 +126,9 @@ export const ResponseOwnMarketplacePackageSchema = z.strictObject({
   lockReason: z.string().nullable(),
   withdrawnAt: isoDateTimeDto.nullable(),
   adoptionCount: base.adoptionCount,
+  official: z.boolean(),
+  /** Built from an official workbench: kept by every administrator, without review. */
+  fromWorkbench: z.boolean(),
   createdAt: base.createdAt,
   versions: z.array(OwnVersionSchema),
 });
@@ -162,6 +175,7 @@ export function toMarketplacePackageListItem(row: ListedPackage, covers: Readonl
     tags: row.tags,
     editionYear: row.editionYear,
     adoptionCount: row.adoptionCount,
+    official: row.official,
     author: { id: row.authorId, displayName: row.authorName },
     versionLabel: row.versionLabel,
     updatedAt: (row.listedAt ?? row.createdAt).toISOString(),
@@ -175,6 +189,7 @@ export function toMarketplacePackageResponse(
   approved: readonly MarketplacePackageVersionRow[],
   viewer: { own: boolean; adopted: boolean; reported: boolean },
   covers: ReadonlyMap<string, CoverLink>,
+  publishers: ReadonlyMap<string, string> = new Map(),
 ): ResponseMarketplacePackageDto {
   const approvedAt = (version: MarketplacePackageVersionRow) => (version.reviewedAt ?? version.submittedAt).toISOString();
 
@@ -198,6 +213,7 @@ export function toMarketplacePackageResponse(
       label: version.label,
       changelog: version.changelog,
       approvedAt: approvedAt(version),
+      publishedBy: (version.submittedBy && publishers.get(version.submittedBy)) || null,
     })),
     ...viewer,
   };
@@ -223,6 +239,8 @@ export function toOwnMarketplacePackageResponse(
     lockReason: row.lockReason,
     withdrawnAt: row.withdrawnAt?.toISOString() ?? null,
     adoptionCount: row.adoptionCount,
+    official: row.official,
+    fromWorkbench: row.fromWorkbench,
     createdAt: row.createdAt.toISOString(),
     versions: versions.map((version) => ({
       id: version.id,

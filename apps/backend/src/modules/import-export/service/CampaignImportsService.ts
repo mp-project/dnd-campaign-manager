@@ -84,8 +84,14 @@ export class CampaignImportsService {
     private readonly lifecycle: Pick<CampaignsModuleDependencies, "create" | "discard">,
     /** Whether a data file is one an export writes (read lazily: modules register after this one). */
     private readonly isDataFile: (name: string) => boolean,
-    /** The official package of a ruleset as an import reads it: the global rule content fitting it. */
-    private readonly officialPackage: (db: AppDatabase, rulesetId: string) => Promise<ImportArchive>,
+    /**
+     * The official package of a ruleset as it is now, as an import reads it, and how many entries it
+     * has: from its workbench, else the global rule content fitting it (`campaignId`: for whom).
+     */
+    private readonly officialPackage: {
+      archive: (db: AppDatabase, rulesetId: string, campaignId: string) => Promise<ImportArchive>;
+      count: (db: AppDatabase, rulesetId: string, campaignId: string) => Promise<number>;
+    },
     private readonly updates: ContentUpdatesService,
   ) {}
 
@@ -100,10 +106,12 @@ export class CampaignImportsService {
     created: { campaignId: string; campaignName: string; rulesetId: string; actorId: string; officialContent: boolean; occurredAt: Date },
   ): Promise<void> {
     if (!created.officialContent) return;
-    const total = (await this.imports.parts().content.listOfficialContent(tx, created.rulesetId)).length;
+    const release = await this.updates.latestRelease(tx, created.rulesetId);
+    const total = release
+      ? Object.values(release.counts ?? {}).reduce((sum, count) => sum + count, 0)
+      : await this.officialPackage.count(tx, created.rulesetId, created.campaignId);
 
     if (total === 0) return;
-    const release = await this.updates.latestRelease(tx, created.rulesetId);
     const row = await this.repository.create(tx, {
       campaignId: created.campaignId,
       requestedBy: created.actorId,
@@ -560,13 +568,14 @@ export class CampaignImportsService {
 
       const official = row.contentType === OFFICIAL_IMPORT_TYPE;
       const archive = official && !row.officialReleaseId
-        ? await this.officialPackage(this.db, options.campaign?.rulesetId as string)
+        ? await this.officialPackage.archive(this.db, options.campaign?.rulesetId as string, campaignId as string)
         : await openImportArchive(this.storage, row.storageKey, row.mimeType, this.isDataFile);
       const progress = this.progressWriter(row);
 
       try {
         // Official content comes released to players, an update of it too where it creates content.
-        const release = official || (row.contentType === UPDATE_IMPORT_TYPE && row.officialReleaseId !== null);
+        const release =
+          official || ((row.contentType === UPDATE_IMPORT_TYPE || row.contentType === PACKAGE_IMPORT_TYPE) && row.officialReleaseId !== null);
         const writer = { context: { actorId: user.id, systemRole: user.systemRole }, campaignId, db: this.db, release };
         const result =
           row.contentType === CAMPAIGN_IMPORT_TYPE || official
@@ -687,6 +696,8 @@ export class CampaignImportsService {
     packageVersionId: string | null;
     /** For an update (`content_type` `update`): what it updates and, for the official package, the release. */
     update?: { installId: string; officialReleaseId: string | null };
+    /** The official version a campaign takes over later (a package import of its file). */
+    officialReleaseId?: string;
     storageKey: string;
     sizeBytes: number;
     fileName: string;
@@ -716,7 +727,7 @@ export class CampaignImportsService {
         storageKey: input.storageKey,
         packageId: input.packageId,
         packageVersionId: input.packageVersionId,
-        officialReleaseId: input.update?.officialReleaseId ?? null,
+        officialReleaseId: input.update?.officialReleaseId ?? input.officialReleaseId ?? null,
         updateInstallId: input.update?.installId ?? null,
         status: "CHECKING",
         createdAt: input.now,

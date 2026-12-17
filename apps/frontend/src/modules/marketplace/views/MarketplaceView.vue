@@ -53,6 +53,11 @@ const filters = computed(() => [
     label: t("marketplace.filter.edition"),
     options: PACKAGE_EDITIONS.map((year) => ({ value: String(year), label: t("marketplace.edition", { year }) })),
   },
+  {
+    key: "origin",
+    label: t("marketplace.filter.origin"),
+    options: [{ value: "official", label: t("marketplace.filter.onlyOfficial") }],
+  },
 ]);
 const sortOptions = computed(() => MARKETPLACE_SORTS.map((value) => ({ value, label: t(`marketplace.sorts.${value}`) })));
 
@@ -67,6 +72,7 @@ const filter = computed<MarketplaceFilter>(() => {
     ...(kind.length ? { kind } : {}),
     ...(language.length ? { language } : {}),
     ...(editionYear.length ? { editionYear } : {}),
+    ...(active.value.origin?.includes("official") ? { official: true } : {}),
   };
 });
 const filtered = computed(() => !!search.value || Object.values(active.value).some((values) => values.length > 0));

@@ -170,6 +170,25 @@ export class AssetsRepository {
     return rows.map((row) => row.id);
   }
 
+  /** Active content of these kinds in one campaign, oldest first. */
+  async listActiveCampaignIds(db: AppDatabase, campaignId: string, assetTypes: readonly string[]): Promise<string[]> {
+    if (assetTypes.length === 0) return [];
+    const rows = await db
+      .select({ id: assets.id })
+      .from(assets)
+      .where(
+        and(
+          eq(assets.campaignId, campaignId),
+          isNull(assets.deletedAt),
+          eq(assets.status, "ACTIVE"),
+          inArray(assets.assetType, [...assetTypes] as AssetType[]),
+        ),
+      )
+      .orderBy(asc(assets.createdAt), asc(assets.id));
+
+    return rows.map((row) => row.id);
+  }
+
   async listByTitles(
     db: AppDatabase,
     campaignId: string,

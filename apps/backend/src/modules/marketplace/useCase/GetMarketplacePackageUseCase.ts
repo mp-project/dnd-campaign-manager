@@ -19,6 +19,6 @@ export class GetMarketplacePackageUseCase {
 
     const covers = await this.service.coverLinks([found.listed]);
 
-    return toMarketplacePackageResponse(found.row, found.listed, found.approved, found.viewer, covers);
+    return toMarketplacePackageResponse(found.row, found.listed, found.approved, found.viewer, covers, found.publishers);
   }
 }

@@ -41,22 +41,6 @@ export {
   MARKETPLACE_PACKAGE_DECIDED_EVENT,
   type MarketplacePackageDecidedEvent,
 } from "#src/modules/marketplace/events/MarketplaceEvents";
-/** Global rule content: `service.global.writer(<asset type>)` writes it with the kind's own rules. */
-export {
-  ASSETS_MODULE_DEPENDENCIES,
-  type AssetsModuleDependencies,
-  type GlobalContentWriter,
-} from "#src/modules/assets/index";
-/** Rulesets: `writes.create`, `writes.update`, `writes.delete` (administrators only). */
-export {
-  RULESET_MODULE_DEPENDENCIES,
-  type RulesetModuleDependencies,
-} from "#src/modules/ruleset/index";
-/** Official versions: `updates.release` and `updates.listReleases`. */
-export {
-  IMPORT_EXPORT_MODULE_DEPENDENCIES,
-  type ImportExportModuleDependencies,
-} from "#src/modules/import-export/index";
 export {
   CONTENT_VERSION_RELEASED_EVENT,
   type ContentVersionReleasedEvent,

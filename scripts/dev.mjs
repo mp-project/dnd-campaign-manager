@@ -19,7 +19,6 @@ const SERVICES = [
   { name: "realtime", command: ["npm", "run", "-s", "realtime:dev", "--workspace", "@dnd/backend"] },
   { name: "frontend", command: ["npm", "run", "-s", "dev", "--workspace", "@dnd/frontend"] },
   { name: "demo", command: ["node", "scripts/dev-demo.mjs"] },
-  { name: "admin", command: ["node", "scripts/dev-admin.mjs"] },
 ];
 
 /** Longer than `tsx watch` waits for its process (5 s), so it can still end it the normal way. */

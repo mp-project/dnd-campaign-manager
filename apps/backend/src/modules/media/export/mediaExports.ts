@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import { normalizeFilename } from "#core/storage/filename";
 import {
@@ -8,30 +8,65 @@ import {
   type ImportExportModuleDependencies,
 } from "#src/modules/import-export/index";
 import { assetMedia, mediaFiles } from "#src/modules/media/domain/entities/MediaTable";
+import type { MediaFileRow } from "#src/modules/media/domain/repository/MediaRepository";
 
 /** Where a file lies in the ZIP file. */
 function pathOf(row: ExportRecord): string {
   return `media/${row.id as string}/${normalizeFilename(row.originalName as string)}`;
 }
 
+/** A file as `media-files` names it; `file` is its place in the ZIP file, null when the bytes stay out. */
+function fileRecord(row: ExportRecord, file: string | null): ExportRecord {
+  return {
+    id: row.id,
+    scope: row.scope,
+    originalName: row.originalName,
+    mimeType: row.mimeType,
+    sizeBytes: row.sizeBytes,
+    width: row.width,
+    height: row.height,
+    durationSeconds: row.durationSeconds,
+    title: row.title,
+    altText: row.altText,
+    createdAt: row.createdAt,
+    file,
+  };
+}
+
 /**
- * The campaign's delivered files. A file attached only to content that stays out (another
- * player's private note) stays out with it.
+ * A shared (global) file as an official version names it: without its bytes, since an import in
+ * this app refers to the shared file itself.
+ */
+export function sharedFileRecord(row: MediaFileRow): ExportRecord {
+  return fileRecord(row, null);
+}
+
+/**
+ * The campaign's delivered files, and the shared (official) files its content refers to (their
+ * bytes go along too, so another app can import the export). A file attached only to content
+ * that stays out (another player's private note) stays out with it.
  */
 async function exportedFiles(context: ExportContext): Promise<ExportRecord[]> {
-  const files = await campaignRows(
-    context.db,
-    mediaFiles,
-    context.campaignId,
-    and(eq(mediaFiles.status, "READY"), isNull(mediaFiles.objectDeletedAt)),
-  );
+  const delivered = and(eq(mediaFiles.status, "READY"), isNull(mediaFiles.objectDeletedAt));
+  const own = await campaignRows(context.db, mediaFiles, context.campaignId, delivered);
+  const assignments = await campaignRows(context.db, assetMedia, context.campaignId);
+  const ownIds = new Set(own.map((row) => row.id as string));
+  const sharedIds = [...new Set(assignments.map((row) => row.mediaId as string))].filter((id) => !ownIds.has(id));
+  const shared =
+    context.campaignId && sharedIds.length > 0
+      ? await context.db
+          .select()
+          .from(mediaFiles)
+          .where(and(delivered, eq(mediaFiles.scope, "SYSTEM"), isNull(mediaFiles.deletedAt), inArray(mediaFiles.id, sharedIds)))
+      : [];
+  const files: ExportRecord[] = [...own, ...shared];
 
   if (context.hiddenAssetIds.size === 0) return files;
 
   const shown = new Set<string>();
   const hidden = new Set<string>();
 
-  for (const row of await campaignRows(context.db, assetMedia, context.campaignId)) {
+  for (const row of assignments) {
     (context.hiddenAssetIds.has(row.assetId as string) ? hidden : shown).add(row.mediaId as string);
   }
   return files.filter((row) => shown.has(row.id as string) || !hidden.has(row.id as string));
@@ -47,20 +82,7 @@ export function registerMediaExports(importExport: ImportExportModuleDependencie
     name: "media-files",
     tables: ["media_files"],
     async rows(context) {
-      return (await exportedFiles(context)).map((row) => ({
-        id: row.id,
-        scope: row.scope,
-        originalName: row.originalName,
-        mimeType: row.mimeType,
-        sizeBytes: row.sizeBytes,
-        width: row.width,
-        height: row.height,
-        durationSeconds: row.durationSeconds,
-        title: row.title,
-        altText: row.altText,
-        createdAt: row.createdAt,
-        file: context.includeMedia ? pathOf(row) : null,
-      }));
+      return (await exportedFiles(context)).map((row) => fileRecord(row, context.includeMedia ? pathOf(row) : null));
     },
   });
   importExport.exports.registerAssetPart({

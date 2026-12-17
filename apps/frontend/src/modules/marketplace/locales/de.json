@@ -13,7 +13,9 @@
   "filter": {
     "kind": "Art",
     "language": "Sprache",
-    "edition": "Edition"
+    "edition": "Edition",
+    "origin": "Herkunft",
+    "onlyOfficial": "Nur offizielle"
   },
   "sorts": {
     "popular": "Beliebteste",
@@ -52,7 +54,8 @@
     "versions": "Versionen",
     "adopted": "Schon übernommen",
     "own": "Dein Paket",
-    "otherContent": "{count} weiterer Inhalt | {count} weitere Inhalte"
+    "otherContent": "{count} weiterer Inhalt | {count} weitere Inhalte",
+    "publishedBy": "Veröffentlicht von {name}"
   },
   "adopt": {
     "open": "Übernehmen",
@@ -180,7 +183,11 @@
     },
     "menu": "Im Marktplatz veröffentlichen",
     "campaignAction": "Kampagne weitergeben",
-    "campaignActionHint": "Die ganze Kampagne ohne Spielstand als Paket: im Marktplatz für andere oder in deiner Bibliothek, um sie selbst wieder als neue Kampagne zu übernehmen."
+    "campaignActionHint": "Die ganze Kampagne ohne Spielstand als Paket: im Marktplatz für andere oder in deiner Bibliothek, um sie selbst wieder als neue Kampagne zu übernehmen.",
+    "workbench": "Offizielle Werkbank · {name}",
+    "officialNote": "Ein offizielles Paket braucht keine Prüfung: Es erscheint sofort im Marktplatz, eine neue Version löst die bisherige gleich ab. Alle Administratoren pflegen es.",
+    "sendOfficial": "Veröffentlichen",
+    "sentOfficial": "„{name}“ ist im Marktplatz."
   },
   "own": {
     "subtitle": "Deine Pakete, ihre Versionen und wie die Prüfung ausging",
@@ -206,7 +213,8 @@
       "storage": "Die Datei konnte nicht gespeichert werden. Reiche die Version erneut ein.",
       "unexpected": "Beim Bauen ging etwas schief. Reiche die Version erneut ein."
     },
-    "fromLetter": "Zu meinen Paketen"
+    "fromLetter": "Zu meinen Paketen",
+    "fromWorkbench": "Aus einer offiziellen Werkbank: alle Administratoren pflegen dieses Paket. Neue Versionen entstehen in der Werkbank."
   },
   "library": {
     "nav": "Bibliothek",
@@ -238,5 +246,6 @@
     },
     "summaryHint": "Ein Satz, an dem du den Eintrag in deiner Bibliothek wiedererkennst, höchstens 200 Zeichen.",
     "savedAt": "gespeichert {date}"
-  }
+  },
+  "official": "Offiziell"
 }

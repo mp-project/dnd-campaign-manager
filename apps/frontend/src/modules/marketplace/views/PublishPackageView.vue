@@ -20,6 +20,7 @@ import FormSkeleton from "@/components/page/FormSkeleton.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { isApiError } from "@/core/api/errors";
 import { globalKey, meKey } from "@/core/api/queryClient";
+import { campaignQuery } from "@/core/campaign/campaign";
 import { safeRedirectPath } from "@/core/auth/redirect";
 import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
@@ -55,6 +56,9 @@ const basis = computed(() => (basisId.value ? own.data.value?.data.find((entry) 
 
 const language = (PACKAGE_LANGUAGES as readonly string[]).includes(locale.value) ? (locale.value as PackageLanguage) : "de";
 const form = ref(blankForm(language));
+const sourceCampaign = useQuery(computed(() => ({ ...campaignQuery(form.value.campaignId), enabled: !!form.value.campaignId })));
+/** Published from a workbench: official, listed at once without review. */
+const official = computed(() => !library && sourceCampaign.data.value?.kind === "WORKBENCH");
 const started = ref(false);
 const initial = ref("");
 
@@ -127,9 +131,11 @@ const submit = useMutation({
         ? newVersion.value
           ? t("marketplace.library.savedVersion", name)
           : t("marketplace.library.saved", name)
-        : newVersion.value
-          ? t("marketplace.publish.sentVersion", name)
-          : t("marketplace.publish.sent", name),
+        : official.value
+          ? t("marketplace.publish.sentOfficial", name)
+          : newVersion.value
+            ? t("marketplace.publish.sentVersion", name)
+            : t("marketplace.publish.sent", name),
     );
     void router.push({ name: home });
   },
@@ -227,6 +233,7 @@ const title = computed(() =>
           :form="form"
           :listed="newVersion && !!basis?.listed"
           :library="library"
+          :official="official"
         />
       </form>
     </SkeletonSwitch>
@@ -259,7 +266,15 @@ const title = computed(() =>
         :data-track="library ? 'marketplace.library.save' : 'marketplace.publish.send'"
         @click="send"
       >
-        {{ library ? t("marketplace.library.save") : newVersion ? t("marketplace.publish.sendVersion") : t("marketplace.publish.send") }}
+        {{
+          library
+            ? t("marketplace.library.save")
+            : official
+              ? t("marketplace.publish.sendOfficial")
+              : newVersion
+                ? t("marketplace.publish.sendVersion")
+                : t("marketplace.publish.send")
+        }}
       </BaseButton>
     </template>
   </EditorDrawer>

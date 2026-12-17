@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { Readable } from "node:stream";
 
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import type { EmailPort } from "#core/email/port";
@@ -46,6 +47,8 @@ type PackageVersionInfo = {
   packageId: string;
   /** A package of its author's library rather than of the marketplace. */
   library: boolean;
+  /** Marked as official by the administrators. */
+  official: boolean;
   versionId: string;
   /** The package's title as this version names it. */
   title: string;
@@ -70,13 +73,17 @@ type PackageUpdateSource = {
 
 type VersionInfo = Omit<PackageVersionInfo, "packageId">;
 
-type DescribedSource = { title: string; library: boolean; installed: VersionInfo | null; latest: VersionInfo | null };
+type DescribedSource = { title: string; library: boolean; official: boolean; installed: VersionInfo | null; latest: VersionInfo | null };
 
 /** What an update entry is, compared with the version the campaign holds. */
 type UpdateChange = "NEW" | "CHANGED" | "UNCHANGED";
 
-/** Parts of a record that say nothing about its content (pictures aren't brought by an update). */
-const COMPARE_IGNORED = new Set(["createdAt", "updatedAt", "origin", "media"]);
+/**
+ * Parts of a record that say nothing about its content: pictures (an update doesn't bring them), and
+ * what each copy keeps for itself (its slug, release, how it fits rulesets), which differs between
+ * global content and a workbench's copy of it.
+ */
+const COMPARE_IGNORED = new Set(["createdAt", "updatedAt", "origin", "media", "slug", "releasedToPlayers", "rulesetPolicy"]);
 
 /** Where a campaign's updates open in the app. */
 const UPDATES_PATH = "einstellungen/daten";
@@ -108,8 +115,11 @@ export class ContentUpdatesService {
     private readonly email: { port: EmailPort | null; frontendOrigin: string },
     /** Whether a data file is one an export writes. */
     private readonly isDataFile: (name: string) => boolean,
-    /** The official package of a ruleset as it is now (the global rule content fitting it). */
-    private readonly officialData: (db: AppDatabase, rulesetId: string) => Promise<Map<string, ExportRecord[]>>,
+    /** The official package of a ruleset as it is now: its workbench's content (else the global rule content fitting it). */
+    private readonly officialData: (
+      db: AppDatabase,
+      rulesetId: string,
+    ) => Promise<{ data: Map<string, ExportRecord[]>; workbenchId: string | null }>,
   ) {}
 
   /** For the marketplace: how its packages' versions are found. */
@@ -130,20 +140,22 @@ export class ContentUpdatesService {
   // Official releases
 
   /**
-   * Releases a new version of a ruleset's official package (the admin website, through the kernel): freezes the
-   * global rule content fitting it as a file, then offers it to campaigns holding an older one.
-   * 404 for an unknown ruleset, 409 `labelTaken`, `noOfficialContent`.
+   * Releases a new version of a ruleset's official package (administrators): freezes the official
+   * content (the workbench's, without one the global rule content fitting the ruleset) as a file,
+   * then offers it to campaigns holding an older one. 404 for an unknown ruleset, 409 `labelTaken`,
+   * `noOfficialContent`.
    */
-  async release(input: { rulesetCode: string; label: string; note: string | null; actorId: string | null }): Promise<OfficialReleaseRow> {
-    const [ruleset] = await this.rulesets.listSummaries(this.db, { code: input.rulesetCode });
+  async release(input: { rulesetId: string; label: string; note: string | null; actorId: string | null }): Promise<OfficialReleaseRow> {
+    const [ruleset] = await this.rulesets.listSummaries(this.db, { ids: [input.rulesetId] });
 
     if (!ruleset) throw new NotFoundError("Ruleset not found");
     if (await this.repository.findReleaseByLabel(this.db, ruleset.id, input.label)) {
       throw new ConflictError("This label is taken", { reason: "labelTaken" });
     }
-    const data = await this.officialData(this.db, ruleset.id);
+    const { data, workbenchId } = await this.officialData(this.db, ruleset.id);
 
     if (data.size === 0) throw new ConflictError("The ruleset has no official content", { reason: "noOfficialContent" });
+    if (workbenchId) await this.shareMedia(data, workbenchId, input.actorId);
     const row = await this.repository.createRelease(this.db, {
       rulesetId: ruleset.id,
       label: input.label,
@@ -191,22 +203,103 @@ export class ContentUpdatesService {
     }
   }
 
-  /** Releases of one ruleset (by code) or of all, newest first, for the admin website. */
-  async listReleases(rulesetCode: string | null): Promise<(OfficialReleaseRow & { rulesetCode: string })[]> {
-    let rulesetId: string | null = null;
+  /**
+   * The pictures and music of a version from a workbench, frozen as shared files (once per content,
+   * whichever version brings it): the records name them, and `media-files` describes them, so
+   * campaigns taking the version over refer to them instead of storing copies of their own.
+   */
+  private async shareMedia(data: Map<string, ExportRecord[]>, workbenchId: string, actorId: string | null): Promise<void> {
+    const assignments = [...data.values()].flat().flatMap((record) => (Array.isArray(record.media) ? (record.media as ExportRecord[]) : []));
+    const mediaIds = assignments.flatMap((assignment) => (typeof assignment.mediaId === "string" ? [assignment.mediaId] : []));
 
-    if (rulesetCode) {
-      const [ruleset] = await this.rulesets.listSummaries(this.db, { code: rulesetCode });
+    if (mediaIds.length === 0) return;
+    const shared = await this.imports.parts().media.freezeShared({
+      campaignId: workbenchId,
+      mediaIds,
+      actorId: actorId ?? (await this.users.systemAccountId()),
+    });
 
-      if (!ruleset) throw new NotFoundError("Ruleset not found");
-      rulesetId = ruleset.id;
+    for (const records of data.values()) {
+      for (const record of records) {
+        if (!Array.isArray(record.media)) continue;
+        // A file not delivered (still being scanned, blocked) stays out with its assignment.
+        record.media = (record.media as ExportRecord[]).flatMap((assignment) => {
+          const file = shared.get(assignment.mediaId as string);
+
+          return file ? [{ ...assignment, mediaId: file.id }] : [];
+        });
+      }
     }
+    data.set("media-files", [...new Map([...shared.values()].map((file) => [file.id as string, file])).values()]);
+  }
+
+  /** Releases of one ruleset or of all, newest first. */
+  async listReleases(rulesetId: string | null): Promise<(OfficialReleaseRow & { rulesetCode: string })[]> {
     const rows = await this.repository.listReleases(this.db, rulesetId);
     const codes = new Map(
       (await this.rulesets.listSummaries(this.db, { ids: rows.map((row) => row.rulesetId) })).map((ruleset) => [ruleset.id, ruleset.code]),
     );
 
     return rows.map((row) => ({ ...row, rulesetCode: codes.get(row.rulesetId) ?? "" }));
+  }
+
+  /** A ready release's file, with the headers it downloads under. 404 when there is none. */
+  async releaseFile(releaseId: string): Promise<{ stream: Readable; headers: Record<string, string> }> {
+    const row = await this.repository.findRelease(this.db, releaseId);
+    const [ruleset] = row ? await this.rulesets.listSummaries(this.db, { ids: [row.rulesetId] }) : [];
+
+    if (!row?.storageKey || !ruleset || !(await this.storage.exists(row.storageKey))) throw new NotFoundError("Release file not found");
+    const fileName = `${ruleset.code} ${row.label}.zip`;
+
+    return {
+      stream: await this.storage.getStream(row.storageKey),
+      headers: {
+        "content-type": "application/zip",
+        "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+      },
+    };
+  }
+
+  /**
+   * What a release would change now, compared with the newest one (everything is new without one):
+   * entries new, changed (with the fields) or no longer there, and how many stay as they were.
+   */
+  async pendingChanges(rulesetId: string): Promise<{
+    since: { id: string; label: string; readyAt: Date | null } | null;
+    entries: { file: string; assetId: string | null; name: string; change: "NEW" | "CHANGED" | "REMOVED"; fields: string[] }[];
+    unchanged: number;
+  }> {
+    const latest = await this.latestRelease(this.db, rulesetId);
+    const files = this.updateFiles();
+    const now = recordsOf(archiveOf((await this.officialData(this.db, rulesetId)).data), files);
+    const before = latest?.storageKey ? await openImportArchive(this.storage, latest.storageKey, "application/zip", this.isDataFile) : null;
+
+    try {
+      const old = before ? recordsOf(before, files) : null;
+      const entries: Awaited<ReturnType<ContentUpdatesService["pendingChanges"]>>["entries"] = [];
+      let unchanged = 0;
+
+      for (const entry of now.records.values()) {
+        const was = old?.records.get(entry.origin);
+
+        if (!was || !old) {
+          entries.push({ file: entry.file, assetId: entry.key, name: nameOf(entry.record), change: "NEW", fields: [] });
+          continue;
+        }
+        const fields = changedFields(sameIds(was.record, old.ids), sameIds(entry.record, now.ids));
+
+        if (fields.length === 0) unchanged += 1;
+        else entries.push({ file: entry.file, assetId: entry.key, name: nameOf(entry.record), change: "CHANGED", fields });
+      }
+      for (const [origin, entry] of old?.records ?? []) {
+        if (!now.records.has(origin)) entries.push({ file: entry.file, assetId: null, name: nameOf(entry.record), change: "REMOVED", fields: [] });
+      }
+      entries.sort((a, b) => a.file.localeCompare(b.file) || a.name.localeCompare(b.name));
+
+      return { since: latest ? { id: latest.id, label: latest.label, readyAt: latest.readyAt } : null, entries, unchanged };
+    } finally {
+      await before?.close();
+    }
   }
 
   /** The newest ready release of a ruleset a new campaign takes its official package from; null: the content as it is now. */
@@ -264,6 +357,17 @@ export class ContentUpdatesService {
       })).id;
       // A campaign built from a package holds only its copies; results there name only failures.
       if (row.contentType === CAMPAIGN_IMPORT_TYPE) assetIds = null;
+    } else if (row.contentType === PACKAGE_IMPORT_TYPE && row.officialReleaseId) {
+      const release = await this.repository.findRelease(this.db, row.officialReleaseId);
+
+      if (!release) return;
+      installId = (await this.repository.upsertInstall(this.db, {
+        campaignId,
+        sourceKind: "OFFICIAL",
+        sourceId: release.rulesetId,
+        versionId: release.id,
+        at,
+      })).id;
     } else if (row.contentType === UPDATE_IMPORT_TYPE && row.updateInstallId) {
       installId = row.updateInstallId;
       await this.repository.updateInstall(this.db, installId, { versionId: row.officialReleaseId ?? row.packageVersionId, updatedAt: at });
@@ -287,7 +391,7 @@ export class ContentUpdatesService {
 
       return {
         id: install.id,
-        source: { kind: install.sourceKind, id: install.sourceId, title: source.title, library: source.library },
+        source: { kind: install.sourceKind, id: install.sourceId, title: source.title, library: source.library, official: source.official },
         installed: source.installed ? { versionId: source.installed.versionId, label: source.installed.label } : null,
         available: availableOf(install, source),
         installedAt: install.installedAt,
@@ -335,6 +439,34 @@ export class ContentUpdatesService {
   }
 
   /**
+   * Takes the official content of the campaign's ruleset over later (a campaign created without
+   * it): an import of the newest official version, checked and confirmed like a package, its copies
+   * released to players. 409 `officialTaken` when the campaign holds it already, `noOfficialContent`
+   * without a released version.
+   */
+  async startOfficial(
+    input: { campaignId: string; rulesetId: string },
+    startImport: (file: { storageKey: string; sizeBytes: number; fileName: string; officialReleaseId: string }) => Promise<CampaignImportRow>,
+  ): Promise<CampaignImportRow> {
+    const installs = await this.repository.listInstalls(this.db, input.campaignId);
+
+    if (installs.some((install) => install.sourceKind === "OFFICIAL" && install.sourceId === input.rulesetId)) {
+      throw new ConflictError("The campaign holds the official content", { reason: "officialTaken" });
+    }
+    const release = await this.latestRelease(this.db, input.rulesetId);
+
+    if (!release?.storageKey) throw new ConflictError("No official version released", { reason: "noOfficialContent" });
+    const [ruleset] = await this.rulesets.listSummaries(this.db, { ids: [release.rulesetId] });
+
+    return startImport({
+      storageKey: release.storageKey,
+      sizeBytes: release.sizeBytes ?? 1,
+      fileName: `${ruleset?.name ?? "official"} ${release.label}.zip`,
+      officialReleaseId: release.id,
+    });
+  }
+
+  /**
    * The check of an update: every entry compared with the version the campaign holds (`NEW`,
    * `CHANGED` with the fields that changed, or `UNCHANGED`) and with the campaign's own changes to
    * its copy since the package wrote it, with the action suggested (new ones created, changed ones
@@ -354,6 +486,7 @@ export class ContentUpdatesService {
     try {
       const old = before ? recordsOf(before, files) : null;
       const now = recordsOf(archive, files);
+      const nowByKey = new Map([...now.records.values()].map((entry) => [entry.key, entry]));
       const copyIds = preview.entries.flatMap((entry) => (entry.match?.by === "ORIGIN" ? [entry.match.assetId] : []));
       const copies = await this.repository.findCopies(this.db, copyIds);
       const local = await this.history.assetFieldsChangedAfter(
@@ -367,9 +500,9 @@ export class ContentUpdatesService {
         }
         // Only the same name: no copy of the package, so nothing to compare.
         if (entry.match?.by !== "ORIGIN") return { ...entry, suggested: "SKIP" };
-        const was = old?.get(entry.key);
-        const is = now.get(entry.key);
-        const sourceFields = was && is ? changedFields(was.record, is.record) : null;
+        const is = nowByKey.get(entry.key);
+        const was = is ? old?.records.get(is.origin) : undefined;
+        const sourceFields = was && is && old ? changedFields(sameIds(was.record, old.ids), sameIds(is.record, now.ids)) : null;
         const change: UpdateChange = sourceFields && sourceFields.length === 0 ? "UNCHANGED" : "CHANGED";
         const localChanges = local.get(entry.match.assetId) ?? [];
 
@@ -383,7 +516,7 @@ export class ContentUpdatesService {
       return {
         ...preview,
         entries,
-        dropped: old && row.campaignId ? await this.droppedCopies(row.campaignId, install.id, old, now) : [],
+        dropped: old && row.campaignId ? await this.droppedCopies(row.campaignId, install.id, old.records, now.records) : [],
         update: { installId: install.id, from: source.installed?.label ?? null, to: target?.label ?? "" },
       };
     } finally {
@@ -395,11 +528,11 @@ export class ContentUpdatesService {
   private async droppedCopies(
     campaignId: string,
     installId: string,
-    old: Map<string, { file: string; record: ImportRecord }>,
-    now: Map<string, { file: string; record: ImportRecord }>,
+    old: Map<string, VersionRecord>,
+    now: Map<string, VersionRecord>,
   ): Promise<{ assetId: string; name: string; file: string }[]> {
-    const gone = [...old].filter(([key]) => !now.has(key));
-    const fileOf = new Map(gone.map(([key, entry]) => [originOf(key, entry.record), entry.file]));
+    const gone = [...old].filter(([origin]) => !now.has(origin));
+    const fileOf = new Map(gone.map(([origin, entry]) => [origin, entry.file]));
     const copies = (await this.importsRepository.findByOrigins(this.db, campaignId, [...fileOf.keys()]));
     const belonging = new Set(
       (await this.repository.findCopies(this.db, copies.map((copy) => copy.assetId)))
@@ -440,7 +573,7 @@ export class ContentUpdatesService {
       if (!install || !source) return [];
       return [{
         assetId: copy.assetId,
-        source: { kind: install.sourceKind, id: install.sourceId, title: source.title, library: source.library },
+        source: { kind: install.sourceKind, id: install.sourceId, title: source.title, library: source.library, official: source.official },
         versionLabel: source.installed?.label ?? null,
         changed: changed ? changed.has(copy.assetId) : null,
       }];
@@ -526,6 +659,7 @@ export class ContentUpdatesService {
         result.set(install.id, {
           title: names.get(install.sourceId) ?? "",
           library: false,
+          official: true,
           installed: held ? releaseInfo(held) : null,
           latest: newest ? releaseInfo(newest) : null,
         });
@@ -541,6 +675,7 @@ export class ContentUpdatesService {
         result.set(install.id, {
           title: newest?.title ?? held?.title ?? "",
           library: (newest ?? held)?.library ?? false,
+          official: (newest ?? held)?.official ?? false,
           installed: held,
           latest: newest,
         });
@@ -566,6 +701,7 @@ function releaseInfo(release: OfficialReleaseRow): VersionInfo {
   return {
     versionId: release.id,
     library: false,
+    official: true,
     title: "",
     label: release.label,
     note: release.note,
@@ -585,22 +721,69 @@ function availableOf(install: ContentInstallRow, source: DescribedSource) {
 }
 
 /** The records of these kinds in a file, by their asset id. */
-function recordsOf(archive: ImportArchive, files: ReadonlySet<string>): Map<string, { file: string; record: ImportRecord }> {
-  const result = new Map<string, { file: string; record: ImportRecord }>();
+/** Records as a JSON file would bring them, in the shape an import reads. */
+function archiveOf(data: ReadonlyMap<string, ExportRecord[]>): ImportArchive {
+  return {
+    files: new Map([...data].map(([name, records]) => [name, JSON.parse(JSON.stringify(records)) as ImportRecord[]])),
+    campaign: null,
+    systemReferences: [],
+    media: () => null,
+    mediaPaths: () => [],
+    close: async () => {},
+  };
+}
 
-  for (const [file, records] of archive.files) {
+function nameOf(record: ImportRecord): string {
+  const asset = record.asset;
+
+  return isRecord(asset) && typeof asset.title === "string" ? asset.title : "";
+}
+
+/** A record of a version file, under the id the copies note as their origin. */
+type VersionRecord = { file: string; key: string; origin: string; record: ImportRecord };
+
+/**
+ * The content records of a version file by origin (a version built from a workbench names the
+ * workbench's content, which remembers the official content it came from), and every id of the
+ * file that names such a record mapped to that origin, so two versions compare alike.
+ */
+function recordsOf(
+  archive: ImportArchive,
+  files: ReadonlySet<string>,
+): { records: Map<string, VersionRecord>; ids: Map<string, string> } {
+  const records = new Map<string, VersionRecord>();
+  const ids = new Map<string, string>();
+
+  for (const [file, list] of archive.files) {
     if (!files.has(file)) continue;
-    for (const record of records) {
-      if (typeof record.assetId === "string") result.set(record.assetId, { file, record });
+    for (const record of list) {
+      if (typeof record.assetId !== "string") continue;
+      const origin = originOf(record.assetId, record);
+
+      records.set(origin, { file, key: record.assetId, origin, record });
+      ids.set(record.assetId, origin);
+      if (typeof record.id === "string") ids.set(record.id, `row:${origin}`);
     }
   }
 
-  return result;
+  return { records, ids };
 }
 
 /** Where a record came from first (its origin when imported before), as copies note it. */
 function originOf(key: string, record: ImportRecord): string {
   return typeof record.origin === "string" ? record.origin : key;
+}
+
+/** The record with every id naming content of its file replaced by that content's origin. */
+function sameIds(value: unknown, ids: ReadonlyMap<string, string>): ImportRecord {
+  const map = (item: unknown): unknown => {
+    if (typeof item === "string") return ids.get(item) ?? item;
+    if (Array.isArray(item)) return item.map(map);
+    if (item && typeof item === "object") return Object.fromEntries(Object.entries(item).map(([key, inner]) => [key, map(inner)]));
+    return item;
+  };
+
+  return map(value) as ImportRecord;
 }
 
 /** The top-level parts of a record that differ between two versions of it. */

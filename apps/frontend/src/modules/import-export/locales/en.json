@@ -93,7 +93,9 @@
     "exportNotReady": "This export isn't ready yet.",
     "importRunning": "Another import is running in this campaign. Finish or discard it first.",
     "importNotChecked": "This import is no longer ready to start.",
-    "noUpdate": "There is no newer version of this package any more."
+    "noUpdate": "There is no newer version of this package any more.",
+    "noOfficialContent": "There is no official version for the campaign's ruleset yet.",
+    "officialTaken": "The campaign has taken over its ruleset's official content already."
   },
   "menu": {
     "label": "Bring in",
@@ -371,7 +373,9 @@
     "fromPackageVersion": "From the marketplace package “{source}”, version {version}",
     "library": "Library",
     "fromLibrary": "From the library entry “{source}”",
-    "fromLibraryVersion": "From the library entry “{source}”, version {version}"
+    "fromLibraryVersion": "From the library entry “{source}”, version {version}",
+    "fromOfficialPackage": "From the official package “{source}”",
+    "fromOfficialPackageVersion": "From the official package “{source}”, version {version}"
   },
   "updates": {
     "title": "Packages and updates",
@@ -386,7 +390,11 @@
     "current": "Up to date",
     "letterCurrent": "The campaign is up to date by now.",
     "toUpdates": "To the campaign's updates",
-    "library": "Library · {name}"
+    "library": "Library · {name}",
+    "officialPackage": "Official package · {name}",
+    "takeOverTitle": "Take over the official content",
+    "takeOverText": "The campaign was created without its ruleset's official content. Take it over now: you check first what comes along, and content of the same name can be skipped.",
+    "takeOver": "Take over official content"
   },
   "update": {
     "fromTo": "Update from version {from} to {to}.",

@@ -18,6 +18,27 @@ type UpdateProfilePatch = UpdateMeDto;
 type UpdateSettingsPatch = UpdateSettingsDto;
 
 export class UsersRepository {
+  /** The one active system account (no sign-in; owns the official workbenches), if there is one. */
+  async findSystemAccountId(db: AppDatabase): Promise<string | null> {
+    const [row] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.systemRole, "SYSTEM"), isNull(users.deletedAt)))
+      .limit(1);
+
+    return row?.id ?? null;
+  }
+
+  /** Creates the system account as migration 0007 does, unless one exists (its partial unique index). */
+  async createSystemAccount(db: AppDatabase): Promise<void> {
+    await db.execute(sql`
+      with seed as (select gen_random_uuid() as id)
+      insert into ${users} (id, created_by, updated_by, email, display_name, system_role, status, email_verified_at)
+      select seed.id, seed.id, seed.id, 'system@questaria.invalid', 'System', 'SYSTEM', 'ACTIVE', now() from seed
+      on conflict do nothing
+    `);
+  }
+
   async findById(db: AppDatabase, userId: string): Promise<UserRow | null> {
     const rows = await db
       .select()

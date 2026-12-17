@@ -46,6 +46,7 @@ import { backgroundsModule } from "#src/modules/backgrounds/index";
 import { historyModule } from "#src/modules/history/index";
 import { contactModule } from "#src/modules/contact/index";
 import { marketplaceModule } from "#src/modules/marketplace/index";
+import { officialModule } from "#src/modules/official/index";
 import { notificationsModule } from "#src/modules/notifications/index";
 import { subscriptionsModule } from "#src/modules/subscriptions/index";
 
@@ -101,6 +102,7 @@ export const defaultAppModules: readonly AppModule[] = [
   sessionsModule,
   chronicleModule,
   marketplaceModule,
+  officialModule,
 ];
 
 export async function registerAppModules(

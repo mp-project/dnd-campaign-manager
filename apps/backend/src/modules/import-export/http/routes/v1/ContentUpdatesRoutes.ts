@@ -16,11 +16,13 @@ import {
 import type { ListContentOriginsController } from "#src/modules/import-export/http/controller/ListContentOriginsController";
 import type { ListContentUpdatesController } from "#src/modules/import-export/http/controller/ListContentUpdatesController";
 import type { StartContentUpdateController } from "#src/modules/import-export/http/controller/StartContentUpdateController";
+import type { StartOfficialContentController } from "#src/modules/import-export/http/controller/StartOfficialContentController";
 import { IMPORT_EXPORT_PERMISSIONS } from "#src/modules/import-export/permissions/ImportExportPermissions";
 
 type ContentUpdatesRouteControllers = {
   listContentUpdatesController: ListContentUpdatesController;
   startContentUpdateController: StartContentUpdateController;
+  startOfficialContentController: StartOfficialContentController;
   listContentOriginsController: ListContentOriginsController;
 };
 
@@ -64,6 +66,23 @@ export function registerContentUpdatesRoutes(app: FastifyInstance, controllers: 
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.startContentUpdateController.handle(request)),
+  );
+
+  app.post(
+    "/campaigns/:campaignId/official-content",
+    {
+      config: { permission: { key: IMPORT_EXPORT_PERMISSIONS.import } },
+      schema: {
+        tags,
+        operationId: "startOfficialContent",
+        description:
+          "Takes the official content of the campaign's ruleset over into a campaign created without it: an import of the newest official version, checked and confirmed like a package (409 `officialTaken`, `noOfficialContent`, `importRunning`).",
+        security,
+        params: RequestContentUpdatesParamsSchema,
+        response: { 202: ResponseCampaignImportSchema, ...errorResponses(400, 401, 403, 404, 409) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.startOfficialContentController.handle(request)),
   );
 
   app.post(

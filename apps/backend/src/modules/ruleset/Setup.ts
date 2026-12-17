@@ -25,7 +25,7 @@ const DEFAULT_RULESETS_RETRY_MS = 30_000;
 
 export type RulesetModuleDependencies = {
   service: PublicService<RulesetService>;
-  /** For the admin website, which writes rulesets through the kernel. */
+  /** For the official module, whose routes let administrators write rulesets. */
   writes: RulesetWrites;
 };
 

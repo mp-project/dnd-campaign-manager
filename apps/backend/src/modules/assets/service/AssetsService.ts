@@ -326,11 +326,14 @@ export class AssetsService {
   }
 
   /**
-   * The official package of a ruleset: every active global rule content fitting it, which a new
-   * campaign takes over as its own copy.
+   * The official package of a ruleset, which a new campaign takes over as its own copy: the active
+   * rule content and monsters of the ruleset's workbench, without one every active global rule
+   * content fitting the ruleset (kept from before the workbenches).
    */
-  listOfficialContent(db: AppDatabase, rulesetId: string): Promise<string[]> {
-    return this.repository.listActiveSystemIds(db, rulesetId, this.types.ruleTypes());
+  listOfficialContent(db: AppDatabase, rulesetId: string, workbenchId: string | null): Promise<string[]> {
+    return workbenchId
+      ? this.repository.listActiveCampaignIds(db, workbenchId, [...this.types.ruleTypes(), "MONSTER"])
+      : this.repository.listActiveSystemIds(db, rulesetId, this.types.ruleTypes());
   }
 
   /**

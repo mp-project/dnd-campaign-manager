@@ -55,28 +55,19 @@ Einladungen geschlossen). Eine neue Outbox-Zeile braucht es dafür nicht.
 Die Regeln der Kontoverwaltung und die Clerk-Sperre liegen in der Admin-Website. Den Verlauf von `user` zeigt nur
 sie; diese App zeigt ihn niemandem (`hiddenFrom`).
 
-## Globale Regelinhalte
+## Offizielle Inhalte
 
-Globale Inhalte (`scope` `SYSTEM`) haben hier keine Routen. Jede Regelart (Merkmale, Klassen, Unterklassen,
-Spezies und Varianten, Talente, Zauber, Zauberlisten, Gegenstände, Hintergründe) meldet ihre eigenen Use Cases
-beim Inhaltskern an: `AssetsModuleDependencies.service.global.writer(<Asset-Typ>)` mit `create`, `update`,
-`archive`, `restore`. Befehle sind die Bodies der Kampagnenrouten der Art (bei `archive` deren Query), Ids die
-Zeilen-Ids der Art; eine Variante nennt bei `create` ihre Spezies als `parentId`. Es gelten alle Regeln der Art
-(Prüfungen, Referenzen, History); nur Administratoren dürfen schreiben.
+Regelwerke, Werkbänke und offizielle Versionen pflegen Administratoren in dieser App (Modul `official`,
+`/offiziell`); die Admin-Website schreibt dort nichts. Eine Werkbank ist eine Kampagne (`kind` `WORKBENCH`) des
+Systemkontos (`system_role` `SYSTEM`), in der alle Administratoren die offiziellen Regelinhalte und Monster
+pflegen. Freigegebene Versionen teilen ihre Dateien (`media_files.scope` `SYSTEM`, Schlüssel `official/media/…`):
+die Admin-Website löscht weder diese noch Werkbänke.
 
-## Regelwerke
+## Marktplatz: Kennzeichen „Offiziell“
 
-`GET /ruleset` und `GET /ruleset/:rulesetId` bleiben (Kampagne anlegen). Geschrieben wird über
-`RulesetModuleDependencies.writes` (`create`, `update` mit `expectedVersion`, `delete`), mit History; nur
-Administratoren. Ein Regelwerk, das Kampagnen oder globale Inhalte nennen, lässt sich nicht löschen
-(409 `rulesetInUse`).
-
-## Offizielle Versionen
-
-`ImportExportModuleDependencies.updates.release` (Regelwerk-Code, Label, Notiz, Konto des Admins) friert die
-globalen Regelinhalte des Regelwerks als ZIP ein und kündigt die Version in derselben Transaktion an
-(`import-export.version.released`, Update-Angebote an Kampagnen mit älterer Version); `listReleases` listet sie.
-Neue Kampagnen übernehmen die neueste fertige Version.
+`marketplace_packages.official` markiert ein öffentliches Paket als offiziell (nur Kennzeichen: Abzeichen, Filter,
+Herkunft in der App); die Admin-Website setzt es direkt. Pakete aus einer Werkbank (`from_workbench`) sind immer
+offiziell, brauchen keine Prüfung und lassen sich nicht abwählen.
 
 ## Durchgriff von Admins in Kampagnen
 

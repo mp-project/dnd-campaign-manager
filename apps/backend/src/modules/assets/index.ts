@@ -33,4 +33,3 @@ export {
 } from "#src/modules/assets/kit/ContentReading";
 export { RuleContentRules, UniqueSystemCodes } from "#src/modules/assets/kit/RuleContentRules";
 export { ContentListing } from "#src/modules/assets/kit/ContentListing";
-export type { GlobalContentWriter } from "#src/modules/assets/kit/GlobalContent";

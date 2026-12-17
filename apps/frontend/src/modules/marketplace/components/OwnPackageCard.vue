@@ -78,6 +78,12 @@ function failureText(failure: string | null): string {
           <p class="mt-1 text-[0.9375rem] text-ink-2">
             {{ entry.summary }}
           </p>
+          <p
+            v-if="entry.fromWorkbench"
+            class="meta mt-1"
+          >
+            {{ t("marketplace.own.fromWorkbench") }}
+          </p>
         </div>
         <DropdownMenu
           v-if="menu.length"
@@ -86,6 +92,13 @@ function failureText(failure: string | null): string {
         />
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
+        <Badge
+          v-if="entry.official"
+          tone="gold"
+          icon="nav-regelwerk"
+        >
+          {{ t("marketplace.official") }}
+        </Badge>
         <Badge
           tone="outline"
           :icon="packageKindIcon(entry.kind)"

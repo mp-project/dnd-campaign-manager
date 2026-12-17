@@ -194,7 +194,7 @@ describe("updates of content a campaign took over", () => {
     const toughness = await createGlobal({ name: "Zähigkeit", code: "toughness", summary: "Alt" });
     const keen = await createGlobal({ name: "Scharfsinn", code: "keen", summary: "Alt" });
 
-    await updates().release({ rulesetCode: "UPDATES_2024", label: "2026.1", note: null, actorId: null });
+    await updates().release({ rulesetId: ID.ruleset, label: "2026.1", note: null, actorId: null });
     await runDurableHandlers();
 
     const campaign = await createCampaign(GM, "Test Offiziell", true);
@@ -220,7 +220,7 @@ describe("updates of content a campaign took over", () => {
       expect(changed.statusCode).toBe(200);
     }
     await createGlobal({ name: "Wachsamkeit", code: "alert" });
-    await updates().release({ rulesetCode: "UPDATES_2024", label: "2026.2", note: "Errata", actorId: null });
+    await updates().release({ rulesetId: ID.ruleset, label: "2026.2", note: "Errata", actorId: null });
     await runDurableHandlers();
 
     const letters = await db.select().from(notifications).where(eq(notifications.userId, ID.gm));
@@ -321,8 +321,8 @@ describe("updates of content a campaign took over", () => {
     expect(origins.statusCode).toBe(200);
     expect(origins.json<{ data: unknown[] }>().data).toEqual(
       expect.arrayContaining([
-        { assetId: innCopy.assetId, source: { kind: "PACKAGE", id: packageId, title: "Test Hafenpaket", library: false }, versionLabel: "1.0", changed: true },
-        { assetId: harbourCopy.assetId, source: { kind: "PACKAGE", id: packageId, title: "Test Hafenpaket", library: false }, versionLabel: "1.0", changed: false },
+        { assetId: innCopy.assetId, source: { kind: "PACKAGE", id: packageId, title: "Test Hafenpaket", library: false, official: false }, versionLabel: "1.0", changed: true },
+        { assetId: harbourCopy.assetId, source: { kind: "PACKAGE", id: packageId, title: "Test Hafenpaket", library: false, official: false }, versionLabel: "1.0", changed: false },
       ]),
     );
 

@@ -222,6 +222,11 @@ export function startContentUpdate(campaignId: string, installId: string): Promi
   return unwrap(api.POST("/api/v1/campaigns/{campaignId}/content-updates/{installId}", { params: { path: { campaignId, installId } } }));
 }
 
+/** Starts taking over the newest official version of the campaign's ruleset (a campaign created without it); checked and confirmed in the drawer. */
+export function startOfficialContent(campaignId: string): Promise<CampaignImport> {
+  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/official-content", { params: { path: { campaignId } } }));
+}
+
 export type ContentOrigin = ApiData<"listContentOrigins">["data"][number];
 
 /** Where readable content came from (at most 100 ids); content of the campaign's own has no entry. */

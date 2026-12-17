@@ -19,6 +19,14 @@ import { users } from "../../../users/domain/entities/UsersTable.js";
 const campaignMemberRoles = ["EDITOR", "PLAYER"] as const;
 
 /**
+ * `WORKBENCH`: the official workbench of a ruleset, where administrators keep the official content
+ * (owned by the system account, in no list, plan or search; one per ruleset). Never changes.
+ */
+const CAMPAIGN_KINDS = ["CAMPAIGN", "WORKBENCH"] as const;
+export type CampaignKind = (typeof CAMPAIGN_KINDS)[number];
+export const campaignKindEnum = pgEnum("campaign_kind", CAMPAIGN_KINDS);
+
+/**
  * Where the game stands: prepared, played, paused or finished. Archiving is apart from it
  * (`archivedAt`), so a campaign never has two states at once.
  */
@@ -47,6 +55,7 @@ export const campaigns = pgTable(
     rulesetId: uuid("ruleset_id")
       .notNull()
       .references(() => rulesets.id, { onDelete: "restrict" }),
+    kind: campaignKindEnum("kind").notNull().default("CAMPAIGN"),
     name: varchar("name", { length: 160 }).notNull(),
     slug: varchar("slug", { length: 180 }).notNull(),
     description: text("description"),
@@ -59,6 +68,9 @@ export const campaigns = pgTable(
   (table) => [
     index("campaigns_owner_user_id_idx").on(table.ownerUserId),
     index("campaigns_ruleset_id_idx").on(table.rulesetId),
+    uniqueIndex("campaigns_workbench_ruleset_unique_idx")
+      .on(table.rulesetId)
+      .where(sql`${table.kind} = 'WORKBENCH' and ${table.deletedAt} is null`),
     check("campaigns_current_game_day_check", sql`${table.currentGameDay} >= 0`),
     check("campaigns_long_rest_count_check", sql`${table.longRestCount} >= 0`),
   ],

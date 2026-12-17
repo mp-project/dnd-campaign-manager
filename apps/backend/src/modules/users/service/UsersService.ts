@@ -38,6 +38,21 @@ export class UsersService {
 
     return this.repository.findByEmail(this.db, normalizeEmail(input.email));
   }
+  /** The system account's id; created when missing (a fresh test database empties the users). */
+  async systemAccountId(db: AppDatabase = this.db): Promise<string> {
+    const found = await this.repository.findSystemAccountId(db);
+    if (found) return found;
+
+    await this.repository.createSystemAccount(db);
+    const created = await this.repository.findSystemAccountId(db);
+    if (!created) throw new Error("The system account could not be created");
+    return created;
+  }
+
+  async isSystemAccount(accountId: string): Promise<boolean> {
+    return (await this.repository.findSystemAccountId(this.db)) === accountId;
+  }
+
 
   async getOneByUserTag(userTag: string): Promise<UserRow | null> {
     return this.repository.findByUserTag(this.db, userTag);

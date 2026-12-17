@@ -5,6 +5,7 @@ import type { ActionScope, HistoryPort } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
 import { isSysAdminRole } from "#core/permissions/roles";
 import type { CreateCampaignDto } from "#src/modules/campaigns/domain/dto/CreateCampaignDto";
+import type { CampaignKind } from "#src/modules/campaigns/domain/entities/CampaignsTable";
 import {
   type ResponseCampaignDto,
   toCampaignResponse,
@@ -22,8 +23,11 @@ type CampaignCreateStep = (
   created: { campaignId: string; campaignName: string; rulesetId: string; actorId: string; officialContent: boolean; occurredAt: Date },
 ) => Promise<void>;
 
+/** A route's command, or (other modules) a workbench: `kind` is never read from a request. */
+type CreateCampaignInput = CreateCampaignDto & { kind?: CampaignKind };
+
 /** Creates a campaign for the actor (administrators for another owner) within the owner's plan. */
-export class CreateCampaignUseCase extends MutationUseCase<CreateCampaignDto, ResponseCampaignDto, number> {
+export class CreateCampaignUseCase extends MutationUseCase<CreateCampaignInput, ResponseCampaignDto, number> {
   protected readonly action = CAMPAIGN_ACTIONS.create;
   private readonly steps: CampaignCreateStep[] = [];
 
@@ -41,7 +45,7 @@ export class CreateCampaignUseCase extends MutationUseCase<CreateCampaignDto, Re
 
   protected override async prepare(
     context: RequestContext,
-    input: CreateCampaignDto,
+    input: CreateCampaignInput,
   ): Promise<number> {
     const { usersDependencies, rulesetDependencies } = this.campaignsService;
     const actorId = await this.campaignsService.requireActorId(context);
@@ -71,11 +75,11 @@ export class CreateCampaignUseCase extends MutationUseCase<CreateCampaignDto, Re
   protected async perform(
     scope: ActionScope,
     context: RequestContext,
-    input: CreateCampaignDto,
+    input: CreateCampaignInput,
     activeLimit: number,
   ): Promise<ResponseCampaignDto> {
     const { trackedCampaign, trackedMembership } = this.campaignsService;
-    const { ownerUserId: requestedOwnerUserId, officialContent, ...campaignInput } = input;
+    const { ownerUserId: requestedOwnerUserId, officialContent, kind, ...campaignInput } = input;
     const actorId = context.actorId as string;
     const ownerUserId = requestedOwnerUserId ?? actorId;
     const slug = this.campaignsService.slugify(campaignInput.slug ?? campaignInput.name);
@@ -86,6 +90,7 @@ export class CreateCampaignUseCase extends MutationUseCase<CreateCampaignDto, Re
     const campaign = await scope.create(trackedCampaign, {
         ownerUserId,
         rulesetId: campaignInput.rulesetId,
+        kind: kind ?? "CAMPAIGN",
         name: campaignInput.name,
         slug,
         description: campaignInput.description,

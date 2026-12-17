@@ -22,6 +22,7 @@ type PackageListFilter = {
   languages?: readonly string[] | undefined;
   editionYear?: number[] | undefined;
   tag?: string | undefined;
+  official?: boolean | undefined;
   sort: MarketplaceSort;
   after?: { value: string | number; id: string } | undefined;
   limit: number;
@@ -48,6 +49,14 @@ export class MarketplaceRepository {
       versionLabel: marketplacePackageVersions.label,
       coverKey: marketplacePackageVersions.coverKey,
     };
+  }
+
+  /** Display names of accounts (who submitted versions), by id. */
+  async listDisplayNames(db: AppDatabase, ids: readonly string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map();
+    const rows = await db.select({ id: users.id, name: users.displayName }).from(users).where(inArray(users.id, [...new Set(ids)]));
+
+    return new Map(rows.map((row) => [row.id, row.name]));
   }
 
   async createPackage(db: AppDatabase, values: typeof marketplacePackages.$inferInsert): Promise<MarketplacePackageRow> {
@@ -111,6 +120,7 @@ export class MarketplaceRepository {
     if (filter.editionYear?.length) {
       conditions.push(or(inArray(marketplacePackages.editionYear, filter.editionYear), isNull(marketplacePackages.editionYear)) as SQL);
     }
+    if (filter.official) conditions.push(eq(marketplacePackages.official, true));
     if (filter.tag) {
       conditions.push(sql`exists (select 1 from unnest(${marketplacePackages.tags}) as tag where lower(tag) = lower(${filter.tag}))`);
     }
@@ -164,20 +174,27 @@ export class MarketplaceRepository {
   }
 
   /** The author's packages, newest first. */
-  async listOwn(db: AppDatabase, authorId: string): Promise<MarketplacePackageRow[]> {
+  /** The author's packages; for administrators also every package of an official workbench. */
+  async listOwn(db: AppDatabase, authorId: string, withWorkbenches = false): Promise<MarketplacePackageRow[]> {
     return db
       .select()
       .from(marketplacePackages)
-      .where(eq(marketplacePackages.authorId, authorId))
+      .where(
+        withWorkbenches
+          ? or(eq(marketplacePackages.authorId, authorId), eq(marketplacePackages.fromWorkbench, true))
+          : eq(marketplacePackages.authorId, authorId),
+      )
       .orderBy(desc(marketplacePackages.createdAt), desc(marketplacePackages.id));
   }
 
-  /** Packages that count towards the author's limit: those not withdrawn. */
+  /** Packages that count towards the author's limit: those not withdrawn, official ones left out. */
   async countPublished(db: AppDatabase, authorId: string): Promise<number> {
     const [row] = await db
       .select({ value: count() })
       .from(marketplacePackages)
-      .where(and(eq(marketplacePackages.authorId, authorId), isNull(marketplacePackages.withdrawnAt)));
+      .where(
+        and(eq(marketplacePackages.authorId, authorId), isNull(marketplacePackages.withdrawnAt), eq(marketplacePackages.official, false)),
+      );
 
     return row?.value ?? 0;
   }
@@ -211,11 +228,13 @@ export class MarketplaceRepository {
   async listListedVersions(
     db: AppDatabase,
     packageIds: readonly string[],
-  ): Promise<{ version: MarketplacePackageVersionRow; visibility: MarketplacePackageRow["visibility"] }[]> {
+  ): Promise<
+    { version: MarketplacePackageVersionRow; visibility: MarketplacePackageRow["visibility"]; official: boolean }[]
+  > {
     if (packageIds.length === 0) return [];
 
     return db
-      .select({ version: marketplacePackageVersions, visibility: marketplacePackages.visibility })
+      .select({ version: marketplacePackageVersions, visibility: marketplacePackages.visibility, official: marketplacePackages.official })
       .from(marketplacePackages)
       .innerJoin(users, eq(users.id, marketplacePackages.authorId))
       .innerJoin(marketplacePackageVersions, eq(marketplacePackageVersions.id, marketplacePackages.listedVersionId))

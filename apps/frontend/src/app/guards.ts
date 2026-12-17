@@ -61,8 +61,9 @@ async function resolveCampaign(
     return true;
   }
 
-  // A navigation overtaken meanwhile (another campaign clicked) doesn't count as opened.
-  if (current()) rememberCampaign(campaign.id);
+  // A navigation overtaken meanwhile (another campaign clicked) doesn't count as opened; a workbench
+  // is official content, not a campaign to come back to from account pages.
+  if (current() && campaign.kind !== "WORKBENCH") rememberCampaign(campaign.id);
   const segment = campaignSegment(campaign);
   const base = `/k/${param as string}`;
   const rest = to.path.slice(base.length);

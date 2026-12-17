@@ -8,9 +8,9 @@ import type { TestActor } from "#test/helpers/buildTestApp";
 import type { GlobalAnswer } from "#test/helpers/globalContent";
 
 /**
- * Stands in for the admin website's ruleset writes: the ruleset module's use cases through the
- * kernel's `writes`, with the actor's rights. Errors come back as the status and payload a route
- * would have answered.
+ * The ruleset module's writes (`RulesetModuleDependencies.writes`, which the official module's
+ * routes call), with the actor's rights. Errors come back as the status and payload a route would
+ * have answered.
  */
 export function rulesetWrites(app: FastifyInstance) {
   const writes = async () => {

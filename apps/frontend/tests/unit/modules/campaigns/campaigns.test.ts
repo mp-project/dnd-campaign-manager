@@ -55,6 +55,7 @@ function campaign(id: string, name: string, role: Campaign["role"]): Campaign {
     updatedBy: null,
     ownerUserId: "u1",
     rulesetId: RULESET.id,
+    kind: "CAMPAIGN",
     name,
     slug: name.toLowerCase().replaceAll(" ", "-"),
     description: null,

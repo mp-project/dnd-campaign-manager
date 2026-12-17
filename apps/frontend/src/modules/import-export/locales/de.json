@@ -93,7 +93,9 @@
     "exportNotReady": "Dieser Export ist noch nicht fertig.",
     "importRunning": "In dieser Kampagne läuft gerade ein anderer Import. Schließe oder verwirf ihn zuerst.",
     "importNotChecked": "Dieser Import ist nicht mehr bereit zum Starten.",
-    "noUpdate": "Für dieses Paket gibt es keine neuere Version mehr."
+    "noUpdate": "Für dieses Paket gibt es keine neuere Version mehr.",
+    "noOfficialContent": "Für das Regelwerk der Kampagne gibt es noch keine offizielle Version.",
+    "officialTaken": "Die Kampagne hat die offiziellen Inhalte ihres Regelwerks schon übernommen."
   },
   "menu": {
     "label": "Übernehmen",
@@ -371,7 +373,9 @@
     "fromPackageVersion": "Aus dem Marktplatz-Paket „{source}“, Version {version}",
     "library": "Bibliothek",
     "fromLibrary": "Aus dem Bibliothekseintrag „{source}“",
-    "fromLibraryVersion": "Aus dem Bibliothekseintrag „{source}“, Version {version}"
+    "fromLibraryVersion": "Aus dem Bibliothekseintrag „{source}“, Version {version}",
+    "fromOfficialPackage": "Aus dem offiziellen Paket „{source}“",
+    "fromOfficialPackageVersion": "Aus dem offiziellen Paket „{source}“, Version {version}"
   },
   "updates": {
     "title": "Pakete und Updates",
@@ -386,7 +390,11 @@
     "current": "Aktuell",
     "letterCurrent": "Die Kampagne ist inzwischen auf dem neuesten Stand.",
     "toUpdates": "Zu den Updates der Kampagne",
-    "library": "Bibliothek · {name}"
+    "library": "Bibliothek · {name}",
+    "officialPackage": "Offizielles Paket · {name}",
+    "takeOverTitle": "Offizielle Inhalte übernehmen",
+    "takeOverText": "Die Kampagne wurde ohne die offiziellen Inhalte ihres Regelwerks angelegt. Übernimm sie jetzt: Du prüfst vorher, was dazukommt, und Gleichnamiges lässt sich überspringen.",
+    "takeOver": "Offizielle Inhalte übernehmen"
   },
   "update": {
     "fromTo": "Update von Version {from} auf {to}.",

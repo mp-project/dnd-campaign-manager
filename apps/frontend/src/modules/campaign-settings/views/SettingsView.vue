@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Campaign settings of the game master: head, one tab per section with its own address, the tab below. */
-import { computed } from "vue";
-import { useRoute } from "vue-router";
+import { computed, watchEffect } from "vue";
+import { useRoute, useRouter } from "vue-router";
 
 import PageHeader from "@/components/page/PageHeader.vue";
 import TabNav, { type TabItem } from "@/components/page/TabNav.vue";
@@ -13,14 +13,17 @@ import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnl
 
 const { t } = useAppI18n();
 const route = useRoute();
+const router = useRouter();
 // The tab whose section holds unsaved input shows a dot.
 provideUnsavedMarks();
 const { campaign } = useCurrentCampaign();
 const { can } = useCan();
 
-/** Editors reach only the data tab; the others are the game master's. */
+const inWorkbench = computed(() => campaign.value?.kind === "WORKBENCH");
+
+/** Editors reach only the data tab; the others are the game master's. A workbench keeps official content, no game: only data. */
 const tabs = computed<TabItem[]>(() => [
-  ...(can("campaignSettings.update") ? settingsTabs.value : []),
+  ...(can("campaignSettings.update") && !inWorkbench.value ? settingsTabs.value : []),
   ...(can("importExport.export")
     ? [{ id: "data", label: t("campaign-settings.tabs.data"), icon: "ui-database", to: { name: "campaign-settings-data" } } as const]
     : []),
@@ -48,6 +51,11 @@ const subtitle = computed(() =>
               ? t("campaign-settings.data.subtitle")
               : t("campaign-settings.general.subtitle"),
 );
+watchEffect(() => {
+  if (inWorkbench.value && !String(route.name ?? "").startsWith("campaign-settings-data")) {
+    void router.replace({ name: "campaign-settings-data", params: route.params });
+  }
+});
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("campaign-settings.title") },

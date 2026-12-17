@@ -48,6 +48,7 @@ export function createTrackedCampaign(deps: TrackedCampaignDeps) {
       // Set once when the campaign is created.
       ownerUserId: field.ignore(),
       rulesetId: field.ignore(),
+      kind: field.ignore(),
     },
     validate: (next, current) => {
       // An archived campaign only comes back (restore); nothing else changes meanwhile.

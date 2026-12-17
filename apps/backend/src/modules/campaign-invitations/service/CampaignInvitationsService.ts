@@ -279,7 +279,7 @@ export class CampaignInvitationsService {
   async assertOwnerOrSysAdmin(
     context: RequestContext,
     campaignId: string,
-  ): Promise<{ actorId: string; actorEmail: string; campaignName: string }> {
+  ): Promise<{ actorId: string; actorEmail: string; campaignName: string; kind: "CAMPAIGN" | "WORKBENCH" }> {
     const user = await this.requireAuthenticatedUser(context);
     const campaign = await this.campaignsService.findMembershipCampaign(this.db, campaignId);
 
@@ -291,7 +291,7 @@ export class CampaignInvitationsService {
       throw new NotFoundError("Campaign not found");
     }
 
-    return { actorId: user.id, actorEmail: user.email, campaignName: campaign.name };
+    return { actorId: user.id, actorEmail: user.email, campaignName: campaign.name, kind: campaign.kind };
   }
 
   async requireAuthenticatedUser(context: RequestContext) {

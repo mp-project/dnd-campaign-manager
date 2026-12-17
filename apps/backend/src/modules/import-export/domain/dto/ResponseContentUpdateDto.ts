@@ -10,6 +10,8 @@ const ContentSourceSchema = z.strictObject({
   title: z.string(),
   /** A package of its author's library (private) rather than of the marketplace. */
   library: z.boolean(),
+  /** Marked as official: the official package, or a marketplace package the administrators mark so. */
+  official: z.boolean(),
 });
 
 /** A package the campaign took over, the version it holds and a newer one to update to. */

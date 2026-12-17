@@ -57,7 +57,7 @@ import { ListMediaUseCase } from "#src/modules/media/useCase/ListMediaUseCase";
 import { UpdateAssetMediaUseCase } from "#src/modules/media/useCase/UpdateAssetMediaUseCase";
 import { UploadMediaPartUseCase } from "#src/modules/media/useCase/UploadMediaPartUseCase";
 import { campaignMediaPurge } from "#src/modules/media/purge/purgeCampaignMedia";
-import { registerMediaExports } from "#src/modules/media/export/mediaExports";
+import { registerMediaExports, sharedFileRecord } from "#src/modules/media/export/mediaExports";
 import { AttachMediaSchema } from "#src/modules/media/domain/dto/RequestMediaDto";
 import {
   IMPORT_EXPORT_MODULE_DEPENDENCIES,
@@ -196,6 +196,9 @@ async function registerMediaModule(
     media: {
       assertRoomFor: (params) => mediaImports.assertRoomFor(params),
       store: (params) => mediaImports.store(params),
+      sharedAmong: (mediaIds) => mediaImports.sharedAmong(mediaIds),
+      freezeShared: async (params) =>
+        new Map([...(await mediaImports.freezeShared(params))].map(([id, file]) => [id, sharedFileRecord(file)])),
       attach: async (scope, { campaignId, assetId, assignment }) => {
         const parsed = AttachMediaSchema.safeParse(assignment);
 

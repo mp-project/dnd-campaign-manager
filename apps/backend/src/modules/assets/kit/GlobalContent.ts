@@ -7,7 +7,7 @@ import type { RequestContext } from "#core/http/requestContext";
  * and restore use cases with `campaignId` null, so every rule of the kind applies. Commands are
  * the bodies the kind's campaign routes take (parsed here); ids are the kind's row ids.
  */
-export type GlobalContentWriter = {
+type GlobalContentWriter = {
   /** `parentId` names the content it belongs to where the kind has one (a variant's species). */
   create(context: RequestContext, command: unknown, parentId?: string): Promise<unknown>;
   update(context: RequestContext, id: string, command: unknown): Promise<unknown>;
@@ -16,8 +16,9 @@ export type GlobalContentWriter = {
 };
 
 /**
- * Global rule content is the administrators' source of the official package. There are no routes
- * for it here: the admin website writes it through the kernel with these writers.
+ * Global rule content from before the workbenches: the official package of a ruleset without a
+ * workbench, and what a workbench takes over. Nothing in the app writes it any more (tests do, as
+ * that source); it goes once every ruleset keeps its official content in a workbench.
  */
 export class GlobalContent {
   private readonly writers = new Map<string, GlobalContentWriter>();

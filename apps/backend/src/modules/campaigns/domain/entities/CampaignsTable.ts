@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   index,
   integer,
@@ -127,4 +128,28 @@ export const keptCampaigns = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("kept_campaigns_owner_user_id_idx").on(table.ownerUserId)],
+);
+
+/**
+ * Administrators who opened a campaign they don't belong to for support (`#core/campaign/supportView`),
+ * at most one row an hour per administrator, campaign and `editing`. Untracked: a record, never changed.
+ */
+export const campaignSupportAccesses = pgTable(
+  "campaign_support_accesses",
+  {
+    id: uuid("id").defaultRandom().primaryKey().notNull(),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    adminId: uuid("admin_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Changes were unlocked (else read-only). */
+    editing: boolean("editing").notNull(),
+    openedAt: timestamp("opened_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("campaign_support_accesses_campaign_idx").on(table.campaignId, table.openedAt),
+    index("campaign_support_accesses_admin_idx").on(table.adminId, table.openedAt),
+  ],
 );

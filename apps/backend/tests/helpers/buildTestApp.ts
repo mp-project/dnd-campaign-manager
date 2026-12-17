@@ -8,7 +8,9 @@ import { InMemoryStorage } from "#core/storage/inMemoryStorage";
 import type { AppEnv } from "#core/env";
 import type { AppLogger } from "#core/log/logger";
 import type { Redis } from "#core/redis/client";
-import type { SystemRole } from "#core/permissions/roles";
+import { isSysAdminRole, type SystemRole } from "#core/permissions/roles";
+import { SUPPORT_EDIT_HEADER } from "#core/campaign/supportView";
+import { campaigns } from "#core/db/schema";
 import { createUnknownCampaignFactPort } from "#core/app/campaignFactPort";
 import { FakeIdentityPort, testIdentityToken } from "#test/helpers/fakeIdentity";
 import { createTestEnv } from "#test/helpers/testEnv";
@@ -172,8 +174,20 @@ export function buildTestApp(options: BuildTestAppOptions = {}) {
     }) as Promise<InjectResponse>;
   };
 
-  const injectAs = async (actor: TestActor, request: TestInjectRequest) =>
-    injectWith(authorizationFor(actor), request);
+  /**
+   * Administrators act in campaigns they don't belong to as after "Bearbeiten erlauben": every
+   * campaign unlocked (`SUPPORT_EDIT_HEADER`), unless the request names its own header (a test of
+   * the support view sends an empty one).
+   */
+  const injectAs = async (actor: TestActor, request: TestInjectRequest) => {
+    const headers = (request.headers as Record<string, string | string[] | undefined> | undefined) ?? {};
+    if (!isSysAdminRole(actor.systemRole) || SUPPORT_EDIT_HEADER in headers) return injectWith(authorizationFor(actor), request);
+    const all = await container.db.select({ id: campaigns.id }).from(campaigns);
+    return injectWith(authorizationFor(actor), {
+      ...request,
+      headers: { ...headers, [SUPPORT_EDIT_HEADER]: all.map((row) => row.id).join(",") },
+    } as TestInjectRequest);
+  };
 
   /** With `realAccounts`: a request with the session of a provider account. */
   const injectAsIdentity = async (

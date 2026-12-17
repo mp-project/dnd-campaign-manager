@@ -1,6 +1,12 @@
+import { notifyAccountActivity } from "#core/events/adminChanges";
 import { randomUUID } from "node:crypto";
 
-import { assertCampaignWritable, type CampaignWritesPort } from "#core/campaign/campaignWrites";
+import {
+  assertCampaignWritable,
+  assertSupportWritable,
+  withSupportWrites,
+  type CampaignWritesPort,
+} from "#core/campaign/campaignWrites";
 import type { FastifyBaseLogger } from "fastify";
 
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
@@ -54,6 +60,9 @@ const NOT_FOUND_MESSAGE = "Resource not found";
 
 /** A check asked before the transaction that must hold again inside it, under its locks. */
 type InTransactionCheck = (tx: AppDatabase) => Promise<void>;
+
+/** What writing these rows needs: checks to repeat in the transaction, campaigns written as support. */
+type WritableRows = { checks: InTransactionCheck[]; support: string[] };
 
 export class HistoryService implements HistoryPort {
   private readonly entities = new Map<string, TrackedEntity>();
@@ -191,6 +200,12 @@ export class HistoryService implements HistoryPort {
       ...events.map((event) => toHistoryChangedEvent(event, occurredAt)),
       ...scope.domainEvents,
     ]);
+    // The admin website's account activity: the actor, accounts changed, campaigns changed as support.
+    await notifyAccountActivity(
+      tx,
+      [actorId, ...events.filter((event) => event.entityType === "user").map((event) => event.entityId)],
+      meta.context.supportWrites ?? [],
+    );
 
     return {
       result,
@@ -247,9 +262,9 @@ export class HistoryService implements HistoryPort {
   private async assertCampaignsWritable(
     context: RequestContext,
     events: ReadonlyArray<Pick<ChangeEventRow, "entityType" | "entityId">>,
-  ): Promise<InTransactionCheck[]> {
+  ): Promise<WritableRows> {
     if (!this.campaignWrites()) {
-      return [];
+      return { checks: [], support: [] };
     }
 
     const rows = [];
@@ -258,15 +273,19 @@ export class HistoryService implements HistoryPort {
       rows.push(await this.loadReadable(context, event.entityType, event.entityId));
     }
 
-    return this.assertWritableRows(rows);
+    return this.assertWritableRows(context, rows);
   }
 
-  private async assertWritableRows(rows: ReadonlyArray<{ entity: TrackedEntity; row: TrackedRow }>): Promise<InTransactionCheck[]> {
+  private async assertWritableRows(
+    context: RequestContext,
+    rows: ReadonlyArray<{ entity: TrackedEntity; row: TrackedRow }>,
+  ): Promise<WritableRows> {
     const port = this.campaignWrites();
     const checks: InTransactionCheck[] = [];
+    const support: string[] = [];
 
     if (!port) {
-      return checks;
+      return { checks, support };
     }
 
     for (const { entity, row } of rows) {
@@ -284,9 +303,11 @@ export class HistoryService implements HistoryPort {
       } else {
         await assertCampaignWritable(port, campaignId);
       }
+      // An administrator's support view changes nothing until unlocked, undoing included.
+      if (await assertSupportWritable(port, campaignId, context)) support.push(campaignId);
     }
 
-    return checks;
+    return { checks, support };
   }
 
   private async canRead(
@@ -502,7 +523,8 @@ export class HistoryService implements HistoryPort {
       throw new NotFoundError(NOT_FOUND_MESSAGE);
     }
 
-    const checks = await this.assertCampaignsWritable(context, [event]);
+    const { checks, support } = await this.assertCampaignsWritable(context, [event]);
+    context = withSupportWrites(context, support);
 
     return this.runRevert(context, options.reason ?? null, checks, async (scope) => {
       await this.revertOneEvent(context, scope, entity, event, options.fields);
@@ -521,7 +543,8 @@ export class HistoryService implements HistoryPort {
       throw new NotFoundError(NOT_FOUND_MESSAGE);
     }
 
-    const checks = await this.assertCampaignsWritable(context, events);
+    const { checks, support } = await this.assertCampaignsWritable(context, events);
+    context = withSupportWrites(context, support);
 
     return this.runRevert(context, options.reason ?? null, checks, async (scope) => {
       // Sorted by the query, so parallel actions lock rows in the same order.
@@ -692,7 +715,8 @@ export class HistoryService implements HistoryPort {
   ): Promise<{ actionId: string }> {
     const { entity, row } = await this.loadReadable(context, params.entityType, params.entityId);
 
-    const checks = await this.assertWritableRows([{ entity, row }]);
+    const { checks, support } = await this.assertWritableRows(context, [{ entity, row }]);
+    context = withSupportWrites(context, support);
 
     const { result, ...outcome } = await withOldValueConflicts(() =>
       this.transactionManager.inTransaction((tx) =>

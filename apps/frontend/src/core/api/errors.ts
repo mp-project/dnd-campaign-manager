@@ -146,6 +146,7 @@ type GeneralReasonKey =
   | "errors.reasons.campaignArchived"
   | "errors.reasons.campaignOverPlan"
   | "errors.reasons.campaignImporting"
+  | "errors.reasons.campaignSupport"
   | "errors.reasons.campaignLimit";
 
 function generalReasonKey(error: ApiError): GeneralReasonKey | null {
@@ -155,6 +156,7 @@ function generalReasonKey(error: ApiError): GeneralReasonKey | null {
   if (details?.reason === "campaignLimit") return "errors.reasons.campaignLimit";
   if (details?.reason === "campaignReadOnly") {
     if (details.readOnly === "ARCHIVED") return "errors.reasons.campaignArchived";
+    if (details.readOnly === "SUPPORT") return "errors.reasons.campaignSupport";
     return details.readOnly === "IMPORTING" ? "errors.reasons.campaignImporting" : "errors.reasons.campaignOverPlan";
   }
 

@@ -1,3 +1,5 @@
+import { defineAsyncComponent } from "vue";
+
 import { defineFrontendModule } from "@/core/modules";
 
 /**
@@ -6,6 +8,7 @@ import { defineFrontendModule } from "@/core/modules";
  */
 export const campaignsModule = defineFrontendModule({
   name: "campaigns",
+  shell: { header: defineAsyncComponent(() => import("./components/SupportNotice.vue")) },
   routes: {
     account: [
       {

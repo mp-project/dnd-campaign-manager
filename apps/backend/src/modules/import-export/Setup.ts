@@ -215,6 +215,7 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
     tables: ["campaign_memberships", "kept_campaigns"],
     reason: "Members and the owner's plan choice belong to this campaign's people",
   });
+  exports.exclude({ module: "campaigns", tables: ["campaign_support_accesses"], reason: "Administrators' support visits, a record of the operators" });
   exports.exclude({ module: "campaigns", tables: ["campaign_runtime_state"], reason: "Technical state of the campaign" });
   exports.exclude({ module: "history", tables: ["entity_change_events"], reason: "The history stays with the campaign" });
   exports.exclude({ module: "events", tables: ["event_outbox"], reason: "Messages still to deliver, no content" });

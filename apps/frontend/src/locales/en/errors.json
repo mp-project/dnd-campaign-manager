@@ -25,6 +25,7 @@
     "campaignImporting": "The campaign is being built from an export and can only be changed afterwards.",
     "campaignLimit": "The plan allows no further active campaign. Archive another campaign first.",
     "inUse": "Still used by: {names}. Remove it there first.",
-    "hiddenUsages": "no other content | one more item you can't see | {count} more items you can't see"
+    "hiddenUsages": "no other content | one more item you can't see | {count} more items you can't see",
+    "campaignSupport": "You see this campaign as an administrator, read-only. Allow editing first."
   }
 }

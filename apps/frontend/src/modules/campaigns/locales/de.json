@@ -107,6 +107,16 @@
   "readOnly": {
     "archivedOwner": "Diese Kampagne ist archiviert und lässt sich nicht ändern. Im Dashboard holst du sie zurück.",
     "archivedMember": "Diese Kampagne ist archiviert und lässt sich nicht mehr ändern.",
-    "importing": "Diese Kampagne wird gerade aus einem Export aufgebaut. Sobald alles übernommen ist, lässt sie sich ändern."
+    "importing": "Diese Kampagne wird gerade aus einem Export aufgebaut. Sobald alles übernommen ist, lässt sie sich ändern.",
+    "support": "Du siehst diese Kampagne als Administrator nur zum Lesen. Über „Support-Ansicht“ oben erlaubst du Änderungen."
+  },
+  "support": {
+    "chip": "Support-Ansicht",
+    "chipTitle": "Du siehst diese Kampagne als Administrator nur zum Lesen. Klicken, um Änderungen zu erlauben.",
+    "chipEditing": "Support: Bearbeiten",
+    "chipEditingTitle": "Änderungen an dieser Kampagne sind in diesem Tab erlaubt. Klicken, um wieder nur zu lesen.",
+    "confirmTitle": "Bearbeiten erlauben?",
+    "confirmText": "Du bist kein Mitglied von „{name}“. Wenn du Änderungen erlaubst, kannst du in diesem Tab alles ändern, was Spielleitung und Editoren ändern können. Jede Änderung steht im Verlauf, der Zugriff wird protokolliert.",
+    "unlock": "Bearbeiten erlauben"
   }
 }

@@ -1,4 +1,5 @@
 import type { RequestContext } from "#core/http/requestContext";
+import { isSysAdminRole } from "#core/permissions/roles";
 import {
   type ResponseCampaignDto,
   toCampaignResponse,
@@ -20,11 +21,15 @@ export class GetCampaignByIdUseCase {
       campaignId,
     );
 
+    const aggregate = this.campaignsService.buildAggregate(context, campaign, membership);
     const readOnly = (await this.planLimits.readOnlyStates([campaign])).get(campaign.id) ?? null;
+    // An administrator outside the campaign reads it as a support view until changes are unlocked.
+    const support =
+      aggregate.role === null &&
+      campaign.kind === "CAMPAIGN" &&
+      isSysAdminRole(context.systemRole) &&
+      !context.supportEdits?.includes(campaign.id);
 
-    return toCampaignResponse({
-      ...this.campaignsService.buildAggregate(context, campaign, membership),
-      readOnly,
-    });
+    return toCampaignResponse({ ...aggregate, readOnly: readOnly ?? (support ? "SUPPORT" : null) });
   }
 }

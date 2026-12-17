@@ -162,6 +162,14 @@ const campaign = {
     security: true,
     schema: z.object({ id, members: z.number().int() }),
   }),
+  /** An administrator opened a campaign they don't belong to (`editing`: with changes unlocked); once an hour. */
+  supportOpened: defineLogEvent({
+    type: "campaign.supportOpened",
+    category: "change",
+    subject: "campaign",
+    security: true,
+    schema: z.object({ id, editing: z.boolean() }),
+  }),
 };
 
 const campaignInvitation = {

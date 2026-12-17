@@ -8147,7 +8147,7 @@ export interface operations {
                             role: "OWNER" | "EDITOR" | "PLAYER" | null;
                             effectivePermissions: string[];
                             /** @enum {string|null} */
-                            readOnly: "ARCHIVED" | "PLAN_LIMIT" | "IMPORTING" | null;
+                            readOnly: "ARCHIVED" | "PLAN_LIMIT" | "IMPORTING" | "SUPPORT" | null;
                             searchMatch: {
                                 /** @enum {string} */
                                 field: "name" | "member";
@@ -8265,7 +8265,7 @@ export interface operations {
                         role: "OWNER" | "EDITOR" | "PLAYER" | null;
                         effectivePermissions: string[];
                         /** @enum {string|null} */
-                        readOnly: "ARCHIVED" | "PLAN_LIMIT" | "IMPORTING" | null;
+                        readOnly: "ARCHIVED" | "PLAN_LIMIT" | "IMPORTING" | "SUPPORT" | null;
                     };
                 };
             };
@@ -8403,7 +8403,7 @@ export interface operations {
                         role: "OWNER" | "EDITOR" | "PLAYER" | null;
                         effectivePermissions: string[];
                         /** @enum {string|null} */
-                        readOnly: "ARCHIVED" | "PLAN_LIMIT" | "IMPORTING" | null;
+                        readOnly: "ARCHIVED" | "PLAN_LIMIT" | "IMPORTING" | "SUPPORT" | null;
                     };
                 };
             };
@@ -8606,7 +8606,7 @@ export interface operations {
                         role: "OWNER" | "EDITOR" | "PLAYER" | null;
                         effectivePermissions: string[];
                         /** @enum {string|null} */
-                        readOnly: "ARCHIVED" | "PLAN_LIMIT" | "IMPORTING" | null;
+                        readOnly: "ARCHIVED" | "PLAN_LIMIT" | "IMPORTING" | "SUPPORT" | null;
                         merged: string[];
                     };
                 };
@@ -8949,7 +8949,7 @@ export interface operations {
                         role: "OWNER" | "EDITOR" | "PLAYER" | null;
                         effectivePermissions: string[];
                         /** @enum {string|null} */
-                        readOnly: "ARCHIVED" | "PLAN_LIMIT" | "IMPORTING" | null;
+                        readOnly: "ARCHIVED" | "PLAN_LIMIT" | "IMPORTING" | "SUPPORT" | null;
                     };
                 };
             };
@@ -9111,7 +9111,7 @@ export interface operations {
                         role: "OWNER" | "EDITOR" | "PLAYER" | null;
                         effectivePermissions: string[];
                         /** @enum {string|null} */
-                        readOnly: "ARCHIVED" | "PLAN_LIMIT" | "IMPORTING" | null;
+                        readOnly: "ARCHIVED" | "PLAN_LIMIT" | "IMPORTING" | "SUPPORT" | null;
                     };
                 };
             };
@@ -18233,7 +18233,7 @@ export interface operations {
                             role: "OWNER" | "EDITOR" | "PLAYER" | null;
                             effectivePermissions: string[];
                             /** @enum {string|null} */
-                            readOnly: "ARCHIVED" | "PLAN_LIMIT" | "IMPORTING" | null;
+                            readOnly: "ARCHIVED" | "PLAN_LIMIT" | "IMPORTING" | "SUPPORT" | null;
                             searchMatch: {
                                 /** @enum {string} */
                                 field: "name" | "member";

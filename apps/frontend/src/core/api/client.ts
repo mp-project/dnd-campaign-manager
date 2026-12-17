@@ -3,6 +3,7 @@ import createClient, { type Client } from "openapi-fetch";
 import { createAuthFetch, type SessionExpiredListener, type SessionTokenSource } from "@/core/api/authFetch";
 import { networkError, toApiError } from "@/core/api/errors";
 import { sessionToken } from "@/core/auth/clerk";
+import { supportEditHeaders } from "@/core/campaign/supportEdit";
 import type { operations, paths } from "@/core/api/generated/schema";
 
 /**
@@ -46,11 +47,13 @@ export function createApiClient(options: {
   apiBaseUrl: string;
   sessionToken: SessionTokenSource;
   fetch?: typeof globalThis.fetch;
+  headers?: () => Record<string, string>;
 }): ApiClient {
   const authFetch = createAuthFetch({
     sessionToken: options.sessionToken,
     ...(options.fetch ? { fetch: options.fetch } : {}),
     onSessionExpired: () => sessionExpiredListeners.forEach((listener) => listener()),
+    ...(options.headers ? { headers: options.headers } : {}),
   });
 
   return createClient<paths>({
@@ -62,6 +65,7 @@ export function createApiClient(options: {
 export const api: ApiClient = createApiClient({
   apiBaseUrl: import.meta.env.VITE_API_BASE_URL ?? "/api/v1",
   sessionToken,
+  headers: supportEditHeaders,
 });
 
 type ClientResult<T> = { data?: T; error?: unknown; response: Response };

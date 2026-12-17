@@ -1,3 +1,4 @@
+import { notifyAccountActivity } from "#core/events/adminChanges";
 import { and, desc, eq, inArray, isNull, lt, notInArray } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
@@ -21,6 +22,7 @@ const OPEN_STATUSES = ["UPLOADING", "CHECKING", "CHECKED", "APPLYING"] as const;
 export class CampaignImportsRepository {
   async create(db: AppDatabase, values: NewCampaignImport): Promise<CampaignImportRow> {
     const [row] = await db.insert(campaignImports).values(values).returning();
+    await notifyAccountActivity(db, [values.requestedBy]);
 
     if (!row) throw new Error("Insert of a campaign import returned no row");
     return row;

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import type { CampaignReadOnly, CampaignWritesPort } from "#core/campaign/campaignWrites";
+import type { CampaignReadOnly } from "#core/campaign/campaignWrites";
 import { lockForKey } from "#core/db/advisoryLock";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import type { EntitlementsPort } from "#core/entitlements/index";
@@ -24,7 +24,7 @@ const ACTIVE = "campaigns.active";
  * towards the storage). Over the limit the owner's chosen campaigns stay writable, then the oldest;
  * nothing is deleted, and an upgrade or archiving one makes the others writable again.
  */
-export class CampaignPlanLimits implements CampaignWritesPort {
+export class CampaignPlanLimits {
   /** Campaigns being built from an export, as the import-export module knows them. */
   private importing: (campaignIds: readonly string[]) => Promise<ReadonlySet<string>> = async () => new Set();
 

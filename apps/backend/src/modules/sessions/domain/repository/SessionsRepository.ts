@@ -1,3 +1,4 @@
+import { notifyAccountActivity } from "#core/events/adminChanges";
 import { and, asc, desc, eq, inArray, isNull, max, notInArray, type SQL, sql } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
@@ -156,6 +157,7 @@ export class SessionsRepository {
         set: { response: input.response, respondedAt: input.respondedAt },
       })
       .returning();
+    await notifyAccountActivity(db, [input.userId]);
 
     return row as SessionResponseRow;
   }

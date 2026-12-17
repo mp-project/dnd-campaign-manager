@@ -14,24 +14,50 @@ import { warnFallback } from "#core/log/warnFallback";
 const ADMIN_CHANGES_CHANNEL = "admin_changes";
 
 /** What changed, by reference only (the admin website loads the rest itself). */
-export type AdminChange = {
-  resource: "marketplace";
-  /** The package concerned; null when several or none. */
-  packageId: string | null;
-};
+export type AdminChange =
+  | {
+      resource: "marketplace";
+      /** The package concerned; null when several or none. */
+      packageId: string | null;
+    }
+  | {
+      /** Accounts' activity: what they did, or what was done to them or in their campaigns. */
+      resource: "account";
+      accountIds: string[];
+      /** Campaigns an administrator changed through the support view (their leaders' activity). */
+      campaignIds: string[];
+    };
+
+const ids = (value: unknown): string[] => (Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : []);
 
 /** Notifies the admin website; inside a transaction it arrives with the commit. */
 export async function notifyAdminChange(db: AppDatabase, change: AdminChange): Promise<void> {
   await db.execute(sql`select pg_notify(${ADMIN_CHANGES_CHANNEL}, ${JSON.stringify(change)})`);
 }
 
+/** Tells the admin website that these accounts' activity changed (nothing when no account is named). */
+export async function notifyAccountActivity(
+  db: AppDatabase,
+  accountIds: ReadonlyArray<string | null | undefined>,
+  campaignIds: readonly string[] = [],
+): Promise<void> {
+  const named = [...new Set(accountIds.filter((id): id is string => typeof id === "string"))];
+  if (named.length === 0 && campaignIds.length === 0) return;
+  await notifyAdminChange(db, { resource: "account", accountIds: named, campaignIds: [...new Set(campaignIds)] });
+}
+
 /** A notification's payload as `AdminChange`, else null (unknown or damaged payloads are ignored). */
 function parseAdminChange(payload: string | undefined): AdminChange | null {
   if (!payload) return null;
   try {
-    const value = JSON.parse(payload) as Partial<AdminChange>;
-    if (value.resource !== "marketplace") return null;
-    return { resource: value.resource, packageId: typeof value.packageId === "string" ? value.packageId : null };
+    const value = JSON.parse(payload) as { resource?: unknown; packageId?: unknown; accountIds?: unknown; campaignIds?: unknown };
+    if (value.resource === "marketplace") {
+      return { resource: "marketplace", packageId: typeof value.packageId === "string" ? value.packageId : null };
+    }
+    if (value.resource === "account") {
+      return { resource: "account", accountIds: ids(value.accountIds), campaignIds: ids(value.campaignIds) };
+    }
+    return null;
   } catch (error) {
     // A damaged payload changes nothing the admin website shows; it reloads on the next one.
     warnFallback(error, "Admin change notification not readable", { channel: ADMIN_CHANGES_CHANNEL });

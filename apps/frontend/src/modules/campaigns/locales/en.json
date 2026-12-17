@@ -107,6 +107,16 @@
   "readOnly": {
     "archivedOwner": "This campaign is archived and can't be changed. Bring it back from the dashboard.",
     "archivedMember": "This campaign is archived and can't be changed any more.",
-    "importing": "This campaign is being built from an export. Once everything is in, it can be changed."
+    "importing": "This campaign is being built from an export. Once everything is in, it can be changed.",
+    "support": "You see this campaign as an administrator, read-only. Allow changes through “Support view” at the top."
+  },
+  "support": {
+    "chip": "Support view",
+    "chipTitle": "You see this campaign as an administrator, read-only. Click to allow changes.",
+    "chipEditing": "Support: editing",
+    "chipEditingTitle": "Changes to this campaign are allowed in this tab. Click to go back to reading only.",
+    "confirmTitle": "Allow editing?",
+    "confirmText": "You aren't a member of “{name}”. If you allow changes, you can change in this tab everything the game master and editors can. Every change is in the history, and the access is recorded.",
+    "unlock": "Allow editing"
   }
 }

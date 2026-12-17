@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { CAMPAIGN_READ_ONLY_REASONS } from "#core/campaign/campaignWrites";
+import { CAMPAIGN_VIEW_READ_ONLY_REASONS } from "#core/campaign/campaignWrites";
 import { standardListResponseDto } from "#core/http/dto";
 import { createStandardListResponse } from "#core/http/listResponse";
 import { renderSafeMarkdown } from "#core/text/safeMarkdown";
@@ -19,10 +19,11 @@ export const ResponseCampaignSchema = CampaignBaseSchema.extend({
   /** Keys the viewer may use in this campaign, already limited to their role. */
   effectivePermissions: z.array(z.string().min(1)),
   /**
-   * Why nothing in the campaign may change right now: archived, or beyond its owner's plan (the
-   * owner chooses which campaigns stay writable); null while writable.
+   * Why nothing in the campaign may change right now: archived, beyond its owner's plan (the owner
+   * chooses which campaigns stay writable), being imported, or, for an administrator outside it, a
+   * support view not unlocked for changes; null while writable.
    */
-  readOnly: z.enum(CAMPAIGN_READ_ONLY_REASONS).nullable(),
+  readOnly: z.enum(CAMPAIGN_VIEW_READ_ONLY_REASONS).nullable(),
 });
 
 /** Why a listed campaign fits the search (`search`): its name or a member; null without a search. */

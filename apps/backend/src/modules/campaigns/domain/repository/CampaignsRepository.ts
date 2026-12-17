@@ -1,12 +1,13 @@
 import { and, asc, eq, inArray, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm";
 
-import type { CampaignReadOnly } from "#core/campaign/campaignWrites";
+import type { CampaignViewReadOnly } from "#core/campaign/campaignWrites";
 import type { AppDatabase } from "#core/db/pool";
 import { escapeLike } from "#core/db/escapeLike";
 import type { CampaignRole } from "#core/http/requestContext";
 import {
   campaigns,
   campaignMemberships,
+  campaignSupportAccesses,
   keptCampaigns,
 } from "#src/modules/campaigns/domain/entities/CampaignsTable";
 import type { RequestCampaignDto } from "#src/modules/campaigns/domain/dto/RequestCampaignDto";
@@ -41,7 +42,7 @@ export type CampaignAggregate = {
   /** Active members with an active account, the game master included; only lists count them. */
   memberCount?: number;
   /** Why nothing may change; set where it was looked up (reads), else derived from `archivedAt`. */
-  readOnly?: CampaignReadOnly | null;
+  readOnly?: CampaignViewReadOnly | null;
 };
 
 export class CampaignsRepository {
@@ -222,6 +223,10 @@ export class CampaignsRepository {
       );
 
     return row?.total ?? 0;
+  }
+
+  async createSupportAccess(db: AppDatabase, values: { campaignId: string; adminId: string; editing: boolean }): Promise<void> {
+    await db.insert(campaignSupportAccesses).values(values);
   }
 
   async resolveCampaignAccess(input: {

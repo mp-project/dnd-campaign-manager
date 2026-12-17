@@ -11,6 +11,13 @@ export type RequestContext = {
    * don't exist.
    */
   campaign?: RequestCampaign;
+  /** Campaigns a system administrator unlocked for support changes (`#core/campaign/supportView`). */
+  supportEdits?: readonly string[];
+  /**
+   * Campaigns this request writes in as an administrator's support (checked: a support view the
+   * administrator unlocked); the history marks those changes (`entity_change_events.via_support`).
+   */
+  supportWrites?: readonly string[];
 };
 
 /** The campaign of a request and the actor's role in it, resolved once per request. */

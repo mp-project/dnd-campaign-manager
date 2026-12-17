@@ -1,3 +1,4 @@
+import { notifyAccountActivity } from "#core/events/adminChanges";
 import { and, desc, eq, gt, inArray, isNull, lt, ne, or } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
@@ -15,6 +16,7 @@ const LIST_LIMIT = 20;
 export class CampaignExportsRepository {
   async create(db: AppDatabase, values: NewCampaignExport): Promise<CampaignExportRow> {
     const [row] = await db.insert(campaignExports).values(values).returning();
+    await notifyAccountActivity(db, [values.requestedBy]);
 
     if (!row) throw new Error("Insert of a campaign export returned no row");
     return row;

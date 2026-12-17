@@ -489,7 +489,10 @@ describe("the marketplace", () => {
 
   it("tells the admin website about submissions, builds, reports and withdrawals at their commit", async () => {
     const changes: AdminChange[] = [];
-    const listener = new AdminChangeListener(pool, createLogger({ level: "silent", pretty: false }), (change) => changes.push(change));
+    // Accounts' activity goes on the same channel; this test follows the review's.
+    const listener = new AdminChangeListener(pool, createLogger({ level: "silent", pretty: false }), (change) => {
+      if (change.resource === "marketplace") changes.push(change);
+    });
     listener.start();
     const until = async (done: () => Promise<boolean> | boolean) => {
       for (let tries = 0; !(await done()); tries += 1) {

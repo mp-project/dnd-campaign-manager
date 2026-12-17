@@ -1,3 +1,4 @@
+import { notifyAccountActivity } from "#core/events/adminChanges";
 import { and, eq, gt, isNull, lte, ne, or, sql } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
@@ -166,6 +167,7 @@ export class CampaignInvitationsRepository {
         updatedBy: input.actorId,
       })
       .returning();
+    await notifyAccountActivity(db, [input.actorId]);
 
     if (!invitation) {
       throw new Error("Failed to create campaign invitation");
@@ -293,6 +295,7 @@ export class CampaignInvitationsRepository {
       })
       .where(and(...conditions))
       .returning();
+    if (updated) await notifyAccountActivity(db, [input.actorId, updated.invitedBy]);
 
     return updated ?? null;
   }

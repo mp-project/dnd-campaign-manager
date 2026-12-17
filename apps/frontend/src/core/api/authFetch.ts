@@ -15,12 +15,15 @@ export type AuthFetchOptions = {
   fetch?: typeof globalThis.fetch;
   sessionToken: SessionTokenSource;
   onSessionExpired?: SessionExpiredListener;
+  /** Further headers every request carries (an administrator's unlocked support campaigns). */
+  headers?: () => Record<string, string>;
 };
 
-function withToken(request: Request, token: string | null): Request {
+function withToken(request: Request, token: string | null, extra: Record<string, string>): Request {
   if (!token) return request;
   const headers = new Headers(request.headers);
   headers.set("authorization", `Bearer ${token}`);
+  for (const [name, value] of Object.entries(extra)) headers.set(name, value);
   return new Request(request, { headers });
 }
 
@@ -31,7 +34,7 @@ export function createAuthFetch(options: AuthFetchOptions): (request: Request) =
     // The body of a sent request is used up, so the retry needs its own copy.
     const retry = request.clone();
     const token = await options.sessionToken();
-    const response = await send(withToken(request, token));
+    const response = await send(withToken(request, token, options.headers?.() ?? {}));
 
     // Without a token there is no session to renew; the 401 is the answer.
     if (response.status !== 401 || !token) {
@@ -39,7 +42,7 @@ export function createAuthFetch(options: AuthFetchOptions): (request: Request) =
     }
 
     const fresh = await options.sessionToken({ fresh: true }).catch(() => null);
-    const retried = fresh ? await send(withToken(retry, fresh)) : response;
+    const retried = fresh ? await send(withToken(retry, fresh, options.headers?.() ?? {})) : response;
 
     if (retried.status === 401) {
       options.onSessionExpired?.();

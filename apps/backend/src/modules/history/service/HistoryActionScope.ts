@@ -611,6 +611,7 @@ export class HistoryActionScope implements ActionScope {
         rootType: root?.type ?? null,
         rootId: root?.id ?? null,
         actorId: this.actorId,
+        viaSupport: campaignId !== null && (this.meta.context.supportWrites?.includes(campaignId) ?? false),
         reason: this.meta.reason ?? null,
         revertible: this.meta.revertible ?? true,
         revertsEventId: options.revertsEventId ?? null,

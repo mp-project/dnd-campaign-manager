@@ -23,6 +23,8 @@ export {
   type SubscriptionsModuleDependencies,
 } from "#src/modules/subscriptions/index";
 export { PLANS, type Plan } from "#core/entitlements/catalog";
+/** The app's addresses carry ids short (`/k/<short id>-<slug>`). */
+export { toShortId } from "#core/text/shortId";
 export { isOnline, type PresencePort } from "#core/realtime/presence";
 export {
   AdminChangeListener,

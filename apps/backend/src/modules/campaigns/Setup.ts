@@ -47,6 +47,7 @@ import { ListWritableCampaignsController } from "#src/modules/campaigns/http/con
 import { ChooseWritableCampaignsController } from "#src/modules/campaigns/http/controller/ChooseWritableCampaignsController";
 import { ListWritableCampaignsUseCase } from "#src/modules/campaigns/useCase/ListWritableCampaignsUseCase";
 import { ChooseWritableCampaignsUseCase } from "#src/modules/campaigns/useCase/ChooseWritableCampaignsUseCase";
+import { CampaignSupportAccess } from "#src/modules/campaigns/service/CampaignSupportAccess";
 import { CampaignPlanLimits } from "#src/modules/campaigns/service/CampaignPlanLimits";
 import { AnnounceFreedPlacesHandler } from "#src/modules/campaigns/events/AnnounceFreedPlacesHandler";
 import { PublishPlanChangesHandler } from "#src/modules/campaigns/events/PublishPlanChangesHandler";
@@ -106,8 +107,14 @@ async function registerCampaignsModule(
     container.ports.eventBus,
   );
   planLimits.registerUsage();
+  const support = new CampaignSupportAccess(container.db, repository, container.ports.cacheStore);
   // Every writing request on a campaign route asks it (`#core/http/authorization`).
-  container.ports.campaignWrites = planLimits;
+  container.ports.campaignWrites = {
+    readOnlyOf: (campaignId) => planLimits.readOnlyOf(campaignId),
+    placeToRestore: (campaignId) => planLimits.placeToRestore(campaignId),
+    supportViewOf: (campaignId, actor) => support.supportViewOf(campaignId, actor),
+    noteSupportAccess: (campaignId, adminId, editing) => support.noteSupportAccess(campaignId, adminId, editing),
+  };
 
   history.register(service.trackedCampaign);
   history.register(service.trackedMembership);

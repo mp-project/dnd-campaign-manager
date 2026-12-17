@@ -1,3 +1,4 @@
+import { notifyAccountActivity } from "#core/events/adminChanges";
 import { and, count, eq, isNull, lt, sql } from "drizzle-orm";
 
 import { toAuditActorId } from "#core/db/auditActor";
@@ -15,6 +16,7 @@ export type AccountRow = typeof users.$inferSelect;
 export class AccountRepository {
   async createSignIn(db: AppDatabase, values: { userId: string; session: string; signedInAt: Date }): Promise<void> {
     await db.insert(accountSignIns).values(values);
+    await notifyAccountActivity(db, [values.userId]);
   }
 
   async deleteSignInsBefore(db: AppDatabase, userId: string, before: Date): Promise<void> {

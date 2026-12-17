@@ -37,6 +37,7 @@ import { installAnalytics } from "./core/telemetry/analytics";
 import { installFaro } from "./core/telemetry/faro";
 import { installPostHog } from "./core/telemetry/posthog";
 import { installSentry } from "./core/telemetry/sentry";
+import { forgetSupportEdits } from "./core/campaign/supportEdit";
 
 const app = createApp(App);
 const queryClient = createAppQueryClient();
@@ -53,7 +54,10 @@ onClerkSessionChange((sessionId) => {
   // Signed in (or as somebody else, also from another tab): open pages load again for this
   // session. Signed out: app pages go to the sign-in, nothing of the account stays.
   if (sessionId) resetSessionCache(queryClient);
-  else handleSessionExpired(router, queryClient);
+  else {
+    forgetSupportEdits();
+    handleSessionExpired(router, queryClient);
+  }
   forgetRecentMentions();
 });
 

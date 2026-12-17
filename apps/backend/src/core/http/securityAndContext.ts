@@ -4,6 +4,7 @@ import { LOG_EVENTS } from "#core/log/catalog/index";
 import { logEvent } from "#core/log/events/index";
 import { warnFallback } from "#core/log/warnFallback";
 import { forgetNotedSignIns, noteSignIn } from "#core/auth/signIns";
+import { SUPPORT_EDIT_HEADER, supportEditsOf } from "#core/campaign/supportView";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 
 import type { AppContainer, CampaignAccessFacts } from "#core/app/container";
@@ -187,9 +188,12 @@ function resolveRequestContext(request: FastifyRequest): RequestContext {
     };
   }
 
+  const supportEdits = supportEditsOf(request.authenticatedActor.systemRole, request.headers[SUPPORT_EDIT_HEADER]);
+
   return {
     actorId: request.authenticatedActor.actorId,
     systemRole: request.authenticatedActor.systemRole,
+    ...(supportEdits.length ? { supportEdits } : {}),
   };
 }
 
@@ -249,6 +253,7 @@ async function resolveCampaignContext(
   const campaignContext: CampaignContext = {
     actorId: baseContext.actorId,
     systemRole: baseContext.systemRole,
+    ...(baseContext.supportEdits ? { supportEdits: baseContext.supportEdits } : {}),
     campaignId: accessFacts.campaignId,
     rulesetId: accessFacts.rulesetId,
     campaignMemberId: accessFacts.membershipActive

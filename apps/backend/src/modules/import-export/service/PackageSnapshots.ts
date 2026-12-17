@@ -52,6 +52,12 @@ export const GAME_STATE_FILES: ReadonlySet<string> = new Set([
   "chronicle-entries",
 ]);
 
+/** Links people set between content; a content package keeps those whose both ends it holds. */
+const LINK_FILE = "asset-links";
+
+/** Rows without content of their own a package (or its update) brings: the links between its content. */
+export const PACKAGE_PART_FILES: ReadonlySet<string> = new Set([LINK_FILE]);
+
 /** One piece of content as the selection names it. */
 type PackageEntry = { assetId: string; assetType: string; title: string; file: string };
 
@@ -63,6 +69,8 @@ export type PackageSelection = {
   official: PackageEntry[];
   /** Chosen ids that can't go along (not in the campaign, or of a kind packages don't hold). */
   refused: string[];
+  /** Links between content going along and content that doesn't: they stay out. */
+  droppedLinks: number;
 };
 
 /** The package's contents per kind, for its page: how many, and their names. */
@@ -113,16 +121,21 @@ export class PackageSnapshots {
     let selection: ExportSelection;
 
     if (input.kind === "CAMPAIGN") {
-      selection = { skipFiles: GAME_STATE_FILES };
+      selection = { skipFiles: GAME_STATE_FILES, containedMentions: true };
     } else {
       const context = await this.builder.contextOf(request);
-      const { records, mediaIds, systemReferences } = await this.resolve(context, input.assetIds);
+      const { records, mediaIds, systemReferences, included } = await this.resolve(context, input.assetIds);
 
       selection = {
         keep: (file, record) =>
-          file === "media-files" ? mediaIds.has(record.id as string) : records.has(`${file}:${String(record.id)}`),
+          file === "media-files"
+            ? mediaIds.has(record.id as string)
+            : file === LINK_FILE
+              ? included.has(record.sourceAssetId as string) && included.has(record.targetAssetId as string)
+              : records.has(`${file}:${String(record.id)}`),
         mediaIds,
         systemReferences,
+        containedMentions: true,
       };
     }
 
@@ -338,13 +351,18 @@ export class PackageSnapshots {
       return { assetId, assetType: entry.assetType, title: entry.title, file: entry.file };
     };
     const byTitle = (first: PackageEntry, second: PackageEntry) => first.title.localeCompare(second.title);
+    const droppedLinks = (await load(LINK_FILE)).filter(
+      (link) => included.has(link.sourceAssetId as string) !== included.has(link.targetAssetId as string),
+    ).length;
 
     return {
       selection: {
         included: [...included].map(entryOf).sort(byTitle),
         official: [...official].map(entryOf).sort(byTitle),
         refused,
+        droppedLinks,
       } satisfies PackageSelection,
+      included,
       records,
       mediaIds,
       systemReferences,

@@ -4,7 +4,8 @@ import type { CreateAssetLinkUseCase } from "#src/modules/asset-links/useCase/Cr
 
 /**
  * Links of `asset-links.json` (relations of persons, members of factions, related content), as
- * part of a whole campaign once both ends are there; each through the link rules of its relation.
+ * part of a whole campaign or a package once both ends are there; each through the link rules of
+ * its relation.
  */
 export function registerLinkPart(importExport: ImportExportModuleDependencies, create: CreateAssetLinkUseCase): void {
   importExport.imports.registerCampaignPart({
@@ -20,6 +21,8 @@ export function registerLinkPart(importExport: ImportExportModuleDependencies, c
 
         // An end that didn't come along: skipped (its own failure, if any, is reported with it).
         if (!source || !target) continue;
+        // Both ends were in the campaign already (an update, a duplicate kept): its links stay its own.
+        if (!refs.created(record.sourceAssetId) && !refs.created(record.targetAssetId)) continue;
         try {
           await create.execute(writer.context, {
             campaignId: writer.campaignId,

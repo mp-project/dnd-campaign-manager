@@ -101526,6 +101526,7 @@ export interface operations {
                             file: string;
                         }[];
                         refused: string[];
+                        droppedLinks: number;
                     };
                 };
             };

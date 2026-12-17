@@ -220,6 +220,12 @@ const unavailable = computed(() => new Set([...(shown.value?.refused ?? []), ...
         </p>
         <p>{{ format.list(shown.official.map((entry) => entry.title)) }}</p>
       </section>
+      <InfoNote
+        v-if="shown?.droppedLinks"
+        icon="ui-info"
+      >
+        {{ t("marketplace.publish.droppedLinks", shown.droppedLinks) }}
+      </InfoNote>
     </template>
     <InfoNote
       v-else-if="form.kind === 'CAMPAIGN'"

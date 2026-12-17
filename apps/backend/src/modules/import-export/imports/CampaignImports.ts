@@ -100,6 +100,11 @@ export type CampaignPartRefs = {
   record(file: string, rowId: unknown): ImportRecord | undefined;
   /** Notes the row a part wrote for a row of its file, for parts and kinds written later. */
   remember(file: string, rowId: unknown, newRowId: string): void;
+  /**
+   * Whether this import created the asset (an asset id of the export): a part brought into an
+   * existing campaign leaves what joins two pieces of content it already had to the campaign.
+   */
+  created(assetId: unknown): boolean;
 };
 
 /**
@@ -115,7 +120,14 @@ export type CampaignPartDefinition = {
 
 
 /** Global content a file names, as the export describes it (manifest `systemReferences`). */
-export type SystemReference = { assetId: string; assetType: string; slug: string; family: string | null };
+export type SystemReference = {
+  assetId: string;
+  assetType: string;
+  slug: string;
+  family: string | null;
+  /** Its name when the file was written (an export's manifest names it). */
+  title?: string;
+};
 
 type ImportedAsset = { id: string; campaignId: string | null; assetType: string; title: string; scope: string };
 

@@ -63,6 +63,7 @@ import { USERS_MODULE_DEPENDENCIES, type UsersModuleDependencies } from "#src/mo
 import { campaignExportsPurge } from "#src/modules/import-export/purge/campaignExportsPurge";
 import { CampaignExportBuilder } from "#src/modules/import-export/service/CampaignExportBuilder";
 import { CampaignExportsService } from "#src/modules/import-export/service/CampaignExportsService";
+import { PackageInspector } from "#src/modules/import-export/service/PackageInspector";
 import { PackageSnapshots } from "#src/modules/import-export/service/PackageSnapshots";
 import { ContentUpdatesRepository } from "#src/modules/import-export/domain/repository/ContentUpdatesRepository";
 import { OfferContentUpdateHandler } from "#src/modules/import-export/events/OfferContentUpdateHandler";
@@ -152,6 +153,10 @@ export type ImportExportModuleDependencies = {
   packages: {
     selection: PackageSnapshots["selection"];
     build: PackageSnapshots["build"];
+    /** What a built package file holds and what each piece of content names (the admin website's review). */
+    inspect: PackageInspector["inspect"];
+    /** A built package file opened for reading its pictures and music (closed by the caller). */
+    open: PackageInspector["open"];
     startImport: CampaignImportsService["startPackageImport"];
   };
   /**
@@ -298,6 +303,7 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
   });
   campaigns.purge.register({ module: "import-export.imports", purge: campaignImportsPurge(importsService) });
   const snapshots = new PackageSnapshots(exports, imports, builder, importsRepository);
+  const inspector = new PackageInspector(storage, imports, isDataFile);
 
   container.dependencies.set<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES, {
     exports,
@@ -305,6 +311,8 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
     packages: {
       selection: (db, campaignId, actorId, assetIds) => snapshots.selection(db, campaignId, actorId, assetIds),
       build: (input) => snapshots.build(input),
+      inspect: (storageKey) => inspector.inspect(storageKey),
+      open: (storageKey) => inspector.open(storageKey),
       startImport: (input) => importsService.startPackageImport(input),
     },
     updates: {

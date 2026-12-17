@@ -322,10 +322,18 @@ function systemReferencesOf(value: Record<string, unknown>): SystemReference[] {
 
   return list.flatMap((entry) => {
     if (typeof entry !== "object" || entry === null) return [];
-    const { assetId, assetType, slug, family } = entry as Record<string, unknown>;
+    const { assetId, assetType, slug, family, title } = entry as Record<string, unknown>;
 
     return typeof assetId === "string" && assetId && typeof assetType === "string" && typeof slug === "string"
-      ? [{ assetId: referenceKey(assetId), assetType, slug, family: typeof family === "string" ? family : null }]
+      ? [
+          {
+            assetId: referenceKey(assetId),
+            assetType,
+            slug,
+            family: typeof family === "string" ? family : null,
+            ...(typeof title === "string" ? { title } : {}),
+          },
+        ]
       : [];
   });
 }

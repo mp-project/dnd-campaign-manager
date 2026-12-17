@@ -143,6 +143,7 @@
     "alongsideHint": "Your choice names this content; it belongs to it.",
     "official": "Official content",
     "officialHint": "Only named: whoever adopts the package takes their own copy from the campaign's official package.",
+    "droppedLinks": "Links to content outside the package stay out; mentions of such content are only its name in the package. | One link to content outside the package stays out; mentions of such content are only its name in the package. | {count} links to content outside the package stay out; mentions of such content are only its name in the package.",
     "title": "Title",
     "summary": "Summary",
     "summaryHint": "One sentence for the card in the marketplace, at most 200 characters.",

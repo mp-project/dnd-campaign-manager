@@ -154,6 +154,8 @@ export const ResponseMarketplaceSelectionSchema = z.strictObject({
   official: z.array(SelectionEntrySchema),
   /** Chosen ids that can't go along (not in the campaign, or of a kind packages don't hold). */
   refused: z.array(uuidDto),
+  /** Links between content going along and content that doesn't: they stay out. */
+  droppedLinks: z.number().int().min(0),
 });
 
 type ResponseMarketplacePackageListItemDto = z.infer<typeof ResponseMarketplacePackageListItemSchema>;

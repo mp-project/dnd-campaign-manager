@@ -73,6 +73,17 @@ die Admin-Website löscht weder diese noch Werkbänke.
 Herkunft in der App); die Admin-Website setzt es direkt. Pakete aus einer Werkbank (`from_workbench`) sind immer
 offiziell, brauchen keine Prüfung und lassen sich nicht abwählen.
 
+## Marktplatz: Inhalte einer Version prüfen
+
+`ImportExportModuleDependencies.packages.inspect(storageKey)` liest die Datei einer Version so, wie ihr Import sie
+liest: jeder Inhalt mit dem, was seine Felder nennen (`references` mit Pfad), seinen Erwähnungen (`mentions`), dazu
+die Verknüpfungen zwischen Inhalten des Pakets (`links`), die nur beschriebenen offiziellen Inhalte (`official`),
+jede Datendatei mit jedem Datensatz, wie er geschrieben ist (`files`: auch Einstellungen, Story-Merker, Positionen,
+Statblöcke), die Kampagne des Manifests und jede Datei der ZIP (`media`). Was weder im Paket noch offiziell ist,
+zeigt ins Leere. `packages.open(storageKey)` öffnet die Datei für ihre Bilder und Musik (der Aufrufer schließt sie).
+Versionsdateien ändern sich nie; die Admin-Website darf beides zwischenspeichern. Dateien eines Pakets zeigt sie nur
+als Bild- oder Audiotyp im Browser, alles andere nur als Download, nie ausführbar.
+
 ## Durchgriff von Admins in Kampagnen
 
 Bleibt bewusst in dieser App (Support): Admins sehen und ändern jede Kampagne, lesen ihren Verlauf und dürfen

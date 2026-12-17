@@ -3,6 +3,7 @@ import { type Readable, Transform } from "node:stream";
 import { ZipFile } from "yazl";
 
 import type { StoragePort } from "#core/storage/port";
+import { type Mention, replaceMentionsDeep } from "#core/text/mentions";
 import type {
   CampaignExports,
   ExportContext,
@@ -53,6 +54,11 @@ export type ExportSelection = {
   mediaIds?: ReadonlySet<string>;
   /** Global content the manifest describes, instead of what the records name. */
   systemReferences?: ExportSystemReference[];
+  /**
+   * Mentions only of what the file holds (its content, the global content it describes): the others,
+   * and every mention of a person, become their plain name (a package for strangers).
+   */
+  containedMentions?: boolean;
 };
 
 /** Who wrote a row and which state it had in the campaign it came from: meaningless anywhere else. */
@@ -204,6 +210,13 @@ export class CampaignExportBuilder {
     );
 
     const systemReferences = selection.systemReferences ?? (await this.exports.systemReferences(context, assetIds));
+
+    if (selection.containedMentions) {
+      const named = new Set([...contentAssetIds, ...systemReferences.map((reference) => reference.assetId)]);
+      const to = (mention: Mention) => (mention.type !== "user" && named.has(mention.id) ? mention.id : null);
+
+      for (const file of data) file.records = file.records.map((record) => replaceMentionsDeep(record, to));
+    }
     const manifest: CampaignExportManifest = {
       format: CAMPAIGN_EXPORT_FORMAT,
       formatVersion: CAMPAIGN_EXPORT_FORMAT_VERSION,

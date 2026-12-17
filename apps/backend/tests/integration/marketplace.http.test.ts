@@ -6,6 +6,7 @@ import { Readable } from "node:stream";
 import { campaignImports, eventOutbox, marketplacePackageVersions, marketplaceReports, mediaFiles, mediaVariants, notifications, rulesets, users } from "#core/db/schema";
 import type { DomainEvent } from "#core/events/DomainEvent";
 import { appContainerOf } from "#src/app";
+import { IMPORT_EXPORT_MODULE_DEPENDENCIES, type ImportExportModuleDependencies } from "#src/modules/import-export/index";
 import { marketplaceDecisions } from "#test/helpers/marketplaceDecisions";
 import { globalContent } from "#test/helpers/globalContent";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
@@ -270,6 +271,90 @@ describe("the marketplace", () => {
     const wrongWay = await session.injectAs(ADOPTER, { method: "POST", url: `/api/v1/marketplace/packages/${created.id}/adoptions` });
     expect(wrongWay.statusCode).toBe(409);
     expect(wrongWay.json()).toMatchObject({ error: { details: { reason: "packageKind" } } });
+  });
+
+  it("carries links and mentions only between its own content and names them anew in the adopting campaign", async () => {
+    const source = await createCampaign(AUTHOR, "Test Quelle");
+    const harbour = await createIn<{ assetId: string }>(AUTHOR, source, "locations", { name: "Test Hafen", type: "CITY" });
+    const friend = await createIn<{ assetId: string }>(AUTHOR, source, "npcs", { name: "Test Freundin" });
+    const rival = await createIn<{ assetId: string }>(AUTHOR, source, "npcs", { name: "Test Rivale" });
+    const innkeeper = await createIn<{ assetId: string }>(AUTHOR, source, "npcs", {
+      name: "Test Wirt",
+      locationAssetId: harbour.assetId,
+      description: `Kennt @[Test Freundin](npc:${friend.assetId}), meidet @[Test Rivale](npc:${rival.assetId}) und schreibt @[Test Autorin](user:${ID.author}).`,
+    });
+    const relate = async (target: string, kind: string) => {
+      const response = await session.injectAs(AUTHOR, {
+        method: "POST",
+        url: `/api/v1/campaigns/${source}/assets/${innkeeper.assetId}/links`,
+        payload: { targetAssetId: target, relationType: "NPC_RELATIONSHIP", metadata: { kind } },
+      });
+
+      expect(response.statusCode).toBe(201);
+    };
+
+    await relate(friend.assetId, "FRIEND");
+    await relate(rival.assetId, "RIVAL");
+
+    const selection = await session.injectAs(AUTHOR, {
+      method: "POST",
+      url: `/api/v1/campaigns/${source}/marketplace/selection`,
+      payload: { assetIds: [innkeeper.assetId, friend.assetId] },
+    });
+
+    expect(selection.json()).toMatchObject({ droppedLinks: 1 });
+
+    const published = await publishApproved(source, { assetIds: [innkeeper.assetId, friend.assetId] });
+    const [version] = await db.select().from(marketplacePackageVersions).where(eq(marketplacePackageVersions.packageId, published.id));
+    const inspection = await appContainerOf(session.app)
+      .dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES)
+      .packages.inspect(version?.storageKey as string);
+    const inspected = inspection.entries.find((entry) => entry.assetId === innkeeper.assetId);
+
+    expect(inspection.entries.map((entry) => entry.title).sort()).toEqual(["Test Freundin", "Test Hafen", "Test Wirt"]);
+    // Every record as written, the links file among them, for reading all of it.
+    expect(inspection.files.map((file) => file.name).sort()).toEqual(["asset-links", "locations", "npcs"]);
+    expect(inspection.files.find((file) => file.name === "npcs")?.records).toEqual(
+      expect.arrayContaining([expect.objectContaining({ assetId: innkeeper.assetId, asset: expect.objectContaining({ title: "Test Wirt" }) })]),
+    );
+    expect(inspection.campaign).toMatchObject({ name: "Test Quelle" });
+    expect(inspection.links).toEqual([
+      expect.objectContaining({ sourceAssetId: innkeeper.assetId, targetAssetId: friend.assetId, relationType: "NPC_RELATIONSHIP" }),
+    ]);
+    expect(inspected?.references).toEqual([{ assetId: harbour.assetId, path: "locationAssetId" }]);
+    // What stays out of the package is only a name in its texts.
+    expect(inspected?.mentions).toEqual([{ assetId: friend.assetId, type: "npc", name: "Test Freundin", path: "description" }]);
+
+    const target = await createCampaign(ADOPTER, "Test Ziel");
+    const adoption = await session.injectAs(ADOPTER, {
+      method: "POST",
+      url: `/api/v1/campaigns/${target}/marketplace/adoptions`,
+      payload: { packageId: published.id },
+    });
+
+    await runDurableHandlers();
+    await session.injectAs(ADOPTER, {
+      method: "POST",
+      url: `/api/v1/campaigns/${target}/imports/${adoption.json<Import>().id}/confirm`,
+      payload: { strategy: "SKIP", actions: {} },
+    });
+    await runDurableHandlers();
+
+    const people = (await session.injectAs(ADOPTER, { method: "GET", url: `/api/v1/campaigns/${target}/npcs` })).json<{
+      data: { id: string; assetId: string; name: string }[];
+    }>().data;
+    const copyOf = (name: string) => people.find((person) => person.name === name) as { id: string; assetId: string };
+    const innkeeperCopy = (
+      await session.injectAs(ADOPTER, { method: "GET", url: `/api/v1/campaigns/${target}/npcs/${copyOf("Test Wirt").id}` })
+    ).json<{ description: string; relationships: { kind: string; person: { assetId: string } }[] }>();
+
+    expect(people.map((person) => person.name).sort()).toEqual(["Test Freundin", "Test Wirt"]);
+    expect(innkeeperCopy.description).toBe(
+      `Kennt @[Test Freundin](npc:${copyOf("Test Freundin").assetId}), meidet Test Rivale und schreibt Test Autorin.`,
+    );
+    expect(innkeeperCopy.relationships).toEqual([
+      expect.objectContaining({ kind: "FRIEND", person: expect.objectContaining({ assetId: copyOf("Test Freundin").assetId }) }),
+    ]);
   });
 
   it("keeps the approved version listed while a new one is reviewed and after it is rejected", async () => {

@@ -43,6 +43,12 @@ export {
   type MarketplacePackageDecidedEvent,
 } from "#src/modules/marketplace/events/MarketplaceEvents";
 export {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+} from "#src/modules/import-export/index";
+/** What a marketplace package's file holds and names (`ImportExportModuleDependencies.packages.inspect`). */
+export type { PackageInspection } from "#src/modules/import-export/service/PackageInspector";
+export {
   CONTENT_VERSION_RELEASED_EVENT,
   type ContentVersionReleasedEvent,
 } from "#src/modules/import-export/events/CampaignImportEvents";

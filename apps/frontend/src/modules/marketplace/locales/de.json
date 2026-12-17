@@ -143,6 +143,7 @@
     "alongsideHint": "Diese Inhalte nennen deine gewählten; sie gehören dazu.",
     "official": "Offizielle Inhalte",
     "officialHint": "Werden nur benannt: Wer das Paket übernimmt, nimmt die eigene Kopie aus dem offiziellen Paket der Kampagne.",
+    "droppedLinks": "Verknüpfungen zu Inhalten außerhalb des Pakets kommen nicht mit; Erwähnungen solcher Inhalte stehen im Paket als bloßer Name. | Eine Verknüpfung zu einem Inhalt außerhalb des Pakets kommt nicht mit; Erwähnungen solcher Inhalte stehen im Paket als bloßer Name. | {count} Verknüpfungen zu Inhalten außerhalb des Pakets kommen nicht mit; Erwähnungen solcher Inhalte stehen im Paket als bloßer Name.",
     "title": "Titel",
     "summary": "Kurzbeschreibung",
     "summaryHint": "Ein Satz für die Karte im Marktplatz, höchstens 200 Zeichen.",

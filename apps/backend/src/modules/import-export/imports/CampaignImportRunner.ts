@@ -3,6 +3,7 @@ import { ZodError } from "zod";
 import type { AppDatabase } from "#core/db/pool";
 import { AppError } from "#core/error/AppError";
 import { reportErrorInContext } from "#core/log/reportError";
+import { replaceMentionsDeep } from "#core/text/mentions";
 import { nameBasedUuid } from "#core/uuid";
 import type {
   ImportEntryAction,
@@ -124,6 +125,11 @@ const CAMPAIGN_ORDER = [
   "storyline-section-positions",
 ] as const;
 
+/** Outcomes that made new content of the entry. */
+function createdBy(outcome: ImportResultEntry["outcome"]): boolean {
+  return outcome === "CREATED" || outcome === "COPIED";
+}
+
 /** Outcomes that wrote the entry into the campaign. */
 function writes(outcome: ImportResultEntry["outcome"]): boolean {
   return outcome === "CREATED" || outcome === "UPDATED" || outcome === "COPIED";
@@ -175,7 +181,7 @@ export class CampaignImportRunner {
    * every kind count as brought along, so they may name each other across kinds.
    */
   async checkMixed(params: { campaignId: string; archive: ImportArchive; files?: ReadonlySet<string> | undefined }): Promise<ImportPreview> {
-    const steps = this.mixedSteps(params.archive, params.files);
+    const steps = this.mixedSteps(params.archive, params.files).filter((step) => step.definition);
 
     if (steps.length === 0) throw new ImportFileError("empty", "The file holds no content an import can bring");
     const run = this.everyEntryPlaced(params.archive, steps);
@@ -217,12 +223,12 @@ export class CampaignImportRunner {
   }
 
   /**
-   * The kinds of their own the file holds, in order: no parts, and no kinds only a whole campaign
-   * brings unless `files` names them (a marketplace package's).
+   * The kinds of their own the file holds, in order: no kinds only a whole campaign brings and no
+   * parts, unless `files` names them (a marketplace package's, with the links between its content).
    */
   private mixedSteps(archive: ImportArchive, files?: ReadonlySet<string>): CampaignStep[] {
     return this.campaignSteps(archive).filter((step) =>
-      step.definition && (files ? files.has(step.file) : !step.definition.campaignOnly),
+      files ? files.has(step.file) : Boolean(step.definition && !step.definition.campaignOnly),
     );
   }
 
@@ -397,6 +403,8 @@ export class CampaignImportRunner {
     const run: CampaignRun = { pendingFiles: new Set(steps.map((step) => step.file)), rows: new Map(), built: new Map() };
     /** Asset ids of the export → assets built here (or the campaign's copy of global content it names). */
     const assets = await this.copiesOf(writer.db, writer.campaignId, archive.systemReferences);
+    /** Asset ids of the export this run created content for (not matched, skipped or overwritten). */
+    const created = new Set<string>();
     const reported: ImportResultEntry[] = [];
     const all: ImportResultEntry[] = [];
     const files: NonNullable<ImportResult["files"]> = [];
@@ -413,6 +421,7 @@ export class CampaignImportRunner {
       remember: (file, rowId, newRowId) => {
         if (typeof rowId === "string") run.rows.set(`${file}:${rowId}`, newRowId);
       },
+      created: (assetId) => typeof assetId === "string" && created.has(assetId),
     };
 
     /** Entries refused for want of content of a kind written later, with their result and file summary. */
@@ -438,6 +447,7 @@ export class CampaignImportRunner {
           if (stillWaiting.has(item.entry.key)) continue;
           waiting.splice(waiting.indexOf(item), 1);
           Object.assign(item.result, written.results.get(item.entry.key), { file });
+          if (createdBy(item.result.outcome)) created.add(item.entry.key);
           const place = written.placement(item.entry.key);
 
           if (place && place !== "pending") {
@@ -504,6 +514,7 @@ export class CampaignImportRunner {
           if (typeof entry.record.id === "string" && place.rowId) run.rows.set(`${step.file}:${entry.record.id}`, place.rowId);
         }
         result.file = step.file;
+        if (createdBy(result.outcome)) created.add(entry.key);
         all.push(result);
       }
       for (const entry of written.later) later.push({ file: step.file, entry, result: written.results.get(entry.key) as ImportResultEntry });
@@ -621,7 +632,11 @@ export class CampaignImportRunner {
       const issues: ImportIssue[] = [];
       const refs = this.refs(prepared, issues, placement, matchRows);
 
-      await prepared.definition.update(writer, result.assetId as string, prepared.definition.schema.parse(prepared.definition.toCommand(entry.record, refs)));
+      await prepared.definition.update(
+        writer,
+        result.assetId as string,
+        prepared.definition.schema.parse(prepared.definition.toCommand(refs.withMentions(entry.record), refs)),
+      );
       result.issues = mergeIssues(
         result.issues.filter((issue) => issue.code !== "REFERENCE_MISSING"),
         issues,
@@ -693,7 +708,8 @@ export class CampaignImportRunner {
           const refs = this.refs(prepared, issues, placement, matchRows, () => {
             deferred = true;
           });
-          const parsed = definition.schema.safeParse(definition.toCommand(entry.record, refs));
+          const record = refs.withMentions(entry.record);
+          const parsed = definition.schema.safeParse(definition.toCommand(record, refs));
 
           if (!parsed.success && deferred && how.mayWait) {
             // Refused only for want of content written later (a required list entry): created at the end.
@@ -713,7 +729,7 @@ export class CampaignImportRunner {
             await definition.update(writer, match.assetId, command);
             result.outcome = "UPDATED";
           } else {
-            const created = await definition.create(writer, command, entry.record);
+            const created = await definition.create(writer, command, record);
 
             placed.set(entry.key, { assetId: created.assetId, rowId: created.id });
             pending.delete(entry.key);
@@ -818,7 +834,7 @@ export class CampaignImportRunner {
     placement: Placement,
     matchRows: ReadonlyMap<string, string> = new Map(),
     onPending: () => void = () => {},
-  ): ImportRefs {
+  ): ImportRefs & { withMentions(record: ImportRecord): ImportRecord } {
     const keys = new Set(prepared.entries.map((entry) => entry.key));
     const missing = (path: string) => {
       issues.push({ path, code: "REFERENCE_MISSING" });
@@ -893,6 +909,20 @@ export class CampaignImportRunner {
         return missing(path);
       },
       related: (file, match) => (prepared.files.get(file) ?? []).find(match),
+      // Mentions of content name it where it is now; what didn't come along becomes its plain name.
+      // People are the same accounts everywhere, so their mentions stay.
+      withMentions: (record) =>
+        replaceMentionsDeep(record, (mention) => {
+          if (mention.type === "user") return mention.id;
+          const found = find(referenceKey(mention.id));
+
+          if (found === "pending") {
+            onPending();
+            return null;
+          }
+
+          return found ? found.assetId : null;
+        }),
     };
   }
 

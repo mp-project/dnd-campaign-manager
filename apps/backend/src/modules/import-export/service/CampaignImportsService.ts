@@ -41,7 +41,7 @@ import {
   openImportArchive,
 } from "#src/modules/import-export/imports/ImportArchive";
 import type { ContentUpdatesService } from "#src/modules/import-export/service/ContentUpdatesService";
-import { PACKAGE_CONTENT_FILES } from "#src/modules/import-export/service/PackageSnapshots";
+import { PACKAGE_CONTENT_FILES, PACKAGE_PART_FILES } from "#src/modules/import-export/service/PackageSnapshots";
 import type { UsersModuleDependencies } from "#src/modules/users/index";
 
 /** S3 needs at least 5 MiB per part except the last; the same size as media uploads. */
@@ -670,8 +670,8 @@ export class CampaignImportsService {
 
   /** The kinds a marketplace package or an update brings (rule content included); other imports their usual ones. */
   private packageFilesOf(row: Pick<CampaignImportRow, "contentType">): ReadonlySet<string> | undefined {
-    if (row.contentType === UPDATE_IMPORT_TYPE) return this.updates.updateFiles();
-    return row.contentType === PACKAGE_IMPORT_TYPE ? PACKAGE_CONTENT_FILES : undefined;
+    if (row.contentType === UPDATE_IMPORT_TYPE) return new Set([...this.updates.updateFiles(), ...PACKAGE_PART_FILES]);
+    return row.contentType === PACKAGE_IMPORT_TYPE ? new Set([...PACKAGE_CONTENT_FILES, ...PACKAGE_PART_FILES]) : undefined;
   }
 
   /** Notes what the campaign took over with the import; a failure leaves the import done and is reported. */

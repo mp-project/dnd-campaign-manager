@@ -6,7 +6,9 @@
  * - the app's events (`ui_click` with `track_id`, forms) and autocaptured clicks, rage and dead
  *   clicks and heatmaps, without element text or attributes (no names, no links with slugs);
  * - session replays with every text and input masked and media blocked; addresses in them (page,
- *   network entries) without query, fragment and slug, no headers or bodies.
+ *   network entries) without query, fragment and slug, no headers or bodies. `unmasked` (test
+ *   phase only, `VITE_POSTHOG_UNMASKED`) shows texts, inputs and pictures in replays and element
+ *   texts in clicks; Clerk's sign-in, registration and account forms stay blocked either way.
  * Every address in an event loses query, fragment and slug (`addressPrivacy`), titles are only
  * sent for public pages (app titles can name campaigns), users only by id. Errors stay with Sentry,
  * web vitals with Faro; surveys, tours, experiments and feature flags are off.
@@ -24,13 +26,15 @@ export type PostHogClient = {
   stop(): void;
 };
 
-export type PostHogClientOptions = { key: string; host: string; environment: string; release: string };
+export type PostHogClientOptions = { key: string; host: string; environment: string; release: string; unmasked: boolean };
 
 /** PostHog's app; links from the SDK (toolbar) lead there, not to the relay. */
 const UI_HOST = "https://eu.posthog.com";
 
 /** Elements whose content a replay never shows (uploaded pictures can be private content). */
 const BLOCKED_MEDIA = "img, picture, video, audio, canvas, iframe, object, embed";
+/** Clerk's components (sign-in, registration, account, its modals): never recorded, not even unmasked. */
+const BLOCKED_CLERK = ".cl-rootBox, .cl-modalBackdrop";
 
 function definedOnly(params: AnalyticsParams): Properties {
   return Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined));
@@ -86,8 +90,8 @@ export function startPostHogClient(options: PostHogClientOptions): PostHogClient
     capture_pageview: false,
     capture_pageleave: true,
     autocapture: true,
-    mask_all_text: true,
-    mask_all_element_attributes: true,
+    mask_all_text: !options.unmasked,
+    mask_all_element_attributes: !options.unmasked,
     rageclick: true,
     capture_dead_clicks: true,
     enable_heatmaps: true,
@@ -100,10 +104,11 @@ export function startPostHogClient(options: PostHogClientOptions): PostHogClient
     disable_web_experiments: true,
     advanced_disable_feature_flags: true,
     session_recording: {
-      maskAllInputs: true,
-      maskTextSelector: "*",
+      // Password fields stay masked by the recorder in any case.
+      maskAllInputs: !options.unmasked,
+      ...(options.unmasked ? {} : { maskTextSelector: "*" }),
       maskAllElementAttributes: false,
-      blockSelector: BLOCKED_MEDIA,
+      blockSelector: options.unmasked ? `iframe, object, embed, ${BLOCKED_CLERK}` : `${BLOCKED_MEDIA}, ${BLOCKED_CLERK}`,
       recordHeaders: false,
       recordBody: false,
       // Also masks the page address of the replay (its meta events), not only network entries.

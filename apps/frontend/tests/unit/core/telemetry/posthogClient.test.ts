@@ -1,8 +1,10 @@
-import type { CaptureResult } from "posthog-js";
-import { describe, expect, it } from "vitest";
+import posthog, { type CaptureResult } from "posthog-js";
+import { describe, expect, it, vi } from "vitest";
 
 import type { PageContext } from "@/core/telemetry/analytics";
-import { scrubEvent } from "@/core/telemetry/posthogClient";
+import { scrubEvent, startPostHogClient } from "@/core/telemetry/posthogClient";
+
+vi.mock("posthog-js", () => ({ default: { init: vi.fn(), register: vi.fn() } }));
 
 const SHORT_ID = "7xKXtg2CW87d97TXJSDpbD";
 
@@ -57,5 +59,31 @@ describe("PostHog privacy", () => {
     const snapshot = result({ $snapshot_data: [{ href: "/k/x?y=1" }] }, "$snapshot");
 
     expect(scrubEvent(snapshot, appPage)).toBe(snapshot);
+  });
+});
+
+describe("replay masking", () => {
+  function recordingWith(unmasked: boolean): Record<string, unknown> {
+    vi.mocked(posthog.init).mockClear();
+    startPostHogClient({ key: "phc_test", host: "/links", environment: "test", release: "dev", unmasked });
+    const config = vi.mocked(posthog.init).mock.calls[0]![1] as Record<string, unknown>;
+    return { ...config, ...(config.session_recording as Record<string, unknown>) };
+  }
+
+  it("masks every text and input and blocks media and Clerk's forms by default", () => {
+    const config = recordingWith(false);
+
+    expect(config).toMatchObject({ mask_all_text: true, maskAllInputs: true, maskTextSelector: "*" });
+    expect(config.blockSelector).toContain("img");
+    expect(config.blockSelector).toContain(".cl-rootBox");
+  });
+
+  it("shows texts, inputs and pictures unmasked, never Clerk's forms", () => {
+    const config = recordingWith(true);
+
+    expect(config).toMatchObject({ mask_all_text: false, maskAllInputs: false });
+    expect(config).not.toHaveProperty("maskTextSelector");
+    expect(config.blockSelector).not.toContain("img");
+    expect(config.blockSelector).toContain(".cl-rootBox");
   });
 });

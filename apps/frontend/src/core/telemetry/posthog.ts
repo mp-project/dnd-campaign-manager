@@ -91,6 +91,7 @@ export function installPostHog(queryClient: QueryClient): AnalyticsSink | null {
           host: postHogHost(),
           environment: import.meta.env.VITE_APP_ENV || import.meta.env.MODE,
           release: import.meta.env.VITE_APP_RELEASE || "dev",
+          unmasked: import.meta.env.VITE_POSTHOG_UNMASKED === "true",
         });
         client.identify(userId);
         for (const [event, params, page] of early.splice(0)) client.capture(event, params, page);

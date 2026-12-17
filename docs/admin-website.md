@@ -61,7 +61,7 @@ Der Verlauf eines Kontos in der Admin-Website zeigt, was das Konto getan hat. Er
 - Einladungen, Marktplatz-Versionen, Meldungen und Übernahmen.
 - Exporte und Importe sowie Antworten auf Sessions.
 - Dazu die Änderungen von Admins am Konto.
-Inhalte nennt er nur mit Art und Kampagne. Benennt eine dieser Tabellen ihre Spalten um, muss die Admin-Website mitziehen.
+Eine Aktion der Historie klappt ihre Felder mit Vorher und Nachher auf (der vorige Wert ist der Eintrag desselben Felds davor). Notizen, die privat sind oder deren Verlauf nur ihrem Autor gehört (`history_owner_id`), zeigt sie mit allem, was an ihnen hängt, ohne Werte, wie die App sie auch Admins verbirgt. Benennt eine dieser Tabellen ihre Spalten um, muss die Admin-Website mitziehen.
 
 Ob ein Konto gerade online ist, liest die Admin-Website über `container.ports.presence` (Kern-Export
 `PresencePort`, `isOnline`): Das Realtime-Gateway notiert verbundene Konten in Redis (`realtime:presence`),
